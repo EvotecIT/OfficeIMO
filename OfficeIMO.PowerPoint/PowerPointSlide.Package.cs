@@ -4,23 +4,20 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    /// Shapes of a slide whose SDK part is not open, read from the slide's tree in the document's package, as
-    /// CreateShapeFromElement reads the SDK's shape tree.
+    /// Drawings read from the slide's XML tree in the document package.
     /// </summary>
     public partial class PowerPointSlide {
-        /// <summary>The slide's tree in the document's package, or null when the slide has to be read through the SDK.</summary>
-        internal OfficeXmlTree? PackageTree => IsPackageBacked && !RemovedFromPackage && PackagePartName != null ? OwnerDocument?.GetPackageXml(PackagePartName) : null;
+        /// <summary>The slide's tree while it belongs to the presentation.</summary>
+        internal OfficeXmlTree? PackageTree => RemovedFromPackage ? null : OwnerDocument.GetPackageXml(PackagePartName);
 
-        /// <summary>The slide's part: in the document's package while it works there, its SDK part otherwise.</summary>
+        /// <summary>The slide's part in the presentation package.</summary>
         internal PowerPointPartRef PartRef {
             get {
                 if (RemovedFromPackage) {
                     if (RetainsClearedPackageContent) return default;
                     throw new InvalidOperationException("The slide is no longer part of the presentation.");
                 }
-                return IsPackageBacked && PackagePartName != null && OwnerDocument is { IsSdkLoaded: false } document
-                    ? PowerPointPartRef.Package(document, PackagePartName)
-                    : PowerPointPartRef.FromSdk(SdkSlidePart);
+                return PowerPointPartRef.Package(OwnerDocument, PackagePartName);
             }
         }
 
@@ -36,20 +33,19 @@ namespace OfficeIMO.PowerPoint {
         private bool TryGetEditablePackageShapeTree(out OfficeXmlTree slide, out int tree) {
             slide = null!;
             tree = OfficeXmlTree.NoNode;
-            if (!IsPackageBacked || OwnerDocument?.CanEditPackage != true) return false;
+            if (!OwnerDocument.CanEditPackage) return false;
             EnsureShapesLoaded();
-            if (!_shapesFromPackage || !IsPackageBacked || PackageTree is not { } package) return false;
+            if (!_shapesFromPackage || PackageTree is not { } package) return false;
             int data = package.FindChild(package.Root, OfficeXmlNamespaces.PresentationML, "cSld");
             tree = data == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : package.FindChild(data, OfficeXmlNamespaces.PresentationML, "spTree");
             slide = package;
             return tree != OfficeXmlTree.NoNode;
         }
 
-        // The largest p:cNvPr id in the shape tree, groups included, as EnsureShapeIdsResolved reads it; false when the
-        // slide is read through the SDK or an id is not a number.
+        // Finds the largest drawing ID in the visible compatibility view, including nested groups.
         private bool TryGetPackageMaxShapeId(out uint maxId) {
             maxId = 1;
-            if (!_shapesFromPackage || !IsPackageBacked || PackageTree is not { } slide) return false;
+            if (!_shapesFromPackage || PackageTree is not { } slide) return false;
             int data = slide.FindChild(slide.Root, OfficeXmlNamespaces.PresentationML, "cSld");
             int tree = data == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "spTree");
             if (tree == OfficeXmlTree.NoNode) return true;
@@ -61,9 +57,9 @@ namespace OfficeIMO.PowerPoint {
                     if (slide.LocalNameOf(child) == "extLst") continue;
                     const int mc = OfficeXmlNamespaces.MarkupCompatibility;
                     if (slide.IsElement(child, mc, "AlternateContent")) {
-                        // Reserve IDs in the baseline compatibility view without treating fallback shapes as direct children.
-                        int fallback = slide.FindChild(child, mc, "Fallback");
-                        if (fallback != OfficeXmlTree.NoNode) pending.Push(fallback);
+                        var alternate = new OfficeXmlNode(slide, child);
+                        OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(alternate);
+                        if (!branch.IsNone) pending.Push(branch.Node);
                         continue;
                     }
                     if (slide.IsElement(child, OfficeXmlNamespaces.PresentationML, "cNvPr")) {
@@ -78,8 +74,7 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        // Adds a picture to the package tree as AddImage writes it, its image part shared with an identical image added
-        // before; null when the slide, the document or the image name is left to the SDK.
+        // Adds a picture to an editable drawing tree and reuses the part of an identical image.
         private PowerPointImage? TryAddPackageImage(byte[] data, OfficeIMO.Drawing.OfficeImageFormat imageType, string contentType, string extension,
             long left, long top, long width, long height) {
             if (OwnerDocument is not { } document || !TryGetEditablePackageShapeTree(out OfficeXmlTree slide, out int tree)
@@ -93,7 +88,6 @@ namespace OfficeIMO.PowerPoint {
             if (!added) return null;
             uint id = AllocateShapeId();
             string name = GenerateUniqueName("Picture");
-            if (!IsPackageBacked) throw new InvalidOperationException("The slide opened the SDK while a picture was added to its package.");
 
             // The picture keeps the image's aspect ratio inside the box, as ContainInFrame fits it.
             if (pixelWidth > 0 && pixelHeight > 0 && width > 0 && height > 0) {
@@ -148,7 +142,7 @@ namespace OfficeIMO.PowerPoint {
             slide.SetAttribute(element, OfficeXmlNamespaces.None, second, secondValue.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        // Adds an auto shape to the package tree as AddShape writes it; null when the slide or document is left to the SDK.
+        // Adds an auto shape when the drawing tree is editable and has an available ID.
         private PowerPointAutoShape? TryAddPackageShape(OfficePresetShapeType shapeType, string preset, long left, long top, long width, long height, string? name) {
             if (!TryGetEditablePackageShapeTree(out OfficeXmlTree slide, out int tree) || !TryGetPackageMaxShapeId(out _)) return null;
             string shapeName = name ?? GenerateUniqueName(shapeType.ToString());
@@ -221,13 +215,8 @@ namespace OfficeIMO.PowerPoint {
 
         // Wraps a drawing child while retaining the part that owns its relationships and the slide that renders it.
         internal PowerPointShape? WrapSlideShape(OfficeXmlNode element, PowerPointPartRef owner) {
-            if (element.Tree is { } tree) {
-                if (owner.Equals(PartRef)) return CreatePackageShape(tree, element.Node);
-
-                return WrapPartShape(element, owner)?.AttachToPackageSlide(this);
-            }
-
-            return WrapPartShape(element, owner)?.AttachTo(this, owner);
+            if (element.Tree is not { } tree) return null;
+            return owner.Equals(PartRef) ? CreatePackageShape(tree, element.Node) : WrapPartShape(element, owner)?.AttachToPackageSlide(this);
         }
 
         private PowerPointShape? CreatePackageShape(OfficeXmlTree slide, int element) {

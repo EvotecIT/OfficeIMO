@@ -28,7 +28,7 @@ namespace OfficeIMO.PowerPoint {
         private bool TryCreateOwnedPackageBytes(bool keepsSubtype, string? destinationContentType, bool preserveVbaProject, out byte[] bytes,
             bool requireTransitionalTypes = false) {
             bytes = Array.Empty<byte>();
-            if (IsSdkLoaded || _packageStream is not { CanRead: true, CanSeek: true } packageStream) {
+            if (_packageStream is not { CanRead: true, CanSeek: true } packageStream) {
                 return false;
             }
 
@@ -178,8 +178,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Reads what a save through the SDK would write into the document properties, following
-        /// <see cref="PowerPointUtils.UpdateDocumentProperties"/>. Detects legacy visibility flags on slide list entries
+        /// Reads the document properties a save would write. Finds legacy visibility flags on slide list entries
         /// so the save can move them onto the corresponding slides.
         /// </summary>
         private static bool TryReadUnchangedSaveValues(OfficeOpcPackage package, long maximumSlideXmlCharacters,

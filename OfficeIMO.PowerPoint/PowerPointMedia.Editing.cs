@@ -55,14 +55,13 @@ namespace OfficeIMO.PowerPoint {
                 if (id == null || !TryGetPackageMediaLink(id, out PowerPointRelationship link)) return null;
                 PowerPointPartRef part = SlidePartRef;
                 return part.Document?.GetAuthoredMediaFileUri(part.Name, id, link.Target)
-                    ?? link.Uri
                     ?? (Uri.TryCreate(link.Target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null);
             }
         }
 
         private bool TryGetPackageMediaLink(string id, out PowerPointRelationship relationship) =>
             SlidePartRef.TryGetRelationship(id, out relationship) && relationship.IsExternal
-            && relationship.Type != PowerPointPartRef.HyperlinkRelationshipType;
+            && OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) != PowerPointPartRef.HyperlinkRelationshipType;
 
         /// <summary>Updates a linked media URI without rewriting the frame or timing tree.</summary>
         public PowerPointMedia UpdateLink(Uri uri) {

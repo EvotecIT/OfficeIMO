@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Records a layout part that was restyled.</summary>
-        internal static void SaveLayoutPart(PowerPointPartRef part) => part.SaveRootEdited();
+        internal static void SaveLayoutPart(PowerPointPartRef part) => part.MarkEdited();
 
         /// <summary>Writes the theme part, master text styles, placeholders and layouts of a new presentation.</summary>
         internal void ApplyLayoutTheme(OfficeTheme theme) {

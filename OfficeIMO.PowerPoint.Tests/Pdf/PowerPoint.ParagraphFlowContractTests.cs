@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
@@ -161,9 +162,7 @@ public sealed class PowerPointParagraphFlowContractTests {
                 else if (source == "paragraph") empty.SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
                 else if (source == "list") cell.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
                 else {
-                    var master = cell.Table.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle!;
-                    var level = master.GetFirstChild<A.Level1ParagraphProperties>() ?? master.AppendChild(new A.Level1ParagraphProperties());
-                    level.RemoveAllChildren<A.DefaultRunProperties>(); level.Append(defaults);
+                    SetFixtureMasterTextDefaults(cell.Table.OwnerSlide!, defaults);
                 }
             }
             cell.AddParagraph("SECOND").Runs[0].FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -198,9 +197,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         if (source == "paragraph") paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
         else if (source == "list") box.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
         else {
-            var style = Assert.IsType<P.OtherStyle>(box.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
-            var level = style.GetFirstChild<A.Level1ParagraphProperties>() ?? style.AppendChild(new A.Level1ParagraphProperties());
-            level.RemoveAllChildren<A.DefaultRunProperties>(); level.Append(defaults);
+            SetFixtureMasterTextDefaults(box.OwnerSlide!, defaults);
         }
     }
 
@@ -243,14 +240,22 @@ public sealed class PowerPointParagraphFlowContractTests {
         if (source == "paragraph") paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
         else if (source == "list") box.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
         else {
-            var style = Assert.IsType<P.OtherStyle>(box.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
-            var level = style.GetFirstChild<A.Level1ParagraphProperties>() ?? style.AppendChild(new A.Level1ParagraphProperties());
-            level.RemoveAllChildren<A.DefaultRunProperties>();
-            level.Append(defaults);
+            SetFixtureMasterTextDefaults(box.OwnerSlide!, defaults);
         }
         var text = Span(Read(presentation).Pages[0], "INHERITED");
         Assert.Equal(OfficeColor.FromRgb(192, 32, 96), text.Color);
     }
+    private static void SetFixtureMasterTextDefaults(PowerPointSlide slide, A.DefaultRunProperties defaults) {
+        const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+        var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
+        var otherStyle = master.Root.Child(p, "txStyles").Child(p, "otherStyle");
+        var level = otherStyle.Child(a, "lvl1pPr");
+        if (level.IsNone) level = otherStyle.Append(otherStyle.CreateElement(a, "lvl1pPr"));
+        level.RemoveChildren(a, "defRPr");
+        level.InsertBefore(PowerPointPackageFixture.ReadNode(defaults), level.Child(a, "extLst"));
+        master.MarkEdited();
+    }
+
     private static PdfCore.PdfReadDocument Read(PowerPointDocument presentation) =>
         PdfCore.PdfReadDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
 

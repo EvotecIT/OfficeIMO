@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint {
                 slides.Presentation.Remove(node);
                 MarkPackageSlideRemoved(part);
             }
-            InvalidateRemovedPackageObjects(sdkOpening: false);
+            InvalidateRemovedPackageObjects();
             if (relationships != null) {
                 foreach (int node in removedRelationships) relationships.Remove(node);
                 if (relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship") == OfficeXmlTree.NoNode) {

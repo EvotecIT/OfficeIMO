@@ -1,5 +1,8 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
@@ -9,9 +12,9 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PowerPointPdfThemeColorTests {
-    private static A.FormatScheme GetNativeFormatScheme(PowerPointSlide slide) {
-        _ = slide.SlidePart;
-        return (A.FormatScheme)PowerPointThemeScope.For(slide.PartRef).FormatScheme.SdkElement!;
+    private static ColorMap ReadMasterColorMap(PowerPointSlide slide) {
+        var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
+        return new ColorMap(Encoding.UTF8.GetString(master.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap").OuterXml()));
     }
 
     [Fact]
@@ -23,28 +26,32 @@ public class PowerPointPdfThemeColorTests {
         presentation.SetThemeColor(PowerPointThemeColor.Accent3, "285078");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40));
-        Shape nativeShape = Assert.IsType<Shape>(shape.Element);
+        Shape nativeShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
         SetFill(nativeShape, new A.SolidFill(new A.SchemeColor(
             new A.Shade { Val = 50000 }, new A.Alpha { Val = 50000 }) {
             Val = A.SchemeColorValues.Accent1
         }));
         PowerPointTextBox frame = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(60),global::OfficeIMO.OfficeLength.Points(40));
-        Shape nativeFrame = Assert.IsType<Shape>(frame.Element);
+        Shape nativeFrame = PowerPointPackageFixture.ReadShapeMarkup(frame);
         SetFill(nativeFrame, new A.SolidFill(new A.SchemeColor(new A.Shade { Val = 50000 }) {
             Val = A.SchemeColorValues.Accent2
         }));
         PowerPointAutoShape line = slide.AddLine(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(140), OfficeIMO.OfficeLength.Points(90));
-        Shape nativeLine = Assert.IsType<Shape>(line.Element);
+        Shape nativeLine = PowerPointPackageFixture.ReadShapeMarkup(line);
         nativeLine.ShapeProperties!.RemoveAllChildren<A.Outline>();
         nativeLine.ShapeProperties.Append(new A.Outline(new A.SolidFill(
             new A.SchemeColor(new A.Shade { Val = 50000 }) { Val = A.SchemeColorValues.Accent3 })) {
             Width = 25400
         });
 
+        PowerPointPackageFixture.WriteShapeMarkup(shape, nativeShape);
+        PowerPointPackageFixture.WriteShapeMarkup(frame, nativeFrame);
+        PowerPointPackageFixture.WriteShapeMarkup(line, nativeLine);
         Assert.Equal(OfficeColor.FromRgba(56, 86, 116, 128), shape.ResolveFillColorForExport());
         Assert.Equal(OfficeColor.FromRgb(11, 26, 41), frame.ResolveFillColorForExport());
         Assert.Equal(OfficeColor.FromRgb(26, 56, 86), line.ResolveOutlineColorForExport());
         nativeLine.ShapeProperties.GetFirstChild<A.Outline>()!.Append(new A.HeadEnd { Type = A.LineEndValues.Triangle });
+        PowerPointPackageFixture.WriteShapeMarkup(line, nativeLine);
         OfficeShape lineAppearance = OfficeShape.Line(0, 0, 130, 0);
         var lineDiagnostics = new List<OfficeImageExportDiagnostic>();
         PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(lineAppearance, line, lineDiagnostics);
@@ -66,7 +73,7 @@ public class PowerPointPdfThemeColorTests {
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
         presentation.SetThemeColor(PowerPointThemeColor.Accent1, "5078A0");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-        A.FormatScheme format = GetNativeFormatScheme(slide);
+        A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
         A.FillStyleList fills = format.GetFirstChild<A.FillStyleList>()!;
         fills.ReplaceChild(new A.SolidFill(new A.SchemeColor(new A.Shade { Val = 50000 }) {
             Val = A.SchemeColorValues.PhColor
@@ -77,7 +84,7 @@ public class PowerPointPdfThemeColorTests {
             Val = A.SchemeColorValues.PhColor
         })) { Width = 12700 }, lines.ChildElements[0]);
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40));
-        Shape native = Assert.IsType<Shape>(shape.Element);
+        Shape native = PowerPointPackageFixture.ReadShapeMarkup(shape);
         SetFill(native, null);
         native.ShapeProperties!.RemoveAllChildren<A.Outline>();
         native.ShapeProperties.Append(new A.Outline { Width = 25400 });
@@ -85,10 +92,13 @@ public class PowerPointPdfThemeColorTests {
             Val = A.SchemeColorValues.Accent1
         }, 1U, new A.RgbColorModelHex { Val = "285078" });
         PowerPointTextBox frame = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(60),global::OfficeIMO.OfficeLength.Points(40));
-        Shape nativeFrame = Assert.IsType<Shape>(frame.Element);
+        Shape nativeFrame = PowerPointPackageFixture.ReadShapeMarkup(frame);
         SetFill(nativeFrame, null);
         nativeFrame.ShapeStyle = Style(2U, new A.RgbColorModelHex { Val = "0000FF" });
 
+        PowerPointPackageFixture.WriteFormatScheme(slide, format);
+        PowerPointPackageFixture.WriteShapeMarkup(shape, native);
+        PowerPointPackageFixture.WriteShapeMarkup(frame, nativeFrame);
         Assert.Equal(OfficeColor.FromRgb(38, 61, 83), shape.ResolveFillColorForExport());
         Assert.Equal(OfficeColor.FromRgb(26, 56, 86), shape.ResolveOutlineColorForExport());
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), frame.ResolveFillColorForExport());
@@ -103,15 +113,17 @@ public class PowerPointPdfThemeColorTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointAutoShape source = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40));
-        Shape native = Assert.IsType<Shape>(source.Element);
+        Shape native = PowerPointPackageFixture.ReadShapeMarkup(source);
         native.ShapeStyle = Style(1U, new A.RgbColorModelHex { Val = "FF0000" },
             1U, new A.RgbColorModelHex { Val = "00FF00" });
         SetFill(native, new A.SolidFill(new A.RgbColorModelHex(new A.Shade { Val = 50000 }) { Val = "5078A0" }));
         native.ShapeProperties!.RemoveAllChildren<A.Outline>();
         native.ShapeProperties.Append(new A.Outline(new A.NoFill()));
+        PowerPointPackageFixture.WriteShapeMarkup(source, native);
         Assert.Equal(OfficeColor.FromRgb(56, 86, 116), source.ResolveFillColorForExport());
         Assert.Null(source.ResolveOutlineColorForExport());
         SetFill(native, new A.NoFill());
+        PowerPointPackageFixture.WriteShapeMarkup(source, native);
         Assert.Null(source.ResolveFillColorForExport());
     }
 
@@ -123,11 +135,12 @@ public class PowerPointPdfThemeColorTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointAutoShape source = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40));
-        Shape native = Assert.IsType<Shape>(source.Element);
+        Shape native = PowerPointPackageFixture.ReadShapeMarkup(source);
         SetFill(native, null);
         native.ShapeProperties!.RemoveAllChildren<A.Outline>();
         native.ShapeStyle = Style(index, new A.RgbColorModelHex { Val = "FF0000" },
             index, new A.RgbColorModelHex { Val = "00FF00" });
+        PowerPointPackageFixture.WriteShapeMarkup(source, native);
         Assert.Null(source.ResolveFillColorForExport());
         Assert.Null(source.ResolveOutlineColorForExport());
     }
@@ -143,36 +156,39 @@ public class PowerPointPdfThemeColorTests {
         presentation.SetThemeColor(PowerPointThemeColor.Accent2, "102030");
         presentation.SetThemeColor(PowerPointThemeColor.Accent3, "304050");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-        SlideLayoutPart layout = slide.SlidePart.SlideLayoutPart!;
+        PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
         var layoutMap = new A.OverrideColorMapping();
-        layoutMap.SetAttributes(layout.SlideMasterPart!.SlideMaster.ColorMap!.GetAttributes());
+        layoutMap.SetAttributes(ReadMasterColorMap(slide).GetAttributes());
         layoutMap.SetAttribute(new OpenXmlAttribute("bg1", string.Empty, "accent2"));
-        layout.SlideLayout.ColorMapOverride = new ColorMapOverride(layoutMap);
+        layout.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMapOvr").Remove();
+        layout.Root.InsertOrdered(PowerPointPackageFixture.ReadNode(new ColorMapOverride(layoutMap)), PSlideLayoutView.Order);
+        layout.MarkEdited();
         // AddSlide explicitly selects the master map. Omit that override to exercise layout inheritance.
-        slide.SlidePart.Slide.ColorMapOverride = null;
+        PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", null);
         if (overrideKind == 1) {
             var slideMap = (A.OverrideColorMapping)layoutMap.CloneNode(true);
             slideMap.SetAttribute(new OpenXmlAttribute("bg1", string.Empty, "accent3"));
-            slide.SlidePart.Slide.ColorMapOverride = new ColorMapOverride(slideMap);
+            PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", new ColorMapOverride(slideMap));
         } else if (overrideKind == 2) {
-            slide.SlidePart.Slide.ColorMapOverride = new ColorMapOverride(new A.MasterColorMapping());
+            PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", new ColorMapOverride(new A.MasterColorMapping()));
         }
-        layout.SlideLayout.CommonSlideData!.Background = new Background(new BackgroundProperties(
-            new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Background1 })));
+        PowerPointPackageFixture.SetBackground(layout, new Background(new BackgroundProperties(
+            new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Background1 }))));
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40));
-        SetFill(Assert.IsType<Shape>(shape.Element), new A.SolidFill(
-            new A.SchemeColor { Val = A.SchemeColorValues.Background1 }));
+        Shape native = PowerPointPackageFixture.ReadShapeMarkup(shape);
+        SetFill(native, new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Background1 }));
 
+        PowerPointPackageFixture.WriteShapeMarkup(shape, native);
         Assert.Equal(expected, shape.ResolveFillColorForExport()!.Value.ToRgbHex());
         Assert.Equal(expected, slide.GetBackground().Color);
         Assert.Contains(fillOperator, PdfOperatorSearchText.From(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })), StringComparison.Ordinal);
 
-        layout.SlideLayout.CommonSlideData.Background = new Background(new BackgroundProperties(
+        PowerPointPackageFixture.SetBackground(layout, new Background(new BackgroundProperties(
             new A.GradientFill(new A.GradientStopList(
                 new A.GradientStop(new A.SchemeColor { Val = A.SchemeColorValues.Background1 }) { Position = 0 },
                 new A.GradientStop(new A.SchemeColor(new A.Shade { Val = 50000 }) {
                     Val = A.SchemeColorValues.Accent2
-                }) { Position = 100000 }), new A.LinearGradientFill { Angle = 0 })));
+                }) { Position = 100000 }), new A.LinearGradientFill { Angle = 0 }))));
         PowerPointSlideBackground gradient = slide.GetBackground();
         Assert.Equal(expected, gradient.GradientStartColor);
         Assert.Equal("091420", gradient.GradientEndColor);
@@ -185,31 +201,30 @@ public class PowerPointPdfThemeColorTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-        SlideLayoutPart layout = slide.SlidePart.SlideLayoutPart!;
-        A.ThemeElements master = layout.SlideMasterPart!.ThemePart!.Theme!.ThemeElements!;
-        A.ColorScheme colors = (A.ColorScheme)master.ColorScheme!.CloneNode(true);
+        PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
+        var theme = PowerPointThemeScope.For(slide.PartRef);
+        var colors = new A.ColorScheme(Encoding.UTF8.GetString(theme.ColorScheme.OuterXml()));
         colors.GetFirstChild<A.Accent2Color>()!.RemoveAllChildren();
         colors.GetFirstChild<A.Accent2Color>()!.Append(new A.RgbColorModelHex { Val = "5078A0" });
-        A.FormatScheme format = (A.FormatScheme)master.FormatScheme!.CloneNode(true);
+        A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
         A.BackgroundFillStyleList fills = format.GetFirstChild<A.BackgroundFillStyleList>()!;
         fills.ReplaceChild(new A.SolidFill(new A.SchemeColor(new A.Shade { Val = 50000 }) {
             Val = A.SchemeColorValues.PhColor
         }), fills.ChildElements[0]);
-        ThemeOverridePart part = useSlideOverride ? slide.SlidePart.AddNewPart<ThemeOverridePart>()
-            : layout.AddNewPart<ThemeOverridePart>();
-        part.ThemeOverride = new A.ThemeOverride(colors, format);
+        PowerPointPackageFixture.AddThemeOverride(useSlideOverride ? slide.PartRef : layout, new A.ThemeOverride(colors, format));
         // A slide style reference takes precedence over a layout's explicit fill.
-        layout.SlideLayout.CommonSlideData!.Background = new Background(new BackgroundProperties(
-            new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })));
-        slide.SlidePart.Slide.CommonSlideData!.Background = new Background(new BackgroundStyleReference(
-            new A.SchemeColor(new A.Alpha { Val = 50000 }) { Val = A.SchemeColorValues.Accent2 }) { Index = 1001U });
+        PowerPointPackageFixture.SetBackground(layout, new Background(new BackgroundProperties(
+            new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }))));
+        PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(new BackgroundStyleReference(
+            new A.SchemeColor(new A.Alpha { Val = 50000 }) { Val = A.SchemeColorValues.Accent2 }) { Index = 1001U }));
 
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40));
-        Shape native = Assert.IsType<Shape>(shape.Element);
+        Shape native = PowerPointPackageFixture.ReadShapeMarkup(shape);
         SetFill(native, null);
         native.ShapeStyle = Style(1001U, new A.SchemeColor(new A.Alpha { Val = 50000 }) {
             Val = A.SchemeColorValues.Accent2
         });
+        PowerPointPackageFixture.WriteShapeMarkup(shape, native);
         Assert.Equal(OfficeColor.FromRgba(56, 86, 116, 128), shape.ResolveFillColorForExport());
         Assert.Equal(OfficeColor.FromRgba(56, 86, 116, 128).ToHex(), slide.GetBackground().Color);
         string pdf = PdfOperatorSearchText.From(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -231,19 +246,18 @@ public class PowerPointPdfThemeColorTests {
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
         presentation.SetThemeColor(PowerPointThemeColor.Accent2, "112233");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-        SlideLayoutPart layout = slide.SlidePart.SlideLayoutPart!;
-        A.ColorScheme colors = (A.ColorScheme)((A.ColorScheme)PowerPointThemeScope.For(slide.PartRef).ColorScheme.SdkElement!).CloneNode(true);
+        PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
+        var colors = new A.ColorScheme(Encoding.UTF8.GetString(PowerPointThemeScope.For(slide.PartRef).ColorScheme.OuterXml()));
         colors.GetFirstChild<A.Accent2Color>()!.RemoveAllChildren();
         colors.GetFirstChild<A.Accent2Color>()!.Append(new A.RgbColorModelHex { Val = "5078A0" });
-        slide.SlidePart.AddNewPart<ThemeOverridePart>().ThemeOverride = new A.ThemeOverride(colors);
+        PowerPointPackageFixture.AddThemeOverride(slide.PartRef, new A.ThemeOverride(colors));
         var map = new A.OverrideColorMapping();
-        map.SetAttributes(layout.SlideMasterPart!.SlideMaster.ColorMap!.GetAttributes());
+        map.SetAttributes(ReadMasterColorMap(slide).GetAttributes());
         map.SetAttribute(new OpenXmlAttribute("tx1", string.Empty, "accent2"));
-        slide.SlidePart.Slide.ColorMapOverride = new ColorMapOverride(map);
+        PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", new ColorMapOverride(map));
         PowerPointTextBox box = slide.AddTextBox("Mapped theme text",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(260),global::OfficeIMO.OfficeLength.Points(70));
         box.FontFamily = "Helvetica";
         box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        Shape native = Assert.IsType<Shape>(box.Element);
         PowerPointParagraph paragraph = box.Paragraphs[0];
         PowerPointTextRun run = paragraph.Runs[0];
         var mappedFill = new A.SolidFill(new A.SchemeColor(new A.Shade { Val = 50000 }) {
@@ -251,24 +265,41 @@ public class PowerPointPdfThemeColorTests {
         });
         if (source == "run") run.EditFixtureRunProperties(properties => properties.Append(mappedFill));
         if (source == "paragraph") paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties(mappedFill)));
-        if (source == "list") native.TextBody!.ListStyle = new A.ListStyle(new A.Level1ParagraphProperties(new A.DefaultRunProperties(mappedFill)));
+        if (source == "list") {
+            OfficeXmlNode body = box.BodyElement;
+            OfficeXmlNode previous = body.Child(OfficeXmlNamespaces.DrawingML, "lstStyle");
+            body.InsertBefore(PowerPointPackageFixture.ReadNode(new A.ListStyle(
+                new A.Level1ParagraphProperties(new A.DefaultRunProperties(mappedFill)))), previous);
+            previous.Remove();
+            box.OwnerPartRef.MarkEdited();
+        }
         if (source == "master") {
-            layout.SlideMasterPart.SlideMaster.TextStyles ??= new TextStyles();
-            layout.SlideMasterPart.SlideMaster.TextStyles.OtherStyle = new OtherStyle(
-                new A.Level1ParagraphProperties(new A.DefaultRunProperties(mappedFill)));
+            const int p = OfficeXmlNamespaces.PresentationML;
+            PowerPointPartRef master = PowerPointPackageFixture.MasterPart(layout);
+            OfficeXmlNode styles = master.Root.GetOrAddChild(p, "txStyles", PSlideMasterView.Order);
+            OfficeXmlNode previous = styles.Child(p, "otherStyle");
+            OfficeXmlNode replacement = PowerPointPackageFixture.ReadNode(new OtherStyle(
+                new A.Level1ParagraphProperties(new A.DefaultRunProperties(mappedFill))));
+            styles.InsertBefore(replacement, previous);
+            previous.Remove();
+            master.MarkEdited();
         }
         if (source is "fontRef" or "phClr") {
-            native.ShapeStyle = Style(0U, new A.RgbColorModelHex { Val = "000000" });
-            native.ShapeStyle.FontReference = new A.FontReference(mappedFill.ChildElements[0].CloneNode(true)) {
+            ShapeStyle style = Style(0U, new A.RgbColorModelHex { Val = "000000" });
+            style.FontReference = new A.FontReference(mappedFill.ChildElements[0].CloneNode(true)) {
                 Index = A.FontCollectionIndexValues.Minor
             };
+            OfficeXmlNode element = box.XmlElement;
+            element.Child(OfficeXmlNamespaces.PresentationML, "style").Remove();
+            element.InsertOrdered(PowerPointPackageFixture.ReadNode(style), PShapeView.Order);
+            box.OwnerPartRef.MarkEdited();
         }
         if (source == "phClr") run.EditFixtureRunProperties(properties => properties.Append(new A.SolidFill(
             new A.SchemeColor(new A.Shade { Val = 50000 }) { Val = A.SchemeColorValues.PhColor })));
         if (source is "layout" or "layoutPhClr") {
             box.PlaceholderType = PowerPointPlaceholderType.Body;
             box.PlaceholderIndex = 71U;
-            Shape inherited = (Shape)native.CloneNode(true);
+            Shape inherited = PowerPointPackageFixture.ReadShapeMarkup(box);
             inherited.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = 71U;
             A.SolidFill inheritedFill = mappedFill;
             if (source == "layoutPhClr") {
@@ -282,7 +313,8 @@ public class PowerPointPdfThemeColorTests {
             }
             inherited.TextBody!.Elements<A.Paragraph>().First().ParagraphProperties = new A.ParagraphProperties(
                 new A.DefaultRunProperties(inheritedFill));
-            layout.SlideLayout.CommonSlideData!.ShapeTree!.Append(inherited);
+            PowerPointPackageFixture.ShapeTree(layout).Append(PowerPointPackageFixture.ReadNode(inherited));
+            layout.MarkEdited();
         }
         OfficeColor expected = source is "phClr" or "layoutPhClr"
             ? OfficeColor.FromRgb(38, 61, 83) : OfficeColor.FromRgb(56, 86, 116);
@@ -302,21 +334,22 @@ public class PowerPointPdfThemeColorTests {
         presentation.SetThemeColor(PowerPointThemeColor.Accent2, "5078A0");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         var map = new A.OverrideColorMapping();
-        map.SetAttributes(slide.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster.ColorMap!.GetAttributes());
+        map.SetAttributes(ReadMasterColorMap(slide).GetAttributes());
         map.SetAttribute(new OpenXmlAttribute("tx1", string.Empty, "accent2"));
-        slide.SlidePart.Slide.ColorMapOverride = new ColorMapOverride(map);
+        PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", new ColorMapOverride(map));
         PowerPointShape source = textFrame ? slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(60))
             : slide.AddShape(OfficePresetShapeType.Triangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(60));
-        Shape native = Assert.IsType<Shape>(source.Element);
+        Shape native = PowerPointPackageFixture.ReadShapeMarkup(source);
         SetFill(native, null);
-        A.FillStyleList fills = GetNativeFormatScheme(slide).GetFirstChild<A.FillStyleList>()!;
+        A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+        A.FillStyleList fills = format.GetFirstChild<A.FillStyleList>()!;
         fills.ReplaceChild(new A.GradientFill(new A.GradientStopList(
             new A.GradientStop(new A.SchemeColor(new A.Shade { Val = 50000 }) {
                 Val = A.SchemeColorValues.PhColor
             }) { Position = 0 },
             new A.GradientStop(new A.RgbColorModelHex { Val = "A05028" }) { Position = 100000 }),
             new A.LinearGradientFill { Angle = 0 }), fills.ChildElements[0]);
-        A.LineStyleList lines = GetNativeFormatScheme(slide).GetFirstChild<A.LineStyleList>()!;
+        A.LineStyleList lines = format.GetFirstChild<A.LineStyleList>()!;
         lines.ReplaceChild(new A.Outline(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.PhColor }),
             new A.HeadEnd { Type = A.LineEndValues.Triangle }) { Width = 25400 }, lines.ChildElements[0]);
         native.ShapeStyle = Style(1U, new A.SchemeColor(new A.Alpha { Val = 0 }) { Val = A.SchemeColorValues.Text1 },
@@ -326,6 +359,8 @@ public class PowerPointPdfThemeColorTests {
             new A.OuterShadow(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }) {
                 BlurRadius = 12700L, Distance = 25400L, Direction = 0
             }));
+        PowerPointPackageFixture.WriteFormatScheme(slide, format);
+        PowerPointPackageFixture.WriteShapeMarkup(source, native);
         OfficeShape appearance = OfficeShape.Rectangle(80, 60);
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(appearance, source, diagnostics);
@@ -354,7 +389,7 @@ public class PowerPointPdfThemeColorTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointTextBox frame = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(60));
-        Shape native = Assert.IsType<Shape>(frame.Element);
+        Shape native = PowerPointPackageFixture.ReadShapeMarkup(frame);
         SetFill(native, null);
         OpenXmlElement fill;
         if (pattern) {
@@ -367,9 +402,12 @@ public class PowerPointPdfThemeColorTests {
                 new A.GradientStop(new A.RgbColorModelHex { Val = "0000FF" }) { Position = 100000 }),
                 new A.PathGradientFill { Path = A.PathShadeValues.Rectangle });
         }
-        A.FillStyleList fills = GetNativeFormatScheme(slide).GetFirstChild<A.FillStyleList>()!;
+        A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+        A.FillStyleList fills = format.GetFirstChild<A.FillStyleList>()!;
         fills.ReplaceChild(fill, fills.ChildElements[0]);
         native.ShapeStyle = Style(1U, new A.RgbColorModelHex { Val = "FF0000" });
+        PowerPointPackageFixture.WriteFormatScheme(slide, format);
+        PowerPointPackageFixture.WriteShapeMarkup(frame, native);
         var options = new PowerPointPdfExportOptions();
         var result = presentation.ConvertToPdfWithEvidence(options);
         result.ToBytes();

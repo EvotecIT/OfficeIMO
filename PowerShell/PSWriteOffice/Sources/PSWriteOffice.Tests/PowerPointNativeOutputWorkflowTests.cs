@@ -131,7 +131,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         Assert.Equal("*", savedItem.BulletCharacter);
         Assert.False(savedItem.IsNumbered);
         using var package = PowerPointSavedPackage.Open(saved);
-        var storedItem = Assert.Single(package.PresentationPart!.SlideParts.Single().Slide.Descendants<A.Paragraph>(),
+        var storedItem = Assert.Single(package.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.Paragraph>(),
             paragraph => paragraph.InnerText == savedItem.Text);
         Assert.Null(storedItem.ParagraphProperties!.GetFirstChild<A.NoBullet>());
         Assert.Empty(saved.ValidateDocument());

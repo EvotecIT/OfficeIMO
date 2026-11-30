@@ -230,7 +230,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 PowerPointPartRef presentation = PresentationPartRef;
                 PowerPointPartRef view = presentation.RelatedPart(ViewRelationshipType);
-                if (presentation.IsSdk || ReadablePackage is not { } package) return view;
+                if (ReadablePackage is not { } package) return view;
                 bool supported = view.IsNone
                     ? !HasRelationshipOfType(package, presentation.Name, ViewRelationshipType)
                     : string.Equals(package.GetContentType(view.Name), ViewContentType, StringComparison.OrdinalIgnoreCase)
@@ -243,7 +243,7 @@ namespace OfficeIMO.PowerPoint {
 
         private PowerPointPartRef EnsureViewPart() {
             PowerPointPartRef existing = ViewPart;
-            if (existing.Root.Exists) return existing.Current;
+            if (existing.Root.Exists) return existing;
 
             PowerPointPartRef presentation = PresentationPartRef;
             OfficeOpcEditablePackage package = EditablePackage ??

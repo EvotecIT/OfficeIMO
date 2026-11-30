@@ -42,7 +42,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
             Assert.Equal(replacement, mouseOver ? restored.GetMouseOverSoundBytes() : restored.GetClickSoundBytes());
             if (mouseOver) restored.ClearMouseOverSound(); else restored.ClearClickSound();
         }
-        Assert.Empty(reopened.OpenXmlDocument.DataParts);
+        Assert.Equal(0, PowerPointPackageFixture.DataPartCount(reopened));
         Assert.Empty(reopened.ValidateDocument());
 
         void SetSound(PowerPointShape shape, byte[] bytes) {
@@ -85,8 +85,11 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
             case "paragraphs": ((PowerPointTextBox)inherited).SetParagraphs(["Replacement"]); break;
             case "markdown": ((PowerPointTextBox)inherited).SetMarkdown("**Replacement**"); break;
         }
-        Assert.Empty(Owner(presentation.Slides[0], master).DataPartReferenceRelationships.OfType<AudioReferenceRelationship>());
-        Assert.Empty(presentation.OpenXmlDocument.DataParts);
+        PowerPointPackageFixture.InspectSlide(presentation.Slides[0], savedPart => {
+            OpenXmlPart owner = master ? savedPart.SlideLayoutPart!.SlideMasterPart! : savedPart.SlideLayoutPart!;
+            Assert.Empty(owner.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>());
+        });
+        Assert.Equal(0, PowerPointPackageFixture.DataPartCount(presentation));
         Assert.Empty(presentation.ValidateDocument());
     }
 

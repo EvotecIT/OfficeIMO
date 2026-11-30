@@ -145,7 +145,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Persists edits to the existing speaker notes part.</summary>
-        internal void Save() => ExistingNotesPart.SaveRootEdited();
 
         // The notes slide's shape tree, with the group properties the model adds when they are missing.
         private static OfficeXmlNode EnsureShapeTree(OfficeXmlNode root) {

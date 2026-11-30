@@ -3,23 +3,11 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>An object that works on the package and binds to its SDK element once the SDK opens.</summary>
-    internal interface IPackageSdkBinding {
-        void BindSdk();
-
-        /// <summary>
-        /// Marks the object unusable when its content was removed: its slide was removed, or (when <paramref name="sdkOpening"/>)
-        /// its element left its part. The package that held that content goes, so from then on the object throws instead
-        /// of reading it.
-        /// </summary>
-        void InvalidateRemoved(bool sdkOpening);
+    /// <summary>Tracks element wrappers whose owning slide can be removed.</summary>
+    internal interface IPackageElementLifetime {
+        void InvalidateRemoved();
     }
 
-    /// <summary>
-    /// Slides of a presentation whose SDK package is not open. Each slide part has one <see cref="PowerPointSlide"/>, which
-    /// works on the document's package; when something opens the SDK, the same objects bind to their SDK parts, so slides
-    /// a caller holds keep working.
-    /// </summary>
     public sealed partial class PowerPointDocument {
         // Slides by part identity, and the slide list in order, read again after the list changes.
         private Dictionary<string, PowerPointSlide>? _packageSlides;
@@ -30,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
         /// can't be read that way. <paramref name="edit"/> also requires that it can be edited.
         /// </summary>
         private OfficeOpcEditablePackage? GetPackage(bool edit) {
-            if (_disposed || IsSdkLoaded || edit && _accessMode != DocumentAccessMode.ReadWrite
+            if (_disposed || edit && _accessMode != DocumentAccessMode.ReadWrite
                 || _packageStream is not { CanRead: true, CanSeek: true } stream) {
                 return null;
             }
@@ -59,37 +47,27 @@ namespace OfficeIMO.PowerPoint {
         // Whether notes were added without the SDK, so a save counts notes the loaded package had no content type for.
         private bool _packageNotesAdded;
 
-        // Objects below the shapes (paragraphs) that work on the package and bind to the SDK when it opens.
-        private List<WeakReference<IPackageSdkBinding>>? _packageBindings;
+        // Live wrappers whose backing content may need invalidation when a slide is removed.
+        private List<WeakReference<IPackageElementLifetime>>? _packageBindings;
 
-        internal void RegisterPackageBinding(IPackageSdkBinding binding) {
-            List<WeakReference<IPackageSdkBinding>> bindings = _packageBindings ??= new List<WeakReference<IPackageSdkBinding>>();
+        internal void RegisterPackageElement(IPackageElementLifetime binding) {
+            List<WeakReference<IPackageElementLifetime>> bindings = _packageBindings ??= new List<WeakReference<IPackageElementLifetime>>();
             // Wrappers read and dropped leave dead entries; they are cleared whenever the list doubles, so it tracks the
             // wrappers still alive rather than every read.
             if (bindings.Count >= Math.Max(64, _packageBindingsPruneAt)) {
                 bindings.RemoveAll(reference => !reference.TryGetTarget(out _));
                 _packageBindingsPruneAt = Math.Max(64, bindings.Count * 2);
             }
-            bindings.Add(new WeakReference<IPackageSdkBinding>(binding));
+            bindings.Add(new WeakReference<IPackageElementLifetime>(binding));
         }
 
         private int _packageBindingsPruneAt;
 
         // Makes every object still alive whose content was removed unusable; called before the package that held it goes.
-        private void InvalidateRemovedPackageObjects(bool sdkOpening) {
+        private void InvalidateRemovedPackageObjects() {
             if (_packageBindings == null) return;
-            foreach (WeakReference<IPackageSdkBinding> reference in _packageBindings) {
-                if (reference.TryGetTarget(out IPackageSdkBinding? binding)) binding.InvalidateRemoved(sdkOpening);
-            }
-        }
-
-        // Binds every object still alive while the slides the SDK opened are as the package wrote them.
-        private void BindPackageObjects() {
-            List<WeakReference<IPackageSdkBinding>>? bindings = _packageBindings;
-            _packageBindings = null;
-            if (bindings == null) return;
-            foreach (WeakReference<IPackageSdkBinding> reference in bindings) {
-                if (reference.TryGetTarget(out IPackageSdkBinding? binding)) binding.BindSdk();
+            foreach (WeakReference<IPackageElementLifetime> reference in _packageBindings) {
+                if (reference.TryGetTarget(out IPackageElementLifetime? binding)) binding.InvalidateRemoved();
             }
         }
 
@@ -104,12 +82,6 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Records an edit made in the package, so the next save or SDK open writes it.</summary>
         internal void MarkPackageEdited() => _pendingEdits = true;
-
-        // Parts edited while the SDK held them, by name; created on first use.
-        private HashSet<string>? _sdkEditedParts;
-
-        /// <summary>Records that a part the SDK holds was edited.</summary>
-        internal void MarkSdkPartEdited(string partName) => (_sdkEditedParts ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(partName);
 
         /// <summary>A part's tree in the package read without the SDK, or null when the package can't be read that way.</summary>
         internal OfficeXmlTree? GetPackageXml(string partName, bool enforceCharacterLimit = true) {
@@ -375,9 +347,9 @@ namespace OfficeIMO.PowerPoint {
         private PackageSlideList? _packageSlideEntries;
         private Dictionary<string, int>? _packageSlideEntryIndex;
 
-        /// <summary>The slides in order, read from the package, or null when the SDK has to read them.</summary>
+        /// <summary>The slides in order, read from the package, or null when the slide list cannot be read.</summary>
         internal List<PowerPointSlide>? GetPackageSlides() {
-            if (_packageSlideOrder != null && !IsSdkLoaded) return _packageSlideOrder;
+            if (_packageSlideOrder != null) return _packageSlideOrder;
             if (GetPackage(edit: false) is not { } package) return null;
             PackageSlideList? list;
             try {

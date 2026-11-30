@@ -26,9 +26,9 @@ namespace OfficeIMO.PowerPoint {
 
             string? relationshipId = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
             if (string.IsNullOrWhiteSpace(relationshipId) || !owner.TryGetRelationship(relationshipId!, out PowerPointRelationship relationship)) return null;
-            bool hyperlinkRelationship = string.Equals(relationship.Type, PowerPointPartRef.HyperlinkRelationshipType, StringComparison.Ordinal);
+            bool hyperlinkRelationship = OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) == PowerPointPartRef.HyperlinkRelationshipType;
             if (hyperlinkRelationship && relationship.IsExternal) {
-                return relationship.Uri ?? (Uri.TryCreate(relationship.Target, UriKind.RelativeOrAbsolute, out Uri? external) ? external : new UnparsedTargetUri(relationship.Target));
+                return Uri.TryCreate(relationship.Target, UriKind.RelativeOrAbsolute, out Uri? external) ? external : new UnparsedTargetUri(relationship.Target);
             }
             if (!string.Equals(action, SlideJumpAction, StringComparison.OrdinalIgnoreCase) || relationship.IsExternal) return null;
             int slideNumber = SlideNumberOf(owner.Document, relationship.TargetPart);
@@ -42,19 +42,8 @@ namespace OfficeIMO.PowerPoint {
             return slideNumber <= slides.Count ? slides[slideNumber - 1] : default;
         }
 
-        // The slide parts in presentation order: the SDK's live slide list once it is open, so order changes made
-        // through it count, and the document's slides otherwise.
         private static IReadOnlyList<PowerPointPartRef> SlideOrder(PowerPointDocument document) =>
-            document.IsSdkLoaded ? document.SdkSlideOrder() : document.Slides.Select(slide => slide.PartRef).ToList();
-
-        /// <summary>A part's path relative to the folder of <paramref name="sourcePartName"/>, as a relationship target.</summary>
-        internal static Uri CreatePartRelativeUri(string sourcePartName, string targetPartName) {
-            Uri packageRoot = new Uri("http://officeimo.invalid/", UriKind.Absolute);
-            Uri sourceUri = new Uri(packageRoot, sourcePartName.TrimStart('/'));
-            Uri sourceDirectory = new Uri(sourceUri, ".");
-            Uri targetUri = new Uri(packageRoot, targetPartName.TrimStart('/'));
-            return sourceDirectory.MakeRelativeUri(targetUri);
-        }
+            document.Slides.Select(slide => slide.PartRef).ToList();
 
         internal static bool TryParseSlideFragment(Uri? uri, out int slideNumber) {
             slideNumber = 0;

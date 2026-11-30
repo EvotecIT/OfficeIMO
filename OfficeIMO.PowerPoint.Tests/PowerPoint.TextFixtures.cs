@@ -18,19 +18,19 @@ internal static class PowerPointTextFixtures {
         new(Encoding.UTF8.GetString(cell.Element.OuterXml()));
 
     internal static void AppendFixtureTextStyle(this PowerPointTextBox box, OpenXmlElement style) {
-        box.TextListStyleElement.Append(OfficeXmlNode.FromSdk(style));
+        box.TextListStyleElement.Append(PowerPointPackageFixture.ReadNode(style));
         box.OwnerPartRef.MarkEdited();
     }
 
     internal static void AppendFixtureTextStyle(this PowerPointTableCell cell, OpenXmlElement style) {
-        cell.TextListStyleElement.Append(OfficeXmlNode.FromSdk(style));
+        cell.TextListStyleElement.Append(PowerPointPackageFixture.ReadNode(style));
         cell.OwnerPartRef.MarkEdited();
     }
 
     internal static void SetFixtureCellParagraphs(this PowerPointTableCell cell, params A.Paragraph[] paragraphs) {
         OfficeXmlNode body = cell.Element.Child(OfficeXmlNamespaces.DrawingML, "txBody");
         body.RemoveChildren(OfficeXmlNamespaces.DrawingML, "p");
-        foreach (A.Paragraph paragraph in paragraphs) body.Append(OfficeXmlNode.FromSdk(paragraph));
+        foreach (A.Paragraph paragraph in paragraphs) body.Append(PowerPointPackageFixture.ReadNode(paragraph));
         cell.OwnerPartRef.MarkEdited();
     }
 
@@ -52,7 +52,7 @@ internal static class PowerPointTextFixtures {
         edit(markup);
         OfficeXmlNode element = paragraph.Element;
         while (element.FirstChild.Exists) element.FirstChild.Remove();
-        foreach (var child in markup.ChildElements) element.Append(OfficeXmlNode.FromSdk(child.CloneNode(deep: true)));
+        foreach (var child in markup.ChildElements) element.Append(PowerPointPackageFixture.ReadNode(child.CloneNode(deep: true)));
         paragraph.OwnerPartRef.MarkEdited();
     }
 
@@ -74,7 +74,7 @@ internal static class PowerPointTextFixtures {
 
     private static void SetTextProperties(OfficeXmlNode element, string localName, OpenXmlElement properties) {
         OfficeXmlNode existing = element.Child(OfficeXmlNamespaces.DrawingML, localName);
-        element.InsertBefore(OfficeXmlNode.FromSdk(properties), existing.Exists ? existing : element.FirstChild);
+        element.InsertBefore(PowerPointPackageFixture.ReadNode(properties), existing.Exists ? existing : element.FirstChild);
         if (existing.Exists) existing.Remove();
     }
 }

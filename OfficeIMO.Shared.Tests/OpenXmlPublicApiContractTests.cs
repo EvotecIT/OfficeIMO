@@ -6,8 +6,7 @@ namespace OfficeIMO.Tests;
 public class OpenXmlPublicApiContractTests {
     private static readonly HashSet<string> AllowedOpenXmlEscapeHatches = new(StringComparer.Ordinal) {
         "OfficeIMO.Word.WordDocument.OpenXmlDocument property type",
-        "OfficeIMO.Excel.ExcelDocument.OpenXmlDocument property type",
-        "OfficeIMO.PowerPoint.PowerPointDocument.OpenXmlDocument property type"
+        "OfficeIMO.Excel.ExcelDocument.OpenXmlDocument property type"
     };
 
     private static readonly string[] RequiredOpenXmlBackedAssemblies = {
@@ -96,13 +95,13 @@ public class OpenXmlPublicApiContractTests {
         }
 
         Assert.True(leaks.Count == 0,
-            "OfficeIMO public APIs expose Open XML SDK types outside the three document-level escape hatches:" + Environment.NewLine +
+            "OfficeIMO public APIs expose Open XML SDK types outside the allowed document accessors:" + Environment.NewLine +
             string.Join(Environment.NewLine, leaks.OrderBy(value => value, StringComparer.Ordinal)));
     }
 
     [Fact]
     public void OfficeEnumsRoundTripEveryOpenXmlToken() {
-        string[] coreAssemblies = { "OfficeIMO.Word", "OfficeIMO.PowerPoint", "OfficeIMO.Excel" };
+        string[] coreAssemblies = { "OfficeIMO.Word", "OfficeIMO.Excel" };
         var testedEnums = new List<string>();
 
         foreach (string assemblyName in coreAssemblies) {
@@ -142,8 +141,34 @@ public class OpenXmlPublicApiContractTests {
             }
         }
 
-        Assert.True(testedEnums.Count >= 70,
-            $"Expected the generated and manual Word, PowerPoint, and Excel mappings; found {testedEnums.Count}.");
+        Assert.True(testedEnums.Count >= 68,
+            $"Expected the generated and manual Word and Excel mappings; found {testedEnums.Count}.");
+    }
+
+    [Fact]
+    public void PowerPointEnumsRoundTripEverySerializedToken() {
+        Assembly assembly = Assembly.Load(new AssemblyName("OfficeIMO.PowerPoint"));
+        Type mappings = assembly.GetType("OfficeIMO.PowerPoint.PowerPointOpenXmlValueTypeExtensions", throwOnError: true)!;
+        MethodInfo[] methods = mappings.GetMethods(BindingFlags.Static | BindingFlags.NonPublic);
+        MethodInfo[] writers = methods.Where(method => method.Name == "ToOpenXmlToken" &&
+            method.ReturnType == typeof(string) && method.GetParameters() is [{ ParameterType.IsEnum: true }]).ToArray();
+        Assert.NotEmpty(writers);
+
+        foreach (MethodInfo write in writers) {
+            Type enumType = write.GetParameters()[0].ParameterType;
+            MethodInfo parse = Assert.Single(methods, method => method.Name == "TryParseOpenXmlValue" &&
+                method.ReturnType == typeof(bool) &&
+                method.GetParameters() is [var token, var result] && token.ParameterType == typeof(string) &&
+                result.IsOut && result.ParameterType.GetElementType() == enumType);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (object value in Enum.GetValues(enumType)) {
+                string written = Assert.IsType<string>(write.Invoke(null, new[] { value }));
+                Assert.True(seen.Add(written), $"{enumType.Name} serializes more than one value as {written}.");
+                object?[] arguments = { written, null };
+                Assert.True(Assert.IsType<bool>(parse.Invoke(null, arguments)));
+                Assert.Equal(value, arguments[1]);
+            }
+        }
     }
 
     private static void InspectParameters(IEnumerable<ParameterInfo> parameters, string member, ICollection<string> leaks) {

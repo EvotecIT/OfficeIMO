@@ -11,21 +11,22 @@ public sealed class PowerPointVbaProjectReadTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OwnedVbaReadsMatchTheSdkForAnInertProject(bool includeSignature) {
+    public void ReadsTheOriginalBytesAndMetadataForAnInertVbaProject(bool includeSignature) {
         byte[] project = ReadInertProject();
         byte[] fixture = CreateFixture(project, includeSignature);
-        using var baseline = LoadReadOnly(fixture);
-        _ = baseline.OpenXmlDocument;
-        OfficeVbaProjectInfo expectedMetadata = baseline.InspectVbaProjectMetadata()!;
-        OfficeVbaProjectInfo expected = baseline.InspectVbaProject(includeSha256: true)!;
+        using var package = PowerPointPackageFixture.Open(fixture);
+        VbaProjectPart projectPart = package.PresentationPart!.VbaProjectPart!;
+        using var hash = System.Security.Cryptography.SHA256.Create();
+        string expectedHash = BitConverter.ToString(hash.ComputeHash(project)).Replace("-", "").ToLowerInvariant();
+        string[] expectedModules = OfficeVbaProject.Load(project).Modules.Select(module => module.Name)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
         using var presentation = LoadReadOnly(fixture);
 
         Assert.True(presentation.HasVbaProject);
         OfficeVbaProjectInfo descriptor = Assert.IsType<OfficeVbaProjectInfo>(presentation.InspectVbaProjectMetadata());
-        Assert.Equal(expected.PartUri, descriptor.PartUri);
-        Assert.Equal(expected.ContentType, descriptor.ContentType);
-        Assert.Equal(includeSignature, expectedMetadata.HasSignature);
-        Assert.Equal(expectedMetadata.HasSignature, descriptor.HasSignature);
+        Assert.Equal(projectPart.Uri.OriginalString, descriptor.PartUri);
+        Assert.Equal(projectPart.ContentType, descriptor.ContentType);
+        Assert.Equal(includeSignature, descriptor.HasSignature);
         Assert.False(descriptor.HasKnownLength);
         Assert.False(descriptor.ModuleInspectionRequested);
         Assert.Empty(descriptor.ModuleNames);
@@ -35,13 +36,12 @@ public sealed class PowerPointVbaProjectReadTests {
         Assert.Throws<InvalidDataException>(() => presentation.InspectVbaProject(maxBytes: project.Length - 1));
 
         OfficeVbaProjectInfo actual = Assert.IsType<OfficeVbaProjectInfo>(presentation.InspectVbaProject(includeSha256: true));
-        Assert.Equal(expected.Length, actual.Length);
-        Assert.Equal(expected.Sha256, actual.Sha256);
-        Assert.Equal(expected.ModuleNames, actual.ModuleNames);
+        Assert.Equal(project.LongLength, actual.Length);
+        Assert.Equal(expectedHash, actual.Sha256);
+        Assert.Equal(expectedModules, actual.ModuleNames);
         Assert.NotEmpty(actual.ModuleNames);
-        Assert.Equal(expected.HasSignature, actual.HasSignature);
+        Assert.Equal(includeSignature, actual.HasSignature);
         Assert.True(actual.ModuleInspectionRequested);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -51,14 +51,12 @@ public sealed class PowerPointVbaProjectReadTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         Assert.Single(presentation.Slides).AddTextBox("Saved with VBA");
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
-        Assert.False(presentation.IsSdkLoaded);
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.Equal(".pptm", reopened.SourceFormatDescriptor.Extension);
         Assert.Equal(project, reopened.GetVbaProjectBytes());
         Assert.True(reopened.InspectVbaProjectMetadata()!.HasSignature);
         Assert.Contains(Assert.Single(reopened.Slides).TextBoxes, box => box.Text == "Saved with VBA");
-        Assert.False(reopened.IsSdkLoaded);
         using var originalPackage = PresentationDocument.Open(new MemoryStream(fixture, writable: false), false);
         using var savedPackage = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
         OpenXmlPart originalSignature = Assert.Single(originalPackage.PresentationPart!.VbaProjectPart!.Parts).OpenXmlPart;
@@ -95,7 +93,6 @@ public sealed class PowerPointVbaProjectReadTests {
             Assert.False(presentation.InspectVbaProjectMetadata()!.HasSignature);
         }
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
-        Assert.False(presentation.IsSdkLoaded);
 
         using var actual = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
         Assert.False(actual.PartExists(signature));
@@ -147,7 +144,6 @@ public sealed class PowerPointVbaProjectReadTests {
             Assert.True(baselinePart.DeletePart(expected));
             Assert.True(presentation.RemoveVbaProject());
         }
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -158,7 +154,6 @@ public sealed class PowerPointVbaProjectReadTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
         byte[] bytes = ReadInertProject();
         presentation.SetVbaProject(bytes);
-        Assert.False(presentation.IsSdkLoaded);
 
         byte[] saved = explicitFormat
             ? presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })
@@ -168,7 +163,6 @@ public sealed class PowerPointVbaProjectReadTests {
         Assert.Equal(".pptx", reopened.SourceFormatDescriptor.Extension);
         Assert.False(reopened.HasVbaProject);
         Assert.Equal(bytes, presentation.GetVbaProjectBytes());
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -192,7 +186,6 @@ public sealed class PowerPointVbaProjectReadTests {
             Assert.Equal(".pptm", presentation.SourceFormatDescriptor.Extension);
             Assert.Equal(bytes, presentation.GetVbaProjectBytes());
             Assert.True(presentation.InspectVbaProjectMetadata()!.HasSignature);
-            Assert.False(presentation.IsSdkLoaded);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -224,7 +217,6 @@ public sealed class PowerPointVbaProjectReadTests {
         if (remove) Assert.True(presentation.RemoveVbaProject());
         else presentation.SetVbaProject(bytes);
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
-        Assert.False(presentation.IsSdkLoaded);
 
         using var actual = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
         Assert.False(actual.PartExists(cache));
@@ -253,7 +245,6 @@ public sealed class PowerPointVbaProjectReadTests {
         using var presentation = PowerPointDocument.Load(fixture);
         presentation.SetVbaProject(project);
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
-        Assert.False(presentation.IsSdkLoaded);
 
         using var sdk = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
         Assert.NotNull(sdk.PresentationPart!.VbaProjectPart);
@@ -268,7 +259,6 @@ public sealed class PowerPointVbaProjectReadTests {
         Assert.Null(presentation.GetVbaProjectBytes());
         Assert.Null(presentation.InspectVbaProjectMetadata());
         Assert.Null(presentation.InspectVbaProject());
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -312,7 +302,6 @@ public sealed class PowerPointVbaProjectReadTests {
         fixture = output.ToArray();
         using var presentation = LoadReadOnly(fixture);
         Assert.Throws<InvalidDataException>(() => presentation.InspectVbaProjectMetadata());
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -325,7 +314,6 @@ public sealed class PowerPointVbaProjectReadTests {
             });
 
         Assert.NotNull(presentation.InspectVbaProjectMetadata());
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -368,14 +356,12 @@ public sealed class PowerPointVbaProjectReadTests {
             new OfficeVbaWriteOptions { AllowSignatureRemoval = true, MaximumRecoveryBytes = 1 }));
         Assert.True(presentation.InspectVbaProjectMetadata()!.HasSignature);
         Assert.Equal(original, presentation.GetVbaProjectBytes());
-        Assert.False(presentation.IsSdkLoaded);
 
         var options = new OfficeVbaWriteOptions { AllowSignatureRemoval = true };
         byte[] expected = source.Write(options).GetBytes();
         presentation.SetVbaProject(source, options);
         Assert.Equal(expected, presentation.GetVbaProjectBytes());
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
-        Assert.False(presentation.IsSdkLoaded);
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.False(reopened.InspectVbaProjectMetadata()!.HasSignature);
@@ -399,10 +385,8 @@ public sealed class PowerPointVbaProjectReadTests {
         presentation.SetVbaProject(project);
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
 
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.Contains("source only", Assert.Single(reopened.ReadVbaProject()!.Modules).Source);
-        Assert.False(reopened.IsSdkLoaded);
     }
 
     [Theory]
@@ -439,12 +423,10 @@ public sealed class PowerPointVbaProjectReadTests {
 
         using var reader = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         Assert.Throws<InvalidDataException>(() => reader.ReadVbaProject());
-        Assert.False(reader.IsSdkLoaded);
 
         using var writer = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         source.SetModuleSource("Helpers", "' changed source");
         Assert.Throws<InvalidDataException>(() => writer.SetVbaProject(source));
-        Assert.False(writer.IsSdkLoaded);
         Assert.Equal(original, writer.GetVbaProjectBytes());
     }
 
@@ -459,7 +441,6 @@ public sealed class PowerPointVbaProjectReadTests {
 
         presentation.SetVbaProject(project);
         Assert.Equal("/ppt/vbaProject2.bin", presentation.InspectVbaProjectMetadata()!.PartUri);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     private static PowerPointDocument LoadReadOnly(byte[] fixture) =>

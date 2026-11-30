@@ -1,4 +1,5 @@
 #nullable enable
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.OpenXmlDocument.get -> DocumentFormat.OpenXml.Packaging.PresentationDocument!
 *REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport.FidelityDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeConversionFidelityDiagnostic!>!
 *REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport.HasLoss.get -> bool
 *REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport.RequireNoLoss() -> void

@@ -44,7 +44,6 @@ public sealed class PowerPointLayoutTableTests {
         options.ApplyTheme = false;
         document.Compose(new PowerPointDeckPlan().AddContent("Services", new[] { table }), options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.False(document.IsSdkLoaded);
         Assert.Empty(saved.ValidateDocument());
         var native = saved.Slides.SelectMany(slide => slide.Tables).Single();
         Assert.Equal(new[] { "Service", "Owner" }, native.GetCell(0, 0).Paragraphs[0].InlineNodes

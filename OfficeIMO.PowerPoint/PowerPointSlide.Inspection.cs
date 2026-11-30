@@ -10,7 +10,7 @@ public partial class PowerPointSlide {
         get {
             // A slide removed before the SDK opened is no longer in the presentation.
             if (RemovedFromPackage) return -1;
-            if (IsPackageBacked && OwnerDocument?.GetPackageSlides() is { } packageSlides) return packageSlides.IndexOf(this);
+            if (OwnerDocument.GetPackageSlides() is { } packageSlides) return packageSlides.IndexOf(this);
             if (OwnerDocument is not { } document) return -1;
             PowerPointPartRef presentation = document.PresentationPartRef, slide = PartRef;
             OfficeXmlNode list = presentation.Root.Child(OfficeXmlNamespaces.PresentationML, "sldIdLst");

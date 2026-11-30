@@ -101,10 +101,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
-            slide.SlidePart.Slide.CommonSlideData!.Background = new Background(
+            PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
                 new BackgroundProperties(
                     new A.GradientFill(
-                        new A.PathGradientFill { Path = A.PathShadeValues.Shape })));
+                        new A.PathGradientFill { Path = A.PathShadeValues.Shape }))));
 
             OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
                 slide.ToImage(

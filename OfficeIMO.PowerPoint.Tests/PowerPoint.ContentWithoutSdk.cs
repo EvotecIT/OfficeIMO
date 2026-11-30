@@ -5,8 +5,7 @@ using static OfficeIMO.Tests.PowerPointUnchangedSaveTests;
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Reading and editing slide content in a presentation whose Open XML SDK package is not open works on the package and
-/// gives the values and saved package the slide model gives through the SDK.
+/// Checks that slide content read and edited through the public model survives a save and reload.
 /// </summary>
 public class PowerPointContentWithoutSdkTests {
     public static IEnumerable<object[]> CorpusPresentations() => OpenXmlSlideTextReaderTests.CorpusPresentations();
@@ -137,7 +136,7 @@ public class PowerPointContentWithoutSdkTests {
 
     [Theory]
     [MemberData(nameof(CorpusPresentations))]
-    public void EditsCorpusPresentationsAsTheModelDoes(string relativePath) {
+    public void EditsCorpusPresentationsAndPreservesTheirContent(string relativePath) {
         byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, relativePath));
         AssertNoDifferences(Differences(source));
     }
@@ -149,37 +148,32 @@ public class PowerPointContentWithoutSdkTests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(source));
             run(presentation);
             presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded, name);
             Assert.Empty(presentation.Diagnostics);
         }
         AssertNoDifferences(Differences(source));
     }
 
     [Fact]
-    public void AShapeTheSdkReadsLaterKeepsWhatWasEditedWithoutIt() {
+    public void HeldTextBoxesAndRunsKeepEditsAfterSaving() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
         PowerPointTextBox box = presentation.Slides[1].TextBoxes.Single();
         box.Text = "Edited";
         PowerPointTextBox added = presentation.Slides[1].AddTextBox("Added");
-        Assert.False(presentation.IsSdkLoaded);
 
         PowerPointTextRun run = box.Paragraphs[0].Runs[0];
         run.Bold = true;
-        Assert.False(presentation.IsSdkLoaded);
 
-        _ = presentation.OpenXmlDocument;
-
-        Assert.True(presentation.IsSdkLoaded);
+        byte[] saved = presentation.ToBytes();
         Assert.True(run.Bold);
         Assert.Equal("Edited", box.Text);
         Assert.Equal("Added", added.Text);
-        using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Equal(new[] { "Edited", "Added" }, reopened.Slides[1].TextBoxes.Select(text => text.Text));
     }
 
     // Opt-in, as the other corpus checks: OFFICEIMO_PPTX_CORPUS names a folder of presentations.
     [Fact]
-    public void ExternalCorpusPresentationsEditAsTheModelDoes() {
+    public void EditsExternalCorpusPresentationsAndPreservesTheirContent() {
         string? folder = Environment.GetEnvironmentVariable("OFFICEIMO_PPTX_CORPUS");
         if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
         var failures = new List<string>();
@@ -203,17 +197,17 @@ public class PowerPointContentWithoutSdkTests {
                 if (authored.Slides.Count == 0) continue;
                 run(authored);
                 using var reopened = PowerPointDocument.Load(new MemoryStream(authored.ToBytes(), writable: false));
-                if (authored.IsSdkLoaded || reopened.Slides[0].Notes.Text != "Speaker notes" + Environment.NewLine + "second line")
+                if (reopened.Slides[0].Notes.Text != "Speaker notes" + Environment.NewLine + "second line")
                     differences.Add(name + ": the authored notes or their line breaks did not survive");
                 continue;
             }
             if (name == DuplicateAndEditSlide) {
                 using var authored = PowerPointDocument.Load(new MemoryStream(source));
                 if (authored.Slides.Count == 0) continue;
-                string edited = run(authored);
+                string authoredText = run(authored);
                 using var reopened = PowerPointDocument.Load(new MemoryStream(authored.ToBytes(), writable: false));
                 string saved = reopened.Slides.Count + ":" + string.Join("|", reopened.Slides.Last().TextBoxes.Select(box => box.Text));
-                if (authored.IsSdkLoaded || edited != saved) differences.Add(name + ": the edited copy did not survive");
+                if (authoredText != saved) differences.Add(name + ": the edited copy did not survive");
                 continue;
             }
             if (name is AddImages or AddImageToNewSlide) {
@@ -221,11 +215,10 @@ public class PowerPointContentWithoutSdkTests {
                 using var authored = PowerPointDocument.Load(new MemoryStream(source));
                 string authoredPictures = run(authored);
                 using var reopened = PowerPointDocument.Load(new MemoryStream(authored.ToBytes(), writable: false));
-                if (authored.IsSdkLoaded) differences.Add(name + ": opened the SDK");
                 if (authoredPictures.Length != 0) {
-                    int expected = name == AddImages ? 3 : 1;
+                    int pictureCount = name == AddImages ? 3 : 1;
                     PowerPointSlide slide = name == AddImages ? reopened.Slides[0] : reopened.Slides.Last();
-                    PowerPointImage[] pictures = slide.Images.TakeLast(expected).ToArray();
+                    PowerPointImage[] pictures = slide.Images.TakeLast(pictureCount).ToArray();
                     string savedPictures = name == AddImages
                         ? string.Join("|", pictures.Select(image => image.Name + ":" + image.Left.ToEmus() + "," + image.Top.ToEmus()
                             + "," + image.Width.ToEmus() + "," + image.Height.ToEmus()))
@@ -234,28 +227,34 @@ public class PowerPointContentWithoutSdkTests {
                 }
                 continue;
             }
-            string? modelValue = null, deferredValue = null;
-            byte[]? model = null, deferred = null;
-            Exception? modelFailure = Record.Exception(() => {
-                using var opened = PowerPointDocument.Load(new MemoryStream(source));
-                _ = opened.OpenXmlDocument;
-                modelValue = run(opened);
-                model = opened.ToBytes();
-            });
-            Exception? deferredFailure = Record.Exception(() => {
-                using var loaded = PowerPointDocument.Load(new MemoryStream(source));
-                deferredValue = run(loaded);
-                deferred = loaded.ToBytes();
-            });
-            if (modelFailure != null || deferredFailure != null) {
-                if (modelFailure?.GetType() != deferredFailure?.GetType()) differences.Add(name + ": model " + modelFailure?.GetType().Name + ", without the SDK " + deferredFailure?.GetType().Name + " " + deferredFailure?.Message);
-                continue;
-            }
-            if (modelValue != deferredValue) differences.Add(name + ": model read '" + modelValue + "', without the SDK '" + deferredValue + "'");
-            Exception? packageDifference = Record.Exception(() => AssertSamePackage(source, model!, deferred!, keptAsLoaded: false));
-            if (packageDifference != null) differences.Add(name + ": " + packageDifference.Message);
+            using var edited = PowerPointDocument.Load(new MemoryStream(source));
+            run(edited);
+            string[] expected = DescribeContent(edited);
+            using var savedCopy = PowerPointDocument.Load(new MemoryStream(edited.ToBytes(), writable: false));
+            if (!expected.SequenceEqual(DescribeContent(savedCopy))) differences.Add(name + ": saved slide content changed");
         }
         return differences;
+    }
+
+    private static string[] DescribeContent(PowerPointDocument document) {
+        var size = document.SlideSize;
+        var content = new List<string> { $"{size.Width.ToEmus()}:{size.Height.ToEmus()}:{size.Type}" };
+        foreach (var slide in document.Slides) {
+            content.Add($"{slide.Hidden}:{slide.LayoutIndex}:{slide.Notes.Text}");
+            foreach (var shape in slide.Shapes) {
+                content.Add($"{shape.GetType().Name}:{shape.Id}:{shape.Name}:{shape.AltText}:{shape.Hidden}");
+                content.Add($"{shape.Left.ToEmus()}:{shape.Top.ToEmus()}:{shape.Width.ToEmus()}:{shape.Height.ToEmus()}");
+                if (shape is PowerPointTextBox box) {
+                    content.Add($"{box.PlaceholderType}:{box.Text}");
+                    content.AddRange(box.Paragraphs.SelectMany(paragraph => paragraph.Runs)
+                        .Select(run => $"{run.Text}:{run.Bold}:{run.Italic}:{run.FontSize?.ToPoints()}:{run.FontFamily}"));
+                } else if (shape is PowerPointTable table) {
+                    content.Add($"{table.RowCount}:{table.ColumnCount}");
+                    content.AddRange(table.Rows.SelectMany(row => row.Cells).Select(cell => cell.Text));
+                }
+            }
+        }
+        return content.ToArray();
     }
 
     private static byte[] CreateDeck() {

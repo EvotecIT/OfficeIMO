@@ -13,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
 
         internal PowerPointCustomShow(PowerPointDocument presentation, PowerPointPartRef part, OfficeXmlNode show) {
             _presentation = presentation;
-            _show = new PowerPointHeldNode(show, part, preserveDetached: true);
+            _show = new PowerPointHeldNode(show, part);
         }
 
         internal OfficeXmlNode Node => _show.Element;
@@ -139,17 +139,11 @@ namespace OfficeIMO.PowerPoint {
         private static IEnumerable<OfficeXmlNode> CustomShowNodes(PowerPointPartRef part) =>
             KnownCustomShowChildren(KnownCustomShowChild(part.Root, "custShowLst"), "custShow");
 
-        private static OfficeXmlNode KnownCustomShowChild(OfficeXmlNode parent, string name) {
-            foreach (OfficeXmlNode child in parent.Children(CustomShowNamespace, name)) {
-                if (!child.IsSdkUnknownElement()) return child;
-            }
-            return default;
-        }
+        private static OfficeXmlNode KnownCustomShowChild(OfficeXmlNode parent, string name) =>
+            parent.Child(CustomShowNamespace, name);
 
         private static IEnumerable<OfficeXmlNode> KnownCustomShowChildren(OfficeXmlNode parent, string name) {
-            foreach (OfficeXmlNode child in parent.Children(CustomShowNamespace, name)) {
-                if (!child.IsSdkUnknownElement()) yield return child;
-            }
+            foreach (OfficeXmlNode child in parent.Children(CustomShowNamespace, name)) yield return child;
         }
 
         internal IReadOnlyList<PowerPointSlide> ResolveCustomShowSlides(PowerPointCustomShow show) {
@@ -157,8 +151,8 @@ namespace OfficeIMO.PowerPoint {
             return ResolveCustomShowEntries(PresentationPartRef, show.Node, slides).Select(item => item.Slide).ToList().AsReadOnly();
         }
 
-        private List<PowerPointSlide> CustomShowPresentationSlides() => IsSdkLoaded ? LoadedSlides
-            : GetPackageSlides() ?? throw new InvalidDataException("The presentation has an invalid slide list.");
+        private List<PowerPointSlide> CustomShowPresentationSlides() =>
+            GetPackageSlides() ?? throw new InvalidDataException("The presentation has an invalid slide list.");
 
         private static List<(OfficeXmlNode Entry, PowerPointSlide Slide)> ResolveCustomShowEntries(PowerPointPartRef part,
             OfficeXmlNode show, IReadOnlyList<PowerPointSlide> slides) {
@@ -236,7 +230,7 @@ namespace OfficeIMO.PowerPoint {
                 slideList.InsertBefore(entry, entries[entries.Count - 1].Entry.NextNode());
             } else {
                 OfficeXmlNode reference = FirstCustomShowChild(slideList);
-                while (reference.Is(CustomShowNamespace, "sld") && !reference.IsSdkUnknownElement() &&
+                while (reference.Is(CustomShowNamespace, "sld") &&
                     !string.IsNullOrEmpty(reference.Attribute(OfficeXmlNamespaces.Relationships, "id"))) reference = reference.NextNode();
                 slideList.InsertBefore(entry, reference);
             }

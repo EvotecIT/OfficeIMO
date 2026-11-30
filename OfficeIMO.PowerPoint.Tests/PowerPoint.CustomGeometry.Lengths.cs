@@ -16,7 +16,6 @@ public sealed class PowerPointCustomGeometryLengthTests {
             document.AddSlide().AddCustomGeometry(path, OfficeLength.Emus(-1), OfficeLength.Points(12.5),
                 OfficeLength.Emus(914401), OfficeLength.Centimeters(2.54));
             document.Save(bytes);
-            Assert.False(document.IsSdkLoaded);
         }
         bytes.Position = 0;
         using var loaded = PowerPointDocument.Load(bytes);
@@ -45,6 +44,5 @@ public sealed class PowerPointCustomGeometryLengthTests {
         PowerPointAutoShape restored = Assert.IsType<PowerPointAutoShape>(Assert.Single(saved.Slides[0].Shapes));
         Assert.False(restored.ContainsCustomGeometry);
         Assert.True(restored.ShapePropertiesElement(create: false).Child(drawing, "extLst").Child(drawing, "ext").Child(drawing, "custGeom").Exists);
-        Assert.False(saved.IsSdkLoaded);
     }
 }

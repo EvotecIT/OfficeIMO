@@ -25,7 +25,7 @@ namespace OfficeIMO.PowerPoint {
         internal string PartName => _part.Name;
 
         /// <summary>The master's or layout's part as it is held now.</summary>
-        internal PowerPointPartRef PartRef => _part.Current;
+        internal PowerPointPartRef PartRef => _part;
 
         /// <summary>The part's root element (<c>p:sldMaster</c> or <c>p:sldLayout</c>).</summary>
         internal OfficeXmlNode Root => PartRef.Root;

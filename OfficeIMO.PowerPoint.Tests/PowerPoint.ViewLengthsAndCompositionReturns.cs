@@ -29,7 +29,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         Assert.Equal(1 + columns.Count + rows.Count, document.GetGuides().Count);
         using var output = new MemoryStream();
         document.Save(output);
-        Assert.False(document.IsSdkLoaded);
         output.Position = 0;
         using (var package = PresentationDocument.Open(output, false)) {
             var view = package.PresentationPart!.ViewPropertiesPart!.ViewProperties!;
@@ -41,7 +40,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         Assert.Equal(document.GridSpacingY, loaded.GridSpacingY);
         Assert.Equal(guide.Position, loaded.GetGuides()[0].Position);
         Assert.Equal(1 + columns.Count + rows.Count, loaded.GetGuides().Count);
-        Assert.False(loaded.IsSdkLoaded);
     }
 
     [Fact]
@@ -68,7 +66,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
 
         Assert.Equal(OfficeLength.Emus(321), loaded.GridSpacingX);
         Assert.False(loaded.SnapToGrid);
-        Assert.False(loaded.IsSdkLoaded);
     }
 
     [Theory]
@@ -98,7 +95,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         document.AddGuide(PowerPointGuideOrientation.Vertical, OfficeLength.Emus(-222));
         byte[] saved = document.ToBytes();
 
-        Assert.False(document.IsSdkLoaded);
         using PresentationDocument native = PresentationDocument.Open(new MemoryStream(saved), false);
         var view = native.PresentationPart!.ViewPropertiesPart!.ViewProperties!;
         Assert.Equal(444L, view.GridSpacing!.Cx!.Value);
@@ -129,7 +125,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
 
         Assert.Throws<FormatException>(() => _ = guide.Position!.Value);
         Assert.Throws<FormatException>(() => document.GetGuides());
-        Assert.False(document.IsSdkLoaded);
     }
 
     [Theory]
@@ -161,7 +156,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         Assert.NotNull(expected);
         using var document = PowerPointDocument.Load(new MemoryStream(damaged));
         Assert.Throws<InvalidDataException>(() => document.GetGuides());
-        Assert.False(document.IsSdkLoaded);
     }
 
     private static byte[] RewriteViewPackage(byte[] input, Action<OfficeOpcEditablePackage> edit) {

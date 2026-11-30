@@ -44,8 +44,6 @@ namespace OfficeIMO.PowerPoint.Tests {
             Assert.Equal(new[] { 1, 2, 1 },
                 reopened.Slides.Select(slide => slide.Shapes.Count));
             Assert.True(reopened.Slides[2].Hidden);
-            Assert.False(presentation.IsSdkLoaded);
-            Assert.False(reopened.IsSdkLoaded);
             using var validated = PresentationDocument.Open(new MemoryStream(output.ToArray(), writable: false), false);
             Assert.Empty(new OpenXmlValidator().Validate(validated));
         }
@@ -126,7 +124,6 @@ namespace OfficeIMO.PowerPoint.Tests {
             Assert.False(HasLoadedSlideXml(loaded.Slides[0]));
             if (withinCharacterLimit) Assert.NotEmpty(loaded.ToBytes());
             else Assert.Throws<System.Xml.XmlException>(() => loaded.ToBytes());
-            Assert.False(loaded.IsSdkLoaded);
         }
 
         [Fact]
@@ -145,7 +142,6 @@ namespace OfficeIMO.PowerPoint.Tests {
             PowerPointSlide slide = Assert.Single(presentation.Slides);
 
             Assert.Throws<InvalidDataException>(() => _ = slide.Shapes);
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         private static bool HasLoadedSlideXml(PowerPointSlide slide) =>

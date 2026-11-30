@@ -7,13 +7,11 @@ using Xunit.Abstractions;
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Tracks how much of OfficeIMO.PowerPoint still uses the Open XML SDK. Every SDK use belongs in the bridge folder
-/// (<c>OfficeIMO.PowerPoint/OpenXmlSdk</c>), which a later version moves into its own package; this counts the source
-/// files outside it whose compiled code uses SDK types. The count may only go down: lower <see cref="Baseline"/> in the
-/// change that removes files from the list. The engine is off the SDK when it reaches zero.
+/// Counts engine files whose compiled code uses SDK types. Lower <see cref="Baseline"/> when a change removes
+/// files from the list. The engine is off the SDK when the count reaches zero.
 /// </summary>
 public class PowerPointSdkReferenceRatchetTests {
-    private const int Baseline = 11;
+    private const int Baseline = 1;
     private const int PackagingBaseline = 0;
     private readonly ITestOutputHelper _output;
 
@@ -29,7 +27,7 @@ public class PowerPointSdkReferenceRatchetTests {
         foreach (string file in files) _output.WriteLine(file);
 
         Assert.True(files.Count <= Baseline,
-            $"{files.Count} files outside OfficeIMO.PowerPoint/OpenXmlSdk use the Open XML SDK, more than the baseline of {Baseline}. Keep new SDK use in the bridge.");
+            $"{files.Count} files use the Open XML SDK, more than the baseline of {Baseline}. Use OfficeIMO's own package and XML types.");
         Assert.True(files.Count == Baseline,
             $"Only {files.Count} files outside OfficeIMO.PowerPoint/OpenXmlSdk use the Open XML SDK now. Lower the baseline in {nameof(PowerPointSdkReferenceRatchetTests)} to {files.Count}.");
     }
@@ -45,7 +43,7 @@ public class PowerPointSdkReferenceRatchetTests {
         foreach (string file in files) _output.WriteLine(file);
 
         Assert.True(files.Count <= PackagingBaseline,
-            $"{files.Count} files outside OfficeIMO.PowerPoint/OpenXmlSdk use System.IO.Packaging, more than the baseline of {PackagingBaseline}. Use OfficeIMO's own package layer, or keep it in the bridge.");
+            $"{files.Count} files use System.IO.Packaging, more than the baseline of {PackagingBaseline}. Use OfficeIMO's own package layer.");
         Assert.True(files.Count == PackagingBaseline,
             $"Only {files.Count} files outside OfficeIMO.PowerPoint/OpenXmlSdk use System.IO.Packaging now. Lower {nameof(PackagingBaseline)} in {nameof(PowerPointSdkReferenceRatchetTests)} to {files.Count}.");
     }

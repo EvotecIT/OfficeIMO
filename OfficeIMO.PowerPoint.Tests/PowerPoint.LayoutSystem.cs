@@ -18,12 +18,10 @@ namespace OfficeIMO.Tests {
             PowerPointDocument.AddFooterNumber(paragraph, includeTotal: true);
             document.SetDeckFooter(OfficeAlignment.Right, new PowerPointLayoutFooter(body));
             byte[] initial = document.ToBytes();
-            Assert.False(document.IsSdkLoaded);
 
             using var reordered = PowerPointDocument.Load(new MemoryStream(initial, writable: false));
             reordered.MoveSlide(1, 0);
             byte[] saved = reordered.ToBytes();
-            Assert.False(reordered.IsSdkLoaded);
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
             Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Second");
@@ -46,7 +44,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static IEnumerable<P.Shape> Shapes(PowerPointSlide slide) =>
-            slide.SlidePart.Slide!.CommonSlideData!.ShapeTree!.Elements<P.Shape>();
+            PowerPointPackageFixture.ReadSlideMarkup(slide).CommonSlideData!.ShapeTree!.Elements<P.Shape>();
 
         private static P.PlaceholderShape? Placeholder(P.Shape shape) =>
             shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape;

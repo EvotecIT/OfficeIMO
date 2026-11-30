@@ -34,7 +34,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         Assert.Equal(3, presentation.Slides.Count);
         string text = string.Concat(presentation.ExtractMarkdownChunks().Select(chunk => chunk.Text));
         byte[] saved = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
         Assert.True(text.IndexOf("Fourth", StringComparison.Ordinal) < text.IndexOf("First", StringComparison.Ordinal));
         Assert.DoesNotContain("Second", text);
         Assert.DoesNotContain(ReadParts(saved).Keys, part => part.Contains("notesSlide", StringComparison.Ordinal));
@@ -54,7 +53,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         presentation.MoveSlide(0, 2);
         presentation.RemoveSlide(3);
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Equal(new[] { "Middle", "Opening" }, presentation.GetSections().Select(section => section.Name));
     }
 
@@ -66,7 +64,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
 
         Assert.Equal(new[] { "Third slide", "Fourth slide", "Second slide" },
             presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -106,7 +103,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         Assert.Equal("keep this comment", Assert.Single(list.Nodes().OfType<XComment>()).Value);
         Assert.Equal(order.Select(index => input.Elements(p + "sldId").ElementAt(index).Attribute("id")!.Value),
             list.Elements(p + "sldId").Select(entry => entry.Attribute("id")!.Value));
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -125,7 +121,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         presentation.DuplicateSlide(0);
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         XNamespace ns = "http://schemas.openxmlformats.org/presentationml/2006/main";
         XElement savedList = ReadXml(saved, "ppt/presentation.xml").Root!.Element(ns + "sldIdLst")!;
         Assert.Equal(new[] { ns + "sldId", ns + "sldId", ns + "extLst" }, savedList.Elements().Select(node => node.Name));
@@ -150,7 +145,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         presentation.RemoveSlide(1);
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         XElement initial = ReadXml(source, partName).Root!.Element(p + "sldIdLst")!;
         XElement listAfter = ReadXml(saved, partName).Root!.Element(p + "sldIdLst")!;
         Assert.Equal(3, listAfter.Elements(p + "sldId").Count());
@@ -171,14 +165,12 @@ public class PowerPointSlideOrderWithoutSdkTests {
         PowerPointSlide removed = presentation.Slides[2];
         presentation.RemoveSlide(2);
         PowerPointSlide copy = presentation.DuplicateSlide(0);
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Contains("ppt/slides/slide4.xml", ReadParts(presentation.ToBytes()).Keys);
 
         Assert.Throws<InvalidOperationException>(() => removed.Hidden = true);
 
         Assert.False(copy.Hidden);
         Assert.Equal("First slide", copy.TextBoxes.Single().Text);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -202,7 +194,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         presentation.RemoveSlide(0);
 
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
         Assert.Equal(new[] { "Second slide", "Third slide", "Fourth slide" },
             reopened.Slides.Select(slide => slide.TextBoxes.Single().Text));
@@ -227,25 +218,33 @@ public class PowerPointSlideOrderWithoutSdkTests {
         target.AddTextBox("Return").Paragraphs.Single().Runs.Single().SetHyperlink(first);
         PowerPointCustomShow show = source.AddCustomShow("Only target", new[] { target });
 
-        A.HyperlinkOnClick combinedAction = ((P.Shape)linkedShape.Element).NonVisualShapeProperties!
-            .NonVisualDrawingProperties!.GetFirstChild<A.HyperlinkOnClick>()!;
-        combinedAction.Action = "ppaction://customshow?id=" + show.Id;
-        string firstRelationship = combinedAction.Id!.Value!;
-        string runRelationship = text.SlidePart.GetIdOfPart(target.SlidePart);
-        P.TextBody textBody = ((P.Shape)textBox.Element).TextBody!;
-        textBody.ListStyle ??= new A.ListStyle();
-        textBody.ListStyle.Append(new A.Level1ParagraphProperties(new A.DefaultRunProperties(new A.HyperlinkOnClick {
-            Id = runRelationship,
-            Action = "ppaction://hlinksldjump"
-        })));
         const string unusedRelationship = "rIdUnusedRemovedSlide";
-        unused.SlidePart.AddPart(target.SlidePart, unusedRelationship);
-        string firstPart = first.SlidePart.Uri.OriginalString;
-        string targetPart = target.SlidePart.Uri.OriginalString;
-        string textPart = text.SlidePart.Uri.OriginalString;
-        string unusedPart = unused.SlidePart.Uri.OriginalString;
+        string firstPart = first.PartRef.Name;
+        string targetPart = target.PartRef.Name;
+        string textPart = text.PartRef.Name;
+        string unusedPart = unused.PartRef.Name;
+        string firstRelationship = string.Empty;
+        string runRelationship = string.Empty;
+        byte[] linkedDeck = PowerPointPackageFixture.Edit(source, package => {
+            var firstSlide = PowerPointPackageFixture.FindSlidePart(package, first);
+            var targetSlide = PowerPointPackageFixture.FindSlidePart(package, target);
+            var textSlide = PowerPointPackageFixture.FindSlidePart(package, text);
+            var unusedSlide = PowerPointPackageFixture.FindSlidePart(package, unused);
+            A.HyperlinkOnClick combinedAction = firstSlide.Slide.CommonSlideData!.ShapeTree!
+                .Elements<P.Shape>().First().NonVisualShapeProperties!.NonVisualDrawingProperties!.GetFirstChild<A.HyperlinkOnClick>()!;
+            combinedAction.Action = "ppaction://customshow?id=" + show.Id;
+            firstRelationship = combinedAction.Id!.Value!;
+            runRelationship = textSlide.GetIdOfPart(targetSlide);
+            P.TextBody textBody = textSlide.Slide.CommonSlideData!.ShapeTree!.Elements<P.Shape>().Single().TextBody!;
+            textBody.ListStyle ??= new A.ListStyle();
+            textBody.ListStyle.Append(new A.Level1ParagraphProperties(new A.DefaultRunProperties(new A.HyperlinkOnClick {
+                Id = runRelationship,
+                Action = "ppaction://hlinksldjump"
+            })));
+            unusedSlide.AddPart(targetSlide, unusedRelationship);
+        });
 
-        using var input = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes(), writable: false));
+        using var input = OfficeOpcEditablePackage.Open(new MemoryStream(linkedDeck, writable: false));
         OfficeXmlTree textTree = input.GetXml(textPart);
         var textRoot = new OfficeXmlNode(textTree, textTree.Root);
         const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML, r = OfficeXmlNamespaces.Relationships;
@@ -267,7 +266,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         Assert.DoesNotContain(heldTarget, presentation.Slides);
         Assert.Null(heldRun.Hyperlink);
         byte[] output = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
 
         using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(output, writable: false));
         Assert.False(saved.PartExists(targetPart));
@@ -296,21 +294,22 @@ public class PowerPointSlideOrderWithoutSdkTests {
         PowerPointSlide first = source.AddSlide();
         PowerPointSlide removed = source.AddSlide();
         first.AddTextBox("Go to the removed slide").SetHyperlink(removed);
-        ImagePart image = removed.SlidePart.AddImagePart(ImagePartType.Png);
-        using (var asset = new MemoryStream(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="))) {
-            image.FeedData(asset);
-        }
-        string imageName = image.Uri.OriginalString;
-        first.SlidePart.AddHyperlinkRelationship(new Uri(OfficeOpcPartNames.GetRelativeTarget(first.SlidePart.Uri.OriginalString,
-            imageName), UriKind.Relative), false, "rIdImageReference");
+        string imageName = string.Empty;
+        byte[] bytes = PowerPointPackageFixture.Edit(source, package => {
+            SlidePart owner = PowerPointPackageFixture.FindSlidePart(package, removed);
+            ImagePart image = owner.AddImagePart(ImagePartType.Png);
+            using (var asset = new MemoryStream(Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="))) {
+                image.FeedData(asset);
+            }
+            imageName = image.Uri.OriginalString;
+            PowerPointPackageFixture.FindSlidePart(package, first).AddHyperlinkRelationship(
+                new Uri(OfficeOpcPartNames.GetRelativeTarget(first.PartRef.Name, imageName), UriKind.Relative), false, "rIdImageReference");
+        });
 
-        byte[] bytes = source.ToBytes();
         using var presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-        Assert.False(presentation.IsSdkLoaded);
         presentation.RemoveSlide(1);
 
-        Assert.False(presentation.IsSdkLoaded);
         using var saved = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
         Assert.False(saved.PartExists(imageName));
     }
@@ -323,11 +322,15 @@ public class PowerPointSlideOrderWithoutSdkTests {
         PowerPointSlide first = source.AddSlide();
         PowerPointSlide removed = source.AddSlide();
         PowerPointSlide unrelated = source.AddSlide();
-        first.SlidePart.AddPart(removed.SlidePart, "rIdUnusedInbound");
-        unrelated.SlidePart.AddHyperlinkRelationship(new Uri("https://example.test/one"), true, "rIdExternalOne");
-        unrelated.SlidePart.AddHyperlinkRelationship(new Uri("https://example.test/two"), true, "rIdExternalTwo");
-        using var edit = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes(), writable: false));
-        OfficeXmlTree tree = edit.GetRelationships((duplicateOnUnlinkedSlide ? unrelated : first).SlidePart.Uri.OriginalString);
+        byte[] authored = PowerPointPackageFixture.Edit(source, package => {
+            PowerPointPackageFixture.FindSlidePart(package, first).AddPart(
+                PowerPointPackageFixture.FindSlidePart(package, removed), "rIdUnusedInbound");
+            SlidePart unrelatedPart = PowerPointPackageFixture.FindSlidePart(package, unrelated);
+            unrelatedPart.AddHyperlinkRelationship(new Uri("https://example.test/one"), true, "rIdExternalOne");
+            unrelatedPart.AddHyperlinkRelationship(new Uri("https://example.test/two"), true, "rIdExternalTwo");
+        });
+        using var edit = OfficeOpcEditablePackage.Open(new MemoryStream(authored, writable: false));
+        OfficeXmlTree tree = edit.GetRelationships((duplicateOnUnlinkedSlide ? unrelated : first).PartRef.Name);
         string originalId = duplicateOnUnlinkedSlide ? "rIdExternalTwo" : "rIdUnusedInbound";
         const int ns = OfficeXmlNamespaces.PackageRelationships;
         var relationshipRoot = new OfficeXmlNode(tree, tree.Root);
@@ -341,7 +344,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
         Assert.Throws<InvalidDataException>(() => presentation.RemoveSlide(1));
         Assert.Equal(3, presentation.Slides.Count);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     // Opt-in, as the other corpus checks: OFFICEIMO_PPTX_CORPUS names a folder of presentations.
@@ -372,7 +374,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
             edited.RemoveSlide(index);
             using var saved = PowerPointDocument.Load(new MemoryStream(edited.ToBytes(), writable: false));
             Assert.Equal(names.Where((_, position) => position != index), saved.Slides.Select(slide => slide.PartRef.Name));
-            Assert.False(edited.IsSdkLoaded);
         }
     }
 

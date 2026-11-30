@@ -231,7 +231,6 @@ namespace OfficeIMO.Tests {
                 Assert.Single(presentation.Slides[0].Charts);
                 Assert.Single(presentation.Slides[1].Charts);
 
-                Assert.False(presentation.IsSdkLoaded);
                 presentation.Save();
             }
 
@@ -268,8 +267,6 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Imported notes", imported.Notes.Text);
 
                     target.Save();
-                    Assert.False(source.IsSdkLoaded);
-                    Assert.False(target.IsSdkLoaded);
                     Assert.Empty(source.ValidateDocument());
                     Assert.Empty(target.ValidateDocument());
                 }
@@ -303,8 +300,6 @@ namespace OfficeIMO.Tests {
             target.ImportSlide(source, 0, 1);
             byte[] saved = target.ToBytes();
 
-            Assert.False(source.IsSdkLoaded);
-            Assert.False(target.IsSdkLoaded);
             using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
             Assert.Collection(reopened.GetSections(),
                 section => {
@@ -332,8 +327,6 @@ namespace OfficeIMO.Tests {
             PowerPointSlide imported = destination.ImportSlide(source, 0);
             byte[] saved = destination.ToBytes();
 
-            Assert.False(source.IsSdkLoaded);
-            Assert.False(destination.IsSdkLoaded);
             Assert.Equal("Imported package layout", imported.SlideLayoutName);
             using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             SlidePart slide = Assert.Single(package.PresentationPart!.SlideParts);
@@ -373,9 +366,10 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Read-only source", imported.TextBoxes.Single().Text);
                     Assert.Equal("Read-only notes", imported.Notes.Text);
                     Assert.True(imported.Hidden);
-                    Assert.True(target.OpenXmlDocument.PresentationPart!
-                        .SlideParts.Single().ChartParts.Single()
-                        .ChartSpace!.RoundedCorners!.Val!.Value);
+                    PowerPointPackageFixture.Inspect(target, savedPackage =>
+                        Assert.True(savedPackage.PresentationPart!
+                            .SlideParts.Single().ChartParts.Single()
+                            .ChartSpace!.RoundedCorners!.Val!.Value));
                     target.Save();
                     Assert.Empty(target.ValidateDocument());
                 }
@@ -384,9 +378,10 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Read-only source", target.Slides[0].TextBoxes.Single().Text);
                     Assert.Equal("Read-only notes", target.Slides[0].Notes.Text);
                     Assert.True(target.Slides[0].Hidden);
-                    Assert.True(target.OpenXmlDocument.PresentationPart!
-                        .SlideParts.Single().ChartParts.Single()
-                        .ChartSpace!.RoundedCorners!.Val!.Value);
+                    PowerPointPackageFixture.Inspect(target, savedPackage =>
+                        Assert.True(savedPackage.PresentationPart!
+                            .SlideParts.Single().ChartParts.Single()
+                            .ChartSpace!.RoundedCorners!.Val!.Value));
                 }
             } finally {
                 if (File.Exists(sourcePath)) File.Delete(sourcePath);
@@ -455,8 +450,6 @@ namespace OfficeIMO.Tests {
 
             Assert.True(imported[0].Hidden);
             Assert.False(imported[1].Hidden);
-            Assert.False(source.IsSdkLoaded);
-            Assert.False(target.IsSdkLoaded);
             using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
             PresentationPart presentation = saved.PresentationPart!;
             SlideId[] ids = presentation.Presentation!.SlideIdList!.Elements<SlideId>().ToArray();
@@ -488,8 +481,6 @@ namespace OfficeIMO.Tests {
             PowerPointSlide[] slides = target.ImportSlides(source, new[] { 0, 1 }).ToArray();
 
             Assert.Equal(new[] { "First note", "Second note" }, slides.Select(slide => slide.Notes.Text));
-            Assert.False(target.IsSdkLoaded);
-            Assert.False(source.IsSdkLoaded);
             using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
             PresentationPart presentation = saved.PresentationPart!;
             NotesMasterPart notesMaster = Assert.IsType<NotesMasterPart>(presentation.NotesMasterPart);
@@ -526,8 +517,6 @@ namespace OfficeIMO.Tests {
 
             target.ImportSlides(source, new[] { 0, 1 });
 
-            Assert.False(target.IsSdkLoaded);
-            Assert.False(source.IsSdkLoaded);
             using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
             SlidePart[] imported = saved.PresentationPart!.SlideParts.ToArray();
             Assert.Equal(2, imported.Length);

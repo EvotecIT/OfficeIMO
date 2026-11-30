@@ -7,6 +7,7 @@ using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -67,10 +68,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(DateTimeKind.Utc, held.Created!.Value.Kind);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(-12), held.X);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(43), held.Y);
-            Assert.False(presentation.IsSdkLoaded);
 
             presentation.AddModernComment(presentation.Slides[1], reviewer, "Study note", created: created);
-            Assert.False(presentation.IsSdkLoaded);
             held.Text = "Edited text";
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
             Assert.Equal(new[] { "First review", "Edited text" }, saved.GetClassicComments(saved.Slides[0]).Select(item => item.Text));
@@ -153,10 +152,8 @@ namespace OfficeIMO.Tests {
             if (interleaved) {
                 Assert.Equal(1, actual.ReplaceAll("Before extraction", "After extraction"));
                 Assert.NotEmpty(actual.ExtractMarkdownChunks().ToArray());
-                Assert.False(actual.IsSdkLoaded);
             }
             Assert.Equal(reference, actual.GetClassicComments(actual.Slides[0]).Select(comment => comment.Text));
-            Assert.False(actual.IsSdkLoaded);
         }
 
         private static byte[] MakeInterleavedCommentRelationships(byte[] input, string relationshipsPart) {
@@ -254,7 +251,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(omitPosition ? global::OfficeIMO.OfficeLength.Zero : y, held.Y);
             Assert.Equal(after, held.Created);
             byte[] saved = actual.ToBytes();
-            Assert.False(actual.IsSdkLoaded);
 
             XElement expected = ReadClassicCommentPart(reference.ToArray(), commentPart);
             XElement reopened = ReadClassicCommentPart(saved, commentPart);
@@ -401,7 +397,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1U, another.Index);
             Assert.Equal(primary.Initials, acrossSlides.Author.Initials);
             Assert.Equal(sameName.Initials, another.Author.Initials);
-            Assert.False(presentation.IsSdkLoaded);
 
             _ = presentation.ToBytes();
             earlierInventory.Text = "First after save";
@@ -445,7 +440,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1U, third.Index);
             Assert.Equal(anotherAuthor.Name, third.Author.Name);
             Assert.Equal(3, presentation.GetClassicComments(slide).Count);
-            Assert.False(presentation.IsSdkLoaded);
 
             static int AddDecoy(OfficeXmlTree tree, string name) {
                 int extensionList = PowerPointDocument.Append(tree, tree.Root, ns, "extLst");
@@ -485,7 +479,6 @@ namespace OfficeIMO.Tests {
             PowerPointSlide target = presentation.Slides[0];
             Assert.Throws<InvalidDataException>(() =>
                 presentation.AddClassicComment(target, new PowerPointCommentAuthor("Another reviewer"), "New comment"));
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
@@ -502,7 +495,6 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
             presentation.AddClassicComment(presentation.Slides[0], new PowerPointCommentAuthor("Reviewer"), "Added");
             using var result = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
-            Assert.False(presentation.IsSdkLoaded);
             Assert.True(result.PartExists("/ppt/comments/archive.xml"));
             string main = result.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
             string slide = result.GetRelatedPartName(main, OfficeOpcPackage.SlideRelationshipType)!;
@@ -537,7 +529,6 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(changed.ToArray(), writable: false));
             presentation.AddClassicComment(presentation.Slides[0], new PowerPointCommentAuthor("Reviewer"), "First review");
             byte[] saved = presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded);
             using var result = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
             Assert.Equal(OfficeOpcEditablePackage.RelationshipContentType, result.GetContentType(slideRelationships));
 
@@ -566,7 +557,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0U, actual.AddClassicComment(slide, reviewer, "Wrap to zero").Index);
             Assert.Equal(2U, actual.AddClassicComment(slide, reviewer, "Continue after the highest").Index);
             using var saved = OfficeOpcPackage.Open(new MemoryStream(actual.ToBytes(), writable: false));
-            Assert.False(actual.IsSdkLoaded);
             using var read = saved.ReadPart(part);
             using var stream = new MemoryStream(read.Array, 0, read.Length, writable: false);
             XElement root = XElement.Load(stream);
@@ -637,7 +627,6 @@ namespace OfficeIMO.Tests {
             using var finished = OfficeOpcEditablePackage.Open(new MemoryStream(actual.ToBytes(), writable: false));
             Assert.False(finished.PartExists(firstComments));
             Assert.False(finished.PartExists(authors));
-            Assert.False(actual.IsSdkLoaded);
 
             static int AddDecoy(OfficeXmlTree tree, string name) {
                 int extensions = PowerPointDocument.Append(tree, tree.Root, ns, "extLst");
@@ -658,7 +647,6 @@ namespace OfficeIMO.Tests {
             using var actual = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
             IReadOnlyList<PowerPointClassicComment> held = actual.GetClassicComments(actual.Slides[0]);
             held[0].Remove();
-            Assert.False(actual.IsSdkLoaded);
 
             _ = actual.ToBytes();
             Assert.Throws<InvalidOperationException>(() => held[0].Index);
@@ -678,7 +666,6 @@ namespace OfficeIMO.Tests {
             PowerPointClassicComment added = presentation.AddClassicComment(slide,
                 new PowerPointCommentAuthor("Second reviewer"), "Second comment");
 
-            Assert.False(presentation.IsSdkLoaded);
             Assert.Equal("Second comment", added.Text);
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
             PowerPointClassicComment reopened = Assert.Single(saved.GetClassicComments(Assert.Single(saved.Slides)));
@@ -731,8 +718,7 @@ namespace OfficeIMO.Tests {
             string? modernPart = null;
             if (problem == "wrong modern type") {
                 original.AddModernComment(slide, reviewer, "Modern");
-                modernPart = Assert.Single(slide.SlidePart.Parts.Select(edge => edge.OpenXmlPart)
-                    .OfType<PowerPointCommentPart>()).Uri.OriginalString;
+                modernPart = PowerPointPackageFixture.ModernComments(slide).Name;
             }
             byte[] bytes = original.ToBytes();
 
@@ -776,7 +762,6 @@ namespace OfficeIMO.Tests {
             PowerPointClassicComment comment = actual.GetClassicComments(actual.Slides[0])[0];
             Assert.Throws<InvalidDataException>(comment.Remove);
             Assert.Equal("First", comment.Text);
-            Assert.False(actual.IsSdkLoaded);
         }
 
         [Theory]
@@ -799,7 +784,6 @@ namespace OfficeIMO.Tests {
             using var actual = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
             IReadOnlyList<PowerPointClassicComment> comments = actual.GetClassicComments(actual.Slides[0]);
             comments[0].Remove();
-            Assert.False(actual.IsSdkLoaded);
 
             OfficeOpcEditablePackage package = actual.EditablePackage!;
             if (change == "changed content type") {
@@ -856,7 +840,6 @@ namespace OfficeIMO.Tests {
             PowerPointClassicComment comment = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
             Assert.Throws<InvalidDataException>(comment.Remove);
             Assert.Equal("First", comment.Text);
-            Assert.False(actual.IsSdkLoaded);
         }
 
         [Fact]
@@ -898,7 +881,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2U, held.Index);
             Assert.Equal("Reassign me", held.Text);
             using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(actual.ToBytes(), writable: false));
-            Assert.False(actual.IsSdkLoaded);
 
             OfficeXmlTree authorTree = saved.GetXml(authors);
             int firstAuthor = authorTree.FindChild(authorTree.Root, ns, "cmAuthor");
@@ -939,7 +921,6 @@ namespace OfficeIMO.Tests {
             PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
             held.SetAuthor(new PowerPointCommentAuthor("New", "N"));
             byte[] saved = actual.ToBytes();
-            Assert.False(actual.IsSdkLoaded);
             Assert.Equal("New", held.Author.Name);
             Assert.Equal("N", held.Author.Initials);
             Assert.Equal(1U, held.Index);
@@ -954,17 +935,16 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1U, author.LastIndex!.Value);
             using var owned = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
             Assert.Equal("New", Assert.Single(owned.GetClassicComments(owned.Slides[0])).Author.Name);
-            Assert.False(owned.IsSdkLoaded);
         }
 
         [Fact]
         public void ReassigningClassicCommentToItsPreviouslyUnlistedAuthorKeepsItsIndex() {
             using var original = PowerPointDocument.Create();
             original.AddClassicComment(original.AddSlide(), new PowerPointCommentAuthor("Original"), "Stored comment");
-            PresentationPart main = original.OpenXmlDocument.PresentationPart!;
-            main.DeletePart(main.CommentAuthorsPart!);
-
-            using var actual = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
+            using var actual = PowerPointPackageFixture.LoadEdited(original, package => {
+                PresentationPart main = package.PresentationPart!;
+                main.DeletePart(main.CommentAuthorsPart!);
+            });
             PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
             held.SetAuthor(new PowerPointCommentAuthor("Replacement"));
             Assert.Equal("Replacement", held.Author.Name);
@@ -1086,13 +1066,11 @@ namespace OfficeIMO.Tests {
             PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
             PowerPointClassicComment leaving = actual.GetClassicComments(actual.Slides[1])[0];
             actual.RemoveSlide(1);
-            Assert.False(actual.IsSdkLoaded);
             Assert.Throws<InvalidOperationException>(() => leaving.Index);
             Assert.Equal("Earlier", held.Text);
             Assert.Equal(2, actual.Slides.Count);
 
             using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(actual.ToBytes(), writable: false));
-            Assert.False(actual.IsSdkLoaded);
             Assert.False(saved.PartExists(removedComments));
             OfficeXmlTree authors = saved.GetXml(authorPart);
             int retained = authors.FindChild(authors.Root, ns, "cmAuthor");
@@ -1117,8 +1095,46 @@ namespace OfficeIMO.Tests {
             Assert.Single(actual.Slides);
 
             using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(actual.ToBytes(), writable: false));
-            Assert.False(actual.IsSdkLoaded);
             Assert.False(saved.PartExists(authors));
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        public void RemovingCommentedSlidesSupportsStrictAndPreservesVendorParts(bool strict, bool vendorPart) {
+            const string vendorName = "/ppt/vendor/surviving.xml";
+            const string vendorRelationship = "urn:officeimo:test:surviving-part";
+            byte[] vendorPayload = Encoding.UTF8.GetBytes("<data xmlns='urn:officeimo:test:surviving-part'/>");
+            using var original = PowerPointDocument.Create();
+            PowerPointSlide departing = original.AddSlide();
+            PowerPointSlide surviving = original.AddSlide();
+            var reviewer = new PowerPointCommentAuthor("Reviewer");
+            original.AddClassicComment(surviving, reviewer, "Keep this comment");
+            original.AddClassicComment(departing, reviewer, "Remove this comment");
+            if (vendorPart) {
+                var editable = original.EditablePackage!;
+                editable.CreateBinaryPart(vendorName, "application/vnd.officeimo.test+xml", vendorPayload);
+                editable.AddRelationship(surviving.PartRef.Name, vendorRelationship, vendorName);
+            }
+            byte[] source = original.ToBytes();
+            if (strict) source = PowerPointUnchangedSaveTests.CreateStrictDeck(source);
+            using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
+
+            presentation.RemoveSlide(0);
+
+            byte[] saved = presentation.ToBytes();
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            PowerPointSlide remaining = Assert.Single(reopened.Slides);
+            var comment = Assert.Single(reopened.GetClassicComments(remaining));
+            Assert.Equal("Keep this comment", comment.Text);
+            Assert.Equal(comment.Index, GetClassicAuthor(reopened, "Reviewer").LastIndex!.Value);
+            if (vendorPart) {
+                using var package = OfficeOpcEditablePackage.Open(new MemoryStream(saved, writable: false));
+                Assert.Equal(vendorPayload, package.ReadPartBytes(vendorName));
+                Assert.Contains(remaining.PartRef.InternalRelationships(vendorRelationship),
+                    edge => edge.TargetPart.Name == vendorName);
+            }
         }
 
         [Theory]
@@ -1219,7 +1235,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(before, actual.Slides.Count);
                 Assert.Equal(source, actual.CapturePackageBytes());
             }
-            Assert.False(actual.IsSdkLoaded);
         }
 
         [Fact]
@@ -1241,16 +1256,16 @@ namespace OfficeIMO.Tests {
 
             presentation.RemoveSlide(0);
 
-            Assert.False(presentation.IsSdkLoaded);
             Assert.Throws<InvalidOperationException>(() => removedClassic.Text = "Detached");
             Assert.Throws<InvalidOperationException>(() => modern.Status =
                 PowerPointModernCommentStatus.Resolved);
             Assert.Throws<InvalidOperationException>(() => removedReply.Text = "Detached");
             Assert.Equal(surviving.Index,
                 GetClassicAuthor(presentation, "Alice").LastIndex!.Value);
-            Assert.Empty(presentation.OpenXmlDocument.PresentationPart!.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointAuthorsPart>());
+            PowerPointPackageFixture.Inspect(presentation, savedPackage =>
+                Assert.Empty(savedPackage.PresentationPart!.Parts
+                    .Select(pair => pair.OpenXmlPart)
+                    .OfType<PowerPointAuthorsPart>()));
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             Assert.NotEmpty(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -1273,7 +1288,6 @@ namespace OfficeIMO.Tests {
             PowerPointSlide appended = presentation.AddSlide();
             byte[] saved = presentation.ToBytes();
 
-            Assert.False(presentation.IsSdkLoaded);
             IReadOnlyDictionary<string, byte[]> parts = PowerPointUnchangedSaveTests.ReadParts(saved);
             if (extraMarkup.Length == 0) {
                 Assert.DoesNotContain(authorPartName, parts.Keys);
@@ -1297,15 +1311,13 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddModernComment(slide,
                 new PowerPointCommentAuthor("Imported", "I"), "Review");
-            P188.Author author = presentation.OpenXmlDocument.PresentationPart!
-                .Parts.Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointAuthorsPart>()
-                .SelectMany(part => part.AuthorList!.Elements<P188.Author>())
-                .Single();
-            author.UserId = null;
-            author.ProviderId = null;
-            author.Initials = null;
-            string id = author.Id!.Value!;
+            PowerPointPartRef authors = PowerPointPackageFixture.ModernAuthors(presentation);
+            OfficeXmlNode author = PowerPointDocument.ModernReviewChildren(authors.Root, "author").Single();
+            author.RemoveAttribute("userId");
+            author.RemoveAttribute("providerId");
+            author.RemoveAttribute("initials");
+            string? id = author.Attribute("id");
+            authors.MarkEdited();
             PowerPointModernComment comment = Assert.Single(
                 presentation.GetModernComments(slide));
 
@@ -1313,15 +1325,11 @@ namespace OfficeIMO.Tests {
 
             comment.SetAuthor(comment.Author);
 
-            P188.Author retained = presentation.OpenXmlDocument.PresentationPart!
-                .Parts.Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointAuthorsPart>()
-                .SelectMany(part => part.AuthorList!.Elements<P188.Author>())
-                .Single();
-            Assert.Equal(id, retained.Id!.Value);
-            Assert.Null(retained.Initials);
-            Assert.Null(retained.UserId);
-            Assert.Null(retained.ProviderId);
+            OfficeXmlNode retained = PowerPointDocument.ModernReviewChildren(authors.Root, "author").Single();
+            Assert.Equal(id, retained.Attribute("id"));
+            Assert.Null(retained.Attribute("initials"));
+            Assert.Null(retained.Attribute("userId"));
+            Assert.Null(retained.Attribute("providerId"));
         }
 
         [Fact]
@@ -1537,21 +1545,19 @@ namespace OfficeIMO.Tests {
             PowerPointModernComment comment = presentation.AddModernComment(
                 slide, new PowerPointCommentAuthor("Reviewer", "R"),
                 "Positionless");
-            PowerPointCommentPart part = Assert.Single(slide.SlidePart.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointCommentPart>());
-            P188.Comment nativeComment = Assert.Single(part.CommentList!
-                .Elements<P188.Comment>());
-            nativeComment.GetFirstChild<P188.Point2DType>()!.Remove();
+            PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
+            OfficeXmlNode commentNode = PowerPointDocument.ModernReviewChildren(part.Root, "cm").Single();
+            PowerPointDocument.ModernReviewChild(commentNode, "pos").Remove();
+            part.MarkEdited();
 
             Assert.Equal(0L, comment.X.ToEmus());
             Assert.Equal(0L, comment.Y.ToEmus());
-            Assert.Null(nativeComment.GetFirstChild<P188.Point2DType>());
+            Assert.True(PowerPointDocument.ModernReviewChild(commentNode, "pos").IsNone);
 
             comment.X = global::OfficeIMO.OfficeLength.Emus(12L);
             Assert.Equal(12L, comment.X.ToEmus());
             Assert.Equal(0L, comment.Y.ToEmus());
-            Assert.NotNull(nativeComment.GetFirstChild<P188.Point2DType>());
+            Assert.True(PowerPointDocument.ModernReviewChild(commentNode, "pos").Exists);
         }
 
         [Fact]
@@ -1564,17 +1570,14 @@ namespace OfficeIMO.Tests {
                 slide, author, "Review");
             PowerPointModernCommentReply reply = comment.AddReply(author,
                 "Reply");
-            PowerPointCommentPart part = Assert.Single(slide.SlidePart.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointCommentPart>());
-            P188.Comment nativeComment = Assert.Single(part.CommentList!
-                .Elements<P188.Comment>());
-            P188.CommentReplyList replyList = Assert.IsType<P188.CommentReplyList>(
-                nativeComment.GetFirstChild<P188.CommentReplyList>());
-
+            PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
+            OfficeXmlNode commentNode = PowerPointDocument.ModernReviewChildren(part.Root, "cm").Single();
+            OfficeXmlNode replyList = PowerPointDocument.ModernReviewChild(commentNode, "replyLst");
+            Assert.True(replyList.Exists);
             replyList.Remove();
+            part.MarkEdited();
 
-            Assert.NotNull(replyList.GetFirstChild<P188.CommentReply>()?.Parent);
+            Assert.Equal(replyList, PowerPointDocument.ModernReviewChild(replyList, "reply").Parent);
             Assert.Throws<InvalidOperationException>(() => reply.Text = "Detached");
             Assert.Throws<InvalidOperationException>(() => reply.Status =
                 PowerPointModernCommentStatus.Resolved);
@@ -1629,7 +1632,7 @@ namespace OfficeIMO.Tests {
             PowerPointReviewReport report = reopened.InspectReviewComments();
             Assert.Equal(2, report.ModernCount);
             Assert.Empty(reopened.ValidateDocument());
-            Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
+            Assert.Empty(PowerPointPackageFixture.Validate(reopened));
 
             current.Remove();
             Assert.Empty(reopened.GetModernComments(reopened.Slides[0]));
@@ -1778,14 +1781,12 @@ namespace OfficeIMO.Tests {
             reply.Status = PowerPointModernCommentStatus.Resolved;
             comment.X = OfficeLength.Points(27);
             using var reopened = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
-            Assert.False(source.IsSdkLoaded);
 
             PowerPointModernComment saved = Assert.Single(reopened.GetModernComments(reopened.Slides[0]));
             Assert.Equal(comment.Id, saved.Id);
             Assert.Equal(comment.Text, saved.Text);
             Assert.Equal(comment.X, saved.X);
             Assert.Equal(PowerPointModernCommentStatus.Resolved, Assert.Single(saved.Replies).Status);
-            Assert.False(reopened.IsSdkLoaded);
             Assert.Empty(reopened.ValidateDocument());
         }
 
@@ -1806,8 +1807,9 @@ namespace OfficeIMO.Tests {
 
             comment.Remove();
             Assert.Empty(GetModernAuthorNames(presentation));
-            Assert.DoesNotContain(presentation.OpenXmlDocument.PresentationPart!.Parts,
-                pair => pair.OpenXmlPart is PowerPointAuthorsPart);
+            PowerPointPackageFixture.Inspect(presentation, savedPackage =>
+                Assert.DoesNotContain(savedPackage.PresentationPart!.Parts,
+                    pair => pair.OpenXmlPart is PowerPointAuthorsPart));
             Assert.Empty(presentation.GetModernComments(slide));
             Assert.Empty(presentation.ValidateDocument());
         }
@@ -1820,19 +1822,16 @@ namespace OfficeIMO.Tests {
             PowerPointModernComment comment = presentation.AddModernComment(
                 slide, new PowerPointCommentAuthor("Reviewer", "R"),
                 "Review");
-            PowerPointCommentPart part = Assert.Single(slide.SlidePart.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointCommentPart>());
-            part.CommentList!.Append(new OpenXmlUnknownElement(
-                "vendor", "producerData",
-                "urn:officeimo:test:comments"));
-            string original = part.CommentList.OuterXml;
+            PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
+            part.Root.Append(PowerPointPackageFixture.ReadNode(new OpenXmlUnknownElement(
+                "vendor", "producerData", "urn:officeimo:test:comments")));
+            part.MarkEdited();
+            byte[] original = part.Root.OuterXml();
 
             Assert.Throws<NotSupportedException>(() => comment.Remove());
 
-            Assert.Equal(original, part.CommentList.OuterXml);
-            Assert.Contains(slide.SlidePart.Parts,
-                pair => ReferenceEquals(pair.OpenXmlPart, part));
+            Assert.Equal(original, part.Root.OuterXml());
+            Assert.Equal(part, PowerPointPackageFixture.ModernComments(slide));
             Assert.Single(presentation.GetModernComments(slide));
             Assert.Equal(new[] { "Reviewer" },
                 GetModernAuthorNames(presentation));
@@ -1849,17 +1848,14 @@ namespace OfficeIMO.Tests {
                 new A.Paragraph(new A.Run(new A.Text("Third"))));
             comment.Append(body);
 
-            Assert.Equal("First\nSecond\nThird",
-                PowerPointDocument.GetModernCommentText(OfficeXmlNode.FromSdk(comment)));
-            string original = body.OuterXml;
+            OfficeXmlNode node = PowerPointPackageFixture.ReadNode(comment);
+            Assert.Equal("First\nSecond\nThird", PowerPointDocument.GetModernCommentText(node));
+            byte[] original = node.OuterXml();
 
-            Assert.Throws<NotSupportedException>(() =>
-                PowerPointDocument.SetModernCommentText(OfficeXmlNode.FromSdk(comment),
-                    "Alpha\r\n\r\nBeta"));
+            Assert.Throws<NotSupportedException>(() => PowerPointDocument.SetModernCommentText(node, "Alpha\r\n\r\nBeta"));
 
-            Assert.Equal(original, body.OuterXml);
-            Assert.Equal("First\nSecond\nThird",
-                PowerPointDocument.GetModernCommentText(OfficeXmlNode.FromSdk(comment)));
+            Assert.Equal(original, node.OuterXml());
+            Assert.Equal("First\nSecond\nThird", PowerPointDocument.GetModernCommentText(node));
         }
 
         [Fact]
@@ -1870,20 +1866,15 @@ namespace OfficeIMO.Tests {
             PowerPointModernComment comment = presentation.AddModernComment(
                 slide, new PowerPointCommentAuthor("Reviewer", "R"),
                 "Plain");
-            PowerPointCommentPart part = Assert.Single(slide.SlidePart.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointCommentPart>());
-            P188.Comment nativeComment = Assert.Single(part.CommentList!
-                .Elements<P188.Comment>());
-            P188.TextBodyType body = nativeComment
-                .GetFirstChild<P188.TextBodyType>()!;
-            body.RemoveAllChildren<A.Paragraph>();
-            body.Append(new A.Paragraph(
-                new A.Run(new A.RunProperties { Bold = true },
-                    new A.Text("Rich")),
-                new A.Run(new A.RunProperties { Italic = true },
-                    new A.Text(" body"))));
-            string original = body.OuterXml;
+            PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
+            OfficeXmlNode commentNode = PowerPointDocument.ModernReviewChildren(part.Root, "cm").Single();
+            OfficeXmlNode body = PowerPointDocument.ModernReviewChild(commentNode, "txBody");
+            body.RemoveChildren(OfficeXmlNamespaces.DrawingML, "p");
+            body.Append(PowerPointPackageFixture.ReadNode(new A.Paragraph(
+                new A.Run(new A.RunProperties { Bold = true }, new A.Text("Rich")),
+                new A.Run(new A.RunProperties { Italic = true }, new A.Text(" body")))));
+            part.MarkEdited();
+            byte[] original = body.OuterXml();
 
             PowerPointFeatureFinding finding = Assert.Single(presentation
                 .InspectFeatures().FindFeatures("Comments"));
@@ -1891,7 +1882,7 @@ namespace OfficeIMO.Tests {
                 finding.SupportLevel);
             Assert.Throws<NotSupportedException>(() =>
                 comment.Text = "Replacement");
-            Assert.Equal(original, body.OuterXml);
+            Assert.Equal(original, body.OuterXml());
         }
 
         private static string[] GetModernAuthorNames(PowerPointDocument presentation) {

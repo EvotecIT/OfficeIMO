@@ -21,7 +21,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("<!-- crop note --><?producer keep?>", result);
             Assert.DoesNotContain("<a:srcRect", result);
-            Assert.False(edited.IsSdkLoaded);
         }
 
         [Fact]
@@ -50,7 +49,6 @@ namespace OfficeIMO.Tests {
             Assert.False(picture.GrayScale);
             picture.GrayScale = true;
             Assert.True(picture.GrayScale);
-            Assert.False(edited.IsSdkLoaded);
 
             using var saved = PresentationDocument.Open(new MemoryStream(edited.ToBytes()), false);
             var blipXml = XElement.Parse(saved.PresentationPart!.SlideParts.Single().Slide

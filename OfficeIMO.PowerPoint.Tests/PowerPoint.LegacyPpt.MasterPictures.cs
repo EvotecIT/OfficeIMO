@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint;
@@ -15,26 +17,27 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_WritesDeduplicatedPicturesOnAllMasterTypes() {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(62, 122, 202);
-            using PowerPointDocument presentation =
+            using PowerPointDocument seed =
                 PowerPointDocument.Create();
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-            PresentationPart presentationPart = presentation.OpenXmlDocument
-                .PresentationPart!;
-            SlideMasterPart mainPart = presentationPart.SlideMasterParts
-                .Single();
-            NotesMasterPart notesPart = presentationPart.NotesMasterPart!;
-            HandoutMasterPart handoutPart = CreateHandoutMaster(presentation);
-            P.Picture hiddenMainPicture = AddPictureShape(mainPart,
-                mainPart.SlideMaster!.CommonSlideData!.ShapeTree!, imageBytes,
-                100U, 200000L);
-            hiddenMainPicture.NonVisualPictureProperties!
-                .NonVisualDrawingProperties!.Hidden = true;
-            AddPictureShape(notesPart,
-                notesPart.NotesMaster!.CommonSlideData!.ShapeTree!, imageBytes,
-                101U, 400000L);
-            AddPictureShape(handoutPart,
-                handoutPart.HandoutMaster!.CommonSlideData!.ShapeTree!,
-                imageBytes, 102U, 600000L);
+            seed.AddSlide(PowerPointSlideLayoutType.Blank);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                PresentationPart presentationPart = package.PresentationPart!;
+                SlideMasterPart mainPart = presentationPart.SlideMasterParts
+                    .Single();
+                NotesMasterPart notesPart = presentationPart.NotesMasterPart!;
+                HandoutMasterPart handoutPart = CreateHandoutMaster(package);
+                P.Picture hiddenMainPicture = AddPictureShape(mainPart,
+                    mainPart.SlideMaster!.CommonSlideData!.ShapeTree!, imageBytes,
+                    100U, 200000L);
+                hiddenMainPicture.NonVisualPictureProperties!
+                    .NonVisualDrawingProperties!.Hidden = true;
+                AddPictureShape(notesPart,
+                    notesPart.NotesMaster!.CommonSlideData!.ShapeTree!, imageBytes,
+                    101U, 400000L);
+                AddPictureShape(handoutPart,
+                    handoutPart.HandoutMaster!.CommonSlideData!.ShapeTree!,
+                    imageBytes, 102U, 600000L);
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -55,13 +58,10 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(input);
-            AssertProjectedMasterPicture(ReadMasterShapesThroughView(reopened.OpenXmlDocument
-                    .PresentationPart!.SlideMasterParts.Single(), out _),
+            AssertProjectedMasterPicture(ReadMasterShapesThroughView(MainMaster(reopened), out _),
                 imageBytes, expectedHidden: true);
-            AssertProjectedMasterPicture(ReadMasterShapesThroughView(reopened.OpenXmlDocument
-                    .PresentationPart!.NotesMasterPart!, out _), imageBytes);
-            AssertProjectedMasterPicture(ReadMasterShapesThroughView(reopened.OpenXmlDocument
-                    .PresentationPart!.HandoutMasterPart!, out _), imageBytes);
+            AssertProjectedMasterPicture(ReadMasterShapesThroughView(NotesMaster(reopened), out _), imageBytes);
+            AssertProjectedMasterPicture(ReadMasterShapesThroughView(HandoutMaster(reopened), out _), imageBytes);
             Assert.Empty(reopened.ValidateDocument());
             Assert.Equal(bytes,
                 reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -76,18 +76,15 @@ namespace OfficeIMO.Tests {
             PowerPointTable sourceTable = slide.AddTable(2,2);
             sourceTable.GetCell(0, 0).Text = "Merged master";
             sourceTable.MergeCells(0, 0, 0, 1);
-            P.GraphicFrame masterTable = Assert.IsType<P.GraphicFrame>(
-                sourceTable.Element.CloneNode(true));
-            masterTable.NonVisualGraphicFrameProperties!
-                .NonVisualDrawingProperties!.Id = 100U;
-            masterTable.NonVisualGraphicFrameProperties
-                .NonVisualDrawingProperties.Name = "Merged master table";
-            sourceTable.Element.Remove();
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            masterPart.SlideMaster!.CommonSlideData!.ShapeTree!
-                .Append(masterTable);
-            masterPart.SlideMaster.Save();
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode masterTable = sourceTable.XmlElement.Clone(preserveMarkup: true);
+            OfficeXmlNode drawing = PowerPointShape.NonVisualDrawingElement(masterTable, create: false);
+            drawing.SetAttribute("id", "100");
+            drawing.SetAttribute("name", "Merged master table");
+            slide.RemoveShape(sourceTable);
+            var masterPart = MainMaster(presentation);
+            masterPart.Root.Child(p, "cSld").Child(p, "spTree").Append(masterTable);
+            masterPart.MarkEdited();
 
             LegacyPptWriteFinding finding = Assert.Single(presentation
                 .AnalyzeLegacyPptWrite().Findings, item =>
@@ -106,8 +103,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(input);
             Assert.Contains(ReadMasterShapesThroughView(
-                reopened.OpenXmlDocument.PresentationPart!
-                    .SlideMasterParts.Single(), out _),
+                MainMaster(reopened), out _),
                 shape => shape is PowerPointImage);
             Assert.Empty(reopened.ValidateDocument());
         }
@@ -115,19 +111,20 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_MaterializesLayoutPicturesIntoAffectedSlides() {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(142, 82, 42);
-            using PowerPointDocument presentation =
+            using PowerPointDocument seed =
                 PowerPointDocument.Create();
-            int layoutIndex = presentation.GetLayoutIndex(
+            int layoutIndex = seed.GetLayoutIndex(
                 PowerPointSlideLayoutType.Blank);
-            presentation.AddSlide(0, layoutIndex);
-            presentation.AddSlide(0, layoutIndex);
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            SlideLayoutPart layoutPart = masterPart.SlideLayoutParts
-                .ElementAt(layoutIndex);
-            AddPictureShape(layoutPart,
-                layoutPart.SlideLayout!.CommonSlideData!.ShapeTree!,
-                imageBytes, 100U, 350000L);
+            seed.AddSlide(0, layoutIndex);
+            seed.AddSlide(0, layoutIndex);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                SlideLayoutPart layoutPart = masterPart.SlideLayoutParts
+                    .ElementAt(layoutIndex);
+                AddPictureShape(layoutPart,
+                    layoutPart.SlideLayout!.CommonSlideData!.ShapeTree!,
+                    imageBytes, 100U, 350000L);
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -156,14 +153,15 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 source.AddSlide(PowerPointSlideLayoutType.Blank);
-                SlideMasterPart masterPart = source.OpenXmlDocument
-                    .PresentationPart!.SlideMasterParts.Single();
-                P.Picture picture = AddPictureShape(masterPart,
-                    masterPart.SlideMaster!.CommonSlideData!.ShapeTree!,
-                    imageBytes, 100U, 250000L);
-                picture.NonVisualPictureProperties!
-                    .NonVisualDrawingProperties!.Hidden = true;
-                sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+                using var authored = PowerPointPackageFixture.LoadEdited(source, package => {
+                    SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                    P.Picture picture = AddPictureShape(masterPart,
+                        masterPart.SlideMaster!.CommonSlideData!.ShapeTree!,
+                        imageBytes, 100U, 250000L);
+                    picture.NonVisualPictureProperties!
+                        .NonVisualDrawingProperties!.Hidden = true;
+                });
+                sourceBytes = authored.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
                 sourceBytes);
@@ -175,8 +173,7 @@ namespace OfficeIMO.Tests {
                        .Load(input)) {
                 PowerPointImage picture = Assert.IsType<PowerPointImage>(
                     Assert.Single(ReadMasterShapesThroughView(
-                        imported.OpenXmlDocument.PresentationPart!
-                            .SlideMasterParts.Single(), out _), shape =>
+                        MainMaster(imported), out _), shape =>
                         shape is PowerPointImage));
                 Assert.True(picture.Hidden);
                 picture.Hidden = false;
@@ -204,8 +201,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument
                 .Load(editedInput);
             PowerPointImage reopenedPicture = Assert.IsType<
-                PowerPointImage>(Assert.Single(ReadMasterShapesThroughView(reopened.OpenXmlDocument
-                    .PresentationPart!.SlideMasterParts.Single(), out _),
+                PowerPointImage>(Assert.Single(ReadMasterShapesThroughView(MainMaster(reopened), out _),
                 shape => shape is PowerPointImage));
             Assert.False(reopenedPicture.Hidden);
             Assert.Equal(editedBytes,
@@ -215,18 +211,19 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RejectsPicturesOnUnusedOrdinaryLayouts() {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(52, 92, 132);
-            using PowerPointDocument presentation =
+            using PowerPointDocument seed =
                 PowerPointDocument.Create();
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            int unusedLayoutIndex = presentation.GetLayoutIndex(
-                PowerPointSlideLayoutType.Title);
-            SlideLayoutPart unusedLayout = masterPart.SlideLayoutParts
-                .ElementAt(unusedLayoutIndex);
-            AddPictureShape(unusedLayout,
-                unusedLayout.SlideLayout!.CommonSlideData!.ShapeTree!,
-                imageBytes, 100U, 350000L);
+            seed.AddSlide(PowerPointSlideLayoutType.Blank);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                int unusedLayoutIndex = seed.GetLayoutIndex(
+                    PowerPointSlideLayoutType.Title);
+                SlideLayoutPart unusedLayout = masterPart.SlideLayoutParts
+                    .ElementAt(unusedLayoutIndex);
+                AddPictureShape(unusedLayout,
+                    unusedLayout.SlideLayout!.CommonSlideData!.ShapeTree!,
+                    imageBytes, 100U, 350000L);
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -243,19 +240,20 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RejectsLayoutPicturesHiddenByOwningSlides() {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(72, 112, 152);
-            using PowerPointDocument presentation =
+            using PowerPointDocument seed =
                 PowerPointDocument.Create();
-            int layoutIndex = presentation.GetLayoutIndex(
+            int layoutIndex = seed.GetLayoutIndex(
                 PowerPointSlideLayoutType.Blank);
-            PowerPointSlide slide = presentation.AddSlide(0, layoutIndex);
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            SlideLayoutPart layout = masterPart.SlideLayoutParts
-                .ElementAt(layoutIndex);
-            AddPictureShape(layout,
-                layout.SlideLayout!.CommonSlideData!.ShapeTree!, imageBytes,
-                100U, 350000L);
-            slide.SlidePart.Slide!.ShowMasterShapes = false;
+            seed.AddSlide(0, layoutIndex);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                SlideLayoutPart layout = masterPart.SlideLayoutParts
+                    .ElementAt(layoutIndex);
+                AddPictureShape(layout,
+                    layout.SlideLayout!.CommonSlideData!.ShapeTree!, imageBytes,
+                    100U, 350000L);
+                package.PresentationPart!.SlideParts.Single().Slide.ShowMasterShapes = false;
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -270,20 +268,23 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RejectsLayoutPicturesOverriddenOnAllSlides() {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(92, 132, 172);
-            using PowerPointDocument presentation =
+            using PowerPointDocument seed =
                 PowerPointDocument.Create();
-            int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.Blank);
-            PowerPointSlide slide = presentation.AddSlide(0, layoutIndex);
+            int layoutIndex = seed.GetLayoutIndex(PowerPointSlideLayoutType.Blank);
+            PowerPointSlide slide = seed.AddSlide(0, layoutIndex);
             using var image = new MemoryStream(imageBytes, writable: false);
-            PowerPointImage authored = slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png,
+            slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png,
                 OfficeLength.Emus(450000L), OfficeLength.Emus(300000L), OfficeLength.Emus(800000L), OfficeLength.Emus(600000L));
 
-            SlideMasterPart masterPart = presentation.OpenXmlDocument.PresentationPart!.SlideMasterParts.Single();
-            SlideLayoutPart layout = masterPart.SlideLayoutParts.ElementAt(layoutIndex);
-            P.Picture layoutPicture = AddPictureShape(layout, layout.SlideLayout!.CommonSlideData!.ShapeTree!, imageBytes,
-                100U, 350000L);
-            AddPicturePlaceholder(layoutPicture, 7U);
-            AddPicturePlaceholder((P.Picture)authored.Element, 7U);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                SlideLayoutPart layout = masterPart.SlideLayoutParts.ElementAt(layoutIndex);
+                P.Picture layoutPicture = AddPictureShape(layout, layout.SlideLayout!.CommonSlideData!.ShapeTree!, imageBytes,
+                    100U, 350000L);
+                AddPicturePlaceholder(layoutPicture, 7U);
+                P.Picture slidePicture = package.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!.ShapeTree!.Elements<P.Picture>().Single();
+                AddPicturePlaceholder(slidePicture, 7U);
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -296,17 +297,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RejectsMediaPicturesOnMasters() {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(22, 42, 62);
-            using PowerPointDocument presentation =
+            using PowerPointDocument seed =
                 PowerPointDocument.Create();
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            P.Picture picture = AddPictureShape(masterPart,
-                masterPart.SlideMaster!.CommonSlideData!.ShapeTree!,
-                imageBytes, 100U, 350000L);
-            picture.NonVisualPictureProperties!
-                .ApplicationNonVisualDrawingProperties!
-                .Append(new A.AudioFromFile { Link = "rIdMissingAudio" });
+            seed.AddSlide(PowerPointSlideLayoutType.Blank);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                P.Picture picture = AddPictureShape(masterPart,
+                    masterPart.SlideMaster!.CommonSlideData!.ShapeTree!,
+                    imageBytes, 100U, 350000L);
+                picture.NonVisualPictureProperties!
+                    .ApplicationNonVisualDrawingProperties!
+                    .Append(new A.AudioFromFile { Link = "rIdMissingAudio" });
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -319,17 +321,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RejectsPictureLocksWithoutExactMapping() {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(32, 72, 112);
-            using PowerPointDocument presentation =
+            using PowerPointDocument seed =
                 PowerPointDocument.Create();
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            P.Picture picture = AddPictureShape(masterPart,
-                masterPart.SlideMaster!.CommonSlideData!.ShapeTree!,
-                imageBytes, 100U, 350000L);
-            picture.NonVisualPictureProperties!
-                .NonVisualPictureDrawingProperties!
-                .GetFirstChild<A.PictureLocks>()!.NoResize = true;
+            seed.AddSlide(PowerPointSlideLayoutType.Blank);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                P.Picture picture = AddPictureShape(masterPart,
+                    masterPart.SlideMaster!.CommonSlideData!.ShapeTree!,
+                    imageBytes, 100U, 350000L);
+                picture.NonVisualPictureProperties!
+                    .NonVisualPictureDrawingProperties!
+                    .GetFirstChild<A.PictureLocks>()!.NoResize = true;
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -424,8 +427,9 @@ namespace OfficeIMO.Tests {
                 Assert.Single(shapes, shape => shape is PowerPointImage));
             Assert.Equal(imageBytes, picture.GetImageBytes());
             Assert.Equal(expectedHidden, picture.Hidden);
+            var markup = new P.Picture(System.Text.Encoding.UTF8.GetString(picture.XmlElement.OuterXml()));
             A.PictureLocks locks = Assert.IsType<A.PictureLocks>(
-                ((P.Picture)picture.Element).NonVisualPictureProperties?
+                markup.NonVisualPictureProperties?
                     .NonVisualPictureDrawingProperties?.FirstChild);
             Assert.True(locks.NoGrouping);
             Assert.True(locks.NoSelection);
@@ -436,7 +440,7 @@ namespace OfficeIMO.Tests {
             Assert.True(locks.NoAdjustHandles);
             Assert.True(locks.NoCrop);
             Assert.True(locks.NoChangeShapeType);
-            Assert.True(((P.Picture)picture.Element)
+            Assert.True(markup
                 .NonVisualPictureProperties?
                 .NonVisualPictureDrawingProperties?
                 .PreferRelativeResize);

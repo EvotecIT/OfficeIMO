@@ -30,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             return TryVisitPackageGraph(ReadRelationships, package.GetPartName, package.GetContentType, default,
-                static _ => { }, validateForSave: true) ? graph : null;
+                static _ => { }, validateForSave: true, allowUnknownPartTypes: true) ? graph : null;
         }
 
         /// <summary>Reuses a validated graph while the part catalog and the reachable relationship trees agree with it.</summary>

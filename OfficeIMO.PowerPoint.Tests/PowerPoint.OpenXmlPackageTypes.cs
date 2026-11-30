@@ -58,7 +58,6 @@ namespace OfficeIMO.Tests {
                     PowerPointDocument.LoadEncrypted(encryptedPath,
                         "OfficeIMO-path-pass");
                 Assert.Contains(decrypted.Slides[0].TextBoxes, box => box.Text == "Saved package type");
-                Assert.False(decrypted.IsSdkLoaded);
                 using var decryptedPackage = PowerPointPackageFixture.Open(decrypted);
                 Assert.Equal(expectedType, decryptedPackage.DocumentType);
                 VbaProjectPart? encryptedVbaPart =

@@ -36,9 +36,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Load(input)) {
                 Assert.Equal(creator, presentation.Properties.Creator);
                 presentation.Properties.Title = "Updated title";
-                Assert.False(presentation.IsSdkLoaded);
                 presentation.Save(output);
-                Assert.False(presentation.IsSdkLoaded);
             }
 
             output.Position = 0;
@@ -62,7 +60,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(DateTimeKind.Utc, presentation.Properties.Created!.Value.Kind);
             Assert.Equal(DateTimeKind.Unspecified, presentation.Properties.LastPrinted!.Value.Kind);
             byte[] bytes = presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded);
             Assert.Equal(DateTimeKind.Utc, presentation.Properties.Modified!.Value.Kind);
             Assert.Equal(DateTimeKind.Utc, presentation.Properties.Created!.Value.Kind);
             Assert.Equal(DateTimeKind.Unspecified, presentation.Properties.LastPrinted!.Value.Kind);
@@ -103,7 +100,6 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("OfficeIMO.PowerPoint", presentation.ApplicationProperties.Application);
                     Assert.Equal("1.0", presentation.ApplicationProperties.ApplicationVersion);
                     Assert.Equal("1", presentation.ApplicationProperties.Slides);
-                    Assert.False(presentation.IsSdkLoaded);
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {

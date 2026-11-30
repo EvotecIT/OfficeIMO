@@ -32,9 +32,10 @@ public class PowerPointHyperlinkTextColorTests {
         presentation.Save(output);
         output.Position = 0;
         using var reopened = PowerPointDocument.Load(output);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
-        A.HyperlinkOnClick hyperlink = reopened.OpenXmlDocument.PresentationPart!.SlideParts
-            .Single().Slide.Descendants<A.HyperlinkOnClick>().Single();
+        Assert.Empty(PowerPointPackageFixture.Validate(reopened));
+        using var saved = PowerPointPackageFixture.Open(output.ToArray());
+        A.HyperlinkOnClick hyperlink = saved.PresentationPart!.SlideParts.Single().Slide
+            .Descendants<A.HyperlinkOnClick>().Single();
         H.HyperlinkColor color = Assert.Single(hyperlink.Descendants<H.HyperlinkColor>());
         Assert.Equal(H.HyperlinkColorEnum.Tx, color.Val!.Value);
         PowerPointTextRun actual = tableCell
@@ -50,8 +51,9 @@ public class PowerPointHyperlinkTextColorTests {
         using var presentation = PowerPointDocument.Create();
         var run = presentation.AddSlide().AddTextBox("Ordinary link").Paragraphs.Single().Runs.Single();
         run.SetHyperlink("https://example.test/source");
-        Assert.Empty(presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide
-            .Descendants<H.HyperlinkColor>());
+        PowerPointPackageFixture.Inspect(presentation, savedPackage =>
+            Assert.Empty(savedPackage.PresentationPart!.SlideParts.Single().Slide
+                .Descendants<H.HyperlinkColor>()));
     }
     [Fact]
     public void InheritedTextColorPolicyAndThemeOverrideSurviveTargetReplacement() {
@@ -74,7 +76,7 @@ public class PowerPointHyperlinkTextColorTests {
         presentation.Save(stream);
         stream.Position = 0;
         using var reopened = PowerPointDocument.Load(stream);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
+        Assert.Empty(PowerPointPackageFixture.Validate(reopened));
         var actual = reopened.Slides.Single().TextBoxes.Single().Paragraphs.Single().Runs.Single();
         Assert.False(actual.HyperlinkUsesTextColor);
         Assert.Equal(OfficeColor.Parse("FFFFFF"), actual.Color);

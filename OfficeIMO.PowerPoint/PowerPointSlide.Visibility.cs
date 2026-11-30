@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint {
             const int presentationNamespace = OfficeXmlNamespaces.PresentationML;
             PowerPointPartRef slide = PartRef;
             PowerPointDocument document = OwnerDocument ?? throw new InvalidOperationException("Slide is not attached to a presentation.");
-            if (!slide.IsSdk && document.GetPackageSlideEntry(slide.Name) is { } packageEntry) {
+            if (document.GetPackageSlideEntry(slide.Name) is { } packageEntry) {
                 return new OfficeXmlNode(packageEntry.Tree, packageEntry.Node);
             }
 

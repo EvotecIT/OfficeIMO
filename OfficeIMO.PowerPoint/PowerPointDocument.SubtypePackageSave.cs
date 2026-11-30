@@ -75,8 +75,8 @@ public sealed partial class PowerPointDocument {
         }
         const int contentTypes = OfficeXmlNamespaces.ContentTypes;
         OfficeXmlTree catalog = OfficeXmlTree.Create(package.Namespaces, contentTypes, "Types");
-        foreach ((string extension, string type) in defaults) {
-            WriteContentType("Default", "Extension", extension, type);
+        foreach (var entry in defaults) {
+            WriteContentType("Default", "Extension", entry.Key, entry.Value);
         }
         foreach ((string part, string type) in overrides) {
             WriteContentType("Override", "PartName", part, type);

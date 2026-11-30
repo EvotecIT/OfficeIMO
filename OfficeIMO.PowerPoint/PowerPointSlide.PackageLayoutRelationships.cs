@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
             if (ReferenceEquals(box.OwnerSlide, this)) return;
             PowerPointPartRef destination = PartRef;
             PowerPointPartRef source = box.OwnerPartRef;
-            if (destination.IsSdk || source.IsSdk || !ReferenceEquals(source.Document, destination.Document) ||
+            if (!ReferenceEquals(source.Document, destination.Document) ||
                 !box.TryGetPackageElement(out OfficeXmlTree nodes, out int index)) {
                 throw new InvalidOperationException("A materialized shape must belong to this presentation's package.");
             }
@@ -35,7 +35,7 @@ namespace OfficeIMO.PowerPoint {
         internal void RehomeLayoutRelationships(OfficeXmlNode element, PowerPointPartRef source) {
             if (element.IsNone || source.IsNone || source.Equals(PartRef)) return;
             PowerPointPartRef target = PartRef;
-            if (element.Tree == null || source.IsSdk || target.IsSdk || OwnerDocument is not { } document ||
+            if (element.Tree == null || OwnerDocument is not { } document ||
                 !ReferenceEquals(source.Document, document)) {
                 throw new InvalidOperationException("A materialized relationship must belong to this presentation's package.");
             }

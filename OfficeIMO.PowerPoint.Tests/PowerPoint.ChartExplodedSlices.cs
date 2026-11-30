@@ -23,8 +23,7 @@ public sealed class PowerPointChartExplodedSlicesTests {
         chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Status", new[] { 8d, 2d })
         }));
-        Assert.Equal((uint)25, reopened.Slides.Single().SlidePart.ChartParts.Single()
-            .ChartSpace!.Descendants<C.PieChartSeries>().Single()
+        Assert.Equal((uint)25, PowerPointPackageFixture.ReadChartSpace(reopened.Slides.Single().Charts.Single()).Descendants<C.PieChartSeries>().Single()
             .Elements<C.DataPoint>().Single(point => point.Index!.Val!.Value == 0)
             .GetFirstChild<C.Explosion>()!.Val!.Value);
         Assert.Empty(reopened.ValidateDocument());

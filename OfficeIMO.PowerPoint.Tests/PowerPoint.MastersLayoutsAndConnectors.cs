@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Drawing;
@@ -44,7 +45,6 @@ namespace OfficeIMO.Tests {
                 temporary.Remove();
                 Assert.Throws<InvalidOperationException>(() => _ = staleLayout.Name);
                 Assert.Equal(2, presentation.SlideMasters.Count);
-                Assert.False(presentation.IsSdkLoaded);
 
                 Assert.Empty(presentation.ValidateDocument());
                 presentation.Save();
@@ -76,18 +76,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LayoutReplacementRejectsAnUnavailablePackageBeforeMovingSlides() {
-            using var presentation = PowerPointDocument.Create();
+        public void LayoutReplacementRejectsAReadOnlyPackageBeforeMovingSlides() {
+            using var seed = PowerPointDocument.Create();
+            PowerPointSlideMaster seedMaster = seed.SlideMasters[0];
+            PowerPointSlideLayout seedLayout = seedMaster.AddLayout("Original layout");
+            seedMaster.AddLayout("Replacement layout");
+            seed.AddSlide(seedLayout);
+            using var presentation = PowerPointDocument.Load(new MemoryStream(seed.ToBytes()),
+                new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             PowerPointSlideMaster master = presentation.SlideMasters[0];
-            PowerPointSlideLayout original = master.AddLayout("Original layout");
-            PowerPointSlideLayout replacement = master.AddLayout("Replacement layout");
-            PowerPointSlide slide = presentation.AddSlide(original);
-            _ = presentation.OpenXmlDocument;
+            var original = Assert.Single(master.Layouts, layout => layout.Name == "Original layout");
+            var replacement = Assert.Single(master.Layouts, layout => layout.Name == "Replacement layout");
+            var slide = Assert.Single(presentation.Slides);
 
             Assert.Throws<InvalidOperationException>(() => original.Remove(replacement));
 
             Assert.Equal("Original layout", slide.Layout?.Name);
-            Assert.Contains(presentation.SlideMasters[0].Layouts, layout => layout.Name == "Original layout");
+            Assert.Contains(master.Layouts, layout => layout.Name == "Original layout");
         }
 
         [Fact]
@@ -116,7 +121,6 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape added = copy.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(0), OfficeLength.Points(0),
                 OfficeLength.Points(10), OfficeLength.Points(10), "Visible addition");
             Assert.Equal(3U, added.Id);
-            Assert.False(loaded.IsSdkLoaded);
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
             ShapeTree treeAfter = saved.PresentationPart!.SlideMasterParts.Single().SlideLayoutParts
@@ -248,7 +252,8 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape right = slide.AddRectangle(OfficeLength.Points(260), OfficeLength.Points(180), OfficeLength.Points(80), OfficeLength.Points(60));
                 slide.AddConnector(left, 3, right, 1, PowerPointConnectorKind.Elbow);
                 // Another producer glued the connector to a preset whose sites this library does not know.
-                ((Shape)right.Element).ShapeProperties!.GetFirstChild<A.PresetGeometry>()!.Preset = A.ShapeTypeValues.Hexagon;
+                right.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
+                    .Child(OfficeXmlNamespaces.DrawingML, "prstGeom").SetAttribute("prst", "hexagon");
                 presentation.Save();
             }
 
@@ -256,13 +261,13 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
             PowerPointSlide reloaded = reopened.Slides[0];
             PowerPointConnectionShape connector = reloaded.Shapes.OfType<PowerPointConnectionShape>().Single();
-            string before = connector.Element.OuterXml;
+            byte[] before = connector.XmlElement.OuterXml();
             PowerPointShape hexagon = connector.EndShape!;
 
             hexagon.Bounds = new PowerPointLayoutBox(OfficeLength.Points(300), OfficeLength.Points(200), OfficeLength.Points(90), OfficeLength.Points(70));
 
             Assert.Equal(OfficeLength.Points(90).ToEmus(), hexagon.Width.ToEmus());
-            Assert.Equal(before, connector.Element.OuterXml);
+            Assert.Equal(before, connector.XmlElement.OuterXml());
             Assert.Throws<NotSupportedException>(() => connector.Reroute());
         }
 
@@ -280,7 +285,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertEnds(PowerPointConnectionShape connector, PowerPointConnectionSite start, PowerPointConnectionSite end) {
-            var element = (ConnectionShape)connector.Element;
+            var element = new ConnectionShape(System.Text.Encoding.UTF8.GetString(connector.XmlElement.OuterXml()));
             A.Transform2D transform = element.ShapeProperties!.Transform2D!;
             double x = transform.Offset!.X!.Value, y = transform.Offset.Y!.Value;
             double cx = transform.Extents!.Cx!.Value, cy = transform.Extents.Cy!.Value;

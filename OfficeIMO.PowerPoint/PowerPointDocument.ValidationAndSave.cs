@@ -1,8 +1,4 @@
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Write;
@@ -16,74 +12,6 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidOperationException("The presentation has no associated file path.");
             }
             OfficeFileLauncher.Open(target);
-        }
-
-        /// <summary>
-        ///     Indicates whether the presentation passes Open XML validation.
-        /// </summary>
-        public bool DocumentIsValid {
-            get {
-                if (DocumentValidationErrors.Count > 0) {
-                    return false;
-                }
-
-                return true;
-            }
-        }
-
-        /// <summary>
-        ///     Gets the list of validation errors for the presentation.
-        /// </summary>
-        public List<OfficeOpenXmlValidationError> DocumentValidationErrors {
-            get {
-                return ValidateDocument();
-            }
-        }
-
-        /// <summary>
-        ///     Validates the presentation using the specified file format version.
-        /// </summary>
-        /// <param name="fileFormatVersion">File format version to validate against.</param>
-        /// <returns>List of validation errors.</returns>
-        /// <example>
-        /// <code>
-        /// using (var presentation = PowerPointDocument.Create("test.pptx")) {
-        ///     var errors = presentation.ValidateDocument();
-        ///     if (errors.Count > 0) {
-        ///         // Handle validation errors
-        ///     }
-        /// }
-        /// </code>
-        /// </example>
-        public List<OfficeOpenXmlValidationError> ValidateDocument(
-            OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeOpenXmlFileFormatVersion.Microsoft365) {
-            ThrowIfDisposed();
-            OpenSettings settings = CreateOpenSettings(_deferredOpenSettings);
-            if (_sdkDocument is { } current) {
-                settings.MaxCharactersInPart = current.MaxCharactersInPart;
-                settings.MarkupCompatibilityProcessSettings = current.MarkupCompatibilityProcessSettings;
-            }
-
-            using Stream input = OpenValidationInput();
-            using PresentationDocument package = OfficeOpenXmlReadOnlyPackage.OpenPresentation(input, settings);
-            var validator = new OpenXmlValidator(fileFormatVersion.ToOpenXml());
-            return validator.Validate(package).Select(error => error.ToOfficeValidationError()).ToList();
-        }
-
-        private Stream OpenValidationInput() {
-            if (_sdkDocument == null && !_pendingEdits && _packageStream is { CanRead: true, CanSeek: true } source) {
-                return new SeekableReadWindowStream(source, 0, source.Length, preserveSourcePosition: true);
-            }
-
-            var snapshot = new MemoryStream();
-            try {
-                CapturePackage(snapshot);
-                snapshot.Position = 0;
-                return snapshot;
-            } catch {
-                snapshot.Dispose();
-                throw;
-            }
         }
 
         /// <summary>
@@ -249,58 +177,7 @@ namespace OfficeIMO.PowerPoint {
             if (TryCreateOwnedPackageBytes(keepsSubtype, destinationContentType, preserveVbaProject, out byte[] unchangedPackageBytes)) {
                 return unchangedPackageBytes;
             }
-            if (!IsSdkLoaded) throw new InvalidDataException("The presentation could not be saved safely.");
-            PersistFooterDefinitions();
-            RefreshFooterFields();
-            foreach (PowerPointSlide slide in LoadedSlides) {
-                slide.PrepareForPackageSave();
-            }
-            PowerPointUtils.UpdateDocumentProperties(SdkPresentationPart, _maximumSlideXmlCharacters);
-            // Saving the package persists every loaded part root, including slides, notes, and the presentation.
-            SdkDocument!.Save();
-
-#if NET8_0_OR_GREATER
-            PowerPointPackageType currentType = FromSdkDocumentType(SdkDocument.DocumentType);
-            bool canSnapshotCurrentPackage = currentType
-                == PowerPointPackageType.Presentation
-                && (destinationType == null
-                    || destinationType == PowerPointPackageType.Presentation)
-                && SdkPresentationPart.VbaProjectPart == null;
-            if (canSnapshotCurrentPackage
-                && OfficePackageLoadSource.TryGetPackageBytes(_packageStream, out byte[] currentPackageBytes)) {
-                return currentPackageBytes;
-            }
-#endif
-
-            using var packageStream = new MemoryStream();
-            using (PresentationDocument clone = SdkDocument.Clone(
-                       packageStream)) {
-                PowerPointPackageType resolvedDestinationType =
-                    destinationType
-                    ?? (preserveVbaProject
-                        && clone.PresentationPart?.VbaProjectPart != null
-                            ? PowerPointPackageType
-                                .MacroEnabledPresentation
-                            : PowerPointPackageType.Presentation);
-                if (!preserveVbaProject) {
-                    PresentationPart? presentationPart = clone
-                        .PresentationPart;
-                    if (presentationPart?.VbaProjectPart != null) {
-                        presentationPart.DeletePart(
-                            presentationPart.VbaProjectPart);
-                    }
-                }
-                if (FromSdkDocumentType(clone.DocumentType) != resolvedDestinationType) {
-                    clone.ChangeDocumentType(ToSdkDocumentType(resolvedDestinationType));
-                }
-                // A clone can omit pending properties when the source had no core properties part.
-                if (clone.CoreFilePropertiesPart == null) {
-                    OfficeOpenXmlPackagePayload.CopyCoreProperties(SdkDocument, clone);
-                }
-                clone.Save();
-                // Dispose finalizes the cloned package before its bytes are committed.
-            }
-            return packageStream.ToArray();
+            throw new InvalidDataException("The presentation could not be saved safely.");
         }
 
         private byte[] CreateBytesForPath(string filePath, PowerPointSaveOptions? options) {
@@ -320,26 +197,6 @@ namespace OfficeIMO.PowerPoint {
                     IsMacroEnabledDocumentType(destinationType),
                 destinationType: destinationType);
         }
-
-        private static PowerPointPackageType FromSdkDocumentType(PresentationDocumentType type) => type switch {
-            PresentationDocumentType.Template => PowerPointPackageType.Template,
-            PresentationDocumentType.Slideshow => PowerPointPackageType.Slideshow,
-            PresentationDocumentType.MacroEnabledPresentation => PowerPointPackageType.MacroEnabledPresentation,
-            PresentationDocumentType.MacroEnabledTemplate => PowerPointPackageType.MacroEnabledTemplate,
-            PresentationDocumentType.MacroEnabledSlideshow => PowerPointPackageType.MacroEnabledSlideshow,
-            PresentationDocumentType.AddIn => PowerPointPackageType.AddIn,
-            _ => PowerPointPackageType.Presentation
-        };
-
-        private static PresentationDocumentType ToSdkDocumentType(PowerPointPackageType type) => type switch {
-            PowerPointPackageType.Template => PresentationDocumentType.Template,
-            PowerPointPackageType.Slideshow => PresentationDocumentType.Slideshow,
-            PowerPointPackageType.MacroEnabledPresentation => PresentationDocumentType.MacroEnabledPresentation,
-            PowerPointPackageType.MacroEnabledTemplate => PresentationDocumentType.MacroEnabledTemplate,
-            PowerPointPackageType.MacroEnabledSlideshow => PresentationDocumentType.MacroEnabledSlideshow,
-            PowerPointPackageType.AddIn => PresentationDocumentType.AddIn,
-            _ => PresentationDocumentType.Presentation
-        };
 
         private static PowerPointPackageType
             GetPresentationDocumentType(string filePath) {
@@ -436,13 +293,6 @@ namespace OfficeIMO.PowerPoint {
                 return originalBytes;
             }
             ApplySignatureMutationPolicy(options);
-            // The binary writers read a copy of the package; a document the SDK holds writes its DOM there first, and
-            // one held in its package already has its edits there.
-            if (IsSdkLoaded) {
-                foreach (PowerPointSlide slide in LoadedSlides) slide.Save();
-                PresentationPartRef.SaveRootEdited();
-                SdkDocument!.Save();
-            }
             // One copy of the package serves the preservation checks and the writer.
             using LegacyPptPackageView view = LegacyPptPackageView.Capture(this);
             if (LegacyPptPreservingWriter.TryWriteDocument(this, out byte[] preservedBytes)) {

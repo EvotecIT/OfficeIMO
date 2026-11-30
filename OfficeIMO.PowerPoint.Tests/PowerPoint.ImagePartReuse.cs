@@ -66,7 +66,6 @@ namespace OfficeIMO.Tests {
                     using var stream = new MemoryStream(svg, writable: false);
                     presentation.AddSlide().AddImage(stream, OfficeImageFormat.Svg);
                 }
-                Assert.False(presentation.IsSdkLoaded);
                 saved = presentation.ToBytes();
             }
 

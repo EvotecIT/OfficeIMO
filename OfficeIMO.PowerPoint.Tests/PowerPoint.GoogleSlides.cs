@@ -91,20 +91,21 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
 
-            // Exercise malformed direct color without a valid inherited text fill.
-            var presentationPart = presentation.OpenXmlDocument.PresentationPart!;
-            foreach (A.DefaultRunProperties defaults in presentationPart.Presentation.DefaultTextStyle!
-                         .Descendants<A.DefaultRunProperties>().Concat(presentationPart.SlideMasterParts.Single()
-                             .SlideMaster!.TextStyles!.OtherStyle!.Descendants<A.DefaultRunProperties>())) {
-                defaults.RemoveAllChildren<A.SolidFill>();
-            }
             PowerPointTextRun run = slide
                 .AddTextBox("Unsafe color",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80))
                 .Paragraphs[0].Runs[0];
             run.Color = OfficeColor.Parse("FF0000");
             run.EditFixtureRunProperties(properties => properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "GG0000");
 
-            using var malformed = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
+            // Remove inherited text fills from the malformed-color fixture.
+            using var malformed = PowerPointPackageFixture.LoadEdited(presentation, package => {
+                var part = package.PresentationPart!;
+                foreach (A.DefaultRunProperties defaults in part.Presentation.DefaultTextStyle!
+                             .Descendants<A.DefaultRunProperties>().Concat(part.SlideMasterParts.Single()
+                                 .SlideMaster!.TextStyles!.OtherStyle!.Descendants<A.DefaultRunProperties>())) {
+                    defaults.RemoveAllChildren<A.SolidFill>();
+                }
+            });
             GoogleSlidesTextBox text = Assert.Single(
                 Assert.Single(malformed.BuildGoogleSlidesBatch().Slides)
                     .Elements.OfType<GoogleSlidesTextBox>());
@@ -114,11 +115,11 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual("GG0000", Assert.Single(text.TextRuns).ForegroundColorHex);
 
             // A malformed direct fill must still allow a valid inherited theme color.
-            presentation.SetThemeColor(PowerPointThemeColor.Accent1, "2468AC");
-            presentationPart.SlideMasterParts.Single().SlideMaster!.TextStyles!.OtherStyle!
-                .GetFirstChild<A.Level1ParagraphProperties>()!.GetFirstChild<A.DefaultRunProperties>()!
-                .Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
-            using var withTheme = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
+            malformed.SetThemeColor(PowerPointThemeColor.Accent1, "2468AC");
+            using var withTheme = PowerPointPackageFixture.LoadEdited(malformed, package =>
+                package.PresentationPart!.SlideMasterParts.Single().SlideMaster!.TextStyles!.OtherStyle!
+                    .GetFirstChild<A.Level1ParagraphProperties>()!.GetFirstChild<A.DefaultRunProperties>()!
+                    .Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 })));
             GoogleSlidesTextBox inherited = Assert.Single(
                 Assert.Single(withTheme.BuildGoogleSlidesBatch().Slides)
                     .Elements.OfType<GoogleSlidesTextBox>());

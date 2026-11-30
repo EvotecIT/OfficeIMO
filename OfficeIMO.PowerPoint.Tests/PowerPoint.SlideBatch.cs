@@ -32,7 +32,6 @@ public sealed class PowerPointSlideBatchTests {
         presentation.RemoveSlide(2);
         presentation.AddSlides(1).Single().AddTextBox("Last");
         byte[] saved = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.Equal(new[] { "First", "Batch 0", "Batch 2", "Batch 3", "Last" },
             reopened.Slides.Select(slide => Assert.Single(slide.TextBoxes).Text));
@@ -55,7 +54,6 @@ public sealed class PowerPointSlideBatchTests {
         for (int index = 0; index < slides.Count; index++) slides[index].AddTextBox("Result " + index);
 
         Assert.Equal(new[] { 1, 2, 3 }, presentation.GetSections()[1].SlideIndices);
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
         Assert.Equal(new[] { "Opening", "Result 0", "Result 1", "Result 2" },
             reopened.Slides.Select(slide => Assert.Single(slide.TextBoxes).Text));
@@ -87,7 +85,6 @@ public sealed class PowerPointSlideBatchTests {
             appended.AddPart(main.SlideMasterParts.Single().SlideLayoutParts.First(), "rId1");
         }
         presentation.AddSlides(1);
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Equal(Enumerable.Range(1, deleteLast ? 2 : 3), presentation.GetSections()[1].SlideIndices);
 
         using var expected = new ZipArchive(new MemoryStream(expectedStream.ToArray(), writable: false));
@@ -160,7 +157,6 @@ public sealed class PowerPointSlideBatchTests {
         Assert.Equal(999U, (uint)tail.Descendants(p14 + "sldId").Single().Attribute("id")!);
         Assert.Equal("2147483647", (string?)root.Element(p + "extLst")!.Elements(p + "ext")
             .Single(extension => (string?)extension.Attribute("uri") == "urn:test:opaque").Element(p + "sldId")!.Attribute("id"));
-        Assert.False(authored.IsSdkLoaded);
     }
 
     private static (string Id, string Type, string Target)[] ReadRelationships(ZipArchive package, string part) {
@@ -186,7 +182,6 @@ public sealed class PowerPointSlideBatchTests {
         presentation.AddSlide().AddTitle("Next");
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.Equal(2, reopened.Slides.Count);
         PowerPointSectionInfo section = Assert.Single(reopened.GetSections());
@@ -226,7 +221,6 @@ public sealed class PowerPointSlideBatchTests {
         source.Position = 0;
         using PowerPointDocument presentation = PowerPointDocument.Load(source);
         Assert.Throws<InvalidDataException>(() => presentation.AddSlides(2));
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Equal(2, presentation.Slides.Count);
         Assert.Equal(new[] { 0, 1 }, Assert.Single(presentation.GetSections()).SlideIndices);
 

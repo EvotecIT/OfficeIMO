@@ -36,7 +36,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(original.Left.ToEmus() + 500, duplicate.Left.ToEmus());
                 Assert.Equal(original.Top.ToEmus() + 600, duplicate.Top.ToEmus());
                 Assert.NotEqual(original.Name, duplicate.Name);
-                Assert.False(presentation.IsSdkLoaded);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -84,14 +83,15 @@ namespace OfficeIMO.Tests {
                         OfficeLength.Points(10), OfficeLength.Points(10), name);
                 }
 
-                ShapeTree tree = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single()
-                    .Slide.CommonSlideData!.ShapeTree!;
-                foreach (Shape shape in tree.Elements<Shape>().ToArray()) {
-                    string name = shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name!.Value!;
-                    tree.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--" + name + "-->"), shape);
-                }
-                tree.AppendChild(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?tail check?>"));
-                authored = presentation.ToBytes();
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    ShapeTree tree = package.PresentationPart!.SlideParts.Single()
+                        .Slide.CommonSlideData!.ShapeTree!;
+                    foreach (Shape shape in tree.Elements<Shape>().ToArray()) {
+                        string name = shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name!.Value!;
+                        tree.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--" + name + "-->"), shape);
+                    }
+                    tree.AppendChild(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?tail check?>"));
+                });
             }
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
@@ -107,7 +107,6 @@ namespace OfficeIMO.Tests {
                     break;
             }
             byte[] output = loaded.ToBytes();
-            Assert.False(loaded.IsSdkLoaded);
 
             using var package = new ZipArchive(new MemoryStream(output, writable: false));
             using Stream xml = package.GetEntry("ppt/slides/slide1.xml")!.Open();
@@ -121,10 +120,8 @@ namespace OfficeIMO.Tests {
             }));
         }
 
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void BringToFrontKeepsTheSlideExtensionListLast(bool openSdk) {
+        [Fact]
+        public void BringToFrontKeepsTheSlideExtensionListLast() {
             byte[] authored;
             using (var presentation = PowerPointDocument.Create()) {
                 PowerPointSlide slide = presentation.AddSlide();
@@ -132,17 +129,16 @@ namespace OfficeIMO.Tests {
                     OfficeLength.Points(10), OfficeLength.Points(10), "First");
                 slide.AddRectangle(OfficeLength.Points(10), OfficeLength.Points(0),
                     OfficeLength.Points(10), OfficeLength.Points(10), "Second");
-                var sdkSlide = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide;
-                sdkSlide.CommonSlideData!.ShapeTree!.AppendChild(new ExtensionListWithModification());
-                Assert.Empty(new OpenXmlValidator().Validate(sdkSlide));
-                authored = presentation.ToBytes();
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    var sdkSlide = package.PresentationPart!.SlideParts.Single().Slide;
+                    sdkSlide.CommonSlideData!.ShapeTree!.AppendChild(new ExtensionListWithModification());
+                    Assert.Empty(new OpenXmlValidator().Validate(sdkSlide));
+                });
             }
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
-            if (openSdk) _ = loaded.OpenXmlDocument;
             reopened.BringToFront(reopened.Shapes[0]);
-            Assert.Equal(openSdk, loaded.IsSdkLoaded);
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
             var savedSlide = saved.PresentationPart!.SlideParts.Single().Slide;
@@ -160,19 +156,19 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 slide.AddRectangle(OfficeLength.Points(0), OfficeLength.Points(0),
                     OfficeLength.Points(10), OfficeLength.Points(10), "Drawing");
-                ShapeTree tree = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single()
-                    .Slide.CommonSlideData!.ShapeTree!;
-                Shape shape = tree.Elements<Shape>().Single();
-                tree.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--outside-->"), shape);
-                shape.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--inside-->"), shape.ShapeProperties);
-                authored = presentation.ToBytes();
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    ShapeTree tree = package.PresentationPart!.SlideParts.Single()
+                        .Slide.CommonSlideData!.ShapeTree!;
+                    Shape shape = tree.Elements<Shape>().Single();
+                    tree.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--outside-->"), shape);
+                    shape.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--inside-->"), shape.ShapeProperties);
+                });
             }
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
             reopened.DuplicateShape(Assert.Single(reopened.Shapes));
             byte[] output = loaded.ToBytes();
-            Assert.False(loaded.IsSdkLoaded);
 
             using var package = new ZipArchive(new MemoryStream(output, writable: false));
             using Stream xml = package.GetEntry("ppt/slides/slide1.xml")!.Open();
@@ -193,25 +189,26 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 slide.AddRectangle(OfficeLength.Points(0), OfficeLength.Points(0),
                     OfficeLength.Points(10), OfficeLength.Points(10), "Real shape");
-                ShapeTree tree = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single()
-                    .Slide.CommonSlideData!.ShapeTree!;
-                var opaque = (Shape)tree.Elements<Shape>().Single().CloneNode(true);
-                opaque.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name = "Not a drawing child";
-                var extension = new ExtensionListWithModification(new DocumentFormat.OpenXml.Presentation.Extension(opaque) {
-                    Uri = "{FA23B9B3-9482-4D05-A265-D23ED5F02EEE}"
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    ShapeTree tree = package.PresentationPart!.SlideParts.Single()
+                        .Slide.CommonSlideData!.ShapeTree!;
+                    var opaque = (Shape)tree.Elements<Shape>().Single().CloneNode(true);
+                    opaque.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name = "Not a drawing child";
+                    var extension = new ExtensionListWithModification(new DocumentFormat.OpenXml.Presentation.Extension(opaque) {
+                        Uri = "{FA23B9B3-9482-4D05-A265-D23ED5F02EEE}"
+                    });
+                    if (wrapExtension) {
+                        var choice = new AlternateContentChoice(extension.CloneNode(true)) { Requires = "p14" };
+                        var unselected = (Shape)opaque.CloneNode(true);
+                        unselected.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = uint.MaxValue;
+                        choice.PrependChild(unselected);
+                        var wrapper = new AlternateContent(choice, new AlternateContentFallback(extension));
+                        wrapper.AddNamespaceDeclaration("p14", "http://schemas.microsoft.com/office/powerpoint/2010/main");
+                        tree.AppendChild(wrapper);
+                    } else {
+                        tree.AppendChild(extension);
+                    }
                 });
-                if (wrapExtension) {
-                    var choice = new AlternateContentChoice(extension.CloneNode(true)) { Requires = "p14" };
-                    var unselected = (Shape)opaque.CloneNode(true);
-                    unselected.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = uint.MaxValue;
-                    choice.PrependChild(unselected);
-                    var wrapper = new AlternateContent(choice, new AlternateContentFallback(extension));
-                    wrapper.AddNamespaceDeclaration("p14", "http://schemas.microsoft.com/office/powerpoint/2010/main");
-                    tree.AppendChild(wrapper);
-                } else {
-                    tree.AppendChild(extension);
-                }
-                authored = presentation.ToBytes();
             }
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
@@ -230,7 +227,6 @@ namespace OfficeIMO.Tests {
             PowerPointSmartArt diagram = reopened.AddSmartArt(PowerPointSmartArtType.BasicProcess, new[] { "Original" });
             diagram.SetNodeText(0, "Edited");
             Assert.Equal("Edited", diagram.GetNodeText(0));
-            Assert.False(loaded.IsSdkLoaded);
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
             ShapeTree treeAfter = saved.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!.ShapeTree!;
@@ -253,17 +249,17 @@ namespace OfficeIMO.Tests {
                     OfficeLength.Points(10), OfficeLength.Points(10), "Remove this");
                 slide.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(0),
                     OfficeLength.Points(10), OfficeLength.Points(10), "Keep this");
-                var sdkSlide = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide;
-                sdkSlide.CommonSlideData!.ShapeTree!.AppendChild(new ExtensionListWithModification());
-                sdkSlide.Timing = new Timing(new ExtensionListWithModification());
-                authored = presentation.ToBytes();
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    var sdkSlide = package.PresentationPart!.SlideParts.Single().Slide;
+                    sdkSlide.CommonSlideData!.ShapeTree!.AppendChild(new ExtensionListWithModification());
+                    sdkSlide.Timing = new Timing(new ExtensionListWithModification());
+                });
             }
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
             reopened.AddLinkedAudio(new Uri("https://example.org/extension-boundary.mp3"));
             reopened.RemoveShape(reopened.Shapes[0]);
-            Assert.False(loaded.IsSdkLoaded);
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
             var savedSlide = saved.PresentationPart!.SlideParts.Single().Slide;
@@ -329,7 +325,6 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape next = slide.AddShape(OfficePresetShapeType.Rectangle);
 
             Assert.DoesNotContain(slide.GetGroupChildren(copy), member => member.Id == next.Id);
-            Assert.False(reopened.IsSdkLoaded);
             using OfficeOpcEditablePackage saved = OfficeOpcEditablePackage.Open(new MemoryStream(reopened.ToBytes(), writable: false));
             var ids = XDocument.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(name)))
                 .Descendants(p + "cNvPr").Select(node => (string?)node.Attribute("id")).ToArray();
@@ -366,7 +361,6 @@ namespace OfficeIMO.Tests {
             byte[] saved = document.ToBytes();
 
             Assert.NotEqual(original.Id, duplicate.Id);
-            Assert.False(document.IsSdkLoaded);
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(new MemoryStream(saved));
             XDocument savedSlide = XDocument.Parse(Encoding.UTF8.GetString(result.ReadPartBytes(slidePart)));
             XElement[] preserved = savedSlide.Descendants(ignored + "value").Select(element => element.Descendants(p + "cNvPr").Single()).ToArray();
@@ -409,7 +403,6 @@ namespace OfficeIMO.Tests {
             loaded.DuplicateShape(loaded.GetShapeByName("Carried")!);
             byte[] saved = document.ToBytes();
 
-            Assert.False(document.IsSdkLoaded);
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(new MemoryStream(saved));
             XDocument after = XDocument.Parse(Encoding.UTF8.GetString(result.ReadPartBytes(slidePart)));
             XElement[] choices = after.Descendants(mc + "Choice").ToArray();
@@ -430,7 +423,6 @@ namespace OfficeIMO.Tests {
             PowerPointShape duplicate = slide.DuplicateShape(original, OfficeLength.Points(10));
 
             Assert.NotEqual(original.Id, duplicate.Id);
-            Assert.False(presentation.IsSdkLoaded);
             using var output = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
             Assert.Equal(2, output.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!.ShapeTree!.Elements<Shape>().Count());
             Assert.Equal(bytes, input.ToArray());
@@ -466,7 +458,6 @@ namespace OfficeIMO.Tests {
             Assert.Throws<InvalidDataException>(() => slide.DuplicateShape(original));
 
             Assert.Same(original, Assert.Single(slide.Shapes));
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
@@ -501,7 +492,6 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual(payload, attachment.TargetPartName);
             using OfficePooledBytes copied = output.ReadPart(attachment.TargetPartName!);
             Assert.Equal(originalPayload, copied.Array.AsSpan(0, copied.Length).ToArray());
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
@@ -518,7 +508,6 @@ namespace OfficeIMO.Tests {
                         new[] { "Jan", "Feb" },
                         new[] { new PowerPointChartSeries("Duplicate", new[] { 10d, 20d }) }));
 
-                    Assert.False(presentation.IsSdkLoaded);
                     presentation.Save();
                 }
 

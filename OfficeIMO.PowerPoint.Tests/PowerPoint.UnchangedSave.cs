@@ -9,11 +9,6 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>
-/// Loading a plain Open XML presentation and saving it unchanged does not open the Open XML SDK package, and writes
-/// what a save through the SDK writes: the same parts and relationships, the same document properties, and every
-/// other part as it was loaded.
-/// </summary>
 public class PowerPointUnchangedSaveTests {
     private const string ApplicationPart = "docProps/app.xml";
     private const string CorePart = "docProps/core.xml";
@@ -32,7 +27,6 @@ public class PowerPointUnchangedSaveTests {
         Assert.Equal(expected.Slides.Count, actual.Slides.Count);
         Assert.Equal(expected.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray(),
             actual.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray());
-        Assert.False(actual.IsSdkLoaded);
     }
 
     [Fact]
@@ -50,7 +44,6 @@ public class PowerPointUnchangedSaveTests {
         presentation.AddSlide().AddTextBox("Added");
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         using (var oracle = PresentationDocument.Open(new MemoryStream(saved, writable: false), false)) {
             var parts = oracle.PresentationPart!;
             var last = parts.Presentation.SlideIdList!.Elements<DocumentFormat.OpenXml.Presentation.SlideId>().Last();
@@ -59,13 +52,29 @@ public class PowerPointUnchangedSaveTests {
         string savedSlide = System.Text.Encoding.UTF8.GetString(ReadParts(saved)[slidePart]);
         Assert.Contains("Extension-only text", savedSlide);
         Assert.Contains("<!--preserve opaque markup-->", savedSlide);
+        var payload = XElement.Parse(savedSlide).Descendants(XName.Get("payload", "urn:officeimo:unknown")).Single();
+        Assert.Equal("http://purl.oclc.org/ooxml/presentationml/main", (string?)payload.Attribute("uri"));
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         byte[] resaved = reopened.ToBytes();
         Assert.Equal("3", reopened.ApplicationProperties.Slides);
-        Assert.False(reopened.IsSdkLoaded);
-        AssertSamePackage(saved, SaveThroughSdk(saved), resaved, keptAsLoaded: false);
+        AssertSamePackage(saved, saved, resaved, keptAsLoaded: false);
         Assert.Equal(new[] { "Edited", "Second", "Added" },
             reopened.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray());
+    }
+
+    [Fact]
+    public void ReadsStrictShapeAndRunHyperlinksBeforeSaving() {
+        var target = new Uri("https://example.test/strict-slides?view=notes");
+        using var author = PowerPointDocument.Create();
+        PowerPointTextBox box = author.AddSlide().AddTextBox("Link");
+        box.SetHyperlink(target);
+        box.Paragraphs[0].Runs[0].SetHyperlink(target);
+        byte[] strict = CreateStrictDeck(author.ToBytes());
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(strict));
+        PowerPointTextBox imported = Assert.Single(Assert.Single(presentation.Slides).TextBoxes);
+        Assert.Equal(target, imported.Hyperlink);
+        Assert.Equal(target, Assert.Single(Assert.Single(imported.Paragraphs).Runs).Hyperlink);
     }
 
     [Theory]
@@ -83,8 +92,6 @@ public class PowerPointUnchangedSaveTests {
         PowerPointSlide imported = destination.ImportSlide(source, 1, insertAt: 1);
 
         byte[] saved = destination.ToBytes();
-        Assert.False(source.IsSdkLoaded);
-        Assert.False(destination.IsSdkLoaded);
         Assert.Equal(2, source.Slides.Count);
         string importedPart = imported.PackagePartName!;
         var parts = ReadParts(saved);
@@ -135,8 +142,6 @@ public class PowerPointUnchangedSaveTests {
         using OfficePooledBytes slide = saved.ReadPart(standard);
         var root = System.Xml.Linq.XElement.Parse(System.Text.Encoding.UTF8.GetString(slide.Array, 0, slide.Length));
         Assert.Equal("http://schemas.openxmlformats.org/presentationml/2006/main", root.Name.NamespaceName);
-        Assert.False(from.IsSdkLoaded);
-        Assert.False(into.IsSdkLoaded);
     }
 
     internal static byte[] CreateStrictDeck(byte[] source) {
@@ -161,24 +166,15 @@ public class PowerPointUnchangedSaveTests {
 
     [Theory]
     [MemberData(nameof(CorpusPresentations))]
-    public void SavesAnUnchangedCorpusPresentationAsTheSdkPathDoes(string relativePath) {
+    public void UnchangedCorpusPresentationRemainsStableAcrossSaves(string relativePath) {
         byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, relativePath));
-        byte[] throughSdk = SaveThroughSdk(source);
-
-        byte[] withoutSdk;
-        bool sdkLoaded;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            withoutSdk = presentation.ToBytes();
-            sdkLoaded = presentation.IsSdkLoaded;
-        }
-
-        AssertSamePackage(source, throughSdk, withoutSdk, keptAsLoaded: !sdkLoaded);
+        byte[] saved = Resave(source);
+        AssertStableResave(source, saved);
     }
 
-    // Opt-in: OFFICEIMO_PPTX_CORPUS names a folder of presentations, such as the public corpora the real-world corpus
-    // runner fetches. A deck the deferred load accepts must open in the SDK, and save as the SDK path saves it.
+    // OFFICEIMO_PPTX_CORPUS adds external producer files to the same package stability check.
     [Fact]
-    public void ExternalCorpusPresentationsLoadAndSaveAsTheSdkPathDoes() {
+    public void ExternalCorpusPresentationsRemainStableAcrossSaves() {
         string? folder = Environment.GetEnvironmentVariable("OFFICEIMO_PPTX_CORPUS");
         if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
         var failures = new List<string>();
@@ -194,31 +190,12 @@ public class PowerPointUnchangedSaveTests {
         PowerPointDocument presentation;
         try {
             presentation = PowerPointDocument.Load(new MemoryStream(source));
-        } catch (Exception) {
-            // The load failed before any deferral could hide it.
+        } catch (InvalidDataException) {
             return;
         }
         using (presentation) {
-            if (presentation.IsSdkLoaded) return;
-            byte[]? throughSdk = null;
-            Exception? sdkFailure = null;
-            try {
-                throughSdk = SaveThroughSdk(source);
-            } catch (Exception exception) {
-                sdkFailure = exception;
-            }
-            using (var opened = PowerPointDocument.Load(new MemoryStream(source))) {
-                Exception? openFailure = Record.Exception(() => opened.OpenXmlDocument);
-                Assert.True(openFailure == null, "The deferred load accepted a package the SDK rejects: " + openFailure);
-            }
-            Exception? saveFailure = Record.Exception(() => presentation.ToBytes());
-            if (sdkFailure != null) {
-                Assert.True(saveFailure != null, "The SDK save fails, the save without it did not: " + sdkFailure.Message);
-                return;
-            }
-            Assert.True(saveFailure == null, "The save without the SDK failed: " + saveFailure);
             byte[] saved = presentation.ToBytes();
-            AssertSamePackage(source, throughSdk!, saved, keptAsLoaded: !presentation.IsSdkLoaded);
+            AssertStableResave(source, saved);
         }
     }
 
@@ -230,7 +207,6 @@ public class PowerPointUnchangedSaveTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
             saved = presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         XDocument application = ReadXml(saved, ApplicationPart);
@@ -242,27 +218,19 @@ public class PowerPointUnchangedSaveTests {
         DateTime modified = DateTime.Parse(ReadXml(saved, CorePart).Root!.Element(DublinCoreTerms + "modified")!.Value,
             System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal);
         Assert.True(modified >= before, modified.ToString("O"));
-        AssertSamePackage(source, SaveThroughSdk(source), saved);
+        AssertStableResave(source, saved);
         Assert.Equal(0, CountValidationErrors(saved));
     }
 
     [Fact]
-    public void OpensTheSdkOnFirstUseAndSavesThroughIt() {
+    public void SlideReferencesRemainLiveAfterSavingThePresentation() {
         byte[] source = CreateDeckWithStaleProperties();
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
-        Assert.False(presentation.IsSdkLoaded);
 
         Assert.Equal(2, presentation.Slides.Count);
-        Assert.False(presentation.IsSdkLoaded);
         PowerPointSlide first = presentation.Slides[0];
-        Assert.False(presentation.IsSdkLoaded);
-        _ = presentation.OpenXmlDocument;
-        Assert.True(presentation.IsSdkLoaded);
-        Assert.Equal(1, presentation.DeferredSdkOpenCount);
+        _ = presentation.ToBytes();
         Assert.Same(first, presentation.Slides[0]);
-        OfficeDiagnostic fallback = Assert.Single(presentation.Diagnostics);
-        Assert.Equal(OfficeDiagnosticCodes.SdkFallback, fallback.Code);
-        Assert.Equal("PowerPointDocument.OpenXmlDocument", fallback.Location);
         first.AddTextBox("Added");
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
@@ -277,9 +245,8 @@ public class PowerPointUnchangedSaveTests {
 
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Throws<InvalidOperationException>(() => presentation.Save(new MemoryStream()));
-        AssertSamePackage(source, SaveThroughSdk(source), saved);
+        AssertStableResave(source, saved);
     }
 
     [Fact]
@@ -292,8 +259,7 @@ public class PowerPointUnchangedSaveTests {
         var presentation = PowerPointDocument.Load(destination, new PowerPointLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose });
         presentation.Dispose();
 
-        Assert.False(presentation.IsSdkLoaded);
-        AssertSamePackage(source, SaveThroughSdk(source), destination.ToArray());
+        AssertSamePackage(source, Resave(source), destination.ToArray());
     }
 
     [Theory]
@@ -309,8 +275,7 @@ public class PowerPointUnchangedSaveTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
-        AssertSamePackage(source, SaveThroughSdk(source), saved, keptAsLoaded: variant == "footer");
+        AssertStableResave(source, saved, keptAsLoaded: variant == "footer");
     }
 
     [Fact]
@@ -318,9 +283,9 @@ public class PowerPointUnchangedSaveTests {
         byte[] source = Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml => Regex.Replace(xml, "</(\\w+:)?Properties>\\s*$", match => "<ap:DigSig xmlns:ap=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><vt:blob xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">AA==</vt:blob></ap:DigSig>" + match.Value));
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
 
-        Assert.Throws<PowerPointSignedDocumentMutationException>(() => presentation.ToBytes());
-        Assert.Throws<PowerPointSignedDocumentMutationException>(() => SaveThroughSdk(source));
-        Assert.False(presentation.IsSdkLoaded);
+        using var output = new MemoryStream();
+        Assert.Throws<PowerPointSignedDocumentMutationException>(() => presentation.Save(output));
+        Assert.Equal(0, output.Length);
     }
 
     [Fact]
@@ -333,11 +298,8 @@ public class PowerPointUnchangedSaveTests {
             return root.ToString(SaveOptions.DisableFormatting);
         });
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
-        Assert.False(presentation.IsSdkLoaded);
 
-        Exception baseline = Assert.ThrowsAny<Exception>(() => SaveThroughSdk(source));
-        Assert.IsType(baseline.GetType(), Record.Exception(() => presentation.ToBytes()));
-        Assert.False(presentation.IsSdkLoaded);
+        Assert.Throws<System.Xml.XmlException>(() => presentation.ToBytes());
     }
 
     [Fact]
@@ -351,11 +313,10 @@ public class PowerPointUnchangedSaveTests {
 
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         XElement root = ReadXml(saved, ApplicationPart).Root!;
         Assert.Equal("0", root.Elements().Single(element => element.Name.LocalName == "TotalTime").Value);
         Assert.Equal("999", root.Element(XName.Get("extLst", "urn:test:property-extension"))!.Value);
-        AssertSamePackage(source, SaveThroughSdk(source), saved);
+        AssertStableResave(source, saved);
     }
 
     [Fact]
@@ -374,7 +335,6 @@ public class PowerPointUnchangedSaveTests {
         byte[] first = presentation.ToBytes();
         byte[] second = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var firstSaved = PresentationDocument.Open(new MemoryStream(first), false);
         using var secondSaved = PresentationDocument.Open(new MemoryStream(second), false);
         Assert.Equal(firstSaved.CoreFilePropertiesPart!.Uri, secondSaved.CoreFilePropertiesPart!.Uri);
@@ -408,12 +368,10 @@ public class PowerPointUnchangedSaveTests {
         }
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
-        Exception? expected = Record.Exception(() => SaveThroughSdk(source));
-        Exception? actual = Record.Exception(() => presentation.ToBytes());
-
-        Assert.NotNull(expected);
-        Assert.Equal(externalRelationship ? typeof(InvalidDataException) : expected.GetType(), actual?.GetType());
-        Assert.False(presentation.IsSdkLoaded);
+        using var output = new MemoryStream();
+        if (externalRelationship) Assert.Throws<InvalidDataException>(() => presentation.Save(output));
+        else Assert.Throws<System.Xml.XmlException>(() => presentation.Save(output));
+        Assert.Equal(0, output.Length);
     }
 
     // The SDK reads markup compatibility as written by default, so a wrapped element is not the one it updates or counts.
@@ -427,10 +385,9 @@ public class PowerPointUnchangedSaveTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
             saved = presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded);
         }
 
-        AssertSamePackage(source, SaveThroughSdk(source), saved);
+        AssertStableResave(source, saved);
     }
 
     [Fact]
@@ -443,12 +400,11 @@ public class PowerPointUnchangedSaveTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         XElement root = ReadXml(saved, ApplicationPart).Root!;
         Assert.Equal("2", root.Elements().Single(element => element.Name.LocalName == "Slides").Value);
         Assert.Equal(ReadXml(source, ApplicationPart).Root!.Element(XName.Get("AlternateContent", compatibility))!.Value,
             root.Element(XName.Get("AlternateContent", compatibility))!.Value);
-        AssertSamePackage(source, SaveThroughSdk(source), saved);
+        AssertStableResave(source, saved);
     }
 
     // Only the entries of the root's slide list are slides; an entry in an extension is not one to the SDK either.
@@ -460,18 +416,16 @@ public class PowerPointUnchangedSaveTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
             saved = presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         Assert.Equal("2", ReadXml(saved, ApplicationPart).Root!.Elements().Single(element => element.Name.LocalName == "Slides").Value);
-        AssertSamePackage(source, SaveThroughSdk(source), saved);
+        AssertStableResave(source, saved);
     }
 
     [Fact]
     public void TheReturnedBytesBelongToTheCaller() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithStaleProperties()));
         byte[] saved = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
 
         Array.Clear(saved, 0, saved.Length);
 
@@ -483,7 +437,6 @@ public class PowerPointUnchangedSaveTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithStaleProperties()));
         byte[] bytes = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Equal("2", presentation.ApplicationProperties.Slides);
         Assert.Equal("Standard", presentation.ApplicationProperties.PresentationFormat);
         using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
@@ -497,7 +450,6 @@ public class PowerPointUnchangedSaveTests {
         byte[] source = CreateDeckWithStaleProperties();
         var settings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 10_000_000 };
         using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { OpenSettings = settings });
-        Assert.False(presentation.IsSdkLoaded);
 
         settings.MaxCharactersInPart = 1;
 
@@ -505,24 +457,18 @@ public class PowerPointUnchangedSaveTests {
         presentation.Slides[0].TextBoxes.Single().Text = "Edited within the limit";
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Edited within the limit");
     }
 
     [Fact]
-    public void LoadsThroughTheSdkWhenAListedSlideIsNotASlidePart() {
+    public void RejectsAListedSlideWithTheWrongContentType() {
         byte[] source = Rewrite(CreateDeckWithStaleProperties(), "[Content_Types].xml", xml => xml.Replace(
             "PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slide+xml\"",
             "PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/xml\""));
         Assert.Contains("PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/xml\"", System.Text.Encoding.UTF8.GetString(ReadParts(source)["[Content_Types].xml"]));
 
-        Exception? failure = Record.Exception(() => {
-            using var presentation = PowerPointDocument.Load(new MemoryStream(source));
-            Assert.True(presentation.IsSdkLoaded);
-        });
-        Exception? sdkFailure = Record.Exception(() => SaveThroughSdk(source));
-        Assert.Equal(sdkFailure?.GetType(), failure?.GetType());
+        Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(new MemoryStream(source)));
     }
 
     [Theory]
@@ -543,7 +489,6 @@ public class PowerPointUnchangedSaveTests {
         byte[] saved = presentation.ToBytes();
         Assert.Equal(ReadXml(source, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value,
             ReadXml(saved, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -564,7 +509,6 @@ public class PowerPointUnchangedSaveTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Equal(ReadParts(source)[ApplicationPart], ReadParts(saved)[ApplicationPart]);
         XElement edge = ReadXml(saved, "_rels/.rels").Root!.Elements().Single(item =>
             ((string?)item.Attribute("Type"))?.EndsWith("/extended-properties", StringComparison.Ordinal) == true);
@@ -580,35 +524,37 @@ public class PowerPointUnchangedSaveTests {
         Assert.ThrowsAny<Exception>(() => PowerPointDocument.Load(new MemoryStream(source)));
     }
 
-    internal static byte[] SaveThroughSdk(byte[] source) {
+    private static byte[] Resave(byte[] source) {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
-        _ = presentation.OpenXmlDocument;
         return presentation.ToBytes();
     }
+
+    private static void AssertStableResave(byte[] source, byte[] saved, bool keptAsLoaded = true) =>
+        AssertSamePackage(source, saved, Resave(saved), keptAsLoaded);
 
     // Two decks are the same when their parts, content types and relationships match; docProps/app.xml and
     // presentation.xml hold the same XML; core properties differ only in their modification time; and every other part
     // has the loaded bytes.
-    internal static void AssertSamePackage(byte[] source, byte[] throughSdk, byte[] withoutSdk, bool keptAsLoaded = true) {
-        Dictionary<string, byte[]> expected = ReadParts(throughSdk);
-        Dictionary<string, byte[]> actual = ReadParts(withoutSdk);
+    internal static void AssertSamePackage(byte[] source, byte[] expectedBytes, byte[] actualBytes, bool keptAsLoaded = true) {
+        Dictionary<string, byte[]> expected = ReadParts(expectedBytes);
+        Dictionary<string, byte[]> actual = ReadParts(actualBytes);
         Dictionary<string, byte[]> loaded = ReadParts(source);
         Assert.Equal(expected.Keys.OrderBy(name => name, StringComparer.Ordinal), actual.Keys.OrderBy(name => name, StringComparer.Ordinal));
         foreach (KeyValuePair<string, byte[]> part in actual) {
             if (part.Key == CorePart) {
                 List<string> expectedCore = CoreValues(expected[part.Key]);
                 List<string> actualCore = CoreValues(part.Value);
-                Assert.True(expectedCore.SequenceEqual(actualCore), "Core properties differ. SDK only: "
-                    + string.Join(" | ", expectedCore.Except(actualCore)) + "; without the SDK only: " + string.Join(" | ", actualCore.Except(expectedCore)));
+                Assert.True(expectedCore.SequenceEqual(actualCore), "Core properties differ. Expected only: "
+                    + string.Join(" | ", expectedCore.Except(actualCore)) + "; actual only: " + string.Join(" | ", actualCore.Except(expectedCore)));
                 Assert.True(Regex.IsMatch(Modified(part.Value), ModifiedFormat(expected[part.Key])),
-                    "SDK '" + Modified(expected[part.Key]) + "', without the SDK '" + Modified(part.Value) + "'.");
+                    "Expected '" + Modified(expected[part.Key]) + "', actual '" + Modified(part.Value) + "'.");
             } else if (part.Key == "_rels/.rels") {
                 // Nothing in a package refers to its own relationship ids, and .NET Framework's packaging writes them
                 // and their targets in its own spelling; what matters is which parts they reach.
                 Assert.Equal(PackageRelationships(expected[part.Key]), PackageRelationships(part.Value));
             } else if (part.Key == "[Content_Types].xml") {
                 // .NET Framework's packaging lays the catalog out differently; what matters is each part's content type.
-                Assert.Equal(ContentTypes(throughSdk), ContentTypes(withoutSdk));
+                Assert.Equal(ContentTypes(expectedBytes), ContentTypes(actualBytes));
             } else if (part.Key.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) || part.Key.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) {
                 if (!XNode.DeepEquals(Normalize(expected[part.Key]), Normalize(part.Value)) && Environment.GetEnvironmentVariable("OFFICEIMO_DUMP_DIFF") is { } dump) {
                     File.WriteAllText(Path.Combine(dump, "expected.xml"), Normalize(expected[part.Key]).ToString());
@@ -616,7 +562,7 @@ public class PowerPointUnchangedSaveTests {
                 }
                 XDocument expectedXml = Normalize(expected[part.Key], part.Key, RelationshipTargets(expected, part.Key));
                 XDocument actualXml = Normalize(part.Value, part.Key, RelationshipTargets(actual, part.Key));
-                Assert.True(XNode.DeepEquals(expectedXml, actualXml), part.Key + " differs from the SDK save."
+                Assert.True(XNode.DeepEquals(expectedXml, actualXml), part.Key + " differs between saves."
                     + Environment.NewLine + Shorten(expectedXml) + Environment.NewLine + Shorten(actualXml));
                 if (keptAsLoaded && part.Key != ApplicationPart && loaded.TryGetValue(part.Key, out byte[]? original)) {
                     Assert.True(original.AsSpan().SequenceEqual(part.Value), part.Key + " was not kept as loaded.");

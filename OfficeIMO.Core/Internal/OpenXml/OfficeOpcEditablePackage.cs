@@ -100,7 +100,14 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             if (!_zip!.TryRead(part.Member, out OfficePooledBytes original)) return true;
             using (original) {
                 byte[] current = ReadPartBytes(part.Name);
+#if NET
                 if (!current.AsSpan().SequenceEqual(original.Array.AsSpan(0, original.Length))) return true;
+#else
+                if (current.Length != original.Length) return true;
+                for (int index = 0; index < current.Length; index++) {
+                    if (current[index] != original.Array[index]) return true;
+                }
+#endif
             }
         }
         return false;

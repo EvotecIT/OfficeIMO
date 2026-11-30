@@ -33,7 +33,6 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-smartart");
         Assert.Contains("Validate", PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).Pages[slideIndex].ExtractText(), StringComparison.Ordinal);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -43,15 +42,16 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         using PowerPointDocument presentation = PowerPointDocument.Load(RoadmapPath);
         PowerPointSlide slide = presentation.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
         PowerPointSmartArt smartArt = slide.Shapes.OfType<PowerPointSmartArt>().Single();
-        DiagramPersistLayoutPart part = slide.SlidePart.Parts.Select(item => item.OpenXmlPart)
-            .OfType<DiagramPersistLayoutPart>().Single();
-        using (Stream stream = part.GetStream(FileMode.Create, FileAccess.Write))
-        using (var writer = new StreamWriter(stream)) {
+        var part = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        Assert.False(part.IsNone);
+        using var buffer = new MemoryStream();
+        using (var writer = new StreamWriter(buffer, System.Text.Encoding.UTF8, leaveOpen: true)) {
             writer.Write("<drawing><spTree>");
             if (oversizedXml) writer.Write(new string('A', checked((int)PowerPointXmlReader.MaximumPackageXmlCharacters + 1)));
             else for (int index = 0; index <= 4096; index++) writer.Write("<sp/>");
             writer.Write("</spTree></drawing>");
         }
+        part.ReplaceBytes(buffer.ToArray());
 
         Assert.False(smartArt.TryCreateCachedDrawing(out _, out string? reason));
         Assert.Contains(oversizedXml ? "XML admission limits" : "supported shape count", reason, StringComparison.Ordinal);
@@ -82,7 +82,8 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape originalGroup, out string? current), current);
         var originalLabels = originalSlide.GetGroupChildren(originalGroup).OfType<PowerPointTextBox>()
             .Where(item => !string.IsNullOrWhiteSpace(item.Text)).OrderBy(item => item.Left.ToPoints()).ToArray();
-        string[] modelIds = ReadSmartArtModelIds(originalSlide.SlidePart);
+        string[] modelIds = [];
+        PowerPointPackageFixture.InspectSlide(originalSlide, part => modelIds = ReadSmartArtModelIds(part));
         string[] expected = { swap ? "Represent" : "Dis cover", swap ? "Discover" : "Represent", "Round-trip", "Validate" };
         smartArt.SetNodeText(0, expected[0]);
         if (swap) smartArt.SetNodeText(1, expected[1]);
@@ -92,7 +93,8 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         using var reopened = PowerPointDocument.Load(stream);
         PowerPointSlide slide = reopened.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
         PowerPointSmartArt edited = slide.Shapes.OfType<PowerPointSmartArt>().Single();
-        Assert.Equal(modelIds, ReadSmartArtModelIds(slide.SlidePart));
+        PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+            Assert.Equal(modelIds, ReadSmartArtModelIds(savedPart)));
         Assert.Equal(expected, edited.GetNodeTexts());
         Assert.True(edited.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
         var labels = slide.GetGroupChildren(group).OfType<PowerPointTextBox>()
@@ -147,15 +149,17 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         Assert.True(smartArt.TryCreateCachedDrawing(out _, out string? current), current);
 
         // Simulate an externally edited package whose producer cache was not refreshed.
-        DiagramDataPart part = presentation.Slides.SelectMany(slide => slide.SlidePart.DiagramDataParts).Single();
-        XDocument data;
-        using (Stream stream = part.GetStream(FileMode.Open, FileAccess.Read)) data = XDocument.Load(stream);
+        var part = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDataRelationshipType);
+        using var input = new MemoryStream(part.ReadBytes(), writable: false);
+        XDocument data = XDocument.Load(input);
         XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
         XElement first = data.Descendants(a + "t").Single(item => item.Value == "Discover");
         XElement second = data.Descendants(a + "t").Single(item => item.Value == "Represent");
         first.Value = swap ? "Represent" : "Dis cover";
         if (swap) second.Value = "Discover";
-        using (Stream stream = part.GetStream(FileMode.Create, FileAccess.Write)) data.Save(stream);
+        using var resultBytes = new MemoryStream();
+        data.Save(resultBytes);
+        part.ReplaceBytes(resultBytes.ToArray());
 
         Assert.False(smartArt.TryCreateCachedDrawing(out _, out _));
         PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
@@ -167,15 +171,11 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         using PowerPointDocument presentation = PowerPointDocument.Load(RoadmapPath);
         PowerPointSlide slide = presentation.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
         PowerPointSmartArt smartArt = slide.Shapes.OfType<PowerPointSmartArt>().Single();
-        DiagramPersistLayoutPart part = slide.SlidePart.Parts.Select(item => item.OpenXmlPart)
-            .OfType<DiagramPersistLayoutPart>().Single();
-        string xml;
-        using (var reader = new StreamReader(part.GetStream(FileMode.Open, FileAccess.Read))) xml = reader.ReadToEnd();
+        var part = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        Assert.False(part.IsNone);
+        string xml = System.Text.Encoding.UTF8.GetString(part.ReadBytes());
         Assert.Contains(">Discover<", xml, StringComparison.Ordinal);
-        using (Stream stream = part.GetStream(FileMode.Create, FileAccess.Write))
-        using (var writer = new StreamWriter(stream)) {
-            writer.Write(xml.Replace(">Discover<", ">Dis<![CDATA[co]]>ver<"));
-        }
+        part.ReplaceBytes(System.Text.Encoding.UTF8.GetBytes(xml.Replace(">Discover<", ">Dis<![CDATA[co]]>ver<")));
 
         Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
         Assert.Contains("Discover", slide.GetGroupChildren(group).OfType<PowerPointTextBox>().Select(text => text.Text.Trim()));
@@ -186,14 +186,10 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         using PowerPointDocument presentation = PowerPointDocument.Load(RoadmapPath);
         PowerPointSlide slide = presentation.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
         PowerPointSmartArt smartArt = slide.Shapes.OfType<PowerPointSmartArt>().Single();
-        DiagramPersistLayoutPart part = slide.SlidePart.Parts.Select(item => item.OpenXmlPart)
-            .OfType<DiagramPersistLayoutPart>().Single();
-        string xml;
-        using (var reader = new StreamReader(part.GetStream(FileMode.Open, FileAccess.Read))) xml = reader.ReadToEnd();
-        using (Stream stream = part.GetStream(FileMode.Create, FileAccess.Write))
-        using (var writer = new StreamWriter(stream)) {
-            writer.Write(xml.Replace(">Discover<", "><![CDATA[Discover]]> <"));
-        }
+        var part = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        Assert.False(part.IsNone);
+        string xml = System.Text.Encoding.UTF8.GetString(part.ReadBytes());
+        part.ReplaceBytes(System.Text.Encoding.UTF8.GetBytes(xml.Replace(">Discover<", "><![CDATA[Discover]]> <")));
 
         Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
         Assert.Contains("Discover", slide.GetGroupChildren(group).OfType<PowerPointTextBox>().Select(text => text.Text));

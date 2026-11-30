@@ -44,16 +44,18 @@ public sealed class PowerPointShapeHyperlinkTests {
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextBox shape = slide.AddTextBox("Linked");
         shape.SetHyperlink(new Uri("https://example.test/shared"));
-        P.NonVisualDrawingProperties properties = ((P.Shape)shape.Element)
+        P.NonVisualDrawingProperties properties = PowerPointPackageFixture.ReadShapeMarkup(shape)
             .NonVisualShapeProperties!.NonVisualDrawingProperties!;
         A.HyperlinkOnClick click = properties.GetFirstChild<A.HyperlinkOnClick>()!;
         string sharedRelationshipId = click.Id!.Value!;
-        properties.Append(new A.HyperlinkOnHover { Id = sharedRelationshipId });
+        PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnHover { Id = sharedRelationshipId });
 
         shape.SetHyperlink(new Uri("https://example.test/replacement"));
 
-        Assert.Contains(slide.SlidePart.HyperlinkRelationships,
-            relationship => relationship.Id == sharedRelationshipId);
+        PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+            Assert.Contains(savedPart.HyperlinkRelationships,
+                relationship => relationship.Id == sharedRelationshipId));
+        properties = PowerPointPackageFixture.ReadShapeMarkup(shape).NonVisualShapeProperties!.NonVisualDrawingProperties!;
         Assert.Equal(sharedRelationshipId,
             properties.GetFirstChild<A.HyperlinkOnHover>()!.Id!.Value);
         string replacementRelationshipId = properties
@@ -62,10 +64,12 @@ public sealed class PowerPointShapeHyperlinkTests {
 
         shape.ClearHyperlink();
 
-        Assert.Contains(slide.SlidePart.HyperlinkRelationships,
-            relationship => relationship.Id == sharedRelationshipId);
-        Assert.DoesNotContain(slide.SlidePart.HyperlinkRelationships,
-            relationship => relationship.Id == replacementRelationshipId);
+        PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+            Assert.Contains(savedPart.HyperlinkRelationships,
+                relationship => relationship.Id == sharedRelationshipId));
+        PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+            Assert.DoesNotContain(savedPart.HyperlinkRelationships,
+                relationship => relationship.Id == replacementRelationshipId));
         Assert.Empty(presentation.ValidateDocument());
     }
 
@@ -79,13 +83,12 @@ public sealed class PowerPointShapeHyperlinkTests {
         PowerPointTextBox shape = source.AddTextBox("Linked");
         PowerPointSlide target = presentation.AddSlide();
         shape.SetHyperlink(target);
-        P.NonVisualDrawingProperties properties = ((P.Shape)shape.Element)
+        P.NonVisualDrawingProperties properties = PowerPointPackageFixture.ReadShapeMarkup(shape)
             .NonVisualShapeProperties!.NonVisualDrawingProperties!;
         string relationshipId = properties
             .GetFirstChild<A.HyperlinkOnClick>()!.Id!.Value!;
-        Assert.True(source.SlidePart.TryGetPartById(
-            relationshipId, out OpenXmlPart? linkedPart));
-        Assert.Same(target.SlidePart, linkedPart);
+        Assert.True(source.PartRef.TryGetRelationship(relationshipId, out var linkedPart));
+        Assert.Equal(target.PartRef.Name, linkedPart.TargetPart.Name);
 
         if (replaceWithExternalLink) {
             shape.SetHyperlink(new Uri("https://example.test/replacement"));
@@ -93,10 +96,10 @@ public sealed class PowerPointShapeHyperlinkTests {
             shape.ClearHyperlink();
         }
 
-        Assert.False(source.SlidePart.TryGetPartById(
-            relationshipId, out _));
-        Assert.DoesNotContain(source.SlidePart.Parts,
-            pair => pair.RelationshipId == relationshipId);
+        Assert.False(source.PartRef.TryGetRelationship(relationshipId, out _));
+        PowerPointPackageFixture.InspectSlide(source, savedPart =>
+            Assert.DoesNotContain(savedPart.Parts,
+                pair => pair.RelationshipId == relationshipId));
         Assert.Empty(presentation.ValidateDocument());
     }
 }

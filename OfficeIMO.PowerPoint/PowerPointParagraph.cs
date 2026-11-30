@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Represents a paragraph within a textbox.
     /// </summary>
-    public partial class PowerPointParagraph : IPackageSdkBinding {
+    public partial class PowerPointParagraph : IPackageElementLifetime {
         private OfficeXmlNode _element;
         private readonly PowerPointPartRef _initialSlidePart;
         private readonly PowerPointPartRef _initialOwnerPart;
@@ -26,29 +26,23 @@ namespace OfficeIMO.PowerPoint {
             _owningSlide = owningSlide;
             _initialSlidePart = !slidePart.IsNone ? slidePart : ownerPart.Kind == PowerPointPartKind.Slide ? ownerPart : default;
             _initialOwnerPart = !ownerPart.IsNone ? ownerPart : slidePart;
-            if (paragraph.Tree != null && !_initialOwnerPart.IsNone && !_initialOwnerPart.IsSdk) {
+            if (paragraph.Tree != null && !_initialOwnerPart.IsNone) {
                 _packagePart = _initialOwnerPart;
-                _initialOwnerPart.Document?.RegisterPackageBinding(this);
+                _initialOwnerPart.Document?.RegisterPackageElement(this);
             }
         }
 
-        // A paragraph of a slide's package tree; it binds to the same paragraph in the SDK when the SDK opens.
         internal PowerPointParagraph(PowerPointSlide slide, OfficeXmlTree tree, int node) {
             _packageSlide = slide;
             _packagePart = _initialSlidePart = _initialOwnerPart = slide.PartRef;
             _element = new OfficeXmlNode(tree, node);
-            slide.OwnerDocument?.RegisterPackageBinding(this);
+            slide.OwnerDocument?.RegisterPackageElement(this);
         }
 
-        /// <summary>The paragraph's element as it is held now: once the SDK opened, a package paragraph is its SDK element.</summary>
         internal OfficeXmlNode Element {
             get {
                 ResolveLayoutMove();
                 ThrowIfRemoved();
-                // A removed slide's part name can be reused by a new slide, so its content never binds.
-                if (_element.Tree != null && _element.IsAttached && !_packagePart.IsNone && _packagePart.Document is { IsSdkLoaded: true } && !OwnerSlideRemoved) {
-                    _element = OfficeXmlNode.FromSdk(PowerPointSlide.BindPackageNode(_packagePart, _element.Tree, _element.Node));
-                }
                 return _element;
             }
         }
@@ -67,13 +61,11 @@ namespace OfficeIMO.PowerPoint {
             _packagePart = slide.PartRef;
         }
 
-        void IPackageSdkBinding.InvalidateRemoved(bool sdkOpening) {
+        void IPackageElementLifetime.InvalidateRemoved() {
             ResolveLayoutMove();
             PowerPointSlide? owner = _packageSlide ?? _owningSlide;
-            bool retained = owner?.IsInDetachedPackageShape(_element) == true;
-            if (!_removed && _element.Tree != null && (OwnerSlideRemoved
-                ? owner?.RetainsClearedPackageContent != true || !retained
-                : sdkOpening && !_element.IsAttached && !retained)) _removed = true;
+            if (!_removed && OwnerSlideRemoved &&
+                (owner?.RetainsClearedPackageContent != true || !owner.IsInDetachedPackageShape(_element))) _removed = true;
         }
 
         private void ThrowIfRemoved() {
@@ -83,39 +75,24 @@ namespace OfficeIMO.PowerPoint {
         // Whether the slide whose part holds the paragraph was removed; its part name can be reused by another slide.
         private bool OwnerSlideRemoved => (_packageSlide ?? _owningSlide) is { RemovedFromPackage: true };
 
-        void IPackageSdkBinding.BindSdk() {
-            try {
-                _ = Element;
-            } catch (InvalidOperationException) {
-                // A paragraph the opened slide doesn't have where expected reports it when it is used.
-            }
-        }
-
         /// <summary>The slide the paragraph is on, found from where the element is now when it can be.</summary>
         internal PowerPointPartRef SlidePartRef {
             get {
+                ResolveLayoutMove();
                 ThrowIfRemoved();
-                OfficeXmlNode element = Element;
-                if (OwnerSlideRemoved) return default;
-                PowerPointPartRef current = ContainingPart(element);
-                return current.Kind == PowerPointPartKind.Slide ? current : _packageSlide?.PartRef ?? _initialSlidePart;
+                return OwnerSlideRemoved ? default : _packageSlide?.PartRef ?? _initialSlidePart;
             }
         }
 
         /// <summary>The part that holds the paragraph, found from where the element is now when it can be.</summary>
         internal PowerPointPartRef OwnerPartRef {
             get {
+                ResolveLayoutMove();
                 ThrowIfRemoved();
-                OfficeXmlNode element = Element;
                 if (OwnerSlideRemoved) return default;
-                PowerPointPartRef current = ContainingPart(element);
-                return current.Kind == PowerPointPartKind.Slide ? current : !_packagePart.IsNone ? _packagePart.Current :
-                    !_initialOwnerPart.IsNone ? _initialOwnerPart : _initialSlidePart;
+                return !_packagePart.IsNone ? _packagePart : _initialOwnerPart;
             }
         }
-
-        private static PowerPointPartRef ContainingPart(OfficeXmlNode element) =>
-            element.IsSdk ? PowerPointPartRef.FromSdk(OfficeSdkXml.PartOf(element.SdkElement!)) : default;
 
         private void MarkEdited() => OwnerPartRef.MarkEdited();
 

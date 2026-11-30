@@ -54,7 +54,6 @@ namespace OfficeIMO.Tests {
             Assert.True(held.RemovedFromPackage);
             Assert.Empty(presentation.GetSections());
             byte[] saved = presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded);
 
             using var actual = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
             Assert.DoesNotContain(actual.GetRelationships(main), edge => edge.Type == OfficeOpcPackage.SlideRelationshipType);
@@ -79,7 +78,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(layout.TargetPartName, layout.Target);
             using var reopened = PowerPointDocument.Load(new MemoryStream(reused, writable: false));
             Assert.Equal("New template slide", Assert.Single(Assert.Single(reopened.Slides).TextBoxes).Text);
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Theory]
@@ -110,7 +108,6 @@ namespace OfficeIMO.Tests {
             Assert.False(saved.PartExists(slide));
             Assert.Equal(target, Assert.Single(saved.GetRelationships(master), edge => edge.Type == hyperlink).Target);
             Assert.Equal("/ppt/slides/slide2.xml", replacement.PackagePartName);
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Theory]
@@ -123,7 +120,6 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox held = Assert.Single(presentation.Slides[0].TextBoxes);
             PowerPointParagraph? paragraph = holdParagraph ? Assert.Single(held.Paragraphs) : null;
             PowerPointTextRun? run = paragraph == null ? null : Assert.Single(paragraph.Runs);
-            Assert.False(presentation.IsSdkLoaded);
 
             presentation.ClearSlides();
 
@@ -137,7 +133,6 @@ namespace OfficeIMO.Tests {
 
             presentation.AddSlides(1)[0].AddTextBox("New slide");
             byte[] saved = presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded);
             using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
             Assert.Equal("New slide", Assert.Single(Assert.Single(reopened.Slides).TextBoxes).Text);
         }
@@ -190,7 +185,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Waiting section", Assert.Single(document.GetSections()).Name);
             byte[] saved = document.ToBytes();
 
-            Assert.False(document.IsSdkLoaded);
             using var actual = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
             Assert.False(actual.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(main)));
             Assert.False(actual.PartExists(slide));
@@ -210,7 +204,6 @@ namespace OfficeIMO.Tests {
             byte[] fixture = output.ToArray();
             using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
             Assert.Throws<InvalidOperationException>(presentation.ClearSlides);
-            Assert.False(presentation.IsSdkLoaded);
             Assert.Empty(presentation.Slides);
         }
 
@@ -254,13 +247,19 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void InspectTemplate_InventoriesPicturesNestedInsideGroups() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void InspectTemplate_InventoriesPicturesNestedInsideGroups(bool strict) {
             string templatePath = CreateTemplatePresentation();
             try {
                 using (PresentationDocument document = PresentationDocument.Open(templatePath, true)) {
                     SlideLayoutPart layoutPart = document.PresentationPart!.SlideMasterParts.First()
                         .SlideLayoutParts.First();
+                    ImagePart logo = layoutPart.AddImagePart(ImagePartType.Png);
+                    using var pixels = File.OpenRead(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png"));
+                    logo.FeedData(pixels);
+                    string logoId = layoutPart.GetIdOfPart(logo);
                     ShapeTree tree = layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
                     tree.Append(new GroupShape(
                         new NonVisualGroupShapeProperties(
@@ -277,7 +276,7 @@ namespace OfficeIMO.Tests {
                                 new NonVisualDrawingProperties { Id = 901U, Name = "Grouped Logo" },
                                 new NonVisualPictureDrawingProperties(),
                                 new ApplicationNonVisualDrawingProperties()),
-                            new BlipFill(new A.Blip(), new A.Stretch(new A.FillRectangle())),
+                            new BlipFill(new A.Blip { Embed = logoId }, new A.Stretch(new A.FillRectangle())),
                             new ShapeProperties(
                                 new A.Transform2D(
                                     new A.Offset { X = 100000L, Y = 50000L },
@@ -303,13 +302,15 @@ namespace OfficeIMO.Tests {
                     layoutPart.SlideLayout.Save();
                 }
 
-                using PowerPointDocument reopened = PowerPointDocument.Load(templatePath);
+                byte[] template = File.ReadAllBytes(templatePath);
+                if (strict) template = PowerPointUnchangedSaveTests.CreateStrictDeck(template);
+                using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(template, writable: false));
                 PowerPointTemplateInventory inventory = PowerPointTemplate.Inspect(reopened);
-                Assert.False(reopened.IsSdkLoaded);
                 Assert.DoesNotContain(inventory.Assets, asset => asset.Name == "Extension Logo");
                 PowerPointTemplateAssetInfo asset = Assert.Single(inventory.Assets,
                     candidate => candidate.Name == "Grouped Logo" &&
                                  candidate.Kind == PowerPointTemplateAssetKind.Logo);
+                Assert.Equal("image/png", asset.ContentType);
                 PowerPointLayoutBox bounds = Assert.IsType<PowerPointLayoutBox>(asset.Bounds);
                 Assert.Equal(2200000L, bounds.Left.ToEmus());
                 Assert.Equal(1100000L, bounds.Top.ToEmus());

@@ -31,10 +31,10 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         var slide = document.AddSlide();
         PowerPointTextBox? title = titleLast ? null : slide.AddTitle("Revenue");
         var chart = Chart(slide);
-        var nativeChart = chart.Element;
+        var nativeChart = chart.XmlElement;
         var table = slide.AddTable(Rows, new OfficeTableOptions());
         title ??= slide.AddTitle("Revenue");
-        Assert.Same(nativeChart, chart.Element);
+        Assert.Equal(nativeChart, chart.XmlElement);
         Assert.Same(chart, slide.Charts.Single());
         Assert.Same(table, slide.Tables.Single());
         Assert.True(chart.Left > OfficeLength.Zero);
@@ -128,11 +128,12 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         Chart(slide);
         slide.AddTable(2, 2);
         int shapes = slide.Shapes.Count;
-        int parts = slide.SlidePart.Parts.Count();
+        int parts = slide.PartRef.InternalRelationships().Count();
         var before = slide.Shapes.Select(shape => shape.Bounds).ToArray();
         Assert.Throws<InvalidOperationException>(() => Chart(slide));
         Assert.Equal(shapes, slide.Shapes.Count);
-        Assert.Equal(parts, slide.SlidePart.Parts.Count());
+        PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+            Assert.Equal(parts, savedPart.Parts.Count()));
         for (int i = 0; i < shapes; i++) AssertBox(before[i], slide.Shapes[i].Bounds);
     }
 
@@ -178,7 +179,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         var slide = loaded.AddSlide(0, layoutIndex);
         var title = slide.AddTitle("Template title");
         var chart = Chart(slide);
-        Assert.Null(((P.Shape)title.Element).ShapeProperties!.GetFirstChild<A.Transform2D>());
+        Assert.Null(PowerPointPackageFixture.ReadShapeMarkup(title).ShapeProperties!.GetFirstChild<A.Transform2D>());
         Assert.True(title.TryGetExportBoundsPoints(out double left, out double top, out double width, out double height));
         Assert.Equal(60D, left); Assert.Equal(48D, top); Assert.Equal(810D, width); Assert.Equal(80D, height);
         Assert.True(chart.Top.ToPoints() > top + height);

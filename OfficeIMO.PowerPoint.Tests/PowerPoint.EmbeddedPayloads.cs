@@ -15,27 +15,22 @@ public sealed class PowerPointEmbeddedPayloadTests {
     private const string RelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "package";
 
     [Fact]
-    public void OwnedInventoryKeepsTheSdkDescriptorAndIgnoresAnOrphanMentionedInAnExtension() {
+    public void InventoryDescribesThePayloadAndIgnoresAnOrphanMentionedInAnExtension() {
         byte[] package = CreateFixture(128);
-        using var baseline = PowerPointDocument.Load(new MemoryStream(package, writable: false));
-        _ = baseline.OpenXmlDocument;
-        OfficeEmbeddedPayloadInfo expected = Assert.Single(baseline.GetEmbeddedPayloads(includeSha256: true));
         using var presentation = PowerPointDocument.Load(new MemoryStream(package, writable: false));
         OfficeEmbeddedPayloadInfo actual = Assert.Single(presentation.GetEmbeddedPayloads(includeSha256: true));
         Assert.Equal(OfficeEmbeddedPayloadKind.EmbeddedPackage, actual.Kind);
         Assert.Equal(PayloadIdentity, actual.Id);
-        Assert.Equal(expected.PartUri, actual.PartUri);
-        Assert.Equal(expected.ContentType, actual.ContentType);
-        Assert.Equal(expected.SuggestedFileName, actual.SuggestedFileName);
-        Assert.Equal(expected.Length, actual.Length);
-        Assert.Equal(expected.Sha256, actual.Sha256);
-        Assert.False(presentation.IsSdkLoaded);
+        Assert.Equal(PackagePart, actual.PartUri);
+        Assert.Equal("application/octet-stream", actual.ContentType);
+        Assert.Equal("attached%20file.bin", actual.SuggestedFileName);
+        Assert.Equal(128, actual.Length);
+        Assert.Equal(Hash(Enumerable.Repeat((byte)29, 128).ToArray()), actual.Sha256);
 
         presentation.Slides[0].AddTextBox("Pending slide edit");
         OfficeEmbeddedPayloadInfo metadata = Assert.Single(presentation.GetEmbeddedPayloads());
         Assert.Equal(actual.Length, metadata.Length);
         Assert.Null(metadata.Sha256);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -83,8 +78,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.Equal("Source slide", Assert.Single(target.ImportSlide(source, 0).TextBoxes).Text);
 
         using var output = OfficeOpcPackage.Open(new MemoryStream(target.ToBytes(), writable: false));
-        Assert.False(source.IsSdkLoaded);
-        Assert.False(target.IsSdkLoaded);
         const string importedSlide = "/ppt/slides/slide2.xml";
         OfficeOpcRelationship link = Assert.Single(output.GetRelationships(importedSlide), relationship => relationship.Type == vendor);
         Assert.Equal(id, link.Id);
@@ -156,8 +149,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
         }
         Assert.Empty(Targets(first[0]));
         Assert.Empty(Targets(first[1]));
-        Assert.False(source.IsSdkLoaded);
-        Assert.False(target.IsSdkLoaded);
 
         string[] Targets(string owner) => output.GetRelationships(owner)
             .Where(relationship => relationship.Type == vendor).Select(relationship => relationship.TargetPartName!).ToArray();
@@ -187,7 +178,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
 
         Assert.Throws<InvalidDataException>(() => target.ImportSlide(source, 0));
         Assert.Empty(target.Slides);
-        Assert.False(target.IsSdkLoaded);
     }
 
     [Fact]
@@ -210,11 +200,10 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.InRange(source.BytesRead, 1, 64 * 1024);
 
         using Stream detached = presentation.OpenEmbeddedPayload(PayloadIdentity, payloadLength);
-        Assert.False(presentation.IsSdkLoaded);
         using var session = presentation.InspectEmbeddedPayloads();
-        _ = presentation.OpenXmlDocument;
-        using Stream rebound = session.OpenRead(0);
-        Assert.Equal(payloadLength, rebound.Length);
+        _ = presentation.Slides[0].Shapes.Count;
+        using Stream inspected = session.OpenRead(0);
+        Assert.Equal(payloadLength, inspected.Length);
         presentation.Dispose();
 
         Assert.Equal(payloadLength, detached.Length);
@@ -233,7 +222,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
         using Stream payload = presentation.OpenEmbeddedPayload(PayloadIdentity, 256);
         Assert.Equal(256, payload.Length);
         Assert.Equal(29, payload.ReadByte());
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -243,7 +231,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.Single(presentation.Slides).AddTextBox("Edited template");
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var output = PresentationDocument.Open(new MemoryStream(saved), false);
         SlidePart slide = Assert.Single(output.PresentationPart!.SlideParts);
         Assert.Contains("Edited template", slide.Slide!.InnerText, StringComparison.Ordinal);
@@ -264,7 +251,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
 
         presentation.ClearSlides();
         byte[] saved = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
 
         using var package = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
         Assert.False(package.PartExists(Slide));
@@ -295,7 +281,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
         presentation.ClearSlides();
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Empty(presentation.Slides);
         using var reopened = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
         Assert.True(reopened.PartExists(media));
@@ -353,33 +338,31 @@ public sealed class PowerPointEmbeddedPayloadTests {
         byte[] fixture = bytes.ToArray();
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         Assert.Throws<InvalidDataException>(() => presentation.InspectEmbeddedPayloads().Dispose());
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
     public void PayloadReadsAndHashesStopAtTheDeclaredDecodedLength() {
         byte[] fixture = CreateFixture(256);
         SetDeclaredPayloadSize(fixture, 1);
-        using var baseline = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        _ = baseline.OpenXmlDocument;
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         OfficeEmbeddedPayloadInfo metadata = Assert.Single(presentation.GetEmbeddedPayloads());
         Assert.Equal(1, metadata.Length);
 #if NETFRAMEWORK
-        Exception? baselineFailure = Record.Exception(() => baseline.GetEmbeddedPayloads(includeSha256: true));
-        Assert.Equal("System.IO.FileFormatException", baselineFailure?.GetType().FullName);
         Assert.Throws<InvalidDataException>(() => presentation.GetEmbeddedPayloads(includeSha256: true));
         Assert.Throws<InvalidDataException>(() => presentation.OpenEmbeddedPayload(PayloadIdentity, 1));
 #else
-        OfficeEmbeddedPayloadInfo expected = Assert.Single(baseline.GetEmbeddedPayloads(includeSha256: true));
         OfficeEmbeddedPayloadInfo hashed = Assert.Single(presentation.GetEmbeddedPayloads(includeSha256: true));
         using Stream payload = presentation.OpenEmbeddedPayload(PayloadIdentity, 1);
-        Assert.Equal(expected.Length, hashed.Length);
-        Assert.Equal(expected.Sha256, hashed.Sha256);
+        Assert.Equal(1, hashed.Length);
+        Assert.Equal(Hash(new byte[] { 29 }), hashed.Sha256);
         Assert.Equal(1, payload.Length);
         Assert.Equal(29, payload.ReadByte());
 #endif
-        Assert.False(presentation.IsSdkLoaded);
+    }
+
+    private static string Hash(byte[] bytes) {
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
 
     private static void SetDeclaredPayloadSize(byte[] fixture, uint size) {

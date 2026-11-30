@@ -246,7 +246,7 @@ namespace OfficeIMO.PowerPoint {
                 if (propertyNamespace == OfficeXmlNamespaces.DublinCoreTerms) {
                     if (child.LookupNamespace("dcterms") != DateTermsNamespace) child.DeclareNamespace("dcterms", DateTermsNamespace);
                     if (child.LookupNamespace("xsi") != SchemaInstanceNamespace) child.DeclareNamespace("xsi", SchemaInstanceNamespace);
-                    child.SetAttribute(SchemaInstanceNamespace, "type", "dcterms:W3CDTF", "xsi");
+                    child.SetAttribute(SchemaInstanceNamespace, "type", "dcterms:W3CDTF");
                 }
             }
             if (!string.Equals(ReadDirectPropertyText(child), value, StringComparison.Ordinal)) child.SetInnerText(value);

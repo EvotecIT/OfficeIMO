@@ -12,7 +12,6 @@ namespace OfficeIMO.Tests {
                 var errors = presentation.ValidateDocument();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
                 Assert.True(presentation.DocumentIsValid);
-                Assert.False(presentation.IsSdkLoaded);
                 presentation.Save();
             }
 
@@ -20,7 +19,6 @@ namespace OfficeIMO.Tests {
                 var errors = presentation.ValidateDocument();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
                 Assert.True(presentation.DocumentIsValid);
-                Assert.False(presentation.IsSdkLoaded);
             }
 
             File.Delete(filePath);

@@ -91,7 +91,7 @@ namespace OfficeIMO.PowerPoint {
                 if (deferTextInteractions) {
                     deferredInteractions!.Add(new LegacyPptDeferredProjection(projectedSlides => {
                         WriteLegacyTableTextBody(targetCell.Element, ownerPart, sourceCell.SourceShape, projectedSlides, soundContext);
-                        ownerPart.SaveRootEdited();
+                        ownerPart.MarkEdited();
                     }));
                 }
                 if (sourceCell.SourceShape.Style.FillEnabled == false) {

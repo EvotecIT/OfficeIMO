@@ -28,7 +28,6 @@ public sealed class PowerPointNativeTextContinuationTests {
 
         held.Text = "After relocation";
         byte[] saved = document.ToBytes();
-        Assert.False(document.IsSdkLoaded);
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.True(reopened.Slides.Count > 1);
@@ -70,7 +69,6 @@ public sealed class PowerPointNativeTextContinuationTests {
             .ToArray();
         Assert.True(pieces.Length > 1, "The paragraph must overflow one slide.");
         Assert.Equal(text, string.Concat(pieces));
-        Assert.False(document.IsSdkLoaded);
         foreach (string piece in pieces.Take(pieces.Length - 1)) {
             Assert.True(char.IsWhiteSpace(piece[piece.Length - 1]), "A continuation piece must end at a break: '" + piece + "'.");
             if (sentences) Assert.EndsWith(". ", piece, StringComparison.Ordinal);

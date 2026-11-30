@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
             LegacyPptNotesPage source, IReadOnlyDictionary<uint, PowerPointPartRef> slidePartsByLegacyId,
             LegacyPptSoundProjectionContext soundContext) {
             PowerPointPartRef owner = slide.PartRef;
-            if (!owner.IsSdk && owner.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
+            if (owner.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
                 parts.Document.TryCreatePackageNotes(owner.Name, rootedTargets: true);
             }
             slide.Notes.Text = source.Text;
@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint {
                 if (source.Background != null) ApplyLegacyBackground(part, data, source.Background);
                 else if (source.ColorScheme != null) ApplyLegacyBackground(data, source.ColorScheme.Background);
             }
-            part.SaveRootEdited();
+            part.MarkEdited();
         }
     }
 }

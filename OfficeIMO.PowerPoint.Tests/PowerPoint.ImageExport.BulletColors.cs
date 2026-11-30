@@ -40,13 +40,11 @@ namespace OfficeIMO.Tests {
             paragraph.SetBullet();
             var green = new A.BulletColor(new A.RgbColorModelHex { Val = "1DA155" });
             if (colorSource == "Theme") {
-                var theme = slide.SlidePart.SlideLayoutPart!.SlideMasterPart!.ThemePart!.Theme;
-                theme.ThemeElements!.ColorScheme!.Accent1Color = new A.Accent1Color(new A.RgbColorModelHex { Val = "1DA155" });
-                theme.Save();
+                presentation.SetThemeColor(PowerPointThemeColor.Accent1, "1DA155");
                 green = new A.BulletColor(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 });
             }
             if (colorSource is "Direct" or "Theme") paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(green));
-            if (colorSource is "ListStyle" or "Reset") listStyle.Append(OfficeXmlNode.FromSdk(new A.Level1ParagraphProperties(green)));
+            if (colorSource is "ListStyle" or "Reset") listStyle.Append(PowerPointPackageFixture.ReadNode(new A.Level1ParagraphProperties(green)));
             if (colorSource is "FollowText" or "Reset")
                 paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(new A.BulletColorText()));
 

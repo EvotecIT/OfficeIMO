@@ -180,7 +180,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode slide = transition.AncestorOrSelf(TransitionPresentationNamespace, "sld");
                 if (slide.Exists) MarkNamespaceIgnorable(slide, "p14", P14Namespace);
             }
-            transition.SetAttribute(P14Namespace, "dur", ToMillisecondsString(seconds), "p14");
+            transition.SetAttribute(P14Namespace, "dur", ToMillisecondsString(seconds));
         }
 
         private OfficeXmlNode GetTransitionNode() => GetTransitionNode(PartRef.Root);

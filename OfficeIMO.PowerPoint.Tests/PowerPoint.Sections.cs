@@ -29,7 +29,6 @@ namespace OfficeIMO.Tests {
 
                 PowerPointSectionInfo deepDive = sections.First(s => s.Name == "Deep Dive");
                 Assert.Contains(2, deepDive.SlideIndices);
-                Assert.False(presentation.IsSdkLoaded);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -57,7 +56,6 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
             Assert.Equal("Real section", Assert.Single(reopened.GetSections()).Name);
             Assert.False(reopened.RenameSection("Unrelated section", "Changed"));
-            Assert.False(reopened.IsSdkLoaded);
         }
 
         [Fact]
@@ -79,7 +77,6 @@ namespace OfficeIMO.Tests {
 
             using var subject = PowerPointDocument.Load(new MemoryStream(input.ToArray()));
             subject.AddSection("Second", 1);
-            Assert.False(subject.IsSdkLoaded);
             Assert.Equal(new[] { "First", "Second" }, subject.GetSections().Select(item => item.Name));
             using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(subject.ToBytes()));
             using var savedPart = new MemoryStream(saved.ReadPartBytes(main));
@@ -147,7 +144,6 @@ namespace OfficeIMO.Tests {
                     Assert.Empty(presentation.GetSections());
                     if (!withOpaqueExtension) Assert.Empty(presentation.ValidateDocument());
                     presentation.Save();
-                    Assert.False(presentation.IsSdkLoaded);
                 }
 
                 using PresentationDocument document = PresentationDocument.Open(filePath, false);

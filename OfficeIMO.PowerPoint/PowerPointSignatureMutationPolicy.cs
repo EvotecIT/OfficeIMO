@@ -136,9 +136,9 @@ namespace OfficeIMO.PowerPoint {
             }
 
             OfficePackageSignatureInfo? signature = null;
-            if (_loadedWithSignatureCarrier || IsSdkLoaded) {
+            if (_loadedWithSignatureCarrier) {
                 var options = new OfficePackageSignatureInspectionOptions { VerifyDigests = false };
-                bool storedPackageIsCurrent = !_pendingEdits && (!IsSdkLoaded || _accessMode == DocumentAccessMode.ReadOnly);
+                bool storedPackageIsCurrent = !_pendingEdits;
                 signature = storedPackageIsCurrent && _packageStream is { CanRead: true, CanSeek: true } source
                     ? OfficePackageSignatureService.Inspect(source, options)
                     : OfficePackageSignatureService.Inspect(CapturePackageBytes(processMarkupCompatibility: false), options);

@@ -257,7 +257,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Single(slide.Shapes);
             Assert.Empty(slide.ClassicAnimations);
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
@@ -374,10 +373,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
-            SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-            DocumentFormat.OpenXml.Presentation.ShapeTree tree =
-                layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
-            tree.AppendChild(new DocumentFormat.OpenXml.Presentation.Shape(
+            var layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+            PowerPointPackageFixture.AppendShape(layoutPart, new DocumentFormat.OpenXml.Presentation.Shape(
                 new DocumentFormat.OpenXml.Presentation.NonVisualShapeProperties(
                     new DocumentFormat.OpenXml.Presentation.NonVisualDrawingProperties {
                         Id = 900U, Name = "Inherited dark panel"
@@ -398,7 +395,6 @@ namespace OfficeIMO.Tests {
                         },
                     new DocumentFormat.OpenXml.Drawing.SolidFill(
                         new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "111827" }))));
-            layoutPart.SlideLayout.Save();
 
             PowerPointTextBox text = slide.AddTextBox("Readable inherited contrast",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(30));
             text.Color = OfficeColor.Parse("FFFFFF");

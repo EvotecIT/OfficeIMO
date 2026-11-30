@@ -19,7 +19,6 @@ namespace OfficeIMO.PowerPoint {
             string baseName = kind == PowerPointMediaKind.Audio ? "Audio" : "Video";
             string name = GenerateUniqueName(source == null ? baseName : "Linked " + baseName);
             PowerPointPartRef part = PartRef;
-            if (part.IsSdk) return null;
             uint timingId = GetNewMediaTimingId(part.Root);
 
             bool rootedPoster = source != null && PowerPointDocument.IsImplicitMediaFileUri(source)

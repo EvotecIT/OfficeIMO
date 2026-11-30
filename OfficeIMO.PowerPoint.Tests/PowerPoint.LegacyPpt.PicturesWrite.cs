@@ -158,10 +158,11 @@ namespace OfficeIMO.Tests {
                 PowerPointImage picture = effectPresentation
                     .AddSlide(PowerPointSlideLayoutType.Blank)
                     .AddImage(stream, OfficeIMO.Drawing.OfficeImageFormat.Png);
-                P.Picture element = Assert.IsType<P.Picture>(picture.Element);
+                P.Picture element = PowerPointPackageFixture.ReadPictureMarkup(picture);
                 element.BlipFill!.Blip!.Append(new A.AlphaReplace {
                     Alpha = 50000
                 });
+                PowerPointPackageFixture.WriteShapeMarkup(picture, element);
             }
             LegacyPptWritePreflightReport effectPreflight = effectPresentation
                 .AnalyzeLegacyPptWrite();
@@ -241,7 +242,7 @@ namespace OfficeIMO.Tests {
                 .OrderBy(picture => picture.Left.ToEmus())
                 .ToArray();
             P.Picture[] projectedPictures = projectedPictureModels
-                .Select(picture => (P.Picture)picture.Element)
+                .Select(PowerPointPackageFixture.ReadPictureMarkup)
                 .ToArray();
             Assert.Equal(25000, projectedPictures[0].BlipFill!.Blip!
                 .GetFirstChild<A.LuminanceEffect>()!.Brightness!.Value);

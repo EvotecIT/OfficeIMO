@@ -5,8 +5,7 @@ using static OfficeIMO.Tests.PowerPointUnchangedSaveTests;
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Replacing text in a presentation whose Open XML SDK package is not open yet edits its slides without opening it, and
-/// gives the replacement count and saved package a replacement through the slide model gives.
+/// Package-wide replacement produces the same replacements and saved content as editing individual slides.
 /// </summary>
 public class PowerPointReplaceWithoutSdkTests {
     public static IEnumerable<object[]> CorpusPresentations() => OpenXmlSlideTextReaderTests.CorpusPresentations();
@@ -34,10 +33,8 @@ public class PowerPointReplaceWithoutSdkTests {
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         Assert.Equal(1, presentation.ReplaceAll("first slide", "Opening"));
-        Assert.False(presentation.IsSdkLoaded);
 
         byte[] saved = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
         AssertNoDifferences(Differences(source, ("first slide", "Opening", null)));
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Contains("Opening", string.Concat(reopened.ExtractMarkdownChunks().Select(chunk => chunk.Text)));
@@ -50,9 +47,7 @@ public class PowerPointReplaceWithoutSdkTests {
         presentation.ReplaceAll("Middle slide", "Centre slide");
 
         Assert.Contains("Centre slide", string.Concat(presentation.ExtractMarkdownChunks().Select(chunk => chunk.Text)));
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Contains(presentation.Slides[1].TextBoxes, box => box.Text == "Centre slide");
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -66,7 +61,6 @@ public class PowerPointReplaceWithoutSdkTests {
         presentation.ReplaceAll("Third", "Last");
         presentation.Dispose();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(destination.ToArray()));
         Assert.Contains(reopened.Slides[2].TextBoxes, box => box.Text == "Last slide");
     }
@@ -77,11 +71,9 @@ public class PowerPointReplaceWithoutSdkTests {
             xml.Replace("<p:sldId ", "<p:sldId show=\"0\" "));
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         presentation.ReplaceAll("First", "Opening");
-        Assert.False(presentation.IsSdkLoaded);
 
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Opening slide");
         Assert.All(reopened.Slides, slide => Assert.True(slide.Hidden));
@@ -112,7 +104,6 @@ public class PowerPointReplaceWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         int count = presentation.ReplaceAll("First", replacement, options);
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Equal(variant == "notes" ? 2 : 1, count);
         if (variant == "notes") {
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
@@ -155,8 +146,7 @@ public class PowerPointReplaceWithoutSdkTests {
             byte[]? model = null, deferred = null;
             Exception? modelFailure = Record.Exception(() => {
                 using var opened = PowerPointDocument.Load(new MemoryStream(source));
-                _ = opened.OpenXmlDocument;
-                modelCount = opened.ReplaceAll(text, replacement!, options);
+                modelCount = opened.Slides.Sum(slide => slide.ReplaceAll(text, replacement!, options));
                 model = opened.ToBytes();
             });
             Exception? deferredFailure = Record.Exception(() => {

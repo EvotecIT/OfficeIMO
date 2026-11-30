@@ -38,7 +38,6 @@ namespace OfficeIMO.Tests {
             presentation.RemoveSlide(1);
 
             Assert.Single(presentation.Slides);
-            Assert.False(presentation.IsSdkLoaded);
             using var stream = new MemoryStream(presentation.ToBytes(),
                 writable: false);
             using PresentationDocument package =
@@ -83,7 +82,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Null(presentation.Slides[0].GetTransitionSoundBytes());
             Assert.Equal(sharedWave, presentation.Slides[1].GetTransitionSoundBytes());
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         private static int AudioRelationship(OfficeXmlTree relationships) {
@@ -124,7 +122,6 @@ namespace OfficeIMO.Tests {
 
             using PowerPointDocument reopened = PowerPointDocument.Load(edited);
             reopened.Slides[0].ClearTransitionSound();
-            Assert.False(reopened.IsSdkLoaded);
             using OfficeOpcEditablePackage saved = OfficeOpcEditablePackage.Open(new MemoryStream(reopened.ToBytes(), writable: false));
             XElement? result = XDocument.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(slideName)))
                 .Root!.Element(p + "transition");
@@ -163,7 +160,6 @@ namespace OfficeIMO.Tests {
             PowerPointSlide actual = Assert.Single(document.Slides);
             Assert.Equal(PowerPointSlideTransition.Morph, actual.Transition);
             using (var audio = new MemoryStream(CreateWave())) actual.SetTransitionSound(audio, "Morph sound");
-            Assert.False(document.IsSdkLoaded);
 
             using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(document.ToBytes()));
             XElement savedRoot = XElement.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(name)));
@@ -190,7 +186,6 @@ namespace OfficeIMO.Tests {
             input.Dispose();
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
-            Assert.False(presentation.IsSdkLoaded);
             Assert.Equal(wave, reopened.Slides[0].GetTransitionSoundBytes());
         }
 
@@ -233,7 +228,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PowerPointSlideTransition.Fade, actual.Transition);
             actual.Transition = value;
             Assert.Equal(value, actual.Transition);
-            Assert.False(document.IsSdkLoaded);
 
             using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(document.ToBytes()));
             XElement persisted = XElement.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(part)));
@@ -269,7 +263,6 @@ namespace OfficeIMO.Tests {
             input.Dispose();
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
-            Assert.False(presentation.IsSdkLoaded);
             byte[] saved = Assert.IsType<byte[]>(reopened.Slides[0].GetTransitionSoundBytes());
             Assert.Equal(length, saved.Length);
             Assert.Equal(21, saved[0]);
@@ -327,17 +320,20 @@ namespace OfficeIMO.Tests {
                        writable: false)) {
                 removedColumnRun.SetMouseOverSound(columnSound, "Column");
             }
-            Assert.Equal(2, presentation.OpenXmlDocument.DataParts.Count());
+            using var authored = PowerPointPackageFixture.Open(presentation);
+            Assert.Equal(2, authored.DataParts.Count());
 
             table.GetRow(0).Remove();
 
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
-            Assert.Single(slide.SlidePart.DataPartReferenceRelationships);
+            using var withoutRow = PowerPointPackageFixture.Open(presentation);
+            Assert.Single(withoutRow.DataParts);
+            Assert.Single(withoutRow.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);
 
             table.RemoveColumn(1);
 
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships);
+            using var withoutColumn = PowerPointPackageFixture.Open(presentation);
+            Assert.Empty(withoutColumn.DataParts);
+            Assert.Empty(withoutColumn.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);
             Assert.Equal(1, table.RowCount);
             Assert.Equal(1, table.ColumnCount);
             Assert.Empty(presentation.ValidateDocument());

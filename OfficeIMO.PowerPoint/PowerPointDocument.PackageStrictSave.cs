@@ -8,6 +8,7 @@ namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
     private const string StrictNamespacePrefix = "http://purl.oclc.org/ooxml/";
+    private const string NamespaceDeclarationUri = "http://www.w3.org/2000/xmlns/";
     private bool _strictSource;
     private HashSet<string>? _opaqueCopiedPartNames;
 
@@ -86,7 +87,7 @@ public sealed partial class PowerPointDocument {
                                     string type = OfficeXmlNamespaces.NormalizeRelationshipType(value);
                                     changed |= type != value;
                                     value = type;
-                                } else {
+                                } else if (reader.NamespaceURI == NamespaceDeclarationUri) {
                                     value = ProjectNamespace(value, ref changed);
                                 }
                                 writer.WriteAttributeString(reader.Prefix, reader.LocalName,

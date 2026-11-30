@@ -97,7 +97,7 @@ namespace OfficeIMO.PowerPoint {
                             string? id = sound.Attribute(LinkRelationshipNamespace, "embed");
                             if (string.IsNullOrEmpty(id) || !owner.TryGetRelationship(id!, out PowerPointRelationship link) ||
                                 link.IsExternal || link.TargetPart.IsNone ||
-                                link.Type != OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio") continue;
+                                OfficeXmlNamespaces.NormalizeRelationshipType(link.Type) != OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio") continue;
                             relationships.Add(id!);
                             (sounds ??= new Dictionary<string, string>(StringComparer.Ordinal))[id!] = link.TargetPart.Name;
                         }

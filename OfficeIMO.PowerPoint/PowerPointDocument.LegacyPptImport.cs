@@ -9,11 +9,8 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    /// The parts a binary presentation projects into its scratch presentation. The projection adds masters, layouts,
-    /// themes and the other parts through the scratch document's package while the Open XML SDK has not opened it. Some
-    /// engine calls the projection makes (slide titles, OLE objects, media, tables, notes) open the SDK; parts needed
-    /// after that (sounds, pictures and theme overrides of slides and notes) are written into the saved package bytes,
-    /// with the relationship ids the markup already names.
+    /// The parts a binary presentation projects into its scratch presentation. The projection writes masters, layouts,
+    /// themes, media and slide content into the editable package with the relationship IDs referenced by the markup.
     /// </summary>
     public sealed partial class PowerPointDocument {
         internal const string LegacyThemeContentType = "application/vnd.openxmlformats-officedocument.theme+xml";
@@ -113,7 +110,7 @@ namespace OfficeIMO.PowerPoint {
                         if (main != null) return PowerPointPartRef.Package(_document, main);
                         throw new InvalidDataException("The scratch presentation has no main part.");
                     }
-                    return PowerPointPartRef.Package(_document, "/ppt/presentation.xml").Current;
+                    return PowerPointPartRef.Package(_document, "/ppt/presentation.xml");
                 }
             }
 

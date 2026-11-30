@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using System.Text;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -17,10 +20,8 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddCustomShow("Valid", new[] { slide });
-            Shape shape = Assert.IsType<Shape>(
-                slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400)).Element);
-            shape.NonVisualShapeProperties!.NonVisualDrawingProperties!
-                .Append(new A.HyperlinkOnClick {
+            PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400));
+            PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
                     Id = string.Empty,
                     Action = "ppaction://customshow?id=999"
                 });
@@ -42,8 +43,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointCustomShow show = presentation.AddCustomShow(
                 "Valid", new[] { slide });
-            Shape shape = Assert.IsType<Shape>(
-                slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400)).Element);
+            PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400));
             var hyperlink = new A.HyperlinkOnClick {
                 Id = "rIdUnexpected",
                 Action = "ppaction://customshow?id=" + show.Id,
@@ -51,8 +51,7 @@ namespace OfficeIMO.Tests {
             };
             hyperlink.Append(new OpenXmlUnknownElement("a14", "extLst",
                 "http://schemas.microsoft.com/office/drawing/2010/main"));
-            shape.NonVisualShapeProperties!.NonVisualDrawingProperties!
-                .Append(hyperlink);
+            PowerPointPackageFixture.AppendShapeAction(shape, hyperlink);
 
             PowerPointFeatureReport report = presentation.InspectFeatures();
             PowerPointFeatureFinding customShows = Assert.Single(
@@ -75,8 +74,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointCustomShow show = presentation.AddCustomShow(
                 "Valid", new[] { slide });
-            Shape shape = Assert.IsType<Shape>(
-                slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400)).Element);
+            PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400));
             var hyperlink = new A.HyperlinkOnClick {
                 Action = "ppaction://customshow?id=" + show.Id
             };
@@ -84,8 +82,7 @@ namespace OfficeIMO.Tests {
                 Embed = "rIdMissingAudio",
                 Name = "Missing audio"
             });
-            shape.NonVisualShapeProperties!.NonVisualDrawingProperties!
-                .Append(hyperlink);
+            PowerPointPackageFixture.AppendShapeAction(shape, hyperlink);
 
             PowerPointFeatureFinding customShows = Assert.Single(
                 presentation.InspectFeatures().FindFeatures("Custom shows"));
@@ -106,35 +103,21 @@ namespace OfficeIMO.Tests {
                 "Valid", new[] { slide });
             byte[] firstWave = CreateFeatureReportWavePayload(0x81);
             byte[] secondWave = CreateFeatureReportWavePayload(0x91);
-            MediaDataPart firstMedia = presentation.OpenXmlDocument
-                .CreateMediaDataPart("audio/wav", ".wav");
-            using (var input = new MemoryStream(firstWave, writable: false)) {
-                firstMedia.FeedData(input);
-            }
-            MediaDataPart secondMedia = presentation.OpenXmlDocument
-                .CreateMediaDataPart("audio/wav", ".wav");
-            using (var input = new MemoryStream(secondWave, writable: false)) {
-                secondMedia.FeedData(input);
-            }
-            AudioReferenceRelationship firstRelationship = slide.SlidePart
-                .AddAudioReferenceRelationship(firstMedia);
-            AudioReferenceRelationship secondRelationship = slide.SlidePart
-                .AddAudioReferenceRelationship(secondMedia);
+            string firstRelationship = PowerPointPackageFixture.AddAudio(slide, firstWave);
+            string secondRelationship = PowerPointPackageFixture.AddAudio(slide, secondWave);
 
-            Shape firstShape = Assert.IsType<Shape>(slide.AddRectangle(
-                OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400)).Element);
-            firstShape.NonVisualShapeProperties!.NonVisualDrawingProperties!
-                .Append(new A.HyperlinkOnClick(
+            PowerPointAutoShape firstShape = slide.AddRectangle(
+                OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400));
+            PowerPointPackageFixture.AppendShapeAction(firstShape, new A.HyperlinkOnClick(
                     new A.HyperlinkSound {
-                        Embed = firstRelationship.Id,
+                        Embed = firstRelationship,
                         Name = "Earlier sound"
                     }) { Action = "ppaction://hlinkshowjump?jump=nextslide" });
-            Shape customShowShape = Assert.IsType<Shape>(slide.AddRectangle(
-                OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400)).Element);
-            customShowShape.NonVisualShapeProperties!.NonVisualDrawingProperties!
-                .Append(new A.HyperlinkOnClick(
+            PowerPointAutoShape customShowShape = slide.AddRectangle(
+                OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400));
+            PowerPointPackageFixture.AppendShapeAction(customShowShape, new A.HyperlinkOnClick(
                     new A.HyperlinkSound {
-                        Embed = secondRelationship.Id,
+                        Embed = secondRelationship,
                         Name = "Custom-show sound"
                     }) { Action = "ppaction://customshow?id=" + show.Id });
 
@@ -194,7 +177,6 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                     PowerPointFeatureReport report = presentation.InspectFeatures();
 
-                    Assert.False(presentation.IsSdkLoaded);
                     Assert.Contains(report.EditableFeatures, feature => feature.Name == "Slides" && feature.Count == 1);
                     Assert.Contains(report.EditableFeatures, feature => feature.Name == "Text boxes" && feature.Count == 1);
                     Assert.Contains(report.EditableFeatures, feature => feature.Name == "Tables" && feature.Count == 1);
@@ -1104,7 +1086,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointTableCell cell = presentation.Slides.Single().Tables.Single().GetCell(0, 0);
                     cell.Text = "Fresh";
-                    Assert.Empty(presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().HyperlinkRelationships);
+                    PowerPointPackageFixture.Inspect(presentation, savedPackage =>
+                        Assert.Empty(savedPackage.PresentationPart!.SlideParts.Single().HyperlinkRelationships));
                     presentation.Save();
                 }
 
@@ -1146,7 +1129,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointTableCell cell = presentation.Slides.Single().Tables.Single().GetCell(0, 0);
                     cell.Text = "Fresh";
-                    Assert.Empty(presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().HyperlinkRelationships);
+                    PowerPointPackageFixture.Inspect(presentation, savedPackage =>
+                        Assert.Empty(savedPackage.PresentationPart!.SlideParts.Single().HyperlinkRelationships));
                     presentation.Save();
                 }
 
@@ -1962,10 +1946,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddClassicComment(slide,
                 new PowerPointCommentAuthor("Reviewer", "R"), "Review");
-            SlideCommentsPart commentsPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideParts.Single().SlideCommentsPart!;
-            commentsPart.CommentList!.Append(new OpenXmlUnknownElement(
-                "vendor", "producerData", "urn:officeimo:test:comments"));
+            PowerPointPartRef commentsPart = PowerPointPackageFixture.ClassicComments(slide);
+            commentsPart.Root.Append(PowerPointPackageFixture.ReadNode(new OpenXmlUnknownElement(
+                "vendor", "producerData", "urn:officeimo:test:comments")));
+            commentsPart.MarkEdited();
 
             PowerPointFeatureReport report = presentation.InspectFeatures();
             PowerPointFeatureFinding comments = Assert.Single(
@@ -1987,14 +1971,11 @@ namespace OfficeIMO.Tests {
                 "Review");
             comment.AddReply(new PowerPointCommentAuthor("Responder", "A"),
                 "Reply");
-            PowerPointCommentPart part = Assert.Single(slide.SlidePart.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointCommentPart>());
-            P188.Comment nativeComment = Assert.Single(part.CommentList!
-                .Elements<P188.Comment>());
-            P188.CommentReplyList replyList = Assert.Single(nativeComment
-                .Elements<P188.CommentReplyList>());
-            nativeComment.Append(replyList.CloneNode(true));
+            PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
+            OfficeXmlNode nativeComment = PowerPointDocument.ModernReviewChild(part.Root, "cm");
+            OfficeXmlNode replies = PowerPointDocument.ModernReviewChild(nativeComment, "replyLst");
+            nativeComment.Append(replies.Clone());
+            part.MarkEdited();
 
             PowerPointFeatureReport report = presentation.InspectFeatures();
             PowerPointFeatureFinding comments = Assert.Single(
@@ -2013,10 +1994,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddClassicComment(slide,
                 new PowerPointCommentAuthor("Reviewer", "R"), "Review");
-            SlideCommentsPart commentsPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideParts.Single().SlideCommentsPart!;
-            commentsPart.CommentList!.SetAttribute(new OpenXmlAttribute(
-                "vendor", "producerData", "urn:officeimo:test:comments", "1"));
+            PowerPointPartRef commentsPart = PowerPointPackageFixture.ClassicComments(slide);
+            OfficeXmlNode root = commentsPart.Root;
+            root.SetAttribute(root.Tree!.Namespaces.GetId("urn:officeimo:test:comments"), "producerData", "1");
+            commentsPart.MarkEdited();
 
             PowerPointFeatureReport report = presentation.InspectFeatures();
             PowerPointFeatureFinding comments = Assert.Single(
@@ -2035,11 +2016,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddClassicComment(slide,
                 new PowerPointCommentAuthor("Reviewer", "R"), "Review");
-            CommentAuthorsPart authorsPart = presentation.OpenXmlDocument
-                .PresentationPart!.CommentAuthorsPart!;
-            authorsPart.CommentAuthorList!.Append(
-                authorsPart.CommentAuthorList.Elements<CommentAuthor>()
-                    .Single().CloneNode(true));
+            PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
+            OfficeXmlNode root = authorsPart.Root;
+            root.Append(root.Child(OfficeXmlNamespaces.PresentationML, "cmAuthor").Clone());
+            authorsPart.MarkEdited();
 
             PowerPointFeatureFinding comments = Assert.Single(
                 presentation.InspectFeatures().FindFeatures("Comments"));
@@ -2055,10 +2035,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddClassicComment(slide,
                 new PowerPointCommentAuthor("Reviewer", "R"), "Review");
-            CommentAuthor author = presentation.OpenXmlDocument
-                .PresentationPart!.CommentAuthorsPart!.CommentAuthorList!
-                .Elements<CommentAuthor>().Single();
-            author.ColorIndex = author.Id!.Value + 1U;
+            PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
+            OfficeXmlNode author = authorsPart.Root.Child(OfficeXmlNamespaces.PresentationML, "cmAuthor");
+            author.SetUInt32Attribute("clrIdx", author.UInt32Attribute("id")!.Value + 1U);
+            authorsPart.MarkEdited();
 
             PowerPointFeatureReport report = presentation.InspectFeatures();
             PowerPointFeatureFinding comments = Assert.Single(
@@ -2077,10 +2057,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddClassicComment(slide,
                 new PowerPointCommentAuthor("Reviewer", "R"), "Review");
-            CommentAuthor author = presentation.OpenXmlDocument
-                .PresentationPart!.CommentAuthorsPart!.CommentAuthorList!
-                .Elements<CommentAuthor>().Single();
-            author.LastIndex = author.LastIndex!.Value + 5U;
+            PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
+            OfficeXmlNode author = authorsPart.Root.Child(OfficeXmlNamespaces.PresentationML, "cmAuthor");
+            author.SetUInt32Attribute("lastIdx", author.UInt32Attribute("lastIdx")!.Value + 5U);
+            authorsPart.MarkEdited();
 
             PowerPointFeatureReport report = presentation.InspectFeatures();
             PowerPointFeatureFinding comments = Assert.Single(
@@ -2099,14 +2079,13 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddClassicComment(slide,
                 new PowerPointCommentAuthor("Reviewer", "R"), "Review");
-            Comment comment = presentation.OpenXmlDocument.PresentationPart!
-                .SlideParts.Single().SlideCommentsPart!.CommentList!
-                .Elements<Comment>().Single();
-            CommentAuthor author = presentation.OpenXmlDocument
-                .PresentationPart!.CommentAuthorsPart!.CommentAuthorList!
-                .Elements<CommentAuthor>().Single();
-            comment.Index = uint.MaxValue;
-            author.LastIndex = uint.MaxValue;
+            const int p = OfficeXmlNamespaces.PresentationML;
+            PowerPointPartRef commentsPart = PowerPointPackageFixture.ClassicComments(slide);
+            commentsPart.Root.Child(p, "cm").SetUInt32Attribute("idx", uint.MaxValue);
+            commentsPart.MarkEdited();
+            PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
+            authorsPart.Root.Child(p, "cmAuthor").SetUInt32Attribute("lastIdx", uint.MaxValue);
+            authorsPart.MarkEdited();
 
             PowerPointFeatureReport report = presentation.InspectFeatures();
             PowerPointFeatureFinding comments = Assert.Single(
@@ -2125,15 +2104,15 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             presentation.AddClassicComment(slide,
                 new PowerPointCommentAuthor("Reviewer", "R"), "Review");
-            CommentAuthorsPart authorsPart = presentation.OpenXmlDocument
-                .PresentationPart!.CommentAuthorsPart!;
-            authorsPart.CommentAuthorList!.Append(new CommentAuthor {
+            PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
+            authorsPart.Root.Append(PowerPointPackageFixture.ReadNode(new CommentAuthor {
                 Id = 99U,
                 Name = "Unused",
                 Initials = "U",
                 LastIndex = 0U,
                 ColorIndex = 1U
-            });
+            }));
+            authorsPart.MarkEdited();
 
             PowerPointFeatureFinding comments = Assert.Single(
                 presentation.InspectFeatures().FindFeatures("Comments"));

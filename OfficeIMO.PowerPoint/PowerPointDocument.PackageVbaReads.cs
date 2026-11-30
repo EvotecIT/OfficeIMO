@@ -21,7 +21,7 @@ public sealed partial class PowerPointDocument {
         out PackageVbaProject? project, out byte[]? bytes, bool validateForSource = false) {
         project = null;
         bytes = null;
-        if (IsSdkLoaded || _deferredOpenSettings?.MaxCharactersInPart > 0) return false;
+        if (_deferredOpenSettings?.MaxCharactersInPart > 0) return false;
         SemaphoreSlim gate = PayloadReadGate;
         gate.Wait();
         try {

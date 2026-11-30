@@ -104,7 +104,7 @@ namespace OfficeIMO.PowerPoint {
                 string? relationshipId = element.Child(p, "blipFill").Child(a, "blip")
                     .Attribute(OfficeXmlNamespaces.Relationships, "embed");
                 string? contentType = relationshipId != null && part.TryGetRelationship(relationshipId, out PowerPointRelationship relationship)
-                    && !relationship.IsExternal && relationship.Type == ImageRelationshipType
+                    && !relationship.IsExternal && OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) == ImageRelationshipType
                     ? relationship.TargetPart.ContentType : null;
                 assets.Add(new PowerPointTemplateAssetInfo(kind, masterIndex, layoutIndex, name, description,
                     contentType, GetTemplateElementBounds(element, mapping)));

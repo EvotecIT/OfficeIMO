@@ -21,7 +21,6 @@ namespace OfficeIMO.Tests {
                     presentation.Save();
 
                     presentation.ExportSlide(1, exportedPath);
-                    Assert.False(presentation.IsSdkLoaded);
                 }
 
                 using PowerPointDocument exported = PowerPointDocument.Load(exportedPath);
@@ -55,7 +54,6 @@ namespace OfficeIMO.Tests {
 
             source.ExportSlide(0, destination);
 
-            Assert.False(source.IsSdkLoaded);
             destination.Position = 0;
             using PowerPointDocument exported =
                 PowerPointDocument.Load(destination);

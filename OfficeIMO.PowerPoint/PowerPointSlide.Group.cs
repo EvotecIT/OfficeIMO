@@ -36,9 +36,6 @@ namespace OfficeIMO.PowerPoint {
             const int presentation = OfficeXmlNamespaces.PresentationML;
             const int drawing = OfficeXmlNamespaces.DrawingML;
             uint groupId = AllocateShapeId();
-            // An existing slide may have needed the SDK when resolving its drawing IDs.
-            parent = ordered[0].XmlElement.Parent;
-            part = part.Current;
             OfficeXmlNode group = parent.CreateElement(presentation, "grpSp");
             OfficeXmlNode nonVisual = group.Append(group.CreateElement(presentation, "nvGrpSpPr"));
             OfficeXmlNode properties = nonVisual.Append(nonVisual.CreateElement(presentation, "cNvPr"));
@@ -69,8 +66,6 @@ namespace OfficeIMO.PowerPoint {
 
             int insertIndex = ShapeList.IndexOf(ordered[0]);
             foreach (PowerPointShape shape in ordered) {
-                // The caller may still hold a child after it leaves the slide's top-level list.
-                if (shape.IsPackageBacked) OwnerDocument?.RegisterPackageBinding(shape);
                 ShapeList.Remove(shape);
             }
 

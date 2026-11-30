@@ -133,7 +133,6 @@ namespace OfficeIMO.Tests {
                 picture.UpdateImage(stream, type);
                 Assert.Equal(expectedContentType, picture.ContentType);
                 Assert.Equal(expectedContentType, picture.MimeType);
-                Assert.False(presentation.IsSdkLoaded);
                 presentation.Save();
             }
 
@@ -160,7 +159,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Single(other.GetGroupImages(group)).UpdateImage(replacement);
 
-            Assert.False(deck.IsSdkLoaded);
             using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
             PowerPointSlide first = reopened.Slides[0];
             PowerPointGroupShape reopenedGroup = Assert.Single(first.Shapes.OfType<PowerPointGroupShape>());

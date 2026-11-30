@@ -30,7 +30,6 @@ namespace OfficeIMO.Tests {
                     Assert.NotNull(media.PlaybackReferenceId);
                     Assert.Equal(videoStream.ToArray(), media.GetData());
                     presentation.Save();
-                    Assert.False(presentation.IsSdkLoaded);
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -54,7 +53,6 @@ namespace OfficeIMO.Tests {
                     PowerPointMedia media = Assert.IsType<PowerPointMedia>(reloaded.Slides[0].Shapes.Single());
                     Assert.Equal(PowerPointMediaKind.Video, media.Kind);
                     Assert.Equal("video/mp4", media.MediaContentType);
-                    Assert.False(reloaded.IsSdkLoaded);
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -81,7 +79,6 @@ namespace OfficeIMO.Tests {
                     Assert.NotNull(media.PlaybackReferenceId);
                     Assert.Equal(audioStream.ToArray(), media.GetData());
                     presentation.Save();
-                    Assert.False(presentation.IsSdkLoaded);
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {
@@ -101,7 +98,6 @@ namespace OfficeIMO.Tests {
                     PowerPointMedia media = Assert.IsType<PowerPointMedia>(reloaded.Slides[0].Shapes.Single());
                     Assert.Equal(PowerPointMediaKind.Audio, media.Kind);
                     Assert.Equal("audio/mpeg", media.MediaContentType);
-                    Assert.False(reloaded.IsSdkLoaded);
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -121,7 +117,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(source, video.LinkUri);
             Assert.Equal(PowerPointMediaSourceKind.Linked, video.SourceKind);
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
@@ -138,7 +133,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(expected, recorded.GetData());
             byte[] saved = document.ToBytes();
-            Assert.False(document.IsSdkLoaded);
             using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             var part = package.PresentationPart!.SlideParts.Single();
             Assert.Equal(2, part.DataPartReferenceRelationships.Count());
@@ -159,7 +153,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(source, video.LinkUri);
             Assert.Equal(PowerPointMediaSourceKind.Linked, video.SourceKind);
             using var input = new MemoryStream(presentation.ToBytes());
-            Assert.False(presentation.IsSdkLoaded);
 
             const string path = "/ppt/slides/slide1.xml";
             XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
@@ -185,9 +178,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(playbackId, restored.PlaybackReferenceId);
             Assert.Equal(source, restored.LinkUri);
             Assert.Throws<InvalidOperationException>(() => restored.GetData());
-            Assert.False(reloaded.IsSdkLoaded);
-            _ = reloaded.OpenXmlDocument;
-            Assert.Equal(playbackId, restored.PlaybackReferenceId);
         }
 
         [Fact]
@@ -200,7 +190,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<ArgumentException>(() => slide.AddVideo(video, "video/mp4", ".mp4", posterImage: poster));
             Assert.Empty(slide.Media);
-            Assert.False(presentation.IsSdkLoaded);
             using var bytes = new MemoryStream(presentation.ToBytes());
             using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(bytes);
             Assert.DoesNotContain(package.PartNames, name => name.Contains("/media/"));
@@ -261,7 +250,6 @@ namespace OfficeIMO.Tests {
                 TrimStartMilliseconds = 400, TrimEndMilliseconds = 2600, FadeInMilliseconds = 120, FadeOutMilliseconds = 80
             });
             using var saved = new MemoryStream(loaded.ToBytes());
-            Assert.False(loaded.IsSdkLoaded);
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(saved, leaveOpen: true);
             XDocument output = XDocument.Parse(Encoding.UTF8.GetString(result.ReadPartBytes(slidePart)));
             XElement futureChoice = output.Descendants(mc + "Choice").Single(node => node.Element(p14 + "media") != null);
@@ -290,7 +278,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2600U, options.TrimEndMilliseconds);
             Assert.Equal(120U, options.FadeInMilliseconds);
             Assert.Equal(80U, options.FadeOutMilliseconds);
-            Assert.False(reloaded.IsSdkLoaded);
         }
 
         [Fact]
@@ -301,14 +288,11 @@ namespace OfficeIMO.Tests {
 
             video.UpdateLink(fileUri);
             Assert.Equal(fileUri, video.LinkUri);
-            Assert.False(presentation.IsSdkLoaded);
             using var stream = new MemoryStream(presentation.ToBytes());
             using var reloaded = PowerPointDocument.Load(stream);
             PowerPointMedia restored = Assert.Single(reloaded.Slides.Single().Media);
             Uri? uri = restored.LinkUri;
             Assert.Equal(fileUri.OriginalString, uri?.OriginalString);
-            _ = reloaded.OpenXmlDocument;
-            Assert.Equal(uri, restored.LinkUri);
         }
     }
 }

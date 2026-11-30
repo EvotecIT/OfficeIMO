@@ -1,24 +1,10 @@
-using System.Runtime.ExceptionServices;
-using System.Xml.Linq;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
-using DocumentFormat.OpenXml.Validation;
-using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
-using A = DocumentFormat.OpenXml.Drawing;
-using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a PowerPoint presentation providing create, load, and save operations.
     /// </summary>
     public sealed partial class PowerPointDocument : IDisposable, IAsyncDisposable {
-        // The Open XML SDK package and the slides built from it. A presentation loaded from an Open XML package opens
-        // them on first use, so loading and saving an unchanged deck never needs them.
-        private PresentationDocument? _sdkDocument;
-        private PresentationPart? _sdkPresentationPart;
-        private readonly List<PowerPointSlide> _sdkSlides = new();
         private DocumentAccessMode _accessMode;
         private PowerPointBuiltinDocumentProperties? _properties;
         private PowerPointApplicationProperties? _applicationProperties;
@@ -34,56 +20,22 @@ namespace OfficeIMO.PowerPoint {
         private const int StreamBufferSize = 4096;
         private const string DefaultSectionName = "Section 1";
         private const string TableStylesResourceName = "OfficeIMO.PowerPoint.Resources.tableStyles.xml";
-        /// <summary>Whether the Open XML SDK package has been opened for this presentation.</summary>
-        internal bool IsSdkLoaded => _sdkDocument != null;
-
-        internal PresentationDocument SdkDocument => EnsureSdk();
-
-        // The package's document type: from the SDK once it is open, otherwise from the main part's content type.
         private PowerPointPackageType? _loadedDocumentType;
 
-        private PowerPointPackageType? OpenXmlDocumentType =>
-            _sdkDocument is { } document ? FromSdkDocumentType(document.DocumentType) : _loadedDocumentType;
+        private PowerPointDocument(string filePath, DocumentAccessMode accessMode) {
+            _filePath = filePath;
+            _accessMode = accessMode;
+            _loadedDocumentType = PowerPointPackageType.Presentation;
+        }
+
         private bool IsLoadedStandardPresentation => _loadedDocumentType == PowerPointPackageType.Presentation;
 
         /// <summary>The format of an Open XML source as its document type gives it, or null when it is not known.</summary>
         private OfficeFormatDescriptor? OpenXmlFormatDescriptor =>
-            OpenXmlDocumentType is { } documentType ? PowerPointFormatCatalog.GetDescriptor(documentType) : null;
+            _loadedDocumentType is { } documentType ? PowerPointFormatCatalog.GetDescriptor(documentType) : null;
 
         /// <summary>Whether an Open XML source is a macro-enabled presentation.</summary>
-        private bool IsMacroEnabledOpenXmlSource => OpenXmlDocumentType == PowerPointPackageType.MacroEnabledPresentation;
-
-        private PresentationPart SdkPresentationPart {
-            get {
-                EnsureSdk();
-                return _sdkPresentationPart!;
-            }
-        }
-
-        private List<PowerPointSlide> LoadedSlides {
-            get {
-                EnsureSdk();
-                return _sdkSlides;
-            }
-        }
-
-        private PresentationDocument EnsureSdk() {
-            if (_sdkDocument != null) return _sdkDocument;
-            if (_disposed) throw new ObjectDisposedException(nameof(PowerPointDocument));
-            PresentationDocument document = OpenDeferredSdk();
-            return document;
-        }
-
-        private void InitializeFromSdk(PresentationDocument document) {
-            PresentationPart part = document.PresentationPart
-                ?? throw new InvalidDataException("The package has no presentation part.");
-            if (part.Presentation == null) throw new InvalidDataException("The presentation part has no presentation root.");
-            _sdkDocument = document;
-            _accessMode = document.FileOpenAccess == FileAccess.Read ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
-            _sdkPresentationPart = part;
-            LoadExistingSlides();
-            document.Features.Set<PowerPointDocument>(this);
-        }
+        private bool IsMacroEnabledOpenXmlSource => _loadedDocumentType == PowerPointPackageType.MacroEnabledPresentation;
 
         /// <summary>Whether the shared chart axis seed already covers this package's charts.</summary>
         internal bool ChartAxisSeedApplied { get; set; }
@@ -94,16 +46,6 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Gets the destination path associated with the presentation, if any.</summary>
         public string? FilePath => string.IsNullOrEmpty(_filePath) ? null : _filePath;
-
-        /// <summary>Gets the underlying Open XML package for advanced integration scenarios.</summary>
-        public PresentationDocument OpenXmlDocument {
-            // Kept as its own frame, so a diagnostic of the SDK opening here names this property.
-            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-            get {
-                ThrowIfDisposed();
-                return SdkDocument!;
-            }
-        }
 
         /// <summary>Gets the configured persistence behavior.</summary>
         public DocumentPersistenceMode PersistenceMode => _persistenceMode;
@@ -123,7 +65,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 ThrowIfDisposed();
                 // Until a slide is needed, the count comes from the slide list the load read.
-                return _sdkDocument == null ? _slideView ??= new DeferredSlideList(this) : LoadedSlides;
+                return _slideView ??= new DeferredSlideList(this);
             }
         }
 
@@ -134,7 +76,7 @@ namespace OfficeIMO.PowerPoint {
             public int Count {
                 get {
                     owner.ThrowIfDisposed();
-                    return owner._sdkDocument == null ? owner._deferredSlideCount : owner.LoadedSlides.Count;
+                    return owner._deferredSlideCount;
                 }
             }
 
@@ -152,8 +94,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             private List<PowerPointSlide> ReadSlides() =>
-                owner.IsSdkLoaded ? owner._sdkSlides :
-                    owner.GetPackageSlides() ?? throw new InvalidDataException("The presentation has an invalid slide list.");
+                owner.GetPackageSlides() ?? throw new InvalidDataException("The presentation has an invalid slide list.");
 
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }

@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create()) {
                 PowerPointSlide slide = presentation.AddSlide();
                 presentation.AddModernComment(slide, new PowerPointCommentAuthor("Reviewer", "R"), "Legacy root");
-                slide.SlidePart.Slide.SlideExtensionList?.Remove();
+                PowerPointPackageFixture.SetSlideChild(slide, "extLst", null);
                 legacy = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx });
             }
             using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(legacy));
@@ -91,7 +91,6 @@ namespace OfficeIMO.Tests {
             byte[] bytes = target.ToBytes();
 
             Assert.Equal("Source comment", Assert.Single(target.GetModernComments(imported)).Text);
-            Assert.False(target.IsSdkLoaded);
             using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
             SlidePart savedSlide = Assert.Single(saved.PresentationPart!.SlideParts);
             Assert.Equal("/ppt/comments/modernComment.xml", CommentPart(savedSlide).Uri.OriginalString);

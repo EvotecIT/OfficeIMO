@@ -79,7 +79,7 @@ namespace OfficeIMO.PowerPoint {
             bool stored = tree == null && package.TryGetStoredLength(part, out _);
             if (stored && _validatedClassicCommentSlideXml?.Contains(part) == true) return true;
             using Stream input = package.OpenPartContentStream(part, default);
-            PowerPointXmlReader.ValidatePackagePartXml(input, "sld", OfficeXmlNamespaces.KnownUri(ClassicCommentNamespace));
+            PowerPointXmlReader.ValidatePackagePartXml(input, "sld", ClassicCommentNamespace, allowNamespaceAliases: _strictSource);
             if (stored) {
                 (_validatedClassicCommentSlideXml ??= new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance)).Add(part);
             } else if (tree != null) {

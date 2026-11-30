@@ -35,7 +35,6 @@ public class PowerPointNotesWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(fixture);
         presentation.Slides[0].Notes.Text = "New speaker notes";
         byte[] bytes = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
 
         using var saved = new ZipArchive(new MemoryStream(bytes, writable: false));
         using Stream notesXml = saved.GetEntry(notes)!.Open();
@@ -78,7 +77,6 @@ public class PowerPointNotesWithoutSdkTests {
         PowerPointSlide slide = Assert.Single(document.Slides);
         slide.Notes.Text = "New speaker notes";
         Assert.Equal("New speaker notes", slide.Notes.Text);
-        Assert.False(document.IsSdkLoaded);
 
         using var saved = PresentationDocument.Open(new MemoryStream(document.ToBytes()), false);
         PresentationPart output = saved.PresentationPart!;
@@ -119,7 +117,6 @@ public class PowerPointNotesWithoutSdkTests {
         Assert.Equal(emptyNotes ? string.Empty : "Original notes", speakerNotes.Text);
         speakerNotes.Text = "Updated notes";
         byte[] saved = subject.ToBytes();
-        Assert.False(subject.IsSdkLoaded);
         using var inspected = PresentationDocument.Open(new MemoryStream(saved), false);
         PresentationPart main = inspected.PresentationPart!;
         SlidePart slide = Assert.Single(main.SlideParts);
@@ -137,7 +134,6 @@ public class PowerPointNotesWithoutSdkTests {
         Edit(presentation);
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
         SlidePart[] slides = package.PresentationPart!.SlideParts.ToArray();
         Assert.Equal(3, slides.Length);
@@ -150,7 +146,7 @@ public class PowerPointNotesWithoutSdkTests {
     }
 
     [Fact]
-    public void ReadingNotesMatchesTheSdk() {
+    public void ReadingNotesReflectsSavedParagraphsAndAbsentNotes() {
         byte[] edited;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             Edit(presentation);
@@ -158,10 +154,9 @@ public class PowerPointNotesWithoutSdkTests {
         }
 
         using var loaded = PowerPointDocument.Load(new MemoryStream(edited));
-        string[] read = loaded.Slides.Select(Describe).ToArray();
-        Assert.False(loaded.IsSdkLoaded);
-        _ = loaded.OpenXmlDocument;
-        Assert.Equal(loaded.Slides.Select(Describe).ToArray(), read);
+        Assert.Equal(new[] { "First point", "Second point" }, loaded.Slides[0].Notes.Paragraphs.Select(paragraph => paragraph.Text));
+        Assert.Equal(new[] { "Opening", "Closing", "Added" }, loaded.Slides[1].Notes.Paragraphs.Select(paragraph => paragraph.Text));
+        Assert.False(loaded.Slides[2].HasSpeakerNotes);
     }
 
     [Fact]
@@ -171,7 +166,6 @@ public class PowerPointNotesWithoutSdkTests {
         presentation.Slides[0].Notes.Text = "Speaker notes";
         byte[] saved = presentation.ToBytes();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var oracle = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
         var presentationPart = oracle.PresentationPart!;
         var master = presentationPart.NotesMasterPart!;
@@ -203,16 +197,14 @@ public class PowerPointNotesWithoutSdkTests {
             Assert.Throws<InvalidOperationException>(() => run.Text = "Edited");
             Assert.Throws<InvalidOperationException>(() => run.SetHyperlink("https://example.com"));
             Assert.Throws<InvalidOperationException>(() => paragraph.Text);
-            Assert.False(presentation.IsSdkLoaded);
-            _ = presentation.OpenXmlDocument;
             Assert.Throws<InvalidOperationException>(() => run.Text);
             saved = presentation.ToBytes();
         }
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Equal("New notes", reopened.Slides[0].Notes.Text);
-        var notesPart = reopened.OpenXmlDocument.PresentationPart!.SlideParts.Single().NotesSlidePart!;
-        Assert.Empty(notesPart.HyperlinkRelationships);
+        PowerPointPackageFixture.InspectSlide(reopened.Slides[0], slide =>
+            Assert.Empty(slide.NotesSlidePart!.HyperlinkRelationships));
     }
 
     [Fact]
@@ -251,7 +243,6 @@ public class PowerPointNotesWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(output.ToArray()))) {
             presentation.Slides[0].Notes.Text = "Notes";
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
             saved = presentation.ToBytes();
         }
 
@@ -302,7 +293,6 @@ public class PowerPointNotesWithoutSdkTests {
         Assert.Single(slide.Notes.Paragraphs);
         Assert.True(slide.Notes.TryGetText(out string read));
         Assert.Equal(text.Length, read.Length);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     private static void Edit(PowerPointDocument presentation) {

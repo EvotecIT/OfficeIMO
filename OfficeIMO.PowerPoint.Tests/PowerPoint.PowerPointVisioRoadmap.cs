@@ -24,8 +24,8 @@ namespace OfficeIMO.Tests {
         public void ThreeDimensionalSeriesShapeFlattensOnlyWithThreeDimensionalFamily() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointChart chart = presentation.AddSlide().AddChart();
-            ChartPart part = presentation.Slides[0].SlidePart.ChartParts.Single();
-            C.PlotArea plot = part.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plot = markup.GetFirstChild<C.Chart>()!.PlotArea!;
             C.BarChart bar = plot.GetFirstChild<C.BarChart>()!;
             C.BarChartSeries series = bar.Elements<C.BarChartSeries>().First();
             // Keep the authored fill explicit: an automatic native series colour
@@ -33,10 +33,12 @@ namespace OfficeIMO.Tests {
             series.AddChild(new C.ChartShapeProperties(
                 new A.SolidFill(new A.RgbColorModelHex { Val = "4472C4" }),
                 new A.Shape3DType(new A.BevelTop())), true);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             var advanced = new C.Bar3DChart(bar.ChildElements.Select(child => child.CloneNode(true)));
             plot.ReplaceChild(advanced, bar);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -66,7 +68,7 @@ namespace OfficeIMO.Tests {
                 "surface3DChart" => new C.Surface3DChart(),
                 _ => throw new InvalidOperationException()
             };
-            Assert.Equal(expected, PowerPointChart.GetAdvancedProjection(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(group)));
+            Assert.Equal(expected, PowerPointChart.GetAdvancedProjection(PowerPointPackageFixture.ReadNode(group)));
         }
 
         [Fact]
@@ -74,8 +76,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
                 PowerPointChart chart = presentation.AddSlide().AddChart();
-                ChartPart part = presentation.Slides[0].SlidePart.ChartParts.Single();
-                C.PlotArea plot = part.ChartSpace!.GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
+                C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+                C.PlotArea plot = markup.GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
                 C.BarChart bar = plot.GetFirstChild<C.BarChart>()!;
                 var advanced = new C.Bar3DChart();
                 foreach (var child in bar.ChildElements.ToArray()) advanced.Append(child.CloneNode(true));
@@ -83,6 +85,7 @@ namespace OfficeIMO.Tests {
                 advanced.GetFirstChild<C.BarGrouping>()!.Val = C.BarGroupingValues.PercentStacked;
                 plot.ReplaceChild(advanced, bar);
 
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 PowerPointImportedChartReport report = chart.InspectImportedContent();
                 Assert.Equal("bar3DChart", report.Family);
                 Assert.Equal(PowerPointImportedChartSupport.EditableWithProjectedRendering, report.Support);
@@ -95,7 +98,8 @@ namespace OfficeIMO.Tests {
                         new[] { 10D + index, 20D + index })).ToArray();
                 chart.UpdateData(new OfficeChartData(new[] { "North", "South" },
                     replacementSeries));
-                Assert.NotNull(plot.GetFirstChild<C.Bar3DChart>());
+                plot = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<C.Chart>()!.PlotArea!;
+                advanced = Assert.IsType<C.Bar3DChart>(plot.GetFirstChild<C.Bar3DChart>());
                 Assert.Null(plot.GetFirstChild<C.BarChart>());
                 Assert.Equal("Revenue", advanced.Descendants<C.StringPoint>().First().NumericValue!.Text);
                 Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
@@ -132,16 +136,21 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointChart chart = presentation.AddSlide().AddChart();
-            ChartPart part = presentation.Slides[0].SlidePart.ChartParts.Single();
-            C.PlotArea plot = part.ChartSpace!.GetFirstChild<C.Chart>()!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plot = markup.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
             C.BarChart bar = plot.GetFirstChild<C.BarChart>()!;
             var advanced = new C.Bar3DChart();
             foreach (OpenXmlElement child in bar.ChildElements.ToArray())
                 advanced.Append(child.CloneNode(true));
             plot.ReplaceChild(advanced, bar);
-            EmbeddedPackagePart embedded = part.GetPartsOfType<EmbeddedPackagePart>().Single();
-            part.DeletePart(embedded);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
+            using var fixture = PowerPointPackageFixture.LoadEdited(presentation, package => {
+                var nativeChart = package.PresentationPart!.SlideParts.Single().ChartParts.Single();
+                nativeChart.DeletePart(Assert.Single(nativeChart.GetPartsOfType<EmbeddedPackagePart>()));
+            });
+            chart = fixture.Slides.Single().Charts.Single();
+            byte[] before = chart.ChartPartRef.ReadBytes();
 
             PowerPointImportedChartReport report = chart.InspectImportedContent();
             Assert.Equal(PowerPointImportedChartSupport.PreservationOnly, report.Support);
@@ -151,7 +160,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<NotSupportedException>(() => chart.UpdateData(
                 new OfficeChartData(new[] { "A" },
                     new[] { new OfficeSeries("S", new[] { 1D }) })));
-            Assert.Same(advanced, plot.GetFirstChild<C.Bar3DChart>());
+            Assert.Equal(before, chart.ChartPartRef.ReadBytes());
         }
 
         [Fact]
@@ -159,18 +168,19 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointChart chart = presentation.AddSlide().AddChart();
-            ChartPart part = presentation.Slides[0].SlidePart.ChartParts.Single();
-            C.PlotArea plot = part.ChartSpace!.GetFirstChild<C.Chart>()!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plot = markup.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
             C.BarChart bar = plot.GetFirstChild<C.BarChart>()!;
             var advanced = new C.Bar3DChart();
             foreach (OpenXmlElement child in bar.ChildElements.ToArray())
                 advanced.Append(child.CloneNode(true));
             plot.ReplaceChild(advanced, bar);
-            EmbeddedPackagePart embedded = part.GetPartsOfType<EmbeddedPackagePart>().Single();
-            var workbookBytes = new MemoryStream();
-            using (Stream input = embedded.GetStream(FileMode.Open, FileAccess.Read))
-                input.CopyTo(workbookBytes);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
+            var embedded = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
+            using var workbookBytes = new MemoryStream();
+            workbookBytes.Write(embedded.ReadBytes());
+            workbookBytes.Position = 0;
             using (SpreadsheetDocument workbook = SpreadsheetDocument.Open(
                        workbookBytes, true)) {
                 WorksheetPart extra = workbook.WorkbookPart!.AddNewPart<WorksheetPart>();
@@ -182,7 +192,7 @@ namespace OfficeIMO.Tests {
                 workbook.WorkbookPart.Workbook.Save();
             }
             byte[] richer = workbookBytes.ToArray();
-            using (var input = new MemoryStream(richer)) embedded.FeedData(input);
+            embedded.ReplaceBytes(richer);
 
             PowerPointImportedChartReport report = chart.InspectImportedContent();
             Assert.Equal(PowerPointImportedChartSupport.PreservationOnly,
@@ -193,10 +203,7 @@ namespace OfficeIMO.Tests {
                 new OfficeChartData(new[] { "A" }, new[] {
                     new OfficeSeries("S", new[] { 1D })
                 })));
-            using Stream after = embedded.GetStream(FileMode.Open, FileAccess.Read);
-            using var saved = new MemoryStream();
-            after.CopyTo(saved);
-            Assert.Equal(richer, saved.ToArray());
+            Assert.Equal(richer, embedded.ReadBytes());
         }
 
         [Fact]
@@ -204,8 +211,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointChart chart = presentation.AddSlide().AddChart();
-            ChartPart part = presentation.Slides[0].SlidePart.ChartParts.Single();
-            C.PlotArea plot = part.ChartSpace!.GetFirstChild<C.Chart>()!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plot = markup.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
             C.BarChart bar = plot.GetFirstChild<C.BarChart>()!;
             var line = new C.LineChart(new C.Grouping {
@@ -220,6 +227,7 @@ namespace OfficeIMO.Tests {
                     .Select(child => child.CloneNode(true))));
             plot.InsertAfter(line, bar);
             plot.InsertAfter(advanced, line);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
 
             PowerPointImportedChartReport report = chart.InspectImportedContent();
             Assert.Equal("mixed", report.Family);
@@ -236,26 +244,30 @@ namespace OfficeIMO.Tests {
             PowerPointSlide emptyTimelineSlide = presentation.AddSlide();
             PowerPointTextBox shape = slide.AddTextBox("Animate me");
             var unknown = new AnimateColor();
-            slide.SlidePart.Slide!.Timing = new Timing(new TimeNodeList(
+            PowerPointPackageFixture.SetSlideChild(slide, "timing", new Timing(new TimeNodeList(
                 new ParallelTimeNode(new CommonTimeNode(new ChildTimeNodeList(unknown)) {
                     Id = 1U, Duration = "indefinite", NodeType = TimeNodeValues.TmingRoot
-                })));
+                }))));
             PowerPointTimelineAction motion = slide.AddMotionAnimation(shape, "M 0 0 L 1 0 E");
             PowerPointTimelineAction rotation = slide.AddRotationAnimation(shape, 90D);
             PowerPointTimelineAction command = slide.AddCommandAnimation(shape, "play");
             Assert.True(slide.SetAnimationDuration(rotation.TimingId, 750U));
             Assert.True(slide.RemoveAnimation(motion.TimingId));
-            Assert.Single(slide.SlidePart.Slide.Timing.Descendants<AnimateColor>());
-            Assert.Single(slide.SlidePart.Slide.Timing.Descendants<AnimateRotation>());
-            Assert.Single(slide.SlidePart.Slide.Timing.Descendants<Command>());
-            Assert.Equal(750U.ToString(), slide.SlidePart.Slide.Timing.Descendants<AnimateRotation>()
-                .Single().CommonBehavior!.CommonTimeNode!.Duration!.Value);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Single(savedPart.Slide.Timing.Descendants<AnimateColor>()));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Single(savedPart.Slide.Timing.Descendants<AnimateRotation>()));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Single(savedPart.Slide.Timing.Descendants<Command>()));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Equal(750U.ToString(), savedPart.Slide.Timing.Descendants<AnimateRotation>()
+                    .Single().CommonBehavior!.CommonTimeNode!.Duration!.Value));
             Assert.Equal(PowerPointAnimationKind.Command, command.Kind);
 
             PowerPointTextBox emptyTimelineShape = emptyTimelineSlide.AddTextBox("Fresh");
             emptyTimelineSlide.AddMotionAnimation(emptyTimelineShape,
                 "M 0 0 L 0 1 E");
-            uint[] timingIds = emptyTimelineSlide.SlidePart.Slide!.Timing!
+            uint[] timingIds = PowerPointPackageFixture.ReadSlideMarkup(emptyTimelineSlide).Timing!
                 .Descendants<CommonTimeNode>().Select(node => node.Id!.Value).ToArray();
             Assert.Equal(timingIds.Length, timingIds.Distinct().Count());
         }
@@ -266,7 +278,6 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = source.AddSlide();
             PowerPointTextBox shape = slide.AddTextBox("Animated");
             PowerPointTimelineAction motion = slide.AddMotionAnimation(shape, "M 0 0 L 1 0 E");
-            Assert.False(source.IsSdkLoaded);
             XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
             XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             XNamespace future = "urn:test:future-timing";
@@ -305,7 +316,6 @@ namespace OfficeIMO.Tests {
             Assert.True(loaded.RemoveAnimation(rotation.TimingId));
             byte[] saved = presentation.ToBytes();
 
-            Assert.False(presentation.IsSdkLoaded);
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(new MemoryStream(saved));
             XDocument savedSlide = XDocument.Parse(Encoding.UTF8.GetString(result.ReadPartBytes(slidePart)));
             XElement newTiming = savedSlide.Root!.Element(p + "timing")!;
@@ -332,7 +342,6 @@ namespace OfficeIMO.Tests {
             XElement root = XDocument.Parse(Encoding.UTF8.GetString(package.ReadPartBytes("/ppt/slides/slide1.xml"))).Root!;
             Assert.Equal(new[] { "cSld", "clrMapOvr", "AlternateContent", "timing" }, root.Elements().Select(element => element.Name.LocalName));
             Assert.Equal(PowerPointSlideTransition.Morph, slide.Transition);
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
@@ -340,15 +349,14 @@ namespace OfficeIMO.Tests {
             using var source = PowerPointDocument.Create();
             PowerPointSlide original = source.AddSlide();
             PowerPointTextBox shape = original.AddTextBox("Animated");
-            original.SlidePart.Slide!.Timing = new Timing(new BuildList(new BuildParagraph {
+            PowerPointPackageFixture.SetSlideChild(original, "timing", new Timing(new BuildList(new BuildParagraph {
                 ShapeId = shape.Id!.Value.ToString(), GroupId = 0U
-            }));
+            })));
             using var model = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
             PowerPointSlide slide = Assert.Single(model.Slides);
             slide.AddMotionAnimation(Assert.Single(slide.TextBoxes), "M 0 0 L 1 0 E");
 
             using var saved = new MemoryStream(model.ToBytes(), writable: false);
-            Assert.False(model.IsSdkLoaded);
             using var package = PresentationDocument.Open(saved, false);
             Timing timing = package.PresentationPart!.SlideParts.Single().Slide!.Timing!;
             Assert.Equal(new[] { "tnLst", "bldLst" }, timing.ChildElements.Select(node => node.LocalName));
@@ -361,7 +369,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox shape = original.AddTextBox("Animated");
             PowerPointTimelineAction motion = original.AddMotionAnimation(shape, "M 0 0 L 1 0 E");
             original.AddCommandAnimation(shape, "play");
-            Timing timing = original.SlidePart.Slide!.Timing!;
+            Timing timing = PowerPointPackageFixture.ReadSlideMarkup(original).Timing!;
             AnimateMotion moved = timing.Descendants<AnimateMotion>().Single();
             ParallelTimeNode motionOwner = moved.Ancestors<ParallelTimeNode>().First();
             moved.Remove();
@@ -374,11 +382,11 @@ namespace OfficeIMO.Tests {
             commandOwner.InsertAfterSelf(command);
             motionOwner.Remove();
             commandOwner.Remove();
+            PowerPointPackageFixture.SetSlideChild(original, "timing", timing);
 
             using var model = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
             Assert.True(Assert.Single(model.Slides).RemoveAnimation(motion.TimingId));
             using var saved = new MemoryStream(model.ToBytes(), writable: false);
-            Assert.False(model.IsSdkLoaded);
             using var package = PresentationDocument.Open(saved, false);
             Timing result = package.PresentationPart!.SlideParts.Single().Slide!.Timing!;
             Assert.Empty(result.Descendants<AnimateMotion>());
@@ -393,19 +401,22 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTimelineAction motion = slide.AddMotionAnimation(
                 slide.AddTextBox("Target"), "M 0 0 L 1 0 E");
-            AnimateMotion action = slide.SlidePart.Slide!.Timing!
-                .Descendants<AnimateMotion>().Single();
+            Timing timing = PowerPointPackageFixture.ReadSlideMarkup(slide).Timing!;
+            AnimateMotion action = timing.Descendants<AnimateMotion>().Single();
             ChildTimeNodeList ownerList = (ChildTimeNodeList)action.Parent!;
             var producer = new OpenXmlUnknownElement("p99", "producer",
                 "urn:producer:timing");
             producer.SetAttribute(new OpenXmlAttribute("", "value", "", "keep"));
             ownerList.Append(producer);
+            PowerPointPackageFixture.SetSlideChild(slide, "timing", timing);
 
             Assert.True(slide.RemoveAnimation(motion.TimingId));
-            Assert.Single(slide.SlidePart.Slide.Timing!
-                .Descendants<OpenXmlUnknownElement>());
-            Assert.Contains("urn:producer:timing",
-                slide.SlidePart.Slide.Timing!.OuterXml, StringComparison.Ordinal);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Single(savedPart.Slide.Timing!
+                    .Descendants<OpenXmlUnknownElement>()));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Contains("urn:producer:timing",
+                    savedPart.Slide.Timing!.OuterXml, StringComparison.Ordinal));
         }
 
         [Fact]
@@ -415,18 +426,18 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointSmartArt smartArt = slide.AddSmartArt(
                 PowerPointSmartArtType.BasicProcess, new[] { "Plan", "Build" });
-            DiagramDataPart dataPart = slide.SlidePart.DiagramDataParts.Single();
+            var dataPart = slide.PartRef.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "diagramData");
             XDocument data;
-            using (Stream input = dataPart.GetStream(FileMode.Open, FileAccess.Read))
-                data = XDocument.Load(input);
+            using (Stream input = dataPart.OpenRead()) data = XDocument.Load(input);
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
             XElement planText = data.Descendants(a + "t")
                 .First(element => element.Value == "Plan");
             planText.Parent!.AddBeforeSelf(new XElement(a + "r",
                 new XElement(a + "rPr", new XAttribute("b", "1")),
                 new XElement(a + "t", "Rich ")));
-            using (Stream output = dataPart.GetStream(FileMode.Create, FileAccess.Write))
-                data.Save(output);
+            using var output = new MemoryStream();
+            data.Save(output);
+            dataPart.ReplaceBytes(output.ToArray());
 
             Assert.True(smartArt.TryGetTopology(out PowerPointSmartArtTopology topology,
                 out string diagnostic), diagnostic);
@@ -434,20 +445,20 @@ namespace OfficeIMO.Tests {
             for (uint index = 0; index < reordered.Length; index++)
                 reordered[index].Order = index;
             smartArt.UpdateTopology(reordered);
-            Assert.Contains("b=\"1\"", dataPart.DataModelRoot!.OuterXml,
+            Assert.Contains("b=\"1\"", Encoding.UTF8.GetString(dataPart.Root.OuterXml()),
                 StringComparison.Ordinal);
             PowerPointSmartArtNode richNode = reordered.Single(node =>
                 node.Text == "Rich Plan");
             richNode.Text = "Changed";
             Assert.Throws<NotSupportedException>(() =>
                 smartArt.UpdateTopology(reordered));
-            Assert.Contains("Rich ", dataPart.DataModelRoot!.OuterXml,
+            Assert.Contains("Rich ", Encoding.UTF8.GetString(dataPart.Root.OuterXml()),
                 StringComparison.Ordinal);
 
-            DiagramLayoutDefinitionPart layout = slide.SlidePart
-                .DiagramLayoutDefinitionParts.Single();
-            layout.LayoutDefinition!.SetAttribute(new OpenXmlAttribute(
-                "producer", "flag", "urn:producer:smartart", "1"));
+            var layout = slide.PartRef.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "diagramLayout");
+            var root = layout.Root;
+            root.SetAttribute(root.Tree!.Namespaces.GetId("urn:producer:smartart"), "flag", "1");
+            layout.MarkEdited();
             Assert.False(smartArt.TryGetTopology(out _, out diagnostic));
             Assert.Contains("canonical", diagnostic,
                 StringComparison.OrdinalIgnoreCase);

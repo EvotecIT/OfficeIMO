@@ -495,7 +495,6 @@ namespace OfficeIMO.PowerPoint {
         public global::OfficeIMO.OfficeColor? Color {
             get => PowerPointDrawingColor.Read(FirstRunRunProperties.Child(OfficeXmlNamespaces.DrawingML, "solidFill"));
             set {
-                // The theme can open the SDK, so it is read before anything is edited.
                 OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(value) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide) : null;
                 FormatRuns(properties => PowerPointTextPropertyFormatting.SetColor(properties, value, theme));
             }
@@ -535,8 +534,7 @@ namespace OfficeIMO.PowerPoint {
 
         private IReadOnlyList<PowerPointParagraph> ReplaceParagraphs<T>(IEnumerable<T> items,
             Func<T, OfficeXmlNode, PowerPointParagraph> addParagraph) {
-            // The items are read before anything is removed: a source that opens the SDK while it is read then does so
-            // before the body below is taken.
+            // Materialize the input before removing paragraphs in case it reads this text body.
             List<T> list = items as List<T> ?? items.ToList();
             OfficeXmlNode body = EnsureBody();
             List<string> soundIds = SoundIds(body);

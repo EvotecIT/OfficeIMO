@@ -93,15 +93,16 @@ public sealed class PowerPointSharedChartTextStyleTests {
                 new OfficeSeries("Actual", new[] { 10D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
         chart.SetTitle("First").SetTitleTextStyle(fontFamily: "Arial");
-        C.Chart openXmlChart = presentation.OpenXmlDocument.PresentationPart!
-            .SlideParts.Single().ChartParts.Single().ChartSpace!
-            .GetFirstChild<C.Chart>()!;
-        A.Paragraph paragraph = openXmlChart.GetFirstChild<C.Title>()!
-            .GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!
-            .GetFirstChild<A.Paragraph>()!;
-        paragraph.Append(new A.Run(
-            new A.RunProperties(new A.LatinFont { Typeface = "Georgia" }),
-            new A.Text("Second")));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Chart openXmlChart = space
+                .GetFirstChild<C.Chart>()!;
+            A.Paragraph paragraph = openXmlChart.GetFirstChild<C.Title>()!
+                .GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!
+                .GetFirstChild<A.Paragraph>()!;
+            paragraph.Append(new A.Run(
+                new A.RunProperties(new A.LatinFont { Typeface = "Georgia" }),
+                new A.Text("Second")));
+        });
 
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
@@ -113,17 +114,18 @@ public sealed class PowerPointSharedChartTextStyleTests {
                 new OfficeSeries("Actual", new[] { 10D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
         chart.SetTitle("First").SetTitleTextStyle(fontFamily: "Arial");
-        C.Chart openXmlChart = presentation.OpenXmlDocument.PresentationPart!
-            .SlideParts.Single().ChartParts.Single().ChartSpace!
-            .GetFirstChild<C.Chart>()!;
-        A.Paragraph paragraph = openXmlChart.GetFirstChild<C.Title>()!
-            .GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!
-            .GetFirstChild<A.Paragraph>()!;
-        paragraph.Append(new A.Field(
-            new A.RunProperties(new A.LatinFont { Typeface = "Georgia" }),
-            new A.Text("Second")) {
-            Id = "{00000000-0000-0000-0000-000000000001}",
-            Type = "datetime"
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Chart openXmlChart = space
+                .GetFirstChild<C.Chart>()!;
+            A.Paragraph paragraph = openXmlChart.GetFirstChild<C.Title>()!
+                .GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!
+                .GetFirstChild<A.Paragraph>()!;
+            paragraph.Append(new A.Field(
+                new A.RunProperties(new A.LatinFont { Typeface = "Georgia" }),
+                new A.Text("Second")) {
+                Id = "{00000000-0000-0000-0000-000000000001}",
+                Type = "datetime"
+            });
         });
 
         Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -136,20 +138,21 @@ public sealed class PowerPointSharedChartTextStyleTests {
                 new OfficeSeries("Actual", new[] { 10D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
         chart.SetTitle("Trajectory");
-        C.Chart openXmlChart = presentation.OpenXmlDocument.PresentationPart!
-            .SlideParts.Single().ChartParts.Single().ChartSpace!
-            .GetFirstChild<C.Chart>()!;
-        A.Paragraph paragraph = openXmlChart.GetFirstChild<C.Title>()!
-            .GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!
-            .GetFirstChild<A.Paragraph>()!;
-        foreach (A.RunProperties properties in paragraph
-                     .Descendants<A.RunProperties>()) {
-            properties.RemoveAllChildren<A.LatinFont>();
-        }
-        paragraph.ParagraphProperties ??= new A.ParagraphProperties();
-        paragraph.ParagraphProperties.RemoveAllChildren<A.DefaultRunProperties>();
-        paragraph.ParagraphProperties.Append(new A.DefaultRunProperties(
-            new A.LatinFont { Typeface = "Georgia" }));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Chart openXmlChart = space
+                .GetFirstChild<C.Chart>()!;
+            A.Paragraph paragraph = openXmlChart.GetFirstChild<C.Title>()!
+                .GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!
+                .GetFirstChild<A.Paragraph>()!;
+            foreach (A.RunProperties properties in paragraph
+                         .Descendants<A.RunProperties>()) {
+                properties.RemoveAllChildren<A.LatinFont>();
+            }
+            paragraph.ParagraphProperties ??= new A.ParagraphProperties();
+            paragraph.ParagraphProperties.RemoveAllChildren<A.DefaultRunProperties>();
+            paragraph.ParagraphProperties.Append(new A.DefaultRunProperties(
+                new A.LatinFont { Typeface = "Georgia" }));
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Georgia", snapshot.Style.TitleFontFamily);
@@ -162,21 +165,22 @@ public sealed class PowerPointSharedChartTextStyleTests {
                 new OfficeSeries("Actual", new[] { 10D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
         chart.SetTitle("Trajectory");
-        C.RichText richText = presentation.OpenXmlDocument.PresentationPart!
-            .SlideParts.Single().ChartParts.Single().ChartSpace!
-            .GetFirstChild<C.Chart>()!.GetFirstChild<C.Title>()!
-            .GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!;
-        A.Paragraph paragraph = richText.GetFirstChild<A.Paragraph>()!;
-        foreach (A.RunProperties properties in paragraph
-                     .Descendants<A.RunProperties>()) {
-            properties.RemoveAllChildren<A.LatinFont>();
-        }
-        paragraph.ParagraphProperties?.RemoveAllChildren<A.DefaultRunProperties>();
-        A.ListStyle listStyle = richText.GetFirstChild<A.ListStyle>()!;
-        listStyle.RemoveAllChildren();
-        listStyle.Append(new A.Level1ParagraphProperties(
-            new A.DefaultRunProperties(
-                new A.LatinFont { Typeface = "Georgia" })));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.RichText richText = space
+                .GetFirstChild<C.Chart>()!.GetFirstChild<C.Title>()!
+                .GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!;
+            A.Paragraph paragraph = richText.GetFirstChild<A.Paragraph>()!;
+            foreach (A.RunProperties properties in paragraph
+                         .Descendants<A.RunProperties>()) {
+                properties.RemoveAllChildren<A.LatinFont>();
+            }
+            paragraph.ParagraphProperties?.RemoveAllChildren<A.DefaultRunProperties>();
+            A.ListStyle listStyle = richText.GetFirstChild<A.ListStyle>()!;
+            listStyle.RemoveAllChildren();
+            listStyle.Append(new A.Level1ParagraphProperties(
+                new A.DefaultRunProperties(
+                    new A.LatinFont { Typeface = "Georgia" })));
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Georgia", snapshot.Style.TitleFontFamily);
@@ -241,15 +245,15 @@ public sealed class PowerPointSharedChartTextStyleTests {
         chart.SetLegendTextStyle(fontFamily: "Arial")
             .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
             .SetValueAxisLabelTextStyle(fontFamily: "Arial");
-        C.Chart openXmlChart = presentation.OpenXmlDocument.PresentationPart!
-            .SlideParts.Single().ChartParts.Single().ChartSpace!
-            .GetFirstChild<C.Chart>()!;
-        foreach (A.LatinFont latin in openXmlChart.Descendants<A.LatinFont>()) {
-            latin.Remove();
-        }
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Chart openXmlChart = space
+                .GetFirstChild<C.Chart>()!;
+            foreach (A.LatinFont latin in openXmlChart.Descendants<A.LatinFont>().ToArray()) {
+                latin.Remove();
+            }
 
-        foreach (A.LatinFont font in presentation.Slides.Single().SlidePart.ChartParts.Single()
-                     .ChartSpace!.GetFirstChild<C.TextProperties>()!.Descendants<A.LatinFont>().ToArray()) font.Remove();
+            foreach (A.LatinFont font in space.GetFirstChild<C.TextProperties>()!.Descendants<A.LatinFont>().ToArray()) font.Remove();
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Theme Body", snapshot.Style.FontFamily);
@@ -262,22 +266,21 @@ public sealed class PowerPointSharedChartTextStyleTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D, 20D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        C.ChartSpace chartSpace = presentation.OpenXmlDocument
-            .PresentationPart!.SlideParts.Single().ChartParts.Single()
-            .ChartSpace!;
-        foreach (A.LatinFont latin in chartSpace.GetFirstChild<C.Chart>()!
-                     .Descendants<A.LatinFont>()) {
-            latin.Remove();
-        }
-        chartSpace.GetFirstChild<C.TextProperties>()?.Remove();
-        chartSpace.Append(new C.TextProperties(
-            new A.BodyProperties(),
-            new A.ListStyle(),
-            new A.Paragraph(
-                new A.ParagraphProperties(
-                    new A.DefaultRunProperties(
-                        new A.LatinFont { Typeface = "Chart Default" })),
-                new A.EndParagraphRunProperties())));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            foreach (A.LatinFont latin in space.GetFirstChild<C.Chart>()!
+                         .Descendants<A.LatinFont>().ToArray()) {
+                latin.Remove();
+            }
+            space.GetFirstChild<C.TextProperties>()?.Remove();
+            space.Append(new C.TextProperties(
+                new A.BodyProperties(),
+                new A.ListStyle(),
+                new A.Paragraph(
+                    new A.ParagraphProperties(
+                        new A.DefaultRunProperties(
+                            new A.LatinFont { Typeface = "Chart Default" })),
+                    new A.EndParagraphRunProperties())));
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Chart Default", snapshot.Style.FontFamily);
@@ -291,23 +294,22 @@ public sealed class PowerPointSharedChartTextStyleTests {
                 new OfficeSeries("Actual", new[] { 10D, 20D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
         chart.SetTitle("Trajectory");
-        C.ChartSpace chartSpace = presentation.OpenXmlDocument
-            .PresentationPart!.SlideParts.Single().ChartParts.Single()
-            .ChartSpace!;
-        C.Title title = chartSpace.GetFirstChild<C.Chart>()!
-            .GetFirstChild<C.Title>()!;
-        foreach (A.LatinFont latin in title.Descendants<A.LatinFont>()) {
-            latin.Remove();
-        }
-        chartSpace.GetFirstChild<C.TextProperties>()?.Remove();
-        chartSpace.Append(new C.TextProperties(
-            new A.BodyProperties(),
-            new A.ListStyle(),
-            new A.Paragraph(
-                new A.ParagraphProperties(
-                    new A.DefaultRunProperties(
-                        new A.LatinFont { Typeface = "Chart Default" })),
-                new A.EndParagraphRunProperties())));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Title title = space.GetFirstChild<C.Chart>()!
+                .GetFirstChild<C.Title>()!;
+            foreach (A.LatinFont latin in title.Descendants<A.LatinFont>().ToArray()) {
+                latin.Remove();
+            }
+            space.GetFirstChild<C.TextProperties>()?.Remove();
+            space.Append(new C.TextProperties(
+                new A.BodyProperties(),
+                new A.ListStyle(),
+                new A.Paragraph(
+                    new A.ParagraphProperties(
+                        new A.DefaultRunProperties(
+                            new A.LatinFont { Typeface = "Chart Default" })),
+                    new A.EndParagraphRunProperties())));
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot inherited));
         Assert.Equal("Chart Default", inherited.Style.TitleFontFamily);
@@ -329,15 +331,15 @@ public sealed class PowerPointSharedChartTextStyleTests {
             .SetLegendTextStyle(fontFamily: "Arial")
             .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
             .SetValueAxisLabelTextStyle(fontFamily: "Arial");
-        C.Title title = presentation.OpenXmlDocument.PresentationPart!
-            .SlideParts.Single().ChartParts.Single().ChartSpace!
-            .GetFirstChild<C.Chart>()!.GetFirstChild<C.Title>()!;
-        foreach (A.LatinFont latin in title.Descendants<A.LatinFont>()) {
-            latin.Remove();
-        }
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Title title = space
+                .GetFirstChild<C.Chart>()!.GetFirstChild<C.Title>()!;
+            foreach (A.LatinFont latin in title.Descendants<A.LatinFont>().ToArray()) {
+                latin.Remove();
+            }
 
-        foreach (A.LatinFont font in presentation.Slides.Single().SlidePart.ChartParts.Single()
-                     .ChartSpace!.GetFirstChild<C.TextProperties>()!.Descendants<A.LatinFont>().ToArray()) font.Remove();
+            foreach (A.LatinFont font in space.GetFirstChild<C.TextProperties>()!.Descendants<A.LatinFont>().ToArray()) font.Remove();
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Arial", snapshot.Style.FontFamily);

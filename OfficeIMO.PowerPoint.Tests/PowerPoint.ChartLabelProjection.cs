@@ -13,17 +13,18 @@ public sealed class PowerPointChartLabelProjectionTests {
     public void StyledLabelBodyRotationIsNotSilentlyDiscarded() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         var slide = presentation.AddSlide();
-        slide.AddChart(OfficeChartType.ColumnClustered,
+        PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A" }, new[] {
                 new OfficeSeries("Values", new[] { 3d })
             })).SetDataLabels(showValue: true);
-        ChartStylePart stylePart = slide.SlidePart.ChartParts.Single()
-            .GetPartsOfType<ChartStylePart>().Single();
+        var stylePart = chart.ChartPartRef.RelatedPart(PowerPointChartPart.ChartStyleRelationshipType);
         XDocument style;
-        using (Stream stream = stylePart.GetStream()) style = XDocument.Load(stream);
+        using (Stream stream = stylePart.OpenRead()) style = XDocument.Load(stream);
         XNamespace cs = "http://schemas.microsoft.com/office/drawing/2012/chartStyle";
         style.Root!.Element(cs + "dataLabel")!.Add(new XElement(cs + "bodyPr", new XAttribute("rot", "5400000")));
-        using (Stream stream = stylePart.GetStream(FileMode.Create, FileAccess.Write)) style.Save(stream);
+        using var output = new MemoryStream();
+        style.Save(output);
+        stylePart.ReplaceBytes(output.ToArray());
 
         using var saved = Reload(presentation);
         PowerPointChart savedChart = Assert.Single(saved.Slides[0].Charts);
@@ -34,12 +35,12 @@ public sealed class PowerPointChartLabelProjectionTests {
     public void StyledLabelTextUsesChartLocalTextColorMapping() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         var slide = presentation.AddSlide();
-        slide.AddChart(OfficeChartType.ColumnClustered,
+        PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A" }, new[] {
                 new OfficeSeries("Values", new[] { 3d })
             })).SetDataLabels(showValue: true);
-        ChartPart part = slide.SlidePart.ChartParts.Single();
-        part.ChartSpace!.AddChild(new C.ColorMapOverride {
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        markup.AddChild(new C.ColorMapOverride {
             Background1 = A.ColorSchemeIndexValues.Light1,
             Text1 = A.ColorSchemeIndexValues.Light1,
             Background2 = A.ColorSchemeIndexValues.Light2,
@@ -54,16 +55,17 @@ public sealed class PowerPointChartLabelProjectionTests {
             FollowedHyperlink = A.ColorSchemeIndexValues.FollowedHyperlink
         }, true);
 
-        foreach (C.TextProperties properties in presentation.Slides.Single().SlidePart.ChartParts.Single()
-                     .ChartSpace!.Descendants<C.TextProperties>().ToArray()) properties.Remove();
+        foreach (C.TextProperties properties in markup.Descendants<C.TextProperties>().ToArray()) properties.Remove();
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         using var inherited = Reload(presentation);
         PowerPointChart inheritedChart = Assert.Single(inherited.Slides[0].Charts);
         Assert.True(inheritedChart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(OfficeColor.White, snapshot.Style.DataLabelTextColor);
-        part.ChartSpace.GetFirstChild<C.TextProperties>()?.Remove();
-        part.ChartSpace.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
+        markup.GetFirstChild<C.TextProperties>()?.Remove();
+        markup.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
             new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
                 new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }))))), true);
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         using var explicitStyle = Reload(presentation);
         PowerPointChart explicitStyleChart = Assert.Single(explicitStyle.Slides[0].Charts);
         Assert.True(explicitStyleChart.TryGetOfficeSnapshot(out snapshot));
@@ -102,20 +104,21 @@ public sealed class PowerPointChartLabelProjectionTests {
     [InlineData(true)]
     public void StyledLabelRequiresBothFontFlagsToOverrideInheritedStyle(bool overrideItalic) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.AddSlide().AddChart(OfficeChartType.Pie,
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Pie,
             new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }))
             .SetDataLabels(showValue: true)
             .SetDataLabelTextStyle(fontSize: OfficeLength.Points(9), bold: false,
                 italic: overrideItalic ? false : null, color: OfficeColor.Parse("172033"), fontFamily: "Aptos");
-        ChartStylePart stylePart = presentation.Slides.Single().SlidePart.ChartParts.Single()
-            .GetPartsOfType<ChartStylePart>().Single();
+        var stylePart = chart.ChartPartRef.RelatedPart(PowerPointChartPart.ChartStyleRelationshipType);
         XDocument style;
-        using (Stream stream = stylePart.GetStream()) style = XDocument.Load(stream);
+        using (Stream stream = stylePart.OpenRead()) style = XDocument.Load(stream);
         XNamespace cs = "http://schemas.microsoft.com/office/drawing/2012/chartStyle";
         XElement run = style.Root!.Element(cs + "dataLabel")!.Element(cs + "defRPr")!;
         run.SetAttributeValue("b", "1");
         run.SetAttributeValue("i", "1");
-        using (Stream stream = stylePart.GetStream(FileMode.Create, FileAccess.Write)) style.Save(stream);
+        using var output = new MemoryStream();
+        style.Save(output);
+        stylePart.ReplaceBytes(output.ToArray());
 
         using var saved = Reload(presentation);
         PowerPointChart savedChart = Assert.Single(saved.Slides[0].Charts);
@@ -151,27 +154,27 @@ public sealed class PowerPointChartLabelProjectionTests {
         presentation.SetThemeColor(PowerPointThemeColor.Accent3, "2468AC");
         var series = new OfficeSeries("Values", new[] { 3d, 4d },
             kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null);
-        presentation.AddSlide().AddChart(kind,
+        PowerPointChart chart = presentation.AddSlide().AddChart(kind,
             new OfficeChartData(new[] { "A", "B" }, new[] { series })).SetDataLabels(showValue: true);
-        ChartPart chartPart = presentation.Slides.Single().SlidePart.ChartParts.Single();
-        foreach (C.TextProperties properties in presentation.Slides.Single().SlidePart.ChartParts.Single()
-                     .ChartSpace!.Descendants<C.TextProperties>().ToArray()) properties.Remove();
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        foreach (C.TextProperties properties in markup.Descendants<C.TextProperties>().ToArray()) properties.Remove();
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         using var inherited = Reload(presentation);
         PowerPointChart inheritedChart = Assert.Single(inherited.Slides[0].Charts);
         Assert.True(inheritedChart.TryGetOfficeSnapshot(out OfficeChartSnapshot styled));
         Assert.Equal(11.97, styled.Layout.DataLabelFontSize);
         Assert.Equal(OfficeTheme.Default.Fonts.Body.Family, styled.Layout.DataLabelFontFamily);
         Assert.Equal(OfficeColor.Parse("#404040"), styled.Style.DataLabelTextColor);
-        foreach (ChartStylePart stylePart in chartPart.GetPartsOfType<ChartStylePart>().ToArray())
-            chartPart.DeletePart(stylePart);
+        PowerPointPackageFixture.RemoveChartStyles(chart);
         using var withoutStyle = Reload(presentation);
         PowerPointChart withoutStyleChart = Assert.Single(withoutStyle.Slides[0].Charts);
         Assert.True(withoutStyleChart.TryGetOfficeSnapshot(out _));
-        var labels = chartPart.ChartSpace!
+        var labels = markup
             .Descendants<C.DataLabels>().Single();
         labels.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
             new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
                 new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent3 }))))), true);
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         using var explicitStyle = Reload(presentation);
         PowerPointChart explicitStyleChart = Assert.Single(explicitStyle.Slides[0].Charts);
         Assert.True(explicitStyleChart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));

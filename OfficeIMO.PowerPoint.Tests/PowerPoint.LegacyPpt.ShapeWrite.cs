@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Buffers.Binary;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint;
@@ -125,11 +126,12 @@ namespace OfficeIMO.Tests {
                 .AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(70));
             shape.SetShadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(1D), distance: OfficeIMO.OfficeLength.Points(1D),
                 angleDegrees: 0D, transparencyPercent: 0);
-            P.Shape element = Assert.IsType<P.Shape>(shape.Element);
+            P.Shape element = PowerPointPackageFixture.ReadShapeMarkup(shape);
             A.OuterShadow shadow = element.ShapeProperties!
                 .GetFirstChild<A.EffectList>()!
                 .GetFirstChild<A.OuterShadow>()!;
             shadow.Distance = long.MaxValue;
+            PowerPointPackageFixture.WriteShapeMarkup(shape, element);
 
             LegacyPptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
 
@@ -204,11 +206,10 @@ namespace OfficeIMO.Tests {
             PowerPointConnectionShape connector = slide
                 .AddConnectionShape(OfficePresetShapeType.StraightConnector1,
                     100, 200, 300, 400);
-            P.ConnectionShape element = Assert.IsType<P.ConnectionShape>(
-                connector.Element);
-            element.NonVisualConnectionShapeProperties!
-                .NonVisualConnectorShapeDrawingProperties!
-                .Append(new A.StartConnection { Id = 2U, Index = 0U });
+            const int p = OfficeXmlNamespaces.PresentationML;
+            var connectorProperties = connector.XmlElement.Child(p, "nvCxnSpPr").Child(p, "cNvCxnSpPr");
+            connectorProperties.Append(PowerPointPackageFixture.ReadNode(new A.StartConnection { Id = 2U, Index = 0U }));
+            connector.OwnerPartRef.MarkEdited();
 
             LegacyPptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
@@ -649,7 +650,7 @@ namespace OfficeIMO.Tests {
 
         private static void SetAdjustment(PowerPointAutoShape shape,
             string formula) {
-            P.Shape element = Assert.IsType<P.Shape>(shape.Element);
+            P.Shape element = PowerPointPackageFixture.ReadShapeMarkup(shape);
             A.PresetGeometry geometry = element.ShapeProperties!
                 .GetFirstChild<A.PresetGeometry>()!;
             A.AdjustValueList values = geometry.AdjustValueList ??=
@@ -659,10 +660,11 @@ namespace OfficeIMO.Tests {
                 Name = "adj",
                 Formula = formula
             });
+            PowerPointPackageFixture.WriteShapeMarkup(shape, element);
         }
 
         private static string? GetAdjustment(PowerPointAutoShape shape) =>
-            Assert.IsType<P.Shape>(shape.Element).ShapeProperties?
+            PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties?
                 .GetFirstChild<A.PresetGeometry>()?.AdjustValueList?
                 .GetFirstChild<A.ShapeGuide>()?.Formula?.Value;
     }

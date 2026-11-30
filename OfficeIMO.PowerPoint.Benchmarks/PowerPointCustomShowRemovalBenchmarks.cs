@@ -1,7 +1,8 @@
 using BenchmarkDotNet.Attributes;
 using DocumentFormat.OpenXml.Packaging;
-using A = DocumentFormat.OpenXml.Drawing;
-using P = DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint.Benchmarks;
 
@@ -25,10 +26,11 @@ public class PowerPointCustomShowRemovalBenchmarks {
         if (document.CustomShows.Count != 1 || document.CustomShows[0].Name != "Keep" || document.Slides.Count != 20) {
             throw new InvalidOperationException("The saved fixture did not preserve the remaining show and slides.");
         }
-        SlidePart first = document.Slides[0].SlidePart;
+        using var package = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+        SlidePart first = package.PresentationPart!.SlideParts.Single(part => part.Uri.OriginalString == document.Slides[0].PartRef.Name);
         if (first.HyperlinkRelationships.Any(edge => edge.Id == "rIdRemovalExternal") ||
             first.Parts.Any(edge => edge.RelationshipId == "rIdRemovalInternal") ||
-            first.Slide!.Descendants<A.HyperlinkType>().Any(link => link.Action?.Value == "ppaction://customshow?id=1")) {
+            first.Slide!.Descendants<DocumentFormat.OpenXml.Drawing.HyperlinkType>().Any(link => link.Action?.Value == "ppaction://customshow?id=1")) {
             throw new InvalidOperationException("The saved fixture retained an action linked to the removed show.");
         }
     }
@@ -58,19 +60,29 @@ public class PowerPointCustomShowRemovalBenchmarks {
 
     internal static void AddFixtureActions(PowerPointDocument document, PowerPointCustomShow show) {
         PowerPointSlide slide = document.Slides[0];
-        slide.SlidePart.AddHyperlinkRelationship(new Uri("https://example.test/custom-show-removal"), true, "rIdRemovalExternal");
-        string internalId = slide.SlidePart.Parts
-            .FirstOrDefault(pair => ReferenceEquals(pair.OpenXmlPart, document.Slides[1].SlidePart)).RelationshipId ?? "rIdRemovalInternal";
-        if (internalId == "rIdRemovalInternal") slide.SlidePart.AddPart(document.Slides[1].SlidePart, internalId);
+        PowerPointPartRef owner = slide.PartRef;
+        PowerPointPartRef destination = document.Slides[1].PartRef;
+        const string externalId = "rIdRemovalExternal";
+        const string internalId = "rIdRemovalInternal";
+        OfficeOpcEditablePackage package = document.EditablePackage!;
+        package.AddRelationship(owner.Name, PowerPointPartRef.HyperlinkRelationshipType,
+            "https://example.test/custom-show-removal", external: true, id: externalId);
+        string? existing = owner.RelationshipIdOf(destination, PowerPointPartRef.SlideRelationshipType);
+        if (existing == null)
+            package.AddRelationship(owner.Name, PowerPointPartRef.SlideRelationshipType, destination.RelativeTo(owner), id: internalId);
         int index = 0;
-        foreach (string id in new[] { "rIdRemovalExternal", internalId }) {
+        foreach (string id in new[] { externalId, existing ?? internalId }) {
             PowerPointAutoShape rectangle = slide.AddRectangle(OfficeLength.Points(10), OfficeLength.Points(20 + 50 * index++),
                 OfficeLength.Points(100), OfficeLength.Points(40));
-            var shape = (P.Shape)rectangle.Element;
-            shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Append(new A.HyperlinkOnClick {
-                Id = id,
-                Action = "ppaction://customshow?id=" + show.Id
-            });
+            AppendFixtureAction(rectangle, id, show);
         }
+        owner.MarkEdited();
+    }
+
+    internal static void AppendFixtureAction(PowerPointShape shape, string relationshipId, PowerPointCustomShow show) {
+        OfficeXmlNode properties = shape.NonVisualDrawingElement(create: false);
+        OfficeXmlNode hyperlink = properties.Append(properties.CreateElement(OfficeXmlNamespaces.DrawingML, "hlinkClick"));
+        hyperlink.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
+        hyperlink.SetAttribute("action", "ppaction://customshow?id=" + show.Id);
     }
 }

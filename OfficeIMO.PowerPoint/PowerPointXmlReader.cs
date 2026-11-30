@@ -1,5 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.PowerPoint;
 
@@ -17,10 +18,14 @@ internal static class PowerPointXmlReader {
         return XDocument.Load(reader, options);
     }
 
-    internal static void ValidatePackagePartXml(Stream stream, string? rootName = null, string? rootNamespace = null) {
+    internal static void ValidatePackagePartXml(Stream stream, string? rootName = null,
+        int rootNamespace = OfficeXmlNamespaces.None, bool allowNamespaceAliases = false) {
         using XmlReader reader = XmlReader.Create(stream, PackageXmlReaderSettings);
         if (rootName != null && (reader.MoveToContent() != XmlNodeType.Element ||
-            reader.LocalName != rootName || reader.NamespaceURI != rootNamespace)) {
+            reader.LocalName != rootName ||
+            (allowNamespaceAliases
+                ? !OfficeXmlNamespaces.TryGetKnownId(reader.NamespaceURI, out int id) || id != rootNamespace
+                : reader.NamespaceURI != OfficeXmlNamespaces.KnownUri(rootNamespace)))) {
             throw new InvalidDataException("Unexpected package part XML root.");
         }
         while (reader.Read()) { }

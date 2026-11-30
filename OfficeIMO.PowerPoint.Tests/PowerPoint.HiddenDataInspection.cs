@@ -28,7 +28,6 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     slidesBefore = presentation.Slides.Count;
                     OfficeHiddenDataReport found = presentation.InspectHiddenData();
-                    Assert.False(presentation.IsSdkLoaded);
                     Assert.Equal(2, found.GetFindings(OfficeHiddenDataKind.Comments).Count);
                     Assert.Contains(found.GetFindings(OfficeHiddenDataKind.SpeakerNotes), finding => finding.Value == "Mention the confidential discount.");
                     Assert.Contains(found.GetFindings(OfficeHiddenDataKind.HiddenContent), finding => finding.Description == "Hidden slide");
@@ -38,7 +37,6 @@ namespace OfficeIMO.Tests {
                         Kinds = OfficeHiddenDataKind.All & ~OfficeHiddenDataKind.Comments,
                         AnonymousAuthor = "Reviewer"
                     });
-                    Assert.False(presentation.IsSdkLoaded);
                     Assert.All(removed.GetFindings(OfficeHiddenDataKind.Comments), finding => Assert.Equal(OfficeHiddenDataOutcome.Retained, finding.Outcome));
                     Assert.Contains(removed.GetFindings(OfficeHiddenDataKind.PersonalIdentities), finding => finding.Outcome == OfficeHiddenDataOutcome.Anonymized && finding.Value == "Private Reviewer");
                     presentation.Save();
@@ -110,7 +108,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, removed.GetFindings(OfficeHiddenDataKind.PersonalIdentities).Count(finding =>
                 finding.Value == "Former Reviewer" && finding.Outcome == OfficeHiddenDataOutcome.Removed));
             byte[] saved = presentationToClean.ToBytes();
-            Assert.False(presentationToClean.IsSdkLoaded);
             using PresentationDocument package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             string authors = string.Concat(package.PresentationPart!.Parts.Select(pair => pair.OpenXmlPart)
                 .Where(part => part.Uri.ToString().IndexOf("author", StringComparison.OrdinalIgnoreCase) >= 0)

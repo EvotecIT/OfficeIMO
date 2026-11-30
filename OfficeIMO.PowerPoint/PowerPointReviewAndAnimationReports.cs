@@ -290,11 +290,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private IReadOnlyList<PowerPointSlide> ReadInspectionSlides() =>
-            IsSdkLoaded ? Slides : GetPackageSlides()
+            GetPackageSlides()
                 ?? throw new InvalidDataException("The presentation slide list could not be read.");
 
         private PowerPointPartRef ReadInspectionPresentationPart() {
-            if (IsSdkLoaded) return PresentationPartRef;
             if (ReadablePackage is { } package &&
                 FirstRelated(package, null, OfficeOpcPackage.OfficeDocumentRelationshipType, out _) is { } part) {
                 return PowerPointPartRef.Package(this, part);
@@ -304,7 +303,6 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeXmlNode ReadInspectionRoot(PowerPointPartRef part) {
             if (part.IsNone) return default;
-            if (part.IsSdk) return part.Root;
             if (part.Document?.GetPackageXml(part.Name) is { } tree) return new OfficeXmlNode(tree, tree.Root);
             throw new InvalidDataException("The presentation part could not be read: " + part.Name);
         }

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
@@ -25,17 +26,20 @@ public sealed class PowerPointCreationThemeTests {
                 _ => PowerPointDocument.Create(options)
             }) {
                 document.AddSlide().AddTitle("Native theme");
-                Assert.Equal("123456", document.OpenXmlDocument.PresentationPart!.SlideMasterParts.First()
-                    .ThemePart!.Theme.ThemeElements!.ColorScheme!.Accent1Color!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
-                Assert.Equal("Georgia", document.OpenXmlDocument.PresentationPart.SlideMasterParts.First()
-                    .ThemePart!.Theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface!.Value);
+                PowerPointPackageFixture.Inspect(document, savedPackage =>
+                    Assert.Equal("123456", savedPackage.PresentationPart!.SlideMasterParts.First()
+                        .ThemePart!.Theme.ThemeElements!.ColorScheme!.Accent1Color!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value));
+                PowerPointPackageFixture.Inspect(document, savedPackage =>
+                    Assert.Equal("Georgia", savedPackage.PresentationPart.SlideMasterParts.First()
+                        .ThemePart!.Theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface!.Value));
                 if (destination == 0) document.Save(stream); else document.Save();
             }
             if (destination == 1) stream.Write(File.ReadAllBytes(path), 0, checked((int)new FileInfo(path).Length));
             stream.Position = 0;
             using var loaded = PowerPointDocument.Load(stream);
-            Assert.Equal("123456", loaded.OpenXmlDocument.PresentationPart!.SlideMasterParts.First()
-                .ThemePart!.Theme.ThemeElements!.ColorScheme!.Accent1Color!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
+            PowerPointPackageFixture.Inspect(loaded, savedPackage =>
+                Assert.Equal("123456", savedPackage.PresentationPart!.SlideMasterParts.First()
+                    .ThemePart!.Theme.ThemeElements!.ColorScheme!.Accent1Color!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -48,8 +52,9 @@ public sealed class PowerPointCreationThemeTests {
         Assert.True(authored.OwnsLayoutTheme);
         Assert.Same(OfficeTheme.Default, authored.BaseTheme);
         Assert.False(imported.OwnsLayoutTheme);
-        Assert.NotEqual(authored.OpenXmlDocument.PresentationPart!.Presentation.DefaultTextStyle!.OuterXml,
-            imported.OpenXmlDocument.PresentationPart!.Presentation.DefaultTextStyle!.OuterXml);
+        const int p = OfficeXmlNamespaces.PresentationML;
+        Assert.NotEqual(authored.PresentationPartRef.Root.Child(p, "defaultTextStyle").OuterXml(),
+            imported.PresentationPartRef.Root.Child(p, "defaultTextStyle").OuterXml());
     }
 
     [Theory]
@@ -114,17 +119,16 @@ public sealed class PowerPointCreationThemeTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
         try {
             using (var template = PowerPointDocument.CreateForImport()) {
-                var native = template.OpenXmlDocument.PresentationPart!.SlideMasterParts.First();
-                native.ThemePart!.Theme.ThemeElements!.ColorScheme!.Accent1Color!.RemoveAllChildren();
-                native.ThemePart.Theme.ThemeElements.ColorScheme.Accent1Color.Append(new A.RgbColorModelHex { Val = "AB12CD" });
+                template.SetThemeColorForAllMasters(PowerPointThemeColor.Accent1, "AB12CD");
                 template.Save(path);
             }
             byte[] original = File.ReadAllBytes(path);
             using var created = PowerPointDocument.Create(new PowerPointCreateOptions {
                 Template = path, Theme = chooseTheme ? CustomTheme : null
             });
-            Assert.Equal(chooseTheme ? "123456" : "AB12CD", created.OpenXmlDocument.PresentationPart!.SlideMasterParts.First()
-                .ThemePart!.Theme.ThemeElements!.ColorScheme!.Accent1Color!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
+            PowerPointPackageFixture.Inspect(created, savedPackage =>
+                Assert.Equal(chooseTheme ? "123456" : "AB12CD", savedPackage.PresentationPart!.SlideMasterParts.First()
+                    .ThemePart!.Theme.ThemeElements!.ColorScheme!.Accent1Color!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value));
             Assert.Equal(chooseTheme, created.OwnsLayoutTheme);
             Assert.Equal(original, File.ReadAllBytes(path));
         } finally {
@@ -154,7 +158,6 @@ public sealed class PowerPointCreationThemeTests {
         fixture.Position = 0;
         using var loaded = PowerPointDocument.Load(fixture);
         loaded.SetThemeColor(PowerPointThemeColor.Accent1, "334455", 0);
-        Assert.False(loaded.IsSdkLoaded);
         byte[] saved = loaded.ToBytes();
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.Equal("334455", reopened.GetThemeColor(PowerPointThemeColor.Accent1, 0));
@@ -176,7 +179,6 @@ public sealed class PowerPointCreationThemeTests {
         Assert.False(loaded.OwnsLayoutTheme);
         Assert.Equal(before, master.Root.OuterXml());
         Assert.Equal(theme, themePart.Root.OuterXml());
-        Assert.False(loaded.IsSdkLoaded);
     }
 
     [Fact]
@@ -211,7 +213,8 @@ public sealed class PowerPointCreationThemeTests {
         document.SetThemeLatinFonts("Cambria", "Calibri");
         document.Slides[0].AddChart(OfficeChartType.Column, Data(), bounds);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
-        var charts = saved.OpenXmlDocument.PresentationPart!.SlideParts.Single().ChartParts.ToArray();
+        using var inspected = PowerPointPackageFixture.Open(saved);
+        var charts = inspected.PresentationPart!.SlideParts.Single().ChartParts.ToArray();
         Assert.Equal(2, charts.Length);
         Assert.Contains(charts, part => part.ChartSpace.OuterXml.Contains("FF00FF"));
         Assert.Equal("Cambria", saved.GetThemeFonts().MajorLatin);
@@ -242,7 +245,7 @@ public sealed class PowerPointCreationThemeTests {
         document.AddSlide().AddChart(paint == "marker" ? OfficeChartType.Line : OfficeChartType.Column,
             new OfficeChartData(new[] { "Q1", "Q2" }, new[] { series }));
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
-        var native = saved.OpenXmlDocument.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace;
+        var native = PowerPointPackageFixture.ReadChartSpace(Assert.Single(saved.Slides.Single().Charts));
         Assert.Contains(native.Descendants<A.RgbColorModelHex>(), color => color.Val?.Value == "123456");
         Assert.Empty(saved.ValidateDocument());
     }
@@ -289,14 +292,18 @@ public sealed class PowerPointCreationThemeTests {
 
         stream.Position = 0;
         using var loaded = PowerPointDocument.Load(stream);
-        string layoutsBefore = string.Concat(loaded.OpenXmlDocument.PresentationPart!.SlideMasterParts.First()
-            .SlideLayoutParts.Select(part => part.SlideLayout.OuterXml));
+        string layoutsBefore;
+        using (var original = PowerPointPackageFixture.Open(loaded)) {
+            layoutsBefore = string.Concat(original.PresentationPart!.SlideMasterParts.First()
+                .SlideLayoutParts.Select(part => part.SlideLayout.OuterXml));
+        }
         loaded.ApplyTheme(CustomTheme);
         loaded.ApplyTheme(CustomTheme.WithName("Second pass"));
 
         Assert.False(loaded.OwnsLayoutTheme);
         using var saved = PowerPointDocument.Load(new MemoryStream(loaded.ToBytes()));
-        var savedMaster = saved.OpenXmlDocument.PresentationPart!.SlideMasterParts.First();
+        using var persisted = PowerPointPackageFixture.Open(saved);
+        var savedMaster = persisted.PresentationPart!.SlideMasterParts.First();
         Assert.Contains(savedMaster.SlideMaster.Descendants<DocumentFormat.OpenXml.Presentation.NonVisualDrawingProperties>(),
             shape => shape.Name == "MasterBrand");
         Assert.Equal("ABCDEF", savedMaster.SlideMaster.CommonSlideData!.Background!.BackgroundProperties!

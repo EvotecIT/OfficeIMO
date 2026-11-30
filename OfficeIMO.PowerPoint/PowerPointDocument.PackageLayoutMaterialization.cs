@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint {
         // Removing the new staging slide removes its notes. With an existing notes master there is no separate part
         // to restore just because a callback added notes to that slide.
         internal bool NewLayoutSlideCanDiscardNotes(PowerPointSlide slide) {
-            if (!slide.IsPackageBacked || EditablePackage == null) return false;
+            if (EditablePackage == null) return false;
             const int p = OfficeXmlNamespaces.PresentationML;
             const string notesMaster = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster";
             PowerPointPartRef presentation = PresentationPartRef;

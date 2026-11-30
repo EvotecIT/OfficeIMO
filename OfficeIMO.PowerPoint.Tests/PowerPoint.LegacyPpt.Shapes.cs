@@ -1,3 +1,4 @@
+using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -148,7 +149,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Load(ShapeFixturePath);
             PowerPointTextBox diamond = presentation.Slides[0].TextBoxes.Single(shape =>
                 shape.Text == "Diamond");
-            P.Shape element = Assert.IsType<P.Shape>(diamond.Element);
+            P.Shape element = PowerPointPackageFixture.ReadShapeMarkup(diamond);
             A.GradientFill gradient = Assert.IsType<A.GradientFill>(element.ShapeProperties!
                 .GetFirstChild<A.GradientFill>());
             A.GradientStop[] stops = gradient.GetFirstChild<A.GradientStopList>()!
@@ -182,7 +183,9 @@ namespace OfficeIMO.Tests {
                     Preset = A.ShapeTypeValues.Rectangle
                 });
 
-            PowerPointDocument.ApplyLegacyShapeStyle(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(properties), source);
+            var node = PowerPointPackageFixture.ReadNode(properties);
+            PowerPointDocument.ApplyLegacyShapeStyle(node, source);
+            properties = new P.ShapeProperties(Encoding.UTF8.GetString(node.OuterXml()));
 
             A.GradientStop[] stops = properties.GetFirstChild<A.GradientFill>()!
                 .GetFirstChild<A.GradientStopList>()!
@@ -207,7 +210,9 @@ namespace OfficeIMO.Tests {
                     Preset = A.ShapeTypeValues.Rectangle
                 });
 
-            PowerPointDocument.ApplyLegacyShapeStyle(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(properties), source);
+            var node = PowerPointPackageFixture.ReadNode(properties);
+            PowerPointDocument.ApplyLegacyShapeStyle(node, source);
+            properties = new P.ShapeProperties(Encoding.UTF8.GetString(node.OuterXml()));
 
             A.GradientStop[] stops = properties.GetFirstChild<A.GradientFill>()!
                 .GetFirstChild<A.GradientStopList>()!
@@ -242,12 +247,10 @@ namespace OfficeIMO.Tests {
             PowerPointGroupShape group = Assert.Single(slide.Shapes.OfType<PowerPointGroupShape>());
             connector.Left+= OfficeIMO.OfficeLength.Emus(15875);
             group.Top+= OfficeIMO.OfficeLength.Emus(15875);
-            P.GroupShape groupElement = Assert.IsType<P.GroupShape>(
-                group.Element);
-            A.TransformGroup groupTransform = groupElement
-                .GroupShapeProperties!.TransformGroup!;
-            groupTransform.ChildOffset!.X = checked(
-                groupTransform.ChildOffset.X!.Value + 15875L);
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            var childOffset = group.XmlElement.Child(p, "grpSpPr").Child(a, "xfrm").Child(a, "chOff");
+            childOffset.SetInt64Attribute("x", checked(childOffset.Int64Attribute("x")!.Value + 15875L));
+            group.OwnerPartRef.MarkEdited();
 
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
             LegacyPptDocument saved = LegacyPptDocument.Load(
@@ -331,7 +334,7 @@ namespace OfficeIMO.Tests {
             Assert.True(slide.TextBoxes.Single(shape => shape.Text == "Flip V").VerticalFlip);
             Assert.Single(slide.Shapes.OfType<PowerPointGroupShape>());
             A.GradientFill gradient = Assert.IsType<A.GradientFill>(
-                Assert.IsType<P.Shape>(rotated.Element).ShapeProperties!
+                PowerPointPackageFixture.ReadShapeMarkup(rotated).ShapeProperties!
                     .GetFirstChild<A.GradientFill>());
             Assert.False(gradient.RotateWithShape!.Value);
             Assert.Equal(300 * 60000, gradient.GetFirstChild<A.LinearGradientFill>()!
@@ -437,7 +440,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox end = slide.TextBoxes.Single(shape => shape.Text == "End");
             PowerPointConnectionShape connector = Assert.Single(
                 slide.Shapes.OfType<PowerPointConnectionShape>());
-            P.ConnectionShape element = Assert.IsType<P.ConnectionShape>(connector.Element);
+            P.ConnectionShape element = new P.ConnectionShape(Encoding.UTF8.GetString(connector.XmlElement.OuterXml()));
             A.StartConnection startConnection = Assert.IsType<A.StartConnection>(element
                 .NonVisualConnectionShapeProperties!.NonVisualConnectorShapeDrawingProperties!
                 .GetFirstChild<A.StartConnection>());
@@ -459,11 +462,11 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Load(ConnectedFixturePath);
             PowerPointConnectionShape connector = Assert.Single(presentation.Slides[0].Shapes
                 .OfType<PowerPointConnectionShape>());
-            P.ConnectionShape element = Assert.IsType<P.ConnectionShape>(connector.Element);
-            A.StartConnection start = element.NonVisualConnectionShapeProperties!
-                .NonVisualConnectorShapeDrawingProperties!.GetFirstChild<A.StartConnection>()!;
-
-            start.Index = 0U;
+            var start = connector.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "nvCxnSpPr")
+                .Child(OfficeXmlNamespaces.PresentationML, "cNvCxnSpPr").Child(OfficeXmlNamespaces.DrawingML, "stCxn");
+            Assert.True(start.Exists);
+            start.SetUInt32Attribute("idx", 0U);
+            connector.OwnerPartRef.MarkEdited();
 
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
@@ -537,9 +540,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ImportedRotatingShadowEdit_RemainsLossBlocked() {
             using PowerPointDocument presentation = PowerPointDocument.Load(ShadowFixturePath);
-            A.OuterShadow shadow = GetOuterShadow(presentation.Slides[0], "Shadow 45");
-
-            shadow.RotateWithShape = true;
+            PowerPointTextBox shape = presentation.Slides[0].TextBoxes.Single(item => item.Text == "Shadow 45");
+            P.Shape markup = PowerPointPackageFixture.ReadShapeMarkup(shape);
+            markup.ShapeProperties!.GetFirstChild<A.EffectList>()!.GetFirstChild<A.OuterShadow>()!.RotateWithShape = true;
+            PowerPointPackageFixture.WriteShapeMarkup(shape, markup);
 
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
@@ -572,12 +576,13 @@ namespace OfficeIMO.Tests {
                 AdjustedShapesFixturePath);
             PowerPointTextBox shape = presentation.Slides[0].TextBoxes.Single(item =>
                 item.Text == "Round");
-            P.Shape element = Assert.IsType<P.Shape>(shape.Element);
+            P.Shape element = PowerPointPackageFixture.ReadShapeMarkup(shape);
             A.ShapeGuide adjustment = Assert.Single(element.ShapeProperties!
                 .GetFirstChild<A.PresetGeometry>()!.AdjustValueList!
                 .Elements<A.ShapeGuide>());
 
             adjustment.Formula = "val 25000";
+            PowerPointPackageFixture.WriteShapeMarkup(shape, element);
 
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
@@ -611,7 +616,7 @@ namespace OfficeIMO.Tests {
         private static string? GetAdjustmentFormula(PowerPointSlide slide, string text,
             string guideName) {
             PowerPointTextBox shape = slide.TextBoxes.Single(item => item.Text == text);
-            P.Shape element = Assert.IsType<P.Shape>(shape.Element);
+            P.Shape element = PowerPointPackageFixture.ReadShapeMarkup(shape);
             return element.ShapeProperties?.GetFirstChild<A.PresetGeometry>()?.AdjustValueList?
                 .Elements<A.ShapeGuide>()
                 .FirstOrDefault(guide => guide.Name?.Value == guideName)?.Formula?.Value;
@@ -619,7 +624,7 @@ namespace OfficeIMO.Tests {
 
         private static A.OuterShadow GetOuterShadow(PowerPointSlide slide, string text) {
             PowerPointTextBox shape = slide.TextBoxes.Single(item => item.Text == text);
-            P.Shape element = Assert.IsType<P.Shape>(shape.Element);
+            P.Shape element = PowerPointPackageFixture.ReadShapeMarkup(shape);
             return Assert.IsType<A.OuterShadow>(element.ShapeProperties?
                 .GetFirstChild<A.EffectList>()?.GetFirstChild<A.OuterShadow>());
         }

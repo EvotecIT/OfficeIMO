@@ -486,7 +486,7 @@ public sealed partial class PowerPointDocument {
                     _element.RemoveAttribute(_attribute!);
                     break;
             }
-            _part.SaveRootEdited();
+            _part.MarkEdited();
         }
 
         public bool Equals(PowerPointCleanupTarget? other) => other != null && _element == other._element && _operation == other._operation &&

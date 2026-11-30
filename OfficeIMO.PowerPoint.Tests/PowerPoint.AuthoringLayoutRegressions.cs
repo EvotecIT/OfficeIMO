@@ -34,16 +34,16 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         native.Bounds = new PowerPointLayoutBox(OfficeLength.Points(60), OfficeLength.Points(48), OfficeLength.Points(600), OfficeLength.Points(80));
         native.FontSize = OfficeLength.Points(31);
         native.Color = OfficeColor.Parse("123456");
-        var layoutShape = (P.Shape)native.Element;
         if (inherited) {
-            var master = template.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster;
-            foreach (var old in master.CommonSlideData!.ShapeTree!.Elements<P.Shape>().Where(shape =>
-                shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value is { } value &&
-                (value == P.PlaceholderValues.Title || value == P.PlaceholderValues.CenteredTitle)).ToArray()) old.Remove();
-            var masterShape = (P.Shape)layoutShape.CloneNode(true);
+            var master = PowerPointPackageFixture.MasterPart(layout);
+            foreach (var old in PowerPointPackageFixture.ShapeTree(master).Children(p, "sp").ToList()) {
+                if (old.Child(p, "nvSpPr").Child(p, "nvPr").Child(p, "ph").Attribute("type") is "title" or "ctrTitle") old.Remove();
+            }
+            var masterShape = PowerPointPackageFixture.ReadShapeMarkup(native);
             masterShape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = 42000U;
-            master.CommonSlideData.ShapeTree.Append(masterShape);
-            layoutShape.ShapeProperties!.Transform2D?.Remove();
+            PowerPointPackageFixture.AppendShape(master, masterShape);
+            native.XmlElement.Child(p, "spPr").Child(OfficeXmlNamespaces.DrawingML, "xfrm").Remove();
+            layout.MarkEdited();
         }
         using var bytes = new MemoryStream();
         template.Save(bytes); bytes.Position = 0;
@@ -52,7 +52,7 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         var title = slide.AddTitle(empty ? string.Empty : "Inserted title");
         var chart = slide.AddChart(OfficeChartType.Column, new OfficeIMO.Drawing.OfficeChartData(new[] { "Q1" },
             new[] { new OfficeIMO.OfficeSeries("Revenue", new[] { 12D }) }));
-        var shape = (P.Shape)title.Element;
+        var shape = PowerPointPackageFixture.ReadShapeMarkup(title);
         var placeholder = shape.NonVisualShapeProperties!.ApplicationNonVisualDrawingProperties!.PlaceholderShape!;
         Assert.Equal(type, title.PlaceholderType);
         Assert.Equal(7U, placeholder.Index!.Value);

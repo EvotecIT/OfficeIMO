@@ -10,7 +10,6 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         internal PowerPointPartRef PresentationPartRef {
             get {
-                if (IsSdkLoaded) return SdkPresentationPartRef;
                 if (ReadablePackage is { } package) {
                     OfficeXmlTree relationships = package.GetRelationships(null);
                     for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;

@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
         /// A slide's notes slide part, created as the notes model first uses it when the slide has none.
         /// </summary>
         internal PowerPointPartRef EnsureNotesSlidePart(PowerPointSlide slide) {
-            if (slide is not { IsPackageBacked: true, RemovedFromPackage: false, PackagePartName: { } slidePart })
+            if (slide is not { RemovedFromPackage: false, PackagePartName: { } slidePart })
                 throw new InvalidOperationException("The slide does not belong to an editable presentation package.");
             if ((GetPackageNotes(slidePart) ?? TryRepairPackageNotes(slidePart) ?? TryCreatePackageNotes(slidePart)) == null)
                 throw new InvalidDataException("The speaker notes part or its relationships could not be prepared.");

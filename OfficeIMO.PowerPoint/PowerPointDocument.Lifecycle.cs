@@ -1,8 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Core.Internal;
 using System.Runtime.ExceptionServices;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint.LegacyPpt;
 
@@ -15,7 +13,6 @@ namespace OfficeIMO.PowerPoint {
             }
 
             Exception? pendingException = null;
-            PresentationDocument? document = _sdkDocument;
             try {
                 if (!_discardChangesOnDispose &&
                     _persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
@@ -31,13 +28,9 @@ namespace OfficeIMO.PowerPoint {
                     DiscardPendingEdits();
                     ReleaseLoadedPackage();
                     OfficePackageLoadSource.AbandonPackageStream(_packageStream);
-                    // Over loaded bytes the package holds only managed buffers, so closing it would just recompress
-                    // every part that was read before discarding the result.
-                    if (_packageStream is not OfficeCopyOnWriteStream) document?.Dispose();
                 } catch (Exception ex) {
                     pendingException ??= ex;
                 }
-                _sdkDocument = null;
 
                 try {
                     _packageStream?.Dispose();
@@ -59,7 +52,7 @@ namespace OfficeIMO.PowerPoint {
 
         private bool ShouldSaveOnDispose() {
             if (_accessMode == DocumentAccessMode.ReadOnly) return false;
-            return !_loadedWithSignatureCarrier || _sdkDocument != null || _pendingPackage?.HasContentChanges() == true;
+            return !_loadedWithSignatureCarrier || _pendingPackage?.HasContentChanges() == true;
         }
 
         /// <summary>Asynchronously persists opt-in changes and releases package resources.</summary>
@@ -69,7 +62,6 @@ namespace OfficeIMO.PowerPoint {
             }
 
             Exception? pendingException = null;
-            PresentationDocument? document = _sdkDocument;
             try {
                 if (!_discardChangesOnDispose &&
                     _persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
@@ -85,13 +77,9 @@ namespace OfficeIMO.PowerPoint {
                     DiscardPendingEdits();
                     ReleaseLoadedPackage();
                     OfficePackageLoadSource.AbandonPackageStream(_packageStream);
-                    // Over loaded bytes the package holds only managed buffers, so closing it would just recompress
-                    // every part that was read before discarding the result.
-                    if (_packageStream is not OfficeCopyOnWriteStream) document?.Dispose();
                 } catch (Exception ex) {
                     pendingException ??= ex;
                 }
-                _sdkDocument = null;
 
                 try {
                     _packageStream?.Dispose();
@@ -539,9 +527,6 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // Reader reports malformed presentation packages without having to reference the SDK exception type.
-        internal static bool IsMalformedPresentationPackage(Exception exception) => exception is OpenXmlPackageException;
-
         private static PowerPointDocument OpenPackage(Stream packageStream, string? filePath,
             Stream? associatedStream, PowerPointLoadOptions options) {
             OfficeOpcPackage loadedPackage = ReadPackageForLoad(packageStream, options, out int slideCount,
@@ -595,9 +580,6 @@ namespace OfficeIMO.PowerPoint {
             cancellationToken.ThrowIfCancellationRequested();
             return LoadPackage(bytes, filePath, sourceStream, options);
         }
-
-        private static OpenSettings CreateOpenSettings(OfficeOpenXmlLoadSettings? openSettings) =>
-            openSettings.ToOpenXml();
 
         private static void EnsureEncryptedLoadUsesExplicitPersistence(PowerPointLoadOptions options) {
             if (options.PersistenceMode != DocumentPersistenceMode.Explicit) {

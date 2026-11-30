@@ -38,7 +38,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
             cell.SetBorders(PowerPointTableCellBorders.Left, OfficeColor.Parse("ABCDEF"));
             cell.SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("654321"), OfficeLength.Zero, PowerPointLineDashStyle.Dash);
 
-            string before = slide.SlidePart.Slide.OuterXml;
+            string before = PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml;
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(20116801)));
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.OutlineWidth = OfficeLength.Emus(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => connector.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1)));
@@ -48,7 +48,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1), PowerPointLineDashStyle.Dash));
             Assert.Throws<ArgumentOutOfRangeException>(() => table.SetCellBorders(
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Points(1), (PowerPointLineDashStyle)int.MaxValue));
-            Assert.Equal(before, slide.SlidePart.Slide.OuterXml);
+            Assert.Equal(before, PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml);
             document.Save(output);
         }
 
@@ -208,7 +208,6 @@ public sealed class PowerPointFinalGeometryLengthTests {
         document.Compose(plan, options);
         using var output = new MemoryStream();
         document.Save(output);
-        Assert.False(document.IsSdkLoaded);
         output.Position = 0;
         using (var package = PresentationDocument.Open(output, false)) {
             var shape = package.PresentationPart!.SlideParts.Single().Slide.Descendants<Shape>()

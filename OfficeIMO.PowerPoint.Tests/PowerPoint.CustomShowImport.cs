@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
@@ -38,8 +41,6 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual(existingShow.Id, show.Id);
             Assert.Equal(new[] { target.Slides[2], target.Slides[3] }, show.Slides);
             byte[] saved = target.ToBytes();
-            Assert.False(source.IsSdkLoaded);
-            Assert.False(target.IsSdkLoaded);
 
             using var output = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             SlidePart savedSlide = output.PresentationPart!.SlideParts.Single(part => part.Uri.OriginalString == imported.PartRef.Name);
@@ -59,14 +60,12 @@ namespace OfficeIMO.Tests {
             firstShowSlide.AddTitle("First show slide");
             PowerPointSlide secondShowSlide = source.AddSlide();
             secondShowSlide.AddTitle("Second show slide");
-            PresentationPart sourcePart = source.OpenXmlDocument
-                .PresentationPart!;
             var sourceShow = new CustomShow(new SlideList(
                     new SlideListEntry {
-                        Id = sourcePart.GetIdOfPart(firstShowSlide.SlidePart)
+                        Id = SlideRelationship(source, firstShowSlide)
                     },
                     new SlideListEntry {
-                        Id = sourcePart.GetIdOfPart(secondShowSlide.SlidePart)
+                        Id = SlideRelationship(source, secondShowSlide)
                     })) {
                     Id = 17U,
                     Name = "tour"
@@ -78,27 +77,21 @@ namespace OfficeIMO.Tests {
                 "customShowMarker",
                 "http://schemas.microsoft.com/office/powerpoint/2012/main"));
             sourceShow.Append(new ExtensionList(extension));
-            sourcePart.Presentation!.CustomShowList =
-                new CustomShowList(sourceShow);
-            NonVisualDrawingProperties actionProperties =
-                ((Shape)actionShape.Element).NonVisualShapeProperties!
-                .NonVisualDrawingProperties!;
-            actionProperties.Append(new A.HyperlinkOnClick {
+            SetCustomShowList(source, new CustomShowList(sourceShow));
+            AddAction(actionShape, new A.HyperlinkOnClick {
                 Id = string.Empty,
                 Action = "ppaction://customshow?id=17&return=true"
             });
 
             using var targetSeed = PowerPointDocument.Create();
             PowerPointSlide existingTarget = targetSeed.AddSlide();
-            PresentationPart seedPart = targetSeed.OpenXmlDocument
-                .PresentationPart!;
-            seedPart.Presentation!.CustomShowList = new CustomShowList(
+            SetCustomShowList(targetSeed, new CustomShowList(
                 new CustomShow(new SlideList(new SlideListEntry {
-                    Id = seedPart.GetIdOfPart(existingTarget.SlidePart)
+                    Id = SlideRelationship(targetSeed, existingTarget)
                 })) {
                     Id = 17U,
                     Name = "Tour"
-                });
+                }));
 
             using var target = Reload(targetSeed);
             using var input = Reload(source);
@@ -139,9 +132,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument exported =
                 PowerPointDocument.Load(exportedBytes);
             Assert.Single(exported.Slides);
-            Assert.Null(exported.OpenXmlDocument.PresentationPart!
-                .Presentation!.CustomShowList);
-            Assert.Empty(exported.Slides[0].SlidePart.Slide!
+            PowerPointPackageFixture.Inspect(exported, savedPackage =>
+                Assert.Null(savedPackage.PresentationPart!
+                    .Presentation!.CustomShowList));
+            Assert.Empty(PowerPointPackageFixture.ReadSlideMarkup(exported.Slides[0])
                 .Descendants<A.HyperlinkOnClick>());
             Assert.Empty(exported.ValidateDocument());
         }
@@ -155,10 +149,8 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape actionShape = requested.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             PowerPointSlide showSlide = source.AddSlide();
-            PresentationPart sourcePart = source.OpenXmlDocument
-                .PresentationPart!;
             var entry = new SlideListEntry {
-                Id = sourcePart.GetIdOfPart(showSlide.SlidePart)
+                Id = SlideRelationship(source, showSlide)
             };
             entry.SetAttribute(new OpenXmlAttribute("producer", "metadata",
                 ProducerNamespace, "entry"));
@@ -167,15 +159,12 @@ namespace OfficeIMO.Tests {
                 "metadata", ProducerNamespace, "list"));
             slideList.Append(new OpenXmlUnknownElement("producer",
                 "listExtension", ProducerNamespace));
-            sourcePart.Presentation!.CustomShowList = new CustomShowList(
+            SetCustomShowList(source, new CustomShowList(
                 new CustomShow(slideList) {
                     Id = 41U,
                     Name = "Producer tour"
-                });
-            NonVisualDrawingProperties actionProperties =
-                ((Shape)actionShape.Element).NonVisualShapeProperties!
-                .NonVisualDrawingProperties!;
-            actionProperties.Append(new A.HyperlinkOnClick {
+                }));
+            AddAction(actionShape, new A.HyperlinkOnClick {
                 Id = string.Empty,
                 Action = "ppaction://customshow?id=41&return=true"
             });
@@ -209,51 +198,48 @@ namespace OfficeIMO.Tests {
             PowerPointSlide requested = source.AddSlide();
             PowerPointSlide showSlide = source.AddSlide();
             showSlide.AddTitle("Layout show target");
-            SlideLayoutPart sourceLayout = requested.SlidePart
-                .SlideLayoutPart!;
-            sourceLayout.SlideLayout!.CommonSlideData!.Name =
-                "Custom show import layout";
-            PresentationPart sourcePart = source.OpenXmlDocument
-                .PresentationPart!;
-            sourcePart.Presentation!.CustomShowList = new CustomShowList(
+            SetCustomShowList(source, new CustomShowList(
                 new CustomShow(new SlideList(new SlideListEntry {
-                    Id = sourcePart.GetIdOfPart(showSlide.SlidePart)
+                    Id = SlideRelationship(source, showSlide)
                 })) {
                     Id = 23U,
                     Name = "Layout tour"
+                }));
+            using var input = PowerPointPackageFixture.LoadEdited(source, package => {
+                SlideLayoutPart sourceLayout = PowerPointPackageFixture.FindSlidePart(package, requested).SlideLayoutPart!;
+                sourceLayout.SlideLayout!.CommonSlideData!.Name =
+                    "Custom show import layout";
+                NonVisualDrawingProperties layoutProperties = sourceLayout
+                    .SlideLayout.Descendants<NonVisualDrawingProperties>()
+                    .First();
+                layoutProperties.Append(new A.HyperlinkOnClick {
+                    Id = string.Empty,
+                    Action = "ppaction://customshow?id=23&return=true"
                 });
-            NonVisualDrawingProperties layoutProperties = sourceLayout
-                .SlideLayout.Descendants<NonVisualDrawingProperties>()
-                .First();
-            layoutProperties.Append(new A.HyperlinkOnClick {
-                Id = string.Empty,
-                Action = "ppaction://customshow?id=23&return=true"
+                SlideMasterPart sourceMaster = sourceLayout.SlideMasterPart!;
+                NonVisualDrawingProperties masterProperties = sourceMaster
+                    .SlideMaster!.Descendants<NonVisualDrawingProperties>()
+                    .First();
+                masterProperties.Append(new A.HyperlinkOnClick {
+                    Id = string.Empty,
+                    Action = "ppaction://customshow?id=23&return=true"
+                });
+                sourceLayout.SlideLayout.Save();
+                sourceMaster.SlideMaster.Save();
+
             });
-            SlideMasterPart sourceMaster = sourceLayout.SlideMasterPart!;
-            NonVisualDrawingProperties masterProperties = sourceMaster
-                .SlideMaster!.Descendants<NonVisualDrawingProperties>()
-                .First();
-            masterProperties.Append(new A.HyperlinkOnClick {
-                Id = string.Empty,
-                Action = "ppaction://customshow?id=23&return=true"
-            });
-            sourceLayout.SlideLayout.Save();
-            sourceMaster.SlideMaster.Save();
 
             using var targetSeed = PowerPointDocument.Create();
             PowerPointSlide existing = targetSeed.AddSlide();
-            PresentationPart seedPart = targetSeed.OpenXmlDocument
-                .PresentationPart!;
-            seedPart.Presentation!.CustomShowList = new CustomShowList(
+            SetCustomShowList(targetSeed, new CustomShowList(
                 new CustomShow(new SlideList(new SlideListEntry {
-                    Id = seedPart.GetIdOfPart(existing.SlidePart)
+                    Id = SlideRelationship(targetSeed, existing)
                 })) {
                     Id = 23U,
                     Name = "Layout tour"
-                });
+                }));
 
             using var target = Reload(targetSeed);
-            using var input = Reload(source);
             PowerPointSlide imported = target.ImportSlide(input, 0);
             using var saved = OpenSaved(target);
             PresentationPart targetPart = saved.PresentationPart!;
@@ -280,13 +266,16 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument exported =
                 PowerPointDocument.Load(exportedBytes);
             PowerPointSlide exportedSlide = Assert.Single(exported.Slides);
-            Assert.Null(exported.OpenXmlDocument.PresentationPart!
-                .Presentation!.CustomShowList);
-            Assert.Empty(exportedSlide.SlidePart.SlideLayoutPart!
-                .SlideLayout!.Descendants<A.HyperlinkOnClick>());
-            Assert.Empty(exportedSlide.SlidePart.SlideLayoutPart
-                .SlideMasterPart!.SlideMaster!
-                .Descendants<A.HyperlinkOnClick>());
+            PowerPointPackageFixture.Inspect(exported, savedPackage =>
+                Assert.Null(savedPackage.PresentationPart!
+                    .Presentation!.CustomShowList));
+            PowerPointPackageFixture.InspectSlide(exportedSlide, savedPart =>
+                Assert.Empty(savedPart.SlideLayoutPart!
+                    .SlideLayout!.Descendants<A.HyperlinkOnClick>()));
+            PowerPointPackageFixture.InspectSlide(exportedSlide, savedPart =>
+                Assert.Empty(savedPart.SlideLayoutPart
+                    .SlideMasterPart!.SlideMaster!
+                    .Descendants<A.HyperlinkOnClick>()));
             Assert.Empty(exported.ValidateDocument());
         }
 
@@ -298,22 +287,18 @@ namespace OfficeIMO.Tests {
             PowerPointSlide unwantedTarget = source.AddSlide();
             PowerPointAutoShape externalShape = requested.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-            HyperlinkRelationship externalRelationship = requested
-                .SlidePart.AddHyperlinkRelationship(
-                    new Uri("https://example.test/discarded"),
-                    isExternal: true);
-            GetNonVisualProperties(externalShape).Append(
-                new A.HyperlinkOnClick {
-                    Id = externalRelationship.Id,
+            string externalRelationship = source.EditablePackage!.AddRelationship(requested.PartRef.Name,
+                PowerPointPartRef.HyperlinkRelationshipType, "https://example.test/discarded", external: true);
+            AddAction(externalShape, new A.HyperlinkOnClick {
+                    Id = externalRelationship,
                     Action = "ppaction://customshow?id=not-a-number"
                 });
             const string InternalRelationshipId = "rIdMalformedTarget";
-            requested.SlidePart.AddPart(unwantedTarget.SlidePart,
-                InternalRelationshipId);
+            source.EditablePackage!.AddRelationship(requested.PartRef.Name, PowerPointPartRef.SlideRelationshipType,
+                unwantedTarget.PartRef.Name, id: InternalRelationshipId);
             PowerPointAutoShape internalShape = requested.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(700000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-            GetNonVisualProperties(internalShape).Append(
-                new A.HyperlinkOnClick {
+            AddAction(internalShape, new A.HyperlinkOnClick {
                     Id = InternalRelationshipId,
                     Action = "ppaction://customshow?id=999"
                 });
@@ -341,14 +326,11 @@ namespace OfficeIMO.Tests {
             PowerPointSlide requested = source.AddSlide();
             PowerPointAutoShape actionShape = requested.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-            source.OpenXmlDocument.PresentationPart!.Presentation!
-                .CustomShowList = new CustomShowList(
-                    new CustomShow(new SlideList()) {
-                        Id = 17U,
-                        Name = "Empty tour"
-                    });
-            GetNonVisualProperties(actionShape).Append(
-                new A.HyperlinkOnClick {
+            SetCustomShowList(source, new CustomShowList(new CustomShow(new SlideList()) {
+                Id = 17U,
+                Name = "Empty tour"
+            }));
+            AddAction(actionShape, new A.HyperlinkOnClick {
                     Id = string.Empty,
                     Action = "ppaction://customshow?id=17&return=true"
                 });
@@ -373,37 +355,37 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide requested = source.AddSlide();
             requested.Notes.Text = "Preserved notes";
-            SlideLayoutPart sourceLayout = requested.SlidePart
-                .SlideLayoutPart!;
-            sourceLayout.SlideLayout!.CommonSlideData!.Name =
-                "Structural relationship import layout";
-            SlideMasterPart sourceMaster = sourceLayout.SlideMasterPart!;
-            ThemePart sourceTheme = sourceMaster.ThemePart!;
-            string themeRelationshipId = sourceMaster.GetIdOfPart(
-                sourceTheme);
-            sourceMaster.SlideMaster!.Descendants<
-                    NonVisualDrawingProperties>().First()
-                .Append(new A.HyperlinkOnClick {
-                    Id = themeRelationshipId,
-                    Action = "ppaction://customshow?id=invalid"
-                });
-            sourceMaster.SlideMaster.Save();
+            string backlinkRelationshipId = requested.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType)
+                .RelationshipIdOf(requested.PartRef, PowerPointPartRef.SlideRelationshipType)!;
+            using var input = PowerPointPackageFixture.LoadEdited(source, package => {
+                SlidePart requestedPart = PowerPointPackageFixture.FindSlidePart(package, requested);
+                SlideLayoutPart sourceLayout = requestedPart.SlideLayoutPart!;
+                sourceLayout.SlideLayout!.CommonSlideData!.Name =
+                    "Structural relationship import layout";
+                SlideMasterPart sourceMaster = sourceLayout.SlideMasterPart!;
+                ThemePart sourceTheme = sourceMaster.ThemePart!;
+                string themeRelationshipId = sourceMaster.GetIdOfPart(
+                    sourceTheme);
+                sourceMaster.SlideMaster!.Descendants<
+                        NonVisualDrawingProperties>().First()
+                    .Append(new A.HyperlinkOnClick {
+                        Id = themeRelationshipId,
+                        Action = "ppaction://customshow?id=invalid"
+                    });
+                sourceMaster.SlideMaster.Save();
 
-            NotesSlidePart sourceNotes = requested.SlidePart
-                .NotesSlidePart!;
-            string backlinkRelationshipId = sourceNotes.GetIdOfPart(
-                requested.SlidePart);
-            sourceNotes.NotesSlide!.Descendants<
-                    NonVisualDrawingProperties>().First()
-                .Append(new A.HyperlinkOnClick {
-                    Id = backlinkRelationshipId,
-                    Action = "ppaction://customshow?id=invalid"
-                });
-            sourceNotes.NotesSlide.Save();
+                NotesSlidePart sourceNotes = requestedPart.NotesSlidePart!;
+                sourceNotes.NotesSlide!.Descendants<
+                        NonVisualDrawingProperties>().First()
+                    .Append(new A.HyperlinkOnClick {
+                        Id = backlinkRelationshipId,
+                        Action = "ppaction://customshow?id=invalid"
+                    });
+                sourceNotes.NotesSlide.Save();
+            });
 
             using var target = PowerPointDocument.Create();
 
-            using var input = Reload(source);
             PowerPointSlide imported = target.ImportSlide(input, 0);
             using var saved = OpenSaved(target);
             SlidePart importedPart = FindSlidePart(saved.PresentationPart!, imported);
@@ -435,9 +417,19 @@ namespace OfficeIMO.Tests {
         private static SlidePart FindSlidePart(PresentationPart presentation, PowerPointSlide slide) =>
             presentation.SlideParts.Single(part => part.Uri.OriginalString == slide.PartRef.Name);
 
-        private static NonVisualDrawingProperties GetNonVisualProperties(
-            PowerPointAutoShape shape) =>
-            ((Shape)shape.Element).NonVisualShapeProperties!
-                .NonVisualDrawingProperties!;
+        private static void AddAction(PowerPointAutoShape shape, A.HyperlinkOnClick action) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            shape.XmlElement.Child(p, "nvSpPr").Child(p, "cNvPr").Append(PowerPointPackageFixture.ReadNode(action));
+            shape.OwnerPartRef.MarkEdited();
+        }
+
+        private static string SlideRelationship(PowerPointDocument document, PowerPointSlide slide) =>
+            document.PresentationPartRef.RelationshipIdOf(slide.PartRef, PowerPointPartRef.SlideRelationshipType)!;
+
+        private static void SetCustomShowList(PowerPointDocument document, CustomShowList list) {
+            PowerPointPartRef main = document.PresentationPartRef;
+            main.Root.InsertOrdered(PowerPointPackageFixture.ReadNode(list), PPresentationView.Order);
+            main.MarkEdited();
+        }
     }
 }

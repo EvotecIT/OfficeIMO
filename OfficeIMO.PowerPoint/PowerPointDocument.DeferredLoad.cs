@@ -77,10 +77,6 @@ namespace OfficeIMO.PowerPoint {
             _loadedPackage = null;
         }
 
-        /// <summary>How many times the SDK package was opened after a deferred load; zero while it was not needed.</summary>
-        internal int DeferredSdkOpenCount { get; private set; }
-
-
         /// <summary>
         /// Checks the presentation subtype, records its signature carriers, and resolves slide entries to their parts.
         /// </summary>
@@ -242,13 +238,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Extracts chunks with the streamed slide reader while the SDK package is not open, or returns null for the
+        /// Extracts chunks with the streamed slide reader, or returns null for the
         /// model to extract them. The chunks are read in full first, so a package the reader declines partway through
         /// goes to the model with nothing returned.
         /// </summary>
         internal List<PowerPointExtractChunk>? TryExtractChunksWithoutSdk(PowerPointExtractionExtensions.PowerPointExtractOptions extract,
             int maxChars, string? sourcePath, CancellationToken cancellationToken) {
-            if (_disposed || IsSdkLoaded || ProcessesMarkupCompatibility) return null;
+            if (_disposed || ProcessesMarkupCompatibility) return null;
             // The package the load opened still reads the bytes as they are, so the reader shares it.
             if (LoadedPackageForCurrentBytes is { } loadedPackage) {
                 try {
@@ -278,7 +274,7 @@ namespace OfficeIMO.PowerPoint {
 
         // A read-only view over the loaded bytes, without copying them; null when the package stream holds none.
         private bool TryGetLoadedPackage(out MemoryStream? package) {
-            CommitPendingEdits(keepPackage: true);
+            CommitPendingEdits();
             package = null;
             ArraySegment<byte> buffer = default;
             bool found = _packageStream switch {

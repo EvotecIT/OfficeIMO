@@ -23,7 +23,6 @@ namespace OfficeIMO.PowerPoint {
                 bool indexed = baseName.Length > 0 && char.IsDigit(baseName[baseName.Length - 1]);
                 properties.SetAttribute("name", indexed && !ShapeList.Any(s => s.Name == baseName) ? baseName : GenerateUniqueName(baseName));
             }
-            part = part.Current;
             OfficeXmlNode tree = new PSlideView(part.Root).GetOrAddCSld().GetOrAddSpTree().Element;
             OfficeXmlNode inserted = tree.InsertFragment(fragment, FindTerminalPresentationExtension(tree), default);
             part.MarkEdited();

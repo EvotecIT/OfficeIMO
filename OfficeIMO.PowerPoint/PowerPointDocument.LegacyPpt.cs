@@ -145,8 +145,6 @@ namespace OfficeIMO.PowerPoint {
             ProjectLegacyComments(parts, legacy,
                 slideProjections.Select(item => item.Target.PartRef).ToList());
 
-            // From here the engine may open the SDK (titles, OLE objects, media, tables, notes); parts the slides still
-            // need are written into the saved package.
             ProjectLegacyLateTables(parts, slidePartsByLegacyId, soundContext);
             foreach ((LegacyPptSlide legacySlide, PowerPointSlide slide) in slideProjections) {
                 cancellationToken.ThrowIfCancellationRequested();

@@ -6,44 +6,31 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>
-/// Table structure, cell text and cell formatting edits write the same slides without the SDK as through it, and
-/// don't open it.
-/// </summary>
 public class PowerPointTablesWithoutSdkTests {
     [Fact]
-    public void TableEditsWriteTheSameSlidesWithoutTheSdk() {
-        byte[] source = CreateDeck();
-
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            Edit(presentation);
-            throughSdk = presentation.ToBytes();
-        }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Edit(presentation);
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            withoutSdk = presentation.ToBytes();
-        }
-
-        Assert.Equal(Parts(throughSdk, "ppt/slides/slide"), Parts(withoutSdk, "ppt/slides/slide"));
+    public void TableEditsPersistInTheSlideMarkup() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
+        Edit(presentation);
+        using var package = PowerPointPackageFixture.Open(presentation.ToBytes());
+        var table = Assert.Single(package.PresentationPart!.SlideParts.Single().Slide.Descendants<DocumentFormat.OpenXml.Drawing.Table>());
+        var rows = table.Elements<DocumentFormat.OpenXml.Drawing.TableRow>().ToArray();
+        Assert.Equal(3, rows.Length);
+        Assert.Equal(OfficeLength.Points(30).ToEmus(), rows[0].Height!.Value);
+        Assert.Equal(4, table.TableGrid!.ChildElements.Count);
+        Assert.True(table.TableProperties!.LastRow!.Value);
+        Assert.True(table.TableProperties.BandColumn!.Value);
+        Assert.Contains("Three", table.InnerText);
+        Assert.DoesNotContain("Two", table.InnerText);
     }
 
     [Fact]
-    public void ReadingTablesMatchesTheSdk() {
-        byte[] edited;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
-            Edit(presentation);
-            edited = presentation.ToBytes();
-        }
+    public void TableValuesAndFormattingSurviveSavingAndReopening() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
+        Edit(presentation);
+        string[] expected = presentation.Slides.SelectMany(slide => slide.Tables).Select(Describe).ToArray();
 
-        using var loaded = PowerPointDocument.Load(new MemoryStream(edited));
-        string[] read = loaded.Slides.SelectMany(slide => slide.Tables).Select(Describe).ToArray();
-        Assert.False(loaded.IsSdkLoaded);
-        _ = loaded.OpenXmlDocument;
-        Assert.Equal(loaded.Slides.SelectMany(slide => slide.Tables).Select(Describe).ToArray(), read);
+        using var loaded = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        Assert.Equal(expected, loaded.Slides.SelectMany(slide => slide.Tables).Select(Describe));
     }
 
     [Fact]
@@ -54,25 +41,24 @@ public class PowerPointTablesWithoutSdkTests {
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
             PowerPointTable table = presentation.Slides[0].Tables.Single();
             table.ApplyStyleByName("Medium Style 2 - Accent 1");
-            Assert.False(presentation.IsSdkLoaded);
             Assert.Equal("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}", table.StyleId);
             saved = presentation.ToBytes();
         }
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
-        Assert.NotNull(reopened.OpenXmlDocument.PresentationPart!.TableStylesPart?.TableStyleList);
+        PowerPointPackageFixture.Inspect(reopened, savedPackage =>
+            Assert.NotNull(savedPackage.PresentationPart!.TableStylesPart?.TableStyleList));
     }
 
     [Fact]
-    public void CellsAndRowsTakenBeforeTheSdkOpensKeepWorking() {
+    public void CellsAndRowsRemainLiveAfterSaving() {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             PowerPointTable table = presentation.Slides[0].Tables.Single();
             PowerPointTableCell cell = table.GetCell(1, 1);
             PowerPointTableRow row = table.GetRow(2);
-            Assert.False(presentation.IsSdkLoaded);
 
-            _ = presentation.OpenXmlDocument;
+            _ = presentation.ToBytes();
             cell.Text = "After";
             row.Height = OfficeLength.Points(40);
             saved = presentation.ToBytes();
@@ -85,7 +71,7 @@ public class PowerPointTablesWithoutSdkTests {
     }
 
     [Fact]
-    public void RowsColumnsCellsAndTextKeptFromRemovedContentThrowOnceTheSdkOpens() {
+    public void EditsToTextHeldFromARemovedRowStayDetachedAfterSaving() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
         PowerPointTable table = presentation.Slides[0].Tables.Single();
         PowerPointTableRow row = table.GetRow(2);
@@ -96,21 +82,19 @@ public class PowerPointTablesWithoutSdkTests {
         PowerPointTableColumn column = table.GetColumn(0);
         table.RemoveRow(2);
         column.Remove();
-        // Wrappers taken from the removed row after it went are covered too.
         PowerPointParagraph later = row.Cells[1].Paragraphs[0];
+
+        _ = presentation.ToBytes();
         Assert.Equal("Total", paragraph.Text);
+        Assert.Equal("Total", cell.Text);
+        Assert.Contains("A", later.Text);
+        Assert.Contains("B", lines.Text);
+        run.Text = "Detached text";
 
-        _ = presentation.OpenXmlDocument;
-
-        Assert.Throws<InvalidOperationException>(() => row.Index);
-        Assert.Throws<InvalidOperationException>(() => row.GetCell(0));
-        Assert.Throws<InvalidOperationException>(() => column.Width);
-        Assert.Throws<InvalidOperationException>(() => cell.Text);
-        Assert.Throws<InvalidOperationException>(() => paragraph.Text);
-        Assert.Throws<InvalidOperationException>(() => run.Text = "Changed");
-        Assert.Throws<InvalidOperationException>(() => lines.Text);
-        Assert.Throws<InvalidOperationException>(() => later.Text);
-        Assert.Equal((2, 2), (table.RowCount, table.ColumnCount));
+        using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        PowerPointTable saved = reopened.Slides[0].Tables.Single();
+        Assert.Equal((2, 2), (saved.RowCount, saved.ColumnCount));
+        Assert.DoesNotContain(saved.Rows.SelectMany(item => item.Cells), item => item.Text.Contains("Detached text", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -127,7 +111,7 @@ public class PowerPointTablesWithoutSdkTests {
 
         Assert.Throws<InvalidOperationException>(() => paragraph.Text);
         Assert.Throws<InvalidOperationException>(() => cell.Text);
-        _ = presentation.OpenXmlDocument;
+        _ = presentation.ToBytes();
         Assert.Throws<InvalidOperationException>(() => cell.Paragraphs);
         Assert.Throws<InvalidOperationException>(() => cell.Runs);
     }
@@ -141,7 +125,6 @@ public class PowerPointTablesWithoutSdkTests {
         }
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        _ = presentation.OpenXmlDocument;
         presentation.Slides[0].Tables.Single().GetCell(0, 0).Text = "Plain";
 
         using var snapshot = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
@@ -157,7 +140,6 @@ public class PowerPointTablesWithoutSdkTests {
             + "</mc:AlternateContent></p:spTree>"));
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        _ = presentation.OpenXmlDocument;
         _ = presentation.Slides[0].Shapes.Count;
         byte[] snapshot = presentation.ToBytes();
 
@@ -186,7 +168,6 @@ public class PowerPointTablesWithoutSdkTests {
         using var snapshot = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
         Assert.Equal("Edited cell", snapshot.Slides[0].Tables.Single().GetCell(0, 0).Text);
         Assert.Equal("Edited notes", snapshot.Slides[0].Notes.Text);
-        Assert.False(presentation.IsSdkLoaded);
         using var original = PowerPointDocument.Load(new MemoryStream(source, writable: false));
         Assert.Equal("Notes", original.Slides[0].Notes.Text);
     }

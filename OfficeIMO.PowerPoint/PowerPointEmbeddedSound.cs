@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -19,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
         internal static byte[]? ReadFromPart(PowerPointPartRef owner, string? id) {
             if (id == null || !owner.TryGetRelationship(id, out PowerPointRelationship edge) || edge.IsExternal ||
                 OfficeXmlNamespaces.NormalizeRelationshipType(edge.Type) != RelationshipType) return null;
-            if (edge.TargetPart.IsNone) return owner.Current.SdkPart is OpenXmlPart sdk ? Read(sdk, id) : null;
+            if (edge.TargetPart.IsNone) return null;
             using Stream source = edge.TargetPart.OpenContentStream(CancellationToken.None);
             return OfficeStreamReader.ReadAllBytes(source);
         }
@@ -62,26 +61,6 @@ namespace OfficeIMO.PowerPoint {
                     nameof(extension));
             }
             return normalizedExtension;
-        }
-
-        internal static MediaDataPart? Find(OpenXmlPart ownerPart,
-            string? relationshipId) {
-            if (string.IsNullOrEmpty(relationshipId)) return null;
-            return ownerPart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>()
-                .FirstOrDefault(relationship => string.Equals(relationship.Id,
-                    relationshipId, StringComparison.Ordinal))?
-                .DataPart as MediaDataPart;
-        }
-
-        internal static byte[]? Read(OpenXmlPart ownerPart,
-            string? relationshipId) {
-            MediaDataPart? mediaPart = Find(ownerPart, relationshipId);
-            if (mediaPart == null) return null;
-            using Stream input = mediaPart.GetStream(FileMode.Open, FileAccess.Read);
-            using var output = new MemoryStream();
-            input.CopyTo(output);
-            return output.ToArray();
         }
     }
 }

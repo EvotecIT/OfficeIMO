@@ -52,12 +52,12 @@ namespace OfficeIMO.PowerPoint {
                     sources.Add(owner!.PartRef);
                     header = current;
                 } else {
-                    sources.Add(SourceOf(header));
+                    sources.Add(_sourcePart);
                 }
                 rows.Add(root._used ? header.Clone() : header);
             }
             rows.AddRange(_rows);
-            sources.AddRange(_rows.Select(SourceOf));
+            sources.AddRange(Enumerable.Repeat(_sourcePart, _rows.Count));
             for (int i = 0; i < rows.Count; i++) {
                 var row = rows[i];
                 slide.RehomeLayoutRelationships(row, sources[i]);
@@ -95,10 +95,5 @@ namespace OfficeIMO.PowerPoint {
             return result;
         }
 
-        // The slide a row is on now, or the table's slide for a row that is not on one.
-        private PowerPointPartRef SourceOf(OfficeXmlNode row) {
-            PowerPointPartRef part = row.IsSdk ? PowerPointPartRef.FromSdk(OfficeSdkXml.PartOf(row.SdkElement!)) : default;
-            return !part.IsNone && part.Kind == PowerPointPartKind.Slide ? part : _sourcePart;
-        }
     }
 }

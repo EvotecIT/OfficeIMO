@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Represents a formatted text run within a paragraph.
     /// </summary>
-    public partial class PowerPointTextRun : IPackageSdkBinding {
+    public partial class PowerPointTextRun : IPackageElementLifetime {
         // Children of a:r and of a:fld, in sequence order.
         private static readonly OfficeXmlChildOrder RunOrder = new(
             new[] { OfficeXmlNamespaces.DrawingML, OfficeXmlNamespaces.DrawingML }, new[] { "rPr", "t" });
@@ -40,27 +40,23 @@ namespace OfficeIMO.PowerPoint {
             _initialSlidePart = !slidePart.IsNone ? slidePart : ownerPart.Kind == PowerPointPartKind.Slide ? ownerPart : default;
             _initialOwnerPart = !ownerPart.IsNone ? ownerPart : slidePart;
             if (lineContinuation is { Count: > 0 }) _lineContinuation = lineContinuation;
-            // A run of a part's package tree binds to its SDK element when the SDK opens.
-            if (element.Tree != null && !_initialOwnerPart.IsNone && !_initialOwnerPart.IsSdk) {
+            if (element.Tree != null && !_initialOwnerPart.IsNone) {
                 _packagePart = _initialOwnerPart;
-                _initialOwnerPart.Document?.RegisterPackageBinding(this);
+                _initialOwnerPart.Document?.RegisterPackageElement(this);
             }
         }
 
-        // A run of a slide's package tree; it binds to the same run in the SDK when the SDK opens.
         internal PowerPointTextRun(PowerPointSlide slide, OfficeXmlTree tree, int node) {
             _packageSlide = slide;
             _packagePart = slide.PartRef;
             _element = new OfficeXmlNode(tree, node);
             _isField = _element.Is(OfficeXmlNamespaces.DrawingML, "fld");
             _initialSlidePart = _initialOwnerPart = _packagePart;
-            slide.OwnerDocument?.RegisterPackageBinding(this);
+            slide.OwnerDocument?.RegisterPackageElement(this);
         }
 
-        /// <summary>The run's element as it is held now: once the SDK opened, a run of a package tree is its SDK element.</summary>
         /// <summary>
-        /// Whether the run is still in <paramref name="paragraph"/>. A package run that was removed answers without
-        /// binding, which would fail once the SDK is open.
+        /// Whether the run is still in <paramref name="paragraph"/>.
         /// </summary>
         internal bool BelongsTo(PowerPointParagraph paragraph) {
             ResolveLayoutMove();
@@ -72,17 +68,6 @@ namespace OfficeIMO.PowerPoint {
             get {
                 ResolveLayoutMove();
                 ThrowIfRemoved();
-                // A removed slide's part name can be reused by a new slide, so its content never binds.
-                if (_element.Tree != null && _element.IsAttached && !_packagePart.IsNone && _packagePart.Document is { IsSdkLoaded: true } && !OwnerSlideRemoved) {
-                    // The lines the run continues on bind with it, so formatting keeps reaching them.
-                    if (_lineContinuation != null) {
-                        for (int index = 0; index < _lineContinuation.Count; index++) {
-                            OfficeXmlNode line = _lineContinuation[index];
-                            if (line.Tree != null) _lineContinuation[index] = OfficeXmlNode.FromSdk(PowerPointSlide.BindPackageNode(_packagePart, line.Tree, line.Node));
-                        }
-                    }
-                    _element = OfficeXmlNode.FromSdk(PowerPointSlide.BindPackageNode(_packagePart, _element.Tree, _element.Node));
-                }
                 return _element;
             }
         }
@@ -100,13 +85,10 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        void IPackageSdkBinding.InvalidateRemoved(bool sdkOpening) {
+        void IPackageElementLifetime.InvalidateRemoved() {
             ResolveLayoutMove();
-            if (!_removed && _element.Tree != null && (OwnerSlideRemoved
-                ? (_packageSlide ?? _owningSlide)?.RetainsClearedPackageContent != true || !InDetachedShape(_element)
-                : sdkOpening && !_element.IsAttached && !InDetachedShape(_element))) _removed = true;
-            // Lines removed on their own no longer continue the run.
-            if (sdkOpening && !_removed) _lineContinuation?.RemoveAll(line => line.Tree != null && !line.IsAttached && !InDetachedShape(line));
+            if (!_removed && OwnerSlideRemoved &&
+                ((_packageSlide ?? _owningSlide)?.RetainsClearedPackageContent != true || !InDetachedShape(_element))) _removed = true;
         }
 
         private bool InDetachedShape(OfficeXmlNode node) =>
@@ -119,40 +101,24 @@ namespace OfficeIMO.PowerPoint {
         // Whether the slide whose part holds the run was removed; its part name can be reused by another slide.
         private bool OwnerSlideRemoved => (_packageSlide ?? _owningSlide) is { RemovedFromPackage: true };
 
-        void IPackageSdkBinding.BindSdk() {
-            try {
-                _ = Element;
-            } catch (InvalidOperationException) {
-                // A run the opened slide doesn't have where expected reports it when it is used.
-            }
-        }
-
         /// <summary>The slide the run's text is on, found from where the element is now when it can be.</summary>
         internal PowerPointPartRef SlidePartRef {
             get {
+                ResolveLayoutMove();
                 ThrowIfRemoved();
-                OfficeXmlNode element = Element;
-                if (OwnerSlideRemoved) return default;
-                PowerPointPartRef current = ContainingPart(element);
-                return current.Kind == PowerPointPartKind.Slide ? current : _packageSlide?.PartRef ?? _initialSlidePart;
+                return OwnerSlideRemoved ? default : _packageSlide?.PartRef ?? _initialSlidePart;
             }
         }
 
         /// <summary>The part that holds the run, found from where the element is now when it can be.</summary>
         internal PowerPointPartRef OwnerPartRef {
             get {
+                ResolveLayoutMove();
                 ThrowIfRemoved();
-                OfficeXmlNode element = Element;
                 if (OwnerSlideRemoved) return default;
-                PowerPointPartRef current = ContainingPart(element);
-                return current.Kind == PowerPointPartKind.Slide ? current : !_packagePart.IsNone ? _packagePart.Current :
-                    !_initialOwnerPart.IsNone ? _initialOwnerPart : _initialSlidePart;
+                return !_packagePart.IsNone ? _packagePart : _initialOwnerPart;
             }
         }
-
-        // The part an SDK element sits in; a tree node's part is the one the run was made for.
-        private static PowerPointPartRef ContainingPart(OfficeXmlNode element) =>
-            element.IsSdk ? PowerPointPartRef.FromSdk(OfficeSdkXml.PartOf(element.SdkElement!)) : default;
 
         private PowerPointSlide? Slide => _packageSlide ?? FindSlide(SlidePartRef);
 
@@ -409,7 +375,6 @@ namespace OfficeIMO.PowerPoint {
         public global::OfficeIMO.OfficeColor? Color {
             get => PowerPointDrawingColor.Read(PropertiesElement.Child(OfficeXmlNamespaces.DrawingML, "solidFill"));
             set {
-                // The theme can open the SDK, so it is read before anything is edited.
                 OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(value) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, Slide) : null;
                 PowerPointTextPropertyFormatting.SetColor(EnsurePropertiesElement(), value, theme);
                 SyncLineContinuation();

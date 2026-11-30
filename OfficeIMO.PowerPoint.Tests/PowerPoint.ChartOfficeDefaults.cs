@@ -254,10 +254,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         PowerPointChart chart = slide.AddChart(OfficeChartType.Scatter, new OfficeChartData(new[] { "0.25", "0.5" }, new[] {
             new OfficeSeries("Values", new[] { 3d, 4d }, xValues: new[] { .25d, .5d })
         }));
-        DocumentFormat.OpenXml.Packaging.ChartPart part = slide.SlidePart.ChartParts.Single();
-        C.ChartSpace space = part.ChartSpace!;
-        // Without its workbook the chart can only show the formats it cached.
-        foreach (DocumentFormat.OpenXml.Packaging.EmbeddedPackagePart workbook in part.GetPartsOfType<DocumentFormat.OpenXml.Packaging.EmbeddedPackagePart>().ToArray()) part.DeletePart(workbook);
+        C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
+        // The chart's external data relationship is missing, so it uses the cached number format.
         space.GetFirstChild<C.ExternalData>()?.Remove();
         space.AddChild(new C.ExternalData { Id = "rIdMissing" }, true);
         // Hidden cells are not left out, so the chart needs its workbook only for the linked format.
@@ -268,6 +266,11 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         C.ValueAxis xAxis = space.Descendants<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Bottom);
         xAxis.RemoveAllChildren<C.NumberingFormat>();
         xAxis.AddChild(new C.NumberingFormat { FormatCode = "General", SourceLinked = true }, true);
+        PowerPointPackageFixture.WriteChartSpace(chart, space);
+        var owner = chart.ChartPartRef;
+        var workbook = owner.RelatedPart(PowerPointChartPart.PackageRelationshipType);
+        owner.RemoveRelationshipIfUnused(owner.RelationshipIdOf(workbook, PowerPointChartPart.PackageRelationshipType)!, default,
+            deleteDetachedGraph: true);
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("0%", snapshot.Layout.HorizontalAxisNumberFormat);
@@ -299,7 +302,6 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(hideDataRow ? new[] { "First" } : new[] { "First", "Second" }, snapshot.Data.Categories);
         Assert.Equal(hideDataRow ? new[] { 2D } : new[] { 2D, 4D }, Assert.Single(snapshot.Data.Series).Values);
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -436,15 +438,17 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     public void BubbleErrorBarsAreDrawnAndBubbleTrendlinesAreReported() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();
-        slide.AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "A", "B" }, new[] {
+        PowerPointChart chart = slide.AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "A", "B" }, new[] {
             OfficeSeries.CreateBubble("Values", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 5d, 6d })
         }));
-        C.BubbleChartSeries series = slide.SlidePart.ChartParts.Single().ChartSpace!.Descendants<C.BubbleChartSeries>().Single();
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.BubbleChartSeries series = markup.Descendants<C.BubbleChartSeries>().Single();
         series.InsertBefore(new C.Trendline(new C.TrendlineType { Val = C.TrendlineValues.Linear }), series.GetFirstChild<C.XValues>());
         series.InsertBefore(new C.ErrorBars(new C.ErrorDirection { Val = C.ErrorBarDirectionValues.Y },
             new C.ErrorBarType { Val = C.ErrorBarValues.Both }, new C.ErrorBarValueType { Val = C.ErrorValues.StandardError },
             new C.NoEndCap { Val = false }), series.GetFirstChild<C.XValues>());
 
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         IReadOnlyList<OfficeImageExportDiagnostic> Render(OfficeChartFidelity fidelity) => slide.ToImage(new PowerPointImageExportOptions {
             Format = OfficeImageExportFormat.Svg,
             ChartRendering = { Fidelity = fidelity }
@@ -458,6 +462,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.DoesNotContain(bestEffort, diagnostic => diagnostic.Message.IndexOf("Error bars", StringComparison.Ordinal) >= 0);
 
         series.RemoveAllChildren<C.Trendline>();
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         IReadOnlyList<OfficeImageExportDiagnostic> strict = Render(OfficeChartFidelity.Strict);
         AssertDrawn(strict);
         Assert.DoesNotContain(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);

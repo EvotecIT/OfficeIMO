@@ -19,8 +19,8 @@ namespace OfficeIMO.PowerPoint {
                 string? id = OleElement.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 if (id == null || !OwnerPartRef.TryGetRelationship(id, out PowerPointRelationship relation) ||
                     !relation.IsExternal) return null;
-                if (relation.Uri == null && AuthoredLinkTarget is { } authored && authored.OriginalString == relation.Target) return authored;
-                return relation.Uri ?? (Uri.TryCreate(relation.Target, UriKind.RelativeOrAbsolute, out Uri? parsed) ? parsed : null);
+                if (AuthoredLinkTarget is { } authored && authored.OriginalString == relation.Target) return authored;
+                return Uri.TryCreate(relation.Target, UriKind.RelativeOrAbsolute, out Uri? parsed) ? parsed : null;
             }
         }
 

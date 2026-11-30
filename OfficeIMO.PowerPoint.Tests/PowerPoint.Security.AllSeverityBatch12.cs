@@ -62,7 +62,6 @@ public sealed class PowerPointAllSeverityBatch12SecurityTests {
         Assert.Contains("cycle", exception.Message, StringComparison.Ordinal);
         Assert.Single(presentation.Slides);
         Assert.Equal(originalPartCount, presentation.EditablePackage.PartNames.Count());
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
