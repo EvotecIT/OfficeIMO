@@ -303,11 +303,110 @@ public sealed class WordDocumentSettingsRoundTripTests {
                     .GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.UpdateFieldsOnOpen>());
                 Assert.Contains("Updated report heading", saved.MainDocumentPart.Document.InnerText);
             }
+            using (var reopened = WordDocument.Load(destination)) {
+                Assert.Equal(extension, reopened.SourceFormatDescriptor.Extension);
+                Assert.True(reopened.IsSdkDeferred);
+            }
             using var originalType = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
             Assert.Equal(DocumentFormat.OpenXml.WordprocessingDocumentType.Document, originalType.DocumentType);
         } finally {
             File.Delete(destination);
         }
+    }
+
+    [Fact]
+    public void TemplateFixtureReadsAndWritesItsOwnedMainPart() {
+        using MemoryStream fixture = CopyFixture("ExampleTemplate.dotx");
+        using var document = WordDocument.Load(fixture);
+        Assert.Equal(".dotx", document.SourceFormatDescriptor.Extension);
+        Assert.True(document.IsSdkDeferred);
+        WordParagraph retained = document.AddParagraph("Report heading");
+        document.AddSection();
+        retained.Text = "Updated template paragraph";
+
+        using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Equal(".dotx", reopened.SourceFormatDescriptor.Extension);
+        Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Updated template paragraph");
+        Assert.True(reopened.IsSdkDeferred);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EncryptedSaveRetainsTheOwnedPackageAndPendingEdits(bool asynchronously, bool toFile) {
+        const string password = "fixture-password";
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        using var document = WordDocument.Load(fixture);
+        WordParagraph retained = document.AddParagraph("Pending edit");
+        document.AddSection();
+        retained.Text = "Encrypted notes";
+        var options = new WordSaveOptions { Password = password };
+        using var stream = new MemoryStream();
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+        try {
+            if (toFile) {
+                if (asynchronously) await document.SaveAsync(path, options);
+                else document.Save(path, options);
+                using Stream saved = File.OpenRead(path);
+                saved.CopyTo(stream);
+            } else {
+                if (asynchronously) await document.SaveAsync(stream, options);
+                else document.Save(stream, options);
+            }
+
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+            using var reopening = new MemoryStream(stream.ToArray());
+            using var reopened = WordDocument.Load(reopening, new WordLoadOptions { Password = password });
+            Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Encrypted notes");
+            Assert.Equal(2, reopened.Sections.Count);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void CreatedTemplateKeepsImportedStylesAfterAnOperationOpensTheSdk() {
+        var creation = new WordCreateOptions { DocumentType = WordDocumentType.Template };
+        using (var defaultTemplate = WordDocument.Create(creation)) {
+            Assert.False(defaultTemplate.HasMacros);
+            defaultTemplate.AddTable(1, 1, WordTableStyle.TableGrid);
+        }
+
+        using MemoryStream fixture = CopyFixture("ExampleTemplate.dotx");
+        using var source = WordDocument.Load(fixture);
+        source.Styles.AddParagraphStyle("ImportedTemplateStyle").Bold = true;
+        using var document = WordDocument.Create(creation);
+        document.Styles.Import(source, styleIds: new[] { "ImportedTemplateStyle" });
+        Assert.True(document.IsSdkDeferred);
+
+        Assert.False(document.HasMacros);
+        document.AddTable(1, 1, WordTableStyle.TableGrid);
+        const string password = "fixture-password";
+        byte[] bytes = document.ToBytes(new WordSaveOptions { Password = password });
+        using var reopened = WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { Password = password });
+        Assert.True(reopened.Styles.Contains("ImportedTemplateStyle"));
+    }
+
+    [Fact]
+    public async Task CanceledEncryptedStreamSaveLeavesDocumentVariablesPending() {
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        using var document = WordDocument.Load(fixture);
+        document.DocumentVariables["PendingCancellation"] = "value";
+        Assert.True(document.GetSettingsRoot().Child(W.NamespaceName, "docVars").IsNone);
+        Assert.True(document.IsSdkDeferred);
+        byte[] original = { 1, 2 };
+        using var output = new MemoryStream(original);
+        using var canceled = new CancellationTokenSource();
+        canceled.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            document.SaveAsync(output, new WordSaveOptions { Password = "fixture-password" }, canceled.Token));
+        Assert.True(document.GetSettingsRoot().Child(W.NamespaceName, "docVars").IsNone);
+        Assert.Equal("value", document.DocumentVariables["PendingCancellation"]);
+        Assert.Equal(original, output.ToArray());
     }
 
     private static MemoryStream CopyFixture(string name) {

@@ -124,12 +124,12 @@ This skips opening and parsing the package with the SDK, but the SDK assembly st
 
 `WordDocument` goes further, because its target is no SDK at all outside one bridge:
 
-- **Load.** A plain, unsigned Transitional document loads into `WordPackageModel` when the main part resolves and parses. The owned package holds the main document as an element tree.
-- **Create.** `WordDocument.Create` without a theme or template holds the default package the same way, and the SDK opens over it later as it opens a new document.
+- **Load.** An eligible unsigned Transitional DOCX, DOCM, DOTX or DOTM loads into `WordPackageModel`. The owned package holds the main document as an element tree.
+- **Create.** `WordDocument.Create` holds the default package for the selected modern Word type on the same owned layer.
 - **Owned members.** Body paragraphs, their runs, text and basic run formatting (bold, italic, underline, strike, size, colour, font, highlight, caps), paragraph styles, alignment, indentation and spacing read and write the owned tree, with the XML the SDK path writes. Built-in styles resolve to the document's own definitions, localized ones included, through the styles part; a style the document lacks, or a heading next to a table of contents, goes through the SDK, which adds or updates them. Equivalence tests run the same steps through both paths.
 - **Package and document properties.** Background images, document-wide endnote placement, and core properties use the owned XML.
 - **Bridge.** Operations that still require SDK types use `OfficeIMO.Word/OpenXmlSdk`. The bridge takes the current package bytes and opens the SDK over them, and the SDK package becomes the document. Paragraph objects resolve their SDK elements by position. `OpenXmlSdkFallbacks` names the member behind each opening.
-- **Save.** The owned writer commits pending custom properties and variables, repairs table structure, supplies default section properties, orders numbering and writes relative relationship targets where possible. An eligible save to DOCM, DOTX or DOTM changes the main-part content type in the saved copy.
+- **Save.** The owned writer commits pending custom properties and variables, repairs table structure, supplies default section properties, orders numbering and writes relative relationship targets where possible. An eligible save to DOCM, DOTX or DOTM changes the main-part content type in the saved copy. Password-protected output encrypts the completed package.
 - **Unmodelled content.** Elements and parts the owned layer doesn't model are kept as read and written back untouched.
 - **Ratchet.** `WordOpenXmlSdkRatchet` counts the source files outside the bridge whose compiled code uses SDK types, read from the assembly and its PDB. The count may only go down; it reaches zero when the engine is off the SDK.
 

@@ -73,12 +73,11 @@ namespace OfficeIMO.Word {
                 _document = wordDocument.MainDocumentPart?.Document ?? throw new InvalidOperationException("Document is missing.");
                 if (load.Created) {
                     // As CreateInternal sets up a document over the default package; the identifier state is still the
-                    // fresh one it would reset. The owned layer doesn't edit the styles or theme parts, so they are still
-                    // the default package's and its cached catalogs apply.
+                    // fresh one it would reset. The cached style catalog applies only while the copied part is unedited.
                     InitializeNewDocumentFacade(this);
                     _defaultPackageThemePart = wordDocument.MainDocumentPart?.ThemePart;
                     _defaultPackageStylesPart = wordDocument.MainDocumentPart?.StyleDefinitionsPart;
-                    _defaultPackageType = WordprocessingDocumentType.Document;
+                    _defaultPackageType = wordDocument.DocumentType;
                 } else {
                     LoadDocument();
                     WordChart.InitializeAxisIdSeed(wordDocument);

@@ -70,6 +70,7 @@ internal sealed class WordPackageModel : IDisposable {
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], WordOwnedStyles> StylesBySource = new();
 
     private bool _stylesEdited;
+    internal bool StylesEdited => _stylesEdited;
 
     /// <summary>The style definitions of the package, read on first use.</summary>
     internal WordOwnedStyles Styles => _styles ??= _stylesEdited ? WordOwnedStyles.Read(this)
@@ -295,7 +296,7 @@ internal sealed class WordPackageModel : IDisposable {
         if (package.PartExists(CompatibilityMetadataPart) && package.PartExists(CompatibilityPayloadPart)) return null;
         string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
         if (main == null || !package.PartExists(main)
-            || !string.Equals(package.GetContentType(main), DocumentMainContentType, StringComparison.OrdinalIgnoreCase)) {
+            || WordFormatCatalog.GetOpenXmlDescriptor(package.GetContentType(main)) == null) {
             return null;
         }
         // A UTF-8 part has no more characters than bytes, so one within the limit in bytes is within it in characters.

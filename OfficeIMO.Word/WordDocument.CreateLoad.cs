@@ -170,8 +170,7 @@ namespace OfficeIMO.Word {
         private static WordDocument CreateInternal(string? filePath, Stream? stream, WordprocessingDocumentType documentType, DocumentPersistenceMode persistenceMode, OfficeTheme? theme) {
             bool themeApplied = theme == null;
             byte[] package = themeApplied ? GetDefaultThemedPackageBytes(documentType) : GetDefaultPackageBytes(documentType);
-            if (documentType == WordprocessingDocumentType.Document
-                && TryCreateWithoutSdk(filePath, stream, persistenceMode, package) is { } owned) {
+            if (TryCreateWithoutSdk(filePath, stream, persistenceMode, package) is { } owned) {
                 return ApplyTemplateCreationTheme(owned, theme);
             }
             return CreateInternal(filePath, stream, documentType, persistenceMode, theme,

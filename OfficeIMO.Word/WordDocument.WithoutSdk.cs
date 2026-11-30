@@ -200,6 +200,7 @@ namespace OfficeIMO.Word {
             if (model == null) return;
             WordSdkDeferredLoad load = _sdkDeferredLoad!;
             byte[] bytes = model.ToBytes();
+            _styleDefinitionsEdited |= model.StylesEdited;
             _ownedModel = null;
             _sdkDeferredLoad = null;
             try {
@@ -236,8 +237,10 @@ namespace OfficeIMO.Word {
         private bool TryCreateBytesWithoutSdk(string? filePath, WordSaveOptions? options, string operation, out byte[] bytes, bool alignCopyType = false) {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
-            if (model == null || ResolveSavePassword(options) != null || options?.SignatureMutationPolicy != null) return false;
+            if (model == null) return false;
             if (model.HasApplicationSignatureMetadata) {
+                if (options?.SignatureMutationPolicy is { } policy && policy != OfficeSignatureMutationPolicy.BlockSave)
+                    return false;
                 var info = new WordSignatureInfo(false, null, null, true, Array.Empty<WordSignaturePartInfo>(),
                     Array.Empty<string>(), new[] { "Extended application properties advertise digital signature metadata." });
                 throw new WordSignatureSavePolicyException(operation, info);
@@ -268,6 +271,18 @@ namespace OfficeIMO.Word {
             model.LastSavedBytes = bytes;
             model.LastSavedVersion = model.Document.Version;
             if (changeType) bytes = WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!);
+            return true;
+        }
+
+        private bool TryCreateOwnedPathBytes(string path, WordSaveOptions? options, string operation,
+            out byte[] bytes, out string? password, bool alignCopyType = false, bool alignEncryptedType = false) {
+            bytes = Array.Empty<byte>();
+            password = ResolveSavePassword(options);
+            if (IsLegacyDocPath(path)) return false;
+            string? typePath = password == null || alignEncryptedType ? path : null;
+            if (!TryCreateBytesWithoutSdk(typePath, options, operation, out bytes, alignCopyType)) return false;
+            EnsureDestinationFileWritable(path);
+            if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
             return true;
         }
 

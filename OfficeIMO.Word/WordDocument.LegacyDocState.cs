@@ -22,6 +22,7 @@ namespace OfficeIMO.Word {
         public OfficeFormatDescriptor SourceFormatDescriptor => SourceFormat switch {
             WordFileFormat.Doc => WordFormatCatalog.GetDescriptor(SourceFormat, _legacyDocSourcePath),
             WordFileFormat.FlatOpc or WordFileFormat.WordMl2003 => GetXmlSourceFormatDescriptor(),
+            _ when _ownedModel is { } model => WordFormatCatalog.GetOpenXmlDescriptor(model.Package.GetContentType(model.MainPartName))!,
             _ => WordFormatCatalog.GetDescriptor(_wordprocessingDocument.DocumentType)
         };
 
