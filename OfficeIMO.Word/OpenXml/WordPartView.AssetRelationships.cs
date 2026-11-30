@@ -87,17 +87,20 @@ internal sealed partial class WordPartView {
 
     private static void RemoveUnreferencedParts(OfficeOpcEditablePackage package, List<string> targets) {
         if (targets.Count == 0) return;
-        var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var candidates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var pending = new Queue<string>(targets);
         while (pending.Count > 0) {
             string part = pending.Dequeue();
-            if (!package.PartExists(part) || !candidates.Add(part)) continue;
+            string identity = OfficeOpcPackage.GetPartIdentity(part);
+            if (candidates.ContainsKey(identity) || !package.PartExists(part)) continue;
+            candidates.Add(identity, part);
             EnqueueTargets(OfficeOpcPartNames.GetRelationshipsPartName(part));
         }
 
         // References from every surviving part protect their entire subgraphs, even when parts are
         // shared across stories or an existing opaque package has relationships outside the document.
-        var candidateRelationships = new HashSet<string>(candidates.Select(OfficeOpcPartNames.GetRelationshipsPartName),
+        var candidateRelationships = new HashSet<string>(candidates.Values
+            .Select(path => OfficeOpcPackage.GetPartIdentity(OfficeOpcPartNames.GetRelationshipsPartName(path))),
             StringComparer.OrdinalIgnoreCase);
         foreach (string path in package.PartNames) {
             if (path.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) &&
@@ -106,10 +109,13 @@ internal sealed partial class WordPartView {
 
         while (pending.Count > 0) {
             string part = pending.Dequeue();
-            if (candidates.Remove(part)) EnqueueTargets(OfficeOpcPartNames.GetRelationshipsPartName(part));
+            string identity = OfficeOpcPackage.GetPartIdentity(part);
+            if (!candidates.TryGetValue(identity, out string? candidate)) continue;
+            candidates.Remove(identity);
+            EnqueueTargets(OfficeOpcPartNames.GetRelationshipsPartName(candidate));
         }
 
-        foreach (string part in candidates) {
+        foreach (string part in candidates.Values) {
             package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(part));
             package.DeletePart(part);
         }
@@ -129,7 +135,6 @@ internal sealed partial class WordPartView {
 
     private static string? InternalTarget(string relationshipPart, OfficeXmlNode relationship) {
         if (string.Equals(relationship.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) return null;
-        string? target = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipPart, relationship.Attribute("Target"));
-        return target == null ? null : OfficeOpcPackage.GetPartIdentity(target);
+        return OfficeOpcPartNames.ResolveRelationshipTarget(relationshipPart, relationship.Attribute("Target"));
     }
 }

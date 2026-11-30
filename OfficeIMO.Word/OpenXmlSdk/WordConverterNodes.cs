@@ -494,13 +494,16 @@ internal static class WordConverterNodes {
     /// The text a code block takes from a run child: <c>w:t</c> text, a tab character, a text-wrapping break or a carriage
     /// return, each as the model types it (a <c>w:tab</c> tab stop is not a tab character). Null for anything else.
     /// </summary>
-    internal static string? CodeRunChildText(OfficeXmlNode child) => child.SdkElement switch {
-        W.Text text => text.Text,
-        W.TabChar => "\t",
-        W.Break lineBreak when lineBreak.Type == null || lineBreak.Type.Value == W.BreakValues.TextWrapping => "\n",
-        W.CarriageReturn => "\n",
-        _ => null
-    };
+    internal static string? CodeRunChildText(OfficeXmlNode child) {
+        if (child.NamespaceId != WordXml.W || !child.IsModelElement()) return null;
+        return child.LocalName switch {
+            "t" => child.InnerText,
+            "tab" when !child.Parent.IsW("tabs") => "\t",
+            "br" when child.WAttr("type") is null or "textWrapping" => "\n",
+            "cr" => "\n",
+            _ => null
+        };
+    }
 
     /// <summary>
     /// Whether the element is an inline content control as the model types it. The SDK also types a <c>w:sdt</c> under a

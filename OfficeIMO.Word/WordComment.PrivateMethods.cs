@@ -16,7 +16,7 @@ namespace OfficeIMO.Word {
             _document = document;
             Id = comment.WAttr("id");
             _commentsRoot = comment.Parent;
-            _comment = comment;
+            _comment = _commentsRoot.IsNone ? comment : document.TrackRetainedNode(comment);
             _commentEx = extension;
         }
 

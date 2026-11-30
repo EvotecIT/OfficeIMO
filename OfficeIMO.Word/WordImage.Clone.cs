@@ -16,6 +16,7 @@ public partial class WordImage {
 
         OfficeXmlNode copy = OccurrenceNode.Clone();
         OfficeXmlNode run = target.CreateElement(WordXml.W, "r");
+        OfficeXmlNode shapeType = default;
         if (!ImageVmlNode.IsNone) {
             OfficeXmlNode picture = Add(run, WordXml.W, "pict");
             copy.SetAttribute("id", "image-" + Guid.NewGuid().ToString("N"));
@@ -25,18 +26,17 @@ public partial class WordImage {
                 OfficeXmlNode definition = WordFieldInventory.EnumerateFieldContent(source.Root).FirstOrDefault(
                     element => element.Is(WordXml.V, "shapetype") && element.Attribute("id") == definitionId);
                 if (!definition.IsNone) {
-                    OfficeXmlNode shapeType = definition.Clone();
+                    shapeType = definition.Clone();
                     string id = "image-type-" + Guid.NewGuid().ToString("N");
                     shapeType.SetAttribute("id", id);
                     copy.SetAttribute("type", "#" + id);
-                    RemapRelationships(shapeType);
-                    picture.Append(shapeType);
                 }
             }
-            RemapRelationships(copy);
+            RemapRelationships(copy, shapeType);
+            if (!shapeType.IsNone) picture.Append(shapeType);
             copy = picture.Append(copy);
         } else {
-            RemapRelationships(copy);
+            RemapRelationships(copy, shapeType);
             WordDrawingIdAllocator.Reassign(paragraph._document, copy);
             copy = run.Append(copy);
         }
@@ -47,27 +47,47 @@ public partial class WordImage {
         paragraph.MarkInlineEdit(target);
         return new WordImage(WordParagraph.Wrap(paragraph._document, target, attached), copy);
 
-        void RemapRelationships(OfficeXmlNode element) {
-            // A copied drawing retains its extension payloads, so their package references also stay valid.
-            foreach (OfficeXmlNode node in element.DescendantElements().Prepend(element)) {
-                foreach (OfficeXmlAttribute attribute in node.Attributes()) {
-                    if (attribute.NamespaceUri == relationshipNamespace && attribute.Value.Length != 0)
-                        node.SetAttribute(WordXml.R, attribute.LocalName, Remap(attribute.Value));
+        void RemapRelationships(OfficeXmlNode element, OfficeXmlNode vmlDefinition) {
+            if (ReferenceEquals(_document, paragraph._document) &&
+                string.Equals(source.PartName, destination.PartName, StringComparison.OrdinalIgnoreCase)) return;
+
+            // Includes extension references and shared VML shape definitions. Validate all dependencies before copying any parts.
+            var references = new Dictionary<string, WordPartRelationship>(StringComparer.Ordinal);
+            var attributes = new List<(OfficeXmlNode Node, OfficeXmlAttribute Attribute)>();
+            Collect(element);
+            if (!vmlDefinition.IsNone) Collect(vmlDefinition);
+            foreach (var (node, attribute) in attributes) {
+                node.SetAttribute(WordXml.R, attribute.LocalName, Remap(attribute.Value, references[attribute.Value]));
+            }
+
+            void Collect(OfficeXmlNode root) {
+                foreach (OfficeXmlNode node in root.DescendantElements().Prepend(root)) {
+                    foreach (OfficeXmlAttribute attribute in node.Attributes()) {
+                        if (attribute.NamespaceUri != relationshipNamespace || attribute.Value.Length == 0) continue;
+                        attributes.Add((node, attribute));
+                        if (references.ContainsKey(attribute.Value)) continue;
+                        WordPartRelationship reference = source.Relationships.FirstOrDefault(relationship => relationship.Id == attribute.Value);
+                        if (reference.Target == null)
+                            throw new InvalidOperationException("The source drawing relationship cannot be resolved.");
+                        if (!reference.IsExternal && reference.Type != WordPackageView.HyperlinkRelationshipType &&
+                            (reference.Type != WordPackageView.ImageRelationshipType || source.GetPartById(attribute.Value)?.ContentType == null)) {
+                            throw new InvalidOperationException("Only image parts and links can be copied with a picture.");
+                        }
+                        references.Add(attribute.Value, reference);
+                    }
                 }
             }
         }
 
-        string Remap(string id) {
-            if (ReferenceEquals(_document, paragraph._document) && string.Equals(source.PartName, destination.PartName, StringComparison.OrdinalIgnoreCase))
-                return id;
+        string Remap(string id, WordPartRelationship reference) {
             if (relationships.TryGetValue(id, out string? existing)) return existing;
-            WordPartRelationship reference = source.Relationships.FirstOrDefault(relationship => relationship.Id == id);
             string mapped;
             if (reference.Type == WordPackageView.HyperlinkRelationshipType && reference.Target != null) {
                 mapped = destination.AddHyperlinkRelationship(reference.Target, reference.IsExternal);
             } else if (reference.IsExternal && reference.Target != null) {
                 mapped = destination.AddExternalRelationship(reference.Type, reference.Target);
-            } else if (source.GetPartById(id) is { } part && part.ContentType is string contentType) {
+            } else if (reference.Type == WordPackageView.ImageRelationshipType &&
+                source.GetPartById(id) is { } part && part.ContentType is string contentType) {
                 mapped = destination.CopyImagePart(part, contentType);
             } else {
                 throw new InvalidOperationException("The source drawing relationship cannot be resolved.");

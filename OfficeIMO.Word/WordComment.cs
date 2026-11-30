@@ -18,20 +18,15 @@ namespace OfficeIMO.Word {
                 if (_removed) throw new InvalidOperationException("Comment is no longer present in the document.");
                 if (_commentsRoot.IsNone || _document.IsDisposed) return _comment;
                 OfficeXmlNode root = GetCommentRoot(_document, extended: false, create: false);
-                if (root == _commentsRoot) return _comment;
-
-                int position = 0;
-                foreach (OfficeXmlNode candidate in root.Children(W, "comment")) {
-                    if (candidate.WAttr("id") == Id) {
-                        _commentsRoot = root;
-                        _comment = candidate;
-                        OfficeXmlNode[] extensions = ReadExtensions(_document);
-                        _commentEx = FindCommentExForComment(candidate, extensions, IndexCommentExByParagraphId(extensions), position);
-                        return _comment;
-                    }
-                    position++;
+                OfficeXmlNode current = _document.ReadRetainedNode(_comment);
+                if (current.IsNone || root.IsNone || current.Parent != root)
+                    throw new InvalidOperationException("Comment is no longer present in the document.");
+                if (root != _commentsRoot) {
+                    _commentsRoot = root;
+                    _comment = current;
+                    FindCommentEx();
                 }
-                throw new InvalidOperationException("Comment is no longer present in the document.");
+                return current;
             }
         }
 

@@ -35,6 +35,8 @@ namespace OfficeIMO.Word {
                             yield return run;
                         }
                         break;
+                    case "ins":
+                    case "moveTo":
                     case "customXml":
                         nested = element;
                         break;

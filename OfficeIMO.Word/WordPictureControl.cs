@@ -63,12 +63,39 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraph = _paragraph.ParagraphNode;
             OfficeXmlNode replacementRun = paragraph.CreateElement(WordXml.W, "r");
             WordParagraph.Wrap(_paragraph._document, paragraph, replacementRun).AddImage(imageStream, fileName, width, height);
-            Image?.Remove();
             OfficeXmlNode content = Content;
             if (content.IsNone) content = WordParagraph.InsertBeforeTerminalExtension(Node, Node.CreateElement(WordXml.W, "sdtContent"));
-            foreach (OfficeXmlNode child in content.SelectedChildren().ToList()) child.Remove();
+            OfficeXmlNode[] previous = content.Elements().Where(child => child.LocalName != "extLst").ToArray();
             WordParagraph.InsertBeforeTerminalExtension(content, replacementRun);
+            foreach (OfficeXmlNode child in previous) {
+                if (child.Is(WordXml.Mc, "AlternateContent")) RemoveAlternatePictures(child);
+                else _paragraph._document.RemoveContentWithOwnedParts(child);
+            }
             _paragraph.MarkInlineEdit(Node);
+        }
+
+        private void RemoveAlternatePictures(OfficeXmlNode alternate) {
+            OfficeXmlNode control = Node;
+            OfficeXmlNode paragraph = control.Ancestor(WordXml.W, "p");
+            foreach (OfficeXmlNode image in alternate.DescendantElements().Where(node =>
+                (node.Is(WordXml.W, "drawing") && WordImage.ContainsPicture(node) || node.Is(WordXml.V, "imagedata")) &&
+                node.Ancestor(WordXml.W, "sdt") == control && node.Ancestor(WordXml.W, "p") == paragraph).ToList()) {
+                OfficeXmlNode occurrence = image;
+                OfficeXmlNode parent = occurrence.Parent;
+                if (image.Is(WordXml.V, "imagedata") && parent.Is(WordXml.V, "shape") &&
+                    !parent.Elements().Any(child => child != image)) {
+                    occurrence = parent;
+                    parent = occurrence.Parent;
+                }
+                _paragraph._document.RemoveContentWithOwnedParts(occurrence);
+                if (parent.Is(WordXml.W, "pict") && !parent.FirstChild.Exists) {
+                    OfficeXmlNode pict = parent;
+                    parent = pict.Parent;
+                    pict.Remove();
+                }
+                if (parent.Is(WordXml.W, "r") && !parent.Elements().Any(child => !child.Is(WordXml.W, "rPr"))) parent.Remove();
+            }
+            if (alternate.Elements().All(branch => !branch.FirstChild.Exists)) alternate.Remove();
         }
 
         /// <summary>Extracts the image or external link as a form-map value.</summary>

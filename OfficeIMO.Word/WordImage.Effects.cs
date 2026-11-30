@@ -101,33 +101,51 @@ public partial class WordImage {
 
     /// <summary>Gets or sets the first duotone color.</summary>
     public OfficeColor? DuotoneColor1 {
-        get => ReadEffectColor(_duotoneColor1Value = Rgb(Effect("duotone")));
-        set {
-            _duotoneColor1Value = value?.ToRgbHex();
-            _duotoneColor2Value = Effect("duotone").Elements(WordXml.A, "srgbClr").Skip(1)
-                .FirstOrDefault().Attribute("val") ?? _duotoneColor2Value;
-            WriteDuotone();
-        }
+        get => ReadDuotoneColor(0);
+        set => WriteDuotoneColor(0, value);
     }
 
     /// <summary>Gets or sets the second duotone color.</summary>
     public OfficeColor? DuotoneColor2 {
-        get => ReadEffectColor(_duotoneColor2Value =
-            Effect("duotone").Elements(WordXml.A, "srgbClr").Skip(1).FirstOrDefault().Attribute("val"));
-        set {
-            _duotoneColor2Value = value?.ToRgbHex();
-            _duotoneColor1Value = Rgb(Effect("duotone")) ?? _duotoneColor1Value;
-            WriteDuotone();
-        }
+        get => ReadDuotoneColor(1);
+        set => WriteDuotoneColor(1, value);
     }
 
-    private void WriteDuotone() {
-        OfficeXmlNode duotone = EditEffect("duotone", _duotoneColor1Value != null || _duotoneColor2Value != null);
-        if (duotone.IsNone) return;
-        foreach (OfficeXmlNode child in duotone.Elements().Where(child => child.LocalName != "extLst").ToList()) child.Remove();
-        if (_duotoneColor1Value != null) AppendRgb(duotone, _duotoneColor1Value);
-        if (_duotoneColor2Value != null) AppendRgb(duotone, _duotoneColor2Value);
+    private OfficeColor? ReadDuotoneColor(int index) {
+        OfficeXmlNode color = DuotoneColors(Effect("duotone")).Skip(index).FirstOrDefault();
+        return color.Is(WordXml.A, "srgbClr") ? ReadEffectColor(color.Attribute("val")) : null;
     }
+
+    private void WriteDuotoneColor(int index, OfficeColor? value) {
+        if (!value.HasValue) {
+            // The effect requires both endpoints. Keep the peer until both have been cleared.
+            if (_clearedDuotoneColor == 1 - index || !DuotoneColors(Effect("duotone")).Skip(1).Any()) {
+                EditEffect("duotone", keep: false);
+                _clearedDuotoneColor = null;
+            } else {
+                _clearedDuotoneColor = index;
+            }
+            return;
+        }
+
+        if (_clearedDuotoneColor == index) _clearedDuotoneColor = null;
+        OfficeXmlNode duotone = EditEffect("duotone", keep: true);
+        if (duotone.IsNone) return;
+        List<OfficeXmlNode> colors = DuotoneColors(duotone).ToList();
+        while (colors.Count < 2) {
+            OfficeXmlNode color = WordParagraph.InsertBeforeTerminalExtension(duotone, duotone.CreateElement(WordXml.A, "srgbClr"));
+            color.SetAttribute("val", colors.Count == 0 ? "000000" : "FFFFFF");
+            colors.Add(color);
+        }
+        OfficeXmlNode previous = colors[index];
+        OfficeXmlNode replacement = duotone.InsertBefore(duotone.CreateElement(WordXml.A, "srgbClr"), previous);
+        replacement.SetAttribute("val", value.Value.ToRgbHex());
+        previous.Remove();
+    }
+
+    private static IEnumerable<OfficeXmlNode> DuotoneColors(OfficeXmlNode duotone) =>
+        duotone.Elements().Where(node => node.NamespaceId == WordXml.A &&
+            node.LocalName is "schemeClr" or "srgbClr" or "hslClr" or "sysClr" or "prstClr" or "scrgbClr");
 
     /// <summary>Gets or sets whether the image is displayed in grayscale.</summary>
     public bool? GrayScale {

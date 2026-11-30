@@ -392,7 +392,7 @@ namespace OfficeIMO.Word {
 
             var table = new WordTable(_document, cell, rows, columns, tableStyle);
             // Word requires a trailing paragraph after a table in a cell.
-            OfficeXmlNode trailing = WordTableXml.AppendContent(cell, "p");
+            OfficeXmlNode trailing = WordTableXml.AppendContent(CellNode, "p");
             OfficeXmlNode spacing = WordTableXml.AppendContent(WordTableXml.AppendContent(trailing, "pPr"), "spacing");
             spacing.SetAttribute(W, "before", "0");
             spacing.SetAttribute(W, "after", "0");

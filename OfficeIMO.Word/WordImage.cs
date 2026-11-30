@@ -35,8 +35,7 @@ namespace OfficeIMO.Word {
         private bool? _blurGrow;
         private string? _clearedColorChangeSide;
         private string? _colorReplacementValue;
-        private string? _duotoneColor1Value;
-        private string? _duotoneColor2Value;
+        private int? _clearedDuotoneColor;
         private bool? _grayScale;
 
         internal OfficeXmlNode ImageDrawingNode => _isVmlOccurrence ? default : OccurrenceNode;

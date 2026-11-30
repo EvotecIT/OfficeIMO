@@ -132,7 +132,14 @@ namespace OfficeIMO.Word {
         private static void ReplaceFrame(OfficeXmlNode drawing, OfficeXmlNode old, OfficeXmlNode replacement) {
             OfficeXmlNode extension = old.LastChild;
             if (extension.LocalName == "extLst") replacement.Append(extension.Clone());
-            drawing.InsertBefore(replacement, old);
+            replacement = drawing.InsertBefore(replacement, old);
+            OfficeXmlNode graphic = old.Child(WordXml.A, "graphic");
+            if (!graphic.IsNone) {
+                OfficeXmlNode copied = replacement.Child(WordXml.A, "graphic");
+                graphic.Remove();
+                replacement.InsertBefore(graphic, copied);
+                copied.Remove();
+            }
             old.Remove();
         }
 

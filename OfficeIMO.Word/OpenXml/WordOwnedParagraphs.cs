@@ -98,7 +98,7 @@ internal static class WordOwnedParagraphs {
         }
         int second = NextElement(tree, tree.NextSiblingOf(first));
         if (second == NoNode) {
-            if (tree.IsElement(first, W, "r")) {
+            if (tree.IsElement(first, W, "r") && tree.FindChild(first, W, "fldChar") == NoNode) {
                 list.Add(WordParagraph.CreateOwned(document, tree, paragraph, first));
                 return;
             }
@@ -107,14 +107,19 @@ internal static class WordOwnedParagraphs {
                 return;
             }
         } else if (tree.IsElement(first, W, "pPr") && tree.IsElement(second, W, "r")
+            && tree.FindChild(second, W, "fldChar") == NoNode
             && NextElement(tree, tree.NextSiblingOf(second)) == NoNode) {
             list.Add(WordParagraph.CreateOwned(document, tree, paragraph, second));
             return;
         }
 
         var paragraphNode = new OfficeXmlNode(tree, paragraph);
+        int fieldDepth = 0;
         List<OfficeXmlNode>? fieldRuns = null;
+        List<int>? fieldRunPositions = null;
         foreach (OfficeXmlNode child in paragraphNode.SelectedChildren()) AppendInline(child, depth: 0);
+        if (fieldRuns != null)
+            WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, paragraphNode, fieldRuns, fieldRunPositions!, list);
 
         void AppendInline(OfficeXmlNode element, int depth) {
             if (depth >= 128) throw new InvalidDataException("Word inline content exceeds the supported depth.");
@@ -125,15 +130,19 @@ internal static class WordOwnedParagraphs {
             if (element.NamespaceId != W) return;
             switch (element.LocalName) {
                 case "r":
-                    string? marker = element.WChild("fldChar").Attribute(W, "fldCharType");
+                    string? marker = element.WChild("fldChar").WAttr("fldCharType");
                     if (fieldRuns != null) {
                         fieldRuns.Add(element);
-                        if (marker == "end") {
+                        fieldRunPositions!.Add(list.Count);
+                        if (marker == "begin") fieldDepth++;
+                        else if (marker == "end" && --fieldDepth == 0) {
                             list.Add(WordParagraph.CreateOwnedField(document, paragraphNode, default, fieldRuns));
                             fieldRuns = null;
                         }
                     } else if (marker == "begin") {
+                        fieldDepth = 1;
                         fieldRuns = new List<OfficeXmlNode> { element };
+                        fieldRunPositions = new List<int> { list.Count };
                     } else {
                         list.Add(WordParagraph.CreateOwned(document, tree, paragraph, element.Node));
                     }

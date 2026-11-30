@@ -411,12 +411,14 @@ namespace OfficeIMO.Word {
         internal WordTable(WordDocument document, OfficeXmlNode cell, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
 
-            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, cell)));
+            cell = document.TrackRetainedNode(cell);
+            OfficeXmlNode generated = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle,
+                GetCellTextWidthTwips(document, cell)));
+            cell = document.ReadRetainedNode(cell);
+            _tableNode = document.TrackRetainedNode(cell.InsertBefore(generated, WordTableXml.TerminalExtension(cell)));
+            if (_tableNode != generated) SetDerivedGridState(_tableNode, true);
 
-            // Establish Position property
             Position = new WordTablePosition(this);
-
-            cell.InsertBefore(TableNode, WordTableXml.TerminalExtension(cell));
         }
 
         internal WordTable(WordDocument document, Footer footer, int rows, int columns, WordTableStyle tableStyle) {

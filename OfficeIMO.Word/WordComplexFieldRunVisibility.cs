@@ -233,7 +233,7 @@ namespace OfficeIMO.Word {
             if (run.IsNone) return false;
             for (OfficeXmlNode parent = marker.Parent; parent != paragraph; parent = parent.Parent) {
                 if (parent.NamespaceId == W && parent.LocalName is "r" or "hyperlink" or "fldSimple" or "sdt" or "sdtContent"
-                    or "customXml" or "smartTag" or "dir" or "bdo") continue;
+                    or "customXml" or "smartTag" or "dir" or "bdo" or "ins" or "moveTo") continue;
                 if (parent.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility &&
                     parent.LocalName is "AlternateContent" or "Choice" or "Fallback") continue;
                 return false;
@@ -241,14 +241,63 @@ namespace OfficeIMO.Word {
             return !IsInIgnoredRevisionContainer(paragraph);
         }
 
-        // Visible runs leave out revision wrappers and their field markers.
+        // Deleted and moved-from runs do not affect the fields in the visible story.
         private static bool IsInIgnoredRevisionContainer(OfficeXmlNode node) =>
-            node.Ancestors().Any(ancestor => ancestor.NamespaceId == W && ancestor.LocalName is "del" or "moveFrom" or "ins" or "moveTo");
+            node.Ancestors().Any(ancestor => ancestor.NamespaceId == W && ancestor.LocalName is "del" or "moveFrom");
 
         private sealed class ConversionScope : IDisposable {
             private readonly Dictionary<OfficeXmlNode, Dictionary<OfficeXmlNode, FieldState>>? _previous;
             internal ConversionScope(Dictionary<OfficeXmlNode, Dictionary<OfficeXmlNode, FieldState>>? previous) => _previous = previous;
             public void Dispose() => ConversionPrefixes.Value = _previous;
+        }
+
+        /// <summary>Projects the local cached result when a field continues into another paragraph.</summary>
+        internal static void InsertOpenFieldResultRuns(WordDocument document, OfficeXmlNode paragraph,
+            IEnumerable<OfficeXmlNode> sourceRuns, IReadOnlyList<int> positions, List<WordParagraph> paragraphs) {
+            var visibility = new WordComplexFieldRunVisibility();
+            var results = new List<WordParagraph>();
+            int start = positions[0];
+            int cursor = start;
+            int index = 0;
+            foreach (OfficeXmlNode source in sourceRuns) {
+                int position = positions[index++];
+                OfficeXmlNode visible = visibility.GetVisibleRun(source, out var sourceChildren);
+                if (visible.IsNone) continue;
+
+                while (cursor < position) results.Add(paragraphs[cursor++]);
+                WordParagraph run = WordParagraph.Wrap(document, paragraph, source);
+                if (visible != source) run.VisibleRunNode = visible;
+                run.VisibleRunSourceChildren = sourceChildren;
+                results.Add(run);
+            }
+            if (results.Count == 0) return;
+            while (cursor < paragraphs.Count) results.Add(paragraphs[cursor++]);
+            paragraphs.RemoveRange(start, paragraphs.Count - start);
+            paragraphs.AddRange(results);
+        }
+
+        internal static IEnumerable<OfficeXmlNode> EnumerateResultChildren(IEnumerable<OfficeXmlNode> runs) {
+            var visibility = new WordComplexFieldRunVisibility();
+            foreach (OfficeXmlNode run in runs) {
+                foreach (OfficeXmlNode child in run.SelectedChildren()) {
+                    if (child.Is(W, "fldChar")) {
+                        bool wasOpen = visibility.HasOpenField;
+                        visibility.Observe(child);
+                        if (wasOpen && !visibility.HasOpenField) yield break;
+                    } else if (visibility.HasOpenField && visibility.IsVisible) {
+                        yield return child;
+                    }
+                }
+            }
+        }
+
+        internal static WordComplexFieldRunVisibility BeforeRun(OfficeXmlNode paragraph, OfficeXmlNode run) {
+            WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
+            foreach (OfficeXmlNode preceding in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+                if (preceding == run) break;
+                if (preceding.Is(W, "fldChar") && IsObservedFieldMarker(preceding, paragraph)) visibility.Observe(preceding);
+            }
+            return visibility;
         }
 
         internal OfficeXmlNode GetVisibleRun(OfficeXmlNode source) => GetVisibleRun(source, out _);

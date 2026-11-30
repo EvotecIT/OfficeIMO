@@ -52,9 +52,18 @@ namespace OfficeIMO.Word {
                 }
                 OfficeXmlNode run = ResolveTextSetterRun(out IReadOnlyList<OfficeXmlNode>? sourceRuns);
                 MarkInlineEdit(run);
-                WordOwnedText.Write(run, value ?? string.Empty, sourceRuns);
-                VisibleRunNode = default;
-                VisibleRunSourceChildren = null;
+                if (VisibleRunSourceChildren != null) {
+                    WordComplexFieldRunVisibility before = WordComplexFieldRunVisibility.BeforeRun(ParagraphNode, run);
+                    var current = new WordComplexFieldRunVisibility(before.CurrentState);
+                    if (current.GetVisibleRun(run, out var children).IsNone)
+                        throw new InvalidOperationException("The run is no longer visible.");
+                    WordOwnedText.Write(run, value ?? string.Empty, sourceChildren: children);
+                    OfficeXmlNode visible = before.GetVisibleRun(run, out var updated);
+                    VisibleRunNode = visible == run ? default : visible;
+                    VisibleRunSourceChildren = updated;
+                } else {
+                    WordOwnedText.Write(run, value ?? string.Empty, sourceRuns);
+                }
                 if (run.IsSdk) ApplyDefaultTableNumberAlignment();
             }
         }
@@ -86,7 +95,10 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeXmlNode ResolveContainerRun(OfficeXmlNode container, out IReadOnlyList<OfficeXmlNode>? sourceRuns) {
-            List<OfficeXmlNode> runs = container.ContentDescendants(W, "r");
+            OfficeXmlNode paragraph = container.Ancestor(W, "p");
+            List<OfficeXmlNode> runs = WordStoryContent.Descendants(container).Where(node =>
+                node.Is(W, "r") && node.Ancestor(W, "p") == paragraph && !node.Ancestors()
+                    .Any(ancestor => ancestor.NamespaceId == W && ancestor.LocalName is "del" or "moveFrom")).ToList();
             sourceRuns = runs.Count > 0 ? runs : null;
             return runs.Count > 0 ? runs[0] : InsertBeforeTerminalExtension(container, container.CreateElement(W, "r"));
         }
@@ -218,39 +230,8 @@ namespace OfficeIMO.Word {
 
         private static string ReadComplexFieldResultText(IEnumerable<OfficeXmlNode> runs, IDictionary<int, WordBreakType>? nonTextBreaks = null) {
             var builder = new StringBuilder();
-            bool sawSeparator = false;
-            int fieldDepth = 0;
-
-            foreach (OfficeXmlNode run in runs) {
-                foreach (OfficeXmlNode child in run.SelectedChildren()) {
-                    if (child.Is(W, "fldChar")) {
-                        string? fieldCharType = child.WAttr("fldCharType");
-                        if (fieldCharType == "begin") {
-                            fieldDepth++;
-                            continue;
-                        }
-
-                        if (fieldCharType == "separate" && fieldDepth > 0) {
-                            sawSeparator = true;
-                            continue;
-                        }
-
-                        if (fieldCharType == "end" && fieldDepth > 0) {
-                            fieldDepth--;
-                            if (fieldDepth == 0) {
-                                return builder.ToString();
-                            }
-                        }
-
-                        continue;
-                    }
-
-                    if (sawSeparator && fieldDepth > 0) {
-                        AppendVisibleText(builder, child, nonTextBreaks);
-                    }
-                }
-            }
-
+            foreach (OfficeXmlNode child in WordComplexFieldRunVisibility.EnumerateResultChildren(runs))
+                AppendVisibleText(builder, child, nonTextBreaks);
             return builder.ToString();
         }
     }

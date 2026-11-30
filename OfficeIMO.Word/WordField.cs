@@ -308,27 +308,24 @@ namespace OfficeIMO.Word {
             get {
                 ResolveNodes();
                 var text = new StringBuilder();
-                foreach (OfficeXmlNode run in _runs) {
-                    foreach (OfficeXmlNode item in run.Children()) {
-                        text.Append(WordOwnedText.ReadVisibleFieldRunChild(item));
-                    }
-                }
+                IEnumerable<OfficeXmlNode> children = _simpleField.IsNone
+                    ? WordComplexFieldRunVisibility.EnumerateResultChildren(_runs)
+                    : _runs.SelectMany(run => run.Elements());
+                foreach (OfficeXmlNode item in children)
+                    text.Append(WordOwnedText.ReadVisibleFieldRunChild(item));
                 return text.ToString();
             }
             set {
                 WordPackageModel? model = ResolveNodes();
                 bool first = true;
-                foreach (OfficeXmlNode run in _runs) {
-                    for (OfficeXmlNode child = run.FirstChild; child.Exists;) {
-                        OfficeXmlNode next = child.NextSibling;
-                        if (child.Is(W, "t")) {
-                            if (first) SetResultText(child);
-                            else child.SetInnerText(string.Empty);
-                        } else if (WordOwnedText.ReadVisibleRunControl(child) != null) {
-                            if (first) SetResultText(run.InsertBefore(run.CreateElement(W, "t"), child));
-                            child.Remove();
-                        }
-                        child = next;
+                foreach (OfficeXmlNode child in EditableResultChildren().ToList()) {
+                    if (child.Is(W, "t")) {
+                        if (first) SetResultText(child);
+                        else child.SetInnerText(string.Empty);
+                    } else if (WordOwnedText.ReadVisibleRunControl(child) != null) {
+                        OfficeXmlNode parent = child.Parent;
+                        if (first) SetResultText(parent.InsertBefore(parent.CreateElement(W, "t"), child));
+                        child.Remove();
                     }
                 }
 
@@ -337,6 +334,27 @@ namespace OfficeIMO.Word {
                     text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
                     model?.MarkChanged();
                     first = false;
+                }
+            }
+        }
+
+        private IEnumerable<OfficeXmlNode> EditableResultChildren() {
+            int depth = 0;
+            bool simple = _simpleField.Exists;
+            bool inResult = simple;
+            foreach (OfficeXmlNode run in _runs) {
+                foreach (OfficeXmlNode child in run.SelectedChildren()) {
+                    if (child.Is(W, "fldChar")) {
+                        switch (child.WAttr("fldCharType")) {
+                            case "begin": depth++; break;
+                            case "separate" when depth == 1: inResult = true; break;
+                            case "end" when depth > 0:
+                                if (--depth == 0 && !simple) yield break;
+                                break;
+                        }
+                    } else if (inResult && depth == (simple ? 0 : 1)) {
+                        yield return child;
+                    }
                 }
             }
         }

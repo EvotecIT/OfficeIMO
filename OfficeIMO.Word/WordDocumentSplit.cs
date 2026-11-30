@@ -38,8 +38,10 @@ namespace OfficeIMO.Word {
             return pieces;
         }
 
-        private static List<OfficeXmlNode> GetContent(OfficeXmlNode body) =>
-            body.Elements().Where(element => !element.Is(W, "sectPr") && element.LocalName != "extLst").ToList();
+        private static List<OfficeXmlNode> GetContent(OfficeXmlNode body) {
+            OfficeXmlNode extension = WordTableXml.TerminalExtension(body);
+            return body.Elements().TakeWhile(element => element != extension).Where(element => !element.Is(W, "sectPr")).ToList();
+        }
 
         private static OfficeXmlNode GetSectionBreak(OfficeXmlNode element) =>
             element.Is(W, "p") ? element.WChild("pPr").WChild("sectPr") : default;
@@ -164,7 +166,7 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeXmlNode InsertBeforeExtension(OfficeXmlNode parent, OfficeXmlNode child) =>
-            parent.InsertBefore(child, parent.Elements().FirstOrDefault(node => node.LocalName == "extLst"));
+            parent.InsertBefore(child, WordTableXml.TerminalExtension(parent));
 
         /// <summary>Removes bookmark and comment range markers whose partner fell outside the piece.</summary>
         private static void RemoveOrphanedMarkers(OfficeXmlNode body) {
@@ -211,7 +213,7 @@ namespace OfficeIMO.Word {
             if (depth == 0) return;
             OfficeXmlNode last = StoryElements(body, "p").LastOrDefault();
             if (last.IsNone) {
-                OfficeXmlNode closing = body.Elements().FirstOrDefault(node => node.Is(W, "sectPr") || node.LocalName == "extLst");
+                OfficeXmlNode closing = WordDocument.GetBodyInsertionBoundary(body);
                 last = body.InsertBefore(body.CreateElement(W, "p"), closing);
             }
 

@@ -358,7 +358,7 @@ public partial class WordTextBox : WordElement {
         }
         OfficeXmlNode parent = occurrence.Parent;
         MarkChanged();
-        occurrence.Remove();
+        if (!parent.IsNone) _document.RemoveContentWithOwnedParts(occurrence);
         if (parent.Is(WordXml.W, "pict") && !parent.FirstChild.Exists) {
             occurrence = parent;
             parent = parent.Parent;
@@ -369,7 +369,8 @@ public partial class WordTextBox : WordElement {
             parent = parent.Parent;
             occurrence.Remove();
         }
-        if (parent.Is(WordXml.W, "p") && !parent.Elements().Any(node => !node.Is(WordXml.W, "pPr"))) parent.Remove();
+        if (parent.Is(WordXml.W, "p") && parent.WChild("pPr").WChild("sectPr").IsNone &&
+            !parent.Elements().Any(node => !node.Is(WordXml.W, "pPr"))) parent.Remove();
     }
 
     private void MarkChanged() => _paragraph.MarkInlineEdit(Occurrence);

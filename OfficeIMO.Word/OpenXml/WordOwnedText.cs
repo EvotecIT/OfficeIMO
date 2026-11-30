@@ -118,13 +118,29 @@ internal static class WordOwnedText {
         Write(new OfficeXmlNode(tree, run), value);
 
     /// <summary>Rewrites run text while retaining non-text content and the positions of page and column breaks.</summary>
-    internal static void Write(OfficeXmlNode run, string value, IReadOnlyList<OfficeXmlNode>? sourceRuns = null) {
-        if (sourceRuns == null && value.IndexOfAny(SimpleRunUnsupportedCharacters) < 0 && TrySetSimpleText(run, value)) return;
+    internal static void Write(OfficeXmlNode run, string value, IReadOnlyList<OfficeXmlNode>? sourceRuns = null,
+        IReadOnlyList<OfficeXmlNode>? sourceChildren = null) {
+        if (sourceRuns == null && sourceChildren == null && value.IndexOfAny(SimpleRunUnsupportedCharacters) < 0 &&
+            TrySetSimpleText(run, value)) return;
 
         var preservedBreaks = new List<(int ContentIndex, OfficeXmlNode Node)>();
         int contentNodesEncountered = 0;
-        if (sourceRuns == null) ClearRun(run);
-        else foreach (OfficeXmlNode source in sourceRuns) ClearRun(source);
+        OfficeXmlNode target = run;
+        OfficeXmlNode boundary = run.LastChild.LocalName == "extLst" ? run.LastChild : default;
+        if (sourceChildren != null) {
+            // Keep replacement text on the same side of any field markers in the source run.
+            OfficeXmlNode first = sourceChildren.FirstOrDefault(child => !child.Is(W, "rPr"));
+            if (first.IsNone) return;
+            var removed = new HashSet<OfficeXmlNode>(sourceChildren.Where(IsEditableTextChild));
+            target = first.Parent;
+            boundary = first;
+            while (removed.Contains(boundary)) boundary = boundary.NextSibling;
+            foreach (OfficeXmlNode child in sourceChildren) ClearChild(child);
+        } else if (sourceRuns == null) {
+            ClearRun(run);
+        } else {
+            foreach (OfficeXmlNode source in sourceRuns) ClearRun(source);
+        }
 
         string normalized = value.Replace("\r\n", "\n").Replace("\r", "\n");
         List<(string Text, bool EndsWithTextWrappingBreak)> segments = BuildSegments(normalized);
@@ -137,42 +153,44 @@ internal static class WordOwnedText {
             if (segment.Length > 0 || segments.Count == 1 || index == segments.Count - 1) AppendTextWithTabs(segment);
             if (endsWithBreak) AppendUnit(run.CreateElement(W, "br"));
         }
-        while (preservedIndex < preservedBreaks.Count)
-            WordParagraph.InsertBeforeTerminalExtension(run, preservedBreaks[preservedIndex++].Node);
+        while (preservedIndex < preservedBreaks.Count) InsertPayload(preservedBreaks[preservedIndex++].Node);
 
         void ClearRun(OfficeXmlNode source) {
             for (OfficeXmlNode child = source.FirstChild; !child.IsNone;) {
                 OfficeXmlNode next = child.NextSibling;
-                if (child.NamespaceId == W) {
-                    switch (child.LocalName) {
-                        case "t":
-                            contentNodesEncountered += CountContentUnits(WordParagraph.NormalizeWordprocessingText(
-                                child.InnerText, child.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve"));
-                            child.Remove();
-                            break;
-                        case "tab":
-                        case "ptab":
-                            contentNodesEncountered++;
-                            child.Remove();
-                            break;
-                        case "br":
-                            if (child.WAttr("type") is null or "textWrapping") contentNodesEncountered++;
-                            else preservedBreaks.Add((contentNodesEncountered, child));
-                            child.Remove();
-                            break;
-                    }
-                }
+                ClearChild(child);
                 child = next;
             }
         }
 
+        void ClearChild(OfficeXmlNode child) {
+            if (!IsEditableTextChild(child)) return;
+            switch (child.LocalName) {
+                case "t":
+                    contentNodesEncountered += CountContentUnits(WordParagraph.NormalizeWordprocessingText(
+                        child.InnerText, child.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve"));
+                    break;
+                case "tab":
+                case "ptab":
+                    contentNodesEncountered++;
+                    break;
+                case "br":
+                    if (child.WAttr("type") is null or "textWrapping") contentNodesEncountered++;
+                    else preservedBreaks.Add((contentNodesEncountered, child));
+                    break;
+            }
+            child.Remove();
+        }
+
+        void InsertPayload(OfficeXmlNode child) => target.InsertBefore(child, boundary);
+
         void AppendPreserved(int contentIndex) {
             while (preservedIndex < preservedBreaks.Count && preservedBreaks[preservedIndex].ContentIndex == contentIndex)
-                WordParagraph.InsertBeforeTerminalExtension(run, preservedBreaks[preservedIndex++].Node);
+                InsertPayload(preservedBreaks[preservedIndex++].Node);
         }
 
         void AppendUnit(OfficeXmlNode item) {
-            WordParagraph.InsertBeforeTerminalExtension(run, item);
+            InsertPayload(item);
             AppendPreserved(++emitted);
         }
 
@@ -188,6 +206,8 @@ internal static class WordOwnedText {
             }
         }
     }
+
+    private static bool IsEditableTextChild(OfficeXmlNode child) => child.NamespaceId == W && child.LocalName is "t" or "tab" or "ptab" or "br";
 
     private static bool TrySetSimpleText(OfficeXmlNode run, string value) {
         OfficeXmlNode firstText = default;

@@ -171,7 +171,8 @@ namespace OfficeIMO.Word {
                 list.Add(new WordParagraph(document, paragraph));
             } else if (childElements.Any()) {
                 List<Run> runList = new List<Run>();
-                bool foundField = false;
+                int fieldDepth = 0;
+                var fieldRunPositions = new List<int>();
 
                 void AddRun(Run run, Hyperlink? hyperlink = null) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -186,10 +187,12 @@ namespace OfficeIMO.Word {
                     }
 
                     var fieldChar = run.ChildElements.OfType<FieldChar>().FirstOrDefault();
-                    if (foundField == true) {
-                        if (fieldChar?.FieldCharType?.Value == FieldCharValues.End) {
-                            foundField = false;
-                            runList.Add(run);
+                    var marker = fieldChar?.FieldCharType?.Value;
+                    if (fieldDepth > 0) {
+                        runList.Add(run);
+                        fieldRunPositions.Add(list.Count);
+                        if (marker == FieldCharValues.Begin) fieldDepth++;
+                        else if (marker == FieldCharValues.End && --fieldDepth == 0) {
                             if (!ProcessComplexFieldWithHardBreaks(runList, hyperlink)) {
                                 wordParagraph = new WordParagraph(document, paragraph, runList);
                                 wordParagraph._hyperlink = hyperlink;
@@ -197,13 +200,13 @@ namespace OfficeIMO.Word {
                             }
 
                             runList = new List<Run>();
-                        } else {
-                            runList.Add(run);
+                            fieldRunPositions.Clear();
                         }
                     } else {
-                        if (fieldChar?.FieldCharType?.Value == FieldCharValues.Begin) {
+                        if (marker == FieldCharValues.Begin) {
                             runList.Add(run);
-                            foundField = true;
+                            fieldRunPositions.Add(list.Count);
+                            fieldDepth = 1;
                         } else {
                             wordParagraph = new WordParagraph(document, paragraph, run);
                             wordParagraph._hyperlink = hyperlink;
@@ -316,6 +319,10 @@ namespace OfficeIMO.Word {
                 foreach (var element in paragraph.ChildElements) {
                     cancellationToken.ThrowIfCancellationRequested();
                     ProcessElement(element);
+                }
+                if (fieldDepth > 0 && !splitPaginationMarkers) {
+                    WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, OfficeXmlNode.FromSdk(paragraph),
+                        runList.Select(OfficeXmlNode.FromSdk), fieldRunPositions, list);
                 }
             } else {
                 // add empty word paragraph

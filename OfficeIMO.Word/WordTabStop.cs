@@ -8,23 +8,15 @@ namespace OfficeIMO.Word {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private readonly WordParagraph _paragraph;
         private OfficeXmlNode _tabStop;
-        private OfficeXmlNode _tabs;
-        private string? _position;
-        private int _tabIndex;
+        private bool _attached;
 
         private OfficeXmlNode TabStop {
             get {
-                if (_tabs.IsNone) return _tabStop;
-                OfficeXmlNode tabs = _paragraph.TabStopCollection;
-                if (tabs == _tabs) return _tabStop;
-                int index = 0;
-                foreach (OfficeXmlNode tab in tabs.Children(W, "tab")) {
-                    if (index++ != _tabIndex) continue;
-                    if (tab.Attribute(W, "pos") != _position) break;
-                    _tabs = tabs;
-                    return _tabStop = tab;
-                }
-                throw new InvalidOperationException("Tab stop is no longer present in the paragraph.");
+                if (!_attached) return _tabStop;
+                OfficeXmlNode tab = _paragraph._document.ReadRetainedNode(_tabStop);
+                if (tab.IsNone || tab.Parent.IsNone || tab.Parent != _paragraph.TabStopCollection)
+                    throw new InvalidOperationException("Tab stop is no longer present in the paragraph.");
+                return tab;
             }
         }
 
@@ -85,14 +77,8 @@ namespace OfficeIMO.Word {
         }
 
         private void RememberTab(OfficeXmlNode tab) {
-            _tabStop = tab;
-            _tabs = tab.Parent;
-            _position = tab.Attribute(W, "pos");
-            _tabIndex = 0;
-            foreach (OfficeXmlNode sibling in _tabs.Children(W, "tab")) {
-                if (sibling == tab) break;
-                _tabIndex++;
-            }
+            _attached = !tab.Parent.IsNone;
+            _tabStop = _attached ? _paragraph._document.TrackRetainedNode(tab) : tab;
         }
 
         internal static WordTabStop FromDetachedCopy(WordParagraph paragraph, OfficeXmlNode source) {
@@ -110,7 +96,6 @@ namespace OfficeIMO.Word {
             OfficeXmlNode tab = TabStop;
             _paragraph.MarkInlineEdit(tab);
             tab.SetAttribute(W, name, value);
-            if (name == "pos") _position = value;
         }
 
         /// <summary>

@@ -180,9 +180,10 @@ namespace OfficeIMO.Word {
         }
 
         private int PositionInComments(OfficeXmlNode comments) {
+            OfficeXmlNode current = CommentNode;
             int position = 0;
             foreach (OfficeXmlNode comment in comments.Children(W, "comment")) {
-                if (comment.WAttr("id") == Id) return position;
+                if (comment == current) return position;
                 position++;
             }
             return -1;
