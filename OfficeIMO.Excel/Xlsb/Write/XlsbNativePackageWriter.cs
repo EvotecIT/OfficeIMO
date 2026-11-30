@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
@@ -58,7 +59,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     archive.Entries.Select(entry => entry.FullName).ToArray(), replacements, deletions);
                 var textRuns = new XlsbCellTextRuns(document.WorkbookPartRoot.SharedStringTablePart?.SharedStringTable, sourceWorkbook.Stylesheet);
                 foreach (var sheet in sheets) {
-                    var binding = structure.Bindings.Single(item => ReferenceEquals(item.Part, sheet.WorksheetPart));
+                    ExcelPartRef worksheetPart = ExcelPartRef.WorksheetForMetadata(sheet);
+                    var binding = structure.Bindings.Single(item => item.Part == worksheetPart);
                     if (binding.Original == null) {
                         var newCells = XlsbWorksheetCellExtractor.ExtractNew(document, sheet, formulas, textRuns: textRuns);
                         var hyperlinks = XlsbWorksheetHyperlinkPlan.Create(sheet, pruneOrphanedRelationships: true);
