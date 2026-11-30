@@ -147,6 +147,24 @@ public sealed class ExcelXlsbModelFidelityTests {
     }
 
     [Fact]
+    public void Explicit_rich_text_survives_when_its_font_matches_the_cell_font() {
+        byte[] xlsx = CreateXlsx(document => {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold run") { Bold = true });
+            sheet.Cell(1, 1).SetBold();
+            sheet.Cell(2, 1).SetValue("Plain text").SetBold();
+        });
+
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
+
+        ExcelSheet restored = reopened["Data"];
+        ExcelRichTextRun run = Assert.Single(restored.Cell(1, 1).GetRichText());
+        Assert.Equal("Bold run", run.Text);
+        Assert.True(run.Bold);
+        Assert.Empty(restored.Cell(2, 1).GetRichText());
+    }
+
+    [Fact]
     public void Rich_text_runs_without_a_typeface_or_size_keep_the_cell_font() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");

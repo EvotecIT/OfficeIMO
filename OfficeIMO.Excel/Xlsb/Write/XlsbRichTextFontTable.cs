@@ -39,23 +39,26 @@ internal sealed class XlsbRichTextFontTable {
 
     /// <summary>
     /// Returns the runs for <paramref name="items"/> whose concatenated text is <paramref name="text"/>, or null when
-    /// every run uses <paramref name="cellFont"/>. Runs without properties use <paramref name="cellFont"/>.
+    /// none of the text has explicit run formatting. Runs without properties use <paramref name="cellFont"/>.
     /// </summary>
     internal XlsbTextRun[]? CreateRuns(OfficeXmlNode.ChildList items, ushort cellFont, string text, string purpose) {
         var result = new List<XlsbTextRun>(items.Count);
         int position = 0;
+        bool hasExplicitFormatting = false;
         foreach (OfficeXmlNode run in items) {
             int length = Utilities.ExcelSanitizer.DecodeXString(run.Child(Spreadsheet, "t").InnerText).Length;
             if (length == 0) continue;
             OfficeXmlNode properties = run.Child(Spreadsheet, "rPr");
-            ushort font = properties.FirstChild.IsNone ? cellFont : GetOrAddFont(properties, cellFont);
+            bool isFormatted = properties.FirstChild.Exists;
+            hasExplicitFormatting |= isFormatted;
+            ushort font = isFormatted ? GetOrAddFont(properties, cellFont) : cellFont;
             if (result.Count == 0 || result[result.Count - 1].Font != font) result.Add(new XlsbTextRun(checked((ushort)position), font));
             position += length;
         }
         if (position != text.Length) {
             throw new NotSupportedException($"Native XLSB generation found {purpose} whose runs do not match its text.");
         }
-        return result.Count == 0 || (result.Count == 1 && result[0].Font == cellFont) ? null : result.ToArray();
+        return hasExplicitFormatting ? result.ToArray() : null;
     }
 
     private ushort GetCellFont(uint styleIndex) {

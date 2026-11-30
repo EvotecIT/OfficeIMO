@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.Excel;
 
 internal sealed partial class ExcelStylesheet {
-    private static readonly string[] BorderSides = { "start", "left", "end", "right", "top", "bottom", "diagonal", "vertical", "horizontal" };
+    private static readonly string[] BorderSides = { "start", "end", "left", "right", "top", "bottom", "diagonal", "vertical", "horizontal" };
     private static readonly OfficeXmlChildOrder BorderOrder = StyleOrder(BorderSides);
     private static readonly string[] FormatAttributes = {
         "numFmtId", "fontId", "fillId", "borderId", "xfId", "quotePrefix", "pivotButton", "applyNumberFormat", "applyFont",

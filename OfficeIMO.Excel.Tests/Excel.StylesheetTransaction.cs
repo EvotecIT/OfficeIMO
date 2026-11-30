@@ -4,6 +4,7 @@ using System.Xml;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -14,6 +15,31 @@ public sealed class ExcelStylesheetTransactionTests {
     private static readonly XNamespace Spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static readonly XNamespace Compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
     private static readonly XNamespace Unknown = "urn:officeimo:test:unknown-style";
+
+    [Fact]
+    public void EditingLeftBorderPreservesOffice2019ChildOrder() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            XElement border = styles.Element(Spreadsheet + "borders")!.Element(Spreadsheet + "border")!;
+            border.ReplaceNodes(
+                new XElement(Spreadsheet + "start", new XAttribute("style", "dashed")),
+                new XElement(Spreadsheet + "end", new XAttribute("style", "double")));
+        });
+        using ExcelDocument document = ExcelDocument.Load(input);
+        document.Sheets[0].Cell(1, 1).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
+
+        using var saved = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = ExcelDocument.Load(saved);
+        uint styleIndex = reopened.Sheets[0].Cell(1, 1).GetStyle().StyleIndex;
+        Stylesheet styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)styleIndex);
+        Border border = styles.Borders!.Elements<Border>().ElementAt((int)format.BorderId!.Value);
+        var errors = new OpenXmlValidator(FileFormatVersions.Office2019).Validate(border);
+        Assert.Empty(errors.Select(error => error.Description));
+        Assert.Collection(border.ChildElements,
+            side => Assert.Equal(BorderStyleValues.Dashed, Assert.IsType<StartBorder>(side).Style!.Value),
+            side => Assert.Equal(BorderStyleValues.Double, Assert.IsType<EndBorder>(side).Style!.Value),
+            side => Assert.Equal(BorderStyleValues.Thin, Assert.IsType<LeftBorder>(side).Style!.Value));
+    }
 
     [Fact]
     public void RemovingBoldKeepsOtherFontPropertiesInInheritedProcessContent() {
