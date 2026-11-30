@@ -255,11 +255,14 @@ internal sealed partial class OfficeXmlTree {
     /// </summary>
     internal bool HasCommentsOrInstructions() {
         if (_source == null || Root == NoNode) return false;
-        int end = _epilogStart;
-        for (int index = Array.IndexOf(_source, (byte)'<', _prologEnd, end - _prologEnd); index >= 0 && index + 1 < end;
-             index = Array.IndexOf(_source, (byte)'<', index + 1, end - index - 1)) {
-            byte next = _source[index + 1];
-            if (next == (byte)'?' || next == (byte)'!' && index + 3 < end && _source[index + 2] == (byte)'-' && _source[index + 3] == (byte)'-') return true;
+        return HasCommentsOrInstructions(_source, _prologEnd, _epilogStart);
+    }
+
+    internal static bool HasCommentsOrInstructions(byte[] markup, int start, int end) {
+        for (int index = Array.IndexOf(markup, (byte)'<', start, end - start); index >= 0 && index + 1 < end;
+             index = Array.IndexOf(markup, (byte)'<', index + 1, end - index - 1)) {
+            byte next = markup[index + 1];
+            if (next == (byte)'?' || next == (byte)'!' && index + 3 < end && markup[index + 2] == (byte)'-' && markup[index + 3] == (byte)'-') return true;
         }
         return false;
     }

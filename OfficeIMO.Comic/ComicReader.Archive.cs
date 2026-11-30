@@ -13,13 +13,7 @@ public static partial class ComicReader {
 
         var omitted = new List<string>();
         ArchiveReadOptions options = ArchiveOptions(maximumInputBytes);
-        options.IncludeFile = path => {
-            bool hidden = path.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase) ||
-                Path.GetFileName(path).StartsWith(".", StringComparison.Ordinal);
-            if (!hidden && (IsComicInfo(path) || OfficeImageReader.IsKnownImageExtension(path))) return true;
-            if (!hidden || reportHiddenMembers) omitted.Add(path);
-            return false;
-        };
+        options.IncludeFile = path => SelectArchiveMember(path, omitted, reportHiddenMembers);
         (ArchiveFormat container, IReadOnlyList<ArchiveEntryData> entries) = IsCbt(sourceName)
             ? (ArchiveFormat.Tar, ArchiveReader.ReadTar(source, options, rejectLinks: true, token))
             : IsCbr(sourceName) ? ArchiveReader.ReadZipSevenZipOrRar5(source, options, token)
@@ -31,13 +25,11 @@ public static partial class ComicReader {
             ArchiveFormat.Rar5 => "CBR",
             _ => "CBZ"
         };
-        foreach (string path in omitted)
-            diagnostics.Add(Loss(format + "_MEMBER_OMITTED", "The archive member falls outside the supported comic content profile.", path));
+        ReportOmittedMembers(format, omitted, diagnostics);
 
         ArchiveEntryData[] pages = entries.Where(entry => !IsComicInfo(entry.RelativePath))
             .OrderBy(entry => entry.RelativePath, ComicPageOrder.Instance).ToArray();
-        if (pages.Length is 0 or > 1_000)
-            throw new InvalidDataException($"A {format} archive must contain between 1 and 1,000 page images.");
+        ValidatePageCount(format, pages.Length);
         return (format, pages, entries.FirstOrDefault(entry => IsComicInfo(entry.RelativePath)));
     }
 
@@ -46,7 +38,25 @@ public static partial class ComicReader {
         MaxEntryBytes = 16L * 1024 * 1024, MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16
     };
 
-    private static bool IsCbt(string? name) => name?.EndsWith(".cbt", StringComparison.OrdinalIgnoreCase) == true;
+    internal static bool IsCbt(string? name) => name?.EndsWith(".cbt", StringComparison.OrdinalIgnoreCase) == true;
+
+    internal static bool SelectArchiveMember(string path, List<string> omitted, bool reportHiddenMembers) {
+        bool hidden = path.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase) ||
+            Path.GetFileName(path).StartsWith(".", StringComparison.Ordinal);
+        if (!hidden && (IsComicInfo(path) || OfficeImageReader.IsKnownImageExtension(path))) return true;
+        if (!hidden || reportHiddenMembers) omitted.Add(path);
+        return false;
+    }
+
+    internal static void ReportOmittedMembers(string format, List<string> omitted, List<OfficeDiagnostic> diagnostics) {
+        foreach (string path in omitted)
+            diagnostics.Add(Loss(format + "_MEMBER_OMITTED", "The archive member falls outside the supported comic content profile.", path));
+    }
+
+    internal static void ValidatePageCount(string format, int count) {
+        if (count is 0 or > 1_000)
+            throw new InvalidDataException($"A {format} archive must contain between 1 and 1,000 page images.");
+    }
 
     private static bool ProbeTar(Stream source, long maximumInputBytes, CancellationToken token) {
         long? position = source.CanSeek ? source.Position : null;

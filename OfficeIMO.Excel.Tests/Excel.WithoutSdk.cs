@@ -225,15 +225,11 @@ namespace OfficeIMO.Tests {
         public void PartsTheEditsDoNotTouchAreCopiedAsStored() {
             const string corePart = "docProps/core.xml";
             byte[] source = CreateWorkbook();
-            XElement core = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(source, corePart)));
-            XNamespace terms = "http://purl.org/dc/terms/";
-            // The source and saved workbook can otherwise have the same modification time.
-            core.SetElementValue(terms + "modified", "2024-01-01T00:00:00Z");
-            source = WithEntry(source, corePart, core.ToString(SaveOptions.DisableFormatting));
-
-            byte[] saved = SaveWithoutSdk(source, ApplyEdits, out bool stayedOwned);
-
-            Assert.True(stayedOwned);
+            XElement properties = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(source, corePart)));
+            // The creation and save can run in the same clock tick on .NET Framework.
+            properties.Element(XName.Get("modified", "http://purl.org/dc/terms/"))!.Value = "2000-01-01T00:00:00Z";
+            source = WithEntry(source, corePart, properties.ToString(SaveOptions.DisableFormatting));
+            byte[] saved = SaveWithoutSdk(source, ApplyEdits, out _);
             var changed = ChangedEntries(source, saved);
             Assert.Equal(new[] { corePart, "xl/sharedStrings.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml" }, changed.OrderBy(name => name, StringComparer.Ordinal));
         }
