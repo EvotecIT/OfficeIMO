@@ -150,12 +150,16 @@ namespace OfficeIMO.Tests {
                 worksheet.GetFirstChild<AutoFilter>()!.Append(new SortState(
                     new SortCondition { Reference = "A2:A3" }) { Reference = "A2:A3" });
 
+                ExcelMutationImpact ownedSortImpact = Assert.Single(sheet.PlanInsertRows(2).Impacts,
+                    impact => impact.Category == "worksheet-range-metadata");
                 var payload = new OpenXmlUnknownElement("vendor", "metadata", vendorNamespace);
                 payload.Append(new SortState(
                     new SortCondition { Reference = "A2:A3" }) { Reference = "A2:A3" });
                 worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(payload) {
                     Uri = "{9024AE22-20E2-4720-A5D1-C2079E88EBF4}"
                 }));
+                Assert.Equal(ownedSortImpact.ItemCount, Assert.Single(sheet.PlanInsertRows(2).Impacts,
+                    impact => impact.Category == "worksheet-range-metadata").ItemCount);
 
                 sheet.InsertRows(2);
                 document.Save();
@@ -174,6 +178,52 @@ namespace OfficeIMO.Tests {
             Assert.Equal("A2:A3", extensionSort.GetAttribute("ref", string.Empty).Value);
             Assert.Equal("A2:A3", Assert.Single(extensionSort.ChildElements).GetAttribute("ref", string.Empty).Value);
             Assert.Empty(new OpenXmlValidator().Validate(reopened));
+        }
+
+        [Fact]
+        public void StructuralRows_RemapsSavedViewsInEveryCompatibilityBranch() {
+            using var source = new MemoryStream();
+            using (var document = ExcelDocument.Create(source)) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(5, 1).SetValue("Selected");
+                Worksheet worksheet = sheet.WorksheetPart.Worksheet;
+                worksheet.AddNamespaceDeclaration("x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
+                SheetViews original = worksheet.GetFirstChild<SheetViews>()!;
+                var choice = new AlternateContentChoice(new SheetViews(CreateView("A5"))) { Requires = "x14" };
+                var fallback = new AlternateContentFallback(new SheetViews(CreateView("B5")));
+                original.InsertBeforeSelf(new AlternateContent(choice, fallback));
+                original.Remove();
+                document.Save();
+            }
+
+            using var workbook = ExcelDocument.Load(new MemoryStream(source.ToArray()));
+            workbook["Data"].InsertRows(5);
+            using var saved = SpreadsheetDocument.Open(new MemoryStream(workbook.ToBytes()), false);
+            Worksheet reopened = GetStructuralWorksheetPart(saved, "Data").Worksheet;
+            SheetView[] views = reopened.Descendants<SheetView>().ToArray();
+            Assert.Collection(views, view => AssertView(view, "A6"), view => AssertView(view, "B6"));
+
+            static SheetView CreateView(string cell) => new SheetView(
+                new AlternateContent(new AlternateContentChoice(new Pane { TopLeftCell = cell }) { Requires = "x14" },
+                    new AlternateContentFallback(new Pane { TopLeftCell = cell })),
+                new AlternateContent(new AlternateContentChoice(CreateSelection(cell)) { Requires = "x14" },
+                    new AlternateContentFallback(CreateSelection(cell)))) { WorkbookViewId = 0U, TopLeftCell = cell };
+
+            static Selection CreateSelection(string cell) =>
+                new() { ActiveCell = cell, SequenceOfReferences = new ListValue<StringValue> { InnerText = cell } };
+
+            static void AssertView(SheetView view, string expected) {
+                Assert.Equal(expected, view.TopLeftCell!.Value);
+                Pane[] panes = view.Descendants<Pane>().ToArray();
+                Assert.Equal(2, panes.Length);
+                Assert.All(panes, pane => Assert.Equal(expected, pane.TopLeftCell!.Value));
+                Selection[] selections = view.Descendants<Selection>().ToArray();
+                Assert.Equal(2, selections.Length);
+                Assert.All(selections, selection => {
+                    Assert.Equal(expected, selection.ActiveCell!.Value);
+                    Assert.Equal(expected, selection.SequenceOfReferences!.InnerText);
+                });
+            }
         }
 
         [Fact]

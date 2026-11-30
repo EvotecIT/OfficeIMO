@@ -288,25 +288,44 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemapShiftedSelections(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
-            foreach (OfficeXmlNode views in worksheet.Children(spreadsheet, "sheetViews")) {
-                RemapViews(views, "sheetView");
-            }
-            foreach (OfficeXmlNode views in worksheet.Children(spreadsheet, "customSheetViews")) {
-                RemapViews(views, "customSheetView");
-            }
-
-            void RemapViews(OfficeXmlNode views, string viewName) {
-                foreach (OfficeXmlNode view in views.Children(spreadsheet, viewName)) {
-                    RemapShiftedViewTopLeftCell(view, firstAffectedRow, rowDelta, lastDeletedRow);
-                    RemapShiftedViewTopLeftCell(view.Child(spreadsheet, "pane"), firstAffectedRow, rowDelta, lastDeletedRow);
-                    foreach (OfficeXmlNode selection in view.Children(spreadsheet, "selection")) {
-                        RemapShiftedSelection(selection, firstAffectedRow, rowDelta, lastDeletedRow);
-                    }
+            foreach (OfficeXmlNode node in WorksheetViewReferenceNodes(WorksheetGridRoot)) {
+                if (node.LocalName == "selection") {
+                    RemapShiftedSelection(node, firstAffectedRow, rowDelta, lastDeletedRow);
+                } else {
+                    RemapShiftedViewTopLeftCell(node, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
             }
         }
+
+        private static IEnumerable<OfficeXmlNode> WorksheetViewReferenceNodes(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode views in ReadCompatibleMetadataChildren(worksheet, allChoices: true)) {
+                if (views.NamespaceId != OfficeXmlNamespaces.SpreadsheetML) continue;
+                string? name = views.LocalName switch {
+                    "sheetViews" => "sheetView",
+                    "customSheetViews" => "customSheetView",
+                    _ => null
+                };
+                if (name == null) continue;
+
+                foreach (OfficeXmlNode view in CompatibleRangeChildren(views, name)) {
+                    yield return view;
+                    foreach (OfficeXmlNode pane in CompatibleRangeChildren(view, "pane")) yield return pane;
+                    foreach (OfficeXmlNode selection in CompatibleRangeChildren(view, "selection")) yield return selection;
+                }
+            }
+        }
+
+        private static IEnumerable<string?> WorksheetViewReferences(OfficeXmlNode node) {
+            if (node.LocalName == "selection") {
+                yield return node.Attribute("activeCell");
+                yield return node.Attribute("sqref");
+            } else {
+                yield return node.Attribute("topLeftCell");
+            }
+        }
+
+        private static IEnumerable<OfficeXmlNode> WorksheetSortStates(OfficeXmlNode worksheet) =>
+            OwnedSortStates(worksheet).Concat(WorksheetAutoFilters(worksheet).SelectMany(OwnedSortStates));
 
         private static void RemapShiftedSelection(
             OfficeXmlNode selection, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {

@@ -66,16 +66,8 @@ namespace OfficeIMO.Excel {
                 count);
             ILookup<OpenXmlElement?, OpenXmlElement> directChildren =
                 worksheetElements
-                    .Where(element => element is InputCells
-                        || element is SortCondition
-                        || element is X14.SortCondition)
+                    .Where(element => element is InputCells)
                     .ToLookup(element => element.Parent);
-
-            foreach (AutoFilter filter in worksheetElements.OfType<AutoFilter>()) {
-                if (Changes(filter.Reference?.Value)) {
-                    affected.Add(filter);
-                }
-            }
 
             SheetDimension? dimension = worksheetElements
                 .OfType<SheetDimension>()
@@ -121,40 +113,6 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (SortState sortState in worksheetElements.OfType<SortState>()) {
-                if (Changes(sortState.Reference?.Value)
-                    || directChildren[sortState]
-                        .OfType<SortCondition>()
-                        .Any(condition => Changes(condition.Reference?.Value))
-                    || directChildren[sortState]
-                        .OfType<X14.SortCondition>()
-                        .Any(condition => Changes(condition.Reference?.Value))) {
-                    affected.Add(sortState);
-                }
-            }
-
-            foreach (SheetView view in worksheetElements.OfType<SheetView>()) {
-                if (Changes(view.TopLeftCell?.Value)) {
-                    affected.Add(view);
-                }
-            }
-            foreach (CustomSheetView view in worksheetElements.OfType<CustomSheetView>()) {
-                if (Changes(view.TopLeftCell?.Value)) {
-                    affected.Add(view);
-                }
-            }
-            foreach (Pane pane in worksheetElements.OfType<Pane>()) {
-                if (Changes(pane.TopLeftCell?.Value)) {
-                    affected.Add(pane);
-                }
-            }
-            foreach (Selection selection in worksheetElements.OfType<Selection>()) {
-                if (Changes(selection.ActiveCell?.Value)
-                    || Changes(selection.SequenceOfReferences?.InnerText)) {
-                    affected.Add(selection);
-                }
-            }
-
             foreach (Break pageBreak in worksheetElements.OfType<Break>()
                 .Where(candidate => candidate.Parent is RowBreaks)) {
                 if (pageBreak.Id?.Value is uint rowId
@@ -165,8 +123,11 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            return affected.Count + SmartTagGroups(worksheet).SelectMany(SmartTagEntries)
-                .Count(tag => Changes(tag.Attribute("r")));
+            return affected.Count
+                + SmartTagGroups(worksheet).SelectMany(SmartTagEntries).Count(tag => Changes(tag.Attribute("r")))
+                + WorksheetAutoFilters(worksheet).Count(filter => Changes(filter.Attribute("ref")))
+                + WorksheetSortStates(worksheet).Count(sort => SortStateReferences(sort).Any(Changes))
+                + WorksheetViewReferenceNodes(worksheet).Count(node => WorksheetViewReferences(node).Any(Changes));
         }
 
         private int CountQueryTableSortPlanImpacts(
