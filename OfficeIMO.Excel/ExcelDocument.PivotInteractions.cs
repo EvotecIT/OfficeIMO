@@ -91,11 +91,8 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsDateOnlyPivotSourceField(ExcelPivotTableInfo pivot, string sourceField) {
-            PivotTablePart? pivotPart = FindPivotTablePart(pivot);
-            PivotXml.CacheField? cacheField = pivotPart?
-                .PivotTableCacheDefinitionPart?
-                .ReadPivotCacheDefinitionXml()?
-                .CacheFields?
+            PivotXml.PivotCacheDefinition? cache = ReadBoundInteractionCache(pivot);
+            PivotXml.CacheField? cacheField = cache?.CacheFields?
                 .Elements<PivotXml.CacheField>()
                 .FirstOrDefault(field => string.Equals(field.Name, sourceField, StringComparison.OrdinalIgnoreCase));
             PivotXml.SharedItems? sharedItems = cacheField?.SharedItems;
@@ -111,21 +108,13 @@ namespace OfficeIMO.Excel {
             }
 
             return TryIsDateOnlyPivotSourceFieldFromCurrentSource(
-                pivot, sourceField, pivotPart) == true;
-        }
-
-        private PivotTablePart? FindPivotTablePart(ExcelPivotTableInfo pivot) {
-            return WorkbookPartRoot.WorksheetParts
-                .SelectMany(part => part.PivotTableParts)
-                .FirstOrDefault(part =>
-                    part.ReadPivotTableDefinitionXml()?.CacheId == pivot.CacheId
-                    && string.Equals(part.ReadPivotTableDefinitionXml()?.Name, pivot.Name, StringComparison.OrdinalIgnoreCase));
+                pivot, sourceField, cache) == true;
         }
 
         private bool? TryIsDateOnlyPivotSourceFieldFromCurrentSource(
             ExcelPivotTableInfo pivot,
             string sourceField,
-            PivotTablePart? pivotPart) {
+            PivotXml.PivotCacheDefinition? cache) {
             if (string.IsNullOrWhiteSpace(pivot.SourceSheet)
                 || string.IsNullOrWhiteSpace(pivot.SourceRange)
                 || !ExcelA1.TryParseRange(pivot.SourceRange!.Replace("$", string.Empty), out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
@@ -139,10 +128,7 @@ namespace OfficeIMO.Excel {
             }
 
             List<string> normalizedHeaders = sourceSheet.BuildPivotHeaders(firstRow, firstColumn, lastColumn);
-            List<PivotXml.CacheField> databaseFields = pivotPart?
-                .PivotTableCacheDefinitionPart?
-                .ReadPivotCacheDefinitionXml()?
-                .CacheFields?
+            List<PivotXml.CacheField> databaseFields = cache?.CacheFields?
                 .Elements<PivotXml.CacheField>()
                 .Where(field => field.DatabaseField != false)
                 .ToList() ?? new List<PivotXml.CacheField>();

@@ -62,6 +62,17 @@ namespace OfficeIMO.Excel {
         private ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
             GetWorksheetForPart((WorksheetPart)part.SdkPart!);
 
+        private PivotTablePart? FindPivotTablePart(ExcelPivotTableInfo pivot) {
+            return WorkbookPartRoot.WorksheetParts
+                .SelectMany(part => part.PivotTableParts)
+                .FirstOrDefault(part =>
+                    part.ReadPivotTableDefinitionXml()?.CacheId == pivot.CacheId
+                    && string.Equals(part.ReadPivotTableDefinitionXml()?.Name, pivot.Name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private PivotXml.PivotCacheDefinition? ReadBoundInteractionCache(ExcelPivotTableInfo pivot) =>
+            FindPivotTablePart(pivot)?.PivotTableCacheDefinitionPart?.ReadPivotCacheDefinitionXml();
+
         private IEnumerable<PivotXml.PivotCacheDefinition> ReadBoundPivotCacheDefinitions() {
             foreach (PivotTableCacheDefinitionPart part in WorkbookPartRoot.GetPartsOfType<PivotTableCacheDefinitionPart>()) {
                 if (part.ReadPivotCacheDefinitionXml() is { } definition) yield return definition;
