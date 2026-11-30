@@ -1,9 +1,36 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 using Xunit;
 
 namespace OfficeIMO.Shared.Tests;
 
 public class PathIdentityPublicationContracts {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AtomicPublicationPreservesAFileCreatedWhileStaging(bool destinationAppears) {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-atomic-publication-" + Guid.NewGuid().ToString("N"));
+        string destination = Path.Combine(root, "output.bin");
+        byte[] original = { 1, 2, 3 };
+        byte[] staged = { 4, 5, 6 };
+        Directory.CreateDirectory(root);
+        try {
+            Action publish = () => OfficeFileCommit.WriteAtomically(destination, stream => {
+                stream.Write(staged, 0, staged.Length);
+                Assert.False(File.Exists(destination));
+                if (destinationAppears) File.WriteAllBytes(destination, original);
+            }, conflictPolicy: OfficeFileCommit.ConflictPolicy.FailIfExists);
+
+            if (destinationAppears) Assert.Throws<IOException>(publish);
+            else publish();
+
+            Assert.Equal(destinationAppears ? original : staged, File.ReadAllBytes(destination));
+            Assert.Equal(destination, Assert.Single(Directory.GetFileSystemEntries(root)));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void PublicationEntryIdentitySurvivesReplacementAndHonorsParentAliases() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-entry-path-" + Guid.NewGuid().ToString("N"));

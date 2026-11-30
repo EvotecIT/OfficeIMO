@@ -424,6 +424,9 @@ OfficeIMO.OfficeValidationReport.NativeReports.get -> System.Collections.Generic
 OfficeIMO.OfficeValidationReport.OfficeValidationReport(System.Collections.Generic.IEnumerable<OfficeIMO.OfficeDiagnostic!>! diagnostics, System.Collections.Generic.IEnumerable<object!>? nativeReports = null) -> void
 OfficeIMO.OfficeValidationReport.ThrowIfFailed() -> void
 OfficeIMO.OfficeValidationReport.ToMarkdown() -> string!
+OfficeIMO.OfficeFilePublicationCleanupException
+OfficeIMO.OfficeFilePublicationCleanupException.DestinationPath.get -> string!
+OfficeIMO.OfficeFilePublicationCleanupException.StagingPath.get -> string!
 OfficeIMO.OfficeFormatEncoding.StandaloneXml = 3 -> OfficeIMO.OfficeFormatEncoding
 const OfficeIMO.OfficeDiagnosticCodes.YamlAliasExpanded = "yaml-alias-expanded" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.YamlTagDropped = "yaml-tag-dropped" -> string!
