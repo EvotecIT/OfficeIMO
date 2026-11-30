@@ -39,11 +39,11 @@ public static partial class ArchiveExtractor {
     private static long StageRar5(Rar5Archive archive, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, CancellationToken token) {
         long staged = 0;
-        archive.CopySelection((ordinal, path, length) => {
+        archive.CopySelection((path, length, copy) => {
             limits.CheckEntry(length);
             ArchiveLimits.Add(ref staged, length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             using (FileStream output = OpenStagedArchiveFile(staging, path)) {
-                archive.CopyVerifiedMemberTo(ordinal, output, token);
+                copy(output);
                 if (output.Length != length) throw new InvalidDataException("Archive member length differs from its declared size.");
             }
             files.Add(new ExtractedArchiveFile(path, length));

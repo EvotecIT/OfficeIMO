@@ -15,23 +15,31 @@ internal sealed partial class Rar5Archive {
             if (member.Fields.Method == 0 && member.Fields.Size != member.PackedLength)
                 throw new InvalidDataException("The RAR5 member has inconsistent stored sizes.");
             _fileSources.Add(member.Path, member);
+            TrackSolidContext(member);
+        } else if (member.Fields.Method != 0 && member.PackedLength != 0) {
+            BreakSolidContext("The RAR5 solid continuation crosses a compressed non-regular member.");
         }
     }
 
     internal void Read(Action<string, byte[]> consume, CancellationToken token) {
-        foreach (Member member in SelectMembers(Math.Min(_limits.Entry, int.MaxValue), token)) {
+        ReadSelection plan = PlanSelectedMembers(Math.Min(_limits.Entry, int.MaxValue), token);
+        AdmitSelection(plan, token, buffered: true);
+        Dictionary<int, byte[]> payloads = ReadSelectedPayloads(plan, token);
+        foreach (ReadStep step in plan.Steps) {
             token.ThrowIfCancellationRequested();
-            consume(member.Path, ReadVerified(member, token));
+            if (step.Selected) consume(_members[step.Ordinal].Path, payloads[step.Ordinal]);
         }
         token.ThrowIfCancellationRequested();
     }
 
     /// <summary>Preflights the complete selection before asking the staging consumer to create files.</summary>
-    internal void CopySelection(Action<int, string, long> stage, Action<string> directory, CancellationToken token) {
-        foreach (Member member in SelectMembers(_limits.Entry, token)) {
-            token.ThrowIfCancellationRequested();
-            stage(member.Ordinal, member.Path, member.Fields.Size);
-        }
+    internal void CopySelection(Action<string, long, Action<Stream>> stage, Action<string> directory, CancellationToken token) {
+        ReadSelection plan = PlanSelectedMembers(_limits.Entry, token);
+        AdmitSelection(plan, token);
+        CopySelectedPayloads(plan, (ordinal, copy) => {
+            Member member = _members[ordinal];
+            stage(member.Path, member.Fields.Size, copy);
+        }, token);
         if (_limits.Include == null) {
             foreach (Member member in _members) {
                 token.ThrowIfCancellationRequested();
@@ -41,8 +49,8 @@ internal sealed partial class Rar5Archive {
         token.ThrowIfCancellationRequested();
     }
 
-    private List<Member> SelectMembers(long maxEntryBytes, CancellationToken token) {
-        var selected = new List<Member>();
+    private ReadSelection PlanSelectedMembers(long maxEntryBytes, CancellationToken token) {
+        var selected = new List<int>();
         long total = 0;
         foreach (Member member in _members) {
             token.ThrowIfCancellationRequested();
@@ -50,15 +58,16 @@ internal sealed partial class Rar5Archive {
             CheckReadable(member);
             ArchiveLimits.Check(member.Fields.Size, maxEntryBytes, nameof(ArchiveExtractionOptions.MaxEntryBytes));
             ArchiveLimits.Add(ref total, member.Fields.Size, _limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
-            selected.Add(member);
+            selected.Add(member.Ordinal);
         }
         token.ThrowIfCancellationRequested();
-        _limits.Operation.Select(total);
-        return selected;
+        return PlanSelection(selected, token);
     }
 
     private void CheckReadable(Member member) {
         Member source = member.CopySource ?? member;
+        if (member.MissingSolidPredecessor)
+            throw new InvalidDataException(member.SolidIssue + " " + member.Fields.Name);
         if (member.CompressionUnsupportedReason is { } memberReason)
             throw new Rar5CompressionNotSupportedException(member.Fields.Name, member.Fields.Method, member.Fields.Dictionary, memberReason);
         if (source.CompressionUnsupportedReason is { } sourceReason)
@@ -71,77 +80,46 @@ internal sealed partial class Rar5Archive {
     internal long Work => _budget.Work;
     internal long Expanded => _budget.Expanded;
 
-    internal void CheckReadable(int ordinal) => CheckReadable(_members[ordinal]);
-
     internal bool HasMemberChecksum(int ordinal) {
         Member member = _members[ordinal];
         Member source = member.CopySource ?? member;
         return source.Kind == ArchiveEntryKind.File && source.Parts[source.Parts.Count - 1].Integrity.IsVerifiable;
     }
 
-    internal long ReadWork(int ordinal) {
-        Member member = _members[ordinal];
-        long work = PayloadWork(member.CopySource ?? member);
-        if (member.CopySource != null)
-            ArchiveLimits.Add(ref work, CopyRecordWork(member), long.MaxValue, nameof(ArchiveReadOptions.MaxDecompressionWorkBytes));
-        return work;
-    }
-
-    internal byte[] ReadByOrdinal(int ordinal, CancellationToken token) => ReadVerified(_members[ordinal], token);
-
-    /// <summary>Copies a member into private staging, which the caller may publish after successful verification.
-    /// Charges RAR5 expansion and work; the caller separately admits the selected bytes.</summary>
-    internal void CopyVerifiedMemberTo(int ordinal, Stream privateSink, CancellationToken token) {
-        token.ThrowIfCancellationRequested();
-        Member member = _members[ordinal];
-        if (member.Kind == ArchiveEntryKind.Directory) return;
-        CheckReadable(member);
-        CopyPayload(AdmitPayload(member, token), privateSink, token);
-    }
-
-    private byte[] ReadVerified(Member member, CancellationToken token) {
-        token.ThrowIfCancellationRequested();
-        CheckReadable(member);
-        ArchiveLimits.Check(member.Fields.Size, int.MaxValue, nameof(ArchiveReadOptions.MaxEntryBytes));
-        Member source = AdmitPayload(member, token);
-        var payload = new byte[(int)member.Fields.Size];
-        using var output = new MemoryStream(payload, writable: true);
-        CopyPayload(source, output, token);
-        return payload;
-    }
-
-    private Member AdmitPayload(Member member, CancellationToken token) {
+    private Member AdmitPayload(Member member, long work, CancellationToken token) {
         Member source = member.CopySource ?? member;
         if (member.CopySource != null) {
             Part alias = member.Parts[0];
-            _budget.Charge(0, CopyRecordWork(member));
+            long aliasWork = CopyRecordWork(member);
+            _budget.Charge(0, aliasWork);
             Verify(Array.Empty<byte>(), 0, 0, alias.Integrity, member.Path, alias.Offset, token);
+            work -= aliasWork;
         }
-        _budget.Charge(source.Fields.Size, PayloadWork(source));
+        _budget.Charge(source.Fields.Size, work);
         return source;
     }
 
     private static long CopyRecordWork(Member member) => member.Parts[0].Integrity.Hash == null ? 64 : 4096;
 
-    private long PayloadWork(Member member) {
+    private long PayloadWork(Member member, int? historyBytes) {
         long size = Math.Max(64L, member.Fields.Size);
         long hashes = 4096L * member.Parts.Count(part => part.Integrity.Hash != null);
         try {
             return member.Fields.Method == 0 ? checked(3 * size + hashes)
                 // Later block and filter work is charged as its framing and lengths are discovered.
-                : checked(4 * size + 8 * member.PackedLength + Math.Min(member.Fields.Dictionary, member.Fields.Size)
+                : checked(4 * size + 8 * member.PackedLength + (historyBytes ?? Math.Min(member.Fields.Dictionary, member.Fields.Size))
                     + hashes + PackedChecksumWork(member) + Rar5Decoder.TableWork);
         } catch (OverflowException error) {
             throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
         }
     }
 
-    private void CopyPayload(Member member, Stream privateSink, CancellationToken token) {
+    private void CopyPayload(Member member, Stream privateSink, CancellationToken token, Rar5Decoder.SolidState? state) {
         long size = member.Fields.Size;
         Part finalPart = member.Parts[member.Parts.Count - 1];
         var whole = new PayloadVerification(finalPart.Integrity);
         if (member.Fields.Method != 0) {
-            CopyCompressedPayload(member, whole, privateSink, token);
+            CopyCompressedPayload(member, whole, privateSink, token, state);
             whole.Check(member.Path, finalPart.Offset, token);
             return;
         }
@@ -171,10 +149,11 @@ internal sealed partial class Rar5Archive {
         whole.Check(member.Path, finalPart.Offset, token);
     }
 
-    private void CopyCompressedPayload(Member member, PayloadVerification integrity, Stream sink, CancellationToken token) {
+    private void CopyCompressedPayload(Member member, PayloadVerification integrity, Stream sink, CancellationToken token,
+        Rar5Decoder.SolidState? state) {
         var packed = new PackedMemberReader(member, token);
         var decoder = new Rar5Decoder(packed.Read, member.PackedLength, member.Fields.Size,
-            (int)member.Fields.Dictionary, _budget, Write, token);
+            (int)member.Fields.Dictionary, _budget, Write, token, state);
         try {
             decoder.Decode();
         } catch (InvalidDataException error) {

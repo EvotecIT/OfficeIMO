@@ -38,7 +38,6 @@ internal sealed partial class Rar5Archive {
         var prefix = new byte[7];
         bool mainSeen = false;
         bool isVolume = false;
-        bool isSolid = false;
         bool firstFile = true;
         while (source.Position < source.Length) {
             token.ThrowIfCancellationRequested();
@@ -53,13 +52,13 @@ internal sealed partial class Rar5Archive {
                 switch (block.Type) {
                     case 1:
                         if (mainSeen) throw new InvalidDataException("The RAR5 volume has more than one main header.");
-                        (isVolume, isSolid) = ValidateMain(block, volume, suppliedSet, token);
+                        isVolume = ValidateMain(block, volume, suppliedSet, token);
                         mainSeen = true;
                         break;
                     case 2:
                         if ((block.Flags & 8) != 0 && !firstFile)
                             throw new InvalidDataException("A continued RAR5 member must be the first file of its volume.");
-                        ReadFile(source, block, volume, headerOffset, dataOffset, isSolid, token);
+                        ReadFile(source, block, volume, headerOffset, dataOffset, token);
                         firstFile = false;
                         break;
                     case 3:
@@ -67,6 +66,8 @@ internal sealed partial class Rar5Archive {
                         break;
                     case 5:
                         bool more = (block.Fields.Number() & 1) != 0;
+                        if (firstFile && _split is { Fields.Method: not 0 })
+                            throw new InvalidDataException("The next volume is missing its compressed RAR5 continuation.");
                         if ((!isVolume && more) || (!more && _split != null))
                             throw new InvalidDataException("The RAR5 end header has inconsistent volume flags.");
                         ValidateControlBlock(block, token);
@@ -86,7 +87,7 @@ internal sealed partial class Rar5Archive {
         throw Location(volume, source.Position, "The RAR5 archive is missing its end header.");
     }
 
-    private static (bool Volume, bool Solid) ValidateMain(Rar5Block block, int volume, bool suppliedSet, CancellationToken token) {
+    private static bool ValidateMain(Rar5Block block, int volume, bool suppliedSet, CancellationToken token) {
         ulong flags = block.Fields.Number();
         bool isVolume = (flags & 1) != 0;
         bool hasIndex = (flags & 2) != 0;
@@ -94,7 +95,7 @@ internal sealed partial class Rar5Archive {
         if ((isVolume && storedIndex != (ulong)volume) || (!isVolume && (suppliedSet || hasIndex)))
             throw new InvalidDataException("The RAR5 volume number does not match the supplied order.");
         ValidateControlBlock(block, token);
-        return (isVolume, (flags & 4) != 0);
+        return isVolume;
     }
 
     private static void ValidateControlBlock(Rar5Block block, CancellationToken token) {
@@ -107,7 +108,7 @@ internal sealed partial class Rar5Archive {
         }
     }
 
-    private void ReadFile(Stream source, Rar5Block block, int volume, long headerOffset, long dataOffset, bool isSolid,
+    private void ReadFile(Stream source, Rar5Block block, int volume, long headerOffset, long dataOffset,
         CancellationToken token) {
         var fields = new FileFields(block.Fields, _limits.PathLength);
         var extras = new FileExtras(block.Extras, fields, headerOffset, _limits.PathLength, token);
@@ -135,7 +136,6 @@ internal sealed partial class Rar5Archive {
         long packed = member.PackedLength;
         ArchiveLimits.Add(ref packed, block.PackedLength, _limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         member.PackedLength = packed;
-        member.IsInSolidArchive |= isSolid;
         member.Parts.Add(new Part(source, volume, dataOffset, block.PackedLength, new Integrity(fields.Crc, extras.Hash, extras.UnknownHash)));
         _split = toNext ? member : null;
         if (!toNext) FinishMember(member);
@@ -144,7 +144,11 @@ internal sealed partial class Rar5Archive {
     private void ReadService(Stream source, Rar5Block block, int volume, long headerOffset, CancellationToken token) {
         var fields = new FileFields(block.Fields, _limits.PathLength);
         var extras = new FileExtras(block.Extras, fields, headerOffset, _limits.PathLength, token);
-        if (fields.Name != "CMT") return;
+        if (fields.Name != "CMT") {
+            if (fields.Method != 0 && block.PackedLength != 0)
+                BreakSolidContext("The RAR5 solid continuation crosses a compressed service record.");
+            return;
+        }
         if (volume != 0 || _commentCompression.HasValue || _members.Count != 0 || fields.Size > 256 * 1024 ||
             (fields.Method == 0 && fields.Size != block.PackedLength))
             throw new InvalidDataException("The RAR5 archive comment has invalid placement or size.");

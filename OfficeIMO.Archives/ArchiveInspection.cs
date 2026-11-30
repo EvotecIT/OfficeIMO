@@ -11,7 +11,7 @@ public sealed partial class ArchiveInspection : IDisposable {
     private SevenZipArchive? _sevenZip;
     private Rar5Archive? _rar5;
     private PackageArchiveIndex? _package;
-    private bool HasIndependentMembers => _tar != null || _rar5 != null || _package != null;
+    private bool HasIndependentMembers => _tar != null || _package != null;
 
     private readonly object _gate = new();
     private readonly ArchiveLimits _limits;

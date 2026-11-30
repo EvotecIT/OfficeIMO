@@ -115,37 +115,60 @@ public sealed partial class ArchiveInspection {
     private Stream OpenRar5Member(int ordinal, CancellationToken token) {
         ArchiveInspectionEntry entry = Entries[ordinal];
         if (entry.IsDirectory) return new MemoryStream(Array.Empty<byte>(), writable: false);
-        ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveInspectionOptions.MaxEntryBytes));
-        ReserveRar5Selection(entry);
-        long before = _rar5!.Expanded;
+        Rar5Archive archive = _rar5!;
+        Rar5Archive.ReadSelection selection = archive.PlanSelection(new[] { ordinal }, token);
+        archive.AdmitSelection(selection, token, buffered: true);
+        long before = archive.Expanded;
         try {
-            byte[] payload = _rar5.ReadByOrdinal(ordinal, token);
+            byte[] payload = archive.ReadSelectedPayloads(selection, token)[ordinal];
             token.ThrowIfCancellationRequested();
             return new MemoryStream(payload, writable: false);
         } finally {
-            _readBytes += _rar5.Expanded - before;
+            _readBytes += archive.Expanded - before;
         }
     }
 
     private void CopyRar5Member(ArchiveInspectionEntry entry, Stream sink, CancellationToken token) {
         if (entry.IsDirectory) return;
-        ReserveRar5Selection(entry);
-        long before = _rar5!.Expanded;
+        CopyRar5Selection(new[] { entry.Ordinal }, sink, token);
+    }
+
+    /// <summary>Groups Reader selections only when RAR5 members share decoder state.</summary>
+    internal int? Rar5SolidGroup(int ordinal) => _rar5?.SharedSolidGroup(ordinal);
+
+    private void CopyRar5Selection(IReadOnlyList<int> ordinals, Stream sink, CancellationToken token) {
+        Rar5Archive archive = _rar5!;
+        Rar5Archive.ReadSelection selection = archive.PlanSelection(ordinals, token);
+        archive.AdmitSelection(selection, token);
+        long before = archive.Expanded;
         try {
-            _rar5.CopyVerifiedMemberTo(entry.Ordinal, sink, token);
+            archive.CopySelectedPayloads(selection, (_, copy) => copy(sink), token);
         } finally {
-            _readBytes += _rar5.Expanded - before;
+            _readBytes += archive.Expanded - before;
         }
     }
 
-    private void ReserveRar5Selection(ArchiveInspectionEntry entry) {
-        long length = entry.Length;
-        _rar5!.CheckReadable(entry.Ordinal);
-        long work = _rar5.ReadWork(entry.Ordinal);
-        ArchiveLimits.Check(length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-        ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _rar5.Work,
-            nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
-        _limits.Operation.CheckRead(length, length, work);
-        _limits.Operation.Select(length);
+    private ArchiveReadBatch ReadRar5Batch(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
+        ArgumentOutOfRangeException.ThrowIfNegative(maximum);
+        ArchiveReadPlan plan = PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection);
+        ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
+        Rar5Archive archive = _rar5!;
+        archive.AdmitSelection(selection!, token, buffered: true);
+        long before = archive.Expanded, workBefore = archive.Work;
+        var members = new List<ArchiveReadMember>(ordinals.Count);
+        try {
+            Dictionary<int, byte[]> payloads = archive.ReadSelectedPayloads(selection!, token);
+            foreach (ArchiveInspectionEntry entry in plan.Entries) {
+                token.ThrowIfCancellationRequested();
+                members.Add(new ArchiveReadMember(entry, new MemoryStream(payloads[entry.Ordinal], writable: false)));
+            }
+            token.ThrowIfCancellationRequested();
+            return new ArchiveReadBatch(members, plan.SelectedBytes, archive.Expanded - before, archive.Work - workBefore);
+        } catch {
+            foreach (ArchiveReadMember member in members) member.Content.Dispose();
+            throw;
+        } finally {
+            _readBytes += archive.Expanded - before;
+        }
     }
 }

@@ -15,7 +15,12 @@ internal sealed partial class Rar5Archive {
         internal string Path { get; }
         internal ArchiveEntryKind Kind { get; }
         internal int Ordinal { get; }
-        internal bool IsInSolidArchive { get; set; }
+        internal bool ContinuesSolid => (Fields.Coder & 64) != 0;
+        internal Member? SolidPrevious { get; set; }
+        internal Member? SolidStart { get; set; }
+        internal bool HasSolidDependents { get; set; }
+        internal string? SolidIssue { get; set; }
+        internal bool MissingSolidPredecessor { get; set; }
         internal List<Part> Parts { get; } = new();
         internal long PackedLength { get; set; }
         internal Member? CopySource { get; set; }
@@ -25,15 +30,13 @@ internal sealed partial class Rar5Archive {
                 if (Fields.Method == 0) return null;
                 if (Kind != ArchiveEntryKind.File || Extras.Redirection != null)
                     return "Compressed RAR5 links and special files are unsupported.";
-                if (IsInSolidArchive || (Fields.Coder & 64) != 0)
-                    return "Compressed RAR5 members in solid archives are unsupported.";
                 if ((Fields.Coder & 63) != 0 || (Fields.Coder >> 15) != 0)
                     return "The RAR5 compression algorithm version or compression flags are unsupported.";
                 if (Fields.Method > 5)
                     return "Only RAR5 compression methods 1 through 5 are supported.";
                 if (Fields.Dictionary > Rar5Decoder.MaxDictionarySize)
                     return "The RAR5 compression dictionary exceeds the supported 64 MiB profile.";
-                return null;
+                return SolidIssue;
             }
         }
 
@@ -41,7 +44,9 @@ internal sealed partial class Rar5Archive {
             get {
                 if (CompressionUnsupportedReason is { } reason) return reason;
                 if (Parts.Any(part => part.Integrity.UnknownHash)) return "The RAR5 member declares an unsupported file hash.";
-                if (CopySource != null) return CopySource.UnsupportedReason;
+                if (CopySource != null) return CopySource.ContinuesSolid
+                    ? "The RAR5 file copy refers to a solid continuation."
+                    : CopySource.UnsupportedReason;
                 if (Kind != ArchiveEntryKind.File || Extras.Redirection != null)
                     return "The RAR5 reader cannot materialize this link or special file.";
                 if (Fields.Method == 0 && Fields.Size != 0 && !Parts[Parts.Count - 1].Integrity.IsVerifiable)

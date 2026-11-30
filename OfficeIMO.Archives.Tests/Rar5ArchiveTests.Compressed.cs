@@ -67,17 +67,13 @@ public sealed partial class Rar5ArchiveTests {
     }
 
     [Theory]
-    [InlineData(15, 0x04, "solid archives")]
-    [InlineData(31, 0xc0, "solid archives")]
     [InlineData(31, 0x81, "algorithm version")]
     [InlineData(32, 0x06, "methods 1 through 5")]
     [InlineData(32, 0x51, "64 MiB")]
     public void KeepsUnsupportedCompressedProfilesVisibleInInventory(int field, byte value, string reason) {
         byte[] data = Fixture("method-1.rar");
-        // The main archive flags and the two compression-info bytes are in separate primary headers.
         data[field] = value;
-        if (field == 15) RefreshCrc(data, 8, 16);
-        else RefreshCrc(data, 16, 46);
+        RefreshCrc(data, 16, 46);
         using var input = new MemoryStream(data, writable: false);
         Rar5ArchiveEntry entry = Assert.Single(ArchiveReader.ListRar5(input));
         Assert.False(entry.CanRead);

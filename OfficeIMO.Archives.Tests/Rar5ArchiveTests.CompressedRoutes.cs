@@ -39,14 +39,34 @@ public sealed partial class Rar5ArchiveTests {
     }
 
     [Fact]
+    public void SolidRar5DocumentsShareOneDecodedPrefixInReader() {
+        byte[] data = Fixture("solid-tables-and-state.rar");
+        foreach (string name in new[] { "a", "z" }) {
+            byte[] originalName = Encoding.ASCII.GetBytes(name + ".bin");
+            ReplaceNameAndRefreshHeader(data, Find(data, originalName), originalName, name + ".txt");
+        }
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 11, MaxSelectedBytes = 11 });
+        var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
+            .AddArchiveHandler(new ArchiveTraversalOptions { OperationBudget = budget }).Build();
+        using var input = new MemoryStream(data, writable: false);
+        var chunks = reader.Enumerate(input, "documents.rar", new ReaderOptions { ComputeHashes = false }).ToArray();
+        Assert.Equal(new[] { "abcdefde", "fdZ" }, chunks.Select(chunk => chunk.Text.TrimEnd('\r', '\n')));
+        Assert.Equal(11, budget.Usage.SelectedBytes);
+        Assert.Equal(11, budget.Usage.ExpandedBytes);
+    }
+
+    [Fact]
     public void CancellationDuringThePackedReadStopsTheDecoderBeforeItWritesMemberBytes() {
         using var cancellation = new CancellationTokenSource();
         using var source = new CancelOnNextReadStream(Fixture("producer-m3.rar"), cancellation);
         var options = new ArchiveReadOptions();
         var archive = Rar5Archive.Open(source, options.Limits(), cancellation.Token);
+        Rar5Archive.ReadSelection plan = archive.PlanSelection(new[] { 0 }, cancellation.Token);
+        archive.AdmitSelection(plan, cancellation.Token);
         source.CancelAfterNextRead = true;
         using var output = new MemoryStream();
-        Assert.ThrowsAny<OperationCanceledException>(() => archive.CopyVerifiedMemberTo(0, output, cancellation.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => archive.CopySelectedPayloads(plan,
+            (_, copy) => copy(output), cancellation.Token));
         Assert.Equal(0, output.Length);
     }
 
