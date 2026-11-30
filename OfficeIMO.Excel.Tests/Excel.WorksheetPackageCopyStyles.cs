@@ -490,6 +490,36 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FF17B86A", reopened["Imported"].Cell(1, 1).GetStyle().FontColorArgb);
         }
 
+        [Fact]
+        public void CopyWorksheetFrom_ReusesStylesWhenAnInheritedDirectiveHasNoMatchingMarkup() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "CopyUnusedCompatibilitySource.xlsx");
+            string targetPath = Path.Combine(_directoryWithFiles, "CopyUnusedCompatibilityTarget.xlsx");
+            using (var source = ExcelDocument.Create(sourcePath)) {
+                source.AddSheet("Data").Cell(1, 1).SetValue("Source");
+                source.Save();
+            }
+            using (var target = ExcelDocument.Create(targetPath)) {
+                target.AddSheet("Existing").Cell(1, 1).SetValue("Target");
+                target.Save();
+            }
+            using (SpreadsheetDocument source = SpreadsheetDocument.Open(sourcePath, true)) {
+                Stylesheet styles = source.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                styles.AddNamespaceDeclaration("vendor", "urn:officeimo:style-wrapper");
+                styles.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "vendor", ProcessContent = "vendor:markup" };
+                styles.Save();
+            }
+
+            string counts = ReadStyleCounts(targetPath);
+            using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = global::OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var target = ExcelDocument.Load(targetPath)) {
+                var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+                target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, options);
+                target.Save();
+            }
+
+            Assert.Equal(counts, ReadStyleCounts(targetPath));
+        }
+
         private static void SetCopyAccentColor(ExcelDocument document, string rgb) {
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
             SetCopyThemeColor(document, "accent1", new XElement(drawing + "srgbClr", new XAttribute("val", rgb)));

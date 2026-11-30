@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel {
                     if (colon <= 0 || colon == name.Length - 1 || name.IndexOf(':', colon + 1) >= 0) continue;
                     string originalPrefix = name.Substring(0, colon);
                     string? uri = ResolvePrefix(ancestor, originalPrefix);
-                    if (string.IsNullOrEmpty(uri)) continue;
+                    if (string.IsNullOrEmpty(uri) || !NeedsProcessContent(fragment.Tree!, uri!, name.Substring(colon + 1))) continue;
 
                     string prefix = originalPrefix;
                     for (int suffix = 1; ResolvePrefix(fragment, prefix) is string binding && binding != uri; suffix++) {
@@ -135,6 +135,17 @@ namespace OfficeIMO.Excel {
             if (process == null) return;
             fragment.SetAttribute(compatibility, "ProcessContent", string.Join(" ", process));
             fragment.SetAttribute(compatibility, "Ignorable", string.Join(" ", ignorable!));
+
+            // A newly parsed fragment contains only the entry and its descendants.
+            static bool NeedsProcessContent(OfficeXmlTree tree, string uri, string localName) {
+                for (int index = 0; index < tree.NodeCount; index++) {
+                    if (tree.KindOf(index) != OfficeXmlTreeNodeKind.Element) continue;
+                    var child = new OfficeXmlNode(tree, index);
+                    if (child.NamespaceUri == uri && (localName == "*" || child.LocalName == localName)
+                        && !ProcessesContent(child)) return true;
+                }
+                return false;
+            }
         }
 
         private static OfficeOpenXmlFileFormatVersion CompatibilityVersion(OfficeXmlNode node) =>
