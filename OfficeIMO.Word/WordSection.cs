@@ -685,27 +685,6 @@ namespace OfficeIMO.Word {
             wordDocument.Sections.Add(this);
         }
 
-        internal WordEndnotePosition ReadDocumentEndnotePlacement() {
-            if (TryGetOwnedStorySettings(out OfficeXmlNode settings)) {
-                string? token = settings.Child(SectionNamespace, "endnotePr").Child(SectionNamespace, "pos").Attribute(SectionNamespace, "val");
-                return token != null && WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordEndnotePosition position)
-                    ? position : WordEndnotePosition.DocumentEnd;
-            }
-            return _document.DocumentEndnotePosition.ToOfficeEnum();
-        }
-
-        internal void WriteDocumentEndnotePlacement(WordEndnotePosition position) {
-            if (TryGetOwnedStorySettings(out OfficeXmlNode settings)) {
-                OfficeXmlNode notes = settings.Child(SectionNamespace, "endnotePr");
-                if (notes.Exists) {
-                    SectionNoteSettings.Set(notes, "pos", position.ToOpenXmlToken());
-                    _document._ownedModel!.MarkChanged();
-                    return;
-                }
-            }
-            _document.SetDocumentEndnotePosition(position.ToOpenXml());
-        }
-
         internal bool DocumentOddEvenSettingEnabled {
             get {
                 if (TryGetOwnedStorySettings(out OfficeXmlNode settings)) {

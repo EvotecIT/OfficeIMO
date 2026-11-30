@@ -1,5 +1,4 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
@@ -79,29 +78,25 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(imageStream);
             if (string.IsNullOrEmpty(fileName)) throw new ArgumentNullException(nameof(fileName));
 
-            _ = _document.Settings;
-            Settings settings = _document._wordprocessingDocument.MainDocumentPart?.DocumentSettingsPart?.Settings
-                ?? throw new InvalidOperationException("Document settings are unavailable.");
+            if (_document.FileOpenAccess == FileAccess.Read) throw new IOException("Cannot modify readonly container");
 
-            var paragraph = new DocumentFormat.OpenXml.Wordprocessing.Paragraph();
-            _document._document.Body!.Append(paragraph);
-            var wordParagraph = new WordParagraph(_document, paragraph);
-            var wordImage = new WordImage(_document, wordParagraph, imageStream, fileName, width?.ToPixels(), height?.ToPixels(), WordImageTextWrapping.BehindText);
-            paragraph.Remove();
+            OfficeXmlNode settings = _document.GetSettingsRoot(create: true);
+            OfficeXmlNode document = _document.SettingsDocumentRoot;
+            OfficeXmlNode body = document.WChild("body");
+            if (settings.IsNone || body.IsNone) throw new InvalidOperationException("Document settings or body are unavailable.");
 
-            settings.DisplayBackgroundShape = new DisplayBackgroundShape();
-            if (_document._wordprocessingDocument.MainDocumentPart!.Document!.DocumentBackground == null) {
-                _document._wordprocessingDocument.MainDocumentPart!.Document!.DocumentBackground = new DocumentBackground();
-            }
+            // The image builder only needs a paragraph for its XML context and relationship owner.
+            // A detached paragraph belongs to the main part without ever appearing in the body.
+            WordParagraph paragraph = WordParagraph.Wrap(_document, body.CreateElement(WordXml.W, "p"));
+            var image = new WordImage(_document, paragraph, imageStream, fileName, width?.ToPixels(), height?.ToPixels(),
+                WordImageTextWrapping.BehindText);
 
-            var background = _document._wordprocessingDocument.MainDocumentPart!.Document!.DocumentBackground!;
-            background.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.Drawing>();
-            background.Color = null;
-            var drawingContainer = new DocumentFormat.OpenXml.Wordprocessing.Run();
-            var drawing = (DocumentFormat.OpenXml.Wordprocessing.Drawing)OfficeXmlNode.FromSdk(drawingContainer)
-                .Append(wordImage.ImageDrawingNode.Clone()).SdkElement!;
-            drawing.Remove();
-            background.Append(drawing);
+            WordSettingsXml.SetChild(settings, settings.CreateElement(WordXml.W, "displayBackgroundShape"), WordSettingsXml.SettingsOrder);
+            OfficeXmlNode background = WordSettingsXml.EnsureChild(document, "background", WDocumentView.Order);
+            background.RemoveChildren(WordXml.W, "drawing");
+            background.SetAttribute(WordXml.W, "color", null);
+            background.Append(image.ImageDrawingNode);
+            _document._ownedModel?.MarkChanged();
 
             return this;
         }

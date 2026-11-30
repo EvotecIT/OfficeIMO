@@ -1,0 +1,144 @@
+using System.IO.Compression;
+using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed class WordDocumentSettingsRoundTripTests {
+    private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    private static readonly XNamespace W14 = "http://schemas.microsoft.com/office/word/2010/wordml";
+    private static readonly XNamespace Vml = "urn:schemas-microsoft-com:vml";
+    private static readonly XNamespace Mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+    private static readonly XNamespace Custom = "urn:officeimo:settings-round-trip";
+    private static readonly XNamespace Drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    private static readonly XNamespace Frame = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+    private static readonly XNamespace Relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+    [Fact]
+    public void ReplacingBackgroundPreservesPendingTextAndOtherBackgroundMarkup() {
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        XElement alternate = new(Mc + "AlternateContent",
+            new XAttribute(XNamespace.Xmlns + "w14", W14),
+            new XElement(Mc + "Choice", new XAttribute("Requires", "w14"), new XElement(Custom + "choice", "kept")),
+            new XElement(Mc + "Fallback", new XElement(Custom + "fallback", "kept")));
+        EditPart(fixture, "word/document.xml", root => root.AddFirst(new XElement(W + "background",
+            new XAttribute(W + "color", "224466"),
+            new XElement(Vml + "background", new XAttribute("id", "_x0000_s1025")),
+            new XElement(Custom + "marker", "kept"),
+            alternate)));
+        byte[] imageBytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "BackgroundImage.png"));
+        using var document = WordDocument.Load(fixture);
+        WordParagraph retained = document.Paragraphs.First(paragraph => paragraph.Text == "This is more");
+        WordBackground background = document.Background;
+        retained.Text = "Pending edit";
+
+        using (var picture = new MemoryStream(imageBytes, writable: false)) {
+            background.SetImage(picture, "BackgroundImage.png", OfficeLength.Pixels(60), OfficeLength.Pixels(80));
+        }
+
+        Assert.Null(background.Color);
+        Assert.Equal("Pending edit", retained.Text);
+        retained.Text = "Edited after replacing the background";
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        byte[] saved = document.ToBytes();
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        using var reopened = WordDocument.Load(new MemoryStream(saved));
+        Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Edited after replacing the background");
+        Assert.Null(reopened.Background.Color);
+
+        using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+        MainDocumentPart main = package.MainDocumentPart!;
+        XElement root = XElement.Parse(main.Document.OuterXml);
+        XElement savedBackground = Assert.Single(root.Elements(W + "background"));
+        Assert.Null(savedBackground.Attribute(W + "color"));
+        Assert.Equal("_x0000_s1025", (string?)savedBackground.Element(Vml + "background")?.Attribute("id"));
+        Assert.Equal("kept", (string?)savedBackground.Element(Custom + "marker"));
+        XElement savedAlternate = Assert.Single(savedBackground.Elements(Mc + "AlternateContent"));
+        Assert.Equal("kept", (string?)savedAlternate.Element(Mc + "Choice")?.Element(Custom + "choice"));
+        Assert.Equal("kept", (string?)savedAlternate.Element(Mc + "Fallback")?.Element(Custom + "fallback"));
+        XElement drawing = Assert.Single(savedBackground.Elements(W + "drawing"));
+        XElement anchor = Assert.Single(drawing.Elements(Frame + "anchor"));
+        Assert.Equal("1", (string?)anchor.Attribute("behindDoc"));
+        XElement extent = Assert.Single(anchor.Elements(Frame + "extent"));
+        Assert.Equal("571500", (string?)extent.Attribute("cx"));
+        Assert.Equal("762000", (string?)extent.Attribute("cy"));
+        string imageId = (string)Assert.Single(drawing.Descendants(Drawing + "blip")).Attribute(Relationships + "embed")!;
+        using var embedded = Assert.IsType<ImagePart>(main.GetPartById(imageId)).GetStream();
+        using var stored = new MemoryStream();
+        embedded.CopyTo(stored);
+        Assert.Equal(imageBytes, stored.ToArray());
+        Assert.NotNull(main.DocumentSettingsPart!.Settings.DisplayBackgroundShape);
+    }
+
+    [Theory]
+    [InlineData("DocumentWithFootNotes.docx", "This is more", true)]
+    [InlineData("WordPageFootnotes/richnote-picture-internal-link.docx", "BODY ANCHOR", false)]
+    public void EndnotePlacementSurvivesSectionInsertionAndPreservesSettings(
+        string fixtureName, string paragraphText, bool hasEndnoteSettings) {
+        using MemoryStream fixture = CopyFixture(fixtureName);
+        EditPart(fixture, "word/settings.xml", root => root.Add(
+            new XElement(Custom + "marker", "kept"),
+            new XElement(Mc + "AlternateContent",
+                new XAttribute(XNamespace.Xmlns + "w14", W14),
+                new XElement(Mc + "Choice", new XAttribute("Requires", "w14"), new XElement(Custom + "choice", "kept")),
+                new XElement(Mc + "Fallback", new XElement(Custom + "fallback", "kept")))));
+        using var document = WordDocument.Load(fixture);
+        WordEndnoteSettings retained = document.EndnoteSettings;
+        WordParagraph paragraph = document.Paragraphs.First(item => item.Text == paragraphText);
+        paragraph.Text = "Pending note edit";
+        retained.StartNumber = 4;
+        retained.Position = WordEndnotePosition.SectionEnd;
+        WordSection added = document.AddSection();
+        added.EndnoteSettings.StartNumber = 9;
+        retained.Position = null;
+        Assert.Equal(WordEndnotePosition.DocumentEnd, added.EndnoteSettings.Position);
+        added.EndnoteSettings.Position = WordEndnotePosition.SectionEnd;
+        Assert.Equal(WordEndnotePosition.SectionEnd, retained.Position);
+        Assert.Equal(4, retained.StartNumber);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        byte[] saved = document.ToBytes();
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        using var reopened = WordDocument.Load(new MemoryStream(saved));
+        Assert.Contains(reopened.Paragraphs, item => item.Text == "Pending note edit");
+        Assert.All(reopened.Sections, section => Assert.Equal(WordEndnotePosition.SectionEnd, section.EndnoteSettings.Position));
+        Assert.Equal(4, reopened.EndnoteSettings.StartNumber);
+        Assert.Equal(9, reopened.Sections.Last().EndnoteSettings.StartNumber);
+
+        using var archive = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
+        using Stream settings = archive.GetEntry("word/settings.xml")!.Open();
+        XElement root = XElement.Load(settings);
+        XElement endnotes = Assert.Single(root.Elements(W + "endnotePr"));
+        Assert.Equal("sectEnd", (string?)Assert.Single(endnotes.Elements(W + "pos")).Attribute(W + "val"));
+        Assert.Equal(hasEndnoteSettings ? new[] { "-1", "0" } : Array.Empty<string>(),
+            endnotes.Elements(W + "endnote").Select(note => (string)note.Attribute(W + "id")!));
+        if (hasEndnoteSettings) Assert.NotNull(root.Element(W14 + "docId"));
+        Assert.Equal("kept", (string?)root.Element(Custom + "marker"));
+        XElement alternate = Assert.Single(root.Elements(Mc + "AlternateContent"));
+        Assert.Equal("kept", (string?)alternate.Element(Mc + "Choice")?.Element(Custom + "choice"));
+        Assert.Equal("kept", (string?)alternate.Element(Mc + "Fallback")?.Element(Custom + "fallback"));
+    }
+
+    private static MemoryStream CopyFixture(string name) {
+        var stream = new MemoryStream();
+        using FileStream file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Documents", name));
+        file.CopyTo(stream);
+        stream.Position = 0;
+        return stream;
+    }
+
+    private static void EditPart(MemoryStream fixture, string path, Action<XElement> edit) {
+        using (var package = new ZipArchive(fixture, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = package.GetEntry(path)!;
+            XDocument xml;
+            using (Stream input = entry.Open()) xml = XDocument.Load(input, LoadOptions.PreserveWhitespace);
+            edit(xml.Root!);
+            entry.Delete();
+            using Stream output = package.CreateEntry(path).Open();
+            xml.Save(output, SaveOptions.DisableFormatting);
+        }
+        fixture.Position = 0;
+    }
+}

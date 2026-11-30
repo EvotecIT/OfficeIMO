@@ -114,10 +114,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets document-wide endnote placement. Null restores document-end placement.</summary>
         public WordEndnotePosition? Position {
-            get => _section.ReadDocumentEndnotePlacement();
+            get => _section._document.DocumentEndnotePosition;
             set {
                 _settings.Set("pos", value?.ToOpenXmlToken());
-                _section.WriteDocumentEndnotePlacement(value ?? WordEndnotePosition.DocumentEnd);
+                _section._document.SetDocumentEndnotePosition(value ?? WordEndnotePosition.DocumentEnd);
             }
         }
 

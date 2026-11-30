@@ -322,7 +322,7 @@ namespace OfficeIMO.Word {
                 SectionNoteSettings.Set(properties, "numStart", start);
                 SectionNoteSettings.Set(properties, "numRestart", restartNumbering?.ToOpenXmlToken());
             }
-            if (position.HasValue) WriteDocumentEndnotePlacement(position.Value);
+            if (position.HasValue) _document.SetDocumentEndnotePosition(position.Value);
 
             return EndnoteSettings;
         }
