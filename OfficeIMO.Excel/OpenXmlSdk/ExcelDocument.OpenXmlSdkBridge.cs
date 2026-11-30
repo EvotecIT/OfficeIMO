@@ -13,6 +13,31 @@ namespace OfficeIMO.Excel {
     /// the SDK package owns the document's saving. Everything the engine does without the SDK lives outside this folder.
     /// </summary>
     public partial class ExcelDocument {
+        /// <summary>Captures the current package with pending grid changes without applying save-time policy.</summary>
+        private IReadOnlyList<ExcelPackageStructureIssue> ValidateCurrentStructure(int maximumErrors) =>
+            Locking.ExecuteWrite(EnsureLock(), () => {
+                if (IsSdkDeferred && !RequiresDeferredMaterialization
+                    && WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(includePendingCustomProperties: true)) is { } bytes) {
+                    using var stream = new MemoryStream(bytes, writable: false);
+                    return ExcelPackageStructureValidator.Validate(stream, maximumErrors);
+                }
+
+                MaterializeDeferredDataSetImport();
+                CommitPendingPartStreams();
+                var worksheets = CollectLoadedWorksheetGrids();
+                using FileStream snapshot = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-", ".tmp", FileOptions.SequentialScan, out _);
+                using (_spreadSheetDocument.Clone(snapshot)) { }
+                if (worksheets.Count == 0) {
+                    snapshot.Position = 0;
+                    return ExcelPackageStructureValidator.Validate(snapshot, maximumErrors);
+                }
+
+                using FileStream assembled = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-Grid-", ".tmp", FileOptions.SequentialScan, out _);
+                RewritePackageWithOwnedParts(snapshot, assembled, CollectLoadedCarriageReturnParts(WorkbookPartRoot), worksheets);
+                assembled.Position = 0;
+                return ExcelPackageStructureValidator.Validate(assembled, maximumErrors);
+            });
+
         private IEnumerable<PivotXml.PivotCacheDefinition> ReadBoundRefreshPivotCacheDefinitions() {
             foreach (PivotTableCacheDefinitionPart part in WorkbookPartRoot.GetPartsOfType<PivotTableCacheDefinitionPart>()) {
                 if (part.ReadPivotCacheDefinitionXml() is { } definition) yield return definition;

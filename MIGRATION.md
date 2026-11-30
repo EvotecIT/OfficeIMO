@@ -6556,6 +6556,10 @@ Styled hyperlinks retain alignment, protection and font details while applying b
 
 `ValidateOpenXml = true` permits eligible fast package writers. Their ZIP compression favors write throughput and can produce larger files than the standard save path. Set `DisableFastPackageWriter = true` together with validation to retain standard package finalization.
 
+## Excel save and workbook doctor validation
+
+`ExcelSaveOptions.ValidateOpenXml` and the workbook doctor's Open XML checks validate the workbook's package relationships, worksheet structure, cells, and references to styles and shared strings. The PowerShell options `-ValidateOpenXml` and `-NoOpenXmlValidation` control these checks. Run version-specific schema validation against the exported workbook from a test or build helper.
+
 ## Excel future-function spelling
 
 Normal and array formula authoring stores `IFNA`, `MINIFS` and `MAXIFS` with the XLSX `_xlfn.` prefix. For example, `CellFormula(1, 1, "IFNA(NA(),99)")` stores `_xlfn.IFNA(NA(),99)`, which `GetFormulaText` returns. Update literal formula-text comparisons to use that stored spelling. Prefix expansion above 8,192 characters throws before changing the destination cells.

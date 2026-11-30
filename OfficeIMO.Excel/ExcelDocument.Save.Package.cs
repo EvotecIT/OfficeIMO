@@ -2,7 +2,6 @@ using OfficeIMO.Core.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel.Utilities;
 using System.IO.Packaging;
 using System.Xml;
@@ -632,15 +631,11 @@ namespace OfficeIMO.Excel {
             ExcelSaveOptions? options,
             CancellationToken cancellationToken = default) {
             if (options?.ValidateOpenXml != true) return;
-            cancellationToken.ThrowIfCancellationRequested();
-            using SpreadsheetDocument document = SpreadsheetDocument.Open(packageStream, false);
-            var validator = new OpenXmlValidator();
-            var errors = validator.Validate(document, cancellationToken)
-                .Select(error => $"{error.ErrorType}: {error.Description} at {error.Path}")
-                .ToArray();
-            cancellationToken.ThrowIfCancellationRequested();
-            if (errors.Length > 0) {
-                throw new InvalidOperationException("OpenXML validation failed:\n" + string.Join("\n", errors));
+            IReadOnlyList<ExcelPackageStructureIssue> issues = ExcelPackageStructureValidator.Validate(packageStream,
+                maximumErrors: 100, cancellationToken: cancellationToken);
+            if (issues.Count > 0) {
+                throw new InvalidOperationException("OpenXML validation failed:\n" + string.Join("\n", issues.Select(issue =>
+                    issue.PartName + (issue.Path == null ? string.Empty : " " + issue.Path) + ": " + issue.Message)));
             }
         }
     }

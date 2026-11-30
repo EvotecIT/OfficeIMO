@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -308,8 +307,9 @@ namespace OfficeIMO.Excel {
 
             var issues = new List<ExcelWorkbookDiagnosticIssue>();
             if (options.ValidateOpenXml) {
-                foreach (ValidationErrorInfo error in new OpenXmlValidator().Validate(_spreadSheetDocument).Take(50)) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("OpenXml", ExcelFindingSeverity.Error, error.Description ?? "OpenXml validation error.", repairAction: "Inspect package XML or save with validation enabled."));
+                foreach (ExcelPackageStructureIssue issue in ValidateCurrentStructure(maximumErrors: 50)) {
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("OpenXml", ExcelFindingSeverity.Error, issue.Message,
+                        repairAction: "Inspect package XML or save with validation enabled."));
                 }
             }
 
