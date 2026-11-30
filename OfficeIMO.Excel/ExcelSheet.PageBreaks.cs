@@ -1,8 +1,12 @@
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private static readonly ConditionalWeakTable<ExcelDeferredSheet, Dictionary<(bool Row, uint Index), ExcelPageBreak.Attachment>>
+            DeferredPageBreaks = new();
+
         /// <summary>Adds a manual worksheet row page break after the specified one-based row.</summary>
         public ExcelPageBreak AddManualRowPageBreak(int row, bool save = true) {
             ValidatePageBreakIndex(row, ExcelA1.MaxRows, nameof(row));
@@ -17,11 +21,11 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Gets one-based worksheet rows that have a manual page break after them.</summary>
         public IReadOnlyList<int> GetManualRowPageBreaks() =>
-            ReadWorksheetObject(worksheet => GetManualPageBreaks(worksheet, isRowBreak: true));
+            ReadPageBreaks(isRowBreak: true);
 
         /// <summary>Gets one-based worksheet columns that have a manual page break after them.</summary>
         public IReadOnlyList<int> GetManualColumnPageBreaks() =>
-            ReadWorksheetObject(worksheet => GetManualPageBreaks(worksheet, isRowBreak: false));
+            ReadPageBreaks(isRowBreak: false);
 
         /// <summary>Removes a manual worksheet row page break.</summary>
         public bool RemoveManualRowPageBreak(int row, bool save = true) {
@@ -47,82 +51,129 @@ namespace OfficeIMO.Excel {
         public bool ClearManualPageBreaks(bool save = true) =>
             ClearManualPageBreaks(rows: true, columns: true, save);
 
-        private ExcelPageBreak AddManualPageBreak(uint index, bool isRowBreak, bool save) {
-            ExcelPageBreak? result = null;
-            WriteLock(() => {
-                // Structural edits move this node in place. Bind the worksheet before giving out its identity.
-                OfficeXmlNode worksheet = WorksheetGridRoot;
-                OfficeXmlNode breaks = GetOrCreatePageBreaks(worksheet, isRowBreak);
-                OfficeXmlNode element = FindPageBreak(breaks, index, manualOnly: false);
-                if (element.IsNone) {
-                    element = breaks.Append(breaks.CreateElement(WorksheetMarkup, "brk"));
-                    element.SetUInt32Attribute("id", index);
-                }
-                element.SetUInt32Attribute("min", 0U);
-                element.SetUInt32Attribute("max", (uint)(isRowBreak ? ExcelA1.MaxColumns - 1 : ExcelA1.MaxRows - 1));
-                element.SetBooleanAttribute("man", true);
-                UpdatePageBreakCounts(breaks);
-                if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
-                result = new ExcelPageBreak(this, element, isRowBreak);
-            });
-            return result!;
-        }
+        private IReadOnlyList<int> ReadPageBreaks(bool isRowBreak) =>
+            _excelDocument.ExecuteReadWithoutMaterializing(() =>
+                _excelDocument.TryReadOwnedWorksheet(DeferredEntry, worksheet => GetManualPageBreaks(worksheet, isRowBreak),
+                    out IReadOnlyList<int> owned) ? owned : GetManualPageBreaks(ViewWorksheetRoot, isRowBreak));
 
-        internal void EnsurePageBreakAttached(OfficeXmlNode element, bool isRowBreak) {
-            OfficeXmlNode collection = element.Parent;
-            if (!collection.Is(WorksheetMarkup, PageBreakCollectionName(isRowBreak))
-                || !ExcelPartRef.IsSheetAttached(this)
-                || collection.Parent != WorksheetGridRoot) {
-                throw new InvalidOperationException("The page break has been removed or replaced.");
-            }
-        }
-
-        internal void RemovePageBreak(OfficeXmlNode element, bool isRowBreak, bool save) {
-            WriteLock(() => {
-                EnsurePageBreakAttached(element, isRowBreak);
-                if (element.BooleanAttribute("man") == true) {
-                    OfficeXmlNode breaks = element.Parent;
-                    element.Remove();
+        private ExcelPageBreak AddManualPageBreak(uint index, bool isRowBreak, bool save) =>
+            Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
+                OfficeXmlNode element = default;
+                ExcelDeferredSheet? owner = EditPageBreaks(worksheet => {
+                    OfficeXmlNode breaks = GetOrCreatePageBreaks(worksheet, isRowBreak);
+                    element = FindPageBreak(breaks, index, manualOnly: false);
+                    if (element.IsNone) {
+                        element = breaks.Append(breaks.CreateElement(WorksheetMarkup, "brk"));
+                        element.SetUInt32Attribute("id", index);
+                    }
+                    element.SetUInt32Attribute("min", 0U);
+                    element.SetUInt32Attribute("max", (uint)(isRowBreak ? ExcelA1.MaxColumns - 1 : ExcelA1.MaxRows - 1));
+                    element.SetBooleanAttribute("man", true);
                     UpdatePageBreakCounts(breaks);
+                    return true;
+                }, save);
+                if (owner == null) return new ExcelPageBreak(this, new ExcelPageBreak.Attachment(index, element), isRowBreak);
+
+                var handles = DeferredPageBreaks.GetValue(owner, static _ => new());
+                var key = (isRowBreak, index);
+                if (!handles.TryGetValue(key, out ExcelPageBreak.Attachment? attachment)) {
+                    attachment = new ExcelPageBreak.Attachment(index);
+                    handles.Add(key, attachment);
                 }
-                if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+                return new ExcelPageBreak(this, attachment, isRowBreak);
             });
+
+        internal int ReadPageBreakIndex(ExcelPageBreak.Attachment attachment, bool isRowBreak) {
+            // A previously deferred sheet can bind under a shared document read lock. Use its original
+            // entry so the package gate also covers the transition to the part-backed attachment.
+            if (_excelDocument.TryReadOwnedWorksheet(_deferredEntry, worksheet =>
+                RequirePageBreak(worksheet, attachment, isRowBreak).UInt32Attribute("id")!.Value, out uint index))
+                return checked((int)index);
+            return checked((int)RequirePageBreak(ViewWorksheetRoot, attachment, isRowBreak).UInt32Attribute("id")!.Value);
         }
 
-        private bool RemoveManualPageBreak(uint index, bool isRowBreak, bool save) {
-            bool changed = false;
-            EditPageBreaks(worksheet => {
-                OfficeXmlNode breaks = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(isRowBreak));
-                OfficeXmlNode element = FindPageBreak(breaks, index, manualOnly: true);
-                if (element.IsNone) return false;
-                element.Remove();
-                UpdatePageBreakCounts(breaks);
-                changed = true;
-                return true;
-            }, save);
-            return changed;
-        }
-
-        private bool ClearManualPageBreaks(bool rows, bool columns, bool save) {
-            bool changed = false;
-            EditPageBreaks(worksheet => {
-                if (rows) changed = ClearManualPageBreaks(worksheet.Child(WorksheetMarkup, "rowBreaks"));
-                if (columns) changed |= ClearManualPageBreaks(worksheet.Child(WorksheetMarkup, "colBreaks"));
-                return changed;
-            }, save);
-            return changed;
-        }
-
-        private void EditPageBreaks(Func<OfficeXmlNode, bool> edit, bool save) {
-            if (_excelDocument.IsSdkDeferred && _excelDocument.FileOpenAccess == FileAccess.Read) {
-                // A read-only file can still answer a no-op removal or hold edits made with save: false.
-                WriteLock(() => {
-                    if (edit(WorksheetGridRoot) && save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
-                });
-                return;
+        private OfficeXmlNode RequirePageBreak(OfficeXmlNode worksheet, ExcelPageBreak.Attachment attachment, bool isRowBreak) {
+            OfficeXmlNode collection = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(isRowBreak));
+            if (attachment.MaterializedNode is { Exists: true } node) {
+                if (node.Parent == collection && collection.Exists && ExcelPartRef.IsSheetAttached(this)) return node;
+            } else if (DeferredEntry is { } entry && DeferredPageBreaks.TryGetValue(entry, out var handles)
+                && handles.TryGetValue((isRowBreak, attachment.Index), out var current) && ReferenceEquals(current, attachment)) {
+                OfficeXmlNode ownedNode = FindPageBreak(collection, attachment.Index, manualOnly: false);
+                if (ownedNode.Exists) return ownedNode;
             }
+            throw new InvalidOperationException("The page break has been removed or replaced.");
+        }
 
-            EditWorksheetObject(edit, save);
+        internal void RemovePageBreak(ExcelPageBreak.Attachment attachment, bool isRowBreak, bool save) =>
+            Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
+                bool removed = false;
+                ExcelDeferredSheet? owner = EditPageBreaks(worksheet => {
+                    OfficeXmlNode element = RequirePageBreak(worksheet, attachment, isRowBreak);
+                    removed = element.BooleanAttribute("man") == true;
+                    if (removed) RemovePageBreakNode(element);
+                    return true;
+                }, save);
+                if (removed && owner != null && DeferredPageBreaks.TryGetValue(owner, out var handles))
+                    handles.Remove((isRowBreak, attachment.Index));
+            });
+
+        private bool RemoveManualPageBreak(uint index, bool isRowBreak, bool save) =>
+            Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
+                bool changed = false;
+                ExcelDeferredSheet? owner = EditPageBreaks(worksheet => {
+                    OfficeXmlNode breaks = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(isRowBreak));
+                    OfficeXmlNode element = FindPageBreak(breaks, index, manualOnly: true);
+                    if (element.IsNone) return false;
+                    RemovePageBreakNode(element);
+                    changed = true;
+                    return true;
+                }, save);
+                if (changed && owner != null && DeferredPageBreaks.TryGetValue(owner, out var handles))
+                    handles.Remove((isRowBreak, index));
+                return changed;
+            });
+
+        private bool ClearManualPageBreaks(bool rows, bool columns, bool save) =>
+            Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
+                bool changed = false;
+                ExcelDeferredSheet? owner = EditPageBreaks(worksheet => {
+                    if (rows) changed = ClearManualPageBreaks(worksheet.Child(WorksheetMarkup, "rowBreaks"));
+                    if (columns) changed |= ClearManualPageBreaks(worksheet.Child(WorksheetMarkup, "colBreaks"));
+                    return changed;
+                }, save);
+                if (changed && owner != null && DeferredPageBreaks.TryGetValue(owner, out var handles)) {
+                    foreach (var key in handles.Keys.Where(key => key.Row ? rows : columns).ToArray())
+                        handles.Remove(key);
+                }
+                return changed;
+            });
+
+        private ExcelDeferredSheet? EditPageBreaks(Func<OfficeXmlNode, bool> edit, bool save) {
+            if (DeferredEntry is { } entry && _excelDocument.FileOpenAccess != FileAccess.Read
+                && _excelDocument.TryEditPageBreakMarkup(entry, edit)) return entry;
+
+            if (edit(WorksheetGridRoot)) {
+                MarkRequiresSavePreparation();
+                if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+            }
+            return null;
+        }
+
+        // Other worksheet operations may still bind the part. Resolve existing handles before
+        // a structural mutation can move their elements or detach them.
+        private void BindDeferredPageBreaks(ExcelDeferredSheet? entry, OfficeXmlNode worksheet) {
+            if (entry == null || !DeferredPageBreaks.TryGetValue(entry, out var handles)) return;
+            foreach (var pair in handles) {
+                OfficeXmlNode collection = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(pair.Key.Row));
+                pair.Value.MaterializedNode = FindPageBreak(collection, pair.Key.Index, manualOnly: false);
+            }
+            DeferredPageBreaks.Remove(entry);
+        }
+
+        private static void RemovePageBreakNode(OfficeXmlNode element) {
+            OfficeXmlNode breaks = element.Parent;
+            element.Remove();
+            UpdatePageBreakCounts(breaks);
         }
 
         private static bool ClearManualPageBreaks(OfficeXmlNode breaks) {
@@ -161,15 +212,7 @@ namespace OfficeIMO.Excel {
             string name = PageBreakCollectionName(isRowBreak);
             OfficeXmlNode breaks = worksheet.Child(WorksheetMarkup, name);
             if (breaks.Exists) return breaks;
-            OfficeXmlNode element = worksheet.CreateElement(WorksheetMarkup, name);
-            if (isRowBreak && worksheet.Child(WorksheetMarkup, "colBreaks") is { Exists: true } columns)
-                return worksheet.InsertBefore(element, columns);
-            OfficeXmlNode previous = worksheet.Child(WorksheetMarkup, "rowBreaks");
-            if (previous.IsNone) previous = worksheet.Child(WorksheetMarkup, "headerFooter");
-            if (previous.IsNone) previous = worksheet.Child(WorksheetMarkup, "pageSetup");
-            if (previous.IsNone) previous = worksheet.Child(WorksheetMarkup, "pageMargins");
-            if (previous.IsNone) previous = worksheet.Child(WorksheetMarkup, "printOptions");
-            return worksheet.InsertBefore(element, previous.NextSibling);
+            return InsertWorksheetElement(worksheet, name);
         }
 
         private static void UpdatePageBreakCounts(OfficeXmlNode breaks) {
@@ -194,6 +237,18 @@ namespace OfficeIMO.Excel {
                 string kind = maximum == ExcelA1.MaxRows ? "Row" : "Column";
                 throw new ArgumentOutOfRangeException(parameterName, $"{kind} page break must be between 1 and the Excel {kind.ToLowerInvariant()} limit.");
             }
+        }
+    }
+    public partial class ExcelDocument {
+        internal bool TryEditPageBreakMarkup(ExcelDeferredSheet entry, Func<OfficeXmlNode, bool> edit) {
+            if (_deferredWorkbook is not { } workbook || _directDataSetSaveCandidate != null) return false;
+            if (!workbook.Sheets.Contains(entry))
+                throw new InvalidOperationException("The worksheet is no longer part of the workbook.");
+
+            // This edit only touches worksheet metadata, so pending cell values can remain in their recorder.
+            if (TryEditOwnedPackage((package, _) => edit(ReadPartRoot(package, entry.PartName)), preserveCalculationChain: true))
+                entry.IsNewSheet = false;
+            return true;
         }
     }
 }

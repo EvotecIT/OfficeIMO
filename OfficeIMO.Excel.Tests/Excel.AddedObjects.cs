@@ -76,6 +76,68 @@ public partial class Excel {
     }
 
     [Fact]
+    public void PageBreakHandlesStayOwnedDuringPendingCellEditsAndRejectReusedIndices() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Documents", "BasicExcel.xlsx");
+        using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
+        ExcelSheet sheet = document.Sheets[1];
+        Assert.True(document.IsSdkDeferred);
+        sheet.Cell(2, 2).SetValue("Pending");
+        ExcelPageBreak first = sheet.AddManualRowPageBreak(10, save: false);
+        ExcelPageBreak duplicate = sheet.AddManualRowPageBreak(10, save: false);
+        Assert.Equal(10, first.Index);
+        Assert.Equal(10, duplicate.Index);
+        Assert.True(sheet.ClearManualRowPageBreaks(save: false));
+        ExcelPageBreak replacement = sheet.AddManualRowPageBreak(10, save: false);
+        Assert.Throws<InvalidOperationException>(() => duplicate.Remove());
+        Assert.Throws<InvalidOperationException>(() => first.Index);
+        Assert.Equal(10, replacement.Index);
+        Assert.True(document.IsSdkDeferred);
+
+        using var reread = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(new[] { 10 }, reread.Sheets[1].GetManualRowPageBreaks());
+        Assert.Equal("Pending", reread.Sheets[1].Cell(2, 2).GetValue<string>());
+    }
+
+    [Fact]
+    public void OwnedPageBreakIsWrittenBeforeAnOpaqueExtensionWithoutPrintSettings() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Documents", "BasicExcel.xlsx");
+        const string sheetPart = "xl/worksheets/sheet2.xml";
+        XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        XNamespace vendor = "urn:page-break-order-proof";
+        using var source = new MemoryStream();
+        byte[] fixture = File.ReadAllBytes(path);
+        source.Write(fixture, 0, fixture.Length);
+        using (var archive = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = archive.GetEntry(sheetPart)!;
+            XDocument xml;
+            using (Stream contents = entry.Open()) xml = XDocument.Load(contents);
+            xml.Root!.Element(spreadsheet + "pageMargins")?.Remove();
+            var extensions = xml.Root.Element(spreadsheet + "extLst");
+            if (extensions == null) {
+                extensions = new XElement(spreadsheet + "extLst");
+                xml.Root.Add(extensions);
+            }
+            extensions.Add(new XElement(spreadsheet + "ext", new XAttribute("uri", "{25AE6E8D-2AFE-4379-8CEC-D98FB3B25521}"),
+                new XElement(vendor + "marker", "unchanged")));
+            entry.Delete();
+            using Stream replacement = archive.CreateEntry(sheetPart).Open();
+            xml.Save(replacement);
+        }
+
+        using var document = ExcelDocument.Load(new MemoryStream(source.ToArray()));
+        Assert.True(document.IsSdkDeferred);
+        document.Sheets[1].AddManualRowPageBreak(10, save: false);
+        byte[] saved = document.ToBytes();
+        using var workbook = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal(new[] { 10 }, workbook.Sheets[1].GetManualRowPageBreaks());
+        using var savedPackage = new ZipArchive(new MemoryStream(saved));
+        using Stream savedSheet = savedPackage.GetEntry(sheetPart)!.Open();
+        XElement markup = XDocument.Load(savedSheet).Root!;
+        Assert.Equal(spreadsheet + "extLst", markup.Element(spreadsheet + "rowBreaks")!.ElementsAfterSelf().Single().Name);
+        Assert.Equal("unchanged", (string?)markup.Descendants(vendor + "marker").Single());
+    }
+
+    [Fact]
     public void ReadOnlyWorksheetWithoutPageBreaksAllowsNoOpRemovalAndClear() {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "BasicExcel.xlsx");
         using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });

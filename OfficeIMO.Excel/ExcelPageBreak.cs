@@ -5,12 +5,22 @@ namespace OfficeIMO.Excel;
 
 /// <summary>A manual page break attached to a worksheet.</summary>
 public sealed class ExcelPageBreak {
-    private readonly OfficeXmlNode _element;
+    private readonly Attachment _attachment;
 
-    internal ExcelPageBreak(ExcelSheet sheet, OfficeXmlNode element, bool isRowBreak) {
+    internal ExcelPageBreak(ExcelSheet sheet, Attachment attachment, bool isRowBreak) {
         Sheet = sheet;
-        _element = element;
+        _attachment = attachment;
         IsRowBreak = isRowBreak;
+    }
+
+    internal sealed class Attachment {
+        internal Attachment(uint index, OfficeXmlNode materializedNode = default) {
+            Index = index;
+            MaterializedNode = materializedNode;
+        }
+
+        internal uint Index { get; }
+        internal OfficeXmlNode MaterializedNode { get; set; }
     }
 
     /// <summary>Gets the owning worksheet.</summary>
@@ -20,11 +30,9 @@ public sealed class ExcelPageBreak {
     public bool IsRowBreak { get; }
 
     /// <summary>Gets the one-based row or column after which the page breaks.</summary>
-    public int Index => Locking.ExecuteRead(Sheet.Document.EnsureLock(), () => {
-        Sheet.EnsurePageBreakAttached(_element, IsRowBreak);
-        return checked((int)_element.UInt32Attribute("id")!.Value);
-    });
+    public int Index => Locking.ExecuteRead(Sheet.Document.EnsureLock(), () =>
+        Sheet.ReadPageBreakIndex(_attachment, IsRowBreak));
 
     /// <summary>Removes this page break. A removed handle cannot affect a replacement at the same index.</summary>
-    public void Remove(bool save = true) => Sheet.RemovePageBreak(_element, IsRowBreak, save);
+    public void Remove(bool save = true) => Sheet.RemovePageBreak(_attachment, IsRowBreak, save);
 }

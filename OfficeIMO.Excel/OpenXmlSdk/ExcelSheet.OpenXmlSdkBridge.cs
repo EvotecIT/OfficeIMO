@@ -1,9 +1,10 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        /// <summary>Attaches the SDK's sheet element and part to a sheet the load read without the SDK.</summary>
         /// <summary>A sheet a new workbook added before its SDK opened is a new worksheet to the model, as one it adds is.</summary>
         internal void MarkAsNewWorksheet() {
             _hasWorksheetMutations = true;
@@ -17,10 +18,25 @@ namespace OfficeIMO.Excel {
                 .ToDictionary(relationship => relationship.Id!, relationship => relationship.IsExternal ? relationship.Uri : null,
                     StringComparer.OrdinalIgnoreCase);
 
+        private OfficeXmlNode SheetEntryMarkup => OfficeXmlNode.FromSdk(SheetElement);
+
+        internal static OfficeXmlNode InsertWorksheetMarkupInOrder(OfficeXmlNode worksheet, string name) =>
+            InsertWorksheetElement(worksheet, name);
+
+        /// <summary>Creates a worksheet comments part and installs its XML under the requested relationship id.</summary>
+        internal void InstallLegacyComments(string id, OfficeXmlNode comments) {
+            var part = WorksheetPart.AddNewPart<WorksheetCommentsPart>(id);
+            using var markup = new MemoryStream(comments.OuterXml(), writable: false);
+            part.FeedData(markup);
+        }
+
+        /// <summary>Attaches the SDK's sheet element and part to a sheet the load read without the SDK.</summary>
         internal void BindToSdk(SpreadsheetDocument document, Sheet sheet, WorksheetPart part) {
             _spreadSheetDocumentValue = document;
             _sheetValue = sheet;
             _idValue = sheet.SheetId!;
+            if (_deferredEntry != null && DeferredPageBreaks.TryGetValue(_deferredEntry, out _))
+                BindDeferredPageBreaks(_deferredEntry, OfficeXmlNode.FromSdk(part.Worksheet));
             _worksheetPartValue = part;
             if (_worksheetPersistence != null) {
                 // State gathered before binding belongs to the part from now on, as it would have from the start.

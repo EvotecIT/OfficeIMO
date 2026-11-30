@@ -1,14 +1,14 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel;
 
 /// <summary>A VBA project attached to an Excel workbook. Reading it never executes macro code.</summary>
 public sealed class ExcelMacroProject {
-    private readonly VbaProjectPart _part;
+    private readonly ExcelPartRef _part;
 
-    internal ExcelMacroProject(ExcelDocument document, VbaProjectPart part) {
+    internal ExcelMacroProject(ExcelDocument document, object part) {
         Document = document;
-        _part = part;
+        _part = ExcelPartRef.FromSdk(part);
     }
 
     /// <summary>Gets the owning workbook.</summary>
@@ -17,7 +17,7 @@ public sealed class ExcelMacroProject {
     /// <summary>Gets the attached project's package URI.</summary>
     public string PartUri => Locking.ExecuteRead(Document.EnsureLock(), () => {
         EnsureAttached();
-        return _part.Uri.ToString();
+        return _part.Name;
     });
 
     /// <summary>Reads the attached project's bytes subject to the specified maximum size.</summary>
@@ -39,7 +39,7 @@ public sealed class ExcelMacroProject {
     });
 
     private void EnsureAttached() {
-        if (!ReferenceEquals(Document.WorkbookPartRoot?.VbaProjectPart, _part))
+        if (_part.IsNone || !ExcelPartRef.Workbook(Document).Parts.Any(relationship => relationship.Part == _part))
             throw new InvalidOperationException("The VBA project has been removed or replaced.");
     }
 }

@@ -1,8 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -25,14 +23,14 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal Dictionary<Uri, List<(int Position, uint? Min, uint? Max, double Width)>> CaptureDefaultWidthColumns() {
             var state = new Dictionary<Uri, List<(int Position, uint? Min, uint? Max, double Width)>>();
-            foreach (WorksheetPart part in WorkbookPartRoot.WorksheetParts) {
-                if (!part.IsRootElementLoaded) continue;
-                List<Column>? columns = part.Worksheet?.GetFirstChild<Columns>()?.Elements<Column>().ToList();
-                if (columns == null) continue;
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(this)) {
+                if (!part.IsRootLoaded || part.Uri is not { } uri) continue;
+                List<OfficeXmlNode> columns = GetWorksheetColumns(part.Root);
                 for (int position = 0; position < columns.Count; position++) {
-                    if (!DefaultWidthColumns.TryGetValue(columns[position], out AssignedColumnWidth? assigned)) continue;
-                    if (!state.TryGetValue(part.Uri, out var entries)) state[part.Uri] = entries = new();
-                    entries.Add((position, columns[position].Min?.Value, columns[position].Max?.Value, assigned.Width));
+                    OfficeXmlNode column = columns[position];
+                    if (column.SdkElement is not { } identity || !DefaultWidthColumns.TryGetValue(identity, out AssignedColumnWidth? assigned)) continue;
+                    if (!state.TryGetValue(uri, out var entries)) state[uri] = entries = new();
+                    entries.Add((position, column.UInt32Attribute("min"), column.UInt32Attribute("max"), assigned.Width));
                 }
             }
 
@@ -42,15 +40,15 @@ namespace OfficeIMO.Excel {
         /// <summary>Registers the restored columns recorded by <see cref="CaptureDefaultWidthColumns"/>.</summary>
         internal void RestoreDefaultWidthColumns(Dictionary<Uri, List<(int Position, uint? Min, uint? Max, double Width)>> state) {
             if (state.Count == 0) return;
-            foreach (WorksheetPart part in WorkbookPartRoot.WorksheetParts) {
-                if (!state.TryGetValue(part.Uri, out var entries)) continue;
-                List<Column>? columns = part.Worksheet?.GetFirstChild<Columns>()?.Elements<Column>().ToList();
-                if (columns == null) continue;
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(this)) {
+                if (part.Uri is not { } uri || !state.TryGetValue(uri, out var entries)) continue;
+                List<OfficeXmlNode> columns = GetWorksheetColumns(part.Root);
                 foreach (var entry in entries) {
                     if (entry.Position >= columns.Count) continue;
-                    Column column = columns[entry.Position];
-                    if (column.Min?.Value != entry.Min || column.Max?.Value != entry.Max || DefaultWidthColumns.TryGetValue(column, out _)) continue;
-                    DefaultWidthColumns.Add(column, new AssignedColumnWidth(entry.Width));
+                    OfficeXmlNode column = columns[entry.Position];
+                    if (column.SdkElement is not { } identity || column.UInt32Attribute("min") != entry.Min
+                        || column.UInt32Attribute("max") != entry.Max || DefaultWidthColumns.TryGetValue(identity, out _)) continue;
+                    DefaultWidthColumns.Add(identity, new AssignedColumnWidth(entry.Width));
                 }
             }
         }
@@ -59,26 +57,34 @@ namespace OfficeIMO.Excel {
         /// Registers the copies of library-created default-width columns after a worksheet is cloned, so the copy keeps
         /// following the default width. Columns are paired by position and range; a mismatch registers nothing.
         /// </summary>
-        internal void CarryDefaultWidthColumns(ExcelDocument source, Worksheet? sourceWorksheet, Worksheet? copiedWorksheet) {
-            List<Column>? sourceColumns = sourceWorksheet?.GetFirstChild<Columns>()?.Elements<Column>().ToList();
-            List<Column>? copiedColumns = copiedWorksheet?.GetFirstChild<Columns>()?.Elements<Column>().ToList();
-            if (sourceColumns == null || copiedColumns == null || sourceColumns.Count != copiedColumns.Count) return;
+        internal void CarryDefaultWidthColumns(ExcelDocument source, object? sourceWorksheet, object? copiedWorksheet) {
+            List<OfficeXmlNode> sourceColumns = GetWorksheetColumns(OfficeXmlNode.FromSdk(sourceWorksheet));
+            List<OfficeXmlNode> copiedColumns = GetWorksheetColumns(OfficeXmlNode.FromSdk(copiedWorksheet));
+            if (sourceColumns.Count != copiedColumns.Count) return;
             for (int index = 0; index < sourceColumns.Count; index++) {
-                Column original = sourceColumns[index], copy = copiedColumns[index];
-                if (source.DefaultWidthColumns.TryGetValue(original, out AssignedColumnWidth? assigned)
-                    && original.Min?.Value == copy.Min?.Value && original.Max?.Value == copy.Max?.Value
-                    && !DefaultWidthColumns.TryGetValue(copy, out _)) {
-                    DefaultWidthColumns.Add(copy, new AssignedColumnWidth(assigned.Width));
+                OfficeXmlNode original = sourceColumns[index], copy = copiedColumns[index];
+                if (original.SdkElement is { } originalIdentity && copy.SdkElement is { } copyIdentity
+                    && source.DefaultWidthColumns.TryGetValue(originalIdentity, out AssignedColumnWidth? assigned)
+                    && original.UInt32Attribute("min") == copy.UInt32Attribute("min")
+                    && original.UInt32Attribute("max") == copy.UInt32Attribute("max")
+                    && !DefaultWidthColumns.TryGetValue(copyIdentity, out _)) {
+                    DefaultWidthColumns.Add(copyIdentity, new AssignedColumnWidth(assigned.Width));
                 }
             }
+        }
+
+        private static List<OfficeXmlNode> GetWorksheetColumns(OfficeXmlNode worksheet) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            return worksheet.Child(spreadsheet, "cols").Children(spreadsheet, "col").ToList();
         }
 
         /// <summary>
         /// Gives a copied worksheet the hidden or very hidden state of its source. The state lives on the workbook's
         /// <c>sheet</c> entry, not in the worksheet part, so a copy of the part alone is always visible.
         /// </summary>
-        private static void CopyWorksheetVisibility(Sheet sourceSheet, Sheet copiedSheet) {
-            copiedSheet.State = IsHiddenSheet(sourceSheet) ? sourceSheet.State!.Value : (SheetStateValues?)null;
+        private static void CopyWorksheetVisibility(object sourceSheet, object copiedSheet) {
+            OfficeXmlNode source = OfficeXmlNode.FromSdk(sourceSheet);
+            OfficeXmlNode.FromSdk(copiedSheet).SetAttribute("state", IsHiddenTab(source) ? source.Attribute("state") : null);
         }
 
         /// <summary>
@@ -123,6 +129,55 @@ namespace OfficeIMO.Excel {
             if (activate != null) SetActiveWorksheet(activate);
         }
 
+        internal bool TryReadOwnedSheetVisibility(ExcelDeferredSheet? entry, out string? state) {
+            if (entry == null) {
+                state = null;
+                return false;
+            }
+            return TryReadOwnedPackage((package, workbook) => {
+                if (!workbook.Sheets.Contains(entry))
+                    throw new InvalidOperationException("The worksheet is no longer part of the workbook.");
+                return FindOwnedSheetEntry(ReadPartRoot(package, workbook.WorkbookPartName), entry).Attribute("state");
+            }, out state);
+        }
+
+        internal bool TrySetOwnedSheetVisibility(ExcelDeferredSheet? entry, string? state, bool moveActiveTab) {
+            if (entry == null) return false;
+            return Locking.ExecuteWrite(EnsureLock(), () => {
+                if (_deferredWorkbook is not { } workbook || _deferredReadOnly || _directDataSetSaveCandidate != null) return false;
+                if (!workbook.Sheets.Contains(entry))
+                    throw new InvalidOperationException("The worksheet is no longer part of the workbook.");
+                TryEditOwnedPackage((package, partName) => {
+                    OfficeXmlNode root = ReadPartRoot(package, partName);
+                    OfficeXmlNode tab = FindOwnedSheetEntry(root, entry);
+                    bool stateChanged = tab.Attribute("state") != state;
+                    if (stateChanged) tab.SetAttribute("state", state);
+                    bool viewChanged = moveActiveTab && MoveOwnedActiveTabsOffHiddenSheets(package, partName, root, GetTabIndex(root, tab));
+                    return stateChanged || viewChanged;
+                }, preserveCalculationChain: true);
+                return true;
+            });
+        }
+
+        private static OfficeXmlNode FindOwnedSheetEntry(OfficeXmlNode workbook, ExcelDeferredSheet entry) {
+            OfficeXmlNode tab = GetWorkbookTabs(workbook).Find(item =>
+                item.Attribute(OfficeXmlNamespaces.Relationships, "id") == entry.RelationshipId
+                && item.UInt32Attribute("sheetId") == entry.SheetId);
+            if (tab.IsNone) throw new InvalidOperationException("The worksheet is no longer part of the workbook.");
+            return tab;
+        }
+
+        internal static int GetTabIndex(OfficeXmlNode workbook, OfficeXmlNode entry) =>
+            GetWorkbookTabs(workbook).FindIndex(tab => tab == entry);
+
+        private static bool MoveOwnedActiveTabsOffHiddenSheets(OfficeOpcEditablePackage package, string workbookPartName,
+            OfficeXmlNode workbook, int? hiddenTab) =>
+            MoveActiveTabsOffHiddenSheets(workbook, hiddenTab, (id, viewIndex, selected) => {
+                string? target = package.GetRelationshipTarget(workbookPartName, id);
+                if (target != null && package.PartExists(target))
+                    SetTabSelected(ReadPartRoot(package, target), viewIndex, selected);
+            });
+
         /// <summary>
         /// Moves views of hidden tabs to the next visible tab or the previous one if needed.
         /// With no hidden tab specified, applies to every view on a hidden tab. The caller holds the document write lock.
@@ -130,11 +185,8 @@ namespace OfficeIMO.Excel {
         internal bool MoveActiveTabsOffHiddenSheetsCore(int? hiddenTab = null) {
             if (IsSdkDeferred) {
                 return TryEditOwnedPackage((package, workbookPartName) =>
-                    MoveActiveTabsOffHiddenSheets(ReadPartRoot(package, workbookPartName), hiddenTab, (id, viewIndex, selected) => {
-                        string? target = package.GetRelationshipTarget(workbookPartName, id);
-                        if (target != null && package.PartExists(target))
-                            SetTabSelected(ReadPartRoot(package, target), viewIndex, selected);
-                    }), preserveCalculationChain: true);
+                    MoveOwnedActiveTabsOffHiddenSheets(package, workbookPartName, ReadPartRoot(package, workbookPartName), hiddenTab),
+                    preserveCalculationChain: true);
             }
 
             ExcelPartRef part = ExcelPartRef.Workbook(this);
@@ -215,18 +267,18 @@ namespace OfficeIMO.Excel {
         /// written, so a workbook whose view is the default keeps no workbook view.
         /// </summary>
         internal void ApplyImportedActiveTab(uint? activeTab, uint? firstSheet, int sourceTabCount) {
-            Locking.ExecuteWrite(EnsureLock(), () => {
-                int count = WorkbookRoot.Sheets?.Elements<Sheet>().Count() ?? 0;
+            EditWorkbookMarkup(workbook => {
+                int count = GetWorkbookTabs(workbook).Count;
                 // Source indexes only name the same tabs when every source tab was projected, in order.
-                if (count == 0 || count != sourceTabCount) return;
+                if (count == 0 || count != sourceTabCount) return false;
                 uint active = Math.Min(activeTab ?? 0U, (uint)(count - 1));
                 uint first = Math.Min(firstSheet ?? 0U, (uint)(count - 1));
-                if (active == 0U && first == 0U) return;
-                WorkbookView view = (WorkbookView)GetOrCreatePrimaryWorkbookViewForActiveWorksheet(OfficeXmlNode.FromSdk(WorkbookRoot)).SdkElement!;
-                view.ActiveTab = active;
-                if (first != 0U) view.FirstSheet = first;
-                WorkbookRoot.Save();
-            });
+                if (active == 0U && first == 0U) return false;
+                OfficeXmlNode view = GetOrCreatePrimaryWorkbookViewForActiveWorksheet(workbook);
+                view.SetUInt32Attribute("activeTab", active);
+                if (first != 0U) view.SetUInt32Attribute("firstSheet", first);
+                return true;
+            }, preserveCalculationChain: true);
         }
 
         /// <summary>Used after imports whose source workbook view is not carried over.</summary>
