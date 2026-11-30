@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel;
@@ -33,6 +35,44 @@ public partial class Excel {
         Assert.Equal(4, replacement.Index);
         replacement.Remove();
         Assert.Empty(rowBreak ? sheet.GetManualRowPageBreaks() : sheet.GetManualColumnPageBreaks());
+    }
+
+    [Fact]
+    public void PageBreakHandlesFollowStructuralEditsAndPreserveExcelAuthoredMarkup() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Documents", "BasicExcel.xlsx");
+        using var source = new MemoryStream(File.ReadAllBytes(path));
+        XDocument original = ReadSecondWorksheet(source.ToArray());
+        using var document = ExcelDocument.Load(source);
+        ExcelSheet sheet = document.Sheets[1];
+        sheet.Cell(2, 2).SetValue("Pending");
+        ExcelPageBreak row = sheet.AddManualRowPageBreak(4, save: false);
+        ExcelPageBreak column = sheet.AddManualColumnPageBreak(4, save: false);
+        sheet.InsertRows(2);
+        sheet.InsertColumns(2);
+        Assert.Equal(5, row.Index);
+        Assert.Equal(5, column.Index);
+
+        byte[] bytes = document.ToBytes();
+        using var reopened = ExcelDocument.Load(new MemoryStream(bytes));
+        ExcelSheet saved = reopened.Sheets[1];
+        Assert.Equal("Pending", saved.Cell(3, 3).GetValue<string>());
+        Assert.Equal(new[] { 5 }, saved.GetManualRowPageBreaks());
+        Assert.Equal(new[] { 5 }, saved.GetManualColumnPageBreaks());
+        XName uid = XName.Get("uid", "http://schemas.microsoft.com/office/spreadsheetml/2014/revision");
+        XAttribute originalUid = Assert.Single(original.Root!.Attributes(uid));
+        Assert.Equal(originalUid.Value, (string?)ReadSecondWorksheet(bytes).Root!.Attribute(uid));
+
+        Assert.True(sheet.RemoveManualRowPageBreak(5, save: false));
+        sheet.AddManualRowPageBreak(5, save: false);
+        Assert.Throws<InvalidOperationException>(() => row.Remove());
+        Assert.True(sheet.ClearManualColumnPageBreaks(save: false));
+        Assert.Throws<InvalidOperationException>(() => column.Index);
+
+        static XDocument ReadSecondWorksheet(byte[] package) {
+            using var archive = new ZipArchive(new MemoryStream(package));
+            using Stream xml = archive.GetEntry("xl/worksheets/sheet2.xml")!.Open();
+            return XDocument.Load(xml);
+        }
     }
 
     [Fact]

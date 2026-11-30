@@ -1,13 +1,13 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel;
 
 /// <summary>A manual page break attached to a worksheet.</summary>
 public sealed class ExcelPageBreak {
-    private readonly Break _element;
+    private readonly OfficeXmlNode _element;
 
-    internal ExcelPageBreak(ExcelSheet sheet, Break element, bool isRowBreak) {
+    internal ExcelPageBreak(ExcelSheet sheet, OfficeXmlNode element, bool isRowBreak) {
         Sheet = sheet;
         _element = element;
         IsRowBreak = isRowBreak;
@@ -22,7 +22,7 @@ public sealed class ExcelPageBreak {
     /// <summary>Gets the one-based row or column after which the page breaks.</summary>
     public int Index => Locking.ExecuteRead(Sheet.Document.EnsureLock(), () => {
         Sheet.EnsurePageBreakAttached(_element, IsRowBreak);
-        return checked((int)_element.Id!.Value);
+        return checked((int)_element.UInt32Attribute("id")!.Value);
     });
 
     /// <summary>Removes this page break. A removed handle cannot affect a replacement at the same index.</summary>
