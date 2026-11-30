@@ -34,7 +34,9 @@ namespace OfficeIMO.Excel.OpenXml {
         SingleCellTable,
         CustomXmlMappings,
         PivotCacheDefinition,
-        Extended
+        Extended,
+        ApplicationProperties,
+        CustomProperties
     }
 
     /// <summary>
@@ -128,6 +130,8 @@ namespace OfficeIMO.Excel.OpenXml {
             ExternalWorkbookPart => ExcelPartKind.ExternalWorkbook,
             ConnectionsPart => ExcelPartKind.Connections,
             ExtendedPart => ExcelPartKind.Extended,
+            ExtendedFilePropertiesPart => ExcelPartKind.ApplicationProperties,
+            CustomFilePropertiesPart => ExcelPartKind.CustomProperties,
             CustomXmlPart => ExcelPartKind.CustomXml,
             SingleCellTablePart => ExcelPartKind.SingleCellTable,
             CustomXmlMappingsPart => ExcelPartKind.CustomXmlMappings,

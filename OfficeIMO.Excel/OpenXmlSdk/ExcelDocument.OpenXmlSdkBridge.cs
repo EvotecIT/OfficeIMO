@@ -70,6 +70,32 @@ namespace OfficeIMO.Excel {
             MarkPackageDirty();
         }
 
+        internal ExcelPartRef GetMaterializedPropertiesPart(ExcelPartKind kind, bool create = false) {
+            SpreadsheetDocument package = _spreadSheetDocument;
+            switch (kind) {
+                case ExcelPartKind.ApplicationProperties:
+                    ExtendedFilePropertiesPart? application = package.ExtendedFilePropertiesPart;
+                    if (create) {
+                        application ??= package.AddExtendedFilePropertiesPart();
+                        application.Properties ??= new DocumentFormat.OpenXml.ExtendedProperties.Properties();
+                    }
+                    return ExcelPartRef.FromSdk(application);
+                case ExcelPartKind.CustomProperties:
+                    CustomFilePropertiesPart? custom = package.CustomFilePropertiesPart;
+                    if (create) {
+                        custom ??= package.AddCustomFilePropertiesPart();
+                        custom.Properties ??= new DocumentFormat.OpenXml.CustomProperties.Properties();
+                    }
+                    return ExcelPartRef.FromSdk(custom);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind));
+            }
+        }
+
+        internal void DeleteMaterializedPropertiesPart(ExcelPartRef part) {
+            if (part.SdkPart is OpenXmlPart sdkPart) _spreadSheetDocument.DeletePart(sdkPart);
+        }
+
         /// <summary>Enumerates the materialized package's root relationship targets.</summary>
         internal IEnumerable<ExcelPartRef> ReadPackageRootParts() =>
             OpenXmlDocument.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart));
