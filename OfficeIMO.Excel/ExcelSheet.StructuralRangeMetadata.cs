@@ -429,20 +429,28 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private void RemapShiftedNamedSheetViewFilters(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+        private IEnumerable<ExcelPartRef> NamedSheetViewParts() {
             const string relationship = "http://schemas.microsoft.com/office/2019/04/relationships/namedSheetView";
-            const string namedViews = "http://schemas.microsoft.com/office/spreadsheetml/2019/namedsheetviews";
             foreach ((_, ExcelPartRef part) in ExcelPartRef.WorksheetForMetadata(this).Parts) {
-                if (part.RelationshipType != relationship) continue;
+                if (part.RelationshipType == relationship) yield return part;
+            }
+        }
 
+        private static IEnumerable<OfficeXmlNode> NamedSheetViewFilters(OfficeXmlNode views, Action? inspect = null) {
+            const string namedViews = "http://schemas.microsoft.com/office/spreadsheetml/2019/namedsheetviews";
+            foreach (OfficeXmlNode view in ReadCompatibleMetadataChildren(views, allChoices: true, inspect: inspect)) {
+                if (!view.Is(namedViews, "namedSheetView")) continue;
+                foreach (OfficeXmlNode filter in ReadCompatibleMetadataChildren(view, allChoices: true, inspect: inspect)) {
+                    if (filter.Is(namedViews, "nsvFilter")) yield return filter;
+                }
+            }
+        }
+
+        private void RemapShiftedNamedSheetViewFilters(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            foreach (ExcelPartRef part in NamedSheetViewParts()) {
                 bool changed = false;
-                foreach (OfficeXmlNode view in part.Root.Children()) {
-                    if (!view.Is(namedViews, "namedSheetView")) continue;
-                    foreach (OfficeXmlNode filter in view.Children().ToList()) {
-                        if (filter.Is(namedViews, "nsvFilter")) {
-                            changed |= RemapShiftedMetadataReference(filter, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
-                        }
-                    }
+                foreach (OfficeXmlNode filter in NamedSheetViewFilters(part.Root).ToList()) {
+                    changed |= RemapShiftedMetadataReference(filter, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                 }
                 if (changed) part.SaveRoot();
             }

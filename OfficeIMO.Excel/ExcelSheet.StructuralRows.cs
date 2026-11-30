@@ -4,7 +4,7 @@ using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using Xnsv = DocumentFormat.OpenXml.Office2021.Excel.NamedSheetViews;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -594,11 +594,9 @@ namespace OfficeIMO.Excel {
             foreach (string? reference in WorksheetSortStates(viewRoot).SelectMany(SortStateReferences)) {
                 ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
             }
-            foreach (NamedSheetViewsPart part in _worksheetPart.NamedSheetViewsParts) {
-                foreach (Xnsv.NsvFilter filter
-                    in part.NamedSheetViews?.Descendants<Xnsv.NsvFilter>()
-                    ?? Enumerable.Empty<Xnsv.NsvFilter>()) {
-                    ValidateReferenceListDoesNotOverflow(filter.Ref?.Value, firstRow, count);
+            foreach (ExcelPartRef part in NamedSheetViewParts()) {
+                foreach (OfficeXmlNode filter in NamedSheetViewFilters(part.Root)) {
+                    ValidateReferenceListDoesNotOverflow(filter.Attribute("ref"), firstRow, count);
                 }
             }
             foreach (QueryTablePart part in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {

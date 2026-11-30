@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
@@ -7,7 +8,6 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
 using X14 = DocumentFormat.OpenXml.Office2010.Excel;
 using Xm = DocumentFormat.OpenXml.Office.Excel;
-using Xnsv = DocumentFormat.OpenXml.Office2021.Excel.NamedSheetViews;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -159,23 +159,15 @@ namespace OfficeIMO.Excel {
             int count,
             MutationPlanScanBudget budget) {
             int impacts = 0;
-            foreach (NamedSheetViewsPart part in _worksheetPart.NamedSheetViewsParts) {
+            Action inspect = budget.Consume;
+            foreach (ExcelPartRef part in NamedSheetViewParts()) {
                 budget.Consume();
-                Xnsv.NamedSheetViews? views = part.NamedSheetViews;
-                if (views == null) {
-                    continue;
-                }
+                OfficeXmlNode views = part.Root;
+                if (!views.Exists) continue;
 
                 budget.Consume();
-                foreach (OpenXmlElement element in views.Descendants()) {
-                    budget.Consume();
-                    if (element is Xnsv.NsvFilter filter
-                        && ReferenceListChangesForPlan(
-                            filter.Ref?.Value,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count)) {
+                foreach (OfficeXmlNode filter in NamedSheetViewFilters(views, inspect)) {
+                    if (ReferenceListChangesForPlan(filter.Attribute("ref"), kind, firstRow, lastRow, count)) {
                         impacts++;
                     }
                 }
