@@ -249,3 +249,7 @@ OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers/manifest.json text eol=
 # Encrypted ZIP producer fixtures and their inputs are compared byte for byte.
 OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/** -text -whitespace -diff
 OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/manifest.json text eol=lf diff
+# Package container fixtures retain the exact bytes written by the producer.
+OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/** -text -whitespace -diff
+OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/manifest.json text eol=lf diff
+Build/Archives/New-PackageContainerFixtures.sh text eol=lf

@@ -3,12 +3,12 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
-    /// <summary>Reads the selected regular files of a TAR, plain or compressed with gzip, Zstandard, xz or lzip (.tar.gz, .tar.zst, .tar.xz, .tar.lz), from bytes, with the same path
+    /// <summary>Reads the selected regular files of a TAR, plain or compressed with gzip, Zstandard, xz, lzip or LZ4 (.tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4), from bytes, with the same path
     /// safety, collision and limit checks as extraction. Links, devices and directories are not returned; use
     /// <see cref="ListTar(Stream, ArchiveReadOptions?, CancellationToken)"/> for their metadata.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz or lzip wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(byte[] bytes, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -25,7 +25,7 @@ public static partial class ArchiveReader {
     /// Supports nonseekable streams, leaves the caller's stream open and advances it by the bytes read.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz or lzip wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) => ReadTar(source, options, rejectLinks: false, cancellationToken);
@@ -43,7 +43,7 @@ public static partial class ArchiveReader {
     /// Reads from the stream's current position to EOF and leaves the stream open.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt or truncated.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz or lzip wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<TarArchiveEntry> ListTar(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -92,17 +92,20 @@ public static partial class ArchiveReader {
     }
 }
 
-/// <summary>A seekable, uncompressed TAR stream over a plain input or one compressed with gzip, Zstandard, xz or lzip.
+/// <summary>A seekable, uncompressed TAR stream over a plain input or one compressed with gzip, Zstandard, xz, lzip or LZ4.
 /// Compressed input that holds something other than a TAR is a single compressed file.</summary>
 internal sealed class TarSource : IDisposable {
     private readonly ArchiveSpillStream? _decompressed;
-    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar, GZipReadResult? gzip = null, bool checksummed = false, long decodeWork = 0) {
+    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar, StreamCodec codec = StreamCodec.None,
+        GZipReadResult? gzip = null, bool checksummed = false, long decodeWork = 0) {
         Stream = stream;
         _decompressed = decompressed;
         IsTar = isTar;
+        Codec = codec;
         GZip = gzip; Checksummed = checksummed; DecodeWork = decodeWork;
     }
     internal Stream Stream { get; }
+    internal StreamCodec Codec { get; }
     internal bool Checksummed { get; }
     internal long DecodeWork { get; }
     internal GZipReadResult? GZip { get; }
@@ -118,25 +121,30 @@ internal sealed class TarSource : IDisposable {
         bool compressed = content.Compressed;
         content.Dispose();
         throw new NotSupportedException(compressed ? "The compressed content is not a TAR archive."
-            : "A TAR archive is required, plain or compressed with gzip, Zstandard, xz or lzip.");
+            : "A TAR archive is required, plain or compressed with gzip, Zstandard, xz, lzip or LZ4.");
     }
 
     /// <summary>Opens a seekable input positioned at its start. Compressed input is decompressed once into private staging,
     /// charged to <paramref name="limits"/> and bounded by MaxExpandedBytes plus 8 KiB of header, extended-header and
     /// padding allowance per permitted entry and 1 MiB for the end-of-archive record; the staged content is then
     /// classified as a TAR or a single file.</summary>
-    internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token) {
+    internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token,
+        StreamCodec knownWrapper = StreamCodec.None, ArchiveBlockBudget? budget = null) {
         source.Position = 0;
-        var head = new byte[1024];
-        int length = Fill(source, head, token);
-        source.Position = 0;
-        // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
-        if (TarArchiveContent.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
-        StreamCodec codec = StreamCodecs.Detect(head, length);
+        budget ??= new ArchiveBlockBudget(limits);
+        StreamCodec codec = knownWrapper;
         if (codec == StreamCodec.None) {
-            bool emptyTar = TarArchiveContent.IsEmptyArchive(source, head, length, token);
+            var head = new byte[1024];
+            int length = Fill(source, head, token);
             source.Position = 0;
-            return new TarSource(source, null, emptyTar);
+            // A checksum-valid TAR header wins over magic appearing in a member name.
+            if (TarArchiveContent.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
+            codec = StreamCodecs.ResolveSkippable(StreamCodecs.Detect(head, length), head, length, source, budget, token);
+            if (codec == StreamCodec.None) {
+                bool emptyTar = TarArchiveContent.IsEmptyArchive(source, head, length, token);
+                source.Position = 0;
+                return new TarSource(source, null, emptyTar);
+            }
         }
         long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
         var staged = new ArchiveSpillStream();
@@ -144,10 +152,10 @@ internal sealed class TarSource : IDisposable {
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);
-            var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, token);
+            var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
             bool tar = classifier.Complete();
             staged.Position = 0;
-            return new TarSource(staged, staged, tar, gzip, checksummed, work);
+            return new TarSource(staged, staged, tar, codec, gzip, checksummed, work);
         } catch { staged.Dispose(); throw; }
     }
 

@@ -222,9 +222,12 @@ internal static partial class ZipArchiveContent {
             try {
                 return action();
             } catch (InvalidDataException error) {
-                throw new ArchivePasswordException(_name, true, $"The password does not open ZIP member '{_name}', or the member is damaged.", error);
+                throw PasswordOrDamage(error);
             }
         }
+
+        private ArchivePasswordException PasswordOrDamage(InvalidDataException error) =>
+            new(_name, true, $"The password does not open ZIP member '{_name}', or the member is damaged.", error);
 
         public override bool CanRead => true;
         public override bool CanSeek => false;
@@ -233,7 +236,9 @@ internal static partial class ZipArchiveContent {
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override int Read(byte[] buffer, int offset, int count) {
             _token.ThrowIfCancellationRequested();
-            int read = _inner.Read(buffer, offset, count);
+            int read;
+            try { read = _inner.Read(buffer, offset, count); }
+            catch (InvalidDataException error) when (_scheme.Cipher == ZipCipher.ZipCrypto) { throw PasswordOrDamage(error); }
             if (read > _record.UncompressedSize - _read) throw new InvalidDataException("ZIP member exceeds its declared length.");
             _read += read;
             if (read > 0) _crc = OfficePngCrc32.Append(_crc, buffer, offset, read);

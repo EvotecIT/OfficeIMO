@@ -10,6 +10,8 @@ if (args.Length > 0 && args[0] == "--cab-staging-failure-evidence")
     return OfficeIMO.Archives.Qualification.CabinetCopyEvidence.RunStagingFailure(args.Skip(1).ToArray());
 if (args.Length > 0 && args[0] == "--cab-copy-evidence")
     return OfficeIMO.Archives.Qualification.CabinetCopyEvidence.Run(args.Skip(1).ToArray());
+if (args.Length > 0 && args[0] == "--member-copy-evidence")
+    return OfficeIMO.Archives.Qualification.CabinetCopyEvidence.RunMember(args.Skip(1).ToArray());
 if (args.Length > 0 && args[0] == "--large-input-evidence")
     return OfficeIMO.Archives.Qualification.LargeInputEvidence.Run(args.Skip(1).ToArray());
 if (args.Length > 0 && args[0] == "--cab-read-evidence")
