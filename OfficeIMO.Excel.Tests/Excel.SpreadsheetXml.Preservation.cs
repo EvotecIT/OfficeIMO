@@ -167,6 +167,10 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         documentResult.ThrowIfLoss();
         using var document = documentResult.Value;
         using var reopened = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
+        using var persisted = new MemoryStream();
+        document.Save(persisted);
+        persisted.Position = 0;
+        using var saved = ExcelDocument.Load(persisted);
         foreach (var workbook in new[] { document, reopened }) {
             var book = workbook.OpenXmlDocument.WorkbookPart!; var sheet = book.WorksheetParts.Single().Worksheet!;
             uint styleIndex = workbook.Sheets[0].TryGetExistingCell(1, 1)!.StyleIndex!.Value;
@@ -186,6 +190,11 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             Assert.Equal(.4, sheet.GetFirstChild<PageMargins>()!.Left!.Value); Assert.Equal("&CReport", sheet.GetFirstChild<HeaderFooter>()!.OddHeader!.Text);
             Assert.Empty(workbook.ValidateOpenXml());
         }
+        var savedView = saved.Sheets[0].WorksheetRoot.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+        Assert.Equal(125U, savedView.ZoomScale!.Value);
+        var selection = Assert.Single(savedView.Elements<Selection>());
+        Assert.Equal("A1", selection.ActiveCell!.Value);
+        Assert.Equal("A1", selection.SequenceOfReferences!.InnerText);
     }
 
     [Theory]
