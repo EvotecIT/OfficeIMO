@@ -947,7 +947,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(presentation.OpenXmlDocument.DataParts);
             Assert.Equal("Old link sound", run.ClickSoundName);
             Assert.Equal(soundBytes, run.GetClickSoundBytes());
-            Assert.True(run.Run.RunProperties!
+            Assert.True(run.ReadFixtureRunProperties()!
                 .GetFirstChild<A.HyperlinkOnClick>()!.EndSound!.Value);
             Assert.Contains(source.SlidePart.Parts, pair => ReferenceEquals(
                 pair.OpenXmlPart, target.SlidePart));

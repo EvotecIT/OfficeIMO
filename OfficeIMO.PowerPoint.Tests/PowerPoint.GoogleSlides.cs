@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
                 .AddTextBox("Unsafe color",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80))
                 .Paragraphs[0].Runs[0];
             run.Color = OfficeColor.Parse("FF0000");
-            run.RunProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "GG0000";
+            run.EditFixtureRunProperties(properties => properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "GG0000");
 
             GoogleSlidesTextBox text = Assert.Single(
                 Assert.Single(presentation.BuildGoogleSlidesBatch().Slides)
@@ -190,8 +190,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(PowerPointUnderlineStyle.None, run.UnderlineStyle);
             Assert.Equal(PowerPointStrikeStyle.None, run.StrikeStyle);
-            Assert.Equal(A.TextUnderlineValues.None, run.Run.RunProperties!.Underline!.Value);
-            Assert.Equal(A.TextStrikeValues.NoStrike, run.Run.RunProperties.Strike!.Value);
+            A.RunProperties explicitProperties = run.ReadFixtureRunProperties()!;
+            Assert.Equal(A.TextUnderlineValues.None, explicitProperties.Underline!.Value);
+            Assert.Equal(A.TextStrikeValues.NoStrike, explicitProperties.Strike!.Value);
             GoogleSlidesTextStyleRun projected = Assert.Single(Assert.Single(
                 Assert.Single(presentation.BuildGoogleSlidesBatch().Slides).Elements.OfType<GoogleSlidesTextBox>()).TextRuns);
             Assert.False(projected.Underline);
@@ -242,11 +243,9 @@ namespace OfficeIMO.Tests {
                 minorComplexScript: "Minor Complex Script"));
             PowerPointParagraph paragraph = presentation.AddSlide().AddTextBox("日本語").Paragraphs[0];
             PowerPointTextRun eastAsian = paragraph.Runs[0];
-            eastAsian.Run.RunProperties = new A.RunProperties { Language = "ja-JP" };
-            eastAsian.RunProperties.Append(new A.EastAsianFont { Typeface = "+mj-ea" });
+            eastAsian.SetFixtureRunProperties(new A.RunProperties(new A.EastAsianFont { Typeface = "+mj-ea" }) { Language = "ja-JP" });
             PowerPointTextRun complexScript = paragraph.AddText(" العربية");
-            complexScript.Run.RunProperties = new A.RunProperties { Language = "ar-SA" };
-            complexScript.RunProperties.Append(new A.ComplexScriptFont { Typeface = "+mn-cs" });
+            complexScript.SetFixtureRunProperties(new A.RunProperties(new A.ComplexScriptFont { Typeface = "+mn-cs" }) { Language = "ar-SA" });
 
             IReadOnlyList<GoogleSlidesTextStyleRun> textRuns = Assert.Single(
                 Assert.Single(presentation.BuildGoogleSlidesBatch().Slides).Elements.OfType<GoogleSlidesTextBox>()).TextRuns;
@@ -259,10 +258,10 @@ namespace OfficeIMO.Tests {
         public void BatchCompiler_SplitsMixedScriptRunAcrossFontSlots() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointTextRun run = presentation.AddSlide().AddTextBox("Latin 日本語 العربية").Paragraphs[0].Runs[0];
-            run.Run.RunProperties = new A.RunProperties();
-            run.RunProperties.Append(new A.LatinFont { Typeface = "Latin Face" });
-            run.RunProperties.Append(new A.EastAsianFont { Typeface = "East Asian Face" });
-            run.RunProperties.Append(new A.ComplexScriptFont { Typeface = "Complex Face" });
+            run.SetFixtureRunProperties(new A.RunProperties(
+                new A.LatinFont { Typeface = "Latin Face" },
+                new A.EastAsianFont { Typeface = "East Asian Face" },
+                new A.ComplexScriptFont { Typeface = "Complex Face" }));
 
             GoogleSlidesTextBox textBox = Assert.Single(Assert.Single(
                 presentation.BuildGoogleSlidesBatch().Slides).Elements.OfType<GoogleSlidesTextBox>());
@@ -289,12 +288,12 @@ namespace OfficeIMO.Tests {
                     Strike = A.TextStrikeValues.SingleStrike
                 }));
             PowerPointTextRun explicitOff = textBox.Paragraphs[0].AddText(" off");
-            explicitOff.Run.RunProperties = new A.RunProperties {
+            explicitOff.SetFixtureRunProperties(new A.RunProperties {
                 Bold = false,
                 Italic = false,
                 Underline = A.TextUnderlineValues.None,
                 Strike = A.TextStrikeValues.NoStrike
-            };
+            });
             cell.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
                     Bold = true,

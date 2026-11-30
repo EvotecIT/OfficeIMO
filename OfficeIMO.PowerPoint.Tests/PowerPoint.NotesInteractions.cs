@@ -74,7 +74,7 @@ public sealed class PowerPointNotesInteractionTests {
                 string backlinkId = notesPart.GetIdOfPart(slide.SlidePart);
 
                 run.SetHyperlink(target);
-                string internalRelationshipId = run.Run.RunProperties!
+                string internalRelationshipId = run.ReadFixtureRunProperties()!
                     .GetFirstChild<DocumentFormat.OpenXml.Drawing.HyperlinkOnClick>()!.Id!.Value!;
                 HyperlinkRelationship internalRelationship = Assert.Single(notesPart.HyperlinkRelationships);
                 Assert.Equal(internalRelationshipId, internalRelationship.Id);

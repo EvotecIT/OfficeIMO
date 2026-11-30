@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -77,8 +78,7 @@ public sealed class PowerPointPdfSlideLinkTests {
             PowerPointTextRun inherited = reopened.Slides[index].GetInheritedShapesForExport()
                 .OfType<PowerPointTextBox>().Single(b => b.Text == "Inherited next").Paragraphs[0].Runs[0];
             Assert.Equal("#slide-" + (index + 2), inherited.Hyperlink?.OriginalString);
-            Assert.True(master ? inherited.OwnerPart is DocumentFormat.OpenXml.Packaging.SlideMasterPart
-                : inherited.OwnerPart is DocumentFormat.OpenXml.Packaging.SlideLayoutPart);
+            Assert.Equal(master ? PowerPointPartKind.SlideMaster : PowerPointPartKind.SlideLayout, inherited.OwnerPartRef.Kind);
         }
         PdfCore.PdfDocumentConversionResult conversion = reopened.ConvertToPdfWithEvidence();
         PdfCore.PdfLinkAnnotation link = Assert.Single(PdfCore.PdfInspector.Inspect(conversion.ToBytes()).LinkAnnotations);

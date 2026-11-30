@@ -174,8 +174,10 @@ public sealed class PowerPointPdfTextFormattingTests {
         var cell = table.GetCell(0, 0);
         cell.Text = "Mapped highlight";
         var run = cell.Runs[0];
-        run.RunProperties!.RemoveAllChildren<A.SolidFill>();
-        run.RunProperties.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+        run.EditFixtureRunProperties(properties => {
+            properties.RemoveAllChildren<A.SolidFill>();
+            properties.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+        });
         var highlight = new A.Highlight(new A.SchemeColor(new A.Alpha { Val = 50000 }) { Val = A.SchemeColorValues.Accent1 });
         var defaults = new A.DefaultRunProperties(highlight);
         if (owner == "paragraph") cell.Cell.TextBody!.Elements<A.Paragraph>().First().ParagraphProperties = new A.ParagraphProperties(defaults);

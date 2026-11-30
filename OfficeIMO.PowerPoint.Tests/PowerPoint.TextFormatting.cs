@@ -28,10 +28,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(4000), run.FontSize);
             run.FontSize = global::OfficeIMO.OfficeLength.Points(14.505);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(14.51), run.FontSize);
-            Assert.Equal(1451, run.RunProperties!.FontSize!.Value);
+            Assert.Equal(1451, run.ReadFixtureRunProperties()!.FontSize!.Value);
             run.FontSize = null;
             Assert.Null(run.FontSize);
-            Assert.Null(run.RunProperties.FontSize);
+            Assert.Null(run.ReadFixtureRunProperties()!.FontSize);
             Assert.Empty(presentation.ValidateDocument());
         }
 

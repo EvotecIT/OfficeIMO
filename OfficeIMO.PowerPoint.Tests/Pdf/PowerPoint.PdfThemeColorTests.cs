@@ -249,7 +249,7 @@ public class PowerPointPdfThemeColorTests {
         var mappedFill = new A.SolidFill(new A.SchemeColor(new A.Shade { Val = 50000 }) {
             Val = A.SchemeColorValues.Text1
         });
-        if (source == "run") run.RunProperties!.Append(mappedFill);
+        if (source == "run") run.EditFixtureRunProperties(properties => properties.Append(mappedFill));
         if (source == "paragraph") paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties(mappedFill)));
         if (source == "list") native.TextBody!.ListStyle = new A.ListStyle(new A.Level1ParagraphProperties(new A.DefaultRunProperties(mappedFill)));
         if (source == "master") {
@@ -263,8 +263,8 @@ public class PowerPointPdfThemeColorTests {
                 Index = A.FontCollectionIndexValues.Minor
             };
         }
-        if (source == "phClr") run.RunProperties!.Append(new A.SolidFill(
-            new A.SchemeColor(new A.Shade { Val = 50000 }) { Val = A.SchemeColorValues.PhColor }));
+        if (source == "phClr") run.EditFixtureRunProperties(properties => properties.Append(new A.SolidFill(
+            new A.SchemeColor(new A.Shade { Val = 50000 }) { Val = A.SchemeColorValues.PhColor })));
         if (source is "layout" or "layoutPhClr") {
             box.PlaceholderType = PowerPointPlaceholderType.Body;
             box.PlaceholderIndex = 71U;

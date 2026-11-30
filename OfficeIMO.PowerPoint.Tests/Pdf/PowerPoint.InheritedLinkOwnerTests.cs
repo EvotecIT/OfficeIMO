@@ -53,10 +53,10 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         if (kind == "external") owner.AddHyperlinkRelationship(new Uri("https://example.com/correct-owner"), true, "inherited-link");
         else if (kind == "slide") owner.AddHyperlinkRelationship(PowerPointHyperlinkResolver.CreatePartRelativeUri(owner.Uri.OriginalString, second.SlidePart.Uri.OriginalString), false, "inherited-link");
         first.SlidePart.AddHyperlinkRelationship(new Uri("https://example.com/wrong-owner"), true, "inherited-link");
-        (run.Run.RunProperties ??= new A.RunProperties()).Append(new A.HyperlinkOnClick {
+        run.EditFixtureRunProperties(properties => properties.Append(new A.HyperlinkOnClick {
             Id = kind == "next" ? string.Empty : "inherited-link",
             Action = kind == "next" ? "ppaction://hlinkshowjump?jump=nextslide" : kind == "slide" ? "ppaction://hlinksldjump" : null
-        });
+        }));
         table.Element.Remove(); Tree(owner).Append(table.Element);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);

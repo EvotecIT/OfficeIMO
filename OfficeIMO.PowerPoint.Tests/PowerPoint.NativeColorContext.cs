@@ -112,7 +112,7 @@ public sealed class PowerPointNativeColorContextTests {
                 box.FontSize = OfficeLength.Points(12);
                 var paragraph = box.Paragraphs[0];
                 var fill = new A.SolidFill(new A.SchemeColor { Val = slot });
-                if (source == "run") paragraph.Runs[0].Run.RunProperties!.AddChild(fill, true);
+                if (source == "run") paragraph.Runs[0].EditFixtureRunProperties(properties => properties.AddChild(fill, true));
                 else if (source == "paragraph") {
                     paragraph.EditFixtureParagraph(markup => {
                         markup.ParagraphProperties ??= new A.ParagraphProperties();
@@ -129,7 +129,8 @@ public sealed class PowerPointNativeColorContextTests {
         fieldBox.FillColor = OfficeColor.White;
         fieldBox.Paragraphs[0].AddField("Field", "slidenum", null, run => {
             run.FontSize = OfficeLength.Points(12);
-            run.RunProperties!.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }), true);
+            run.EditFixtureRunProperties(properties =>
+                properties.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }), true));
         });
         var mappedBackground = slide.AddTextBox("Mapped background");
         mappedBackground.SetColor(OfficeColor.White).SetFontSize(OfficeLength.Points(12));
