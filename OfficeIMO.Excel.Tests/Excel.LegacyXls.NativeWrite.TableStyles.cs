@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.LegacyXls.Write;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -60,12 +61,14 @@ namespace OfficeIMO.Tests {
         [InlineData("bad")]
         [InlineData("1")]
         public void LegacyXls_NativeSave_ReportsInvalidTableStyleCountsDuringPreflight(string count) {
-            AssertNativeXlsSaveNotSupported("custom table style counts", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Default table styles").SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
-                Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                styles.TableStyles!.SetAttribute(new OpenXmlAttribute("count", string.Empty, count));
-                styles.Save();
-            });
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(1, 1).SetValue("Default table styles");
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            styles.TableStyles!.SetAttribute(new OpenXmlAttribute("count", string.Empty, count));
+
+            NotSupportedException error = Assert.Throws<NotSupportedException>(() =>
+                LegacyXlsWriter.WriteWorkbook(document));
+            Assert.Contains("custom table style counts", error.Message, StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]
