@@ -141,6 +141,25 @@ public sealed class ExcelWorksheetGridLoaderTests {
     }
 
     [Fact]
+    public void Worksheet_dimension_counts_an_implicit_cell_after_mixed_compact_and_formula_cells() {
+        string markup = Worksheet("", $"xmlns=\"{MainNamespace}\"",
+            "<sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><f>A1+1</f><v>2</v></c>"
+            + "<c r=\"C1\"><v>3</v></c><c><v>4</v></c></row></sheetData>");
+        using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(markup)));
+        ExcelSheet sheet = document.Sheets.Single();
+        ExcelGridRow row = Assert.Single(sheet.GetOrCreateSheetData().Rows);
+        Assert.Equal(2, row.CompactCount);
+        Assert.Null(row.MarkupCells.Last().Reference);
+        sheet.SetRowHidden(1, true);
+
+        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
+        using var saved = SpreadsheetDocument.Open(bytes, false);
+        Worksheet worksheet = saved.WorkbookPart!.WorksheetParts.Single().Worksheet;
+        Assert.Equal("A1:D1", worksheet.GetFirstChild<SheetDimension>()!.Reference!.Value);
+        Assert.Equal("4", worksheet.Descendants<Cell>().Last().CellValue!.Text);
+    }
+
+    [Fact]
     public void Saving_preserves_the_declared_prefix_of_row_descent() {
         string markup = $"<worksheet xmlns=\"{MainNamespace}\" xmlns:mc=\"{CompatibilityNamespace}\" "
             + $"xmlns:ac=\"{RowDescentNamespace}\" mc:Ignorable=\"ac\">"

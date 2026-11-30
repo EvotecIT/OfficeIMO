@@ -23,9 +23,18 @@ namespace OfficeIMO.Excel {
                     maxCol = Math.Max(maxCol, lastColumn);
                 }
 
-                int cellOrdinal = row.CompactCount;
-                int nextColumnIndex = row.CompactCount > 0 ? row.CompactCellAt(row.CompactCount - 1).Column + 1 : 1;
+                int cellOrdinal = 0;
+                int nextColumnIndex = 1;
+                int compactIndex = 0;
                 foreach (ExcelGridCell cell in row.MarkupCells) {
+                    if (compactIndex < row.CompactCount) {
+                        int preceding = row.CompactsBefore(cell);
+                        if (preceding > compactIndex) {
+                            cellOrdinal += preceding - compactIndex;
+                            compactIndex = preceding;
+                            nextColumnIndex = row.CompactCellAt(compactIndex - 1).Column + 1;
+                        }
+                    }
                     cellOrdinal++;
                     int resolvedRow = rowIndex;
                     int resolvedCol = 0;
