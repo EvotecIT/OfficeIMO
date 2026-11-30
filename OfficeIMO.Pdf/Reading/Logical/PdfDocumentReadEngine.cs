@@ -9,11 +9,14 @@ internal static partial class PdfDocumentReadEngine {
         CancellationToken cancellationToken) {
         document.DemandContentExtraction("logical object");
         cancellationToken.ThrowIfCancellationRequested();
+        PdfReadPage rawPage = document.Pages[pageNumber - 1];
+        using PdfReadPage.DecodedContentReuseScope contentReuse =
+            rawPage.ReuseDecodedContent(shareOperations: document.CatalogDictionary?.Items.ContainsKey("StructTreeRoot") != true);
         var layout = new PdfTextLayoutOptions();
         var pipeline = new PdfUnderstandingPipeline(layout, new PdfUnderstandingPipelineOptions { MaxPages = 1 });
         PdfUnderstandingPageResult analysis = pipeline.RunPages(document, new[] { pageNumber }, cancellationToken)[0];
         formWidgetsByPageNumber.TryGetValue(pageNumber, out IReadOnlyList<PdfLogicalFormWidget>? pageFormWidgets);
-        PdfLogicalPage page = PdfLogicalPage.From(document, document.Pages[pageNumber - 1], pageNumber,
+        PdfLogicalPage page = PdfLogicalPage.From(document, rawPage, pageNumber,
             layout, pageFormWidgets, analysis, cancellationToken: cancellationToken);
         analysis.CompleteOperation();
         return page;
@@ -62,7 +65,8 @@ internal static partial class PdfDocumentReadEngine {
         PdfDocumentSemanticEnricher.TaggedTableReads? taggedTables = structured
             ? PdfDocumentSemanticEnricher.PrepareTaggedTables(document, pipelineOptions.MaxDocumentWorkUnits, cancellationToken)
             : null;
-        pageAnalyses = pipeline.RunPages(document, pageNumbers, taggedTables?.Pages, cancellationToken);
+        pageAnalyses = pipeline.RunPages(document, pageNumbers, taggedTables?.Pages,
+            sharePageOperations: structured && !document.HasTaggedContent, cancellationToken);
         IReadOnlyList<PdfUnderstandingPageResult> analyses = pageAnalyses;
         if (structured) {
             if (taggedTables is not null) {

@@ -22,17 +22,23 @@ internal readonly struct PdfLogicalInlineSegment {
 
 /// <summary>
 /// Splits the style runs of reflowed lines where link annotations begin and end, so each link covers only the
-/// words drawn under its rectangle instead of the whole line or paragraph.
+/// text drawn under its annotation geometry.
 /// </summary>
 internal static class PdfLogicalInlineText {
     private const double VerticalTolerance = 2D;
 
-    /// <summary>Projects styles only when the source runs still describe the reflowed text exactly.</summary>
+    /// <summary>Projects styles and optional geometry-matched links when the runs describe the reflowed text exactly.</summary>
     internal static List<PdfLogicalInlineSegment>? SegmentAligned(string text, IReadOnlyList<PdfLogicalTextBlock> lines,
-        IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null) {
+        IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null, IReadOnlyList<PdfLogicalLinkAnnotation>? links = null, string? listMarker = null) {
         List<PdfLogicalInlineSegment> segments;
         if (bodyRuns is null) {
-            segments = Segment(lines, Array.Empty<PdfLogicalLinkAnnotation>());
+            int firstLineStart = 0;
+            if (!string.IsNullOrEmpty(listMarker) && lines.Count > 0 && !text.StartsWith(lines[0].Text, StringComparison.Ordinal) &&
+                ContentStructureExtractor.TryParseListItemText(lines[0].Text, out string marker, out string body, out _) &&
+                marker == listMarker) {
+                firstLineStart = Math.Max(0, lines[0].Text.LastIndexOf(body, StringComparison.Ordinal));
+            }
+            segments = Segment(lines, links ?? Array.Empty<PdfLogicalLinkAnnotation>(), exactLinkBoundaries: true, firstLineStart: firstLineStart);
         } else {
             segments = new List<PdfLogicalInlineSegment>(bodyRuns.Count);
             foreach (PdfLogicalTextRun run in bodyRuns) {
@@ -52,9 +58,11 @@ internal static class PdfLogicalInlineText {
 
     internal static bool Overlaps(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) {
         bool yOverlaps = line.BaselineY >= link.Y1 - VerticalTolerance && line.BaselineY <= link.Y2 + VerticalTolerance;
-        bool xOverlaps = Math.Min(link.X2, line.XEnd) - Math.Max(link.X1, line.XStart) > VerticalTolerance;
-        return yOverlaps && xOverlaps;
+        return yOverlaps && GetHorizontalOverlap(link, line) > VerticalTolerance;
     }
+
+    private static double GetHorizontalOverlap(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) =>
+        Math.Min(link.X2, line.XEnd) - Math.Max(link.X1, line.XStart);
 
     /// <summary>
     /// Returns the segments of <paramref name="lines"/> joined by single spaces. Adjacent segments with the same
@@ -62,12 +70,13 @@ internal static class PdfLogicalInlineText {
     /// </summary>
     internal static List<PdfLogicalInlineSegment> Segment(
         IReadOnlyList<PdfLogicalTextBlock> lines,
-        IReadOnlyList<PdfLogicalLinkAnnotation> links) {
+        IReadOnlyList<PdfLogicalLinkAnnotation> links,
+        bool exactLinkBoundaries = false, int firstLineStart = 0) {
         var segments = new List<PdfLogicalInlineSegment>();
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             PdfLogicalTextBlock line = lines[lineIndex];
             if (line.Text.Length == 0) continue;
-            PdfLogicalLinkAnnotation?[] owners = MapLinks(line, links);
+            PdfLogicalLinkAnnotation?[] owners = MapLinks(line, links, exactLinkBoundaries);
             if (segments.Count > 0) {
                 // A link that wraps onto the next line keeps the joining space.
                 PdfLogicalLinkAnnotation? previous = segments[segments.Count - 1].Link;
@@ -82,8 +91,8 @@ internal static class PdfLogicalInlineText {
                 int runStart = Math.Min(position, line.Text.Length);
                 int runEnd = Math.Min(runStart + run.Text.Length, line.Text.Length);
                 position = runEnd;
-                int pieceStart = runStart;
-                for (int index = runStart + 1; index <= runEnd; index++) {
+                int pieceStart = lineIndex == 0 ? Math.Max(runStart, firstLineStart) : runStart;
+                for (int index = pieceStart + 1; index <= runEnd; index++) {
                     if (index < runEnd && ReferenceEquals(owners[index], owners[pieceStart])) continue;
                     Add(segments, new PdfLogicalInlineSegment(line.Text.Substring(pieceStart, index - pieceStart), run, owners[pieceStart]));
                     pieceStart = index;
@@ -95,15 +104,22 @@ internal static class PdfLogicalInlineText {
     }
 
     /// <summary>Finds, for each character of the line, the link annotation drawn over it.</summary>
-    internal static PdfLogicalLinkAnnotation?[] MapLinks(PdfLogicalTextBlock line, IReadOnlyList<PdfLogicalLinkAnnotation> links) {
+    private static PdfLogicalLinkAnnotation?[] MapLinks(PdfLogicalTextBlock line, IReadOnlyList<PdfLogicalLinkAnnotation> links,
+        bool exactLinkBoundaries) {
         string text = line.Text;
         var owners = new PdfLogicalLinkAnnotation?[text.Length];
+        PdfSelectionQuad?[]? ownerQuads = null;
         var candidates = new List<PdfLogicalLinkAnnotation>();
         foreach (PdfLogicalLinkAnnotation link in links) {
-            if (Overlaps(link, line)) candidates.Add(link);
+            if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
+                if (quads.Count > 0) candidates.Add(link);
+            } else if (exactLinkBoundaries ? GetHorizontalOverlap(link, line) > 0D : Overlaps(link, line)) {
+                candidates.Add(link);
+            }
         }
         if (candidates.Count == 0) return owners;
 
+        double horizontalPadding = exactLinkBoundaries ? 0D : 1D;
         int cursor = 0;
         bool unmeasured = line.Spans.Count == 0;
         foreach (PdfTextSpan span in line.Spans) {
@@ -122,24 +138,47 @@ internal static class PdfLogicalInlineText {
             string spanText = span.Text;
             bool measured = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries) &&
                 boundaries.Length == spanText.Length + 1;
+            if (exactLinkBoundaries && !measured) {
+                boundaries = span.LeadingTrimmedCharacterBoundaries ?? Array.Empty<double>();
+                measured = boundaries.Length == spanText.Length + 1;
+                bool singleCharacter = spanText.Length == 1 || spanText.Length == 2 && char.IsSurrogatePair(spanText, 0);
+                if (!measured && (!singleCharacter || !(span.Advance > 0D))) continue;
+            }
+
+            // Approximate the vertical center of horizontal glyphs from their baseline and font size.
+            double centerY = span.Y + span.FontSize * 0.4D;
             int source = 0;
             for (int index = start; index < end; index++) {
                 if (char.IsWhiteSpace(text[index])) continue;
                 // Non-space characters of the line and the span correspond one to one (TryFindNormalizedSpan).
                 while (source < spanText.Length && char.IsWhiteSpace(spanText[source])) source++;
-                // Without resolved glyph advances, characters share the span advance evenly; a link boundary falls
-                // between words, so the estimate only needs to land on the right side of a space.
-                double center = measured && source < spanText.Length
-                    ? span.X + (boundaries[source] + boundaries[source + 1]) / 2D
-                    : span.X + span.Advance * ((index - start) + 0.5D) / count;
-                source++;
+                int width = exactLinkBoundaries && index + 1 < end && char.IsSurrogatePair(text, index) ? 2 : 1;
+                // A single character can use its whole span's advance. Only word-level placement estimates
+                // interior positions when a span has no resolved character boundaries.
+                double center = measured && source + width <= spanText.Length
+                    ? span.X + (boundaries[source] + boundaries[source + width]) / 2D
+                    : span.X + (exactLinkBoundaries ? span.Advance / 2D : span.Advance * ((index - start) + width / 2D) / count);
+                source += width;
                 foreach (PdfLogicalLinkAnnotation link in candidates) {
-                    if (center >= link.X1 - 1D && center <= link.X2 + 1D) {
-                        owners[index] = link;
-                        break;
+                    if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
+                        PdfSelectionQuad? quad = FindCoveringQuad(quads, center, centerY);
+                        if (quad is null) continue;
+                        ownerQuads ??= new PdfSelectionQuad?[text.Length];
+                        for (int offset = 0; offset < width; offset++) ownerQuads[index + offset] = quad;
+                    } else if (!(center >= link.X1 - horizontalPadding && center <= link.X2 + horizontalPadding) ||
+                        exactLinkBoundaries && !(centerY >= link.Y1 && centerY <= link.Y2)) {
+                        continue;
                     }
+                    for (int offset = 0; offset < width; offset++) owners[index + offset] = link;
+                    break;
                 }
+                index += width - 1;
             }
+        }
+
+        if (exactLinkBoundaries) {
+            AssignLinkSpaces(text, owners, ownerQuads);
+            return owners;
         }
 
         // Rotated or unmapped text cannot be split by position. A link over such a line keeps the whole line, as
@@ -192,17 +231,30 @@ internal static class PdfLogicalInlineText {
             }
         }
 
-        // Spaces between two words of the same link belong to it; spaces at its edges do not.
+        AssignLinkSpaces(text, owners);
+        return owners;
+    }
+
+    private static PdfSelectionQuad? FindCoveringQuad(IReadOnlyList<PdfSelectionQuad> quads, double x, double y) {
+        if (double.IsNaN(x) || double.IsNaN(y)) return null;
+        foreach (PdfSelectionQuad quad in quads) {
+            if (quad.Contains(x, y)) return quad;
+        }
+        return null;
+    }
+
+    // Spaces within the same link region belong to it.
+    private static void AssignLinkSpaces(string text, PdfLogicalLinkAnnotation?[] owners, PdfSelectionQuad?[]? ownerQuads = null) {
         int previousOwned = -1;
         for (int index = 0; index < text.Length; index++) {
             if (char.IsWhiteSpace(text[index])) continue;
-            if (previousOwned >= 0 && owners[index] != null && ReferenceEquals(owners[index], owners[previousOwned])) {
+            if (previousOwned >= 0 && owners[index] != null && ReferenceEquals(owners[index], owners[previousOwned]) &&
+                ReferenceEquals(ownerQuads?[index], ownerQuads?[previousOwned])) {
                 for (int gap = previousOwned + 1; gap < index; gap++) owners[gap] = owners[index];
             }
             previousOwned = index;
         }
 
-        return owners;
     }
 
     /// <summary>Finds where the character at <paramref name="index"/> of the line text begins on the page.</summary>

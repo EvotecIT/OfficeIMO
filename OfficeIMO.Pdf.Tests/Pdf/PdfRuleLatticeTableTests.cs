@@ -56,6 +56,54 @@ public sealed class PdfRuleLatticeTableTests {
     }
 
     [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void PartialRowRulesMustEndAtAColumnDivider(bool endsAtDivider, bool splitAroundMiddleSpan) {
+        double[] x = splitAroundMiddleSpan ? new[] { 72d, 164d, 296d, 570d } : new[] { 72d, 164d, 438d, 570d };
+        double[] y = Rows(700, 18, 82, 3);
+        string[][] cells = {
+            new[] { "Stage", "Review notes", "Office remarks" },
+            new[] { "Intake", "", "Standalone sidebar note" },
+            new[] { "Review", "", "" },
+            new[] { "Release", "", "" }
+        };
+        if (splitAroundMiddleSpan) {
+            foreach (string[] row in cells) (row[1], row[2]) = (row[2], row[1]);
+        }
+        int notesColumn = splitAroundMiddleSpan ? 2 : 1;
+        string[] description = {
+            "Compare the invoice amount with the request.",
+            "Confirm the address and date in both records.",
+            "Enter each discrepancy in the review report.",
+            "Check that the totals agree with the ledger.",
+            "Attach the invoice and the approved request.",
+            "Share the report with the responsible parties."
+        };
+        var content = new StringBuilder();
+        Text(content, cells, x, y, "0 g");
+        for (int row = 0; row < 3; row++) {
+            for (int line = 0; line < description.Length; line++) {
+                content.Append("BT /F1 9 Tf 0 g 1 0 0 1 ").Append(Number(x[notesColumn] + 3)).Append(' ')
+                    .Append(Number(y[row + 1] - 5 - line * 12))
+                    .Append(" Tm (").Append(description[line]).Append(") Tj ET\n");
+            }
+        }
+        for (int boundary = 0; boundary < y.Length; boundary++) {
+            bool partial = boundary == 2 || boundary == 3;
+            double leftEnd = partial ? x[splitAroundMiddleSpan ? 1 : 2] + (endsAtDivider ? 0 : 24) : x[3];
+            Fill(content, "0 g", x[0], y[boundary] - 0.25, leftEnd - x[0], 0.5);
+            if (partial && splitAroundMiddleSpan)
+                Fill(content, "0 g", x[2], y[boundary] - 0.25, x[3] - x[2], 0.5);
+        }
+        foreach (double boundary in x) Fill(content, "0 g", boundary - 0.25, y[4], 0.5, y[0] - y[4]);
+
+        Assert.Equal(endsAtDivider, Read(content, "Courier").Tables.Any(table =>
+            table.Evidence.Any(evidence => evidence.Code == "table-ruling-lattice")));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void CompleteRuledGridWithLongDescriptionsRequiresColumnLabels(bool hasColumnLabels) {

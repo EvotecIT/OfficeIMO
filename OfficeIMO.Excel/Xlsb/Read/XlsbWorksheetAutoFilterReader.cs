@@ -1,6 +1,7 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
+using OfficeIMO.Excel.Xlsb.Projection;
 using static OfficeIMO.Excel.Xlsb.Biff12.XlsbAutoFilterCriteria;
 
 namespace OfficeIMO.Excel.Xlsb.Read {
@@ -29,7 +30,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             var cursor = new XlsbBinaryCursor(record.Data);
             column.IncludeBlank = XlsbBinaryValueReader.ReadUInt32Boolean(cursor, record, "fBlank");
             cursor.ReadUInt32(); // unused
-            if (column.HasValueList || column.Criterion != null) column.HasUnsupportedContent = true;
+            if (column.HasValueList || column.CriterionMarkup.Exists) column.HasUnsupportedContent = true;
             column.HasValueList = true;
         }
 
@@ -53,7 +54,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     if (record.Data.Length != 4 || column.InCustomFilters) Invalid(record);
                     uint join = BitConverter.ToUInt32(record.Data, 0);
                     if (join > 1) Invalid(record);
-                    StartCriterion(column, new CustomFilters { And = join == 1 ? true : null });
+                    OfficeXmlNode criterion = StartCriterion(column, "customFilters");
+                    if (criterion.Exists && join == 1) criterion.SetBooleanAttribute("and", true);
                     column.InCustomFilters = true;
                     break;
                 }
@@ -64,7 +66,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 case BrtEndCustomFilters:
                     if (record.Data.Length != 0 || !column.InCustomFilters) Invalid(record);
                     column.InCustomFilters = false;
-                    if (column.Criterion is CustomFilters custom && !custom.HasChildren) column.HasUnsupportedContent = true;
+                    if (column.CriterionMarkup.Is(OfficeXmlNamespaces.SpreadsheetML, "customFilters")
+                        && column.CriterionMarkup.FirstChild.IsNone) column.HasUnsupportedContent = true;
                     break;
                 case BrtTop10Filter:
                     if (record.Data.Length != 17 || column.InCustomFilters) Invalid(record);
@@ -87,7 +90,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             if (record.Data.Length < 10) Invalid(record);
             byte valueType = record.Data[0];
             byte comparison = record.Data[1];
-            if (!TryGetOperator(comparison, out FilterOperatorValues filterOperator)) Invalid(record);
+            if (!TryGetOperator(comparison, out string filterOperator)) Invalid(record);
             string? value = null;
             if (valueType == NumberValue) {
                 if (record.Data.Length != 10) Invalid(record);
@@ -103,11 +106,15 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 Invalid(record);
             }
             // Boolean, blank and non-blank comparisons have no single SpreadsheetML customFilter value.
-            if (value == null || column.Criterion is not CustomFilters custom || custom.ChildElements.Count >= 2) {
+            OfficeXmlNode custom = column.CriterionMarkup;
+            if (value == null || !custom.Is(OfficeXmlNamespaces.SpreadsheetML, "customFilters")
+                || custom.Children().Count >= 2) {
                 column.HasUnsupportedContent = true;
                 return;
             }
-            custom.Append(new CustomFilter { Operator = filterOperator, Val = value });
+            OfficeXmlNode condition = XlsbWorksheetMarkup.Append(custom, "customFilter");
+            condition.SetAttribute("operator", filterOperator);
+            condition.SetAttribute("val", value);
         }
 
         private static void ReadTop10(XlsbRecord record, XlsbAutoFilterColumn column) {
@@ -115,12 +122,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             double value = BitConverter.ToDouble(record.Data, 1);
             double filterValue = BitConverter.ToDouble(record.Data, 9);
             bool applied = (flags & 0x04) != 0;
-            StartCriterion(column, new Top10 {
-                Top = (flags & 0x01) != 0,
-                Percent = (flags & 0x02) != 0,
-                Val = value,
-                FilterValue = applied ? filterValue : null
-            });
+            OfficeXmlNode criterion = StartCriterion(column, "top10");
+            if (criterion.IsNone) return;
+            criterion.SetBooleanAttribute("top", (flags & 0x01) != 0);
+            criterion.SetBooleanAttribute("percent", (flags & 0x02) != 0);
+            criterion.SetDoubleAttribute("val", value);
+            criterion.SetDoubleAttribute("filterVal", applied ? filterValue : null);
         }
 
         private static void ReadDynamic(XlsbRecord record, XlsbAutoFilterColumn column) {
@@ -128,34 +135,39 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             bool applied = (record.Data[4] & 0x01) != 0;
             double value = BitConverter.ToDouble(record.Data, 5);
             double maximum = BitConverter.ToDouble(record.Data, 13);
-            if (!TryGetDynamicType(code, out DynamicFilterValues type)) {
+            if (!TryGetDynamicType(code, out string type)) {
                 column.HasUnsupportedContent = true;
                 return;
             }
             bool carriesValue = applied && (IsAverage(code) || IsDateRange(code));
-            StartCriterion(column, new DynamicFilter {
-                Type = type,
-                Val = carriesValue ? value : null,
-                MaxVal = applied && IsDateRange(code) ? maximum : null
-            });
+            OfficeXmlNode criterion = StartCriterion(column, "dynamicFilter");
+            if (criterion.IsNone) return;
+            criterion.SetAttribute("type", type);
+            criterion.SetDoubleAttribute("val", carriesValue ? value : null);
+            criterion.SetDoubleAttribute("maxVal", applied && IsDateRange(code) ? maximum : null);
         }
 
         private static void ReadIcon(XlsbRecord record, XlsbAutoFilterColumn column) {
             uint iconSet = BitConverter.ToUInt32(record.Data, 0);
             int icon = BitConverter.ToInt32(record.Data, 4);
-            if (!TryGetIconSet(iconSet, out IconSetValues set, out int iconCount) || icon < 0 || icon >= iconCount) {
+            if (!TryGetIconSet(iconSet, out string set, out int iconCount) || icon < 0 || icon >= iconCount) {
                 column.HasUnsupportedContent = true;
                 return;
             }
-            StartCriterion(column, new IconFilter { IconSet = set, IconId = (uint)icon });
+            OfficeXmlNode criterion = StartCriterion(column, "iconFilter");
+            if (criterion.IsNone) return;
+            criterion.SetAttribute("iconSet", set);
+            criterion.SetUInt32Attribute("iconId", (uint)icon);
         }
 
-        private static void StartCriterion(XlsbAutoFilterColumn column, DocumentFormat.OpenXml.OpenXmlElement criterion) {
-            if (column.HasValueList || column.Criterion != null) {
+        private static OfficeXmlNode StartCriterion(XlsbAutoFilterColumn column, string name) {
+            if (column.HasValueList || column.CriterionMarkup.Exists) {
                 column.HasUnsupportedContent = true;
-                return;
+                return default;
             }
-            column.Criterion = criterion;
+            var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, name);
+            column.CriterionMarkup = new OfficeXmlNode(tree, tree.Root);
+            return column.CriterionMarkup;
         }
 
         private static void Invalid(XlsbRecord record) =>

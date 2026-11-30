@@ -78,4 +78,23 @@ public sealed class PdfSelectionQuad {
     internal bool Intersects(double left, double top, double right, double bottom) {
         return Right >= left && Left <= right && Bottom >= top && Top <= bottom;
     }
+
+    // PDF producers write both a perimeter order and two pairs of corners. Order around the centroid for containment.
+    // The internal containment math also works in native PDF coordinates when points and queries use the same space.
+    internal static PdfSelectionQuad? FromUnorderedCorners(PdfSelectionPoint[] corners) {
+        double centerX = (corners[0].X + corners[1].X + corners[2].X + corners[3].X) / 4D;
+        double centerY = (corners[0].Y + corners[1].Y + corners[2].Y + corners[3].Y) / 4D;
+        PdfSelectionPoint[] ordered = corners
+            .OrderBy(point => Math.Atan2(point.Y - centerY, point.X - centerX))
+            .ToArray();
+        double doubledArea = 0D;
+        for (int i = 0; i < ordered.Length; i++) {
+            PdfSelectionPoint a = ordered[i], b = ordered[(i + 1) % ordered.Length], c = ordered[(i + 2) % ordered.Length];
+            // Contains uses convex half-plane tests. A collinear edge is harmless, but an inward turn is not.
+            double turn = (b.X - a.X) * (c.Y - b.Y) - (b.Y - a.Y) * (c.X - b.X);
+            if (!(turn >= 0D)) return null;
+            doubledArea += a.X * b.Y - b.X * a.Y;
+        }
+        return Math.Abs(doubledArea) > 1e-6D ? new PdfSelectionQuad(ordered[0], ordered[1], ordered[2], ordered[3]) : null;
+    }
 }
