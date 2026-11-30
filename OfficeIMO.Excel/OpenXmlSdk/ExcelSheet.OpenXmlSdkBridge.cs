@@ -10,6 +10,13 @@ namespace OfficeIMO.Excel {
             _requiresSavePreparation = true;
         }
 
+        /// <summary>Reads relationship targets with the legacy writer's case-insensitive id matching and external-target requirement.</summary>
+        internal IReadOnlyDictionary<string, Uri?> ReadLegacyExportHyperlinkTargets() =>
+            WorksheetPart.HyperlinkRelationships
+                .Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
+                .ToDictionary(relationship => relationship.Id!, relationship => relationship.IsExternal ? relationship.Uri : null,
+                    StringComparer.OrdinalIgnoreCase);
+
         internal void BindToSdk(SpreadsheetDocument document, Sheet sheet, WorksheetPart part) {
             _spreadSheetDocumentValue = document;
             _sheetValue = sheet;
