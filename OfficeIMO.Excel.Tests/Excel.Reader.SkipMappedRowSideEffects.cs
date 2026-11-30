@@ -106,6 +106,52 @@ public partial class Excel {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ParallelTypedObjects_EmptyFilteredBatchesKeepSourceLookaheadBounded(bool skipEmpty) {
+        string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.Lookahead.{Guid.NewGuid():N}.xlsx");
+        try {
+            using (var workbook = ExcelDocument.Create(path)) {
+                var sheet = workbook.AddSheet("Data");
+                sheet.Cell(1, 1).SetValue("Id");
+                sheet.Cell(2, 1).SetValue(42);
+                sheet.Cell(3, 1).SetNumberFormat("0.00");
+                sheet.Cell(500, 1).SetValue(99);
+                workbook.Save();
+            }
+
+            bool convertedLastValue = false;
+            using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions {
+                A1Range = "A1:A500",
+                SkipEmptyMappedRows = skipEmpty,
+                InferSchema = true,
+                SchemaSampleRows = 1,
+                MaxDataReaderChunkRows = 1,
+                CellValueConverter = context => {
+                    if (context.RawText == "99") convertedLastValue = true;
+                    return ExcelCellValue.NotHandled;
+                }
+            });
+            using var rows = reader.RowsAsParallel<EmptyMappedRow>(new ParallelRowMappingOptions {
+                MaxDegreeOfParallelism = 2, BatchSize = 1
+            }).GetEnumerator();
+
+            Assert.True(rows.MoveNext());
+            Assert.Equal(42, rows.Current.Id);
+            Assert.False(convertedLastValue, "The first result must be delivered before reading row 500.");
+
+            var remainingValues = new List<int>();
+            while (rows.MoveNext()) {
+                if (rows.Current.Id is int value) remainingValues.Add(value);
+            }
+            Assert.Equal(new[] { 99 }, remainingValues);
+            Assert.True(convertedLastValue);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     private sealed class RejectsNullValueRow {
         private int? _value;
 

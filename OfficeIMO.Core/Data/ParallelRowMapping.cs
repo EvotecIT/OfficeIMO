@@ -381,6 +381,7 @@ public static partial class ParallelRowMappingExtensions {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var snapshots = new RowSnapshotPool(batchSize, reader.FieldCount, columnsFactory);
         var pending = new Queue<Task<T[]>>(degreeOfParallelism);
+        Task<T[]>? emptyBatchResult = null;
         ExceptionDispatchInfo? sourceError = null;
         try {
             bool reachedEnd = false;
@@ -401,14 +402,17 @@ public static partial class ParallelRowMappingExtensions {
                 }
                 if (batch.Count == 0) {
                     batch.Dispose();
-                    continue;
-                }
+                    if (reachedEnd) break;
 
-                pending.Enqueue(Task.Factory.StartNew(
-                    () => MapBatch(batch, map, stop.Token),
-                    CancellationToken.None,
-                    TaskCreationOptions.DenyChildAttach,
-                    TaskScheduler.Default));
+                    // Filtered batches still occupy a source lookahead slot.
+                    pending.Enqueue(emptyBatchResult ??= Task.FromResult(Array.Empty<T>()));
+                } else {
+                    pending.Enqueue(Task.Factory.StartNew(
+                        () => MapBatch(batch, map, stop.Token),
+                        CancellationToken.None,
+                        TaskCreationOptions.DenyChildAttach,
+                        TaskScheduler.Default));
+                }
 
                 if (pending.Count < degreeOfParallelism && !reachedEnd) continue;
                 foreach (T row in AwaitNext(pending, stop, cancellationToken)) yield return row;
