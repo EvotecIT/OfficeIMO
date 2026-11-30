@@ -338,13 +338,27 @@ namespace OfficeIMO.Excel.OpenXml {
                 ExcelPartKind.ExtendedChart => id == null ? _part.AddNewPart<ExtendedChartPart>() : _part.AddNewPart<ExtendedChartPart>(id),
                 ExcelPartKind.ChartStyle => id == null ? _part.AddNewPart<ChartStylePart>() : _part.AddNewPart<ChartStylePart>(id),
                 ExcelPartKind.ChartColorStyle => id == null ? _part.AddNewPart<ChartColorStylePart>() : _part.AddNewPart<ChartColorStylePart>(id),
+                ExcelPartKind.ChartDrawing => id == null ? _part.AddNewPart<ChartDrawingPart>() : _part.AddNewPart<ChartDrawingPart>(id),
+                ExcelPartKind.ThemeOverride => id == null ? _part.AddNewPart<ThemeOverridePart>() : _part.AddNewPart<ThemeOverridePart>(id),
                 _ => throw new NotSupportedException("Parts of kind " + kind + " are added with a content type.")
             };
             return new ExcelPartRef(added);
         }
 
-        internal ExcelPartRef AddExtendedPart(string relationshipType, string contentType, string extension) =>
-            new ExcelPartRef(_part!.AddExtendedPart(relationshipType, contentType, extension));
+        internal ExcelPartRef AddExtendedPart(string relationshipType, string contentType, string extension, string? id = null) =>
+            new ExcelPartRef(id == null ? _part!.AddExtendedPart(relationshipType, contentType, extension)
+                : _part!.AddExtendedPart(relationshipType, contentType, extension, id));
+
+        internal ExcelPartRef AddRelatedPart(ExcelPartRef part, string id) => new(_part!.AddPart(part._part!, id));
+
+        internal ExcelPartRef AddBinaryPart(ExcelPartKind kind, string contentType, string id) => kind switch {
+            ExcelPartKind.Image => new ExcelPartRef(_part!.AddNewPart<ImagePart>(contentType, id)),
+            ExcelPartKind.EmbeddedPackage => new ExcelPartRef(_part!.AddNewPart<EmbeddedPackagePart>(contentType, id)),
+            _ => throw new NotSupportedException("Unexpected binary part kind " + kind + ".")
+        };
+
+        internal void AddExternalReference(string relationshipType, Uri target, string id) =>
+            _part!.AddExternalRelationship(relationshipType, target, id);
 
         internal void FeedMetadata(string xml) {
             Connections? connections = _part is ConnectionsPart ? new Connections(xml) : null;

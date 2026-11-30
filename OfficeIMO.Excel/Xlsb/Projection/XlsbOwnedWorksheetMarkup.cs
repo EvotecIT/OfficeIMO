@@ -35,14 +35,18 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
         internal static void WriteChartSheet(OfficeXmlNode chartsheet, XlsbSheet source, bool tabSelected,
             string partName, XlsbOwnedRelatedParts related) {
-            if (!string.IsNullOrEmpty(source.ChartCodeName))
-                XlsbWorksheetMarkup.Append(chartsheet, "sheetPr").SetAttribute("codeName", source.ChartCodeName);
-            OfficeXmlNode view = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(chartsheet, "sheetViews"), "sheetView");
-            view.SetUInt32Attribute("workbookViewId", 0U);
-            if (tabSelected) view.SetBooleanAttribute("tabSelected", true);
             string drawingId = source.DrawingRelationshipId!;
             XlsbPackageRelationship drawing = source.Relationships[drawingId];
             related.Link(partName, XlsbPackagePartReader.ResolveTarget(source.PartName!, drawing.Target), drawing.Type, drawingId);
+            WriteChartSheetMarkup(chartsheet, source.ChartCodeName, tabSelected, drawingId);
+        }
+
+        internal static void WriteChartSheetMarkup(OfficeXmlNode chartsheet, string? codeName, bool tabSelected, string drawingId) {
+            if (!string.IsNullOrEmpty(codeName))
+                XlsbWorksheetMarkup.Append(chartsheet, "sheetPr").SetAttribute("codeName", codeName);
+            OfficeXmlNode view = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(chartsheet, "sheetViews"), "sheetView");
+            view.SetUInt32Attribute("workbookViewId", 0U);
+            if (tabSelected) view.SetBooleanAttribute("tabSelected", true);
             XlsbWorksheetMarkup.Append(chartsheet, "drawing").SetAttribute(Relationships, "id", drawingId);
         }
 
