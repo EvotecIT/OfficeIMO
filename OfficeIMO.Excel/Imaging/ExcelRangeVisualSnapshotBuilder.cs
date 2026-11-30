@@ -460,7 +460,7 @@ namespace OfficeIMO.Excel {
                 return drawingObjects;
             }
 
-            foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet.WorksheetPart)) {
+            foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
                 if (!drawing.IsRenderable) {
                     ReportUnsupportedDrawingObject(sheet, drawing, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);
                     continue;

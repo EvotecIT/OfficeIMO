@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             ArgumentNullException.ThrowIfNull(targetSheet);
             ArgumentNullException.ThrowIfNull(sourceSheet);
 
-            Worksheet worksheet = targetSheet.WorksheetPart.Worksheet
+            Worksheet worksheet = targetSheet.WorksheetRoot
                 ?? throw new InvalidDataException($"Worksheet '{targetSheet.Name}' has no worksheet root.");
             SheetData sheetData = worksheet.GetFirstChild<SheetData>() ?? worksheet.AppendChild(new SheetData());
 
@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 worksheet.InsertBefore(columns, sheetData);
             }
 
-            ApplyRows(sheetData, sourceSheet.Rows);
+            ApplyRows(targetSheet.GetOrCreateSheetData(), sourceSheet.Rows);
 
             MergeCells? merges = CreateMergeCells(sourceSheet.MergedRanges);
             if (merges != null) {
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         }
 
         internal static void ValidateUnchanged(ExcelSheet sheet, XlsbSheet sourceSheet) {
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
+            Worksheet worksheet = sheet.WorksheetRoot
                 ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
             OpenXmlElement? unsupportedChild = Write.XlsbWorksheetContent.FindUnsupported(worksheet);
             if (unsupportedChild != null) {
@@ -65,7 +65,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             ValidateSingleElement(worksheet, CreateSheetFormatProperties(sourceSheet.FormatInfo), sheet, "worksheet defaults");
             ValidateSingleElement(worksheet, CreateColumns(sourceSheet.Columns), sheet, "column metadata");
             ValidateSingleElement(worksheet, CreateMergeCells(sourceSheet.MergedRanges), sheet, "merged ranges");
-            ValidateRows(worksheet.GetFirstChild<SheetData>(), sourceSheet, sheet);
+            ValidateRows(sheet.GetOrCreateSheetData(), sourceSheet, sheet);
         }
 
         private static SheetViews WithoutTabSelection(SheetViews views) {
@@ -94,7 +94,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 ThrowGeometryMutation(sheet, "worksheet dimension");
             }
 
-            string currentReference = ExcelSheet.ComputeSheetDimensionReference(worksheet);
+            string currentReference = ExcelSheet.ComputeSheetDimensionReference(sheet.GetOrCreateSheetData());
             if (!TryParseDimension(currentReference, out int currentFirstRow, out int currentFirstColumn, out int currentLastRow, out int currentLastColumn)) {
                 ThrowGeometryMutation(sheet, "worksheet dimension");
             }
@@ -175,27 +175,27 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             return columns;
         }
 
-        private static void ApplyRows(SheetData sheetData, IReadOnlyList<XlsbRowInfo> sourceRows) {
-            var rows = sheetData.Elements<Row>()
-                .Where(row => row.RowIndex?.Value is > 0U)
+        private static void ApplyRows(ExcelWorksheetGrid sheetData, IReadOnlyList<XlsbRowInfo> sourceRows) {
+            var rows = sheetData.Rows
+                .Where(row => row.RowIndex is > 0U)
                 .ToDictionary(row => checked((int)row.RowIndex!.Value));
             foreach (XlsbRowInfo source in sourceRows) {
-                if (!rows.TryGetValue(source.Row, out Row? row)) {
-                    row = new Row { RowIndex = checked((uint)source.Row) };
+                if (!rows.TryGetValue(source.Row, out ExcelGridRow? row)) {
+                    row = new ExcelGridRow { RowIndex = checked((uint)source.Row) };
                     sheetData.Append(row);
                     rows.Add(source.Row, row);
                 }
                 ApplyRowMetadata(row, source);
             }
 
-            Row[] ordered = sheetData.Elements<Row>()
-                .OrderBy(row => row.RowIndex?.Value ?? uint.MaxValue)
+            ExcelGridRow[] ordered = sheetData.Rows
+                .OrderBy(row => row.RowIndex ?? uint.MaxValue)
                 .ToArray();
-            sheetData.RemoveAllChildren<Row>();
-            sheetData.Append(ordered);
+            sheetData.ClearRows();
+            foreach (ExcelGridRow row in ordered) sheetData.Append(row);
         }
 
-        private static void ApplyRowMetadata(Row row, XlsbRowInfo? source) {
+        private static void ApplyRowMetadata(ExcelGridRow row, XlsbRowInfo? source) {
             if (source == null) return;
             if (source.CustomHeight) {
                 row.Height = source.HeightTwips / 20D;
@@ -307,7 +307,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
         }
 
-        private static void ValidateRows(SheetData? sheetData, XlsbSheet sourceSheet, ExcelSheet sheet) {
+        private static void ValidateRows(ExcelWorksheetGrid? sheetData, XlsbSheet sourceSheet, ExcelSheet sheet) {
             if (sheetData == null) {
                 if (sourceSheet.Rows.Count != 0 || sourceSheet.Cells.Count != 0) {
                     ThrowGeometryMutation(sheet, "row metadata");
@@ -317,18 +317,18 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
             var sourceRows = sourceSheet.Rows.ToDictionary(row => row.Row);
             var foundSourceRows = new HashSet<int>();
-            foreach (Row actualRow in sheetData.Elements<Row>()) {
-                int rowIndex = checked((int)(actualRow.RowIndex?.Value ?? 0U));
-                if (rowIndex <= 0 || actualRow.ChildElements.Any(element => element is not Cell)) {
+            foreach (ExcelGridRow actualRow in sheetData.Rows) {
+                int rowIndex = checked((int)(actualRow.RowIndex ?? 0U));
+                if (rowIndex <= 0 || ExcelGridMarkup.ChildCount(actualRow.Markup) != actualRow.MarkupCells.Count) {
                     ThrowGeometryMutation(sheet, "row metadata");
                 }
 
                 sourceRows.TryGetValue(rowIndex, out XlsbRowInfo? sourceRow);
-                var expectedRow = new Row { RowIndex = checked((uint)rowIndex) };
+                var expectedRow = new ExcelGridRow { RowIndex = checked((uint)rowIndex) };
                 ApplyRowMetadata(expectedRow, sourceRow);
-                Row metadataOnly = (Row)actualRow.CloneNode(true);
-                metadataOnly.RemoveAllChildren<Cell>();
-                if (!XlsbProjectionXmlComparer.SameContent(OfficeXmlNode.FromSdk(metadataOnly), OfficeXmlNode.FromSdk(expectedRow))) {
+                ExcelGridRow metadataOnly = (ExcelGridRow)actualRow.Clone();
+                ExcelGridMarkup.ClearChildren(metadataOnly.Markup);
+                if (!XlsbProjectionXmlComparer.SameContent(metadataOnly.Markup, expectedRow.Markup)) {
                     ThrowGeometryMutation(sheet, $"row {rowIndex} metadata");
                 }
                 if (sourceRow != null) foundSourceRows.Add(rowIndex);

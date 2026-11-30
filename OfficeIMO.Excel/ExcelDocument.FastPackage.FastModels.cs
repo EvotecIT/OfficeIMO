@@ -129,7 +129,7 @@ namespace OfficeIMO.Excel {
 
             internal bool HasCustomProperties => CustomProperties != null && CustomProperties.Elements<DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty>().Any();
 
-            internal static bool TryCreate(SpreadsheetDocument document, out FastWorkbookPackageModel model, out string? skipReason) {
+            internal static bool TryCreate(ExcelDocument owner, SpreadsheetDocument document, out FastWorkbookPackageModel model, out string? skipReason) {
                 model = null!;
                 skipReason = null;
 
@@ -198,13 +198,15 @@ namespace OfficeIMO.Excel {
                         return false;
                     }
 
-                    var worksheet = worksheetPart.Worksheet;
+                    var worksheetOwner = new ExcelSheet(owner, document, sheet);
+                    ExcelWorksheetGrid grid = worksheetOwner.GetOrCreateSheetData();
+                    var worksheet = worksheetOwner.WorksheetRoot;
                     if (worksheet == null) {
                         skipReason = "Worksheet part is missing worksheet XML.";
                         return false;
                     }
 
-                    if (!CanWriteWorksheet(worksheetPart, worksheet, out skipReason)) {
+                    if (!CanWriteSimpleWorksheet(worksheetPart, worksheet, grid, out skipReason)) {
                         return false;
                     }
 
@@ -239,6 +241,7 @@ namespace OfficeIMO.Excel {
                         "xl/worksheets/sheet" + InvariantNumberText.Get(sheetIndex + 1) + ".xml",
                         "xl/worksheets/_rels/sheet" + InvariantNumberText.Get(sheetIndex + 1) + ".xml.rels",
                         worksheet,
+                        grid,
                         tablePartPaths,
                         hyperlinkRelationships));
                 }
@@ -286,10 +289,6 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            private static bool CanWriteWorksheet(WorksheetPart worksheetPart, Worksheet worksheet, out string? skipReason) {
-                return CanWriteSimpleWorksheet(worksheetPart, worksheet, out skipReason);
-            }
-
             private static string? GetSheetStateText(Sheet sheet) {
                 if (sheet.State == null) {
                     return null;
@@ -320,6 +319,7 @@ namespace OfficeIMO.Excel {
                 string worksheetPath,
                 string relationshipsPath,
                 Worksheet worksheet,
+                ExcelWorksheetGrid grid,
                 IReadOnlyDictionary<string, string> tablePartPaths,
                 IReadOnlyList<FastHyperlinkRelationshipModel> hyperlinkRelationships) {
                 SheetName = sheetName;
@@ -329,6 +329,7 @@ namespace OfficeIMO.Excel {
                 WorksheetPath = worksheetPath;
                 RelationshipsPath = relationshipsPath;
                 Worksheet = worksheet;
+                Grid = grid;
                 TablePartPaths = tablePartPaths;
                 HyperlinkRelationships = hyperlinkRelationships;
             }
@@ -346,6 +347,8 @@ namespace OfficeIMO.Excel {
             internal string RelationshipsPath { get; }
 
             internal Worksheet Worksheet { get; }
+
+            internal ExcelWorksheetGrid Grid { get; }
 
             internal IReadOnlyDictionary<string, string> TablePartPaths { get; }
 

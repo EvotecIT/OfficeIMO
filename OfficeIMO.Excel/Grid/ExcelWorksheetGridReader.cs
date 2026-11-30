@@ -1,20 +1,13 @@
 using System.Text;
 using System.Xml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
-    /// <summary>
-    /// Builds a worksheet's cell grid directly instead of through the SDK's element parser, which costs more than half
-    /// of a first edit's time and allocation. The SDK still parses everything around the grid.
-    /// </summary>
-    /// <remarks>
-    /// Only the markup that spreadsheet writers emit for plain rows and cells is accepted. Anything else, including
-    /// malformed input, returns false before the part is touched, and the SDK then loads the part and reports its errors.
-    /// Attribute text is kept verbatim as the SDK keeps it, so an invalid value still surfaces only when it is read.
-    /// </remarks>
-    internal static class ExcelWorksheetGridLoader {
+    /// <summary>Reads canonical worksheet XML into compact rows without an object per plain cell.</summary>
+    internal static class ExcelWorksheetGridReader {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const string MainNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         private const string DyDescentNamespaceDeclaration = "xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\"";
         private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -22,44 +15,154 @@ namespace OfficeIMO.Excel {
         private static readonly string[] FormulaTypes = { "normal", "array", "shared", "dataTable" };
         private static readonly string?[] SmallNumbers = new string?[10000];
 
-        /// <summary>
-        /// Loads <paramref name="part"/> and returns true, or leaves it unloaded and returns false. With
-        /// <paramref name="storeCells"/>, plain cells stay outside the DOM in <see cref="ExcelStoredRow"/> rows.
-        /// </summary>
-        internal static bool TryLoad(WorksheetPart part, bool storeCells = false) =>
-            TryLoad(part, storeCells, out _, out _);
-
-        /// <summary>
-        /// Loads <paramref name="part"/> as <see cref="TryLoad(WorksheetPart, bool)"/> does and counts the cells whose
-        /// style attribute is empty (<c>s=""</c>), which Excel repairs to the default style. The attribute is kept as read.
-        /// </summary>
-        internal static bool TryLoad(WorksheetPart part, bool storeCells, out int emptyStyleCells, out string? firstEmptyStyleCell) {
-            emptyStyleCells = 0;
-            firstEmptyStyleCell = null;
+        internal static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) Load(
+            Stream stream, long maximumCharacters = 0, OfficeOpenXmlFileFormatVersion? compatibilityTarget = null) {
+            if (maximumCharacters > 0) return LoadWithCharacterLimit(stream, maximumCharacters, compatibilityTarget);
             var buffer = new ExcelPartBuffer();
             try {
-                using (Stream stream = part.GetStream(FileMode.Open, FileAccess.Read)) buffer.ReadFrom(stream);
-                ReadOnlySpan<byte> xml = new ReadOnlySpan<byte>(buffer.Buffer, 0, buffer.ContentLength);
-                if (!TryFindGrid(xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared)) return false;
+                buffer.ReadFrom(stream);
+                if (buffer.ContentLength == 0) {
+                    return (new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()), Array.Empty<byte>(), 0, null);
+                }
+                var xml = new ReadOnlySpan<byte>(buffer.Buffer, 0, buffer.ContentLength);
+                if (compatibilityTarget == null
+                    && TryFindGrid(xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared)
+                    && IsFirstDirectGrid(buffer.Buffer, gridStart, tags.GridStart.Length)) {
+                    var grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table());
+                    var reader = new GridReader(xml, gridStart + tags.GridStart.Length, tags, dyDescentDeclared);
+                    if (reader.TryReadRows(grid)) {
+                        byte[] emptyGrid = Encoding.ASCII.GetBytes(tags.EmptyGrid);
+                        byte[] shell = new byte[gridStart - rootStart + emptyGrid.Length + buffer.ContentLength - reader.Position];
+                        xml.Slice(rootStart, gridStart - rootStart).CopyTo(shell);
+                        emptyGrid.CopyTo(shell, gridStart - rootStart);
+                        xml.Slice(reader.Position).CopyTo(shell.AsSpan(gridStart - rootStart + emptyGrid.Length));
+                        return (grid, shell, reader.EmptyStyleCells, reader.FirstEmptyStyleCell);
+                    }
+                }
 
-                var rows = new List<Row>(256);
-                var reader = new GridReader(xml, gridStart + tags.GridStart.Length, tags, dyDescentDeclared, storeCells);
-                if (!reader.TryReadRows(rows)) return false;
-                emptyStyleCells = reader.EmptyStyleCells;
-                firstEmptyStyleCell = reader.FirstEmptyStyleCell;
-
-                string shell = StrictUtf8.GetString(buffer.Buffer, rootStart, gridStart - rootStart) + tags.EmptyGrid
-                    + StrictUtf8.GetString(buffer.Buffer, reader.Position, buffer.ContentLength - reader.Position);
-                var worksheet = new Worksheet(shell);
-                SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-                if (sheetData == null) return false;
-                foreach (Row row in rows) sheetData.AppendChild(row);
-                part.Worksheet = worksheet;
-                return true;
-            } catch (Exception exception) when (exception is XmlException or ArgumentException or DecoderFallbackException or InvalidOperationException) {
-                return false;
+                byte[] bytes = NeedsXmlTranscoding(xml) ? TranscodeXml(buffer.Buffer, buffer.ContentLength) : xml.ToArray();
+                return ReadWorksheetXml(bytes, compatibilityTarget);
             } finally {
                 buffer.Release();
+            }
+        }
+
+        private static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) LoadWithCharacterLimit(
+            Stream source, long maximumCharacters, OfficeOpenXmlFileFormatVersion? compatibilityTarget) {
+            long maximumBytes = maximumCharacters > (long.MaxValue - 4) / 4 ? long.MaxValue : maximumCharacters * 4 + 4;
+            byte[] bytes = OfficeStreamReader.ReadAllBytes(source, maximumBytes);
+            using var data = new MemoryStream(bytes, writable: false);
+            if (bytes.Length != 0) {
+                using XmlReader reader = XmlReader.Create(data, new XmlReaderSettings {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    MaxCharactersInDocument = maximumCharacters
+                });
+                while (reader.Read()) { }
+            }
+            data.Position = 0;
+            return Load(data, compatibilityTarget: compatibilityTarget);
+        }
+
+        private static bool IsFirstDirectGrid(byte[] xml, int start, int tagLength) {
+            // Only the header is needed to verify the fast reader's candidate. A matching spelling inside
+            // an extension or an AlternateContent branch does not identify the live worksheet grid.
+            var reader = new OfficeXmlPullReader(xml, start + tagLength, new OfficeXmlNamespaces.Table(), processMarkupCompatibility: false);
+            while (reader.Read()) {
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+                if (reader.MarkupStart == start) return reader.Depth == 2 && reader.IsElement(Spreadsheet, "sheetData");
+                if (reader.Depth == 2 && reader.IsElement(Spreadsheet, "sheetData")) return false;
+            }
+            return false;
+        }
+
+        private static bool NeedsXmlTranscoding(ReadOnlySpan<byte> xml) {
+            int start = xml.StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }) ? 3 : 0;
+            if (!GridReader.Matches(xml, start, "<?xml ")) return false;
+            int end = xml.Slice(start).IndexOf((byte)'>');
+            if (end < 0) return false;
+            string declaration = Encoding.ASCII.GetString(xml.Slice(start, end).ToArray());
+            int encoding = declaration.IndexOf("encoding", StringComparison.Ordinal);
+            if (encoding < 0) return false;
+            int quote = declaration.IndexOfAny(new[] { '"', '\'' }, encoding);
+            return quote >= 0 && !declaration.AsSpan(quote + 1).StartsWith("utf-8".AsSpan(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static byte[] TranscodeXml(byte[] xml, int length) {
+            using var input = new MemoryStream(xml, 0, length, writable: false);
+            using var reader = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            using var output = new MemoryStream();
+            using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = StrictUtf8, NewLineHandling = NewLineHandling.Entitize })) {
+                writer.WriteNode(reader, defattr: false);
+            }
+            return output.ToArray();
+        }
+
+        private static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) ReadWorksheetXml(
+            byte[] xml, OfficeOpenXmlFileFormatVersion? compatibilityTarget) {
+            OfficeXmlTree tree = OfficeXmlTree.Parse(xml, xml.Length, new OfficeXmlNamespaces.Table());
+            var worksheet = new OfficeXmlNode(tree, tree.Root);
+            if (!worksheet.Is(Spreadsheet, "worksheet")) throw new InvalidDataException("The part does not contain a worksheet.");
+
+            if (compatibilityTarget is OfficeOpenXmlFileFormatVersion target) {
+                SelectApplicableChildren(worksheet, target);
+            }
+            OfficeXmlNode sheetData = worksheet.Child(Spreadsheet, "sheetData");
+            if (sheetData.IsNone) {
+                sheetData = ExcelSheet.InsertWorksheetElement(worksheet, "sheetData");
+            }
+
+            // The typed writer handles ordinary parsed cells too. Markup whose XML spelling matters is kept as read.
+            ReadOnlySpan<byte> source = xml;
+            int firstInstruction = source.IndexOf("<?"u8);
+            bool preserveSourceMarkup = source.IndexOf("<!--"u8) >= 0 || source.IndexOf("<![CDATA["u8) >= 0
+                || firstInstruction >= 0 && (!source.Slice(firstInstruction).StartsWith("<?xml "u8)
+                    || firstInstruction != source.LastIndexOf("<?"u8));
+            var grid = new ExcelWorksheetGrid(sheetData, preserveSourceMarkup: preserveSourceMarkup);
+            int emptyCellStyles = 0;
+            string? firstEmptyCellStyle = null;
+            foreach (OfficeXmlNode rowNode in sheetData.Children(Spreadsheet, "row")) {
+                ExcelGridRow row = grid.AdoptRow(rowNode);
+                int previousColumn = 0;
+                foreach (OfficeXmlNode cell in rowNode.Children(Spreadsheet, "c")) {
+                    row.AdoptMarkupCell(cell);
+                    if (!ExcelA1.TryParseCellReferenceFast(cell.Attribute("r"), out _, out int column)
+                        || column <= previousColumn) row.HasOrderedCells = false;
+                    previousColumn = column;
+                    if (cell.Attribute("s") != "") continue;
+
+                    emptyCellStyles++;
+                    firstEmptyCellStyle ??= cell.Attribute("r") ?? "row " + rowNode.Attribute("r");
+                    cell.RemoveAttribute("s");
+                }
+            }
+
+            // This is the metadata shell for parts that still manage their non-grid markup separately.
+            worksheet.InsertBefore(worksheet.CreateElement(Spreadsheet, "sheetData"), sheetData);
+            sheetData.Remove();
+            using var shell = new MemoryStream();
+            var writer = new OfficeXmlUtf8Writer(4096) { Target = shell };
+            tree.TryWriteElementInScope(worksheet.Node, writer);
+            writer.Flush();
+            return (grid, shell.ToArray(), emptyCellStyles, firstEmptyCellStyle);
+        }
+
+        private static void SelectApplicableChildren(OfficeXmlNode container, OfficeOpenXmlFileFormatVersion target, int depth = 0) {
+            if (depth >= 32) throw new XmlException("Worksheet compatibility markup is nested too deeply.");
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            for (OfficeXmlNode child = container.FirstChild; child.Exists;) {
+                OfficeXmlNode next = child.NextSibling;
+                if (child.Is(compatibility, "AlternateContent")) {
+                    OfficeXmlNode branch = ExcelSheet.GetWorksheetCompatibilityBranch(child, target);
+                    SelectApplicableChildren(branch, target, depth + 1);
+                    while (branch.FirstChild is { Exists: true } selected) {
+                        selected.Remove();
+                        container.InsertBefore(selected, child);
+                    }
+                    child.Remove();
+                } else if (child.NamespaceId == Spreadsheet && child.LocalName is "sheetData" or "row" or "c" or "is" or "r") {
+                    SelectApplicableChildren(child, target, depth + 1);
+                }
+                child = next;
             }
         }
 
@@ -140,8 +243,6 @@ namespace OfficeIMO.Excel {
             private readonly ReadOnlySpan<byte> _xml;
             private readonly Tags _tags;
             private readonly bool _dyDescentDeclared;
-            private readonly bool _storeCells;
-            private readonly int _ownerThreadId;
             private int _position;
             private string? _spans;
             private ExcelStoredCell[]? _rowCells;
@@ -151,14 +252,12 @@ namespace OfficeIMO.Excel {
             internal int EmptyStyleCells;
             internal string? FirstEmptyStyleCell;
 
-            internal GridReader(ReadOnlySpan<byte> xml, int position, Tags tags, bool dyDescentDeclared, bool storeCells) {
+            internal GridReader(ReadOnlySpan<byte> xml, int position, Tags tags, bool dyDescentDeclared) {
                 _xml = xml;
                 _position = position;
                 _tags = tags;
                 _dyDescentDeclared = dyDescentDeclared;
-                _storeCells = storeCells;
-                _ownerThreadId = Environment.CurrentManagedThreadId;
-                _rowCells = storeCells ? new ExcelStoredCell[64] : null;
+                _rowCells = new ExcelStoredCell[64];
                 _rowCellCount = 0;
                 _rowNumber = 0;
                 _lastStoredColumn = 0;
@@ -168,11 +267,11 @@ namespace OfficeIMO.Excel {
 
             internal int Position => _position;
 
-            internal bool TryReadRows(List<Row> rows) {
+            internal bool TryReadRows(ExcelWorksheetGrid rows) {
                 while (true) {
                     if (Skip(_tags.GridEnd)) return true;
                     if (!Skip(_tags.Row)) return false;
-                    Row row = _storeCells ? new ExcelStoredRow(_ownerThreadId) : new Row();
+                    ExcelGridRow row = rows.AppendRow();
                     _rowCellCount = 0;
                     _rowNumber = 0;
                     _lastStoredColumn = 0;
@@ -185,37 +284,36 @@ namespace OfficeIMO.Excel {
                     if (_rowCellCount > 0) {
                         var cells = new ExcelStoredCell[_rowCellCount];
                         Array.Copy(_rowCells!, cells, _rowCellCount);
-                        ((ExcelStoredRow)row).SetStoredCells(cells, _rowCellCount);
+                        row.TakeCompactCells(cells, _rowCellCount);
                     }
-                    rows.Add(row);
                 }
             }
 
-            private bool TryReadRowAttributes(Row row, out bool hasContent) {
+            private bool TryReadRowAttributes(ExcelGridRow row, out bool hasContent) {
                 while (TryReadAttribute(out ReadOnlySpan<byte> name, out ReadOnlySpan<byte> value, out hasContent, out bool done)) {
                     if (done) return true;
                     if (Is(name, "r"u8)) {
-                        if (row.RowIndex != null) return false;
-                        row.RowIndex = new UInt32Value { InnerText = Number(value) };
-                        // Stored cells take their row from the row element, so the row needs an index the SDK reads back.
+                        if (row.Markup.HasAttribute("r")) return false;
+                        row.Markup.SetAttribute("r", Number(value));
+                        // Stored cells take their row from the row element, so they need a canonical row index.
                         _rowNumber = TryReadCanonicalIndex(value, out uint rowNumber) && rowNumber > 0 && rowNumber <= ExcelA1.MaxRows ? (int)rowNumber : 0;
                     }
-                    else if (Is(name, "spans"u8)) { if (row.Spans != null) return false; row.Spans = new ListValue<StringValue> { InnerText = Spans(value) }; }
-                    else if (Is(name, "s"u8)) { if (row.StyleIndex != null) return false; row.StyleIndex = new UInt32Value { InnerText = Number(value) }; }
-                    else if (Is(name, "customFormat"u8)) { if (row.CustomFormat != null) return false; row.CustomFormat = new BooleanValue { InnerText = Text(value) }; }
-                    else if (Is(name, "ht"u8)) { if (row.Height != null) return false; row.Height = new DoubleValue { InnerText = Text(value) }; }
-                    else if (Is(name, "hidden"u8)) { if (row.Hidden != null) return false; row.Hidden = new BooleanValue { InnerText = Text(value) }; }
-                    else if (Is(name, "customHeight"u8)) { if (row.CustomHeight != null) return false; row.CustomHeight = new BooleanValue { InnerText = Text(value) }; }
-                    else if (Is(name, "x14ac:dyDescent"u8)) { if (!_dyDescentDeclared || row.DyDescent != null) return false; row.DyDescent = new DoubleValue { InnerText = Text(value) }; }
+                    else if (Is(name, "spans"u8)) { if (row.Markup.HasAttribute("spans")) return false; row.Markup.SetAttribute("spans", Spans(value)); }
+                    else if (Is(name, "s"u8)) { if (row.Markup.HasAttribute("s")) return false; row.Markup.SetAttribute("s", Number(value)); }
+                    else if (Is(name, "customFormat"u8)) { if (row.Markup.HasAttribute("customFormat")) return false; row.Markup.SetAttribute("customFormat", Text(value)); }
+                    else if (Is(name, "ht"u8)) { if (row.Markup.HasAttribute("ht")) return false; row.Markup.SetAttribute("ht", Text(value)); }
+                    else if (Is(name, "hidden"u8)) { if (row.Markup.HasAttribute("hidden")) return false; row.Markup.SetAttribute("hidden", Text(value)); }
+                    else if (Is(name, "customHeight"u8)) { if (row.Markup.HasAttribute("customHeight")) return false; row.Markup.SetAttribute("customHeight", Text(value)); }
+                    else if (Is(name, "x14ac:dyDescent"u8)) { if (!_dyDescentDeclared || row.Markup.Attributes().Any(attribute => attribute.LocalName == "dyDescent")) return false; int descent = row.Markup.Tree!.Namespaces.GetId("http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac"); row.Markup.SetAttribute(descent, "dyDescent", Text(value)); }
                     else return false;
                 }
                 hasContent = false;
                 return false;
             }
 
-            private bool TryReadCell(Row row) {
+            private bool TryReadCell(ExcelGridRow row) {
                 bool hasContent;
-                // Duplicates are tracked locally: each SDK attribute getter walks the element's attribute list.
+                // Duplicates are tracked locally: one pass can check every cell attribute.
                 bool reference = false, style = false, type = false;
                 ReadOnlySpan<byte> referenceText = default, styleText = default;
                 string? cellType = null;
@@ -243,7 +341,7 @@ namespace OfficeIMO.Excel {
                 bool hasFormula = hasContent && Skip(_tags.Formula);
                 int column = 0;
                 uint styleIndex = 0;
-                if (!hasFormula && _storeCells
+                if (!hasFormula
                     && TryReadStoredColumn(referenceText, _rowNumber, out column)
                     && column > _lastStoredColumn
                     && (!style || TryReadCanonicalIndex(styleText, out styleIndex))) {
@@ -256,37 +354,37 @@ namespace OfficeIMO.Excel {
                         }
                         if (!Skip(_tags.CellEnd)) return false;
                     }
-                    ExcelStoredRow.TryGetType(cellType, out ExcelStoredCellType storedType);
+                    ExcelStoredCell.TryGetType(cellType, out ExcelStoredCellType storedType);
                     if (_rowCellCount == _rowCells!.Length) Array.Resize(ref _rowCells, _rowCells.Length * 2);
                     _rowCells[_rowCellCount++] = new ExcelStoredCell(column, styleIndex, style, storedType, hasValue ? text : null);
                     _lastStoredColumn = column;
                     return true;
                 }
 
-                var cell = new Cell();
-                if (reference) cell.CellReference = Text(referenceText);
+                OfficeXmlNode cell = row.Markup.CreateElement(Spreadsheet, "c");
+                if (reference) cell.SetAttribute("r", Text(referenceText));
                 if (style) {
-                    cell.StyleIndex = new UInt32Value { InnerText = Number(styleText) };
+                    cell.SetAttribute("s", Number(styleText));
                     // An empty style never qualifies for the stored branch above, so only DOM cells are checked.
                     if (styleText.IsEmpty) CountEmptyStyle(reference ? referenceText : default);
                 }
-                if (type) cell.DataType = new EnumValue<CellValues> { InnerText = cellType };
+                if (type) cell.SetAttribute("t", cellType);
                 if (hasContent) {
                     if (hasFormula && !TryReadFormula(cell)) return false;
                     if (Skip(_tags.Value)) {
                         if (!TryReadText(_tags.ValueEnd, out string? text)) return false;
-                        cell.AppendChild(new CellValue(text!));
+                        cell.Append(cell.CreateElement(Spreadsheet, "v")).SetInnerText(text!);
                     }
                     if (!Skip(_tags.CellEnd)) return false;
                 }
-                row.AppendChild(cell);
+                row.AddMarkupCell(cell).CompactBefore = _rowCellCount;
                 // Writers merge a row's stored and DOM cells by column. A DOM cell whose column is not canonical, or
                 // cells out of column order, keep the rest of the row in the DOM so that order is kept as read.
-                if (_storeCells && TryReadStoredColumn(referenceText, _rowNumber, out int domColumn) && domColumn > _lastStoredColumn) {
+                if (TryReadStoredColumn(referenceText, _rowNumber, out int domColumn) && domColumn > _lastStoredColumn) {
                     _lastStoredColumn = domColumn;
                 } else {
                     _lastStoredColumn = int.MaxValue;
-                    if (row is ExcelStoredRow storedRow) storedRow.MarkUnorderedDomCells(cell);
+                    row.HasOrderedCells = false;
                 }
                 return true;
             }
@@ -333,8 +431,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            private bool TryReadFormula(Cell cell) {
-                var formula = new CellFormula();
+            private bool TryReadFormula(OfficeXmlNode cell) {
+                OfficeXmlNode formula = cell.CreateElement(Spreadsheet, "f");
                 bool hasContent;
                 bool type = false, reference = false, sharedIndex = false, calculate = false;
                 while (true) {
@@ -343,19 +441,19 @@ namespace OfficeIMO.Excel {
                     if (Is(name, "t"u8)) {
                         if (type || Known(value, FormulaTypes) is not string formulaType) return false;
                         type = true;
-                        formula.FormulaType = new EnumValue<CellFormulaValues> { InnerText = formulaType };
+                        formula.SetAttribute("t", formulaType);
                     } else if (Is(name, "ref"u8)) {
                         if (reference) return false;
                         reference = true;
-                        formula.Reference = Text(value);
+                        formula.SetAttribute("ref", Text(value));
                     } else if (Is(name, "si"u8)) {
                         if (sharedIndex) return false;
                         sharedIndex = true;
-                        formula.SharedIndex = new UInt32Value { InnerText = Number(value) };
+                        formula.SetAttribute("si", Number(value));
                     } else if (Is(name, "ca"u8)) {
                         if (calculate) return false;
                         calculate = true;
-                        formula.CalculateCell = new BooleanValue { InnerText = Text(value) };
+                        formula.SetAttribute("ca", Text(value));
                     } else {
                         return false;
                     }
@@ -363,9 +461,9 @@ namespace OfficeIMO.Excel {
 
                 if (hasContent) {
                     if (!TryReadText(_tags.FormulaEnd, out string? text)) return false;
-                    formula.Text = text!;
+                    formula.SetInnerText(text!);
                 }
-                cell.AppendChild(formula);
+                cell.Append(formula);
                 return true;
             }
 

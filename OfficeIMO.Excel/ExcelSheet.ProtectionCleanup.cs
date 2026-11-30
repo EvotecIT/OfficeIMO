@@ -4,7 +4,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal void CleanupProtectionArtifacts() {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
 
             var protections = worksheet.Children(spreadsheet, "sheetProtection").ToList();
             OfficeXmlNode primaryProtection = protections.FirstOrDefault();

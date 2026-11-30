@@ -400,20 +400,25 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
-            OfficeXmlNode sheetData = worksheet.Child(spreadsheet, "sheetData");
-            foreach (OfficeXmlNode rowElement in sheetData.Children(spreadsheet, "row")) {
-                int ordinalColumnIndex = 0;
-                foreach (OfficeXmlNode cell in rowElement.Children(spreadsheet, "c")) {
-                    ordinalColumnIndex++;
-                    string? reference = cell.Attribute("r");
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            foreach (ExcelGridRow row in GetOrCreateSheetData().Rows) {
+                uint rawRowIndex = ReadLayoutUInt32(row.Markup, "r") ?? 0U;
+                if (rawRowIndex >= startRow && rawRowIndex <= endRow) {
+                    int index = row.FindCompactCell(startColumn);
+                    if (index < 0) index = ~index;
+                    if (index < row.CompactCount && row.CompactCellAt(index).Column <= endColumn) {
+                        ThrowOccupiedAppendCell(tableName, (int)rawRowIndex, row.CompactCellAt(index).Column, null);
+                    }
+                }
+                int markupIndex = 0;
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    int ordinalColumnIndex = ++markupIndex + row.CompactsBefore(cell);
+                    string? reference = cell.Reference;
                     int rowIndex;
                     int columnIndex;
                     if (!string.IsNullOrEmpty(reference)) {
                         (rowIndex, columnIndex) = ExcelA1.ParseCellRef(reference!);
                     } else {
-                        uint rawRowIndex = ReadLayoutUInt32(rowElement, "r") ?? 0U;
                         rowIndex = rawRowIndex <= ExcelA1.MaxRows ? (int)rawRowIndex : 0;
                         columnIndex = ordinalColumnIndex;
                     }
@@ -423,14 +428,16 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    string location = string.IsNullOrEmpty(reference)
-                        ? ExcelA1.ColumnIndexToLetters(columnIndex) + rowIndex.ToString(CultureInfo.InvariantCulture)
-                        : reference!;
-                    throw new InvalidOperationException($"Cannot append to table '{tableName}' because cell {location} already contains worksheet data or formatting.");
+                    ThrowOccupiedAppendCell(tableName, rowIndex, columnIndex, reference);
                 }
             }
 
             EnsureAppendTargetHasNoRangeMetadata(worksheet, startRow, endRow, startColumn, endColumn, tableName);
+        }
+
+        private static void ThrowOccupiedAppendCell(string tableName, int row, int column, string? reference) {
+            string location = string.IsNullOrEmpty(reference) ? ExcelA1.CellReference(row, column) : reference!;
+            throw new InvalidOperationException($"Cannot append to table '{tableName}' because cell {location} already contains worksheet data or formatting.");
         }
 
         private void EnsureAppendTargetHasNoRangeMetadata(OfficeXmlNode worksheet, int startRow, int endRow, int startColumn, int endColumn, string tableName) {

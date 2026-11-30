@@ -158,6 +158,36 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void DateSystem_ConvertsDateStyledSerialsWithWhitespaceInTheStyleIndex() {
+            var date = new DateTime(2024, 3, 4);
+            using var package = new MemoryStream();
+            using (var original = ExcelDocument.Create()) {
+                original.AddSheet("Dates").Cell(1, 1).SetValue(date);
+                original.Save(package);
+            }
+            package.Position = 0;
+            using (var authored = SpreadsheetDocument.Open(package, true)) {
+                Worksheet worksheet = authored.WorkbookPart!.WorksheetParts.Single().Worksheet;
+                Cell cell = worksheet.Descendants<Cell>().Single();
+                cell.StyleIndex = new DocumentFormat.OpenXml.UInt32Value {
+                    InnerText = " " + cell.StyleIndex!.InnerText + " "
+                };
+                worksheet.Save();
+            }
+
+            package.Position = 0;
+            using var document = ExcelDocument.Load(package);
+            document.Sheets.Single().GetWorksheetGridIncludingPendingCells();
+            document.DateSystem = ExcelDateSystem.NineteenFour;
+
+            using var bytes = new MemoryStream(document.ToBytes());
+            using var saved = SpreadsheetDocument.Open(bytes, false);
+            AssertWorkbookUses1904DateSystem(saved);
+            string serial = GetCellValueText(saved.WorkbookPart!.WorksheetParts.Single(), "A1");
+            Assert.Equal(Expected1904Serial(date), double.Parse(serial, CultureInfo.InvariantCulture), 6);
+        }
+
         private static double Expected1904Serial(DateTime value)
             => value.ToOADate() - Excel1904DateOffsetDays;
 

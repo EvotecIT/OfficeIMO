@@ -15,10 +15,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 3).SetValue(20);
             sheet.Cell(4, 3).SetValue(30);
 
-            Cell owner = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "C2");
-            owner.CellFormula = new CellFormula {
-                FormulaType = CellFormulaValues.DataTable,
+            ExcelGridCell owner = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "C2");
+            owner.CellFormula = new ExcelGridFormula {
+                FormulaType = ExcelFormulaKind.DataTable,
                 Reference = "C2:C4",
                 R1 = "A1"
             };
@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
                 () => sheet.DeleteRows(2));
 
             Assert.Contains("data-table", exception.Message);
-            Assert.Equal("C2:C4", owner.CellFormula.Reference!.Value);
+            Assert.Equal("C2:C4", owner.CellFormula.Reference!);
             Assert.Equal(20, sheet.Cell(3, 3).GetValue<int>());
         }
 
@@ -90,26 +90,28 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).SetValue("Move");
-                Row row = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Row>());
+                ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
+                ExcelGridCell cell = Assert.Single(row.Cells());
                 row.RowIndex = null;
 
                 sheet.InsertRows(1);
 
                 Assert.Equal(2U, row.RowIndex!.Value);
-                Assert.Equal("A2", Assert.Single(row.Elements<Cell>()).CellReference!.Value);
+                Assert.Equal("A2", cell.Reference);
                 Assert.Equal("Move", sheet.Cell(2, 1).GetValue<string>());
             }
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(ExcelA1.MaxRows, 1).SetValue("Boundary");
-                Row row = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Row>());
+                ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
+                ExcelGridCell cell = Assert.Single(row.Cells());
                 row.RowIndex = null;
 
                 Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
 
                 Assert.Null(row.RowIndex);
-                Assert.Equal($"A{ExcelA1.MaxRows}", Assert.Single(row.Elements<Cell>()).CellReference!.Value);
+                Assert.Equal($"A{ExcelA1.MaxRows}", cell.Reference);
             }
         }
 

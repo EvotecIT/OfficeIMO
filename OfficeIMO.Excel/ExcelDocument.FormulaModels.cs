@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
                 }
                 OpenDeferredSdk("Formulas on worksheet '" + entry.Name + "' need the model");
             }
-            return sheet.SdkFormulaModel;
+            return sheet.GridFormulaModel;
         }
 
         /// <summary>A handle to the worksheet with the name, from the model formulas read the workbook through.</summary>

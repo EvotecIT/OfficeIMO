@@ -31,17 +31,19 @@ public sealed class ExcelWorksheetGridWriterTests {
         // A cell added to a parsed row, as an edit adds one, carries the SDK's own prefix.
         worksheet.GetFirstChild<SheetData>()!.Elements<Row>().Last().AppendChild(new Cell(new CellValue("7")) { CellReference = "D3" });
 
-        var buffer = new ExcelPartBuffer();
-        try {
-            Assert.True(ExcelWorksheetGridWriter.TrySave(worksheet, buffer));
-            string written = Encoding.UTF8.GetString(buffer.Buffer, 0, buffer.ContentLength);
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(worksheetXml));
+        var (grid, shell, _, _) = ExcelWorksheetGridReader.Load(source);
+        ExcelGridRow row = grid.Rows[grid.Rows.Count - 1];
+        OfficeIMO.OpenXml.Internal.OfficeXmlNode node = row.Markup.CreateElement(row.Markup.NamespaceId, "c");
+        node.SetAttribute("r", "D3");
+        row.AddMarkupCell(node).ValueText = "7";
+        using var output = new MemoryStream();
+        ExcelWorksheetGridSerializer.Write(output, grid, shell, shell.Length);
 
-            using var expected = new MemoryStream();
-            worksheet.Save(expected);
-            AssertSameXml(Encoding.UTF8.GetString(expected.ToArray()), written);
-        } finally {
-            buffer.Release();
-        }
+        using var expected = new MemoryStream();
+        worksheet.Save(expected);
+        AssertSameXml(Encoding.UTF8.GetString(expected.ToArray()), Encoding.UTF8.GetString(output.ToArray()));
+
     }
 
     [Theory]
@@ -49,14 +51,14 @@ public sealed class ExcelWorksheetGridWriterTests {
     [InlineData("<c r=\"A1\" cm=\"1\"><v>1</v></c>")]
     [InlineData("<c r=\"A1\" t=\"str\"><v>tab\there</v></c>")]
     [InlineData("<c r=\"A1\"><f t=\"shared\" si=\"0\"/><v>1</v></c>")]
-    public void Grid_writer_declines_cells_outside_its_shapes(string cell) {
-        var worksheet = new Worksheet($"<worksheet xmlns=\"{MainNamespace}\"><sheetData><row r=\"1\">{cell}</row></sheetData></worksheet>");
-        var buffer = new ExcelPartBuffer();
-        try {
-            Assert.False(ExcelWorksheetGridWriter.TrySave(worksheet, buffer));
-        } finally {
-            buffer.Release();
-        }
+    public void Grid_writer_preserves_extended_cell_markup(string cell) {
+        string xml = $"<worksheet xmlns=\"{MainNamespace}\"><sheetData><row r=\"1\">{cell}</row></sheetData></worksheet>";
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        var (grid, shell, _, _) = ExcelWorksheetGridReader.Load(source);
+        using var output = new MemoryStream();
+        ExcelWorksheetGridSerializer.Write(output, grid, shell, shell.Length);
+        AssertSameXml(xml, Encoding.UTF8.GetString(output.ToArray()));
+
     }
 
     /// <summary>The writer names each attribute it writes; one the SDK gains later would be dropped unless it is listed here.</summary>

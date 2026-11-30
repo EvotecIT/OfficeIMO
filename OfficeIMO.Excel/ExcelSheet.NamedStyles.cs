@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
             if (sourceColumn < 1 || sourceColumn > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(sourceColumn));
             ExcelNamedStyleInfo? result = null;
             WriteLock(() => {
-                uint cellStyleIndex = TryGetExistingCell(sourceRow, sourceColumn)?.StyleIndex?.Value ?? 0U;
+                uint cellStyleIndex = TryGetExistingCell(sourceRow, sourceColumn)?.StyleIndex ?? 0U;
                 result = _excelDocument.EditWorkbookStyles(styles => styles.DefineNamedStyle(normalizedName, cellStyleIndex, hidden));
             });
             return result!;

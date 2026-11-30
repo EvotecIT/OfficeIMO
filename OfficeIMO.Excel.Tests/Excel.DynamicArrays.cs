@@ -166,12 +166,12 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Data");
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
             document.RecalculateSupportedFormulas();
-            var child = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>(),
-                cell => cell.CellReference?.Value == "H2");
-            child.CellValue = null;
-            child.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString;
-            child.InlineString = new DocumentFormat.OpenXml.Spreadsheet.InlineString(
-                new DocumentFormat.OpenXml.Spreadsheet.Text("external"));
+            var child = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
+                cell => cell.Reference == "H2");
+            child.ValueText = null;
+            child.ValueType = ExcelCellValueType.InlineString;
+            child.InlineString = ExcelGridMarkup.Parse(new DocumentFormat.OpenXml.Spreadsheet.InlineString(
+                new DocumentFormat.OpenXml.Spreadsheet.Text("external")).OuterXml);
             document.RecalculateSupportedFormulas();
             Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
             Assert.Equal("#SPILL!", error);
@@ -190,10 +190,10 @@ namespace OfficeIMO.Tests {
             }
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document["Data"];
-                var child = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>(),
-                    cell => cell.CellReference?.Value == "H2");
-                child.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("99");
-                child.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+                var child = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
+                    cell => cell.Reference == "H2");
+                child.ValueText = "99";
+                child.ValueType = ExcelCellValueType.Number;
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
                 Assert.Equal("#SPILL!", error);
@@ -214,9 +214,9 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue(2);
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
             document.RecalculateSupportedFormulas();
-            var child = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>(),
-                cell => cell.CellReference?.Value == "H2");
-            child.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("99");
+            var child = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
+                cell => cell.Reference == "H2");
+            child.ValueText = "99";
             sheet.Cell(1, 1).SetValue(1);
             document.RecalculateSupportedFormulas();
             Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
@@ -393,9 +393,9 @@ namespace OfficeIMO.Tests {
             }
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document["Data"];
-                var child = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>(),
-                    cell => cell.CellReference?.Value == "H2");
-                child.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("99");
+                var child = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
+                    cell => cell.Reference == "H2");
+                child.ValueText = "99";
                 sheet.Cell(1, 1).SetValue(1);
                 using (var original = sheet.WorksheetPart.GetStream(FileMode.Open, FileAccess.Read)) {
                     var xml = System.Xml.Linq.XDocument.Load(original);
@@ -452,9 +452,9 @@ namespace OfficeIMO.Tests {
             }
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document["Data"];
-                var child = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>(),
-                    cell => cell.CellReference?.Value == "H2");
-                child.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("99");
+                var child = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
+                    cell => cell.Reference == "H2");
+                child.ValueText = "99";
                 sheet.WorksheetPart.Worksheet.Save();
                 sheet.Cell(1, 1).SetValue(1);
                 document.RecalculateSupportedFormulas();
@@ -502,9 +502,9 @@ namespace OfficeIMO.Tests {
             authored.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
             document.RecalculateSupportedFormulas();
             Assert.Throws<InvalidOperationException>(() => other.Cell(2, 8).SetValue(99));
-            var child = Assert.Single(other.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>(),
-                cell => cell.CellReference?.Value == "H2");
-            child.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("99");
+            var child = Assert.Single(ExcelWorksheetScan.Cells(other.GetOrCreateSheetData()),
+                cell => cell.Reference == "H2");
+            child.ValueText = "99";
             document.RecalculateSupportedFormulas();
             Assert.True(authored.TryGetCachedFormulaValue(1, 7, out var error));
             Assert.Equal("#SPILL!", error);

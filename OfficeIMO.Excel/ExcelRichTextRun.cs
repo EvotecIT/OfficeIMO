@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
@@ -143,6 +145,37 @@ namespace OfficeIMO.Excel {
             }
             Strike? strike = properties?.GetFirstChild<Strike>();
             if (strike != null) result.Strikethrough = ExcelOpenXmlFontProperty.IsEnabled(strike);
+            return result;
+        }
+
+        internal static ExcelRichTextRun FromMarkup(string text, OfficeXmlNode properties) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode Property(string name) => properties.Child(spreadsheet, name);
+            string? Value(string name) => Property(name).Attribute("val");
+            bool Enabled(OfficeXmlNode property) => property.Exists && property.BooleanAttribute("val") != false;
+            var result = new ExcelRichTextRun(text) {
+                Color = ExcelColor.FromSpreadsheetColor(Property("color")),
+                FontFamily = Value("rFont"),
+                FontSize = Property("sz").DoubleAttribute("val") is double points ? OfficeLength.Points(points) : null,
+                Outline = Enabled(Property("outline")),
+                Shadow = Enabled(Property("shadow")),
+                Condense = Enabled(Property("condense")),
+                Extend = Enabled(Property("extend")),
+                FontFamilyClassification = TryGetByte(Value("family"), out byte family) ? family : null,
+                FontCharacterSet = TryGetByte(Value("charset"), out byte characterSet) ? characterSet : null
+            };
+            if (Enum.TryParse(Value("vertAlign"), ignoreCase: true, out ExcelVerticalTextAlignment vertical)) {
+                result.VerticalTextAlignment = vertical;
+            }
+            if (Property("b").Exists) result.Bold = Enabled(Property("b"));
+            if (Property("i").Exists) result.Italic = Enabled(Property("i"));
+            if (Property("strike").Exists) result.Strikethrough = Enabled(Property("strike"));
+            if (Property("u").Exists) {
+                ExcelUnderlineStyle underline = ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(Value("u") ?? "single", out ExcelUnderlineStyle parsed)
+                    ? parsed : ExcelUnderlineStyle.Single;
+                result.Underline = underline != ExcelUnderlineStyle.None;
+                result.UnderlineStyle = underline;
+            }
             return result;
         }
 

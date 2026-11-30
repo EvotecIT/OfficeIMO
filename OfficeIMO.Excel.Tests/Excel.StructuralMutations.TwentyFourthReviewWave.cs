@@ -86,8 +86,8 @@ namespace OfficeIMO.Tests {
                 chart.UpdateData(CreateModernChartData(41));
                 ExcelSheet dataSheet = loaded[chart.DataRange.SheetName];
                 chart.Remove();
-                Assert.DoesNotContain(dataSheet.WorksheetPart.Worksheet.Descendants<Cell>(), cell =>
-                    cell.CellFormula != null || cell.CellValue != null || cell.InlineString != null);
+                Assert.DoesNotContain(ExcelWorksheetScan.Cells(dataSheet.GetOrCreateSheetData()), cell =>
+                    cell.CellFormula != null || cell.ValueText != null || cell.InlineString.Exists);
                 Assert.Empty(loaded.ValidateOpenXml());
             }
         }
@@ -96,28 +96,26 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutationsAndClearResolveImplicitCellAddressesWithoutMutatingDryRun() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var row = new Row(
-                new Cell { CellValue = new CellValue("A"), DataType = CellValues.String },
-                new Cell { CellValue = new CellValue("B"), DataType = CellValues.String });
-            sheetData.Append(row);
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            ExcelGridRow row = grid.AppendRow();
+            row.Append(new ExcelGridCell { ValueText = "A", ValueType = ExcelCellValueType.String });
+            row.Append(new ExcelGridCell { ValueText = "B", ValueType = ExcelCellValueType.String });
 
             ExcelStructuralMutationPlan plan = sheet.PlanCopyRange("A1:B1", "C1");
             Assert.Equal(2, Assert.Single(plan.Impacts, impact => impact.Category == "cells").ItemCount);
             Assert.Null(row.RowIndex);
-            Assert.All(row.Elements<Cell>(), cell => Assert.Null(cell.CellReference));
+            Assert.All(row.Cells(), cell => Assert.Null(cell.Reference));
 
             plan.Apply();
             Assert.Equal("A", sheet.Cell(1, 3).GetValue<string>());
             Assert.Equal("B", sheet.Cell(1, 4).GetValue<string>());
 
-            var implicitRow = new Row(
-                new Cell { CellValue = new CellValue("clear"), DataType = CellValues.String },
-                new Cell { CellValue = new CellValue("keep"), DataType = CellValues.String });
-            sheetData.Append(implicitRow);
+            ExcelGridRow implicitRow = grid.AppendRow();
+            implicitRow.Append(new ExcelGridCell { ValueText = "clear", ValueType = ExcelCellValueType.String });
+            implicitRow.Append(new ExcelGridCell { ValueText = "keep", ValueType = ExcelCellValueType.String });
             sheet.Range("A2:A2").Clear(ExcelClearOptions.Values);
-            Assert.Null(implicitRow.Elements<Cell>().First().CellValue);
-            Assert.Equal("keep", implicitRow.Elements<Cell>().Last().CellValue!.Text);
+            Assert.Null(implicitRow.Cells()[0].ValueText);
+            Assert.Equal("keep", implicitRow.Cells()[1].ValueText);
 
             sheet.InsertCells("A2:A2", ExcelCellShiftDirection.Right);
             Assert.Equal("keep", sheet.Cell(2, 3).GetValue<string>());

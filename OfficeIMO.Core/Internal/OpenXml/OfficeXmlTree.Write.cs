@@ -26,6 +26,21 @@ internal sealed partial class OfficeXmlTree {
         if (_source != null) writer.WriteRaw(_source, _epilogStart, _sourceLength - _epilogStart);
     }
 
+    /// <summary>Writes an element in the caller's namespace scope when it matches the bindings the element carries.</summary>
+    internal bool TryWriteElementInScope(int element, OfficeXmlUtf8Writer writer) {
+        if (CarriedBindingsOf(element) is { } bindings) {
+            foreach (CarriedBinding binding in bindings) {
+                if (writer.TryGetBinding(binding.Prefix, out int bound)) {
+                    if (bound != binding.UriId) return false;
+                } else if (binding.NamespaceId != OfficeXmlNamespaces.None) {
+                    return false;
+                }
+            }
+        }
+        WriteNode(writer, element);
+        return true;
+    }
+
     private void WriteNode(OfficeXmlUtf8Writer writer, int node, bool spaceBeforeEmptyElementClose = false) {
         ref Node record = ref _nodes[node];
         bool sourced = node < _sourceNodeCount;

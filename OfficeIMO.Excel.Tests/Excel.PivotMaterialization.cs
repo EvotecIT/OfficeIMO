@@ -163,19 +163,25 @@ namespace OfficeIMO.Tests
         public void Test_PivotMaterialization_BudgetsAndCollisionsPreserveSourceAndView() {
             using var document = ExcelDocument.Load(PivotLookupOraclePath);
             var sheet = document.GetSheet("Sum");
-            string before = sheet.WorksheetPart.Worksheet.OuterXml;
+            byte[] before = CapturePivotWorksheet(sheet);
             string cacheBefore = sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum", new ExcelMutationPlanOptions { MaximumAffectedCells = 1 }));
-            Assert.Equal(before, sheet.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(before, CapturePivotWorksheet(sheet));
             Assert.Equal(cacheBefore, sheet.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum", new ExcelMutationPlanOptions { MaximumSnapshotCharacters = 1 }));
-            Assert.Equal(before, sheet.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(before, CapturePivotWorksheet(sheet));
             document.GetSheet("Source").Cell(7, 2).SetValue("C");
             sheet.Cell(3, 5).SetValue("keep");
-            string collisionBefore = sheet.WorksheetPart.Worksheet.OuterXml;
+            byte[] collisionBefore = CapturePivotWorksheet(sheet);
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum"));
-            Assert.Equal(collisionBefore, sheet.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(collisionBefore, CapturePivotWorksheet(sheet));
             Assert.Equal("keep", sheet.Cell(3, 5).GetValue().Value);
+        }
+
+        private static byte[] CapturePivotWorksheet(ExcelSheet sheet) {
+            using var output = new MemoryStream();
+            ExcelSheet.WriteWorksheet(sheet.GetWorksheetGridIncludingPendingCells(), output);
+            return output.ToArray();
         }
     }
 }

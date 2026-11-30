@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>The worksheet's drawing part, or null when it has no drawing; refuses a drawing reference it cannot resolve.</summary>
         internal static DrawingsPart? Resolve(ExcelSheet sheet) {
-            var drawings = sheet.WorksheetPart.Worksheet?.Elements<DocumentFormat.OpenXml.Spreadsheet.Drawing>().ToArray() ?? Array.Empty<DocumentFormat.OpenXml.Spreadsheet.Drawing>();
+            var drawings = sheet.WorksheetRoot?.Elements<DocumentFormat.OpenXml.Spreadsheet.Drawing>().ToArray() ?? Array.Empty<DocumentFormat.OpenXml.Spreadsheet.Drawing>();
             DrawingsPart? owned = sheet.WorksheetPart.DrawingsPart;
             if (drawings.Length == 0) {
                 if (owned != null) {

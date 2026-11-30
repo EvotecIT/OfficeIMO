@@ -84,15 +84,14 @@ namespace OfficeIMO.Tests {
             ExcelSheet implicitRows = document.AddSheet("Implicit");
             implicitRows.Cell(2, 2).SetValue("B2");
             implicitRows.Cell(2, 3).SetValue("C2");
-            Row implicitRow = Assert.Single(implicitRows.WorksheetPart.Worksheet
-                .GetFirstChild<SheetData>()!.Elements<Row>());
+            ExcelGridRow implicitRow = Assert.Single(implicitRows.GetWorksheetGridIncludingPendingCells().Rows);
+            _ = implicitRow.Cells();
             implicitRow.RowIndex = null;
 
             implicitRows.DeleteColumnsTransactional(1);
 
             Assert.Null(implicitRow.RowIndex);
-            Assert.Equal(new[] { "A2", "B2" }, implicitRow.Elements<Cell>()
-                .Select(cell => cell.CellReference!.Value).ToArray());
+            Assert.Equal(new[] { "A2", "B2" }, implicitRow.Cells().Select(cell => cell.Reference).ToArray());
 
             ExcelSheet headerless = document.AddSheet("Headerless");
             headerless.Cell(1, 1).SetValue("Alpha");
@@ -103,9 +102,8 @@ namespace OfficeIMO.Tests {
 
             headerless.InsertColumnsTransactional(2);
 
-            Cell[] firstRow = headerless.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!
-                .Elements<Row>().First().Elements<Cell>().ToArray();
-            Assert.Equal(new[] { "A1", "C1" }, firstRow.Select(cell => cell.CellReference!.Value).ToArray());
+            var firstRow = headerless.GetOrCreateSheetData().Rows[0].Cells();
+            Assert.Equal(new[] { "A1", "C1" }, firstRow.Select(cell => cell.Reference).ToArray());
             Assert.True(headerless.TryGetCellValueSnapshot(1, 1, out ExcelNativeCellValueInfo? alpha));
             Assert.True(headerless.TryGetCellValueSnapshot(1, 3, out ExcelNativeCellValueInfo? beta));
             Assert.Equal("Alpha", alpha!.Text);

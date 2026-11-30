@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.Pdf {
             ISet<string>? exportedCells, bool filterToExportedCells) {
             if (sheet == null || !options.UseWorksheetImages) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
-            foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet.WorksheetPart)) {
+            foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (filterToExportedCells && (drawing.CellReference == null || exportedCells?.Contains(drawing.CellReference) != true)) continue;
                 if ((drawing.ToColumn is int toColumn && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Column - 1, toColumn - 1, 16384))

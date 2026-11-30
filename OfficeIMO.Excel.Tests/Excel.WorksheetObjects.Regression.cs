@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
 using Xunit;
@@ -60,10 +61,13 @@ public partial class Excel {
         template.Cell(1, 1).SetValue("Header");
         template.Cell(2, 1).SetValue(7);
         template.AddTable("A1:A2", hasHeader: true, name: "TemplateTable", ExcelTableStyle.TableStyleMedium2);
-        Cell header = template.WorksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A1");
-        header.CellValue = null;
-        header.DataType = CellValues.InlineString;
-        header.InlineString = new InlineString(new Text(" ") { Space = SpaceProcessingModeValues.Preserve });
+        ExcelGridCell header = ExcelWorksheetScan.Cells(template.GetWorksheetGridIncludingPendingCells()).Single(cell => cell.Reference == "A1");
+        header.ValueText = null;
+        header.ValueType = ExcelCellValueType.InlineString;
+        var inline = header.GetOrCreateInlineString();
+        var text = inline.Append(inline.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "t"));
+        text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+        text.SetInnerText(" ");
         Table table = Assert.Single(template.WorksheetPart.TableDefinitionParts).Table;
         Assert.Single(table.TableColumns!.Elements<TableColumn>()).Name = " ";
 

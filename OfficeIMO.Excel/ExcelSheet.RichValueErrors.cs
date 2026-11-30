@@ -10,6 +10,9 @@ namespace OfficeIMO.Excel {
         private OfficeXmlNode _richValueErrorStructures;
         private int _richValueErrorMetadataCount, _richValueErrorValueCount, _richValueErrorStructureCount;
 
+        private string? ResolveRichValueError(ExcelGridCell cell, string? fallback) =>
+            ResolveRichValueError(cell.ValueType == ExcelCellValueType.Error, cell.ValueMetadataIndex, fallback);
+
         private string? ResolveRichValueError(bool isError, uint? valueMetadataIndex, string? fallback) {
             if (fallback == null || !isError || !valueMetadataIndex.HasValue) return fallback;
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);

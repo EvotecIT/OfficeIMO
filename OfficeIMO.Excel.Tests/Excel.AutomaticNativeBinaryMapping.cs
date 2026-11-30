@@ -148,9 +148,9 @@ public sealed class ExcelAutomaticNativeBinaryMappingTests {
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).SetValue("Name");
         sheet.Cell(2, 1).SetValue("error");
-        Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(item => item.CellReference == "A2");
-        cell.DataType = CellValues.Error;
-        cell.CellValue = new CellValue("#VALUE!");
+        ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.Reference == "A2");
+        cell.ValueType = ExcelCellValueType.Error;
+        cell.ValueText = "#VALUE!";
         byte[] workbook = document.ToBytes(new OfficeIMO.Excel.ExcelSaveOptions{Format=format});
         using var reader = ExcelDocument.OpenReader(workbook);
         Assert.Equal("#VALUE!", Assert.Single(reader.RowsAs<TextRow>()).Name);

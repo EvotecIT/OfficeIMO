@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel {
             var existing = TryGetExistingCell(row, column);
             if (existing == null) return null;
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode cell = OfficeXmlNode.FromSdk(existing);
+            OfficeXmlNode cell = existing.Markup;
             string? type = cell.Attribute("t");
             bool numericType = type is null or "n" or "d";
             if (cell.Child(spreadsheet, "is").Exists) return false;

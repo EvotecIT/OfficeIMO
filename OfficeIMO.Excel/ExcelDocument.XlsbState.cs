@@ -318,7 +318,7 @@ namespace OfficeIMO.Excel {
             foreach (var sheet in Sheets) {
                 var native = workbook.Worksheets.FirstOrDefault(item => item.Name == sheet.Name);
                 if (native == null) continue;
-                XlsbWorksheetIdentity.Restore(XlsbWorksheetMarkup.Root(sheet), native);
+                XlsbWorksheetIdentity.Restore(sheet, native);
             }
         }
 

@@ -53,18 +53,18 @@ namespace OfficeIMO.Tests {
             sheet.DefineNamedStyle("Input", 1, 1);
             sheet.Cell(1, 26).SetValue("Probe");
             sheet.ApplyNamedStyle("Input", "Z1:Z1");
-            uint appliedStyle = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "Z1").StyleIndex!.Value;
+            uint appliedStyle = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "Z1").StyleIndex!.Value;
             sheet.Cell(1, 2).SetValue("Keep");
-            Cell observed = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B1");
-            uint originalStyle = observed.StyleIndex?.Value ?? 0U;
+            ExcelGridCell observed = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B1");
+            uint originalStyle = observed.StyleIndex ?? 0U;
             using var cancellation = new CancellationTokenSource();
             using var ready = new ManualResetEventSlim();
             using var finished = new ManualResetEventSlim();
             var canceller = new Thread(() => {
                 ready.Set();
-                while ((observed.StyleIndex?.Value ?? 0U) != appliedStyle) {
+                while ((observed.StyleIndex ?? 0U) != appliedStyle) {
                     if (finished.IsSet) return;
                     Thread.Yield();
                 }
@@ -86,11 +86,11 @@ namespace OfficeIMO.Tests {
 
             if (!cancelled) return false;
 
-            Cell restored = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B1");
-            Assert.Equal(originalStyle, restored.StyleIndex?.Value ?? 0U);
-            Assert.DoesNotContain(sheet.WorksheetPart.Worksheet.Descendants<Cell>(),
-                cell => cell.CellReference?.Value == "XFD1");
+            ExcelGridCell restored = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B1");
+            Assert.Equal(originalStyle, restored.StyleIndex ?? 0U);
+            Assert.DoesNotContain(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
+                cell => cell.Reference == "XFD1");
             Assert.Empty(document.ValidateOpenXml());
             return true;
         }

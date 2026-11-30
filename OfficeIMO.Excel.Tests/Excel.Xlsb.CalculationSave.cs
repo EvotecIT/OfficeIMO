@@ -103,7 +103,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
         string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
         var sheet = document.Sheets[0]; sheet.Cell(200, 4).SetFormula("1+2");
-        sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "D200").CellValue = new CellValue("99");
+        ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D200").ValueText = "99";
         var options = new ExcelSaveOptions {
             EvaluateFormulasBeforeSave = mode == "evaluate", ClearCachedFormulaResultsBeforeSave = mode == "clear",
             MarkFormulasDirtyBeforeSave = mode == "dirty", ForceFullCalculationOnOpen = mode == "full"
@@ -114,10 +114,10 @@ public sealed class ExcelXlsbCalculationSaveTests {
         using var loaded = encryptedOutput ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
         Assert.Equal(4, loaded.WorkbookPartRoot.ChartsheetParts.Count());
         Assert.Equal(document.ExtractMacros(), loaded.ExtractMacros());
-        var cell = loaded.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single(item => item.CellReference?.Value == "D200");
+        var cell = loaded.Sheets[0].TryGetExistingCell(200, 4)!;
         Assert.Equal("1+2", cell.CellFormula?.Text);
         if (mode == "clear") Assert.Equal(string.Empty, loaded.Sheets[0].GetCellText(cell));
-        else Assert.Equal(mode == "evaluate" ? "3" : "99", cell.CellValue?.Text);
+        else Assert.Equal(mode == "evaluate" ? "3" : "99", cell.ValueText);
         if (mode != "evaluate") {
             Assert.True(loaded.WorkbookRoot.CalculationProperties?.FullCalculationOnLoad?.Value);
             var native = XlsbWorkbookReader.Load(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })).Worksheets[0].Cells.Single(item => item.Row == 200 && item.Column == 4);
@@ -131,7 +131,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
         sheet.Cell(1, 1).SetFormula("1+2"); sheet.RecalculateSupportedFormulas();
         byte[] cleared = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  ClearCachedFormulaResultsBeforeSave = true });
         using var blank = ExcelDocument.Load(new MemoryStream(cleared));
-        Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single()));
+        Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].TryGetExistingCell(1, 1)!));
         Assert.True(blank.WorkbookRoot.CalculationProperties?.FullCalculationOnLoad?.Value);
         blank.Calculation.EvaluateFormulasBeforeSave = true;
         using var calculated = ExcelDocument.Load(new MemoryStream(blank.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
@@ -163,7 +163,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
             entry.Delete(); using var target = archive.CreateEntry("xl/worksheets/sheet1.bin").Open(); byte[] bytes = output.ToArray(); target.Write(bytes, 0, bytes.Length);
         }
         using var document = ExcelDocument.Load(new MemoryStream(edited.ToArray()));
-        Assert.Null(document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single().CellFormula);
+        Assert.Null(ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()).Single().CellFormula);
         using var cleared = new MemoryStream();
         var options = new ExcelSaveOptions { ClearCachedFormulaResultsBeforeSave = true };
         if (encryptedOutput) document.SaveEncrypted(cleared, "test-password", ExcelFileFormat.Xlsb, options); else document.Save(cleared, ExcelFileFormat.Xlsb, options);

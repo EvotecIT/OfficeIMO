@@ -50,10 +50,11 @@ namespace OfficeIMO.Excel {
 
         private void UpdateWorksheetReferences(string oldSheetName, string newSheetName) {
             foreach (var worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                var worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
+                ExcelSheet owner = GetWorksheetForPart(worksheetPart);
+                Worksheet worksheet = owner.WorksheetRoot;
                 bool changed = false;
 
-                foreach (var formula in worksheet.Descendants<CellFormula>()) {
+                foreach (var formula in ExcelWorksheetScan.CellFormulas(owner.GetOrCreateSheetData())) {
                     string? text = formula.Text;
                     if (string.IsNullOrEmpty(text)) {
                         continue;
@@ -235,14 +236,14 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            var worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-            var cell = worksheet.Descendants<Cell>()
-                .FirstOrDefault(c => string.Equals(c.CellReference?.Value, cellReference, StringComparison.OrdinalIgnoreCase));
+            ExcelSheet owner = GetWorksheetForPart(worksheetPart);
+            if (!ExcelA1.TryParseCellReferenceFast(cellReference, out int row, out int column)) return;
+            ExcelGridCell? cell = owner.TryGetExistingCell(row, column);
             if (cell == null) {
                 return;
             }
 
-            string currentText = GetCellText(cell);
+            string currentText = owner.GetCellText(cell);
             if (string.IsNullOrEmpty(currentText)) {
                 return;
             }
@@ -302,6 +303,16 @@ namespace OfficeIMO.Excel {
                     i += consumed;
                     changed = true;
                     continue;
+                }
+
+                if (!inStringLiteral && ch == '\'') {
+                    int end = FindQuotedTokenEnd(text, i);
+                    if (end > i && end + 1 < text.Length && text[end + 1] is '!' or ':') {
+                        // A double quote in an unchanged sheet qualifier is part of its name.
+                        builder.Append(text, i, end - i + 1);
+                        i = end + 1;
+                        continue;
+                    }
                 }
 
                 builder.Append(ch);
@@ -452,55 +463,12 @@ namespace OfficeIMO.Excel {
             return !string.IsNullOrEmpty(sheetToken) && sheetToken.IndexOf(']') >= 0;
         }
 
-        private string GetCellText(Cell cell) {
-            if (cell.DataType?.Value == CellValues.SharedString) {
-                var raw = cell.CellValue?.InnerText;
-                if (!string.IsNullOrEmpty(raw) && int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)) {
-                    var sst = SharedStringTablePart?.SharedStringTable;
-                    if (sst != null) {
-                        var item = sst.Elements<SharedStringItem>().ElementAtOrDefault(id);
-                        if (item != null) {
-                            if (item.Text != null) {
-                                return item.Text.Text ?? string.Empty;
-                            }
-
-                            var text = new StringBuilder();
-                            foreach (var runText in item.Descendants<Text>()) {
-                                text.Append(runText.Text);
-                            }
-                            return text.ToString();
-                        }
-                    }
-                }
-                return string.Empty;
-            }
-
-            if (cell.DataType?.Value == CellValues.InlineString) {
-                var inline = cell.InlineString;
-                if (inline?.Text != null) {
-                    return inline.Text.Text ?? string.Empty;
-                }
-
-                if (inline != null) {
-                    var text = new StringBuilder();
-                    foreach (var run in inline.Elements<Run>()) {
-                        if (run.Text != null) {
-                            text.Append(run.Text.Text);
-                        }
-                    }
-                    return text.ToString();
-                }
-            }
-
-            return cell.CellValue?.InnerText ?? string.Empty;
-        }
-
-        private void SetCellText(Cell cell, string text) {
+        private void SetCellText(ExcelGridCell cell, string text) {
             CoerceValueHelper.ValidateSharedStringLength(text, nameof(text));
             int index = GetSharedStringIndex(text);
-            cell.InlineString = null;
-            cell.CellValue = new CellValue(SharedStringIndexText.Get(index));
-            cell.DataType = CellValues.SharedString;
+            cell.InlineString = default;
+            cell.ValueText = SharedStringIndexText.Get(index);
+            cell.ValueType = ExcelCellValueType.SharedString;
         }
 
         private static int FindQuotedTokenEnd(string text, int startIndex) {

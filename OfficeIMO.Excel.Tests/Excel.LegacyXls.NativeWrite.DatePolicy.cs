@@ -1,6 +1,3 @@
-using OpenXmlCell = DocumentFormat.OpenXml.Spreadsheet.Cell;
-using OpenXmlCellValue = DocumentFormat.OpenXml.Spreadsheet.CellValue;
-using OpenXmlCellValues = DocumentFormat.OpenXml.Spreadsheet.CellValues;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -22,10 +19,10 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue(1d);
                 sheet.Cell(2, 1).SetFormula("A1+1");
 
-                OpenXmlCell cell = sheet.WorksheetPart.Worksheet.Descendants<OpenXmlCell>()
-                    .Single(item => string.Equals(item.CellReference?.Value, "A2", StringComparison.OrdinalIgnoreCase));
-                cell.DataType = OpenXmlCellValues.Date;
-                cell.CellValue = new OpenXmlCellValue("not-a-date");
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .Single(item => string.Equals(item.Reference, "A2", StringComparison.OrdinalIgnoreCase));
+                cell.ValueType = ExcelCellValueType.Date;
+                cell.ValueText = "not-a-date";
             });
         }
 
@@ -40,10 +37,10 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("2026-01-02T00:00:00");
                     sheet.Cell(1, 1).SetFormula("DATE(2026,1,2)");
 
-                    OpenXmlCell cell = sheet.WorksheetPart.Worksheet.Descendants<OpenXmlCell>()
-                        .Single(item => string.Equals(item.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
-                    cell.DataType = OpenXmlCellValues.Date;
-                    cell.CellValue = new OpenXmlCellValue("2026-01-02T00:00:00");
+                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                        .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                    cell.ValueType = ExcelCellValueType.Date;
+                    cell.ValueText = "2026-01-02T00:00:00";
 
                     document.Save(xlsOutputPath);
                 }

@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(sheet, sortReason ?? "sort states");
             }
 
-            ValidateWorksheetCells(sheet, ExcelPartRef.Worksheet(sheet).Root, sharedStrings, fontTable);
+            ValidateWorksheetCells(sheet, sharedStrings, fontTable);
 
             if (worksheet.Elements<TableParts>().Any(tableParts => tableParts.Elements<TablePart>().Any())) {
                 ThrowUnsupported(sheet, "tables");
@@ -197,10 +197,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        private static void ValidateWorksheetCells(ExcelSheet sheet, OfficeXmlNode worksheet,
+        private static void ValidateWorksheetCells(ExcelSheet sheet,
             LegacyXlsWriter.SharedStringLookup sharedStrings, LegacyXlsFontTable fontTable) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode data = worksheet.Child(spreadsheet, "sheetData");
+            OfficeXmlNode data = LegacyXlsWriter.ReadWorksheetGrid(sheet);
             foreach (OfficeXmlNode row in data.Children(spreadsheet, "row")) {
                 foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
                     ValidateCellScalars(sheet, cell);

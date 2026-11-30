@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static bool IsRepeatable(OpenXmlElement element) => Repeatable.Contains(element.GetType());
 
         internal static string? FindUnsupported(ExcelSheet sheet) =>
-            FindUnsupported(sheet.WorksheetPart.Worksheet)?.LocalName;
+            FindUnsupported(sheet.WorksheetRoot)?.LocalName;
 
         internal static OpenXmlElement? FindUnsupported(Worksheet? worksheet) =>
             worksheet?.ChildElements.FirstOrDefault(element => !IsSupported(element));

@@ -3,6 +3,8 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.IO.Compression;
 using Xunit;
 
@@ -192,8 +194,9 @@ public sealed class ExcelXlsbModelFidelityTests {
             sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("One") { Bold = true });
             sheet.Cell(2, 1).SetRichText(new ExcelRichTextRun("Two") { Bold = true });
             sheet.Cell(3, 1).SetRichText(new ExcelRichTextRun("Three") { Italic = true });
-            Bold second = sheet.WorksheetPart.Worksheet!.Descendants<Bold>().ElementAt(1);
-            second.AddNamespaceDeclaration("alias", second.NamespaceUri);
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.Reference == "A2");
+            OfficeXmlNode second = cell.InlineString.Descendants(OfficeXmlNamespaces.SpreadsheetML, "b").Single();
+            second.DeclareNamespace("alias", second.NamespaceUri);
         });
 
         byte[] xlsb = SaveAsXlsb(xlsx, out _, out _);
@@ -329,8 +332,8 @@ public sealed class ExcelXlsbModelFidelityTests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
             MoveInlineTextToSharedStrings(document, sheet);
-            Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-            cell.CellValue = new CellValue(" " + cell.CellValue!.Text + " ");
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+            cell.ValueText = " " + cell.ValueText! + " ";
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
@@ -416,9 +419,9 @@ public sealed class ExcelXlsbModelFidelityTests {
 
     private static byte[] SaveAsXlsb(byte[] xlsx, out uint firstStyle, out uint secondStyle) {
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        Cell[] cells = loaded.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().ToArray();
-        firstStyle = cells.ElementAtOrDefault(0)?.StyleIndex?.Value ?? 0U;
-        secondStyle = cells.ElementAtOrDefault(1)?.StyleIndex?.Value ?? 0U;
+        ExcelGridCell[] cells = ExcelWorksheetScan.Cells(loaded.Sheets[0].GetOrCreateSheetData()).ToArray();
+        firstStyle = cells.ElementAtOrDefault(0)?.StyleIndex ?? 0U;
+        secondStyle = cells.ElementAtOrDefault(1)?.StyleIndex ?? 0U;
         return loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
     }
 
@@ -447,13 +450,14 @@ public sealed class ExcelXlsbModelFidelityTests {
     }
 
     private static void MoveInlineTextToSharedStrings(ExcelDocument document, ExcelSheet sheet) {
-        Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single(item => item.InlineString != null);
+        ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.InlineString.Exists);
         SharedStringTablePart part = document.WorkbookPartRoot.SharedStringTablePart ?? document.WorkbookPartRoot.AddNewPart<SharedStringTablePart>();
         part.SharedStringTable ??= new SharedStringTable();
-        part.SharedStringTable.Append(new SharedStringItem(cell.InlineString!.Elements<Run>().Select(run => run.CloneNode(true))));
+        var inline = new InlineString(System.Text.Encoding.UTF8.GetString(cell.InlineString.OuterXmlPreservingMarkup()));
+        part.SharedStringTable.Append(new SharedStringItem(inline.ChildElements.Select(item => item.CloneNode(true))));
         int index = part.SharedStringTable.Elements<SharedStringItem>().Count() - 1;
-        cell.InlineString = null;
-        cell.DataType = CellValues.SharedString;
-        cell.CellValue = new CellValue(index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        cell.InlineString = default;
+        cell.ValueType = ExcelCellValueType.SharedString;
+        cell.ValueText = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 }

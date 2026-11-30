@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
             OfficeIMO.Drawing.OfficeTextCase textCase,
             CultureInfo? culture) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode cell = OfficeXmlNode.FromSdk(TryGetExistingCell(row, column));
+            OfficeXmlNode cell = TryGetExistingCell(row, column)?.Markup ?? default;
             OfficeXmlNode source = ResolveRichTextOwner(cell);
             if (source.IsNone || !source.Child(spreadsheet, "r").Exists) return false;
             OfficeXmlNode[] sourceTextNodes = EnumerateRichTextNodes(source).ToArray();

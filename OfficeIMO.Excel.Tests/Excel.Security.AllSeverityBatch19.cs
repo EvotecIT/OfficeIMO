@@ -30,13 +30,10 @@ public partial class Excel {
     public void Batch19_LegacyXlsSaveCoalescesDuplicateCellCoordinatesLastWins() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Duplicates");
-        SheetData data = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-        data.RemoveAllChildren();
-        data.Append(new Row(
-            new Cell { CellReference = "A1", DataType = CellValues.String, CellValue = new CellValue("first") },
-            new Cell { CellReference = "A1", DataType = CellValues.String, CellValue = new CellValue("last") }) {
-            RowIndex = 1U
-        });
+        ExcelGridRow row = sheet.GetOrCreateSheetData().AppendRow();
+        row.RowIndex = 1U;
+        row.Append(new ExcelGridCell { Reference = "A1", ValueType = ExcelCellValueType.String, ValueText = "first" });
+        row.Append(new ExcelGridCell { Reference = "A1", ValueType = ExcelCellValueType.String, ValueText = "last" });
 
         byte[] payload = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(payload, writable: false));
@@ -49,13 +46,10 @@ public partial class Excel {
     public void Batch19_LegacyXlsSaveRemovesEarlierDuplicateWhenLastCellIsBlank() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Duplicates");
-        SheetData data = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-        data.RemoveAllChildren();
-        data.Append(new Row(
-            new Cell { CellReference = "A1", DataType = CellValues.String, CellValue = new CellValue("stale") },
-            new Cell { CellReference = "A1" }) {
-            RowIndex = 1U
-        });
+        ExcelGridRow row = sheet.GetOrCreateSheetData().AppendRow();
+        row.RowIndex = 1U;
+        row.Append(new ExcelGridCell { Reference = "A1", ValueType = ExcelCellValueType.String, ValueText = "stale" });
+        row.Append(new ExcelGridCell { Reference = "A1" });
 
         byte[] payload = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(payload, writable: false));

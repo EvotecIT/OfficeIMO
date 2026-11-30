@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -36,7 +38,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool CanWriteSimpleWorksheet(WorksheetPart worksheetPart, Worksheet worksheet, out string? skipReason, bool allowDrawings = false, bool allowPivotTables = false) {
+        private static bool CanWriteSimpleWorksheet(WorksheetPart worksheetPart, Worksheet worksheet, ExcelWorksheetGrid grid, out string? skipReason, bool allowDrawings = false, bool allowPivotTables = false) {
             skipReason = null;
 
             var expectedWorksheetParts = new HashSet<OpenXmlPart>(worksheetPart.TableDefinitionParts);
@@ -170,64 +172,45 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                return true;
+            if (ExcelGridMarkup.ChildCount(grid.Root) != grid.Rows.Count) {
+                skipReason = "Worksheet contains sheetData children outside the simple writer surface.";
+                return false;
             }
 
-            foreach (var sheetDataChild in sheetData.ChildElements) {
-                if (sheetDataChild is not Row) {
-                    skipReason = sheetDataChild is DocumentFormat.OpenXml.OpenXmlUnknownElement
-                        ? "Worksheet contains unknown Open XML elements."
-                        : "Worksheet contains sheetData children outside the simple writer surface.";
-                    return false;
-                }
-            }
-
-            foreach (var row in sheetData.Elements<Row>()) {
+            foreach (ExcelGridRow row in grid.Rows) {
                 if (!IsSimpleRow(row)) {
                     skipReason = "Worksheet contains row formatting outside the simple writer surface.";
                     return false;
                 }
 
-                foreach (var rowChild in row.ChildElements) {
-                    if (rowChild is DocumentFormat.OpenXml.OpenXmlUnknownElement) {
-                        skipReason = "Worksheet contains unknown Open XML elements.";
+                if (ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count) {
+                    skipReason = "Worksheet contains row children outside the simple writer surface.";
+                    return false;
+                }
+
+                for (int index = 0; index < row.CompactCount; index++) {
+                    if (row.CompactCellAt(index).ValueType is ExcelCellValueType.Date or ExcelCellValueType.Error) {
+                        skipReason = "Worksheet contains an unsupported cell data type.";
                         return false;
                     }
+                }
 
-                    if (rowChild is not Cell cell) {
-                        skipReason = "Worksheet contains row children outside the simple writer surface.";
-                        return false;
-                    }
-
-                    foreach (var cellChild in cell.ChildElements) {
-                        if (cellChild is DocumentFormat.OpenXml.OpenXmlUnknownElement) {
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    foreach (OfficeXmlNode child in cell.Markup.Children()) {
+                        if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
+                            || child.LocalName is not ("f" or "v" or "is")
+                            || child.LocalName == "v" && child.HasAttributes) {
                             skipReason = "Worksheet contains unknown Open XML elements.";
                             return false;
                         }
                     }
-
-                    if (cell.InlineString != null) {
-                        if (cell.InlineString.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>().Any()) {
-                            skipReason = "Worksheet inline strings contain unknown Open XML elements.";
-                            return false;
-                        }
-                    }
-
-                    if (cell.CellFormula != null
-                        && cell.CellFormula.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>().Any()) {
-                        skipReason = "Worksheet contains formula metadata outside the simple writer surface.";
-                        return false;
-                    }
-
-                    var dataType = cell.DataType?.Value;
+                    var dataType = cell.ValueType;
                     if (dataType != null
-                        && dataType != CellValues.Number
-                        && dataType != CellValues.SharedString
-                        && dataType != CellValues.InlineString
-                        && dataType != CellValues.String
-                        && dataType != CellValues.Boolean) {
+                        && dataType != ExcelCellValueType.Number
+                        && dataType != ExcelCellValueType.SharedString
+                        && dataType != ExcelCellValueType.InlineString
+                        && dataType != ExcelCellValueType.String
+                        && dataType != ExcelCellValueType.Boolean) {
                         skipReason = "Worksheet contains unsupported cell data type '" + dataType.Value.ToString() + "'.";
                         return false;
                     }
@@ -283,8 +266,8 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool IsSimpleRow(Row row) {
-            foreach (var attribute in row.GetAttributes()) {
+        private static bool IsSimpleRow(ExcelGridRow row) {
+            foreach (var attribute in row.Markup.Attributes()) {
                 if (!string.Equals(attribute.LocalName, "r", StringComparison.Ordinal)
                     && !string.Equals(attribute.LocalName, "hidden", StringComparison.Ordinal)
                     && !string.Equals(attribute.LocalName, "ht", StringComparison.Ordinal)
@@ -295,7 +278,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            return row.CustomFormat?.Value != true && row.StyleIndex == null;
+            return row.CustomFormat != true && row.StyleIndex == null;
         }
     }
 }

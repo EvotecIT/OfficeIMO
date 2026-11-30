@@ -44,16 +44,16 @@ namespace OfficeIMO.Tests {
             ExcelSheet rows = document.GetSheet("Rows");
             ExcelSheet columns = document.GetSheet("Columns");
             PivotTableCacheDefinitionPart cache = rows.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!;
-            string rowBefore = rows.WorksheetPart.Worksheet.OuterXml;
-            string columnBefore = columns.WorksheetPart.Worksheet.OuterXml;
+            byte[] rowBefore = CapturePivotWorksheet(rows);
+            byte[] columnBefore = CapturePivotWorksheet(columns);
             string cacheBefore = cache.PivotCacheDefinition!.OuterXml;
             document.GetSheet("Source").Cell(2, 2).SetValue(50d);
 
             Assert.Throws<InvalidOperationException>(() => rows.MaterializePivotTable("RowsPivot",
                 new ExcelMutationPlanOptions { MaximumAffectedCells = 20 }));
 
-            Assert.Equal(rowBefore, rows.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(columnBefore, columns.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(rowBefore, CapturePivotWorksheet(rows));
+            Assert.Equal(columnBefore, CapturePivotWorksheet(columns));
             Assert.Equal(cacheBefore, cache.PivotCacheDefinition.OuterXml);
         }
 
@@ -66,15 +66,15 @@ namespace OfficeIMO.Tests {
             columns.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.DataFields!
                 .Elements<DataField>().Single().ShowDataAs = ShowDataAsValues.PercentOfTotal;
             CommitPivotFixture(columns.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!);
-            string rowBefore = rows.WorksheetPart.Worksheet.OuterXml;
-            string columnBefore = columns.WorksheetPart.Worksheet.OuterXml;
+            byte[] rowBefore = CapturePivotWorksheet(rows);
+            byte[] columnBefore = CapturePivotWorksheet(columns);
             string cacheBefore = cache.PivotCacheDefinition!.OuterXml;
             document.GetSheet("Source").Cell(2, 2).SetValue(50d);
 
             Assert.Throws<NotSupportedException>(() => rows.MaterializePivotTable("RowsPivot"));
 
-            Assert.Equal(rowBefore, rows.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(columnBefore, columns.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(rowBefore, CapturePivotWorksheet(rows));
+            Assert.Equal(columnBefore, CapturePivotWorksheet(columns));
             Assert.Equal(cacheBefore, cache.PivotCacheDefinition.OuterXml);
         }
     }

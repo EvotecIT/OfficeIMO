@@ -516,6 +516,11 @@ namespace OfficeIMO.Excel {
             }
 
             private static void CopyPartData(OpenXmlPart sourcePart, OpenXmlPart targetPart) {
+                if (sourcePart is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)) {
+                    using Stream output = targetPart.GetStream(FileMode.Create, FileAccess.Write);
+                    ExcelSheet.WriteWorksheet(grid, output);
+                    return;
+                }
                 // A loaded root may hold edits that were never written back to the part stream.
                 if (sourcePart.IsRootElementLoaded && sourcePart.RootElement is OpenXmlPartRootElement root) {
                     using Stream targetStream = targetPart.GetStream(FileMode.Create, FileAccess.Write);
