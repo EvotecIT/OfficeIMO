@@ -448,6 +448,7 @@ public sealed class ExcelStylesheetTransactionTests {
         Assert.True(document.IsSdkDeferred);
 
         using var output = new MemoryStream(document.ToBytes());
+        Assert.True(document.IsSdkDeferred);
         using ExcelDocument reopened = ExcelDocument.Load(output);
         Assert.Equal("thin", reopened.Sheets[0].Cell(1, 1).GetStyle().Border?.Left?.Style);
         Borders borders = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Borders!;
@@ -471,6 +472,13 @@ public sealed class ExcelStylesheetTransactionTests {
         using var output = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = OpenUnprocessed(output, maxCharacters: 8192);
         Assert.True(reopened.Sheets[0].Cell(1, 1).GetStyle().Bold);
+    }
+
+    [Fact]
+    public void StreamingStylesheetValidationObservesCancellationDuringRead() {
+        using var cancellation = new CancellationTokenSource();
+        using var input = new CancelingStylesheetStream(cancellation);
+        Assert.Throws<OperationCanceledException>(() => ExcelStylesheet.ValidateXml(input, cancellation.Token, maxCharacters: 8192));
     }
 
     [Fact]
@@ -531,6 +539,22 @@ public sealed class ExcelStylesheetTransactionTests {
             stopwatch.Stop();
             Assert.Equal(codes.Last(), cell.GetStyle().NumberFormatCode);
             return stopwatch.ElapsedTicks;
+        }
+    }
+
+    private sealed class CancelingStylesheetStream : MemoryStream {
+        private readonly CancellationTokenSource _cancellation;
+
+        internal CancelingStylesheetStream(CancellationTokenSource cancellation)
+            : base(System.Text.Encoding.UTF8.GetBytes("<styleSheet />"), writable: false) {
+            _cancellation = cancellation;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            if (_cancellation.IsCancellationRequested) throw new InvalidOperationException("Read continued after cancellation.");
+            int read = base.Read(buffer, offset, Math.Min(count, 1));
+            _cancellation.Cancel();
+            return read;
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -64,7 +65,9 @@ namespace OfficeIMO.Excel {
 
         internal static void ValidateXml(Stream stream, CancellationToken cancellationToken, long maxCharacters) {
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maxCharacters };
-            using XmlReader reader = XmlReader.Create(stream, settings);
+            cancellationToken.ThrowIfCancellationRequested();
+            using var cancellable = cancellationToken.CanBeCanceled ? new OfficeCancellationReadStream(stream, cancellationToken) : null;
+            using XmlReader reader = XmlReader.Create(cancellable ?? stream, settings);
             while (reader.Read()) cancellationToken.ThrowIfCancellationRequested();
         }
 
