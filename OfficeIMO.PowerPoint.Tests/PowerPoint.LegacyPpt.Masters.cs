@@ -184,16 +184,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             source.SetThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
             source.AddSlide();
-            source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First()
-                .ThemePart!.Theme!.Save();
-            SlideLayoutPart sourceLayout = source.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.First().SlideLayoutParts.First();
-            sourceLayout.SlideLayout!.CommonSlideData!.Name = "Imported unique layout";
-            sourceLayout.SlideLayout.Save();
+            source.Slides[0].Layout!.Name = "Imported unique layout";
             target.ImportSlide(source, 0);
 
-            Assert.Equal(2, target.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.Count());
+            Assert.Equal(2, target.SlideMasters.Count);
             byte[] bytes = target.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             LegacyPptDocument binary = LegacyPptDocument.Load(bytes);
 
@@ -225,12 +219,7 @@ namespace OfficeIMO.Tests {
                 using PowerPointDocument source = PowerPointDocument.Create();
                 source.SetThemeColor(PowerPointThemeColor.Accent1,
                     $"{index + 1:X2}{index + 1:X2}{index + 1:X2}");
-                source.AddSlide();
-                SlideLayoutPart layout = source.OpenXmlDocument.PresentationPart!
-                    .SlideMasterParts.First().SlideLayoutParts.First();
-                layout.SlideLayout!.CommonSlideData!.Name =
-                    $"Imported master {index + 1}";
-                layout.SlideLayout.Save();
+                source.AddSlide().Layout!.Name = $"Imported master {index + 1}";
                 presentation.ImportSlide(source, 0);
             }
             CreateHandoutMaster(presentation);

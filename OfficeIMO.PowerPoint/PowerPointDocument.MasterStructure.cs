@@ -32,7 +32,7 @@ namespace OfficeIMO.PowerPoint {
 
         internal PowerPointSlideMaster CloneMaster(PowerPointSlideMaster source) =>
             (EditablePackage is { } package ? TryCopyPackageMaster(package, package, source.PartName) : null)
-            ?? GetMaster(PowerPointPartRef.FromSdk(CloneSlideMasterPart(SdkMasterPart(source), out _)));
+            ?? GetMaster(PowerPointPartRef.FromSdk(CloneSlideMasterPart(SdkMasterPart(source))));
 
         internal void RemoveMaster(PowerPointSlideMaster master) {
             if (MasterPartRefs().Count <= 1) {
@@ -172,41 +172,5 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private SlideMasterPart SdkMasterPart(PowerPointSlideMaster master) => (SlideMasterPart)SdkPartOf(master);
-
-        private SlideLayoutPart? FindMatchingLayout(SlideLayoutPart sourceLayoutPart) {
-            SlideLayout? sourceLayout = sourceLayoutPart.SlideLayout;
-            if (sourceLayout == null) {
-                return null;
-            }
-
-            string? sourceName = sourceLayout.CommonSlideData?.Name?.Value;
-            SlideLayoutValues? sourceType = sourceLayout.Type?.Value;
-
-            foreach (SlideMasterPart masterPart in SdkPresentationPart.SlideMasterParts) {
-                foreach (SlideLayoutPart layoutPart in masterPart.SlideLayoutParts) {
-                    SlideLayout? candidateLayout = layoutPart.SlideLayout;
-                    if (candidateLayout == null) {
-                        continue;
-                    }
-
-                    SlideLayoutValues? candidateType = candidateLayout.Type?.Value;
-                    if (sourceType.HasValue && candidateType != sourceType) {
-                        continue;
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(sourceName)) {
-                        string? candidateName = candidateLayout.CommonSlideData?.Name?.Value;
-                        if (!string.Equals(sourceName, candidateName, StringComparison.OrdinalIgnoreCase)) {
-                            continue;
-                        }
-                    }
-
-                    return layoutPart;
-                }
-            }
-
-            return null;
-        }
-
     }
 }

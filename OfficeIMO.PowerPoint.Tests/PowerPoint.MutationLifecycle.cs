@@ -669,10 +669,11 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument target =
                 PowerPointDocument.Create();
 
-            PowerPointSlide imported = target.ImportSlide(source, 0);
+            using var inputSource = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+            target.ImportSlide(inputSource, 0);
+            using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes(), writable: false), false);
 
-            SlideLayoutPart importedLayout = imported.SlidePart
-                .SlideLayoutPart!;
+            SlideLayoutPart importedLayout = Assert.Single(saved.PresentationPart!.SlideParts).SlideLayoutPart!;
             SlideMasterPart importedMaster = importedLayout
                 .SlideMasterPart!;
             AudioReferenceRelationship importedMasterRelationship =
@@ -689,7 +690,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(importedLayoutRelationship.Id, importedLayout
                 .SlideLayout!.Descendants<A.HyperlinkSound>().Single()
                 .Embed!.Value);
-            Assert.Single(target.OpenXmlDocument.DataParts);
+            Assert.Single(saved.DataParts);
             using Stream importedData = importedMasterRelationship.DataPart
                 .GetStream(FileMode.Open, FileAccess.Read);
             using var copied = new MemoryStream();
@@ -709,21 +710,16 @@ namespace OfficeIMO.Tests {
             link.SetHyperlink(brokenTarget);
             brokenTarget.SlidePart.DeletePart(
                 brokenTarget.SlidePart.SlideLayoutPart!);
-            using PowerPointDocument target =
-                PowerPointDocument.Create();
-            int originalPartCount = target.OpenXmlDocument
-                .PresentationPart!.Parts.Count();
-            string originalPresentationXml = target.OpenXmlDocument
-                .PresentationPart.Presentation!.OuterXml;
+            using var targetSeed = PowerPointDocument.Create();
+            using var target = PowerPointDocument.Load(new MemoryStream(targetSeed.ToBytes(), writable: false));
+            byte[] original = target.ToBytes();
+            using var input = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
 
             Assert.Throws<InvalidOperationException>(() =>
-                target.ImportSlide(source, 0));
+                target.ImportSlide(input, 0));
 
             Assert.Empty(target.Slides);
-            Assert.Equal(originalPartCount, target.OpenXmlDocument
-                .PresentationPart.Parts.Count());
-            Assert.Equal(originalPresentationXml, target.OpenXmlDocument
-                .PresentationPart.Presentation!.OuterXml);
+            PowerPointUnchangedSaveTests.AssertSamePackage(original, original, target.ToBytes(), keptAsLoaded: false);
             Assert.Empty(target.ValidateDocument());
         }
 

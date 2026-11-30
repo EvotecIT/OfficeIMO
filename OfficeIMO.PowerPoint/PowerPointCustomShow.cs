@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -348,6 +349,53 @@ namespace OfficeIMO.PowerPoint {
                 candidate = candidate == maximumInclusive ? 0U : candidate + 1U;
             } while (candidate != initialCandidate);
             throw new InvalidOperationException($"The presentation has no available {identifierKind} identifiers.");
+        }
+
+        private static uint AllocateCustomShowId(
+            uint preferredId,
+            ISet<uint> usedIds) {
+            if (usedIds.Add(preferredId)) return preferredId;
+            uint candidate = FindAvailableUInt32Id(usedIds, 0U,
+                "custom-show");
+            usedIds.Add(candidate);
+            return candidate;
+        }
+
+        private static string AllocateCustomShowName(
+            string preferredName,
+            ISet<string> usedNames) {
+            if (usedNames.Add(preferredName)) return preferredName;
+            int suffix = 2;
+            while (true) {
+                string candidate = preferredName + " (" +
+                    suffix.ToString(CultureInfo.InvariantCulture) + ")";
+                if (usedNames.Add(candidate)) return candidate;
+                suffix = checked(suffix + 1);
+            }
+        }
+
+        private static bool IsCustomShowActionValue(string? action) =>
+            action?.StartsWith("ppaction://customshow?id=",
+                StringComparison.OrdinalIgnoreCase) == true;
+
+        private static bool TryParseCustomShowAction(
+            string? action,
+            out uint id,
+            out string suffix) {
+            const string Prefix = "ppaction://customshow?id=";
+            id = 0;
+            suffix = string.Empty;
+            if (!IsCustomShowActionValue(action)) return false;
+            int suffixIndex = action!.IndexOf('&', Prefix.Length);
+            string idText = suffixIndex < 0
+                ? action.Substring(Prefix.Length)
+                : action.Substring(Prefix.Length,
+                    suffixIndex - Prefix.Length);
+            suffix = suffixIndex < 0
+                ? string.Empty
+                : action.Substring(suffixIndex);
+            return uint.TryParse(idText, NumberStyles.None,
+                CultureInfo.InvariantCulture, out id);
         }
     }
 }

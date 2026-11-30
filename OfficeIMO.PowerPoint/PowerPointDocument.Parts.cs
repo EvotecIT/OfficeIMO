@@ -1,13 +1,6 @@
-using System.Reflection;
-using System.Runtime.ExceptionServices;
-using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
-using DocumentFormat.OpenXml.Validation;
-using OfficeIMO.Core.Internal;
-using A = DocumentFormat.OpenXml.Drawing;
-using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -38,40 +31,6 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private string GetNextSlideRelationshipId() {
-            // Each candidate is checked against the live relationships, so changes made through the Open XML
-            // document are respected. The search resumes after the last reserved number instead of rebuilding
-            // the whole relationship set for every added slide; removing a slide restarts it at rId1.
-            long nextId = _slideRelationshipSearchStart;
-            while (true) {
-                string candidate = "rId" + nextId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                nextId = checked(nextId + 1);
-                if (IsPresentationRelationshipIdInUse(candidate)) continue;
-                _slideRelationshipSearchStart = nextId;
-                return candidate;
-            }
-        }
-
-        private bool IsPresentationRelationshipIdInUse(string relationshipId) {
-            if (SdkPresentationPart.TryGetPartById(relationshipId, out _)) return true;
-            foreach (ExternalRelationship relationship in SdkPresentationPart.ExternalRelationships) {
-                if (relationship.Id == relationshipId) return true;
-            }
-            foreach (HyperlinkRelationship relationship in SdkPresentationPart.HyperlinkRelationships) {
-                if (relationship.Id == relationshipId) return true;
-            }
-            foreach (DataPartReferenceRelationship relationship in SdkPresentationPart.DataPartReferenceRelationships) {
-                if (relationship.Id == relationshipId) return true;
-            }
-            SlideIdList? slideIdList = PresentationRoot.SlideIdList;
-            if (slideIdList != null) {
-                foreach (SlideId existingSlideId in slideIdList.Elements<SlideId>()) {
-                    if (existingSlideId.RelationshipId?.Value == relationshipId) return true;
-                }
-            }
-            return false;
-        }
-
         private static string ReserveSlideRelationshipId(HashSet<string> existingRelationships, ref long nextId) {
             string slideRelId;
             do {
@@ -80,23 +39,6 @@ namespace OfficeIMO.PowerPoint {
             } while (!existingRelationships.Add(slideRelId));
 
             return slideRelId;
-        }
-
-        private uint GetNextSlideId(int requiredCount = 1) {
-            uint maxId = 255;
-            SlideIdList? slideIdList = PresentationRoot.SlideIdList;
-            if (slideIdList != null && slideIdList.Elements<SlideId>().Any()) {
-                maxId = slideIdList.Elements<SlideId>().Max(s => s.Id?.Value ?? 255);
-            }
-
-            if (maxId >= 2147483647U) {
-                throw new InvalidOperationException("The presentation has exhausted the supported slide ID range.");
-            }
-            uint nextId = maxId >= 255 ? maxId + 1 : 256;
-            if ((ulong)nextId + (ulong)requiredCount - 1 > 2147483647U) {
-                throw new InvalidOperationException("The requested slides exceed the supported slide ID range.");
-            }
-            return nextId;
         }
 
         private string GetNextSlideMasterRelationshipId() {
@@ -130,26 +72,6 @@ namespace OfficeIMO.PowerPoint {
 
         private uint GetNextSlideMasterId() => NextMasterOrLayoutId();
 
-        private static void InsertSlideId(SlideIdList slideIdList, SlideId slideId, int index) {
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            int position = 0;
-            SlideId? last = null;
-            foreach (SlideId existing in slideIdList.Elements<SlideId>()) {
-                if (position == index) {
-                    slideIdList.InsertBefore(slideId, existing);
-                    return;
-                }
-                last = existing;
-                position++;
-            }
-            ArgumentOutOfRangeException.ThrowIfGreaterThan(index, position);
-            if (last != null) {
-                slideIdList.InsertAfter(slideId, last);
-            } else {
-                slideIdList.Append(slideId);
-            }
-        }
-
         private static string GetNextRelationshipId(OpenXmlPartContainer container) {
             var existingRelationships = new HashSet<string>(
                 container.Parts.Select(p => p.RelationshipId)
@@ -170,17 +92,7 @@ namespace OfficeIMO.PowerPoint {
             return relId;
         }
 
-        private SlideMasterPart CloneSlideMasterPart(
-            SlideMasterPart sourceMasterPart,
-            out Dictionary<SlideLayoutPart, SlideLayoutPart> layoutMap,
-            Func<SlidePart, SlidePart?>? slideResolver = null,
-            bool skipUnresolvedSlideTargets = false,
-            Dictionary<DataPart, MediaDataPart>? dataPartMap = null,
-            ICollection<ImportedPartRoot>? importedPartRoots = null,
-            Func<OpenXmlPart, string, bool>?
-                shouldSkipPartRelationship = null) {
-            layoutMap = new Dictionary<SlideLayoutPart, SlideLayoutPart>();
-
+        private SlideMasterPart CloneSlideMasterPart(SlideMasterPart sourceMasterPart) {
             if (sourceMasterPart.SlideMaster == null) {
                 throw new InvalidOperationException("Source slide master is missing.");
             }
@@ -188,40 +100,17 @@ namespace OfficeIMO.PowerPoint {
             string masterRelId = GetNextSlideMasterRelationshipId();
             SlideMasterPart targetMasterPart = SdkPresentationPart.AddNewPart<SlideMasterPart>(masterRelId);
             targetMasterPart.SlideMaster = (SlideMaster)sourceMasterPart.SlideMaster.CloneNode(true);
-            importedPartRoots?.Add(new ImportedPartRoot(sourceMasterPart,
-                targetMasterPart));
 
             foreach (var partPair in sourceMasterPart.Parts) {
-                OpenXmlPart part = partPair.OpenXmlPart;
-                string relId = partPair.RelationshipId;
-                if (shouldSkipPartRelationship?.Invoke(sourceMasterPart,
-                        relId) == true) {
-                    continue;
+                if (partPair.OpenXmlPart is SlideLayoutPart sourceLayoutPart) {
+                    CloneSlideLayoutPart(sourceLayoutPart, targetMasterPart, partPair.RelationshipId);
+                } else {
+                    ClonePartRecursive(partPair.OpenXmlPart, targetMasterPart, partPair.RelationshipId,
+                        new HashSet<OpenXmlPart>(), 0);
                 }
-
-                if (part is SlideLayoutPart sourceLayoutPart) {
-                    SlideLayoutPart clonedLayout = CloneSlideLayoutPart(
-                        sourceLayoutPart, targetMasterPart, relId,
-                        slideResolver, skipUnresolvedSlideTargets,
-                        dataPartMap, importedPartRoots,
-                        shouldSkipPartRelationship);
-                    layoutMap[sourceLayoutPart] = clonedLayout;
-                    continue;
-                }
-
-                ClonePartRecursive(part, targetMasterPart, relId,
-                    _ => false, includeDataParts: true,
-                    dataPartMap: dataPartMap,
-                    slideResolver: slideResolver,
-                    skipUnresolvedSlideTargets:
-                        skipUnresolvedSlideTargets,
-                    importedPartRoots: importedPartRoots,
-                    shouldSkipPartRelationship:
-                        shouldSkipPartRelationship);
             }
 
-            CloneReferenceRelationships(sourceMasterPart, targetMasterPart,
-                includeDataParts: true, dataPartMap);
+            CloneReferenceRelationships(sourceMasterPart, targetMasterPart);
 
             SlideMasterIdList slideMasterIdList = PresentationRoot.SlideMasterIdList ??= new SlideMasterIdList();
             SlideMasterId slideMasterId = new SlideMasterId { Id = GetNextSlideMasterId() };
@@ -240,130 +129,27 @@ namespace OfficeIMO.PowerPoint {
         private static SlideLayoutPart CloneSlideLayoutPart(
             SlideLayoutPart sourceLayoutPart,
             SlideMasterPart targetMasterPart,
-            string relationshipId,
-            Func<SlidePart, SlidePart?>? slideResolver = null,
-            bool skipUnresolvedSlideTargets = false,
-            Dictionary<DataPart, MediaDataPart>? dataPartMap = null,
-            ICollection<ImportedPartRoot>? importedPartRoots = null,
-            Func<OpenXmlPart, string, bool>?
-                shouldSkipPartRelationship = null) {
+            string relationshipId) {
             if (sourceLayoutPart.SlideLayout == null) {
                 throw new InvalidOperationException("Source slide layout is missing.");
             }
 
             SlideLayoutPart targetLayoutPart = targetMasterPart.AddNewPart<SlideLayoutPart>(relationshipId);
             targetLayoutPart.SlideLayout = (SlideLayout)sourceLayoutPart.SlideLayout.CloneNode(true);
-            importedPartRoots?.Add(new ImportedPartRoot(sourceLayoutPart,
-                targetLayoutPart));
-
-            CloneChildParts(
-                sourceLayoutPart,
-                targetLayoutPart,
-                shouldSkip: part => part is SlideMasterPart,
-                includeDataParts: true,
-                dataPartMap: dataPartMap,
-                slideResolver: slideResolver,
-                skipUnresolvedSlideTargets:
-                    skipUnresolvedSlideTargets,
-                importedPartRoots: importedPartRoots,
-                shouldSkipPartRelationship:
-                    shouldSkipPartRelationship);
-
+            foreach (var child in sourceLayoutPart.Parts) {
+                if (child.OpenXmlPart is SlideMasterPart) continue;
+                ClonePartRecursive(child.OpenXmlPart, targetLayoutPart, child.RelationshipId,
+                    new HashSet<OpenXmlPart>(), 0);
+            }
+            CloneReferenceRelationships(sourceLayoutPart, targetLayoutPart);
             targetLayoutPart.AddPart(targetMasterPart);
             return targetLayoutPart;
         }
 
-        private static void CloneChildParts(
-            OpenXmlPart sourcePart,
-            OpenXmlPart targetPart,
-            Func<OpenXmlPart, bool> shouldSkip,
-            bool includeDataParts,
-            Dictionary<DataPart, MediaDataPart>? dataPartMap = null,
-            Func<SlidePart, SlidePart?>? slideResolver = null,
-            bool skipUnresolvedSlideTargets = false,
-            ICollection<ImportedPartRoot>? importedPartRoots = null,
-            Func<OpenXmlPart, string, bool>?
-                shouldSkipPartRelationship = null) {
-            foreach (var childPair in sourcePart.Parts) {
-                if (shouldSkip(childPair.OpenXmlPart)) {
-                    continue;
-                }
-                if (shouldSkipPartRelationship?.Invoke(sourcePart,
-                        childPair.RelationshipId) == true) {
-                    continue;
-                }
-
-                ClonePartRecursive(childPair.OpenXmlPart, targetPart,
-                    childPair.RelationshipId, _ => false, includeDataParts,
-                    dataPartMap, slideResolver,
-                    skipUnresolvedSlideTargets, importedPartRoots,
-                    shouldSkipPartRelationship);
-            }
-
-            CloneReferenceRelationships(sourcePart, targetPart, includeDataParts, dataPartMap);
-        }
-
-        private static void CloneSlidePartRelationships(
-            SlidePart source,
-            SlidePart target,
-            Func<OpenXmlPart, bool> shouldShare,
-            bool includeDataParts,
-            Func<OpenXmlPart, bool>? shouldSkip = null,
-            Dictionary<DataPart, MediaDataPart>? dataPartMap = null,
-            Func<SlidePart, SlidePart?>? slideResolver = null,
-            bool skipUnresolvedSlideTargets = false,
-            ICollection<ImportedPartRoot>? importedPartRoots = null,
-            Func<OpenXmlPart, string, bool>?
-                shouldSkipPartRelationship = null) {
-            foreach (var partPair in source.Parts) {
-                if (shouldSkip != null && shouldSkip(partPair.OpenXmlPart)) {
-                    continue;
-                }
-                if (shouldSkipPartRelationship?.Invoke(source,
-                        partPair.RelationshipId) == true) {
-                    continue;
-                }
-
-                ClonePartRecursive(partPair.OpenXmlPart, target,
-                    partPair.RelationshipId, shouldShare, includeDataParts,
-                    dataPartMap, slideResolver,
-                    skipUnresolvedSlideTargets, importedPartRoots,
-                    shouldSkipPartRelationship);
-            }
-
-            CloneReferenceRelationships(source, target, includeDataParts, dataPartMap);
-        }
-
         private static void ClonePartRecursive(
             OpenXmlPart sourcePart,
             OpenXmlPartContainer targetContainer,
             string relationshipId,
-            Func<OpenXmlPart, bool> shouldShare,
-            bool includeDataParts,
-            Dictionary<DataPart, MediaDataPart>? dataPartMap = null,
-            Func<SlidePart, SlidePart?>? slideResolver = null,
-            bool skipUnresolvedSlideTargets = false,
-            ICollection<ImportedPartRoot>? importedPartRoots = null,
-            Func<OpenXmlPart, string, bool>?
-                shouldSkipPartRelationship = null) {
-            ClonePartRecursive(sourcePart, targetContainer, relationshipId,
-                shouldShare, includeDataParts, dataPartMap, slideResolver,
-                skipUnresolvedSlideTargets, importedPartRoots,
-                shouldSkipPartRelationship, new HashSet<OpenXmlPart>(), 0);
-        }
-
-        private static void ClonePartRecursive(
-            OpenXmlPart sourcePart,
-            OpenXmlPartContainer targetContainer,
-            string relationshipId,
-            Func<OpenXmlPart, bool> shouldShare,
-            bool includeDataParts,
-            Dictionary<DataPart, MediaDataPart>? dataPartMap,
-            Func<SlidePart, SlidePart?>? slideResolver,
-            bool skipUnresolvedSlideTargets,
-            ICollection<ImportedPartRoot>? importedPartRoots,
-            Func<OpenXmlPart, string, bool>?
-                shouldSkipPartRelationship,
             HashSet<OpenXmlPart> activeParts,
             int depth) {
             if (depth >= MaxPartCloneDepth) {
@@ -377,45 +163,15 @@ namespace OfficeIMO.PowerPoint {
 
             OpenXmlPart? clonedPart = null;
             try {
-                if (sourcePart is SlidePart sourceSlide
-                    && slideResolver != null) {
-                    SlidePart? targetSlide = slideResolver(sourceSlide);
-                    if (targetSlide == null) {
-                        if (skipUnresolvedSlideTargets) {
-                            RemoveInternalSlideLinkMarkup(targetContainer,
-                                relationshipId);
-                            return;
-                        }
-                        throw new InvalidDataException(
-                            "An imported internal slide target is not present in the import closure.");
-                    }
-                    AddExistingPart(targetContainer, targetSlide, relationshipId);
-                    return;
-                }
-                if (shouldShare(sourcePart)) {
-                    AddExistingPart(targetContainer, sourcePart, relationshipId);
-                    return;
-                }
-
                 clonedPart = sourcePart is ExtendedPart extendedPart
                     ? targetContainer.AddExtendedPart(extendedPart.RelationshipType, extendedPart.ContentType, relationshipId)
-                    : AddNewPartWithContentType(targetContainer, sourcePart, relationshipId);
+                    : PowerPointPartFactory.AddNewPartLike(targetContainer, sourcePart, relationshipId);
 
                 CopyPartData(sourcePart, clonedPart);
-                importedPartRoots?.Add(new ImportedPartRoot(sourcePart,
-                    clonedPart));
-                CloneReferenceRelationships(sourcePart, clonedPart, includeDataParts, dataPartMap);
+                CloneReferenceRelationships(sourcePart, clonedPart);
 
                 foreach (var childPair in sourcePart.Parts) {
-                    if (shouldSkipPartRelationship?.Invoke(sourcePart,
-                            childPair.RelationshipId) == true) {
-                        continue;
-                    }
-                    ClonePartRecursive(childPair.OpenXmlPart, clonedPart,
-                        childPair.RelationshipId, shouldShare,
-                        includeDataParts, dataPartMap, slideResolver,
-                        skipUnresolvedSlideTargets, importedPartRoots,
-                        shouldSkipPartRelationship, activeParts, depth + 1);
+                    ClonePartRecursive(childPair.OpenXmlPart, clonedPart, childPair.RelationshipId, activeParts, depth + 1);
                 }
             } catch {
                 if (clonedPart != null) {
@@ -432,28 +188,6 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static void RemoveInternalSlideLinkMarkup(
-            OpenXmlPartContainer targetContainer,
-            string relationshipId) {
-            if (targetContainer is not OpenXmlPart targetPart
-                || targetPart.RootElement == null) return;
-            A.HyperlinkType[] links = targetPart.RootElement
-                .Descendants<A.HyperlinkType>()
-                .Where(link => string.Equals(link.Id?.Value,
-                    relationshipId, StringComparison.Ordinal))
-                .ToArray();
-            foreach (A.HyperlinkType link in links) link.Remove();
-            if (links.Length > 0) targetPart.RootElement.Save();
-        }
-
-        private static OpenXmlPart AddNewPartWithContentType(OpenXmlPartContainer container, OpenXmlPart sourcePart, string relationshipId) {
-            return PowerPointPartFactory.AddNewPartLike(container, sourcePart, relationshipId);
-        }
-
-        private static OpenXmlPart AddExistingPart(OpenXmlPartContainer container, OpenXmlPart sourcePart, string relationshipId) {
-            return container.AddPart(sourcePart, relationshipId);
-        }
-
         private static void CopyPartData(OpenXmlPart sourcePart, OpenXmlPart targetPart) {
             using Stream targetStream = targetPart.GetStream(FileMode.Create, FileAccess.Write);
             if (sourcePart.IsRootElementLoaded) {
@@ -468,17 +202,7 @@ namespace OfficeIMO.PowerPoint {
             sourceStream.CopyTo(targetStream);
         }
 
-        private static void CopyPartData(DataPart sourcePart, DataPart targetPart) {
-            using Stream sourceStream = sourcePart.GetStream(FileMode.Open, FileAccess.Read);
-            using Stream targetStream = targetPart.GetStream(FileMode.Create, FileAccess.Write);
-            sourceStream.CopyTo(targetStream);
-        }
-
-        private static void CloneReferenceRelationships(
-            OpenXmlPartContainer source,
-            OpenXmlPartContainer target,
-            bool includeDataParts,
-            Dictionary<DataPart, MediaDataPart>? dataPartMap = null) {
+        private static void CloneReferenceRelationships(OpenXmlPart source, OpenXmlPart target) {
             foreach (ExternalRelationship rel in source.ExternalRelationships) {
                 target.AddExternalRelationship(rel.RelationshipType, rel.Uri, rel.Id);
             }
@@ -487,45 +211,9 @@ namespace OfficeIMO.PowerPoint {
                 target.AddHyperlinkRelationship(rel.Uri, rel.IsExternal, rel.Id);
             }
 
-            if (includeDataParts) {
-                CloneDataPartReferenceRelationships(source, target, dataPartMap);
-            }
-        }
-
-        private static void CloneDataPartReferenceRelationships(
-            OpenXmlPartContainer source,
-            OpenXmlPartContainer target,
-            Dictionary<DataPart, MediaDataPart>? dataPartMap) {
-            OpenXmlPackage? sourcePackage = GetPackage(source);
-            OpenXmlPackage? targetPackage = GetPackage(target);
-            bool samePackage = sourcePackage != null && targetPackage != null && ReferenceEquals(sourcePackage, targetPackage);
-
-            foreach (DataPartReferenceRelationship rel in source.DataPartReferenceRelationships) {
-                if (rel.DataPart is not MediaDataPart mediaPart) {
-                    continue;
-                }
-
-                MediaDataPart targetMediaPart = mediaPart;
-                if (!samePackage) {
-                    if (targetPackage == null) {
-                        throw new InvalidOperationException("Unable to resolve target package for media import.");
-                    }
-
-                    if (dataPartMap != null && dataPartMap.TryGetValue(mediaPart, out MediaDataPart? existing)) {
-                        targetMediaPart = existing;
-                    } else {
-                        targetMediaPart = CreateMediaDataPart(targetPackage, mediaPart.ContentType);
-                        CopyPartData(mediaPart, targetMediaPart);
-                        dataPartMap?.Add(mediaPart, targetMediaPart);
-                    }
-                }
-
-                if (TryAddMediaReferenceRelationship(target, rel, targetMediaPart)) {
-                    continue;
-                }
-
-                if (!samePackage) {
-                    throw new InvalidOperationException("Unable to add media reference relationship to the imported slide.");
+            foreach (DataPartReferenceRelationship relationship in source.DataPartReferenceRelationships) {
+                if (relationship.DataPart is MediaDataPart mediaPart) {
+                    TryAddMediaReferenceRelationship(target, relationship, mediaPart);
                 }
             }
         }
@@ -573,67 +261,5 @@ namespace OfficeIMO.PowerPoint {
                 default: return false;
             }
         }
-
-        private static OpenXmlPackage? GetPackage(OpenXmlPartContainer container) {
-            if (container is OpenXmlPackage package) {
-                return package;
-            }
-
-            if (container is OpenXmlPart part) {
-                return part.OpenXmlPackage;
-            }
-
-            return null;
-        }
-
-        private static MediaDataPart CreateMediaDataPart(OpenXmlPackage targetPackage, string contentType) {
-            return targetPackage.CreateMediaDataPart(contentType);
-        }
-
-        private static bool ShouldSharePart(OpenXmlPart part) {
-            return part is SlideLayoutPart || part is NotesMasterPart
-                || part is SlidePart;
-        }
-
-        private void CloneImportedNotesSlidePart(
-            SlidePart sourceSlidePart,
-            SlidePart targetSlidePart,
-            Dictionary<DataPart, MediaDataPart> mediaPartMap,
-            Func<SlidePart, SlidePart?>? slideResolver = null,
-            bool skipUnresolvedSlideTargets = false,
-            ICollection<ImportedPartRoot>? importedPartRoots = null,
-            Func<OpenXmlPart, string, bool>?
-                shouldSkipPartRelationship = null) {
-            NotesSlidePart? sourceNotesPart = sourceSlidePart.NotesSlidePart;
-            if (sourceNotesPart == null) {
-                return;
-            }
-
-            NotesSlidePart targetNotesPart = targetSlidePart.AddNewPart<NotesSlidePart>(GetNextRelationshipId(targetSlidePart));
-            if (sourceNotesPart.NotesSlide != null) {
-                targetNotesPart.NotesSlide = (NotesSlide)sourceNotesPart.NotesSlide.CloneNode(true);
-            }
-            importedPartRoots?.Add(new ImportedPartRoot(sourceNotesPart,
-                targetNotesPart));
-
-            CloneChildParts(
-                sourceNotesPart,
-                targetNotesPart,
-                shouldSkip: part => part is NotesMasterPart,
-                includeDataParts: true,
-                dataPartMap: mediaPartMap,
-                slideResolver: slideResolver,
-                skipUnresolvedSlideTargets:
-                    skipUnresolvedSlideTargets,
-                importedPartRoots: importedPartRoots,
-                shouldSkipPartRelationship:
-                    shouldSkipPartRelationship);
-
-            NotesMasterPart targetNotesMasterPart = PowerPointUtils.EnsureNotesMasterPart(SdkPresentationPart);
-            if (!targetNotesPart.Parts.Any(pair => ReferenceEquals(pair.OpenXmlPart, targetNotesMasterPart))) {
-                targetNotesPart.AddPart(targetNotesMasterPart);
-            }
-        }
-
     }
 }

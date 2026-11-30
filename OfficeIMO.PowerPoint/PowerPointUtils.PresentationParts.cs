@@ -229,13 +229,5 @@ namespace OfficeIMO.PowerPoint {
 
             return "Widescreen";
         }
-
-        private static ThemePart CreateTheme(PresentationPart presentationPart) {
-            ThemePart themePart = presentationPart.AddNewPart<ThemePart>();
-            byte[] theme = LoadEmbeddedResource("OfficeIMO.PowerPoint.Resources.theme1.xml");
-            using var bytes = new MemoryStream(theme, writable: false);
-            themePart.FeedData(bytes);
-            return themePart;
-        }
     }
 }

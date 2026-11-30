@@ -89,6 +89,25 @@ namespace OfficeIMO.Tests {
             AssertReference(artifact.PresentationPart!.SlideParts.Single());
         }
 
+        [Fact]
+        public void ImportUsesTheUnnumberedNameForTheFirstModernCommentPart() {
+            using var fixture = PowerPointDocument.Create();
+            PowerPointSlide slide = fixture.AddSlide();
+            fixture.AddModernComment(slide, new PowerPointCommentAuthor("Reviewer", "R"), "Source comment");
+            using var source = PowerPointDocument.Load(new MemoryStream(fixture.ToBytes(), writable: false));
+            using var target = PowerPointDocument.Create();
+
+            PowerPointSlide imported = target.ImportSlide(source, 0);
+            byte[] bytes = target.ToBytes();
+
+            Assert.Equal("Source comment", Assert.Single(target.GetModernComments(imported)).Text);
+            Assert.False(target.IsSdkLoaded);
+            using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+            SlidePart savedSlide = Assert.Single(saved.PresentationPart!.SlideParts);
+            Assert.Equal("/ppt/comments/modernComment.xml", CommentPart(savedSlide).Uri.OriginalString);
+            AssertReference(savedSlide);
+        }
+
         private static PowerPointCommentPart CommentPart(SlidePart slide) => Assert.Single(slide.Parts
             .Select(pair => pair.OpenXmlPart).OfType<PowerPointCommentPart>());
 

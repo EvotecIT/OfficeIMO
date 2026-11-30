@@ -244,7 +244,8 @@ public sealed partial class PowerPointDocument {
                 part = Allocate(directory + diagramStem, ".xml", type);
             } else if (TryGetDuplicatedPartStem(owner, edge.Type, out string stem, out string suffix) &&
                 edge.Type is not NotesSlideRelationshipType) {
-                bool unnumbered = suffix == ".bin" || edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship;
+                bool unnumbered = suffix == ".bin" ||
+                    edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship or ModernReviewCommentsRelationship;
                 part = Allocate(stem, suffix, type, allowUnnumbered: unnumbered);
             } else {
                 return false;

@@ -232,18 +232,28 @@ public sealed partial class PowerPointDocument {
         const int p = OfficeXmlNamespaces.PresentationML;
         PowerPointPartRef source = slide.PartRef;
         OfficeXmlNode root = source.Root;
-        if (!root.Is(p, "sld") || root.Tree == null) return null;
+        if (!root.Is(p, "sld"))
+            throw new InvalidOperationException("Source slide is missing its slide definition.");
         bool? legacyHidden = slide.OwnerDocument?.GetPackageSlideEntry(source.Name) is { } entry &&
             entry.Tree.GetAttribute(entry.Node, OfficeXmlNamespaces.None, "show") != null ? slide.Hidden : null;
         if (ReadEditablePackageRelationships(input, source.Name, strictXml: true) is not { } relationships) return null;
         PowerPointRelationship layoutLink = source.InternalRelationships(SlideLayoutRelationshipType).FirstOrDefault();
-        if (layoutLink.TargetPart.IsNone || !layoutLink.TargetPart.Root.Is(p, "sldLayout") ||
-            !layoutLink.TargetPart.RelatedPart(SlideMasterRelationshipType).Root.Is(p, "sldMaster")) return null;
-        string? name = layoutLink.TargetPart.Root.Child(p, "cSld").Attribute("name");
-        string? type = layoutLink.TargetPart.Root.Attribute("type");
+        PowerPointPartRef layout = layoutLink.TargetPart;
+        if (layout.IsNone)
+            throw new InvalidOperationException("Source slide does not have a layout to import.");
+        OfficeXmlNode layoutRoot = layout.Root;
+        if (!layoutRoot.Is(p, "sldLayout"))
+            throw new InvalidOperationException("Source slide layout is missing its definition.");
+        PowerPointPartRef master = layout.RelatedPart(SlideMasterRelationshipType);
+        if (master.IsNone)
+            throw new InvalidOperationException("Source slide layout does not have a master.");
+        if (!master.Root.Is(p, "sldMaster"))
+            throw new InvalidOperationException("Source slide master is missing its definition.");
+        string? name = layoutRoot.Child(p, "cSld").Attribute("name");
+        string? type = layoutRoot.Attribute("type");
         PowerPointPartRef matching = PresentationPartRef.RelatedParts(SlideMasterRelationshipType)
-            .SelectMany(master => master.RelatedParts(SlideLayoutRelationshipType)).FirstOrDefault(layout => {
-                OfficeXmlNode candidate = layout.Root;
+            .SelectMany(candidateMaster => candidateMaster.RelatedParts(SlideLayoutRelationshipType)).FirstOrDefault(candidateLayout => {
+                OfficeXmlNode candidate = candidateLayout.Root;
                 return candidate.Is(p, "sldLayout") && MatchesImportLayout(type, name,
                     candidate.Attribute("type"), candidate.Child(p, "cSld").Attribute("name"));
             });

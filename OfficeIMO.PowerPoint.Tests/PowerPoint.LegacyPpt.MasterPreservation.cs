@@ -602,7 +602,8 @@ namespace OfficeIMO.Tests {
                             Preset = A.ShapeTypeValues.Ellipse
                         })));
             sourceMaster.SlideMaster.Save();
-            target.ImportSlide(source, 0);
+            using var input = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+            target.ImportSlide(input, 0);
 
             LegacyPptDocument generated = LegacyPptDocument.Load(
                 target.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
