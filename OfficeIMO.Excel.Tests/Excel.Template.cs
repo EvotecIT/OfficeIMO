@@ -130,6 +130,33 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ExcelTemplate_KeepsRichInlineStringsInEveryRepeatedRow() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Invoice");
+            sheet.Cell(1, 1).SetValue("Name");
+            sheet.Cell(2, 1).SetValue("{{Name}}");
+            sheet.Cell(2, 2).SetRichText(new ExcelRichTextRun("Note") { Italic = true });
+
+            int replacements = sheet.ApplyTemplateRows(2, new[] {
+                new Dictionary<string, object?> { ["Name"] = "First" },
+                new Dictionary<string, object?> { ["Name"] = "Second" }
+            });
+
+            Assert.Equal(2, replacements);
+            using var bytes = new MemoryStream(document.ToBytes());
+            using var reopened = ExcelDocument.Load(bytes);
+            Assert.Empty(reopened.ValidateOpenXml());
+            ExcelSheet saved = reopened["Invoice"];
+            Assert.Equal("First", saved.Cell(2, 1).GetValue<string>());
+            Assert.Equal("Second", saved.Cell(3, 1).GetValue<string>());
+            for (int row = 2; row <= 3; row++) {
+                ExcelRichTextRun run = Assert.Single(saved.Cell(row, 2).GetRichText());
+                Assert.Equal("Note", run.Text);
+                Assert.True(run.Italic);
+            }
+        }
+
+        [Fact]
         public void Test_ExcelTemplate_RepeatsTemplateRowAndShiftsFollowingRows() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.RepeatingRows.xlsx");
 
