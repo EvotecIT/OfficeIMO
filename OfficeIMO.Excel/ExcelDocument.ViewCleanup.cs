@@ -1,64 +1,74 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         internal void CleanupWorkbookViewArtifacts(bool save = true) {
-            var workbook = WorkbookRoot;
-            bool hasSheetViews = WorkbookPartRoot.WorksheetParts.Any(worksheetPart =>
-                (worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing."))
-                    .GetFirstChild<SheetViews>()?.Elements<SheetView>().Any() == true);
+            if (IsSdkDeferred) {
+                TryEditOwnedPackage((package, workbookPartName) => {
+                    var views = _deferredWorkbook!.Sheets.Where(sheet => sheet.IsWorksheet)
+                        .Select(sheet => ReadPartRoot(package, sheet.PartName)).ToArray();
+                    return CleanupWorkbookViews(ReadPartRoot(package, workbookPartName), views, saveWorksheet: null).AnyChange;
+                }, preserveCalculationChain: true);
+                return;
+            }
 
-            var workbookViews = workbook.GetFirstChild<BookViews>();
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            ExcelPartRef[] parts = workbook.PartsOfKind(ExcelPartKind.Worksheet).ToArray();
+            OfficeXmlNode[] sheets = parts.Select(part => part.Root).ToArray();
+            var result = CleanupWorkbookViews(workbook.Root, sheets, index => parts[index].SaveRoot());
+            if (save && result.WorkbookChanged) workbook.SaveRoot();
+        }
+
+        private static (bool WorkbookChanged, bool AnyChange) CleanupWorkbookViews(OfficeXmlNode workbook, OfficeXmlNode[] sheets,
+            Action<int>? saveWorksheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            var worksheetViews = new OfficeXmlNode[sheets.Length];
+            bool hasSheetViews = false;
+            for (int index = 0; index < sheets.Length; index++) {
+                if (sheets[index].IsNone) throw new InvalidOperationException("Worksheet is missing.");
+                worksheetViews[index] = sheets[index].Child(ns, "sheetViews");
+                hasSheetViews |= worksheetViews[index].Child(ns, "sheetView").Exists;
+            }
+
+            OfficeXmlNode views = workbook.Child(ns, "bookViews");
             bool workbookChanged = false;
-
-            if (hasSheetViews) {
-                if (workbookViews == null) {
-                    workbookViews = new BookViews();
-                    var sheets = workbook.GetFirstChild<Sheets>();
-                    if (sheets != null) {
-                        workbook.InsertBefore(workbookViews, sheets);
-                    } else {
-                        workbook.Append(workbookViews);
-                    }
+            if (!hasSheetViews) {
+                if (views.Exists && views.Child(ns, "workbookView").IsNone) {
+                    views.Remove();
                     workbookChanged = true;
                 }
+                return (workbookChanged, workbookChanged);
+            }
 
-                if (!workbookViews.Elements<WorkbookView>().Any()) {
-                    workbookViews.Append(new WorkbookView());
-                    workbookChanged = true;
-                }
-
-                int workbookViewCount = workbookViews.Elements<WorkbookView>().Count();
-                int sheetCount = workbook.Sheets?.Elements<Sheet>().Count() ?? 0;
-                foreach (var workbookView in workbookViews.Elements<WorkbookView>()) {
-                    if (sheetCount > 0 && workbookView.ActiveTab?.Value >= sheetCount) {
-                        workbookView.ActiveTab = (uint)(sheetCount - 1);
-                        workbookChanged = true;
-                    }
-                }
-
-                foreach (var worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                    var worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-                    bool worksheetChanged = false;
-                    foreach (var sheetView in worksheet.MetadataDescendants<SheetView>()) {
-                        if (sheetView.WorkbookViewId == null || sheetView.WorkbookViewId.Value >= workbookViewCount) {
-                            sheetView.WorkbookViewId = 0U;
-                            worksheetChanged = true;
-                        }
-                    }
-
-                    if (worksheetChanged) {
-                        worksheet.Save();
-                    }
-                }
-            } else if (workbookViews != null && !workbookViews.Elements<WorkbookView>().Any()) {
-                workbook.RemoveChild(workbookViews);
+            if (views.Child(ns, "workbookView").IsNone) {
+                GetOrCreatePrimaryWorkbookViewForActiveWorksheet(workbook);
+                views = workbook.Child(ns, "bookViews");
                 workbookChanged = true;
             }
-
-            if (save && workbookChanged) {
-                workbook.Save();
+            int workbookViewCount = views.Children(ns, "workbookView").Count;
+            int sheetCount = workbook.Child(ns, "sheets").Children(ns, "sheet").Count;
+            foreach (OfficeXmlNode view in views.Children(ns, "workbookView")) {
+                if (sheetCount > 0 && view.UInt32Attribute("activeTab") >= sheetCount) {
+                    view.SetUInt32Attribute("activeTab", (uint)(sheetCount - 1));
+                    workbookChanged = true;
+                }
             }
+
+            bool anyChange = workbookChanged;
+            for (int index = 0; index < worksheetViews.Length; index++) {
+                bool changed = false;
+                foreach (OfficeXmlNode view in worksheetViews[index].Children(ns, "sheetView")) {
+                    uint? viewId = view.UInt32Attribute("workbookViewId");
+                    if (viewId.HasValue && viewId.Value < workbookViewCount) continue;
+                    view.SetUInt32Attribute("workbookViewId", 0U);
+                    changed = true;
+                }
+                if (changed) saveWorksheet?.Invoke(index);
+                anyChange |= changed;
+            }
+            return (workbookChanged, anyChange);
         }
     }
 }

@@ -1,46 +1,90 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         internal void CleanupCalculationArtifacts(bool save = true, ExcelCalculationCleanupPolicy policy = ExcelCalculationCleanupPolicy.PreserveExistingCalculationProperties) {
-            var workbookPart = WorkbookPartRoot;
+            if (TryEditOwnedPackage((package, workbookPartName) => {
+                RemoveCalculationChain(package, workbookPartName);
+                OfficeXmlNode workbook = ReadPartRoot(package, workbookPartName);
+                ApplyCalculationCleanup(workbook, policy, () => OwnedWorkbookHasCellFormulas(package));
+                return true;
+            })) return;
 
-            foreach (var calculationChainPart in workbookPart.GetPartsOfType<CalculationChainPart>().ToList()) {
-                workbookPart.DeletePart(calculationChainPart);
+            ExcelPartRef part = ExcelPartRef.Workbook(this);
+            foreach ((string _, ExcelPartRef related) in part.Parts.Where(item => item.Part.RelationshipType == CalculationChainRelationshipType).ToArray()) {
+                part.DeletePart(related);
             }
 
-            bool hasCellFormulas = workbookPart.WorksheetParts
-                .Any(worksheetPart => ExcelWorksheetScan.HasCellFormulas(
-                    worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is null.")));
+            ApplyCalculationCleanup(part.Root, policy, () => part.PartsOfKind(ExcelPartKind.Worksheet).Any(sheet =>
+                HasCellFormulas(sheet.Root)));
+            if (save) part.SaveRoot();
+        }
 
-            var workbook = WorkbookRoot;
-            var calculationProperties = workbook.Elements<CalculationProperties>().FirstOrDefault();
-            if (!hasCellFormulas) {
-                if (save) {
-                    workbook.Save();
-                }
-                return;
-            }
+        private static void ApplyCalculationCleanup(OfficeXmlNode workbook, ExcelCalculationCleanupPolicy policy, Func<bool> hasCellFormulas) {
+            if (policy == ExcelCalculationCleanupPolicy.PreserveExistingCalculationProperties || !hasCellFormulas()) return;
 
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode properties = workbook.Child(ns, "calcPr");
             if (policy == ExcelCalculationCleanupPolicy.RequestFullCalculationOnOpen) {
-                if (calculationProperties == null) {
-                    calculationProperties = new CalculationProperties();
-                    InsertCalculationPropertiesInSchemaOrder(workbook, calculationProperties);
+                if (properties.IsNone) {
+                    properties = workbook.CreateElement(ns, "calcPr");
+                    OpenXmlWorkbookElementOrder.InsertInOrder(workbook, properties);
                 }
+                properties.SetAttribute("calcId", "191029");
+                properties.SetBooleanAttribute("fullCalcOnLoad", true);
+                properties.SetBooleanAttribute("forceFullCalc", true);
+            } else if (policy == ExcelCalculationCleanupPolicy.ClearAutomaticFullCalculationOnOpen && properties.Exists) {
+                properties.SetBooleanAttribute("fullCalcOnLoad", null);
+                properties.SetBooleanAttribute("forceFullCalc", null);
+            }
+        }
 
-                calculationProperties.SetAttribute(new OpenXmlAttribute("calcId", string.Empty, "191029"));
-                calculationProperties.SetAttribute(new OpenXmlAttribute("fullCalcOnLoad", string.Empty, "1"));
-                calculationProperties.SetAttribute(new OpenXmlAttribute("forceFullCalc", string.Empty, "1"));
-            } else if (policy == ExcelCalculationCleanupPolicy.ClearAutomaticFullCalculationOnOpen && calculationProperties != null) {
-                calculationProperties.RemoveAttribute("fullCalcOnLoad", string.Empty);
-                calculationProperties.RemoveAttribute("forceFullCalc", string.Empty);
+        private bool OwnedWorkbookHasCellFormulas(OfficeOpcEditablePackage package) {
+            foreach (ExcelDeferredSheet sheet in _deferredWorkbook!.Sheets) {
+                if (sheet.IsWorksheet && HasOwnedWorksheetFormulas(package, sheet.PartName)) return true;
+            }
+            return false;
+        }
+
+        private static bool HasOwnedWorksheetFormulas(OfficeOpcEditablePackage package, string partName) {
+            if (package.TryReadUnparsed(partName, out OfficeXmlPullReader reader, out OfficePooledBytes unparsed)) {
+                using (unparsed) return HasFormulas(reader);
             }
 
-            if (save) {
-                workbook.Save();
+            using OfficePooledBytes parsed = package.ReadPart(partName, serializeParsedXml: true);
+            return HasFormulas(new OfficeXmlPullReader(parsed.Array, parsed.Length));
+        }
+
+        private static bool HasFormulas(OfficeXmlPullReader reader) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            while (reader.Read()) {
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+                string? expected = reader.Depth switch {
+                    1 => "worksheet",
+                    2 => "sheetData",
+                    3 => "row",
+                    4 => "c",
+                    5 => "f",
+                    _ => null
+                };
+                if (expected == null || !reader.IsElement(ns, expected)) reader.SkipElement();
+                else if (reader.Depth == 5) return true;
             }
+            return false;
+        }
+
+        private static bool HasCellFormulas(OfficeXmlNode worksheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode data in worksheet.Children(ns, "sheetData")) {
+                foreach (OfficeXmlNode row in data.Children(ns, "row")) {
+                    foreach (OfficeXmlNode cell in row.Children(ns, "c")) {
+                        if (cell.Child(ns, "f").Exists) return true;
+                    }
+                }
+            }
+            return false;
         }
     }
 }

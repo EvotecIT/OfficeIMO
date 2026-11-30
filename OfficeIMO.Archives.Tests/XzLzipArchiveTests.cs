@@ -288,6 +288,18 @@ public sealed class XzLzipArchiveTests {
         Assert.InRange(budget.Usage.ExpandedBytes, 4097 - 273, 4097);
     }
 
+    [Fact]
+    public void LzipChargesEachAdmittedSymbolBeforeTheSharedLimitRejectsTheNext() {
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 7 });
+        var options = new ArchiveReadOptions { OperationBudget = budget };
+
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => Decompress("text-level0.lz", options));
+            Assert.Equal("Operation.MaxExpandedBytes", error.LimitName);
+            Assert.InRange(budget.Usage.ExpandedBytes, 1, 7);
+        }
+    }
+
     [Theory]
     [InlineData("text-level0.lz", 3)]
     [InlineData("text-preset0.xz", 6)]

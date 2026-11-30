@@ -1,16 +1,11 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
         /// Gets whether the worksheet is protected.
         /// </summary>
-        public bool IsProtected {
-            get {
-                var ws = WorksheetRoot;
-                return ws.Elements<SheetProtection>().Any();
-            }
-        }
+        public bool IsProtected => WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetProtection").Exists;
 
         /// <summary>
         /// Applies worksheet protection using the provided options.
@@ -20,35 +15,34 @@ namespace OfficeIMO.Excel {
             var opts = options ?? new ExcelSheetProtectionOptions();
 
             WriteLock(() => {
-                var ws = WorksheetRoot;
-                var protection = ws.Elements<SheetProtection>().FirstOrDefault();
-                if (protection == null) {
-                    protection = new SheetProtection();
-                    ws.Append(protection);
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode protection = worksheet.Child(spreadsheet, "sheetProtection");
+                if (protection.IsNone) {
+                    protection = InsertWorksheetElement(worksheet, "sheetProtection");
                 }
 
-                protection.Sheet = true;
-                protection.SelectLockedCells = !opts.AllowSelectLockedCells;
-                protection.SelectUnlockedCells = !opts.AllowSelectUnlockedCells;
-                protection.FormatCells = !opts.AllowFormatCells;
-                protection.FormatColumns = !opts.AllowFormatColumns;
-                protection.FormatRows = !opts.AllowFormatRows;
-                protection.InsertColumns = !opts.AllowInsertColumns;
-                protection.InsertRows = !opts.AllowInsertRows;
-                protection.InsertHyperlinks = !opts.AllowInsertHyperlinks;
-                protection.DeleteColumns = !opts.AllowDeleteColumns;
-                protection.DeleteRows = !opts.AllowDeleteRows;
-                protection.Sort = !opts.AllowSort;
-                protection.AutoFilter = !opts.AllowAutoFilter;
-                protection.PivotTables = !opts.AllowPivotTables;
-                SetOptionalProtectionFlag(protection, "objects", opts.ProtectObjects, value => protection.Objects = value);
-                SetOptionalProtectionFlag(protection, "scenarios", opts.ProtectScenarios, value => protection.Scenarios = value);
+                protection.SetBooleanAttribute("sheet", true);
+                protection.SetBooleanAttribute("selectLockedCells", !opts.AllowSelectLockedCells);
+                protection.SetBooleanAttribute("selectUnlockedCells", !opts.AllowSelectUnlockedCells);
+                protection.SetBooleanAttribute("formatCells", !opts.AllowFormatCells);
+                protection.SetBooleanAttribute("formatColumns", !opts.AllowFormatColumns);
+                protection.SetBooleanAttribute("formatRows", !opts.AllowFormatRows);
+                protection.SetBooleanAttribute("insertColumns", !opts.AllowInsertColumns);
+                protection.SetBooleanAttribute("insertRows", !opts.AllowInsertRows);
+                protection.SetBooleanAttribute("insertHyperlinks", !opts.AllowInsertHyperlinks);
+                protection.SetBooleanAttribute("deleteColumns", !opts.AllowDeleteColumns);
+                protection.SetBooleanAttribute("deleteRows", !opts.AllowDeleteRows);
+                protection.SetBooleanAttribute("sort", !opts.AllowSort);
+                protection.SetBooleanAttribute("autoFilter", !opts.AllowAutoFilter);
+                protection.SetBooleanAttribute("pivotTables", !opts.AllowPivotTables);
+                protection.SetBooleanAttribute("objects", opts.ProtectObjects);
+                protection.SetBooleanAttribute("scenarios", opts.ProtectScenarios);
                 string? hash = ExcelProtectionHash.ResolveLegacyHash(opts.Password, opts.LegacyPasswordHash);
                 if (hash != null) {
-                    protection.Password = hash;
+                    protection.SetAttribute("password", hash);
                 } else {
-                    protection.Password = null;
-                    protection.RemoveAttribute("password", string.Empty);
+                    protection.SetAttribute("password", null);
                 }
 
                 EnsureWorksheetElementOrder(save: false);
@@ -62,30 +56,15 @@ namespace OfficeIMO.Excel {
             Protect(ExcelSheetProtectionOptions.TableEditing(password));
         }
 
-        private static void SetOptionalProtectionFlag(SheetProtection protection, string attributeName, bool? value, Action<bool> assign) {
-            if (value.HasValue) {
-                assign(value.Value);
-            } else {
-                protection.RemoveAttribute(attributeName, string.Empty);
-            }
-        }
-
         /// <summary>
         /// Removes worksheet protection.
         /// </summary>
         public void Unprotect() {
             WriteLock(() => {
-                var ws = WorksheetRoot;
-                var protection = ws.Elements<SheetProtection>().FirstOrDefault();
-                if (protection != null) {
-                    ws.RemoveChild(protection);
-                }
-
-                var ranges = ws.Elements<ProtectedRanges>().FirstOrDefault();
-                if (ranges != null) {
-                    ws.RemoveChild(ranges);
-                }
-
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode worksheet = WorksheetGridRoot;
+                worksheet.Child(spreadsheet, "sheetProtection").Remove();
+                worksheet.Child(spreadsheet, "protectedRanges").Remove();
             });
         }
     }

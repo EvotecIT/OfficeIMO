@@ -1,7 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
@@ -37,7 +34,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public FileAccess FileOpenAccess => _deferredWorkbook != null
             ? (_deferredReadOnly ? FileAccess.Read : FileAccess.ReadWrite)
-            : _spreadSheetDocument.FileOpenAccess;
+            : ExcelPartRef.Workbook(this).IsReadOnly ? FileAccess.Read : FileAccess.ReadWrite;
 
         /// <summary>Gets whether the workbook was loaded for reading or editing.</summary>
         public DocumentAccessMode AccessMode => FileOpenAccess == FileAccess.Read

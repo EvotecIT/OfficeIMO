@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 
@@ -22,7 +24,20 @@ namespace OfficeIMO.Excel {
         /// Optional SpreadsheetML tint between -1 and 1.
         /// </param>
         /// <returns>An eight-character ARGB value, or <see langword="null"/> when the theme color cannot be resolved.</returns>
-        public string? ResolveThemeColorArgb(uint themeIndex, double? tint = null) =>
-            ExcelThemeColorResolver.ResolveTheme(themeIndex, tint, WorkbookPartRoot);
+        public string? ResolveThemeColorArgb(uint themeIndex, double? tint = null) {
+            if (TryReadOwnedPackage((package, workbook) => {
+                string? theme = package.GetRelatedPartName(workbook.WorkbookPartName, ThemeRelationshipType);
+                OfficeXmlNode root = theme != null && package.PartExists(theme) ? ReadPartRoot(package, theme) : default;
+                return ResolveColorFromTheme(themeIndex, tint, root);
+            }, out string? value)) return value;
+
+            return ResolveColorFromTheme(themeIndex, tint, ExcelPartRef.Workbook(this).Theme.Root);
+        }
+
+        private static string? ResolveColorFromTheme(uint themeIndex, double? tint, OfficeXmlNode theme) {
+            const int drawing = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode scheme = theme.Child(drawing, "themeElements").Child(drawing, "clrScheme");
+            return ExcelThemeColorResolver.ResolveTheme(themeIndex, tint, scheme);
+        }
     }
 }

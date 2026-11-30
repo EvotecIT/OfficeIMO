@@ -1,6 +1,9 @@
 using DocumentFormat.OpenXml.CustomProperties;
-using DocumentFormat.OpenXml.VariantTypes;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
+using System.Text;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -10,7 +13,7 @@ namespace OfficeIMO.Excel {
         private object? _value;
         private ExcelCustomPropertyType _propertyType;
         private Action? _changed;
-        private CustomDocumentProperty? _sourceProperty;
+        private OfficeXmlNode _sourceProperty;
         private byte[]? _sourceBinary;
         private bool _valueChanged;
 
@@ -116,81 +119,59 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public ExcelCustomProperty(byte[] value) : this(value == null ? throw new ArgumentNullException(nameof(value)) : (byte[])value.Clone(), ExcelCustomPropertyType.Binary) { }
 
-        internal ExcelCustomProperty(CustomDocumentProperty property) {
-            _sourceProperty = (CustomDocumentProperty)property.CloneNode(true);
+        private const int VariantTypes = OfficeXmlNamespaces.DocPropsVTypes;
+        private static readonly string[] VariantReadOrder = {
+            "i4", "i8", "i2", "i1", "int", "ui1", "ui2", "ui4", "uint", "ui8",
+            "filetime", "date", "r4", "r8", "decimal", "lpwstr", "lpstr", "bstr", "bool", "blob", "oblob"
+        };
+
+        internal ExcelCustomProperty(OfficeXmlNode property) {
+            _sourceProperty = CopyProperty(property);
             LoadValue(property);
             _sourceBinary = _value is byte[] bytes ? (byte[])bytes.Clone() : null;
         }
 
-        private void LoadValue(CustomDocumentProperty property) {
-            if (property.VTInt32 != null) {
-                _value = int.Parse(property.VTInt32.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTInt64 != null) {
-                long value = long.Parse(property.VTInt64.Text, CultureInfo.InvariantCulture);
-                _value = value >= int.MinValue && value <= int.MaxValue ? (int)value : value;
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTShort != null) {
-                _value = (int)short.Parse(property.VTShort.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTByte != null) {
-                _value = (int)sbyte.Parse(property.VTByte.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTInteger != null) {
-                _value = int.Parse(property.VTInteger.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTUnsignedByte != null) {
-                _value = byte.Parse(property.VTUnsignedByte.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTUnsignedShort != null) {
-                _value = ushort.Parse(property.VTUnsignedShort.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTUnsignedInt32 != null) {
-                _value = uint.Parse(property.VTUnsignedInt32.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTUnsignedInteger != null) {
-                _value = ulong.Parse(property.VTUnsignedInteger.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTUnsignedInt64 != null) {
-                _value = ulong.Parse(property.VTUnsignedInt64.Text, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberInteger;
-            } else if (property.VTFileTime != null) {
-                _value = DateTime.Parse(property.VTFileTime.Text, CultureInfo.InvariantCulture).ToUniversalTime();
-                _propertyType = ExcelCustomPropertyType.DateTime;
-            } else if (property.VTDate != null) {
-                _value = DateTime.Parse(property.VTDate.Text, CultureInfo.InvariantCulture).ToUniversalTime();
-                _propertyType = ExcelCustomPropertyType.DateTime;
-            } else if (property.VTFloat != null) {
-                _value = OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(property.VTFloat.Text, System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberDouble;
-            } else if (property.VTDouble != null) {
-                _value = OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(property.VTDouble.Text, System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberDouble;
-            } else if (property.VTDecimal != null) {
-                _value = decimal.Parse(property.VTDecimal.Text, NumberStyles.Float, CultureInfo.InvariantCulture);
-                _propertyType = ExcelCustomPropertyType.NumberDouble;
-            } else if (property.VTLPWSTR != null) {
-                _value = property.VTLPWSTR.Text;
-                _propertyType = ExcelCustomPropertyType.Text;
-            } else if (property.VTLPSTR != null) {
-                _value = property.VTLPSTR.Text;
-                _propertyType = ExcelCustomPropertyType.Text;
-            } else if (property.VTBString != null) {
-                _value = property.VTBString.Text;
-                _propertyType = ExcelCustomPropertyType.Text;
-            } else if (property.VTBool != null) {
-                _value = ParseBooleanProperty(property.VTBool.Text);
-                _propertyType = ExcelCustomPropertyType.YesNo;
-            } else if (property.VTBlob != null) {
-                _value = ParseBinaryProperty(property.VTBlob.Text);
-                _propertyType = ExcelCustomPropertyType.Binary;
-            } else if (property.VTOBlob != null) {
-                _value = ParseBinaryProperty(property.VTOBlob.Text);
-                _propertyType = ExcelCustomPropertyType.Binary;
-            } else {
-                _value = property.InnerText;
-                _propertyType = ExcelCustomPropertyType.Text;
+        private static object BoxInt64(long value) =>
+            value is >= int.MinValue and <= int.MaxValue ? (object)(int)value : value;
+
+        private void LoadValue(OfficeXmlNode property) {
+            foreach (string variant in VariantReadOrder) {
+                OfficeXmlNode node = property.Child(VariantTypes, variant);
+                if (node.IsNone) continue;
+                string text = node.InnerText;
+                (object Value, ExcelCustomPropertyType Type) decoded = variant switch {
+                    "i4" or "int" => (int.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
+                    "i8" => (BoxInt64(long.Parse(text, CultureInfo.InvariantCulture)), ExcelCustomPropertyType.NumberInteger),
+                    "i2" => ((int)short.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
+                    "i1" => ((int)sbyte.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
+                    "ui1" => (byte.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
+                    "ui2" => (ushort.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
+                    "ui4" => (uint.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
+                    "uint" or "ui8" => (ulong.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
+                    "filetime" or "date" => (DateTime.Parse(text, CultureInfo.InvariantCulture).ToUniversalTime(), ExcelCustomPropertyType.DateTime),
+                    "r4" or "r8" => (OfficeRoundTripText.ParseDouble(text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberDouble),
+                    "decimal" => (decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberDouble),
+                    "bool" => (ParseBooleanProperty(text), ExcelCustomPropertyType.YesNo),
+                    "blob" or "oblob" => (ParseBinaryProperty(text), ExcelCustomPropertyType.Binary),
+                    _ => (text, ExcelCustomPropertyType.Text)
+                };
+                (_value, _propertyType) = decoded;
+                return;
             }
+
+            _value = property.InnerText;
+            _propertyType = ExcelCustomPropertyType.Text;
+        }
+
+        private static OfficeXmlNode CopyProperty(OfficeXmlNode source) {
+            OfficeXmlTree tree;
+            if (source.Tree is { } owned) {
+                tree = OfficeXmlTree.CopyElement(owned, source.Node);
+            } else {
+                byte[] markup = source.OuterXml();
+                tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+            }
+            return new OfficeXmlNode(tree, tree.Root);
         }
 
         /// <summary>Refreshes saved metadata without detaching the caller's live property object.</summary>
@@ -207,61 +188,50 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Retains native metadata and untouched variants; an explicit value edit replaces only the value payload.</summary>
-        internal CustomDocumentProperty ToOpenXml(string name, CustomDocumentProperty? replacedProperty = null) {
-            CustomDocumentProperty? metadata = _sourceProperty ?? replacedProperty;
-            var property = metadata != null ? (CustomDocumentProperty)metadata.CloneNode(true) : new CustomDocumentProperty {
-                FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}",
-                Name = name
-            };
-            property.Name = name;
-            bool binaryChanged = _value is byte[] bytes && (_sourceBinary == null || !bytes.SequenceEqual(_sourceBinary));
-            if (_sourceProperty != null && !_valueChanged && !binaryChanged) {
-                return property;
-            }
+        internal OfficeXmlNode CreateXmlNode(string name, OfficeXmlNode root, OfficeXmlNode replaced = default) {
+            OfficeXmlNode metadata = _sourceProperty.Exists ? _sourceProperty : replaced;
+            OfficeXmlNode property = metadata.Exists ? CopyProperty(metadata) : root.CreateElement(OfficeXmlNamespaces.CustomProperties, "property");
+            if (metadata.IsNone) property.SetAttribute("fmtid", "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}");
+            property.SetAttribute("name", System.Xml.XmlConvert.VerifyXmlChars(name));
+            if (_sourceProperty.Exists && !_valueChanged && !HasInPlaceBinaryEdit) return property;
 
-            property.RemoveAllChildren();
-
-            switch (PropertyType) {
-                case ExcelCustomPropertyType.DateTime:
-                    property.VTFileTime = new VTFileTime(string.Format(CultureInfo.InvariantCulture, "{0:s}Z", Convert.ToDateTime(Value, CultureInfo.InvariantCulture).ToUniversalTime()));
-                    break;
-                case ExcelCustomPropertyType.NumberInteger:
-                    if (Value is byte unsignedByte) {
-                        property.VTUnsignedByte = new VTUnsignedByte(unsignedByte.ToString(CultureInfo.InvariantCulture));
-                    } else if (Value is ushort unsignedShort) {
-                        property.VTUnsignedShort = new VTUnsignedShort(unsignedShort.ToString(CultureInfo.InvariantCulture));
-                    } else if (Value is ulong unsignedLong) {
-                        property.VTUnsignedInt64 = new VTUnsignedInt64(unsignedLong.ToString(CultureInfo.InvariantCulture));
-                    } else if (Value is uint unsignedInteger) {
-                        property.VTUnsignedInt32 = new VTUnsignedInt32(unsignedInteger.ToString(CultureInfo.InvariantCulture));
-                    } else {
-                        long integer = Convert.ToInt64(Value, CultureInfo.InvariantCulture);
-                        if (integer >= int.MinValue && integer <= int.MaxValue) {
-                            property.VTInt32 = new VTInt32(integer.ToString(CultureInfo.InvariantCulture));
-                        } else {
-                            property.VTInt64 = new VTInt64(integer.ToString(CultureInfo.InvariantCulture));
-                        }
-                    }
-                    break;
-                case ExcelCustomPropertyType.NumberDouble:
-                    if (Value is decimal decimalValue) {
-                        property.VTDecimal = new VTDecimal(decimalValue.ToString(CultureInfo.InvariantCulture));
-                    } else {
-                        property.VTDouble = new VTDouble(InvariantNumberText.Get(OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(Value, CultureInfo.InvariantCulture)));
-                    }
-                    break;
-                case ExcelCustomPropertyType.YesNo:
-                    property.VTBool = new VTBool(Convert.ToBoolean(Value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
-                    break;
-                case ExcelCustomPropertyType.Binary:
-                    property.VTBlob = new VTBlob(Convert.ToBase64String(GetBinaryValue()));
-                    break;
-                default:
-                    property.VTLPWSTR = new VTLPWSTR(Convert.ToString(Value, CultureInfo.InvariantCulture) ?? string.Empty);
-                    break;
-            }
-
+            while (property.FirstChild is { Exists: true } previous) previous.Remove();
+            (string variant, string text) = WriteVariant();
+            OfficeXmlNode element = property.CreateElement(VariantTypes, variant);
+            element.SetInnerText(System.Xml.XmlConvert.VerifyXmlChars(text));
+            property.Append(element);
             return property;
+        }
+
+        internal bool HasInPlaceBinaryEdit =>
+            _value is byte[] bytes && (_sourceBinary == null || !bytes.AsSpan().SequenceEqual(_sourceBinary));
+
+        // The legacy XLS preservation check still compares the SDK property's markup.
+        internal CustomDocumentProperty ToOpenXml(string name) {
+            OfficeXmlNode root = OfficeXmlNode.FromSdk(new Properties());
+            return new CustomDocumentProperty(Encoding.UTF8.GetString(CreateXmlNode(name, root).OuterXml()));
+        }
+
+        private (string Name, string Text) WriteVariant() => PropertyType switch {
+            ExcelCustomPropertyType.DateTime => ("filetime", string.Format(CultureInfo.InvariantCulture, "{0:s}Z", Convert.ToDateTime(Value, CultureInfo.InvariantCulture).ToUniversalTime())),
+            ExcelCustomPropertyType.NumberInteger => WriteIntegerVariant(Value),
+            ExcelCustomPropertyType.NumberDouble when Value is decimal number => ("decimal", number.ToString(CultureInfo.InvariantCulture)),
+            ExcelCustomPropertyType.NumberDouble => ("r8", InvariantNumberText.Get(OfficeRoundTripText.ToDouble(Value, CultureInfo.InvariantCulture))),
+            ExcelCustomPropertyType.YesNo => ("bool", Convert.ToBoolean(Value, CultureInfo.InvariantCulture) ? "true" : "false"),
+            ExcelCustomPropertyType.Binary => ("blob", Convert.ToBase64String(GetBinaryValue())),
+            _ => ("lpwstr", Convert.ToString(Value, CultureInfo.InvariantCulture) ?? string.Empty)
+        };
+
+        private static (string Name, string Text) WriteIntegerVariant(object? value) {
+            switch (value) {
+                case byte number: return ("ui1", number.ToString(CultureInfo.InvariantCulture));
+                case ushort number: return ("ui2", number.ToString(CultureInfo.InvariantCulture));
+                case ulong number: return ("ui8", number.ToString(CultureInfo.InvariantCulture));
+                case uint number: return ("ui4", number.ToString(CultureInfo.InvariantCulture));
+                default:
+                    long integer = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+                    return (integer >= int.MinValue && integer <= int.MaxValue ? "i4" : "i8", InvariantNumberText.Get(integer));
+            }
         }
 
         private static bool ParseBooleanProperty(string text) {

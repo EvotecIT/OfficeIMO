@@ -1,9 +1,6 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -133,12 +130,4 @@ internal static class OfficeOpenXmlChartTrendlines {
         OfficeOpenXmlChartFidelityScope.Record("The '" + preset + "' dash pattern is drawn with the nearest shared dash pattern.");
         return nearest;
     }
-
-    // SDK callers
-    internal static OfficeChartTrendline? Read(OpenXmlCompositeElement series, A.ColorScheme? scheme, string seriesName) => Read(OfficeXmlNode.FromSdk(series), OfficeXmlNode.FromSdk(scheme), seriesName);
-    internal static bool HidesLine(A.Outline? outline) => HidesLine(OfficeXmlNode.FromSdk(outline));
-    internal static OfficeStrokeDashStyle? ReadDashOrApproximate(A.Outline? outline) => ReadDashOrApproximate(OfficeXmlNode.FromSdk(outline));
-    internal static string? ReadLegendName(OpenXmlCompositeElement series, C.Trendline trendline, OfficeChartTrendlineType type, int? order, int? period, string seriesName) =>
-        ReadLegendName(OfficeXmlNode.FromSdk(series), OfficeXmlNode.FromSdk(trendline), type, order, period, seriesName);
-    internal static OfficeStrokeDashStyle? ReadDash(A.Outline? outline) => ReadDash(OfficeXmlNode.FromSdk(outline));
 }

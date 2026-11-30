@@ -1,8 +1,6 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -327,19 +325,4 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
         value == OfficeChartAxisTickMark.Inside ? "in" :
         value == OfficeChartAxisTickMark.Outside ? "out" :
         value == OfficeChartAxisTickMark.Cross ? "cross" : "none";
-
-    // SDK callers
-    internal static C.ValueAxis? Resolve(C.PlotArea? plot) => (C.ValueAxis?)Resolve(OfficeXmlNode.FromSdk(plot)).SdkElement;
-
-    internal static OfficeChartValueAxisLayout? Read(C.PlotArea? plot, Func<string>? resolveSourceLinkedFormat = null) =>
-        Read(OfficeXmlNode.FromSdk(plot), resolveSourceLinkedFormat);
-
-    internal static void Apply(C.Chart? chart, OfficeChartValueAxisLayout layout) => Apply(OfficeXmlNode.FromSdk(chart), layout);
-
-    internal static void QualifyLinearProjection(C.PlotArea? plot) => QualifyLinearProjection(OfficeXmlNode.FromSdk(plot));
-
-    internal static void QualifyTypefaceOnlyTitleAppearance(C.PlotArea? plot) => QualifyTypefaceOnlyTitleAppearance(OfficeXmlNode.FromSdk(plot));
-
-    internal static string? ReadDrawableNumberFormat(OpenXmlCompositeElement owner, string role = "axis") =>
-        ReadDrawableNumberFormat(OfficeXmlNode.FromSdk(owner), role);
 }

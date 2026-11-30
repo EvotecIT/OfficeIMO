@@ -25,5 +25,15 @@ namespace OfficeIMO.Excel {
             }
             return listErrors;
         }
+
+#if DEBUG
+        internal static void ValidateWorksheetSchema(object worksheet, string sheetName) {
+            var validator = new OpenXmlValidator();
+            ValidationErrorInfo? error = validator.Validate((OpenXmlElement)worksheet).FirstOrDefault();
+            if (error != null) {
+                throw new InvalidOperationException($"OpenXmlValidator failure in worksheet '{sheetName}': {error.Description}");
+            }
+        }
+#endif
     }
 }

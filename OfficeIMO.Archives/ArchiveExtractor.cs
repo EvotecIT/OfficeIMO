@@ -21,23 +21,39 @@ public static partial class ArchiveExtractor {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         cancellationToken.ThrowIfCancellationRequested();
-        string package = Path.GetFullPath(packagePath);
         var output = ResolveDestination(destinationDirectory);
-        using var source = new FileStream(package, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return Extract(source, output, limits, Path.GetFileName(packagePath), cancellationToken);
+    }
+
+    /// <summary>Extracts a bounded snapshot from the stream's current position through EOF, leaving it open.
+    /// The operation admits input as it is copied, before the format is known. Supply a source name to name a
+    /// standalone compressed file that carries no member name.</summary>
+    public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, string? sourceName = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+        var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+        cancellationToken.ThrowIfCancellationRequested();
+        var output = ResolveDestination(destinationDirectory);
+        using Stream snapshot = ArchiveReader.Snapshot(source, limits, cancellationToken);
+        return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken, inputAdmitted: true);
+    }
+
+    private static ArchiveExtractionResult Extract(Stream source, (string Destination, string Parent) output,
+        ArchiveLimits limits, string? sourceName, CancellationToken cancellationToken, bool inputAdmitted = false) {
         ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
-        limits.Operation.AdmitInput(source.Length);
         ArchiveFormat format = Detect(source, cancellationToken);
         StreamCodec codec = StreamCodecs.Of(format);
-        TarSource? content = null;
-        if (codec is StreamCodec.Zstandard or StreamCodec.Xz or StreamCodec.Lzip) {
-            // Zstandard, xz and lzip are decoded once, against the caller's limits, before the content decides between a
-            // TAR and a single file. A list that allows neither is refused before anything is decoded.
-            if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))
-                && !limits.AllowedFormats.Contains(format)) throw NotAllowed(format);
-            content = TarSource.OpenContent(source, limits, cancellationToken);
-            format = content.IsTar ? StreamCodecs.TarFormat(codec) : format;
-        }
-        using (content) return Publish(output, limits, format, cancellationToken, ExtractInto);
+        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)
+            && (codec == StreamCodec.None || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))))
+            throw NotAllowed(format);
+        if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
+
+        // Decode once before choosing between TAR and a single file. Publish checks the classified format.
+        using TarSource? content = codec == StreamCodec.None ? null : TarSource.OpenContent(source, limits, cancellationToken);
+        if (content?.IsTar == true) format = StreamCodecs.TarFormat(codec);
+        return Publish(output, limits, format, cancellationToken, ExtractInto);
 
         long ExtractInto(string staging, List<ExtractedArchiveFile> files) {
             long total = 0;
@@ -47,15 +63,15 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.SevenZip: ExtractSevenZip(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Rar5: total = StageRar5(Rar5Archive.Open(source, limits, cancellationToken), staging, limits, files, cancellationToken); break;
                 case ArchiveFormat.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken); break;
-                case ArchiveFormat.Tar:
-                case ArchiveFormat.TarGZip: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.Tar: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.TarGZip:
                 case ArchiveFormat.TarZstandard:
                 case ArchiveFormat.TarXz:
                 case ArchiveFormat.TarLzip: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
-                case ArchiveFormat.GZip: ExtractGZip(source, package, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.GZip:
                 case ArchiveFormat.Zstandard:
                 case ArchiveFormat.Xz:
-                case ArchiveFormat.Lzip: ExtractCompressedFile(codec, content!, package, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.Lzip: ExtractCompressedFile(codec, content!, sourceName, staging, limits, files, ref total, cancellationToken); break;
                 default: throw new NotSupportedException("Unsupported archive format.");
             }
             return total;
@@ -102,9 +118,7 @@ public static partial class ArchiveExtractor {
             throw new IOException("Extraction requires an absent or empty destination directory.");
     }
     /// <summary>Detects a seekable container from its initial bytes and restores the caller's stream position.
-    /// Gzip input is classified as TAR when its first decompressed block is a TAR header. Zstandard, xz and lzip are
-    /// reported as single files without decoding anything; <see cref="TarSource.OpenContent"/> decides between a TAR and
-    /// a single file after its metered decode.</summary>
+    /// Compression wrappers are identified without decoding. <see cref="TarSource.OpenContent"/> classifies the decoded content.</summary>
     internal static ArchiveFormat Detect(Stream source, CancellationToken token) {
         long originalPosition = source.Position;
         try {
@@ -117,16 +131,13 @@ public static partial class ArchiveExtractor {
                 // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
                 headerLength = Fill(source, header, 512, token, start: headerLength);
                 if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
-                if (codec != StreamCodec.GZip) return StreamCodecs.FileFormat(codec);
-                source.Position = 0;
-                var peek = new byte[1024];
-                return LooksLikeTar(peek, GZipContent.Peek(source, peek, peek.Length, token)) ? ArchiveFormat.TarGZip : ArchiveFormat.GZip;
+                return StreamCodecs.FileFormat(codec);
             }
             if (TryDetectMagic(header, headerLength, out ArchiveFormat format)) return format;
             if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);
             if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
-            if (LooksLikeEmptyTar(header, headerLength)) return ArchiveFormat.Tar;
+            if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormat.Tar;
             throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, Cabinet, Windows Installer, TAR, gzip, Zstandard, xz or lzip container.");
         } finally {
             source.Position = originalPosition;
@@ -166,11 +177,6 @@ public static partial class ArchiveExtractor {
         return length >= 4 && bytes[0] == 'P' && bytes[1] == 'K' && (bytes[2] == 3 && bytes[3] == 4
             || bytes[2] == 5 && (bytes[3] == 5 || bytes[3] == 6) || bytes[2] == 6 && bytes[3] == 6);
     }
-    /// <summary>A checksum-valid TAR header, or the two zero blocks of an empty TAR archive.</summary>
-    internal static bool LooksLikeTar(byte[] bytes, int length) =>
-        TarArchiveContent.IsHeader(bytes, length) || LooksLikeEmptyTar(bytes, length);
-    private static bool LooksLikeEmptyTar(byte[] bytes, int length) =>
-        length >= 1024 && TarArchiveContent.IsZeroBlock(bytes) && TarArchiveContent.IsZeroBlock(bytes, 512);
     private static void ExtractCab(Stream source, string staging, ArchiveLimits limits, List<ExtractedArchiveFile> files,
         ref long total, CancellationToken token) {
         var paths = new ArchivePaths(limits);
@@ -196,12 +202,7 @@ public static partial class ArchiveExtractor {
         List<ExtractedArchiveFile> files, ref long total, CancellationToken token, byte[]? stagingCopyBuffer = null) {
         limits.CheckEntry(length);
         ArchiveLimits.Add(ref total, length, limits.Expanded, "MaxExpandedBytes");
-        string target = Path.GetFullPath(Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)));
-        string prefix = Path.GetFullPath(staging).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            + Path.DirectorySeparatorChar;
-        if (!target.StartsWith(prefix, Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-            throw new InvalidDataException("Archive member escapes the staging directory.");
-        ArchivePaths.RejectLinks(target, staging);
+        string target = StagingPath(staging, path);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         ArchivePaths.RejectLinks(target, staging);
         using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);

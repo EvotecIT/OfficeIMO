@@ -164,15 +164,7 @@ namespace OfficeIMO.Excel {
                 sequentialCore: () => {
                     for (int i = 0; i < cells.Count; i++) {
                         var (r, c, v, fmt) = cells[i];
-                        // Direct cell write path
-                        if (v == null) {
-                            SetMissingTabularCellValue(GetWritableValueCell(r, c));
-                            CompleteCellValueMutation(r, c);
-                        } else {
-                            CellValueCore(r, c, v);
-                            // The value writer already admitted this cell and synchronized its header.
-                            ClearTabularReplacementValueMetadata(GetCell(r, c));
-                        }
+                        ReplaceTabularCellValue(r, c, v);
                         if (!string.IsNullOrWhiteSpace(fmt)) {
                             // Apply number format using existing API
                             FormatCell(r, c, fmt!);

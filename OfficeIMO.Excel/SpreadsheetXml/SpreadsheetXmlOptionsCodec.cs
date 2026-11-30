@@ -3,6 +3,8 @@ using System.Xml;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
@@ -35,7 +37,7 @@ internal static partial class SpreadsheetXmlOptionsCodec {
             properties.PageSetupProperties ??= new PageSetupProperties(); properties.PageSetupProperties.FitToPage = true;
         }
         ReadProtection(worksheetSource, source, worksheet);
-        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart, worksheet);
+        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart.GetStream, worksheet.WriteTo);
     }
 
     private static void ReadPageSetup(XElement source, Worksheet worksheet, SpreadsheetXmlContext context) {
@@ -93,55 +95,77 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         worksheet.AddChild(options, true);
     }
 
-    internal static void Write(XmlWriter writer, Sheet sheet, WorksheetPart? part, SpreadsheetXmlContext context) {
+    private const int Ns = OfficeXmlNamespaces.SpreadsheetML;
+
+    internal static void Write(XmlWriter writer, OfficeXmlNode sheet, OfficeXmlNode worksheet, SpreadsheetXmlContext context) {
         var result = new XElement(X + "WorksheetOptions");
-        if (sheet.State?.Value == SheetStateValues.Hidden || sheet.State?.Value == SheetStateValues.VeryHidden) result.Add(new XElement(X + "Visible", sheet.State.Value == SheetStateValues.Hidden ? "SheetHidden" : "SheetVeryHidden"));
-        Worksheet? worksheet = part?.Worksheet;
-        var view = worksheet?.GetFirstChild<SheetViews>()?.GetFirstChild<SheetView>();
-        if (view?.ShowGridLines?.Value == false) result.Add(new XElement(X + "DoNotDisplayGridlines"));
-        if (view?.ShowRowColHeaders?.Value == false) result.Add(new XElement(X + "DoNotDisplayHeadings"));
-        if (view?.TabSelected?.Value == true) result.Add(new XElement(X + "Selected"));
-        if (view?.ZoomScale != null) result.Add(new XElement(X + "Zoom", view.ZoomScale.Value));
-        if (view?.Pane is DocumentFormat.OpenXml.Spreadsheet.Pane pane) {
-            if (pane.State?.Value == PaneStateValues.Frozen || pane.State?.Value == PaneStateValues.FrozenSplit) {
-                result.Add(new XElement(X + "FreezePanes"), new XElement(X + "FrozenNoSplit"), new XElement(X + "SplitHorizontal", pane.VerticalSplit?.Value ?? 0), new XElement(X + "SplitVertical", pane.HorizontalSplit?.Value ?? 0));
-                if (ExcelReference.TryParse(pane.TopLeftCell?.Value ?? "A1", out var address) && address != null) result.Add(new XElement(X + "TopRowBottomPane", address.Start.Row - 1), new XElement(X + "LeftColumnRightPane", address.Start.Column - 1));
-                result.Add(new XElement(X + "ActivePane", pane.ActivePane?.InnerText switch { "topRight" => "1", "bottomLeft" => "2", "topLeft" => "3", _ => "0" }));
+        string? state = sheet.Attribute("state");
+        if (state is "hidden" or "veryHidden") result.Add(new XElement(X + "Visible", state == "hidden" ? "SheetHidden" : "SheetVeryHidden"));
+        OfficeXmlNode view = worksheet.Child(Ns, "sheetViews").Child(Ns, "sheetView");
+        if (view.BooleanAttribute("showGridLines") == false) result.Add(new XElement(X + "DoNotDisplayGridlines"));
+        if (view.BooleanAttribute("showRowColHeaders") == false) result.Add(new XElement(X + "DoNotDisplayHeadings"));
+        if (view.BooleanAttribute("tabSelected") == true) result.Add(new XElement(X + "Selected"));
+        if (view.UInt32Attribute("zoomScale") is uint zoom) result.Add(new XElement(X + "Zoom", zoom));
+        if (view.Child(Ns, "pane") is { Exists: true } pane) {
+            if (pane.Attribute("state") is "frozen" or "frozenSplit") {
+                result.Add(new XElement(X + "FreezePanes"), new XElement(X + "FrozenNoSplit"),
+                    new XElement(X + "SplitHorizontal", pane.DoubleAttribute("ySplit") ?? 0),
+                    new XElement(X + "SplitVertical", pane.DoubleAttribute("xSplit") ?? 0));
+                if (ExcelReference.TryParse(pane.Attribute("topLeftCell") ?? "A1", out var address) && address != null)
+                    result.Add(new XElement(X + "TopRowBottomPane", address.Start.Row - 1), new XElement(X + "LeftColumnRightPane", address.Start.Column - 1));
+                result.Add(new XElement(X + "ActivePane", pane.Attribute("activePane") switch { "topRight" => "1", "bottomLeft" => "2", "topLeft" => "3", _ => "0" }));
             } else context.Omitted("unfrozen split panes");
         }
         WritePrint(result, worksheet, context);
-        if (worksheet?.GetFirstChild<SheetProtection>() is SheetProtection protection) {
-            WriteProtection(result, protection, context);
-        }
+        if (worksheet.Child(Ns, "sheetProtection") is { Exists: true } protection) WriteProtection(result, protection, context);
         if (result.HasElements) result.WriteTo(writer);
     }
 
-    private static void WritePrint(XElement target, Worksheet? worksheet, SpreadsheetXmlContext context) {
+    private static void WritePrint(XElement target, OfficeXmlNode worksheet, SpreadsheetXmlContext context) {
         var setup = new XElement(X + "PageSetup");
-        var margins = worksheet?.GetFirstChild<PageMargins>(); var page = worksheet?.GetFirstChild<PageSetup>(); var options = worksheet?.GetFirstChild<PrintOptions>();
-        var headerFooter = worksheet?.GetFirstChild<HeaderFooter>();
-        if (page != null || options != null) {
+        OfficeXmlNode margins = worksheet.Child(Ns, "pageMargins");
+        OfficeXmlNode page = worksheet.Child(Ns, "pageSetup");
+        OfficeXmlNode options = worksheet.Child(Ns, "printOptions");
+        OfficeXmlNode headerFooter = worksheet.Child(Ns, "headerFooter");
+        if (page.Exists || options.Exists) {
             var layout = new XElement(X + "Layout");
-            if (page?.Orientation != null) layout.Add(new XAttribute(X + "Orientation", page.Orientation.Value == OrientationValues.Landscape ? "Landscape" : "Portrait"));
-            if (page?.UseFirstPageNumber?.Value == true && page.FirstPageNumber != null) layout.Add(new XAttribute(X + "StartPageNumber", page.FirstPageNumber.Value));
-            if (options?.HorizontalCentered != null) layout.Add(new XAttribute(X + "CenterHorizontal", options.HorizontalCentered.Value ? "1" : "0"));
-            if (options?.VerticalCentered != null) layout.Add(new XAttribute(X + "CenterVertical", options.VerticalCentered.Value ? "1" : "0"));
+            if (page.Attribute("orientation") is { } orientation)
+                layout.Add(new XAttribute(X + "Orientation", orientation == "landscape" ? "Landscape" : "Portrait"));
+            if (page.BooleanAttribute("useFirstPageNumber") == true && page.UInt32Attribute("firstPageNumber") is uint first)
+                layout.Add(new XAttribute(X + "StartPageNumber", first));
+            if (options.BooleanAttribute("horizontalCentered") is bool horizontal) layout.Add(new XAttribute(X + "CenterHorizontal", horizontal ? "1" : "0"));
+            if (options.BooleanAttribute("verticalCentered") is bool vertical) layout.Add(new XAttribute(X + "CenterVertical", vertical ? "1" : "0"));
             if (layout.HasAttributes) setup.Add(layout);
         }
-        if (margins != null) setup.Add(new XElement(X + "PageMargins", new XAttribute(X + "Left", margins.Left?.Value ?? .7), new XAttribute(X + "Right", margins.Right?.Value ?? .7), new XAttribute(X + "Top", margins.Top?.Value ?? .75), new XAttribute(X + "Bottom", margins.Bottom?.Value ?? .75)));
-        if (margins?.Header != null || headerFooter?.OddHeader != null) setup.Add(new XElement(X + "Header", new XAttribute(X + "Margin", margins?.Header?.Value ?? .3), new XAttribute(X + "Data", headerFooter?.OddHeader?.Text ?? "")));
-        if (margins?.Footer != null || headerFooter?.OddFooter != null) setup.Add(new XElement(X + "Footer", new XAttribute(X + "Margin", margins?.Footer?.Value ?? .3), new XAttribute(X + "Data", headerFooter?.OddFooter?.Text ?? "")));
-        if (headerFooter?.DifferentFirst?.Value == true || headerFooter?.DifferentOddEven?.Value == true) context.Omitted("first-page or even-page headers and footers");
+        if (margins.Exists) setup.Add(new XElement(X + "PageMargins",
+            new XAttribute(X + "Left", margins.DoubleAttribute("left") ?? .7), new XAttribute(X + "Right", margins.DoubleAttribute("right") ?? .7),
+            new XAttribute(X + "Top", margins.DoubleAttribute("top") ?? .75), new XAttribute(X + "Bottom", margins.DoubleAttribute("bottom") ?? .75)));
+        double? headerMargin = margins.DoubleAttribute("header");
+        double? footerMargin = margins.DoubleAttribute("footer");
+        string? header = headerFooter.ChildText(Ns, "oddHeader");
+        string? footer = headerFooter.ChildText(Ns, "oddFooter");
+        if (headerMargin.HasValue || header != null) setup.Add(new XElement(X + "Header", new XAttribute(X + "Margin", headerMargin ?? .3), new XAttribute(X + "Data", header ?? "")));
+        if (footerMargin.HasValue || footer != null) setup.Add(new XElement(X + "Footer", new XAttribute(X + "Margin", footerMargin ?? .3), new XAttribute(X + "Data", footer ?? "")));
+        if (headerFooter.BooleanAttribute("differentFirst") == true || headerFooter.BooleanAttribute("differentOddEven") == true)
+            context.Omitted("first-page or even-page headers and footers");
         if (setup.HasElements) target.Add(setup);
+
         var print = new XElement(X + "Print");
-        void Add(string name, object? value) { if (value != null) print.Add(new XElement(X + name, value)); }
-        Add("PaperSizeIndex", page?.PaperSize?.Value); Add("Scale", page?.Scale?.Value); Add("FitWidth", page?.FitToWidth?.Value); Add("FitHeight", page?.FitToHeight?.Value);
-        Add("HorizontalResolution", page?.HorizontalDpi?.Value); Add("VerticalResolution", page?.VerticalDpi?.Value);
-        if (page?.BlackAndWhite?.Value == true) Add("BlackAndWhite", ""); if (page?.Draft?.Value == true) Add("DraftQuality", "");
-        if (page?.PageOrder?.Value == PageOrderValues.OverThenDown) Add("LeftToRight", "");
-        if (options?.GridLines?.Value == true) Add("Gridlines", ""); if (options?.Headings?.Value == true) Add("RowColHeadings", "");
+        Add("PaperSizeIndex", page.UInt32Attribute("paperSize")); Add("Scale", page.UInt32Attribute("scale"));
+        Add("FitWidth", page.UInt32Attribute("fitToWidth")); Add("FitHeight", page.UInt32Attribute("fitToHeight"));
+        Add("HorizontalResolution", page.Int32Attribute("horizontalDpi")); Add("VerticalResolution", page.Int32Attribute("verticalDpi"));
+        if (page.BooleanAttribute("blackAndWhite") == true) Add("BlackAndWhite", "");
+        if (page.BooleanAttribute("draft") == true) Add("DraftQuality", "");
+        if (page.Attribute("pageOrder") == "overThenDown") Add("LeftToRight", "");
+        if (options.BooleanAttribute("gridLines") == true) Add("Gridlines", "");
+        if (options.BooleanAttribute("headings") == true) Add("RowColHeadings", "");
         if (print.HasElements) target.Add(print);
-        if (worksheet?.SheetProperties?.PageSetupProperties?.FitToPage?.Value == true) target.Add(new XElement(X + "FitToPage"));
+        if (worksheet.Child(Ns, "sheetPr").Child(Ns, "pageSetUpPr").BooleanAttribute("fitToPage") == true)
+            target.Add(new XElement(X + "FitToPage"));
+
+        void Add(string name, object? value) {
+            if (value != null) print.Add(new XElement(X + name, value));
+        }
     }
 
     private static PaneValues Pane(string value) => value switch { "0" => PaneValues.BottomRight, "1" => PaneValues.TopRight, "2" => PaneValues.BottomLeft, "3" => PaneValues.TopLeft, _ => throw new InvalidDataException("Invalid pane index.") };

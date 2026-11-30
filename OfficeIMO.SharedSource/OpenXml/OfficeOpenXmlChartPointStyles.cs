@@ -1,9 +1,6 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -410,30 +407,4 @@ internal static class OfficeOpenXmlChartPointStyles {
         OfficeChartHatchPattern.WideForwardDiagonal => "wdUpDiag",
         _ => throw new ArgumentOutOfRangeException(nameof(hatch))
     };
-
-    // SDK callers
-    internal static bool IsSupportedPattern(A.PatternFill pattern, A.ColorScheme? scheme) => IsSupportedPattern(OfficeXmlNode.FromSdk(pattern), OfficeXmlNode.FromSdk(scheme));
-    internal static IReadOnlyList<C.DataPoint> GetBoundedPoints(OpenXmlElement series, int maximum = 1_000_000) =>
-        GetBoundedPoints(OfficeXmlNode.FromSdk(series), maximum).Select(point => (C.DataPoint)point.SdkElement!).ToList();
-    internal static bool IsSupported(C.ChartShapeProperties properties, A.ColorScheme? scheme, bool flattenThreeDimensional = false) =>
-        IsSupported(OfficeXmlNode.FromSdk(properties), OfficeXmlNode.FromSdk(scheme), flattenThreeDimensional);
-    internal static bool HasUnsupportedLineAttributes(A.Outline outline) => HasUnsupportedLineAttributes(OfficeXmlNode.FromSdk(outline));
-    internal static bool HasUnsupportedPointContent(C.DataPoint point) => HasUnsupportedPointContent(OfficeXmlNode.FromSdk(point));
-    internal static IReadOnlyList<OfficeChartPointStyle?>? Read(OpenXmlElement series, int count, A.ColorScheme? scheme) =>
-        Read(OfficeXmlNode.FromSdk(series), count, OfficeXmlNode.FromSdk(scheme));
-    internal static IReadOnlyList<OfficeChartPointStyle?>? Read(IReadOnlyList<C.DataPoint> points, int count, A.ColorScheme? scheme, bool flattenThreeDimensional = false) =>
-        Read(points.Select(point => OfficeXmlNode.FromSdk(point)).ToList(), count, OfficeXmlNode.FromSdk(scheme), flattenThreeDimensional);
-    internal static OfficeChartPointStyle? ReadSeriesStyle(OpenXmlElement series, A.ColorScheme? scheme) => ReadSeriesStyle(OfficeXmlNode.FromSdk(series), OfficeXmlNode.FromSdk(scheme));
-    internal static (OfficeChartPointStyle Paint, OfficeColor? Color, bool Automatic) ReadRibbonPaint(OpenXmlElement series, A.ColorScheme? scheme, bool useSpreadsheetDefaultTheme = false) =>
-        ReadRibbonPaint(OfficeXmlNode.FromSdk(series), OfficeXmlNode.FromSdk(scheme), useSpreadsheetDefaultTheme);
-    internal static (OfficeChartPointStyle Paint, OfficeColor? Color, bool Automatic) ReadRibbonPaint(OpenXmlElement series, A.ColorScheme? scheme, OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext colorContext, bool useSpreadsheetDefaultTheme = false) =>
-        ReadRibbonPaint(OfficeXmlNode.FromSdk(series), OfficeXmlNode.FromSdk(scheme), colorContext, useSpreadsheetDefaultTheme);
-    internal static OfficeChartPointStyle? ReadStyle(C.ChartShapeProperties? properties, A.ColorScheme? scheme) => ReadStyle(OfficeXmlNode.FromSdk(properties), OfficeXmlNode.FromSdk(scheme));
-    internal static void ApplySeries(OpenXmlCompositeElement series, OfficeSeries data, OfficeTheme? theme = null) => ApplySeries(OfficeXmlNode.FromSdk(series), data, theme);
-    internal static void ApplyPoints(OpenXmlCompositeElement series, IReadOnlyList<OfficeChartPointStyle?>? styles, IReadOnlyList<OfficeColor?>? colors, int count, OfficeTheme? theme = null) =>
-        ApplyPoints(OfficeXmlNode.FromSdk(series), styles, colors, count, theme);
-    internal static void ApplyPoint(OpenXmlCompositeElement series, uint index, OfficeChartPointStyle? style, OfficeColor? legacyColor = null) =>
-        ApplyPoint(OfficeXmlNode.FromSdk(series), index, style, legacyColor);
-    internal static void ApplySeriesPaint(C.ChartShapeProperties properties, OfficeChartPointStyle style, OfficeTheme? theme = null) =>
-        ApplySeriesPaint(OfficeXmlNode.FromSdk(properties), style, theme);
 }

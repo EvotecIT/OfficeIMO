@@ -8,6 +8,7 @@ internal static partial class TableDetector {
     // A rule ending at a crossing rule's centre stops up to half the crossing stroke short of its far edge.
     private const double LatticeTouchTolerance = 1.5D;
     private const double LatticeMinimumCellSize = 2D;
+    private const int MaximumLatticeHeaderLabelLength = 48;
     private const int MaximumLatticeIntersectionChecks = 1 << 20;
 
     /// <summary>
@@ -408,10 +409,11 @@ internal static partial class TableDetector {
             context.ConsumeWork();
             // The run's first visible character places it in a column; the middle of its text height places it
             // in a row. Word spacing can stretch a leading space across a whole column.
+            double middle = span.Y + Math.Max(0D, span.FontSize) * 0.3D;
+            if (middle > y[0] || middle < y[rowCount]) continue;
             (double inkStart, double inkEnd, bool reliable) = VisibleExtent(span, x);
             double start = inkStart + 0.5D;
-            double middle = span.Y + Math.Max(0D, span.FontSize) * 0.3D;
-            if (start < x[0] || start > x[columnCount] || middle > y[0] || middle < y[rowCount]) continue;
+            if (start < x[0] || start > x[columnCount]) continue;
             int column = Locate(x, start, ascending: true);
             int row = Locate(y, middle, ascending: false);
             // Text overflowing into an undivided neighbour, as spreadsheets let it, stays in its own cell. A run
@@ -420,7 +422,8 @@ internal static partial class TableDetector {
             double end = inkEnd;
             if (span.ClipPath is PdfPageClipPath clip && clip.IsRectangle) end = Math.Min(end, clip.X + clip.Width);
             bool crosses = false;
-            Array.Clear(drawn, 0, drawn.Length);
+            if (reliable && column + 1 < columnCount && x[column + 1] < end - LatticeAxisTolerance)
+                Array.Clear(drawn, 0, drawn.Length);
             for (int boundary = column + 1; reliable && boundary < columnCount && x[boundary] < end - LatticeAxisTolerance; boundary++) {
                 foreach (PdfTableRuling divider in verticals) {
                     context.ConsumeWork();
@@ -445,7 +448,9 @@ internal static partial class TableDetector {
         var baselines = new List<(double Y, int Column)>();
         var rowRuns = new List<PdfTextSpan>[rowCount];
         bool[] usedColumns = new bool[columnCount];
-        int fullRows = 0, foldedRows = 0, textRows = 0;
+        int fullRows = 0, foldedRows = 0, textRows = 0, filledCells = 0;
+        long textLength = 0;
+        string[]? firstTextRow = null;
         for (int row = 0; row < rowCount; row++) {
             values[row] = new string[columnCount];
             rowRuns[row] = new List<PdfTextSpan>();
@@ -468,6 +473,9 @@ internal static partial class TableDetector {
                     foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                     if (cellLines.Count > 1 && !WrapsInCell(cellLines, x[column], x[column + 1])) wrapped = false;
                 }
+                int length = values[row][column].Length;
+                if (length > 0) filledCells++;
+                textLength += length;
                 foreach (PdfTextSpan run in runs) {
                     PdfTextSpan source = fragments.TryGetValue(run, out PdfTextSpan? whole) ? whole : run;
                     if (!ReferenceEquals(source, run) && rowRuns[row].Contains(source)) continue;
@@ -480,7 +488,10 @@ internal static partial class TableDetector {
             // The first row with text is the header, whose cells may all wrap to the same lines; a body row whose
             // every multi-line cell wraps is one row of long values, not several rows folded together.
             if (textRows > 0 && !wrapped && IsFoldedRow(baselines, filled)) foldedRows++;
-            if (filled > 0) textRows++;
+            if (filled > 0) {
+                firstTextRow ??= values[row];
+                textRows++;
+            }
         }
         // A boxed paragraph, a frame around a page or a form whose boxes each hold one label is not a table:
         // most rows of a table fill two cells or more.
@@ -496,18 +507,16 @@ internal static partial class TableDetector {
             if (usedColumns[column]) keptColumns.Add(column);
         }
         if (keptColumns.Count < 2) return null;
-        // Form boxes are sparse and hold labels and instructions; table cells are mostly filled with short values.
-        int filledCells = 0;
-        long textLength = 0;
-        for (int row = 0; row < rowCount; row++) {
-            foreach (int column in keptColumns) {
-                string value = values[row][column];
-                if (value.Length == 0) continue;
-                filledCells++;
-                textLength += value.Length;
-            }
-        }
-        if (filledCells < (long)textRows * keptColumns.Count * 0.35D || textLength > filledCells * 80L) return null;
+        // Long answers and instructions are weak table evidence on their own. A complete grid with a labelled
+        // header and populated cells on every text row can also hold descriptions that wrap across many lines.
+        if (filledCells < (long)textRows * keptColumns.Count * 0.35D) return null;
+        if (textLength > filledCells * 80L &&
+            (textRows < 3 || filledCells != textRows * columnCount || firstTextRow is null ||
+             !LooksLikeHeaderRow(firstTextRow) ||
+             firstTextRow.Any(static value => value.Length > MaximumLatticeHeaderLabelLength ||
+                 ContentStructureExtractor.EndsWithSentenceTerminal(value)) ||
+             !HasCompleteLatticeRules(x, y[rowCount], y[0], verticals, vertical: true, context) ||
+             !HasCompleteLatticeRules(y, x[0], x[columnCount], horizontals, vertical: false, context))) return null;
 
         var table = new PdfStructuredTable { Kind = "ruling-lattice", YTop = y[0], YBottom = y[rowCount] };
         for (int index = 0; index < keptColumns.Count; index++) {
@@ -543,5 +552,32 @@ internal static partial class TableDetector {
             }
             return last;
         }
+    }
+
+    private static bool HasCompleteLatticeRules(double[] boundaries, double from, double to,
+        List<PdfTableRuling> rules, bool vertical, PdfUnderstandingPageContext context) {
+        // Components preserve the ascending axis order from MergeLatticeRules. Visit row boundaries
+        // bottom-up so each rule can be discarded as soon as its axis is behind the current boundary.
+        int ruleIndex = 0;
+        for (int index = 0; index < boundaries.Length; index++) {
+            double boundary = boundaries[vertical ? index : boundaries.Length - 1 - index];
+            bool covered = false;
+            while (ruleIndex < rules.Count) {
+                context.ConsumeWork();
+                PdfTableRuling rule = rules[ruleIndex];
+                double axis = vertical ? rule.Left : rule.Top;
+                if (axis > boundary + LatticeAxisTolerance) break;
+                double start = vertical ? rule.Bottom : rule.Left;
+                double end = vertical ? rule.Top : rule.Right;
+                if (axis >= boundary - LatticeAxisTolerance &&
+                    start <= from + LatticeTouchTolerance && end >= to - LatticeTouchTolerance) {
+                    covered = true;
+                    break;
+                }
+                ruleIndex++;
+            }
+            if (!covered) return false;
+        }
+        return true;
     }
 }

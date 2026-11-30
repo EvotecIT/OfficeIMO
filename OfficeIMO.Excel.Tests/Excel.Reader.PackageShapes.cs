@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.IO.Compression;
 using System.Text;
 using OfficeIMO.Excel;
@@ -97,7 +98,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(package);
             using var live = wrapLiveWorkbook ? DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, true,
                 new DocumentFormat.OpenXml.Packaging.OpenSettings { AutoSave = false }) : null;
-            using var reader = live == null ? ExcelDocumentReader.Open(package) : ExcelDocumentReader.Wrap(live);
+            using var reader = live == null ? ExcelDocumentReader.Open(package) : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(live));
             Assert.Equal(new[] { "Data" }, reader.GetValidatedWorksheetNames());
             Assert.Equal("Data", reader.GetSheet(1).Name);
             Assert.Equal(7d, Assert.Single(reader.GetSheet("Data").EnumerateCells()).Value);

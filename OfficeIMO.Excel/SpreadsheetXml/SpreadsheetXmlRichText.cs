@@ -1,9 +1,8 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
@@ -53,40 +52,63 @@ internal static class SpreadsheetXmlRichText {
         }
     }
 
-    internal static void Write(XmlWriter writer, OpenXmlCompositeElement source, WorkbookPart workbook, SpreadsheetXmlContext context) {
-        foreach (OpenXmlElement item in source.ChildElements) {
+    internal static void Write(XmlWriter writer, OfficeXmlNode source, SpreadsheetXmlColors colors, SpreadsheetXmlContext context) {
+        const int ns = OfficeXmlNamespaces.SpreadsheetML;
+        foreach (OfficeXmlNode item in source.Children()) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
-            if (item is Text text) {
-                string semantic = Utilities.ExcelSanitizer.DecodeXString(text.Text);
+            if (item.Is(ns, "t")) {
+                string semantic = Utilities.ExcelSanitizer.DecodeXString(item.InnerText);
                 SpreadsheetXmlWriter.VerifyText(semantic);
                 writer.WriteString(semantic);
                 continue;
             }
-            if (item is not Run run) { context.Omitted("phonetic or unsupported rich-text content"); continue; }
-            var properties = run.RunProperties;
-            var value = ExcelRichTextRun.FromOpenXml(string.Concat(run.Elements<Text>().Select(text => Utilities.ExcelSanitizer.DecodeXString(text.Text))), properties,
-                Utilities.ExcelThemeColorResolver.Resolve(properties?.GetFirstChild<Color>(), workbook));
-            SpreadsheetXmlWriter.VerifyText(value.Text);
+            if (!item.Is(ns, "r")) { context.Omitted("phonetic or unsupported rich-text content"); continue; }
+
+            OfficeXmlNode properties = item.Child(ns, "rPr");
+            string text = string.Concat(item.Children(ns, "t").ToList().Select(node => Utilities.ExcelSanitizer.DecodeXString(node.InnerText)));
+            SpreadsheetXmlWriter.VerifyText(text);
+            string? family = properties.Child(ns, "rFont").Attribute("val");
+            double? size = properties.Child(ns, "sz").DoubleAttribute("val");
+            string? argb = colors.Resolve(properties.Child(ns, "color"));
             int wrappers = 0;
-            if (value.FontFamily != null || value.FontSize.HasValue || value.Color.HasValue) {
-                writer.WriteStartElement("html", "Font", Html.NamespaceName); wrappers++;
-                if (value.FontFamily != null) writer.WriteAttributeString("html", "Face", Html.NamespaceName, value.FontFamily);
-                if (value.FontSize.HasValue) writer.WriteAttributeString("html", "Size", Html.NamespaceName, OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value.FontSize.Value.ToPoints(), CultureInfo.InvariantCulture));
-                if (value.Color.HasValue) {
-                    string? argb = Utilities.ExcelThemeColorResolver.Resolve(ExcelColor.ToSpreadsheetColor(value.Color.Value), workbook);
-                    if (argb != null) writer.WriteAttributeString("html", "Color", Html.NamespaceName, "#" + argb.Substring(argb.Length - 6));
-                }
+            if (family != null || size.HasValue || argb != null) {
+                writer.WriteStartElement("html", "Font", Html.NamespaceName);
+                wrappers++;
+                if (family != null) writer.WriteAttributeString("html", "Face", Html.NamespaceName, family);
+                if (size.HasValue) writer.WriteAttributeString("html", "Size", Html.NamespaceName,
+                    OfficeIMO.Core.Internal.OfficeRoundTripText.Format(size.Value, CultureInfo.InvariantCulture));
+                if (argb != null) writer.WriteAttributeString("html", "Color", Html.NamespaceName, "#" + argb.Substring(argb.Length - 6));
             }
-            Add(value.Bold, "B"); Add(value.Italic, "I"); Add(value.Underline, "U"); Add(value.Strikethrough, "S");
-            if (value.VerticalTextAlignment == ExcelVerticalTextAlignment.Subscript) Add(true, "Sub");
-            if (value.VerticalTextAlignment == ExcelVerticalTextAlignment.Superscript) Add(true, "Sup");
-            if (value.BoldSpecified && !value.Bold || value.ItalicSpecified && !value.Italic || value.UnderlineSpecified && !value.Underline || value.StrikethroughSpecified && !value.Strikethrough)
+
+            OfficeXmlNode bold = properties.Child(ns, "b");
+            OfficeXmlNode italic = properties.Child(ns, "i");
+            OfficeXmlNode underline = properties.Child(ns, "u");
+            OfficeXmlNode strike = properties.Child(ns, "strike");
+            string? underlineKind = underline.Attribute("val");
+            bool underlineEnabled = underline.Exists && underlineKind != "none";
+            Add(SpreadsheetXmlStyles.FontEnabled(bold), "B");
+            Add(SpreadsheetXmlStyles.FontEnabled(italic), "I");
+            Add(underlineEnabled, "U");
+            Add(SpreadsheetXmlStyles.FontEnabled(strike), "S");
+            string? vertical = properties.Child(ns, "vertAlign").Attribute("val");
+            Add(vertical == "subscript", "Sub");
+            Add(vertical == "superscript", "Sup");
+            if (bold.BooleanAttribute("val") == false || italic.BooleanAttribute("val") == false
+                || underlineKind == "none" || strike.BooleanAttribute("val") == false)
                 context.Omitted("explicit disabled rich-text emphasis");
-            if (value.UnderlineStyle is not null && value.UnderlineStyle != ExcelUnderlineStyle.None && value.UnderlineStyle != ExcelUnderlineStyle.Single) context.Omitted("rich-text underline style (single underline retained)");
-            if (value.Outline || value.Shadow || value.Condense || value.Extend) context.Omitted("rich-text font effects");
-            writer.WriteString(value.Text);
+            if (underlineKind is not (null or "none" or "single"))
+                context.Omitted("rich-text underline style (single underline retained)");
+            if (SpreadsheetXmlStyles.FontEnabled(properties.Child(ns, "outline")) || SpreadsheetXmlStyles.FontEnabled(properties.Child(ns, "shadow"))
+                || SpreadsheetXmlStyles.FontEnabled(properties.Child(ns, "condense")) || SpreadsheetXmlStyles.FontEnabled(properties.Child(ns, "extend")))
+                context.Omitted("rich-text font effects");
+            writer.WriteString(text);
             while (wrappers-- > 0) writer.WriteEndElement();
-            void Add(bool enabled, string name) { if (enabled) { writer.WriteStartElement("html", name, Html.NamespaceName); wrappers++; } }
+
+            void Add(bool enabled, string name) {
+                if (!enabled) return;
+                writer.WriteStartElement("html", name, Html.NamespaceName);
+                wrappers++;
+            }
         }
     }
 }

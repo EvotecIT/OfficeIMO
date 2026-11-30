@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -23,6 +24,8 @@ namespace OfficeIMO.Excel {
         private readonly object _deferredEditsGate = new();
         // Sheets with recorded changes, in the order their first change was made.
         private readonly List<ExcelSheet> _deferredEditedSheets = new();
+        private long _deferredEditsVersion;
+        private (long Version, byte[] Bytes)? _recordedCellsSnapshot;
         private const string CellMetadataRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sheetMetadata";
         private bool? _deferredHasCellMetadata;
 
@@ -33,50 +36,33 @@ namespace OfficeIMO.Excel {
 #endif
         internal bool RecordDeferredCellEdit(ExcelSheet sheet, in ExcelDeferredCellEdit edit) {
             ExcelDeferredSheet? entry = sheet.DeferredEntry;
-            // The checks read the bytes taken here; if the package opens meanwhile, the check under the gate below sends
-            // the change through the model.
-            byte[]? packageBytes = _deferredPackageBytes;
             ExcelDeferredWorkbook? workbook = _deferredWorkbook;
-            // A value written to a table's header row renames its column, which the model does; styles are plain.
-            if (entry == null || workbook == null || packageBytes == null) return false;
-            // A sheet a new workbook just added has no tables, and the workbook has no cell metadata.
+            if (entry == null || workbook == null) return false;
             if (edit.Kind != ExcelDeferredCellKind.Style && !entry.IsNewSheet) {
-                if (IsTableHeaderCell(entry, packageBytes, edit.Row, edit.Column)) {
+                if (IsTableHeaderCell(entry, edit.Row, edit.Column)) {
                     // Text renames the column, which the owned path applies unless formulas or fields follow the name.
                     if (edit.Kind == ExcelDeferredCellKind.Text && TryRecordDeferredTableHeader(sheet, entry, edit)) return true;
                     OpenDeferredSdk("Cell value in a table header row on worksheet '" + entry.Name + "'");
                     return false;
                 }
-                if (WorkbookHasCellMetadata(workbook, packageBytes)) {
+                if (WorkbookHasCellMetadata(workbook)) {
                     OpenDeferredSdk("Cell value in a workbook with cell metadata (dynamic arrays or rich values)");
                     return false;
                 }
             }
-            string? modelReason = null;
             lock (_deferredEditsGate) {
-                // The package may have opened since the checks above; the change then goes through the model.
+                // The package may have opened since the relationship checks.
                 if (_deferredWorkbook == null || !ReferenceEquals(sheet.DeferredEntry, entry)) return false;
                 ExcelDeferredCellStore? store = entry.Cells;
-                if (entry.IsNewSheet) {
-                    // A new workbook stays off the model while it holds plain values on one sheet, written row by row,
-                    // which the tabular writer saves. Anything else (a style, a second sheet, an earlier cell) goes to
-                    // the model and its cell buffer, which write those workbooks faster than recording them does.
-                    if (edit.Kind == ExcelDeferredCellKind.Style) modelReason = "Style on a new workbook's sheet";
-                    else if (store == null && _deferredEditedSheets.Count > 0) modelReason = "Values on a second sheet of a new workbook";
-                    else if (store != null && !store.TakesTabular(edit)) modelReason = "Value out of row order on a new workbook's sheet";
+                if (store == null) {
+                    // A workbook with one new sheet is eligible for the compact row writer. Other edits use
+                    // the same recorded-cell merge that updates existing worksheet parts.
+                    bool tabular = entry.IsNewSheet && _deferredEditedSheets.Count == 0 && edit.Kind != ExcelDeferredCellKind.Style;
+                    entry.Cells = store = new ExcelDeferredCellStore(tabular);
+                    _deferredEditedSheets.Add(sheet);
                 }
-                if (modelReason == null) {
-                    if (store == null) {
-                        entry.Cells = store = new ExcelDeferredCellStore(tabular: entry.IsNewSheet);
-                        _deferredEditedSheets.Add(sheet);
-                    }
-                    store.Add(edit);
-                }
-            }
-            if (modelReason != null) {
-                // Opened outside the gate, after the document lock, as every opener takes them.
-                OpenDeferredSdk(modelReason);
-                return false;
+                store.Add(edit);
+                _deferredEditsVersion++;
             }
             if (!_packageDirty) MarkPackageDirty();
             MarkFormulaInputMutation();
@@ -85,43 +71,45 @@ namespace OfficeIMO.Excel {
 
         // A value written to a table's header row renames its column, which the model does; the header rows of the
         // sheet's tables are read once.
-        private static bool IsTableHeaderCell(ExcelDeferredSheet entry, byte[] packageBytes, int row, int column) {
+        private bool IsTableHeaderCell(ExcelDeferredSheet entry, int row, int column) {
             if (!entry.TableHeadersRead) {
-                entry.TableHeaders = ReadTableHeaders(entry, packageBytes);
-                entry.TableHeadersRead = true;
+                lock (_deferredOpenGate) {
+                    if (_deferredWorkbook == null) return false;
+                    if (!entry.TableHeadersRead) {
+                        entry.TableHeaders = ReadTableHeaders(entry, GetEditableWorkbookPackage());
+                        entry.TableHeadersRead = true;
+                    }
+                }
             }
             List<(int Row, int First, int Last)>? headers = entry.TableHeaders;
             // A table the owned reader cannot read counts as covering every cell.
             if (headers == null) return true;
-            for (int index = 0; index < headers.Count; index++) {
-                (int headerRow, int first, int last) = headers[index];
+            foreach ((int headerRow, int first, int last) in headers) {
                 if (row == headerRow && column >= first && column <= last) return true;
             }
             return false;
         }
 
-        private static List<(int Row, int First, int Last)>? ReadTableHeaders(ExcelDeferredSheet entry, byte[] packageBytes) {
+        private static List<(int Row, int First, int Last)>? ReadTableHeaders(ExcelDeferredSheet entry, OfficeOpcEditablePackage package) {
             var headers = new List<(int Row, int First, int Last)>();
             try {
-                using var source = new MemoryStream(packageBytes, writable: false);
-                using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
-                foreach (OfficeOpcRelationship relationship in package.GetRelationships(entry.PartName)) {
-                    if (!string.Equals(relationship.Type, TableRelationshipType, StringComparison.Ordinal)) continue;
-                    if (relationship.IsExternal || relationship.TargetPartName is not { } target || !package.PartExists(target)) return null;
-                    OfficeXmlPullReader reader = package.OpenXml(target, out OfficePooledBytes content, processMarkupCompatibility: false);
-                    using (content) {
-                        while (reader.Read()) {
-                            if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                            if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "table")) return null;
-                            if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "headerRowCount", out string count) && count == "0") break;
-                            if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "ref", out string reference)
-                                || !ExcelA1.TryParseRange(reference, out int top, out int left, out _, out int right)) {
-                                return null;
-                            }
-                            headers.Add((top, left, right));
-                            break;
-                        }
-                    }
+                string relationshipPart = OfficeOpcPartNames.GetRelationshipsPartName(entry.PartName);
+                if (!package.PartExists(relationshipPart)) return headers;
+
+                OfficeXmlNode relationships = ReadPartRoot(package, relationshipPart);
+                foreach (OfficeXmlNode relationship in relationships.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+                    string? type = relationship.Attribute("Type");
+                    if (type == null || OfficeXmlNamespaces.NormalizeRelationshipType(type) != TableRelationshipType) continue;
+                    string? target = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipPart, relationship.Attribute("Target"));
+                    if (string.Equals(relationship.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase)
+                        || target == null || !package.PartExists(target)) return null;
+
+                    OfficeXmlNode table = ReadPartRoot(package, target);
+                    if (!table.Is(OfficeXmlNamespaces.SpreadsheetML, "table")) return null;
+                    if (table.Attribute("headerRowCount") == "0") continue;
+                    if (table.Attribute("ref") is not { } reference
+                        || !ExcelA1.TryParseRange(reference, out int top, out int left, out _, out int right)) return null;
+                    headers.Add((top, left, right));
                 }
                 return headers;
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
@@ -129,19 +117,21 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        // Dynamic arrays and rich values live in the cell metadata part, which the model reads before a value is written.
-        private bool WorkbookHasCellMetadata(ExcelDeferredWorkbook workbook, byte[] packageBytes) {
+        // Dynamic arrays and rich values live in the workbook's cell metadata part.
+        private bool WorkbookHasCellMetadata(ExcelDeferredWorkbook workbook) {
             if (_deferredHasCellMetadata is { } known) return known;
-            bool found = true;
-            try {
-                using var source = new MemoryStream(packageBytes, writable: false);
-                using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
-                found = package.GetRelatedPartName(workbook.WorkbookPartName, CellMetadataRelationshipType) != null;
-            } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
-                found = true;
+            lock (_deferredOpenGate) {
+                if (_deferredWorkbook == null) return false;
+                if (_deferredHasCellMetadata is { } cached) return cached;
+                bool found = true;
+                try {
+                    found = GetEditableWorkbookPackage().GetRelatedPartName(workbook.WorkbookPartName, CellMetadataRelationshipType) != null;
+                } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
+                    // If the metadata relationships are unreadable, treat the cell as potentially rich.
+                }
+                _deferredHasCellMetadata = found;
+                return found;
             }
-            _deferredHasCellMetadata = found;
-            return found;
         }
 
         /// <summary>Writes the recorded values through the model once the SDK package is open, in their original order.</summary>
@@ -188,9 +178,11 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal void OpenDeferredSdkBeforeReadingRecordedChanges() {
             if (_deferredWorkbook == null) return;
-            bool recorded;
-            lock (_deferredEditsGate) recorded = _deferredEditedSheets.Count > 0;
-            if (recorded) OpenDeferredSdk("Read after recorded changes");
+            if (HasRecordedDeferredCellEdits()) OpenDeferredSdk("Read after recorded changes");
+        }
+
+        private bool HasRecordedDeferredCellEdits() {
+            lock (_deferredEditsGate) return _deferredEditedSheets.Count > 0;
         }
 
         /// <summary>
@@ -237,36 +229,65 @@ namespace OfficeIMO.Excel {
 
         private bool CanSaveDeferredPackage(ExcelSaveOptions? options) =>
             _deferredWorkbook != null
-            && !_packagePropertiesDirty
-            && !_customDocumentPropertiesDirty
+            && (!_customDocumentPropertiesDirty || SourceFormat == ExcelFileFormat.Xlsx)
             && !HasCalculationSaveWork(options)
             && (options == null || !options.ValidateOpenXml && !options.SafeRepairDefinedNames && !options.SafePreflight
                 && !options.DisableFastPackageWriter && options.Format == ExcelFileFormat.Xlsx);
 
         /// <summary>
-        /// Builds the saved package and makes it the document's state before anything reaches the destination, so a
-        /// destination that reads the document, edits it or fails leaves no taken changes to put back. Opening the SDK
-        /// waits on the same gate, so the package stays deferred while the save builds it.
+        /// Builds the saved package under the workbook gate. A regular save adopts the result before writing to the
+        /// destination. A copy keeps the original package and restores any changes taken to build the copy.
         /// </summary>
-        private bool TryPrepareDeferredSave(ExcelSaveOptions? options, string? path, CancellationToken cancellationToken, out byte[] bytes, out int save) {
+        private bool TryPrepareDeferredSave(ExcelSaveOptions? options, string? path, CancellationToken cancellationToken,
+            out byte[] bytes, out int save, bool copy = false) {
             byte[] built = Array.Empty<byte>();
             int completedSave = 0;
             string? declined = null;
             bool prepared = WithDeferredOpenGate(() => {
-                if (!CanSaveDeferredPackage(options) || path != null && !DeferredPackageTypeMatches(path)) return false;
+                if (!CanSaveDeferredPackage(options)) {
+                    // Later save preparation can read the package. Enforce the same bound when forming its snapshot.
+                    if (_deferredWorkbook != null) GetOwnedWorkbookSnapshot(GetPackageMaterializationLimit(options));
+                    return false;
+                }
+                string? updatedContentType = null;
+                if (path != null) {
+                    if (CreatedDocumentTypeOf(path) is not { } target
+                        || !TryReadDeferredDocumentType(out ExcelDocumentType current, out bool macros)) return false;
+                    if (copy) {
+                        bool macroEnabled = current is ExcelDocumentType.MacroEnabledWorkbook or ExcelDocumentType.MacroEnabledTemplate;
+                        EnsureMacroCompatibleCopy(macros || macroEnabled, path);
+                    } else {
+                        EnsureVbaCompatibleDocumentType(current, target, macros);
+                    }
+                    if (current != target) updatedContentType = CreatedMainContentType(target);
+                }
                 cancellationToken.ThrowIfCancellationRequested();
+                if (copy && updatedContentType == null && !HasPendingOwnedCustomProperties && CanUseUnchangedPackageFastPath(options)
+                    && !HasRecordedDeferredCellEdits()) {
+                    built = _unchangedPackageBytes!;
+                    ThrowIfPackageMaterializationExceedsLimit(built.LongLength, options);
+                    return true;
+                }
+
                 var taken = TakeDeferredEdits();
                 bool completed = false;
                 try {
                     // The package is built within the in-memory limit; past it the save throws before anything is written.
                     long? limit = GetPackageMaterializationLimit(options);
                     // A new workbook's single sheet of plain values saves through the tabular writer its cell buffer uses.
-                    bool tabular = TryCreateTabularPackageBytes(taken, limit, out built) && TryRebindDeferredSheets(built);
-                    if (!tabular && !TryCreateDeferredPackageBytes(taken, limit, out built, out string? reason)) {
-                        declined = reason ?? "the owned save declined";
-                        return false;
+                    bool tabular = updatedContentType == null && !_customDocumentPropertiesDirty
+                        && TryCreateTabularPackageBytes(taken, limit, out built)
+                        && (copy || TryRebindDeferredSheets(built));
+                    if (!tabular) {
+                        var edits = copy ? CopyTabularEdits(taken) : taken;
+                        if (!TryCreateDeferredPackageBytes(edits, limit, updatedContentType, out built, out string? reason, commitToOwner: !copy)) {
+                            declined = reason ?? "the owned save declined";
+                            return false;
+                        }
                     }
-                    completedSave = CompleteDeferredSave(built);
+                    if (copy) return true;
+                    if (_customDocumentPropertiesDirty) CompleteCustomPropertiesSave();
+                    completedSave = CompleteDeferredSave(built, keepEditablePackage: !tabular);
                     _deferredSaveDiagnostics = tabular ? ExcelSaveDiagnostics.DirectDataSetPackage() : ExcelSaveDiagnostics.OwnedPackage();
                     completed = true;
                     return true;
@@ -279,6 +300,37 @@ namespace OfficeIMO.Excel {
             // The SDK opens outside the gate, taking the document lock first as every opener does.
             if (declined != null) OpenDeferredSdk("Save: " + declined);
             return prepared;
+        }
+
+        // The merge indexes cell edits, which converts a tabular store to ordinary records. Copying must leave the
+        // writer's live tabular buffer available for the next cell it writes.
+        private static (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] CopyTabularEdits(
+            (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits) {
+            (ExcelSheet Sheet, ExcelDeferredCellStore Store)[]? copy = null;
+            for (int index = 0; index < edits.Length; index++) {
+                (ExcelSheet sheet, ExcelDeferredCellStore source) = edits[index];
+                if (source.Tabular is not { } buffer) continue;
+
+                var stored = new ExcelDeferredCellStore { HeaderTables = source.HeaderTables };
+                foreach ((int row, int column, object? value) in buffer.EnumerateWrittenCells()) {
+                    ExcelDeferredCellEdit edit = value switch {
+                        string text => new() { Kind = ExcelDeferredCellKind.Text, Payload = text },
+                        double number => new() { Kind = ExcelDeferredCellKind.Number, Number = number },
+                        int integer => new() { Kind = ExcelDeferredCellKind.Integer, Number = integer },
+                        long integer => new() { Kind = ExcelDeferredCellKind.Integer, Number = integer },
+                        decimal number => new() { Kind = ExcelDeferredCellKind.Decimal, Payload = number.ToString(CultureInfo.InvariantCulture) },
+                        bool flag => new() { Kind = ExcelDeferredCellKind.Boolean, Number = flag ? 1D : 0D },
+                        DateTime date => new() { Kind = ExcelDeferredCellKind.Date, Number = BitConverter.Int64BitsToDouble(date.ToBinary()) },
+                        _ => throw new InvalidOperationException("A recorded tabular cell has an unsupported value.")
+                    };
+                    edit.Row = row;
+                    edit.Column = checked((ushort)column);
+                    stored.Add(edit);
+                }
+                copy ??= ((ExcelSheet Sheet, ExcelDeferredCellStore Store)[])edits.Clone();
+                copy[index] = (sheet, stored);
+            }
+            return copy ?? edits;
         }
 
         /// <summary>Saves through the owned path into a stream, or returns false having written nothing.</summary>
@@ -313,7 +365,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        /// <summary>Saves through the owned path into a file whose extension matches the package type.</summary>
+        /// <summary>Saves through the owned path using the package type selected by the file extension.</summary>
         private bool TryWriteDeferredPackageToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
             if (!TryPrepareDeferredSave(options, path, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
@@ -328,27 +380,12 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        // A save to another extension changes the package type, which the model does.
-        private bool DeferredPackageTypeMatches(string path) {
-            string extension = Path.GetExtension(path);
-            string? type = ReadDeferredMainContentType();
-            return type switch {
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" => extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase),
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml" => extension.Equals(".xltx", StringComparison.OrdinalIgnoreCase),
-                "application/vnd.ms-excel.sheet.macroEnabled.main+xml" => extension.Equals(".xlsm", StringComparison.OrdinalIgnoreCase),
-                "application/vnd.ms-excel.template.macroEnabled.main+xml" => extension.Equals(".xltm", StringComparison.OrdinalIgnoreCase),
-                "application/vnd.ms-excel.addin.macroEnabled.main+xml" => extension.Equals(".xlam", StringComparison.OrdinalIgnoreCase),
-                _ => false
-            };
-        }
-
         private string? ReadDeferredMainContentType() {
-            using var source = new MemoryStream(_deferredPackageBytes!, writable: false);
-            using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
-            return package.GetContentType(_deferredWorkbook!.WorkbookPartName)?.ToLowerInvariant() switch {
-                null => null,
-                string lowered => WorkbookMainContentTypes.FirstOrDefault(type => type.Equals(lowered, StringComparison.OrdinalIgnoreCase))
-            };
+            TryReadOwnedPackage((package, workbook) => {
+                string? contentType = package.GetContentType(workbook.WorkbookPartName);
+                return WorkbookMainContentTypes.FirstOrDefault(type => string.Equals(type, contentType, StringComparison.OrdinalIgnoreCase));
+            }, out string? type);
+            return type;
         }
 
         /// <summary>Reports the owned save once its destination holds the package, unless another save reported meanwhile.</summary>
@@ -363,10 +400,13 @@ namespace OfficeIMO.Excel {
         /// The document now holds what it saved: later reads and saves start from these bytes. Returns the diagnostics version to report against
         /// for <see cref="PublishDeferredSaveDiagnostics"/>.
         /// </summary>
-        private int CompleteDeferredSave(byte[] bytes) {
-            // The caller's stream or file has its own copy; the document keeps the array.
-            _deferredPackageBytes = bytes;
+        private int CompleteDeferredSave(byte[] bytes, bool keepEditablePackage = false) {
+            // A native edit has already committed to the editable owner. The tabular writer supplies a new package.
+            if (keepEditablePackage) Volatile.Write(ref _ownedWorkbookSnapshot, bytes);
+            else _deferredPackageBytes = bytes;
             _deferredPackageWrittenHere = true;
+            _ownedWorkbookRequiresCalculationChainRemoval = false;
+            _recordedCellsSnapshot = null;
             foreach (ExcelDeferredSheet entry in _deferredWorkbook?.Sheets ?? new List<ExcelDeferredSheet>()) {
                 entry.TableHeadersRead = false;
                 entry.IsNewSheet = false;
@@ -386,9 +426,10 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Builds the saved package, or returns false when something needs the model.</summary>
-        private bool TryCreateDeferredPackageBytes((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit, out byte[] bytes, out string? reason) {
+        private bool TryCreateDeferredPackageBytes((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
+            string? updatedContentType, out byte[] bytes, out string? reason, bool commitToOwner) {
             _deferredSaveDeclineReason = null;
-            bool created = TryCreateDeferredPackageBytesCore(edits, limit, out bytes);
+            bool created = TryCreateDeferredPackageBytesCore(edits, limit, out bytes, updatedContentType, commitToOwner);
             reason = _deferredSaveDeclineReason;
             return created;
         }
@@ -400,89 +441,100 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private bool TryCreateDeferredPackageBytesCore((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit, out byte[] bytes) {
+        private bool TryCreateDeferredPackageBytesCore((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
+            out byte[] bytes, string? updatedContentType = null, bool commitToOwner = false, bool forReading = false,
+            bool includePendingCustomProperties = false) {
             bytes = Array.Empty<byte>();
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
 
             try {
-                string? sharedStringsPart, stylesPart, corePart;
-                bool applicationPropertiesRelated;
-                using (var source = new MemoryStream(_deferredPackageBytes!, writable: false))
-                using (OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true)) {
-                    sharedStringsPart = package.GetRelatedPartName(workbook.WorkbookPartName, SharedStringsRelationshipType);
-                    stylesPart = package.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
-                    corePart = package.GetRelatedPartName(null, OfficeOpcPackage.CorePropertiesRelationshipType);
-                    applicationPropertiesRelated = package.GetRelatedPartName(null, ApplicationPropertiesRelationshipType) != null;
-                    if (sharedStringsPart != null && !package.PartExists(sharedStringsPart)) return Decline("the shared strings relationship has no part");
-                    if (stylesPart != null && !package.PartExists(stylesPart)) return Decline("the styles relationship has no part");
-                    // The model's save sets the modification time in the core properties, which it creates when missing.
-                    if (corePart != null && !package.PartExists(corePart)) return Decline("the core properties relationship has no part");
-                    if (corePart == null && package.PartExists(NewCorePropertiesPartName)) return Decline("the core properties part is not related to the package");
+                OfficeOpcEditablePackage editable = GetEditableWorkbookPackage();
+                using OfficeOpcEditablePackage.Edit transaction = editable.BeginEdit();
+                if (updatedContentType != null) editable.SetOverride(workbook.WorkbookPartName, updatedContentType);
+                string? corePart = editable.GetRelatedPartName(null, OfficeOpcPackage.CorePropertiesRelationshipType);
+                bool applicationPropertiesRelated = editable.GetRelatedPartName(null, ApplicationPropertiesRelationshipType) != null;
+                // The model's save sets the modification time in the core properties, which it creates when missing.
+                if (corePart != null && !editable.PartExists(corePart)) return Decline("the core properties relationship has no part");
+                if (corePart == null && editable.PartExists(NewCorePropertiesPartName)) return Decline("the core properties part is not related to the package");
+
+                if (!TryApplyOwnedCellEdits(editable, workbook, edits, out long changedBytes)) return false;
+
+                if (!forReading && (_ownedWorkbookRequiresCalculationChainRemoval || edits.Length != 0 || updatedContentType != null)) {
+                    RemoveCalculationChain(editable, workbook.WorkbookPartName);
                 }
-
-                using var input = new MemoryStream(_deferredPackageBytes!, writable: false);
-                using OfficeOpcEditablePackage editable = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
-                ExcelDeferredSharedStrings? sharedStrings = ExcelDeferredSharedStrings.Load(editable, sharedStringsPart);
-                if (sharedStrings == null) return Decline("the shared strings markup needs the model");
-                ExcelOwnedStyles? styles = null;
-                bool stylesLoaded = false;
-
-                // Shared strings are added in the order values were written, as the model adds them; a cell's last value
-                // wins and its style changes apply in turn when the worksheet is merged.
-                foreach ((_, ExcelDeferredCellStore store) in edits) {
-                    for (int index = 0; index < store.Count; index++) {
-                        ref ExcelDeferredCellEdit edit = ref store[index];
-                        if (edit.Kind == ExcelDeferredCellKind.Text) {
-                            sharedStrings.TryGetOrAdd(edit.Text, ExcelSheet.CellValuePlainStringPromotionSharedStringCount, out _);
-                        } else if (edit.Kind is ExcelDeferredCellKind.Date or ExcelDeferredCellKind.Style && !stylesLoaded) {
-                            styles = ExcelOwnedStyles.Load(editable, stylesPart);
-                            stylesLoaded = true;
-                            if (styles == null) return Decline("the stylesheet needs the model");
-                        }
+                if (!forReading && _deferredCreated) CreateApplicationPropertiesIfMissing(editable, applicationPropertiesRelated);
+                if (SourceFormat == ExcelFileFormat.Xlsx && (!forReading || includePendingCustomProperties)) WriteOwnedCustomProperties(editable);
+                if (!forReading) {
+                    if (corePart == null) {
+                        CreateCoreProperties(editable);
+                    } else {
+                        SetOwnedCoreProperty(editable.GetXml(corePart), OfficeXmlNamespaces.DublinCoreTerms, "modified", ModifiedTimeText());
                     }
-                }
-
-                ExcelDateSystem dateSystem = DateSystem;
-                long changedBytes = 0;
-                foreach ((ExcelSheet sheet, ExcelDeferredCellStore store) in edits) {
-                    ExcelDeferredSheet entry = sheet.DeferredEntry ?? throw new InvalidOperationException("A recorded worksheet is bound to the model.");
-                    var cells = new ExcelDeferredSheetCells(store, sharedStrings.IndexOf, date => ExcelDateSystemConverter.ToSerial(date, dateSystem));
-                    byte[] merged;
-                    int mergedLength;
-                    OfficePooledBytes worksheet = editable.ReadPart(entry.PartName);
-                    using (worksheet) {
-                        byte[]? result = ExcelDeferredWorksheetWriter.TryMerge(worksheet.Array, worksheet.Length, cells,
-                            (baseStyle, operation) => styles?.Apply(baseStyle, operation), out mergedLength,
-                            out int addedSharedReferences, out int removedSharedReferences, out string? mergeReason);
-                        if (result == null) return Decline(entry.Name + ": " + mergeReason);
-                        merged = result;
-                        changedBytes += mergedLength;
-                        sharedStrings.AddedReferences += addedSharedReferences;
-                        sharedStrings.RemovedReferences += removedSharedReferences;
-                    }
-                    editable.ReplacePart(entry.PartName, merged, mergedLength, pooled: true);
-                }
-
-                RemoveCalculationChain(editable, workbook.WorkbookPartName);
-                if (!sharedStrings.TryWrite(editable, workbook.WorkbookPartName)) return Decline("the shared strings part cannot take new items");
-                styles?.Write();
-                if (_deferredCreated) CreateApplicationPropertiesIfMissing(editable, applicationPropertiesRelated);
-                if (corePart == null) {
-                    CreateCoreProperties(editable);
-                } else if (!TrySetModifiedTime(editable, corePart)) {
-                    return Decline("the core properties have no modification time to update");
                 }
 
                 // Deflated XML is a fraction of its size; the package rarely outgrows its source by more than its new parts.
-                long capacity = Math.Min(int.MaxValue / 2, _deferredPackageBytes!.Length + changedBytes / 3 + 16 * 1024);
+                long capacity = Math.Min(int.MaxValue / 2, (_ownedWorkbookSnapshot?.Length ?? 0) + changedBytes / 3 + 16 * 1024);
                 using var output = new LimitedMemoryStream((int)Math.Min(capacity, limit ?? capacity), limit);
                 editable.Save(output);
                 bytes = output.ToArray();
+                if (commitToOwner) transaction.Commit();
                 return true;
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or FormatException or OverflowException
                 && !exception.Data.Contains(PackageMaterializationLimitMarker)) {
                 return Decline(exception.Message);
             }
+        }
+
+        private bool TryApplyOwnedCellEdits(OfficeOpcEditablePackage editable, ExcelDeferredWorkbook workbook,
+            (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, out long changedBytes) {
+            changedBytes = 0;
+            string? sharedStringsPart = editable.GetRelatedPartName(workbook.WorkbookPartName, SharedStringsRelationshipType);
+            string? stylesPart = editable.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
+            if (sharedStringsPart != null && !editable.PartExists(sharedStringsPart)) return Decline("the shared strings relationship has no part");
+            if (stylesPart != null && !editable.PartExists(stylesPart)) return Decline("the styles relationship has no part");
+
+            ExcelDeferredSharedStrings? sharedStrings = ExcelDeferredSharedStrings.Load(editable, sharedStringsPart);
+            if (sharedStrings == null) return Decline("the shared strings markup needs the model");
+            ExcelOwnedStyles? styles = null;
+            bool stylesLoaded = false;
+
+            // Shared strings are added in the order values were written, as the model adds them; a cell's last value
+            // wins and its style changes apply in turn when the worksheet is merged.
+            foreach ((_, ExcelDeferredCellStore store) in edits) {
+                for (int index = 0; index < store.Count; index++) {
+                    ref ExcelDeferredCellEdit edit = ref store[index];
+                    if (edit.Kind == ExcelDeferredCellKind.Text) {
+                        sharedStrings.TryGetOrAdd(edit.Text, ExcelSheet.CellValuePlainStringPromotionSharedStringCount, out _);
+                    } else if (edit.Kind is ExcelDeferredCellKind.Date or ExcelDeferredCellKind.Style && !stylesLoaded) {
+                        styles = ExcelOwnedStyles.Load(editable, stylesPart);
+                        stylesLoaded = true;
+                        if (styles == null) return Decline("the stylesheet needs the model");
+                    }
+                }
+            }
+
+            ExcelDateSystem dateSystem = DateSystem;
+            foreach ((ExcelSheet sheet, ExcelDeferredCellStore store) in edits) {
+                ExcelDeferredSheet entry = sheet.DeferredEntry ?? throw new InvalidOperationException("A recorded worksheet is bound to the model.");
+                var cells = new ExcelDeferredSheetCells(store, sharedStrings.IndexOf, date => ExcelDateSystemConverter.ToSerial(date, dateSystem));
+                byte[] merged;
+                int mergedLength;
+                using (OfficePooledBytes worksheet = editable.ReadPart(entry.PartName, serializeParsedXml: true)) {
+                    byte[]? result = ExcelDeferredWorksheetWriter.TryMerge(worksheet.Array, worksheet.Length, cells,
+                        (baseStyle, operation) => styles?.Apply(baseStyle, operation), out mergedLength,
+                        out int addedSharedReferences, out int removedSharedReferences, out string? mergeReason);
+                    if (result == null) return Decline(entry.Name + ": " + mergeReason);
+                    merged = result;
+                    changedBytes += mergedLength;
+                    sharedStrings.AddedReferences += addedSharedReferences;
+                    sharedStrings.RemovedReferences += removedSharedReferences;
+                }
+                editable.ReplacePart(entry.PartName, merged, mergedLength, pooled: true);
+            }
+
+            if (!sharedStrings.TryWrite(editable, workbook.WorkbookPartName)) return Decline("the shared strings part cannot take new items");
+            styles?.Write();
+            return true;
         }
 
         private const string NewCorePropertiesPartName = "/docProps/core.xml";
@@ -638,14 +690,5 @@ namespace OfficeIMO.Excel {
             package.AddRelationship(null, OfficeOpcPackage.CorePropertiesRelationshipType, "docProps/core.xml");
         }
 
-        // A save through the model writes package dates in UTC with seven fractional digits.
-        private static bool TrySetModifiedTime(OfficeOpcEditablePackage package, string? corePart) {
-            if (corePart == null) return false;
-            OfficeXmlTree core = package.GetXml(corePart);
-            int modified = core.FindChild(core.Root, OfficeXmlNamespaces.DublinCoreTerms, "modified");
-            if (modified == OfficeXmlTree.NoNode) return false;
-            core.SetInnerText(modified, ModifiedTimeText());
-            return true;
-        }
     }
 }

@@ -1,7 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -61,9 +60,4 @@ internal static class OfficeOpenXmlChartCategoryGeometry {
         }
         return layout.WithCategoryPointsOnTickMarks(valueAxis.ChildVal(NsC, "crossBetween") == "midCat");
     }
-
-    // SDK callers
-    internal static OfficeChartLayout WithCategoryGeometry(this OfficeChartLayout layout, C.PlotArea? plot,
-        DocumentFormat.OpenXml.Drawing.ColorScheme? scheme = null) =>
-        layout.WithCategoryGeometry(OfficeXmlNode.FromSdk(plot), OfficeXmlNode.FromSdk(scheme));
 }

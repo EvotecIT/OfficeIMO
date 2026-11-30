@@ -2,8 +2,6 @@ using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartTextReader;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
@@ -171,11 +169,5 @@ namespace OfficeIMO.OpenXml.Internal {
                 throw new NotSupportedException("The chart outline dash pattern cannot be projected.");
             return new Surface(fill, stroke, width, dash, !properties.Child(NsA, "noFill").IsNone, !outline.Child(NsA, "noFill").IsNone);
         }
-
-        // SDK callers
-        internal static OfficeChartStyle ReadStyleOrApproximate(DocumentFormat.OpenXml.Packaging.ChartPart chartPart, C.Chart chart,
-            OfficeChartType kind, A.ColorScheme? scheme, OfficeChartStyle? textStyle = null, int radialPointCount = 0) =>
-            ReadStyleOrApproximate(new OfficeSdkChartPart(chartPart), OfficeXmlNode.FromSdk(chart), kind, OfficeXmlNode.FromSdk(scheme),
-                textStyle, radialPointCount);
     }
 }

@@ -3,7 +3,7 @@
 [![nuget version](https://img.shields.io/nuget/v/OfficeIMO.Reader.Archives)](https://www.nuget.org/packages/OfficeIMO.Reader.Archives)
 [![nuget downloads](https://img.shields.io/nuget/dt/OfficeIMO.Reader.Archives?label=nuget%20downloads)](https://www.nuget.org/packages/OfficeIMO.Reader.Archives)
 
-`OfficeIMO.Reader.Archives` reads documents inside archives for `OfficeIMO.Reader.Core`: ZIP, 7z, Microsoft Cabinet, TAR plain or compressed, single compressed files and, on request, Windows Installer packages. Archives nested inside archives are read through the same path and limits. It replaces `OfficeIMO.Reader.Zip`.
+`OfficeIMO.Reader.Archives` reads documents inside archives for `OfficeIMO.Reader.Core`: ZIP, 7z, stored RAR5, Microsoft Cabinet, TAR plain or compressed, single compressed files and, on request, Windows Installer packages. Archives nested inside archives are read through the same path and limits. It replaces `OfficeIMO.Reader.Zip`.
 
 ## Install
 
@@ -43,7 +43,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddCsvHandler()
     .AddJsonHandler()
     .AddArchiveHandler(
-        zipOptions: new ArchiveTraversalOptions {
+        traversalOptions: new ArchiveTraversalOptions {
         MaxEntries = 500,
         MaxTotalUncompressedBytes = 200L * 1024L * 1024L
         },
@@ -70,7 +70,7 @@ using OfficeIMO.Archives;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddArchiveHandler(
-        zipOptions: new ArchiveTraversalOptions {
+        traversalOptions: new ArchiveTraversalOptions {
         MaxEntries = 100,
         MaxCompressionRatio = 50,
         MaxEntryUncompressedBytes = 10L * 1024L * 1024L
@@ -92,20 +92,21 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 | --- | --- | --- |
 | ZIP | `.zip` | Traversal warnings, duplicate names kept apart, verified members |
 | 7z | `.7z` | Members are listed first; only wanted members within the limits are decoded, once per solid folder |
+| RAR5 | `.rar` | Single-container stored members. Unsupported members produce diagnostics. |
 | Microsoft Cabinet | `.cab` | Stored, MSZIP and LZX folders |
 | TAR | `.tar`, `.tgz`, `.tzst`, `.txz`, `.tlz` | Plain or compressed with gzip, Zstandard, xz or lzip, detected from content |
 | Single compressed file | `.gz`, `.zst`, `.xz`, `.lz` | gzip uses its stored name; the others are named after the input without the suffix |
 | Windows Installer | `.msi` | Only with `ReaderArchiveOptions.ReadInstallerPackages`; members are named by their installed path |
 
-Once a source reaches this handler, its format is chosen from the content, so an archive with another archive's extension still reads. An archive named as a different document type reaches the handler only with `ReaderOptions.DetectionMode = PreferContent`. A OneNote package named `.cab` is read as a notebook when the OneNote handler is registered. RAR is not read yet.
+Once a source reaches this handler, its format is chosen from the content, so an archive with another archive's extension still reads. An archive named as a different document type reaches the handler only with `ReaderOptions.DetectionMode = PreferContent`. With the OneNote handler registered, OneNote packages named `.cab` are routed to it at the top level and inside archives.
 
 - Warning chunks for skipped or failed entries.
 - Path and stream dispatch, including non-seekable stream support.
 - Nested archives of every kind above, including `.msi` when installer reading is on, are read with `ReadNestedArchives`, `MaxNestedDepth` and `MaxNestedArchiveBytes`, and draw on the same cumulative budget. A nested archive that is too deep, too large or damaged becomes a warning, and the rest of its parent is still read.
 
-TAR members, 7z members and single compressed files are verified by `OfficeIMO.Archives` (TAR headers, 7z CRCs, codec checksums; plain TAR has no content checksum), and only files a registered handler can read, or nested archives, are materialized. Symbolic links, hard links, devices and directories are never read. `MaxArchiveBytes`, `MaxPhysicalEntries`, `MaxEntryUncompressedBytes` and `MaxTotalUncompressedBytes` bound every format as they do ZIP. A corrupt or unsafe top-level archive fails the read instead of producing per-entry warnings.
+Only nested archives and documents are materialized. `MaxEntries` limits selected file candidates, and `MaxDepth` skips deep member paths with a warning. `DeterministicOrder` applies ordinal path order before the cap. Set it to false to select in source order. Unsafe paths that reach selection produce per-entry warnings. Malformed container metadata can end the read before selection.
 
-The adapter checks compressed size and every physical ZIP entry before opening top-level or nested archives. Path and stream inputs are copied into bounded private snapshots so validation and parsing see the same bytes. Archives borrows that snapshot for inventory and verified reads; it does not create another input copy. The snapshot is released when enumeration completes, fails, is cancelled or is disposed early. Its default source limit is 512 MiB and its default physical entry limit is 10,000. `ReaderOptions.MaxInputBytes` can lower the source limit; raise `ArchiveTraversalOptions.MaxArchiveBytes` or `MaxPhysicalEntries` deliberately for larger trusted archives. A top-level archive above either limit fails before metadata loading; a nested archive is skipped with a warning.
+The adapter checks compressed size and every physical ZIP entry before opening top-level or nested archives. Path and stream inputs are copied into bounded private snapshots so validation and parsing see the same bytes. ZIP, TAR, compressed files, 7z and RAR5 borrow that snapshot for inventory and verified reads. CAB/MSI still use an array-backed inventory. The snapshot is released when enumeration completes, fails, is cancelled or is disposed early. Its default source limit is 512 MiB and its default physical entry limit is 10,000. `ReaderOptions.MaxInputBytes` can lower the source limit; raise `ArchiveTraversalOptions.MaxArchiveBytes` or `MaxPhysicalEntries` deliberately for larger trusted archives. A top-level archive above either limit fails before metadata loading; a nested archive is skipped with a warning.
 
 ## Boundaries
 

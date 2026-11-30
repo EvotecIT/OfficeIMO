@@ -73,6 +73,20 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
         Assert.NotNull(table.AutoFilter);
     }
 
+    [Fact]
+    public void StreamingPropertiesWriteTheWorksheetBeforeCompletingThePackage() {
+        using var output = new MemoryStream();
+        using (var workbook = ExcelDocument.CreateWriter(output,
+            new ExcelWriterOptions { DocumentProperties = new Dictionary<string, object?> { ["Title"] = "Streaming" } },
+            leaveOpen: true)) {
+            workbook.WriteTable("Data", new[] { 42 }, new[] { "Value" }, static (row, value) => row.Write(value));
+            Assert.True(output.Length > 0);
+        }
+
+        using var package = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
+        Assert.Equal("Streaming", package.PackageProperties.Title);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

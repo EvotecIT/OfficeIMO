@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 new Collection(603, 604, sourceWorkbook.Stylesheet.Fills.Count, fills.Select(XlsbStylesheetPartWriter.CreateFillRecord).ToArray()),
                 new Collection(613, 614, sourceWorkbook.Stylesheet.Borders.Count, borders.Select(XlsbStylesheetPartWriter.CreateBorderRecord).ToArray()),
                 new Collection(BrtBeginCellXfs, BrtEndCellXfs, sourceWorkbook.Stylesheet.CellFormats.Count, xfs.Select(format => XlsbStylesheetPartWriter.CreateCellFormatRecord(format)).ToArray()),
-                new Collection(BrtBeginDxfs, BrtEndDxfs, sourceWorkbook.Stylesheet.DifferentialFormats.Count, dxfs.Select(Styles.XlsbDifferentialFormatCodec.CreateRecord).ToArray())
+                new Collection(BrtBeginDxfs, BrtEndDxfs, sourceWorkbook.Stylesheet.DifferentialFormats.Count, dxfs.Select(format => Styles.XlsbDifferentialFormatCodec.CreateRecord(OfficeXmlNode.FromSdk(format))).ToArray())
             };
             byte[] replacement = RewriteCollections(sourcePartBytes, collections, maximumBytes);
             return new XlsbStylesheetRewritePlan(sourceWorkbook.StylesheetPartName, replacement, cellFormatCount);

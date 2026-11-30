@@ -171,7 +171,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode chart = space.IsNone ? default : space.Child(NsC, "chart");
             if (chart.IsNone) return;
             if (_ownsChartDefaults) {
-                OfficeOpenXmlChartThemeWriter.Apply(SharedChartPart!, OfficeTheme.Default);
+                OfficeOpenXmlChartThemeWriter.Apply(space, OfficeTheme.Default);
                 _ownsChartDefaults = false;
             }
             if (!space.Child(NsC, "spPr").IsNone) return;

@@ -54,7 +54,7 @@ public partial class WordChart {
             written = true;
             ReplaceChartSpaceRoot();
             OfficeOpenXmlChartWriter.PopulateSharedChart(part, embedded, data, chartKind);
-            OfficeOpenXmlChartThemeWriter.Apply(part, OfficeTheme.Default);
+            OfficeOpenXmlChartThemeWriter.Apply(part.ChartSpace, OfficeTheme.Default);
             ChartSpaceNode.Child(NsC, "roundedCorners").SetAttribute("val", OfficeChartXml.Text(rounded));
             EnsureFramelessChartArea();
         } else {

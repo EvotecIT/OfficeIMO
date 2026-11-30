@@ -14,6 +14,7 @@ namespace OfficeIMO.Tests {
             string macroCopyPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsm");
             string rejectedCopyPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
             string macroFreePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+            string extractedMacroPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".bin");
             byte[] vbaProject = CreateVbaProjectPayload();
 
             try {
@@ -40,6 +41,14 @@ namespace OfficeIMO.Tests {
 
                 using (ExcelDocument document = ExcelDocument.Load(macroPath)) {
                     Assert.True(document.HasMacros);
+                    OfficeVbaProjectInfo ownedInfo = document.InspectVbaProject(includeSha256: true)!;
+                    Assert.Equal(new[] { "Module1", "ThisWorkbook" }, ownedInfo.ModuleNames);
+                    Assert.Equal(vbaProject, document.ExtractMacros(ownedInfo.Length));
+                    Assert.Throws<InvalidDataException>(() => document.ExtractMacros(ownedInfo.Length - 1));
+                    document.SaveMacros(extractedMacroPath, ownedInfo.Length);
+                    Assert.Equal(vbaProject, File.ReadAllBytes(extractedMacroPath));
+                    Assert.True(document.IsSdkDeferred);
+                    Assert.Empty(document.OpenXmlSdkFallbacks);
                     document.SaveCopy(macroCopyPath);
                     Assert.Throws<InvalidOperationException>(() => document.SaveCopy(rejectedCopyPath));
                     Assert.False(File.Exists(rejectedCopyPath));
@@ -60,6 +69,7 @@ namespace OfficeIMO.Tests {
                 TryDelete(macroCopyPath);
                 TryDelete(rejectedCopyPath);
                 TryDelete(macroFreePath);
+                TryDelete(extractedMacroPath);
             }
         }
 

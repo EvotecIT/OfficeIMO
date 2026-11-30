@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -58,85 +58,54 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets workbook write-reservation metadata. This is separate from workbook protection and package encryption.
         /// </summary>
-        public ExcelWorkbookWriteReservationInfo GetWriteReservation() {
-            FileSharing? fileSharing = WorkbookRoot.GetFirstChild<FileSharing>();
-            if (fileSharing == null) {
-                return new ExcelWorkbookWriteReservationInfo(false, false, null, null);
+        public ExcelWorkbookWriteReservationInfo GetWriteReservation() => ReadWorkbookMarkup(workbook => {
+            OfficeXmlNode sharing = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "fileSharing");
+            string? hash = null;
+            foreach (OfficeXmlAttribute attribute in sharing.Attributes()) {
+                if (attribute.LocalName != "reservationPassword") continue;
+                hash = string.IsNullOrWhiteSpace(attribute.Value) ? null : attribute.Value;
+                break;
             }
 
-            return new ExcelWorkbookWriteReservationInfo(
-                exists: true,
-                readOnlyRecommended: fileSharing.ReadOnlyRecommended?.Value ?? false,
-                userName: fileSharing.UserName?.Value,
-                legacyPasswordHash: GetFileSharingReservationPassword(fileSharing));
-        }
+            return new ExcelWorkbookWriteReservationInfo(sharing.Exists,
+                sharing.BooleanAttribute("readOnlyRecommended") ?? false, sharing.Attribute("userName"), hash);
+        });
 
         /// <summary>
         /// Writes workbook write-reservation metadata. This is not package encryption and does not protect worksheet or workbook structure.
         /// </summary>
         public void SetWriteReservation(ExcelWorkbookWriteReservationOptions? options = null) {
             var opts = options ?? new ExcelWorkbookWriteReservationOptions { ReadOnlyRecommended = true };
-            FileSharing fileSharing = WorkbookRoot.GetFirstChild<FileSharing>() ?? new FileSharing();
-            if (fileSharing.Parent == null) {
-                InsertFileSharingInSchemaOrder(WorkbookRoot, fileSharing);
-            }
-
-            fileSharing.ReadOnlyRecommended = opts.ReadOnlyRecommended ? true : (bool?)null;
-            if (string.IsNullOrWhiteSpace(opts.UserName)) {
-                fileSharing.UserName = null;
-                fileSharing.RemoveAttribute("userName", string.Empty);
-            } else {
-                fileSharing.UserName = opts.UserName;
-            }
-
             string? hash = ExcelProtectionHash.ResolveLegacyHash(opts.Password, opts.LegacyPasswordHash);
-            if (hash == null) {
-                fileSharing.RemoveAttribute("reservationPassword", string.Empty);
-            } else {
-                fileSharing.SetAttribute(new OpenXmlAttribute("reservationPassword", string.Empty, hash));
-            }
+            string? requestedName = opts.UserName;
+            string? userName = string.IsNullOrWhiteSpace(requestedName) ? null : System.Xml.XmlConvert.VerifyXmlChars(requestedName!);
+            if (hash != null) System.Xml.XmlConvert.VerifyXmlChars(hash);
+            EditWorkbookMarkup(workbook => {
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode sharing = workbook.Child(ns, "fileSharing");
+                if (sharing.IsNone) {
+                    sharing = workbook.CreateElement(ns, "fileSharing");
+                    OpenXmlWorkbookElementOrder.InsertInOrder(workbook, sharing);
+                }
 
-            WorkbookRoot.Save();
-            MarkPackageDirty();
+                sharing.SetBooleanAttribute("readOnlyRecommended", opts.ReadOnlyRecommended ? true : null);
+                sharing.SetAttribute("userName", userName);
+                sharing.SetAttribute("reservationPassword", hash);
+                return true;
+            }, preserveCalculationChain: true);
         }
 
         /// <summary>
         /// Removes workbook write-reservation metadata.
         /// </summary>
         public void ClearWriteReservation() {
-            FileSharing? fileSharing = WorkbookRoot.GetFirstChild<FileSharing>();
-            if (fileSharing == null) {
-                return;
-            }
-
-            WorkbookRoot.RemoveChild(fileSharing);
-            WorkbookRoot.Save();
-            MarkPackageDirty();
-        }
-
-        private static string? GetFileSharingReservationPassword(FileSharing fileSharing) {
-            foreach (OpenXmlAttribute attribute in fileSharing.GetAttributes()) {
-                if (string.Equals(attribute.LocalName, "reservationPassword", StringComparison.Ordinal)) {
-                    return string.IsNullOrWhiteSpace(attribute.Value) ? null : attribute.Value;
-                }
-            }
-
-            return null;
-        }
-
-        private static void InsertFileSharingInSchemaOrder(Workbook workbook, FileSharing fileSharing) {
-            OpenXmlElement? before = workbook.GetFirstChild<WorkbookProperties>();
-            before ??= workbook.GetFirstChild<WorkbookProtection>();
-            before ??= workbook.GetFirstChild<BookViews>();
-            before ??= workbook.GetFirstChild<Sheets>();
-
-            if (before != null) {
-                workbook.InsertBefore(fileSharing, before);
-            } else if (workbook.GetFirstChild<FileVersion>() is FileVersion fileVersion) {
-                workbook.InsertAfter(fileSharing, fileVersion);
-            } else {
-                workbook.InsertAt(fileSharing, 0);
-            }
+            if (IsSdkDeferred && _deferredReadOnly && !GetWriteReservation().Exists) return;
+            EditWorkbookMarkup(workbook => {
+                OfficeXmlNode sharing = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "fileSharing");
+                if (sharing.IsNone) return false;
+                sharing.Remove();
+                return true;
+            }, preserveCalculationChain: true);
         }
     }
 }

@@ -1,8 +1,6 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -110,10 +108,4 @@ internal static class OfficeOpenXmlChartExplosions {
         value = (int)native.Value;
         return true;
     }
-
-    // SDK callers
-    internal static bool TryRead(OpenXmlCompositeElement series, IReadOnlyList<C.DataPoint> points, int count, out int[]? explosions) =>
-        TryRead(OfficeXmlNode.FromSdk(series), points.Select(point => OfficeXmlNode.FromSdk(point)).ToList(), count, out explosions);
-    internal static void ApplySeries(OpenXmlCompositeElement series, OfficeSeries data) => ApplySeries(OfficeXmlNode.FromSdk(series), data);
-    internal static void ApplyPoint(OpenXmlCompositeElement series, uint index, int? percent) => ApplyPoint(OfficeXmlNode.FromSdk(series), index, percent);
 }

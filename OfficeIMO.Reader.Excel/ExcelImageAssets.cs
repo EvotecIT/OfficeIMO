@@ -1,0 +1,128 @@
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
+
+namespace OfficeIMO.Reader.Excel;
+
+internal static class ExcelImageAssets {
+    private const string Svg = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
+
+    internal static IReadOnlyList<OfficeDocumentAsset> Collect(ExcelDocument document, string sourceName,
+        ReaderOptions options, string? sheetNameFilter, string? a1Range, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var images = new ReaderImageAssets(sourceName, ReaderInputKind.Excel, options);
+        ExcelPartRef workbook = ExcelPartRef.Workbook(document);
+        OfficeXmlNode root = workbook.Root;
+        int sheetNumber = 0;
+        var range = ParseRange(a1Range);
+        string? selectedSheet = string.IsNullOrWhiteSpace(sheetNameFilter) ? null : sheetNameFilter!.Trim();
+        OfficeXmlNode sheets = ExcelDrawingMarkup.Child(root, root.NamespaceId, "sheets");
+        foreach (OfficeXmlNode sheet in ExcelDrawingMarkup.Children(sheets).Where(sheet => sheet.Is(root.NamespaceId, "sheet"))) {
+            cancellationToken.ThrowIfCancellationRequested();
+            sheetNumber++;
+            string? sheetName = sheet.Attribute("name");
+            if (selectedSheet != null && !string.Equals(sheetName, selectedSheet, StringComparison.OrdinalIgnoreCase)) continue;
+            ExcelPartRef worksheet = workbook.GetPartById(sheet.Attribute(R, "id"));
+            if (worksheet.Kind != ExcelPartKind.Worksheet) continue;
+            ExcelPartRef drawing = worksheet.Drawings;
+            var placements = ReadWorksheetPlacements(drawing, images, cancellationToken);
+            var visited = new HashSet<ExcelPartRef>();
+            CollectParts(worksheet, drawing, placements, images, sheetNumber, sheetName, range, visited, cancellationToken);
+        }
+        return images.Results;
+    }
+
+    private static void CollectParts(ExcelPartRef container, ExcelPartRef drawing, Dictionary<string, List<Placement>> placements,
+        ReaderImageAssets images, int sheetNumber, string? sheetName, (int Top, int Left, int Bottom, int Right)? range,
+        HashSet<ExcelPartRef> visited, CancellationToken cancellationToken) {
+        if (!visited.Add(container)) return;
+        foreach ((string id, ExcelPartRef part) in container.Parts) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (part.Kind == ExcelPartKind.Image) {
+                List<Placement> instances = container == drawing && placements.TryGetValue(id, out List<Placement>? anchors)
+                    ? anchors : ReadDrawingPlacements(container.Root, id, images, cancellationToken);
+                if (instances.Count == 0) {
+                    if (HasIgnoredImageReference(container.Root, id, cancellationToken)) continue;
+                    instances.Add(default);
+                }
+                images.CheckPlacementCount(instances.Count, id);
+                foreach (Placement placement in instances) {
+                    if (range is { } bounds &&
+                        (placement.Row == null || placement.Column == null ||
+                         placement.Row < bounds.Top || placement.Row > bounds.Bottom ||
+                         placement.Column < bounds.Left || placement.Column > bounds.Right)) continue;
+                    images.Add(part.Uri!, part.ContentType, id, part.OpenRead, placement.AltText, placement.Title,
+                        sheetNumber: sheetNumber, sheetName: sheetName);
+                }
+            } else {
+                CollectParts(part, drawing, placements, images, sheetNumber, sheetName, range, visited, cancellationToken);
+            }
+        }
+    }
+
+    private static Dictionary<string, List<Placement>> ReadWorksheetPlacements(ExcelPartRef drawing, ReaderImageAssets images, CancellationToken cancellationToken) {
+        var placements = new Dictionary<string, List<Placement>>(StringComparer.Ordinal);
+        foreach (OfficeXmlNode picture in ExcelDrawingMarkup.Descendants(drawing.Root)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!picture.Is(Xdr, "pic")) continue;
+            OfficeXmlNode fill = ExcelDrawingMarkup.Child(picture, Xdr, "blipFill");
+            string? id = ExcelDrawingMarkup.Child(fill, A, "blip").Attribute(R, "embed");
+            if (string.IsNullOrWhiteSpace(id)) continue;
+            if (!placements.TryGetValue(id!, out List<Placement>? instances)) {
+                if (drawing.GetPartById(id).Kind != ExcelPartKind.Image) continue;
+                placements.Add(id!, instances = new());
+            }
+            images.CheckPlacementCount(instances.Count + 1, id!);
+            OfficeXmlNode properties = ExcelDrawingMarkup.Child(ExcelDrawingMarkup.Child(picture, Xdr, "nvPicPr"), Xdr, "cNvPr");
+            OfficeXmlNode anchor = picture.AncestorOrSelf(Xdr, "twoCellAnchor");
+            if (anchor.IsNone) anchor = picture.AncestorOrSelf(Xdr, "oneCellAnchor");
+            OfficeXmlNode from = ExcelDrawingMarkup.Child(anchor, Xdr, "from");
+            instances.Add(new Placement(properties.Attribute("descr"), properties.Attribute("title"),
+                ReadMarker(from, "row"), ReadMarker(from, "col")));
+        }
+        return placements;
+    }
+
+    private static List<Placement> ReadDrawingPlacements(OfficeXmlNode root, string id, ReaderImageAssets images, CancellationToken cancellationToken) {
+        var placements = new List<Placement>();
+        foreach (OfficeXmlNode node in ExcelDrawingMarkup.Descendants(root)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!IsImageReference(node, id)) continue;
+            images.CheckPlacementCount(placements.Count + 1, id);
+            OfficeXmlNode picture = node.AncestorOrSelf(Pic, "pic");
+            OfficeXmlNode properties = ExcelDrawingMarkup.Child(ExcelDrawingMarkup.Child(picture, Pic, "nvPicPr"), Pic, "cNvPr");
+            placements.Add(new Placement(properties.Attribute("descr"), properties.Attribute("title"), null, null));
+        }
+        return placements;
+    }
+
+    private static bool HasIgnoredImageReference(OfficeXmlNode root, string id, CancellationToken cancellationToken) {
+        // This scan only distinguishes ignored placements from relationship-only assets.
+        foreach (OfficeXmlNode node in ExcelDrawingMarkup.Descendants(root, includeIgnoredMarkup: true)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (IsImageReference(node, id) || node.Is(Svg, "svgBlip") && node.Attribute(R, "embed") == id) return true;
+        }
+        return false;
+    }
+
+    private static bool IsImageReference(OfficeXmlNode node, string id) =>
+        node.Is(A, "blip") && (node.Attribute(R, "embed") == id || node.Attribute(R, "link") == id) ||
+        ExcelDrawingMarkup.IsWorksheetPicture(node) && node.Attribute(R, "id") == id;
+
+    private static int? ReadMarker(OfficeXmlNode from, string name) =>
+        ExcelDrawingMarkup.Child(from, Xdr, name).InnerText is string text &&
+        int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int index) &&
+        index >= 0 && index < int.MaxValue ? index + 1 : null;
+
+    private static (int, int, int, int)? ParseRange(string? value) {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string range = value!.Substring(value.LastIndexOf('!') + 1);
+        if (ExcelA1.TryParseRangeCoordinates(range, out int top, out int left, out int bottom, out int right))
+            return (top, left, bottom, right);
+        return ExcelA1.TryParseCellReferenceCoordinates(range, out int row, out int column)
+            ? (row, column, row, column) : null;
+    }
+
+    private readonly record struct Placement(string? AltText, string? Title, int? Row, int? Column);
+}

@@ -1,272 +1,188 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
-using SpreadsheetDrawing = DocumentFormat.OpenXml.Spreadsheet.Drawing;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection {
     internal static partial class LegacyXlsWorkbookProjector {
-        private const string ChartGraphicDataUri = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        private const int ChartSheetSpreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+        private const int ChartSheetDrawing = OfficeXmlNamespaces.SpreadsheetDrawing;
+        private const uint ChartSheetHorizontalAxisId = 48650112U;
+        private const uint ChartSheetVerticalAxisId = 48672768U;
 
         private static void ProjectChartSheet(LegacyXlsChartSheet chartSheet, ExcelDocument document) {
-            WorkbookPart workbookPart = document.WorkbookPartRoot;
-            Workbook workbookRoot = workbookPart.Workbook ?? throw new InvalidOperationException("Workbook part is missing a workbook root.");
-            Sheets sheets = workbookRoot.Sheets ?? workbookRoot.AppendChild(new Sheets());
-            uint nextSheetId = GetNextSheetId(sheets);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(document);
+            OfficeXmlNode root = workbook.Root;
+            if (root.IsNone) throw new InvalidOperationException("Workbook part is missing a workbook root.");
+            OfficeXmlNode sheets = root.Child(ChartSheetSpreadsheet, "sheets");
+            if (sheets.IsNone) sheets = root.AppendNew(ChartSheetSpreadsheet, "sheets");
 
-            ChartsheetPart chartsheetPart = workbookPart.AddNewPart<ChartsheetPart>();
-            DrawingsPart drawingsPart = chartsheetPart.AddNewPart<DrawingsPart>();
-            ChartPart chartPart = drawingsPart.AddNewPart<ChartPart>();
-            chartPart.ChartSpace = CreateChartSheetChartSpace(chartSheet);
-            chartPart.ChartSpace.Save();
+            ExcelPartRef sheetPart = workbook.AddNewPart(ExcelPartKind.Chartsheet);
+            ExcelPartRef drawingPart = sheetPart.AddNewPart(ExcelPartKind.Drawings);
+            ExcelPartRef chartPart = drawingPart.AddNewPart(ExcelPartKind.Chart);
+            chartPart.Feed(CreateChartSheetChart(chartSheet).OuterXml());
+            drawingPart.Feed(CreateChartSheetDrawing(chartSheet.Name, drawingPart.GetIdOfPart(chartPart)).OuterXml());
+            sheetPart.Feed(CreateChartSheet(sheetPart.GetIdOfPart(drawingPart)).OuterXml());
 
-            string chartRelationshipId = drawingsPart.GetIdOfPart(chartPart);
-            drawingsPart.WorksheetDrawing = CreateChartSheetDrawing(chartSheet, chartRelationshipId);
-            drawingsPart.WorksheetDrawing.Save();
-
-            string drawingRelationshipId = chartsheetPart.GetIdOfPart(drawingsPart);
-            chartsheetPart.Chartsheet = CreateChartsheet(chartSheet, drawingRelationshipId);
-            chartsheetPart.Chartsheet.Save();
-
-            var sheet = new Sheet {
-                Id = workbookPart.GetIdOfPart(chartsheetPart),
-                SheetId = nextSheetId,
-                Name = chartSheet.Name
-            };
-
-            SheetStateValues? state = ToSheetState(chartSheet.VisibilityKind);
-            if (state.HasValue) {
-                sheet.State = state.Value;
+            uint greatestId = 0U;
+            foreach (OfficeXmlNode existing in sheets.Children(ChartSheetSpreadsheet, "sheet")) {
+                greatestId = Math.Max(greatestId, existing.UIntAttr("sheetId") ?? 0U);
             }
-
-            sheets.Append(sheet);
-            workbookPart.Workbook.Save();
-        }
-
-        private static uint GetNextSheetId(Sheets sheets) {
-            uint currentMax = 0U;
-            foreach (Sheet sheet in sheets.Elements<Sheet>()) {
-                uint value = sheet.SheetId?.Value ?? 0U;
-                if (value > currentMax) {
-                    currentMax = value;
-                }
-            }
-
-            return currentMax + 1U;
-        }
-
-        private static SheetStateValues? ToSheetState(LegacyXlsSheetVisibility? visibility) {
-            switch (visibility) {
+            OfficeXmlNode sheet = sheets.AppendNew(ChartSheetSpreadsheet, "sheet");
+            sheet.SetAttribute(NsR, "id", workbook.GetIdOfPart(sheetPart));
+            sheet.SetUInt32Attribute("sheetId", greatestId + 1U);
+            sheet.SetAttribute("name", chartSheet.Name);
+            switch (chartSheet.VisibilityKind) {
                 case LegacyXlsSheetVisibility.Hidden:
-                    return SheetStateValues.Hidden;
-                case LegacyXlsSheetVisibility.VeryHidden:
-                    return SheetStateValues.VeryHidden;
-                default:
-                    return null;
-            }
-        }
-
-        private static Chartsheet CreateChartsheet(LegacyXlsChartSheet chartSheet, string chartRelationshipId) {
-            var chartsheet = new Chartsheet(
-                new SheetViews(
-                    new SheetView {
-                        WorkbookViewId = 0U
-                    }),
-                new PageMargins {
-                    Left = 0.7D,
-                    Right = 0.7D,
-                    Top = 0.75D,
-                    Bottom = 0.75D,
-                    Header = 0.3D,
-                    Footer = 0.3D
-                },
-                new SpreadsheetDrawing {
-                    Id = chartRelationshipId
-                });
-
-            return chartsheet;
-        }
-
-        private static Xdr.WorksheetDrawing CreateChartSheetDrawing(LegacyXlsChartSheet chartSheet, string chartRelationshipId) {
-            return new Xdr.WorksheetDrawing(
-                new Xdr.AbsoluteAnchor(
-                    new Xdr.Position {
-                        X = 0L,
-                        Y = 0L
-                    },
-                    new Xdr.Extent {
-                        Cx = 9144000L,
-                        Cy = 6858000L
-                    },
-                    new Xdr.GraphicFrame(
-                        new Xdr.NonVisualGraphicFrameProperties(
-                            new Xdr.NonVisualDrawingProperties {
-                                Id = 2U,
-                                Name = chartSheet.Name
-                            },
-                            new Xdr.NonVisualGraphicFrameDrawingProperties()),
-                        new Xdr.Transform(
-                            new A.Offset {
-                                X = 0L,
-                                Y = 0L
-                            },
-                            new A.Extents {
-                                Cx = 9144000L,
-                                Cy = 6858000L
-                            }),
-                        new A.Graphic(
-                            new A.GraphicData(
-                                new C.ChartReference {
-                                    Id = chartRelationshipId
-                                }) {
-                                Uri = ChartGraphicDataUri
-                            })),
-                    new Xdr.ClientData()));
-        }
-
-        private static C.ChartSpace CreateChartSheetChartSpace(LegacyXlsChartSheet chartSheet) {
-            C.PlotArea plotArea = CreateChartSheetPlotArea(chartSheet);
-            return new C.ChartSpace(
-                new C.EditingLanguage { Val = "en-US" },
-                new C.RoundedCorners { Val = false },
-                new C.Chart(
-                    CreateChartTitle(chartSheet.Name),
-                    new C.AutoTitleDeleted { Val = false },
-                    plotArea,
-                    new C.PlotVisibleOnly { Val = true },
-                    new C.DisplayBlanksAs { Val = C.DisplayBlanksAsValues.Gap }),
-                new C.PrintSettings(
-                    new C.HeaderFooter(),
-                    new C.PageMargins {
-                        Left = 0.7D,
-                        Right = 0.7D,
-                        Top = 0.75D,
-                        Bottom = 0.75D,
-                        Header = 0.3D,
-                        Footer = 0.3D
-                    },
-                    new C.PageSetup()));
-        }
-
-        private static C.Title CreateChartTitle(string title) {
-            return new C.Title(
-                new C.ChartText(
-                    new C.RichText(
-                        new A.BodyProperties(),
-                        new A.ListStyle(),
-                        new A.Paragraph(
-                            new A.Run(
-                                new A.RunProperties { Language = "en-US" },
-                                new A.Text(title))))),
-                new C.Layout(),
-                new C.Overlay { Val = false });
-        }
-
-        private static C.PlotArea CreateChartSheetPlotArea(LegacyXlsChartSheet chartSheet) {
-            var plotArea = new C.PlotArea(new C.Layout());
-            string chartType = chartSheet.ChartRecordsByChartType.Keys.FirstOrDefault() ?? "Bar";
-            switch (chartType) {
-                case "Line":
-                    plotArea.Append(CreateEmptyLineChart());
-                    AppendCategoryAndValueAxes(plotArea);
+                    sheet.SetAttribute("state", "hidden");
                     break;
+                case LegacyXlsSheetVisibility.VeryHidden:
+                    sheet.SetAttribute("state", "veryHidden");
+                    break;
+            }
+            workbook.SaveRoot();
+        }
+
+        private static OfficeXmlNode CreateChartSheet(string? drawingRelationshipId) {
+            OfficeXmlNode sheet = NewChartSheetRoot(ChartSheetSpreadsheet, "chartsheet");
+            sheet.AppendNew(ChartSheetSpreadsheet, "sheetViews")
+                .AppendNew(ChartSheetSpreadsheet, "sheetView").SetAttribute("workbookViewId", "0");
+            AppendChartSheetMargins(sheet, ChartSheetSpreadsheet, "pageMargins");
+            sheet.AppendNew(ChartSheetSpreadsheet, "drawing").SetAttribute(NsR, "id", drawingRelationshipId);
+            return sheet;
+        }
+
+        private static OfficeXmlNode CreateChartSheetDrawing(string name, string? chartRelationshipId) {
+            OfficeXmlNode drawing = NewChartSheetRoot(ChartSheetDrawing, "wsDr");
+            OfficeXmlNode anchor = drawing.AppendNew(ChartSheetDrawing, "absoluteAnchor");
+            SetChartSheetPosition(anchor.AppendNew(ChartSheetDrawing, "pos"));
+            SetChartSheetExtent(anchor.AppendNew(ChartSheetDrawing, "ext"));
+            OfficeXmlNode frame = anchor.AppendNew(ChartSheetDrawing, "graphicFrame");
+            OfficeXmlNode nonVisual = frame.AppendNew(ChartSheetDrawing, "nvGraphicFramePr");
+            OfficeXmlNode properties = nonVisual.AppendNew(ChartSheetDrawing, "cNvPr");
+            properties.SetAttribute("id", "2");
+            properties.SetAttribute("name", name);
+            nonVisual.AppendNew(ChartSheetDrawing, "cNvGraphicFramePr");
+            OfficeXmlNode transform = frame.AppendNew(ChartSheetDrawing, "xfrm");
+            SetChartSheetPosition(transform.AppendNew(NsA, "off"));
+            SetChartSheetExtent(transform.AppendNew(NsA, "ext"));
+            OfficeXmlNode graphicData = frame.AppendNew(NsA, "graphic").AppendNew(NsA, "graphicData");
+            graphicData.SetAttribute("uri", "http://schemas.openxmlformats.org/drawingml/2006/chart");
+            graphicData.AppendNew(NsC, "chart").SetAttribute(NsR, "id", chartRelationshipId);
+            anchor.AppendNew(ChartSheetDrawing, "clientData");
+            return drawing;
+        }
+
+        private static void SetChartSheetPosition(OfficeXmlNode position) {
+            position.SetAttribute("x", "0");
+            position.SetAttribute("y", "0");
+        }
+
+        private static void SetChartSheetExtent(OfficeXmlNode extent) {
+            extent.SetAttribute("cx", "9144000");
+            extent.SetAttribute("cy", "6858000");
+        }
+
+        private static OfficeXmlNode CreateChartSheetChart(LegacyXlsChartSheet chartSheet) {
+            OfficeXmlNode space = NewChartSheetRoot(NsC, "chartSpace");
+            space.AppendVal(NsC, "lang", "en-US");
+            space.AppendVal(NsC, "roundedCorners", "0");
+            OfficeXmlNode chart = space.AppendNew(NsC, "chart");
+            AppendChartSheetTitle(chart, chartSheet.Name);
+            chart.AppendVal(NsC, "autoTitleDeleted", "0");
+            AppendChartSheetPlot(chart, chartSheet.ChartRecordsByChartType.Keys.FirstOrDefault());
+            chart.AppendVal(NsC, "plotVisOnly", "1");
+            chart.AppendVal(NsC, "dispBlanksAs", "gap");
+            OfficeXmlNode print = space.AppendNew(NsC, "printSettings");
+            print.AppendNew(NsC, "headerFooter");
+            AppendChartSheetMargins(print, NsC, "pageMargins");
+            print.AppendNew(NsC, "pageSetup");
+            return space;
+        }
+
+        private static void AppendChartSheetTitle(OfficeXmlNode chart, string name) {
+            OfficeXmlNode title = chart.AppendNew(NsC, "title");
+            OfficeXmlNode rich = title.AppendNew(NsC, "tx").AppendNew(NsC, "rich");
+            rich.AppendNew(NsA, "bodyPr");
+            rich.AppendNew(NsA, "lstStyle");
+            OfficeXmlNode run = rich.AppendNew(NsA, "p").AppendNew(NsA, "r");
+            run.AppendNew(NsA, "rPr").SetAttribute("lang", "en-US");
+            run.AppendNew(NsA, "t").SetInnerText(name);
+            title.AppendNew(NsC, "layout");
+            title.AppendVal(NsC, "overlay", "0");
+        }
+
+        private static void AppendChartSheetPlot(OfficeXmlNode chart, string? kind) {
+            OfficeXmlNode plot = chart.AppendNew(NsC, "plotArea");
+            plot.AppendNew(NsC, "layout");
+            OfficeXmlNode layer;
+            switch (kind) {
                 case "Pie":
                 case "BarOfPieOrPieOfPie":
-                    plotArea.Append(CreateEmptyPieChart());
-                    break;
+                    layer = plot.AppendNew(NsC, "pieChart");
+                    layer.AppendVal(NsC, "varyColors", "1");
+                    layer.AppendVal(NsC, "firstSliceAng", "0");
+                    return;
+                case "Line":
                 case "Area":
-                    plotArea.Append(CreateEmptyAreaChart());
-                    AppendCategoryAndValueAxes(plotArea);
+                    layer = plot.AppendNew(NsC, kind == "Line" ? "lineChart" : "areaChart");
+                    layer.AppendVal(NsC, "grouping", "standard");
                     break;
                 case "Scatter":
-                    plotArea.Append(CreateEmptyScatterChart());
-                    AppendValueAxes(plotArea);
+                    layer = plot.AppendNew(NsC, "scatterChart");
+                    layer.AppendVal(NsC, "scatterStyle", "lineMarker");
                     break;
                 default:
-                    plotArea.Append(CreateEmptyBarChart());
-                    AppendCategoryAndValueAxes(plotArea);
+                    layer = plot.AppendNew(NsC, "barChart");
+                    layer.AppendVal(NsC, "barDir", "col");
+                    layer.AppendVal(NsC, "grouping", "clustered");
                     break;
             }
-
-            return plotArea;
+            layer.AppendVal(NsC, "varyColors", "0");
+            layer.AppendVal(NsC, "axId", Text(ChartSheetHorizontalAxisId));
+            layer.AppendVal(NsC, "axId", Text(ChartSheetVerticalAxisId));
+            AppendChartSheetAxis(plot, ChartSheetHorizontalAxisId, ChartSheetVerticalAxisId, "b", category: kind != "Scatter");
+            AppendChartSheetAxis(plot, ChartSheetVerticalAxisId, ChartSheetHorizontalAxisId, "l", category: false);
         }
 
-        private static C.BarChart CreateEmptyBarChart() {
-            return new C.BarChart(
-                new C.BarDirection { Val = C.BarDirectionValues.Column },
-                new C.BarGrouping { Val = C.BarGroupingValues.Clustered },
-                new C.VaryColors { Val = false },
-                new C.AxisId { Val = 48650112U },
-                new C.AxisId { Val = 48672768U });
+        private static void AppendChartSheetAxis(OfficeXmlNode plot, uint id, uint crossId, string position, bool category) {
+            OfficeXmlNode axis = plot.AppendNew(NsC, category ? "catAx" : "valAx");
+            axis.AppendVal(NsC, "axId", Text(id));
+            axis.AppendNew(NsC, "scaling").AppendVal(NsC, "orientation", "minMax");
+            axis.AppendVal(NsC, "delete", "0");
+            axis.AppendVal(NsC, "axPos", position);
+            if (!category) {
+                axis.AppendNew(NsC, "majorGridlines");
+                OfficeXmlNode format = axis.AppendNew(NsC, "numFmt");
+                format.SetAttribute("formatCode", "General");
+                format.SetAttribute("sourceLinked", "1");
+            }
+            axis.AppendVal(NsC, "tickLblPos", "nextTo");
+            axis.AppendVal(NsC, "crossAx", Text(crossId));
+            axis.AppendVal(NsC, "crosses", "autoZero");
+            if (category) {
+                axis.AppendVal(NsC, "auto", "1");
+                axis.AppendVal(NsC, "lblAlgn", "ctr");
+                axis.AppendVal(NsC, "lblOffset", "100");
+            } else {
+                axis.AppendVal(NsC, "crossBetween", "between");
+            }
         }
 
-        private static C.LineChart CreateEmptyLineChart() {
-            return new C.LineChart(
-                new C.Grouping { Val = C.GroupingValues.Standard },
-                new C.VaryColors { Val = false },
-                new C.AxisId { Val = 48650112U },
-                new C.AxisId { Val = 48672768U });
+        private static void AppendChartSheetMargins(OfficeXmlNode parent, int namespaceId, string name) {
+            OfficeXmlNode margins = parent.AppendNew(namespaceId, name);
+            margins.SetAttribute(namespaceId == NsC ? "l" : "left", "0.7");
+            margins.SetAttribute(namespaceId == NsC ? "r" : "right", "0.7");
+            margins.SetAttribute(namespaceId == NsC ? "t" : "top", "0.75");
+            margins.SetAttribute(namespaceId == NsC ? "b" : "bottom", "0.75");
+            margins.SetAttribute("header", "0.3");
+            margins.SetAttribute("footer", "0.3");
         }
 
-        private static C.AreaChart CreateEmptyAreaChart() {
-            return new C.AreaChart(
-                new C.Grouping { Val = C.GroupingValues.Standard },
-                new C.VaryColors { Val = false },
-                new C.AxisId { Val = 48650112U },
-                new C.AxisId { Val = 48672768U });
-        }
-
-        private static C.PieChart CreateEmptyPieChart() {
-            return new C.PieChart(
-                new C.VaryColors { Val = true },
-                new C.FirstSliceAngle { Val = (ushort)0 });
-        }
-
-        private static C.ScatterChart CreateEmptyScatterChart() {
-            return new C.ScatterChart(
-                new C.ScatterStyle { Val = C.ScatterStyleValues.LineMarker },
-                new C.VaryColors { Val = false },
-                new C.AxisId { Val = 48650112U },
-                new C.AxisId { Val = 48672768U });
-        }
-
-        private static void AppendCategoryAndValueAxes(C.PlotArea plotArea) {
-            plotArea.Append(
-                new C.CategoryAxis(
-                    new C.AxisId { Val = 48650112U },
-                    new C.Scaling(new C.Orientation { Val = C.OrientationValues.MinMax }),
-                    new C.Delete { Val = false },
-                    new C.AxisPosition { Val = C.AxisPositionValues.Bottom },
-                    new C.TickLabelPosition { Val = C.TickLabelPositionValues.NextTo },
-                    new C.CrossingAxis { Val = 48672768U },
-                    new C.Crosses { Val = C.CrossesValues.AutoZero },
-                    new C.AutoLabeled { Val = true },
-                    new C.LabelAlignment { Val = C.LabelAlignmentValues.Center },
-                    new C.LabelOffset { Val = (ushort)100 }),
-                CreateValueAxis(48672768U, 48650112U, C.AxisPositionValues.Left));
-        }
-
-        private static void AppendValueAxes(C.PlotArea plotArea) {
-            plotArea.Append(
-                CreateValueAxis(48650112U, 48672768U, C.AxisPositionValues.Bottom),
-                CreateValueAxis(48672768U, 48650112U, C.AxisPositionValues.Left));
-        }
-
-        private static C.ValueAxis CreateValueAxis(uint axisId, uint crossingAxisId, C.AxisPositionValues position) {
-            return new C.ValueAxis(
-                new C.AxisId { Val = axisId },
-                new C.Scaling(new C.Orientation { Val = C.OrientationValues.MinMax }),
-                new C.Delete { Val = false },
-                new C.AxisPosition { Val = position },
-                new C.MajorGridlines(),
-                new C.NumberingFormat { FormatCode = "General", SourceLinked = true },
-                new C.TickLabelPosition { Val = C.TickLabelPositionValues.NextTo },
-                new C.CrossingAxis { Val = crossingAxisId },
-                new C.Crosses { Val = C.CrossesValues.AutoZero },
-                new C.CrossBetween { Val = C.CrossBetweenValues.Between });
+        private static OfficeXmlNode NewChartSheetRoot(int namespaceId, string name) {
+            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), namespaceId, name);
+            return new OfficeXmlNode(tree, tree.Root);
         }
     }
 }

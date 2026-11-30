@@ -2,7 +2,6 @@ using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Projection;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Package;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Data.Common;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -606,12 +605,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             DecodedCell cell,
             uint styleIndex,
             int recordType) {
-            CellValues? typeHint = cell.Kind switch {
-                XlsbTabularValueKind.Number or XlsbTabularValueKind.Date or XlsbTabularValueKind.Time => CellValues.Number,
-                XlsbTabularValueKind.Boolean => CellValues.Boolean,
-                XlsbTabularValueKind.Error => CellValues.Error,
-                XlsbTabularValueKind.Text when recordType == BrtCellIsst => CellValues.SharedString,
-                XlsbTabularValueKind.Text => CellValues.String,
+            ExcelCellValueType? typeHint = cell.Kind switch {
+                XlsbTabularValueKind.Number or XlsbTabularValueKind.Date or XlsbTabularValueKind.Time => ExcelCellValueType.Number,
+                XlsbTabularValueKind.Boolean => ExcelCellValueType.Boolean,
+                XlsbTabularValueKind.Error => ExcelCellValueType.Error,
+                XlsbTabularValueKind.Text when recordType == BrtCellIsst => ExcelCellValueType.SharedString,
+                XlsbTabularValueKind.Text => ExcelCellValueType.String,
                 _ => null
             };
             string? rawText = cell.RawText ?? cell.Kind switch {
@@ -627,7 +626,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 : null;
             ExcelCellValue converted = converter(
                 new ExcelCellContext(
-                    typeHint.ToOfficeEnum(),
+                    typeHint,
                     styleIndex,
                     rawText,
                     inlineText,

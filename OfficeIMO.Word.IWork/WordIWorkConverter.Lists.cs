@@ -1,8 +1,4 @@
 using OfficeIMO.IWork;
-using OpenXmlNumberingId = DocumentFormat.OpenXml.Wordprocessing.NumberingId;
-using OpenXmlNumberingLevelReference = DocumentFormat.OpenXml.Wordprocessing.NumberingLevelReference;
-using OpenXmlNumberingProperties = DocumentFormat.OpenXml.Wordprocessing.NumberingProperties;
-using OpenXmlParagraphProperties = DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties;
 
 namespace OfficeIMO.Word.IWork;
 
@@ -77,11 +73,7 @@ public static partial class WordIWorkConverter {
                 numberingLevel.IndentationHanging= global::OfficeIMO.OfficeLength.Points((qualifiedHangingOffset.Value) / 20D);
                 numberingLevel.LevelSuffix = WordListLevelSuffix.Tab;
             }
-            OpenXmlParagraphProperties properties = paragraph._paragraph.ParagraphProperties
-                ?? paragraph._paragraph.PrependChild(new OpenXmlParagraphProperties());
-            properties.NumberingProperties = new OpenXmlNumberingProperties(
-                new OpenXmlNumberingLevelReference { Val = level },
-                new OpenXmlNumberingId { Val = list.NumberId });
+            paragraph.SetListNumbering(list.NumberId, level);
             _previousQualifiedLevel = qualifiedNumber.HasValue ? level : null;
         }
 

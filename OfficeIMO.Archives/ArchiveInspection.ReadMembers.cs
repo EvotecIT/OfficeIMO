@@ -22,6 +22,8 @@ public sealed partial class ArchiveInspection {
             ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(ordinals);
             if (Format == ArchiveFormat.Zip) return ReadZipMembers(ordinals, maxSelectedBytes, cancellationToken);
+            if (HasIndependentMembers) return ReadIndependentBatch(ordinals, maxSelectedBytes, cancellationToken);
+            if (_sevenZip != null) return ReadSevenZipBatch(ordinals, maxSelectedBytes, cancellationToken);
             ArgumentOutOfRangeException.ThrowIfNegative(maxSelectedBytes);
             int count = ordinals.Count;
             if (count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));

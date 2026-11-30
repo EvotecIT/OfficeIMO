@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 using System.Xml.Linq;

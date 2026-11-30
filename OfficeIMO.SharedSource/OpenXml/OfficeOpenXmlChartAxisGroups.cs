@@ -1,8 +1,6 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal {
     /// <summary>Identifies category axis groups from the referenced plot structure.</summary>
@@ -78,20 +76,6 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
                 return OfficeChartAxisGroup.Primary;
             }
-        }
-
-        // SDK callers
-        internal static OfficeChartAxisGroup Read(C.PlotArea plotArea, OpenXmlCompositeElement layer) =>
-            Read(OfficeXmlNode.FromSdk(plotArea), OfficeXmlNode.FromSdk(layer));
-
-        internal static SdkGroups Create(C.PlotArea plotArea) => new(Create(OfficeXmlNode.FromSdk(plotArea)));
-
-        /// <summary>The axis groups of an SDK plot area, resolving to SDK elements for callers that still hold them.</summary>
-        internal sealed class SdkGroups {
-            private readonly Groups _groups;
-            internal SdkGroups(Groups groups) => _groups = groups;
-            internal OpenXmlCompositeElement? Resolve(uint? id) => (OpenXmlCompositeElement?)_groups.Resolve(id).SdkElement;
-            internal OfficeChartAxisGroup Read(OpenXmlCompositeElement layer) => _groups.Read(OfficeXmlNode.FromSdk(layer));
         }
     }
 }

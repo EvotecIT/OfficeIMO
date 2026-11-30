@@ -1,7 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
@@ -170,21 +168,5 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static bool HasUnsupportedSharedAxisNumberFormat(OfficeXmlNode axis) =>
             OfficeOpenXmlChartSecondaryAxis.HasUnsupportedSharedAxisNumberFormat(axis);
-
-        // SDK callers
-        internal static bool HasUnsupportedBubblePresentation(ChartPart part, C.Chart chart, C.PlotArea plotArea,
-            C.BubbleChart bubble, int maximumPointOverrides) =>
-            HasUnsupportedBubblePresentation(new OfficeSdkChartPart(part), OfficeXmlNode.FromSdk(chart), OfficeXmlNode.FromSdk(plotArea),
-                OfficeXmlNode.FromSdk(bubble), maximumPointOverrides);
-
-        internal static bool TryGetReferencedBubbleAxes(
-            C.PlotArea plotArea, C.BubbleChart chart,
-            out C.ValueAxis horizontalAxis, out C.ValueAxis verticalAxis) {
-            bool found = TryGetReferencedBubbleAxes(OfficeXmlNode.FromSdk(plotArea), OfficeXmlNode.FromSdk(chart),
-                out OfficeXmlNode horizontal, out OfficeXmlNode vertical);
-            horizontalAxis = (C.ValueAxis)horizontal.SdkElement!;
-            verticalAxis = (C.ValueAxis)vertical.SdkElement!;
-            return found;
-        }
     }
 }

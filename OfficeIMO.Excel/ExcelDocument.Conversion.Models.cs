@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.LegacyXls;
 
@@ -194,7 +193,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Gets or sets optional Open XML load settings for XLSX sources. Conversion always disables
-        /// <see cref="OpenSettings.AutoSave"/> so source files are never modified as a load side effect.
+        /// automatic saving so loading leaves the source file untouched.
         /// </summary>
         public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
 

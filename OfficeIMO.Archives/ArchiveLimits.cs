@@ -31,6 +31,7 @@ internal sealed partial class ArchiveLimits {
         Depth = checked((int)Positive(options.MaxPathDepth, nameof(options.MaxPathDepth)));
         PathLength = checked((int)Positive(options.MaxPathLength, nameof(options.MaxPathLength)));
         Include = options.IncludeFile;
+        RestoreUnixExecutePermissions = options.RestoreUnixExecutePermissions;
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
@@ -50,6 +51,7 @@ internal sealed partial class ArchiveLimits {
     internal int Depth { get; }
     internal int PathLength { get; }
     internal Func<string, bool>? Include { get; }
+    internal bool RestoreUnixExecutePermissions { get; }
     internal bool Select(string path) => Include?.Invoke(path) ?? true;
     internal void CheckEntry(long bytes) {
         Check(bytes, Entry, nameof(ArchiveExtractionOptions.MaxEntryBytes));

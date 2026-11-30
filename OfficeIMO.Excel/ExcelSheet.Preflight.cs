@@ -1,85 +1,53 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        /// <summary>
-        /// Removes empty containers and orphaned references on this worksheet to prevent Excel repairs.
-        /// </summary>
-        /// <param name="saveWorksheet">False when the save reads the loaded worksheet, as the fast writers, the splice and the SDK clone all do.</param>
+        private const int PreflightNamespace = OfficeXmlNamespaces.SpreadsheetML;
+
+        private static readonly HashSet<string> PreflightElements = new(StringComparer.Ordinal) {
+            "hyperlinks", "mergeCells", "dataValidations", "ignoredErrors", "customSheetViews", "sheetViews",
+            "conditionalFormatting", "sheetProtection", "protectedRanges", "tableParts", "autoFilter",
+            "printOptions", "pageMargins", "pageSetup", "rowBreaks", "colBreaks", "headerFooter",
+            "drawing", "legacyDrawing", "legacyDrawingHF"
+        };
+
+        /// <summary>Removes empty containers and orphaned references on this worksheet to prevent Excel repairs.</summary>
+        /// <param name="saveWorksheet">False when the package writer reads the worksheet in memory.</param>
         internal void Preflight(bool saveWorksheet = true) {
             WriteLock(() => {
-                var ws = WorksheetRoot;
-                if (!HasPreflightCandidates(ws)) {
-                    return;
-                }
-
+                OfficeXmlNode worksheet = WorksheetGridRoot;
+                ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
                 CleanupHyperlinkArtifacts();
+                if (!HasPreflightCandidates(worksheet, part)) return;
 
-                // Remove empty Hyperlinks
-                var links = ws.Elements<Hyperlinks>().FirstOrDefault();
-                if (links != null && !links.Elements<Hyperlink>().Any()) {
-                    ws.RemoveChild(links);
-                }
-
-                // Remove empty MergeCells
-                var merges = ws.Elements<MergeCells>().FirstOrDefault();
-                if (merges != null && !merges.Elements<MergeCell>().Any()) {
-                    ws.RemoveChild(merges);
-                }
-
-                // Remove empty DataValidations containers
-                var dataValidations = ws.Elements<DataValidations>().FirstOrDefault();
-                if (dataValidations != null) {
-                    var validationCount = dataValidations.Elements<DataValidation>().Count();
-                    if (validationCount == 0) {
-                        ws.RemoveChild(dataValidations);
-                    } else {
-                        dataValidations.SetAttribute(new OpenXmlAttribute("count", string.Empty, validationCount.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-                    }
-                }
-
-                // Remove empty IgnoredErrors containers
-                var ignoredErrors = ws.Elements<IgnoredErrors>().FirstOrDefault();
-                if (ignoredErrors != null) {
-                    var errorCount = ignoredErrors.Elements<IgnoredError>().Count();
-                    if (errorCount == 0) {
-                        ws.RemoveChild(ignoredErrors);
-                    } else {
-                        ignoredErrors.SetAttribute(new OpenXmlAttribute("count", string.Empty, errorCount.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-                    }
-                }
-
-                // Remove empty CustomSheetViews containers
-                var customSheetViews = ws.Elements<CustomSheetViews>().FirstOrDefault();
-                if (customSheetViews != null && !customSheetViews.Elements<CustomSheetView>().Any()) {
-                    ws.RemoveChild(customSheetViews);
-                }
+                CleanPreflightContainer(worksheet.Child(PreflightNamespace, "hyperlinks"), "hyperlink");
+                CleanPreflightContainer(worksheet.Child(PreflightNamespace, "mergeCells"), "mergeCell");
+                CleanPreflightContainer(worksheet.Child(PreflightNamespace, "dataValidations"), "dataValidation", updateCount: true);
+                CleanPreflightContainer(worksheet.Child(PreflightNamespace, "ignoredErrors"), "ignoredError", updateCount: true);
+                CleanPreflightContainer(worksheet.Child(PreflightNamespace, "customSheetViews"), "customSheetView");
 
                 CleanupSheetViewArtifacts();
                 CleanupPrintArtifacts();
 
-                // Remove empty or malformed ConditionalFormatting entries
-                foreach (var conditional in ws.Elements<ConditionalFormatting>().ToList()) {
-                    foreach (var rule in conditional.Elements<ConditionalFormattingRule>().ToList()) {
-                        if (rule.Type == null) {
+                int priority = 1;
+                foreach (OfficeXmlNode formatting in worksheet.Children(PreflightNamespace, "conditionalFormatting").ToList()) {
+                    if (string.IsNullOrWhiteSpace(formatting.Attribute("sqref"))) {
+                        formatting.Remove();
+                        continue;
+                    }
+                    foreach (OfficeXmlNode rule in formatting.Children(PreflightNamespace, "cfRule").ToList()) {
+                        if (rule.Attribute("type") == null) {
                             rule.Remove();
+                            continue;
                         }
+                        if (!int.TryParse(rule.Attribute("priority"), System.Globalization.NumberStyles.Integer,
+                            System.Globalization.CultureInfo.InvariantCulture, out int previous) || previous != priority) {
+                            rule.SetInt32Attribute("priority", priority);
+                        }
+                        priority++;
                     }
-
-                    bool hasRules = conditional.Elements<ConditionalFormattingRule>().Any();
-                    bool hasRanges = !string.IsNullOrWhiteSpace(conditional.SequenceOfReferences?.InnerText);
-                    if (!hasRules || !hasRanges) {
-                        conditional.Remove();
-                    }
-                }
-
-                int nextConditionalPriority = 1;
-                foreach (var rule in ws.Elements<ConditionalFormatting>().SelectMany(cf => cf.Elements<ConditionalFormattingRule>())) {
-                    if (rule.Priority?.Value != nextConditionalPriority) {
-                        rule.Priority = nextConditionalPriority;
-                    }
-                    nextConditionalPriority++;
+                    if (formatting.Child(PreflightNamespace, "cfRule").IsNone) formatting.Remove();
                 }
 
                 CleanupProtectionArtifacts();
@@ -88,54 +56,37 @@ namespace OfficeIMO.Excel {
                 CleanupCommentArtifacts();
                 CleanupHeaderFooterPictureArtifacts();
                 CleanupWorksheetDrawingArtifacts();
-
-                // Drop orphaned Drawing reference
-                var drawing = ws.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Drawing>();
-                if (drawing?.Id?.Value is string dId) {
-                    try { _worksheetPart.GetPartById(dId); } catch (ArgumentOutOfRangeException) { ws.RemoveChild(drawing); }
-                }
-
-                // Drop orphaned LegacyDrawingHeaderFooter reference
-                var legacy = ws.GetFirstChild<LegacyDrawingHeaderFooter>();
-                if (legacy?.Id?.Value is string lId) {
-                    try { _worksheetPart.GetPartById(lId); } catch (ArgumentOutOfRangeException) { ws.RemoveChild(legacy); }
-                }
-
-                if (saveWorksheet) ws.Save();
+                DropOrphanedWorksheetPart(worksheet.Child(PreflightNamespace, "drawing"), part);
+                DropOrphanedWorksheetPart(worksheet.Child(PreflightNamespace, "legacyDrawingHF"), part);
+                if (saveWorksheet) part.SaveRoot();
             });
             _requiresSavePreparation = false;
         }
 
-        private bool HasPreflightCandidates(Worksheet worksheet) {
-            if (worksheet.Elements<Hyperlinks>().Any()
-                || worksheet.Elements<MergeCells>().Any()
-                || worksheet.Elements<DataValidations>().Any()
-                || worksheet.Elements<IgnoredErrors>().Any()
-                || worksheet.Elements<CustomSheetViews>().Any()
-                || worksheet.Elements<SheetViews>().Any()
-                || worksheet.Elements<ConditionalFormatting>().Any()
-                || worksheet.Elements<SheetProtection>().Any()
-                || worksheet.Elements<ProtectedRanges>().Any()
-                || worksheet.Elements<TableParts>().Any()
-                || worksheet.Elements<AutoFilter>().Any()
-                || worksheet.Elements<PrintOptions>().Any()
-                || worksheet.Elements<PageMargins>().Any()
-                || worksheet.Elements<PageSetup>().Any()
-                || worksheet.Elements<RowBreaks>().Any()
-                || worksheet.Elements<ColumnBreaks>().Any()
-                || worksheet.Elements<HeaderFooter>().Any()
-                || worksheet.Elements<DocumentFormat.OpenXml.Spreadsheet.Drawing>().Any()
-                || worksheet.Elements<LegacyDrawing>().Any()
-                || worksheet.Elements<LegacyDrawingHeaderFooter>().Any()) {
-                return true;
+        private static void CleanPreflightContainer(OfficeXmlNode container, string childName, bool updateCount = false) {
+            if (container.IsNone) return;
+            int count = container.Children(PreflightNamespace, childName).Count;
+            if (count == 0) container.Remove();
+            else if (updateCount) container.SetUInt32Attribute("count", (uint)count);
+        }
+
+        private static void DropOrphanedWorksheetPart(OfficeXmlNode reference, ExcelPartRef worksheet) {
+            if (reference.Attribute(OfficeXmlNamespaces.Relationships, "id") is string id && worksheet.GetPartById(id).IsNone) {
+                reference.Remove();
+            }
+        }
+
+        private static bool HasPreflightCandidates(OfficeXmlNode worksheet, ExcelPartRef part) {
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (child.NamespaceId == PreflightNamespace && PreflightElements.Contains(child.LocalName)) return true;
             }
 
-            return _worksheetPart.HyperlinkRelationships.Any()
-                || _worksheetPart.TableDefinitionParts.Any()
-                || _worksheetPart.DrawingsPart != null
-                || _worksheetPart.WorksheetCommentsPart != null
-                || _worksheetPart.VmlDrawingParts.Any();
+            const string relationships = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
+            foreach (var (_, related) in part.Parts) {
+                if (related.Kind is ExcelPartKind.Table or ExcelPartKind.Drawings
+                    || related.RelationshipType is relationships + "comments" or relationships + "vmlDrawing") return true;
+            }
+            return false;
         }
     }
 }
-

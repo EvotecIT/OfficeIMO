@@ -19,7 +19,9 @@ public enum ArchiveCompression {
     /// <summary>7z LZMA compression.</summary>
     Lzma,
     /// <summary>7z LZMA2 compression.</summary>
-    Lzma2
+    Lzma2,
+    /// <summary>ZIP Zstandard compression (method 93).</summary>
+    Zstandard
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>
@@ -37,16 +39,25 @@ public sealed class ArchiveInspectionEntry {
         long length, string? cabinetName, int? cabinetOrdinal, int? sequence,
         ArchiveCompression compression, ushort? rawCompression, int? folderOrdinal,
         long? folderCompressedBytes, long? folderExpandedBytes, int? folderFrameCount, int? folderChecksumFrameCount,
-        ArchiveInspectionDiagnostic? diagnostic, bool isDirectory = false, long? compressedLength = null, System.DateTimeOffset? lastWriteTime = null) {
-        IsDirectory = isDirectory; CompressedLength = compressedLength; LastWriteTime = lastWriteTime;
+        ArchiveInspectionDiagnostic? diagnostic, bool isDirectory = false, long? compressedLength = null, DateTimeOffset? lastWriteTime = null,
+        ArchiveEntryKind kind = ArchiveEntryKind.File, string? linkTarget = null, int? unixMode = null) {
+        Kind = isDirectory ? ArchiveEntryKind.Directory : kind;
+        LinkTarget = linkTarget; UnixMode = unixMode;
+        CompressedLength = compressedLength; LastWriteTime = lastWriteTime;
         Ordinal = ordinal; RawName = rawName; RawFileName = rawFileName; AuthoredPath = authoredPath;
         Length = length; CabinetName = cabinetName; CabinetOrdinal = cabinetOrdinal; Sequence = sequence;
         Compression = compression; RawCompression = rawCompression; FolderOrdinal = folderOrdinal;
         FolderCompressedBytes = folderCompressedBytes; FolderExpandedBytes = folderExpandedBytes; Diagnostic = diagnostic;
         FolderFrameCount = folderFrameCount; FolderChecksumFrameCount = folderChecksumFrameCount;
     }
-    /// <summary>Whether the ZIP record declares a directory. CAB/MSI inventories contain file records.</summary>
-    public bool IsDirectory { get; }
+    /// <summary>Kind of the authored member.</summary>
+    public ArchiveEntryKind Kind { get; }
+    /// <summary>Whether the record declares a directory.</summary>
+    public bool IsDirectory => Kind == ArchiveEntryKind.Directory;
+    /// <summary>Declared target of a link, when present. Inspection never resolves it.</summary>
+    public string? LinkTarget { get; }
+    /// <summary>Unix permission bits carried by the member, when available.</summary>
+    public int? UnixMode { get; }
     /// <summary>Declared ZIP compressed payload bytes; null for shared CAB/MSI folder compression.</summary>
     public long? CompressedLength { get; }
     /// <summary>ZIP DOS timestamp interpreted with zero offset, without claiming the producer timezone; null when invalid or absent.</summary>

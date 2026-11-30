@@ -37,22 +37,6 @@ public static partial class ArchiveReader {
         return ReadSevenZip(snapshot, limits, cancellationToken);
     }
 
-    /// <summary>Lists a 7z archive and reads the regular files <paramref name="admit"/> accepts, in one pass over the metadata,
-    /// so the input and entries are charged once even when nothing is admitted.</summary>
-    internal static (IReadOnlyList<SevenZipArchiveEntry> Entries, IReadOnlyDictionary<string, byte[]> Data) ReadSevenZipMembers(
-        Stream source, ArchiveReadOptions options, Func<SevenZipArchiveEntry, bool> admit, CancellationToken token) {
-        ArchiveLimits limits = options.Limits();
-        using Stream snapshot = Snapshot(source, limits, token);
-        SevenZipArchive archive = SevenZipArchive.Open(snapshot, limits, token);
-        var data = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-        archive.Read((path, buffer, offset, length) => {
-            var owned = new byte[length];
-            Buffer.BlockCopy(buffer, offset, owned, 0, length);
-            data.Add(path, owned);
-        }, token, entry => entry.Kind == ArchiveEntryKind.File && limits.Select(entry.RelativePath) && admit(entry));
-        return (archive.List(), data);
-    }
-
     private static IReadOnlyList<ArchiveEntryData> ReadSevenZip(Stream source, ArchiveLimits limits, CancellationToken token) {
         SevenZipArchive archive = SevenZipArchive.Open(source, limits, token);
         var entries = new List<ArchiveEntryData>();

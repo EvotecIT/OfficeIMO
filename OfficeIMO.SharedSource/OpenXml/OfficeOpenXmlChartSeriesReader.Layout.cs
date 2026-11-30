@@ -1,10 +1,7 @@
 using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartTextReader;
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
@@ -233,12 +230,5 @@ namespace OfficeIMO.OpenXml.Internal {
                 value == "cross" ? OfficeChartAxisTickMark.Cross : OfficeChartAxisTickMark.None;
         private static IEnumerable<OfficeXmlNode> TextAxes(OfficeXmlNode chart) =>
             chart.Child(NsC, "plotArea").Children().ToList().Where(axis => axis.IsChart("catAx") || axis.IsChart("valAx") || axis.IsChart("dateAx"));
-
-        // SDK callers
-        internal static OfficeChartLayout ReadLayout(C.Chart chart, OfficeChartType kind, OfficeChartData data, string? axisTitleFont = null, A.ColorScheme? scheme = null,
-            Result? source = null) =>
-            ReadLayout(OfficeXmlNode.FromSdk(chart), kind, data, axisTitleFont, OfficeXmlNode.FromSdk(scheme), source);
-
-        internal static string? ReadCategoryAxisNumberFormat(OpenXmlCompositeElement? axis) => ReadCategoryAxisNumberFormat(OfficeXmlNode.FromSdk(axis));
     }
 }

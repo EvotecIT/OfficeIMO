@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.LegacyXls.Write;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -21,15 +23,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static XlsbTableReferenceIndex Create(IEnumerable<ExcelSheet> sheets) {
             var index = new XlsbTableReferenceIndex();
             foreach (ExcelSheet sheet in sheets) {
-                foreach (var part in sheet.WorksheetPart.TableDefinitionParts) {
-                    Table? table = part.Table;
-                    string? display = table?.DisplayName?.Value ?? table?.Name?.Value;
-                    if (table?.Id?.Value is not uint id || string.IsNullOrEmpty(display)) continue;
-                    string[] columns = table.TableColumns?.Elements<TableColumn>().Select(column => column.Name?.Value ?? string.Empty).ToArray()
-                        ?? Array.Empty<string>();
+                foreach (ExcelPartRef part in ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode table = part.Root;
+                    string? name = table.Attribute("name");
+                    string? display = table.Attribute("displayName") ?? name;
+                    if (XlsbWorkbookMarkup.ReadUInt32(table, "id") is not uint id || string.IsNullOrEmpty(display)) continue;
+                    var columns = new List<string>();
+                    foreach (OfficeXmlNode column in XlsbWorksheetMarkup.Child(table, "tableColumns").Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
+                        columns.Add(column.Attribute("name") ?? string.Empty);
+                    }
                     var entry = new Entry(id, display!, sheet.Name, columns);
                     index._tables[display!] = entry;
-                    if (table.Name?.Value is string name && name.Length != 0) index._tables[name] = entry;
+                    if (!string.IsNullOrEmpty(name)) index._tables[name!] = entry;
                 }
             }
             return index;

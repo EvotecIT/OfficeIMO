@@ -377,9 +377,10 @@ The [Reader adapter](../OfficeIMO.Reader.Publisher/README.md) retains complete s
 physical page inventory and image descriptors for semantic ingestion.
 #### [OfficeIMO.Comic](../OfficeIMO.Comic/README.md)
 
-Comic book ZIP input through Reader and the Workflows conversions to EPUB, PDF, HTML,
-and Markdown. See the [support matrix](../OfficeIMO.Comic/SUPPORT.md) for the read profile
-and output limits.
+CBZ, CBT, CB7 and supported CBR input through Reader and the Workflows conversions to EPUB,
+PDF, HTML, and Markdown. Converts CBT, CB7 and supported CBR to CBZ with the original raster
+pages and valid ComicInfo. See the [support matrix](../OfficeIMO.Comic/SUPPORT.md) for format
+profiles and output limits.
 
 #### [OfficeIMO.Chm](../OfficeIMO.Chm/README.md)
 

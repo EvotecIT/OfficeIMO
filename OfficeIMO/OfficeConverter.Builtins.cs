@@ -68,8 +68,9 @@ public static partial class OfficeConverter {
                 break;
             case "word-xml-docx": {
                 using WordDocument document = await WordDocument.LoadAsync(input, WordInputOptions(settings), token).ConfigureAwait(false);
-                if (document.SourceFormat is not (WordFileFormat.FlatOpc or WordFileFormat.WordMl2003) ||
-                    document.OpenXmlDocument.DocumentType != DocumentFormat.OpenXml.WordprocessingDocumentType.Document)
+                if (document.SourceFormat != WordFileFormat.WordMl2003 &&
+                    (document.SourceFormat != WordFileFormat.FlatOpc ||
+                     document.SourceFormatDescriptor is not { DocumentKind: OfficeDocumentKind.Document, IsMacroEnabled: false }))
                     throw new NotSupportedException("This route requires Word 2003 XML or a plain Word Flat OPC document.");
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
                 if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
@@ -262,12 +263,18 @@ public static partial class OfficeConverter {
     }
 
     private static OfficeConversionCapability SelectRoute(OfficeConversionOptions settings) {
+        var route = FindRoute(settings);
+        if (route != null) return route;
+        if (settings.RouteId != null)
+            throw new ArgumentException("The explicit conversion route must match the source and target filenames.");
+        throw new NotSupportedException("No unique executable route matches the input and output. Register the owning adapter or choose RouteId for ambiguous formats.");
+    }
+
+    private static OfficeConversionCapability? FindRoute(OfficeConversionOptions settings) {
         if (settings.RouteId is { } requested) {
             OfficeConversionCapability? exact = Routes.SingleOrDefault(route => string.Equals(route.Id, requested, StringComparison.OrdinalIgnoreCase));
-            if (exact == null || !HasSourceExtension(exact, OfficeConversionCapabilityCatalog.GetSourceExtension(settings.SourceName))
-                || !string.Equals(exact.TargetExtension, Path.GetExtension(settings.TargetName), StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("The explicit conversion route must match the source and target filenames.");
-            return exact;
+            return exact != null && HasSourceExtension(exact, OfficeConversionCapabilityCatalog.GetSourceExtension(settings.SourceName))
+                && string.Equals(exact.TargetExtension, Path.GetExtension(settings.TargetName), StringComparison.OrdinalIgnoreCase) ? exact : null;
         }
         string source = OfficeConversionCapabilityCatalog.GetSourceExtension(settings.SourceName), target = Path.GetExtension(settings.TargetName ?? string.Empty);
         IReadOnlyList<OfficeConversionCapability> routes = Routes;
@@ -282,8 +289,7 @@ public static partial class OfficeConverter {
             matchCount++;
         }
 
-        return matchCount == 1 ? single!
-            : throw new NotSupportedException("No unique executable route matches the input and output. Register the owning adapter or choose RouteId for ambiguous formats.");
+        return matchCount == 1 ? single : null;
     }
 
     private static PdfExportProfile ExportProfile(OfficeConversionProfile profile) => profile switch {

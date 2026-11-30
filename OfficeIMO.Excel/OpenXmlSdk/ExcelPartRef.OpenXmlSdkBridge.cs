@@ -188,6 +188,7 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelPartRef AddNewPart(ExcelPartKind kind, string? id = null) {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
+                ExcelPartKind.Chartsheet => id == null ? _part.AddNewPart<ChartsheetPart>() : _part.AddNewPart<ChartsheetPart>(id),
                 ExcelPartKind.Drawings => id == null ? _part.AddNewPart<DrawingsPart>() : _part.AddNewPart<DrawingsPart>(id),
                 ExcelPartKind.Chart => id == null ? _part.AddNewPart<ChartPart>() : _part.AddNewPart<ChartPart>(id),
                 ExcelPartKind.ExtendedChart => id == null ? _part.AddNewPart<ExtendedChartPart>() : _part.AddNewPart<ExtendedChartPart>(id),
@@ -298,7 +299,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The column and row geometry of this worksheet part; the default geometry for none.</summary>
         internal Utilities.ExcelWorksheetGeometryIndex CreateWorksheetGeometry() =>
-            Utilities.ExcelWorksheetGeometryIndex.Create(_part as WorksheetPart);
+            CreateGeometryIndex(this);
 
         /// <summary>Adds an image part with this content type and file extension to a drawing part.</summary>
         internal ExcelPartRef AddImagePartWithExtension(string contentType, string extension) {
@@ -325,7 +326,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The column and row geometry of a worksheet part; the default geometry for none.</summary>
         internal static Utilities.ExcelWorksheetGeometryIndex CreateGeometryIndex(ExcelPartRef worksheet) =>
-            Utilities.ExcelWorksheetGeometryIndex.Create(worksheet._part as WorksheetPart);
+            Utilities.ExcelWorksheetGeometryIndex.Create(worksheet.Root, GetMaximumDigitWidth(worksheet));
 
         /// <summary>The maximum digit width of a worksheet part's default font.</summary>
         internal static double GetMaximumDigitWidth(ExcelPartRef worksheet) =>

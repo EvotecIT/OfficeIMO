@@ -43,7 +43,11 @@ public partial class ExcelDocument {
         var resolved = (options ?? new ExcelSpreadsheetXmlOptions()).Snapshot();
         resolved.CancellationToken.ThrowIfCancellationRequested();
         EnsureLegacyXlsSaveDoesNotDropImportedContent(options: null);
-        bool readOnly = _spreadSheetDocument.FileOpenAccess == FileAccess.Read;
+        if (IsSdkDeferred && !RequiresDeferredMaterialization) {
+            byte[]? owned = WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(resolved.MaxInputBytes, includePendingCustomProperties: true));
+            if (owned != null) return SpreadsheetXmlWriter.Write(owned, resolved, _sourceMaxCharactersInPart);
+        }
+        bool readOnly = FileOpenAccess == FileAccess.Read;
         byte[] bytes = readOnly
             ? Locking.ExecuteRead(EnsureLock(), () => CaptureSpreadsheetXmlSnapshot(resolved, readOnly: true))
             : Locking.ExecuteWrite(EnsureLock(), () => CaptureSpreadsheetXmlSnapshot(resolved, readOnly: false));

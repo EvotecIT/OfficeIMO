@@ -1,7 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Core.Internal;
 using System.IO.Packaging;
@@ -19,38 +16,29 @@ namespace OfficeIMO.Excel {
             // Fast path without locking
             if (_tableNameCache != null) return _tableNameCache;
 
-            // Initialize without taking a new lock if we're already in a write scope
-            if (Locking.IsNoLock || (_lock != null && _lock.IsWriteLockHeld)) {
-                var set = new HashSet<string>(_tableNameComparer);
-                var wb = WorkbookPartRoot;
-                foreach (var ws in wb.WorksheetParts) {
-                    foreach (var tdp in ws.TableDefinitionParts) {
-                        var n = tdp.Table?.Name?.Value;
-                        if (!string.IsNullOrEmpty(n)) set.Add(n!);
-                        var display = tdp.Table?.DisplayName?.Value;
-                        if (!string.IsNullOrEmpty(display)) set.Add(display!);
-                    }
-                }
-                _tableNameCache = set;
-                return _tableNameCache!;
-            }
+            if (Locking.IsNoLock || (_lock != null && _lock.IsWriteLockHeld)) return Init();
+            return Locking.ExecuteWrite(EnsureLock(), Init);
 
-            // Otherwise, use write lock for thread safety
-            return Locking.ExecuteWrite(EnsureLock(), () => {
+            HashSet<string> Init() {
                 if (_tableNameCache != null) return _tableNameCache;
-                var set = new HashSet<string>(_tableNameComparer);
-                var wb = WorkbookPartRoot;
-                foreach (var ws in wb.WorksheetParts) {
-                    foreach (var tdp in ws.TableDefinitionParts) {
-                        var n = tdp.Table?.Name?.Value;
-                        if (!string.IsNullOrEmpty(n)) set.Add(n!);
-                        var display = tdp.Table?.DisplayName?.Value;
-                        if (!string.IsNullOrEmpty(display)) set.Add(display!);
-                    }
+                var names = new HashSet<string>(_tableNameComparer);
+                foreach (OfficeXmlNode table in EnumerateTableNameDefinitions()) {
+                    string? name = table.Attribute("name");
+                    if (!string.IsNullOrEmpty(name)) names.Add(name!);
+                    string? display = table.Attribute("displayName");
+                    if (!string.IsNullOrEmpty(display)) names.Add(display!);
                 }
-                _tableNameCache = set;
-                return _tableNameCache;
-            });
+                return _tableNameCache = names;
+            }
+        }
+
+        private IEnumerable<OfficeXmlNode> EnumerateTableNameDefinitions() {
+            foreach (ExcelPartRef sheet in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.Worksheet)) {
+                foreach (ExcelPartRef part in sheet.PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode table = part.Root;
+                    if (table.Exists) yield return table;
+                }
+            }
         }
 
         /// <summary>
@@ -76,14 +64,8 @@ namespace OfficeIMO.Excel {
             lock (_tableMetadataLock) {
                 if (_nextTableId == null) {
                     uint maxExistingId = 0;
-                    var workbookPart = WorkbookPartRoot;
-                    foreach (var worksheetPart in workbookPart.WorksheetParts) {
-                        foreach (var part in worksheetPart.TableDefinitionParts) {
-                            var idValue = part.Table?.Id?.Value;
-                            if (idValue != null && idValue.Value > maxExistingId) {
-                                maxExistingId = idValue.Value;
-                            }
-                        }
+                    foreach (OfficeXmlNode table in EnumerateTableNameDefinitions()) {
+                        if (table.Attribute("id") is string value) maxExistingId = Math.Max(maxExistingId, System.Xml.XmlConvert.ToUInt32(value));
                     }
 
                     _nextTableId = maxExistingId + 1;

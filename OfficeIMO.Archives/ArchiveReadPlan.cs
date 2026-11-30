@@ -2,10 +2,10 @@ namespace OfficeIMO.Archives {
     /// <summary>Detached declared cost of one grouped member read. Planning neither verifies content nor reserves budgets.</summary>
     public sealed class ArchiveReadPlan {
         internal ArchiveReadPlan(ArchiveInspectionEntry[] entries, long selected, long decoded, long compressed,
-            long work, int folders, long frames) {
+            long work, int folders, long frames, int solidFolders = 0) {
             Entries = System.Array.AsReadOnly(entries); SelectedBytes = selected; DecodedBytes = decoded;
             CompressedPayloadBytes = compressed; DecompressionWorkBytes = work;
-            CabinetFolderCount = folders; CabinetFrameCount = frames;
+            CabinetFolderCount = folders; CabinetFrameCount = frames; SevenZipFolderCount = solidFolders;
         }
         /// <summary>Selected immutable inventory records in request order, retaining aliases and duplicate raw names.</summary>
         public IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
@@ -17,11 +17,13 @@ namespace OfficeIMO.Archives {
         /// <summary>Declared compressed payload bytes for selected ZIP members or complete selected CAB folders.
         /// Excludes container headers and does not estimate total I/O, input snapshots or checksum passes.</summary>
         public long CompressedPayloadBytes { get; }
-        /// <summary>Work units charged by a successful read under the existing CAB-frame or ZIP-member budget.
-        /// Does not predict CPU time. Corruption, cancellation or a quota may stop actual work earlier.</summary>
+        /// <summary>Planned work units. For 7z and ZIP Zstandard this is a lower bound that excludes additional work
+        /// discovered during decoding. The batch reports the actual charged units.</summary>
         public long DecompressionWorkBytes { get; }
         /// <summary>Distinct selected cabinet/folder pairs, including embedded MSI cabinets; zero for ZIP.</summary>
         public int CabinetFolderCount { get; }
+        /// <summary>Distinct selected 7z folders; zero for other formats.</summary>
+        public int SevenZipFolderCount { get; }
         /// <summary>CFDATA frames in those complete folders, each counted once; zero for ZIP.</summary>
         public long CabinetFrameCount { get; }
     }

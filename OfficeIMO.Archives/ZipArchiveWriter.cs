@@ -13,12 +13,16 @@ public enum ZipCompressionMethod {
 
 /// <summary>Settings for <see cref="ZipArchiveWriter"/>.</summary>
 public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
-    /// <summary>The default member compression. Empty files are always stored.</summary>
+    /// <summary>The default member compression. Inputs known to be empty when added are stored. If an input's
+    /// length is unknown when opened, an empty member may retain the selected compression method.</summary>
     public ZipCompressionMethod Compression { get; set; } = ZipCompressionMethod.Deflate;
     /// <summary>When true, members are written straight to the destination and followed by data descriptors
     /// (general purpose bit 3) instead of being staged first. Use it for nonseekable destinations where temporary
     /// storage is unwanted. Members of unknown length are then limited to 4 GiB.</summary>
     public bool UseDataDescriptors { get; set; }
+    /// <summary>Encrypts files with WinZip AES-256 (AE-2) and a fresh salt per file. Directory records remain clear.
+    /// Passwords are encoded as UTF-8.</summary>
+    public string? WinZipAesPassword { get; set; }
 }
 
 /// <summary>Writes ZIP archives (PKWARE APPNOTE 6.3.10) with stored or Deflate members, UTF-8 names and ZIP64 when sizes
@@ -27,18 +31,18 @@ public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
 /// <remarks>Each member is compressed into a staging buffer (memory, then a private temporary file above 8 MiB) so its
 /// local header carries exact sizes and checksums. The destination needs to be writable but not seekable.
 /// Member names pass the same path checks as extraction.</remarks>
-public sealed class ZipArchiveWriter : IDisposable {
+public sealed partial class ZipArchiveWriter : IDisposable {
     private const uint Max32 = 0xFFFFFFFF;
     private const ushort MadeBy = (3 << 8) | 63;
     private const uint FileAttributes = 0x81A40000; // Unix regular file, rw-r--r--
     private const uint DirectoryAttributes = 0x41ED0010; // Unix directory, rwxr-xr-x, plus the MS-DOS directory bit
-    private static readonly DateTimeOffset DosEpoch = new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private readonly CountingStream _sink;
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly ZipArchiveWriterOptions _options;
     private readonly ArchivePaths _paths;
+    private readonly string? _aesPassword;
     private readonly List<CentralRecord> _records = new();
     private EntryStream? _open;
     private bool _finished;
@@ -54,6 +58,7 @@ public sealed class ZipArchiveWriter : IDisposable {
         if (_options.Compression != ZipCompressionMethod.Stored && _options.Compression != ZipCompressionMethod.Deflate)
             throw new ArgumentOutOfRangeException(nameof(options), "Unsupported ZIP compression method.");
         _paths = _options.CreatePaths();
+        _aesPassword = _options.WinZipAesPassword;
         _sink = new CountingStream(destination);
     }
 
@@ -66,10 +71,14 @@ public sealed class ZipArchiveWriter : IDisposable {
 
     /// <summary>Adds one file member from the stream's current position to its end. The stream is left open.</summary>
     public void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, ZipCompressionMethod? compression = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) =>
+        AddFile(path, content, lastWriteTime, compression, cancellationToken, 0);
+
+    private void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression,
+        CancellationToken cancellationToken, int unixExecuteBits) {
         ArgumentNullException.ThrowIfNull(content);
         long? length = content.CanSeek ? content.Length - content.Position : null;
-        EntryStream entry = Begin(path, lastWriteTime, compression, length);
+        EntryStream entry = Begin(path, lastWriteTime, compression, length, unixExecuteBits);
         try {
             var buffer = new byte[81920];
             int read;
@@ -99,7 +108,8 @@ public sealed class ZipArchiveWriter : IDisposable {
         byte[] name = Encoding.UTF8.GetBytes(normalized + "/");
         var record = new CentralRecord(name, Flags(name, false), 0, Dos(lastWriteTime), true, _sink.Position);
         record.Complete(0, 0, 0);
-        WriteLocalHeader(record);
+        try { WriteLocalHeader(record); }
+        catch { _faulted = true; throw; }
         _records.Add(record);
     }
 
@@ -109,7 +119,7 @@ public sealed class ZipArchiveWriter : IDisposable {
         if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
         ThrowIfUnavailable();
         using Stream content = entry.OpenContent();
-        AddFile(entry.Path, content, entry.LastWriteTime, null, cancellationToken);
+        AddFile(entry.Path, content, entry.LastWriteTime, null, cancellationToken, entry.UnixExecuteBits);
     }
 
     /// <summary>Writes the central directory and end records. Further additions are rejected. Dispose also finishes.</summary>
@@ -135,7 +145,7 @@ public sealed class ZipArchiveWriter : IDisposable {
         }
         writer.UInt32(0x06054b50).UInt16(0).UInt16(0)
             .UInt16(count >= 0xFFFF ? (ushort)0xFFFF : (ushort)count).UInt16(count >= 0xFFFF ? (ushort)0xFFFF : (ushort)count)
-            .UInt32(size >= Max32 ? Max32 : (uint)size).UInt32(start >= Max32 ? Max32 : (uint)start).UInt16(0);
+            .UInt32(size >= Max32 ? Max32 : (uint)size).UInt32(start >= Max32 ? Max32 : (uint)start).UInt16((ushort)_comment.Length).Bytes(_comment);
         writer.WriteTo(_sink);
         _sink.Flush();
     }
@@ -188,7 +198,8 @@ public sealed class ZipArchiveWriter : IDisposable {
         ArchiveWriteSource.WriteToFile(destinationPath, output => Create(output, entries, options, cancellationToken));
     }
 
-    private EntryStream Begin(string path, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression, long? knownLength) {
+    private EntryStream Begin(string path, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression, long? knownLength,
+        int unixExecuteBits = 0) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         ZipCompressionMethod method = compression ?? _options.Compression;
@@ -200,20 +211,30 @@ public sealed class ZipArchiveWriter : IDisposable {
         byte[] name = Encoding.UTF8.GetBytes(normalized);
         if (name.Length > 0xFFFF) throw new ArgumentException("The member name exceeds 65,535 UTF-8 bytes.", nameof(path));
         if (knownLength == 0) method = ZipCompressionMethod.Stored;
-        var record = new CentralRecord(name, Flags(name, _options.UseDataDescriptors), (ushort)method, Dos(lastWriteTime), false, _sink.Position);
-        Stream target;
-        if (_options.UseDataDescriptors) {
-            record.Zip64 = knownLength >= 0xFF000000L;
-            WriteLocalHeader(record);
-            target = _sink;
-        } else target = new ArchiveSpillStream();
-        _open = new EntryStream(this, record, target, method == ZipCompressionMethod.Deflate);
-        return _open;
+        var record = new CentralRecord(name, Flags(name, _options.UseDataDescriptors), (ushort)method, Dos(lastWriteTime), false, _sink.Position) { UnixExecuteBits = unixExecuteBits };
+        if (_aesPassword != null) {
+            record.Aes = true;
+            record.Flags |= 1;
+        }
+        Stream target = _options.UseDataDescriptors ? _sink : new ArchiveSpillStream();
+        try {
+            if (_options.UseDataDescriptors) {
+                record.Zip64 = knownLength >= 0xFF000000L;
+                WriteLocalHeader(record);
+            }
+            _open = new EntryStream(this, record, target, method == ZipCompressionMethod.Deflate);
+            return _open;
+        } catch {
+            _faulted = true;
+            if (target is ArchiveSpillStream spill) spill.Dispose();
+            throw;
+        }
     }
 
     /// <summary>Abandons a member whose content could not be read. The archive stays without a central directory,
     /// so readers reject it instead of seeing a truncated member as complete.</summary>
     private void Abort(EntryStream entry) {
+        if (_faulted) return;
         _faulted = true; _open = null;
         entry.Abandon();
         if (entry.Target is ArchiveSpillStream spill) spill.Dispose();
@@ -235,18 +256,18 @@ public sealed class ZipArchiveWriter : IDisposable {
         CentralRecord record = entry.Record;
         if (_options.UseDataDescriptors) {
             long compressed = _sink.Position - entry.DataStart;
-            record.Complete(entry.Crc32, compressed, entry.Uncompressed);
+            record.Complete(entry.WrittenCrc, compressed, entry.Uncompressed);
             if (!record.Zip64 && (compressed >= Max32 || entry.Uncompressed >= Max32))
                 throw new IOException("A streamed ZIP member of unknown length exceeded 4 GiB; write it without data descriptors.");
-            var writer = new LittleEndianWriter().UInt32(0x08074b50).UInt32(entry.Crc32);
+            var writer = new LittleEndianWriter().UInt32(0x08074b50).UInt32(entry.WrittenCrc);
             if (record.Zip64) writer.UInt64((ulong)compressed).UInt64((ulong)entry.Uncompressed);
             else writer.UInt32((uint)compressed).UInt32((uint)entry.Uncompressed);
             writer.WriteTo(_sink);
         } else {
             using var spill = (ArchiveSpillStream)entry.Target;
-            if (entry.Uncompressed == 0) record.Method = 0;
-            long compressed = record.Method == 0 && entry.Uncompressed == 0 ? 0 : spill.Length;
-            record.Complete(entry.Crc32, compressed, entry.Uncompressed);
+            if (entry.Uncompressed == 0 && !record.Aes) record.Method = 0;
+            long compressed = record.Method == 0 && entry.Uncompressed == 0 && !record.Aes ? 0 : spill.Length;
+            record.Complete(entry.WrittenCrc, compressed, entry.Uncompressed);
             record.Zip64 = compressed >= Max32 || entry.Uncompressed >= Max32;
             WriteLocalHeader(record);
             if (compressed > 0) spill.CopyTo(_sink, CancellationToken.None);
@@ -257,34 +278,41 @@ public sealed class ZipArchiveWriter : IDisposable {
     private void WriteLocalHeader(CentralRecord record) {
         bool descriptor = (record.Flags & 0x0008) != 0;
         var writer = new LittleEndianWriter().UInt32(0x04034b50).UInt16(VersionNeeded(record)).UInt16(record.Flags)
-            .UInt16(record.Method).UInt16(record.Time).UInt16(record.Date);
+            .UInt16(record.HeaderMethod).UInt16(record.Time).UInt16(record.Date);
         if (descriptor) writer.UInt32(0).UInt32(record.Zip64 ? Max32 : 0).UInt32(record.Zip64 ? Max32 : 0);
         else writer.UInt32(record.Crc32).UInt32(record.Zip64 ? Max32 : (uint)record.Compressed).UInt32(record.Zip64 ? Max32 : (uint)record.Uncompressed);
-        writer.UInt16((ushort)record.Name.Length).UInt16(record.Zip64 ? (ushort)20 : (ushort)0).Bytes(record.Name);
+        writer.UInt16((ushort)record.Name.Length).UInt16((ushort)((record.Zip64 ? 20 : 0) + record.AesExtraSize)).Bytes(record.Name);
         if (record.Zip64) writer.UInt16(1).UInt16(16).UInt64(descriptor ? 0 : (ulong)record.Uncompressed).UInt64(descriptor ? 0 : (ulong)record.Compressed);
+        if (record.Aes) ZipEncryption.WriteAesExtra(writer, record.Method);
         writer.WriteTo(_sink);
         record.DataStart = _sink.Position;
     }
 
     private void WriteCentralHeader(CentralRecord record) {
+        if (record.RawHeader != null) {
+            _sink.Write(record.RawHeader, 0, record.RawHeader.Length);
+            return;
+        }
         bool offset64 = record.Offset >= Max32;
         int extra = (record.Zip64 ? 16 : 0) + (offset64 ? 8 : 0);
         var writer = new LittleEndianWriter().UInt32(0x02014b50).UInt16(MadeBy).UInt16(VersionNeeded(record)).UInt16(record.Flags)
-            .UInt16(record.Method).UInt16(record.Time).UInt16(record.Date).UInt32(record.Crc32)
+            .UInt16(record.HeaderMethod).UInt16(record.Time).UInt16(record.Date).UInt32(record.Crc32)
             .UInt32(record.Zip64 ? Max32 : (uint)record.Compressed).UInt32(record.Zip64 ? Max32 : (uint)record.Uncompressed)
-            .UInt16((ushort)record.Name.Length).UInt16(extra == 0 ? (ushort)0 : (ushort)(extra + 4)).UInt16(0).UInt16(0).UInt16(0)
-            .UInt32(record.IsDirectory ? DirectoryAttributes : FileAttributes).UInt32(offset64 ? Max32 : (uint)record.Offset)
+            .UInt16((ushort)record.Name.Length).UInt16((ushort)((extra == 0 ? 0 : extra + 4) + record.AesExtraSize)).UInt16(0).UInt16(0).UInt16(0)
+            .UInt32(record.IsDirectory ? DirectoryAttributes : FileAttributes | ((uint)record.UnixExecuteBits << 16)).UInt32(offset64 ? Max32 : (uint)record.Offset)
             .Bytes(record.Name);
         if (extra != 0) {
             writer.UInt16(1).UInt16((ushort)extra);
             if (record.Zip64) writer.UInt64((ulong)record.Uncompressed).UInt64((ulong)record.Compressed);
             if (offset64) writer.UInt64((ulong)record.Offset);
         }
+        if (record.Aes) ZipEncryption.WriteAesExtra(writer, record.Method);
         writer.WriteTo(_sink);
     }
 
     private static ushort VersionNeeded(CentralRecord record) =>
-        record.Zip64 || record.Offset >= Max32 ? (ushort)45 : record.Method == 8 || record.IsDirectory ? (ushort)20 : (ushort)10;
+        record.Aes ? (ushort)51 : record.Zip64 || record.Offset >= Max32 ? (ushort)45
+            : record.Method == 8 || record.IsDirectory ? (ushort)20 : (ushort)10;
 
     private static ushort Flags(byte[] name, bool descriptor) {
         ushort flags = descriptor ? (ushort)0x0008 : (ushort)0;
@@ -292,14 +320,8 @@ public sealed class ZipArchiveWriter : IDisposable {
         return flags;
     }
 
-    private (ushort Time, ushort Date) Dos(DateTimeOffset? lastWriteTime) {
-        DateTime value = (_options.Resolve(lastWriteTime) ?? DosEpoch).UtcDateTime;
-        if (value < DosEpoch.UtcDateTime) value = DosEpoch.UtcDateTime;
-        var latest = new DateTime(2107, 12, 31, 23, 59, 58, DateTimeKind.Utc);
-        if (value > latest) value = latest;
-        return ((ushort)(value.Hour << 11 | value.Minute << 5 | value.Second / 2),
-            (ushort)((value.Year - 1980) << 9 | value.Month << 5 | value.Day));
-    }
+    private (ushort Time, ushort Date) Dos(DateTimeOffset? lastWriteTime) =>
+        ArchiveTimestamp.WriteDos(_options.Resolve(lastWriteTime));
 
     private void ThrowIfUnavailable() {
         if (_disposed) throw new ObjectDisposedException(nameof(ZipArchiveWriter));
@@ -312,12 +334,17 @@ public sealed class ZipArchiveWriter : IDisposable {
         internal CentralRecord(byte[] name, ushort flags, ushort method, (ushort Time, ushort Date) dos, bool directory, long offset) {
             Name = name; Flags = flags; Method = method; Time = dos.Time; Date = dos.Date; IsDirectory = directory; Offset = offset;
         }
+        internal byte[]? RawHeader { get; set; }
         internal byte[] Name { get; }
-        internal ushort Flags { get; }
+        internal ushort Flags { get; set; }
+        internal bool Aes { get; set; }
+        internal int AesExtraSize => Aes ? 11 : 0;
+        internal ushort HeaderMethod => Aes ? ZipEncryption.AesMethod : Method;
         internal ushort Method { get; set; }
         internal ushort Time { get; }
         internal ushort Date { get; }
         internal bool IsDirectory { get; }
+        internal int UnixExecuteBits { get; set; }
         internal long Offset { get; }
         internal long DataStart { get; set; }
         internal bool Zip64 { get; set; }
@@ -330,17 +357,19 @@ public sealed class ZipArchiveWriter : IDisposable {
     private sealed class EntryStream : Stream {
         private readonly ZipArchiveWriter _owner;
         private readonly ArchiveDeflateEncoder? _encoder;
+        private readonly ZipEncryption.WinZipAesOutput? _encrypted;
         private uint _crc = OfficePngCrc32.Begin();
         private bool _closed;
         internal EntryStream(ZipArchiveWriter owner, CentralRecord record, Stream target, bool deflate) {
             _owner = owner; Record = record; Target = target; DataStart = owner._sink.Position;
-            if (deflate) _encoder = new ArchiveDeflateEncoder(target);
+            if (record.Aes) _encrypted = new ZipEncryption.WinZipAesOutput(target, owner._aesPassword!);
+            if (deflate) _encoder = new ArchiveDeflateEncoder(_encrypted ?? target);
         }
         internal CentralRecord Record { get; }
         internal Stream Target { get; }
         internal long DataStart { get; }
         internal long Uncompressed { get; private set; }
-        internal uint Crc32 => OfficePngCrc32.Complete(_crc);
+        internal uint WrittenCrc => Record.Aes ? 0 : OfficePngCrc32.Complete(_crc);
         public override bool CanRead => false;
         public override bool CanSeek => false;
         public override bool CanWrite => !_closed;
@@ -355,17 +384,32 @@ public sealed class ZipArchiveWriter : IDisposable {
             ArgumentNullException.ThrowIfNull(buffer);
             if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(count));
             if (count == 0) return;
-            _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
+            if (!Record.Aes) _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
             Uncompressed += count;
-            if (_encoder != null) _encoder.Write(buffer, offset, count);
-            else Target.Write(buffer, offset, count);
+            try {
+                if (_encoder != null) _encoder.Write(buffer, offset, count);
+                else (_encrypted ?? Target).Write(buffer, offset, count);
+            } catch {
+                _owner.Abort(this);
+                throw;
+            }
         }
-        internal void Abandon() => _closed = true;
+        internal void Abandon() {
+            _closed = true;
+            _encrypted?.Dispose();
+        }
         protected override void Dispose(bool disposing) {
             if (disposing && !_closed) {
                 _closed = true;
-                bool emptyStaged = Uncompressed == 0 && Target is ArchiveSpillStream;
-                if (_encoder != null && !emptyStaged) _encoder.Finish();
+                try {
+                    bool emptyStaged = Uncompressed == 0 && Target is ArchiveSpillStream && !Record.Aes;
+                    if (_encoder != null && !emptyStaged) _encoder.Finish();
+                    _encrypted?.Finish();
+                } catch {
+                    _owner.Abort(this);
+                    throw;
+                }
+                _encrypted?.Dispose();
                 _owner.Complete(this);
             }
             base.Dispose(disposing);

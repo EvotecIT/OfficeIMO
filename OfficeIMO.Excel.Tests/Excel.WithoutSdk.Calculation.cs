@@ -57,10 +57,13 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(source));
             document.Calculate();
             document.Save(new MemoryStream());
-            document.Sheets[0].Cell(3, 1).SetValue(10d);
+            ExcelSheet sheet = document.Sheets[0];
+            sheet.Cell(3, 1).SetValue(10d);
+            Assert.Equal(6d, Assert.Single(sheet.EnumerateRange("F1:F1")).Value);
             document.Calculate();
 
-            Assert.True(document.Sheets[0].TryGetCachedFormulaValue(1, 6, out string? sum));
+            Assert.Equal(13d, Assert.Single(sheet.EnumerateRange("F1:F1")).Value);
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 6, out string? sum));
             Assert.Equal("13", sum);
             Assert.Empty(document.OpenXmlSdkFallbacks);
         }

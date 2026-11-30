@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Excel;
@@ -80,37 +79,40 @@ public partial class ExcelDocument {
         } else {
             document = Load(options.TemplateStream ?? throw new ArgumentException("A template is required.", nameof(options)), loadOptions);
         }
-        document.ApplyCreateDocumentType(path, options.DocumentType);
-        if (options.Theme != null) {
-            document.ApplyTheme(options.Theme);
+        try {
+            document.ApplyCreateDocumentType(path, options.DocumentType);
+            if (options.Theme != null) document.ApplyTheme(options.Theme);
+            if (options.FirstSheetName != null && document.Sheets.Count == 0) document.AddSheet(options.FirstSheetName);
+            document.FilePath = path;
+            document._sourceStream = destination;
+            document._persistenceMode = options.PersistenceMode;
+            bool saveOnDispose = options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
+            document._copyPackageToSourceOnDispose = saveOnDispose && destination != null;
+            document._copyPackageToFilePathOnDispose = saveOnDispose && path != null;
+            return document;
+        } catch {
+            document.Dispose();
+            throw;
         }
-        document.FilePath = path;
-        document._sourceStream = destination;
-        document._persistenceMode = options.PersistenceMode;
-        bool saveOnDispose = options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
-        document._copyPackageToSourceOnDispose = saveOnDispose && destination != null;
-        document._copyPackageToFilePathOnDispose = saveOnDispose && path != null;
-        if (options.FirstSheetName != null && document.Sheets.Count == 0) document.AddSheet(options.FirstSheetName);
-        return document;
     }
 
     /// <summary>A known destination extension decides the type on save; other output takes the requested type, kept macro-enabled while VBA is present.</summary>
     private void ApplyCreateDocumentType(string? path, ExcelDocumentType documentType) {
-        if (ResolveSpreadsheetDocumentType(path).HasValue) return;
+        if (CreatedDocumentTypeOf(path).HasValue) return;
         if (TryReadDeferredDocumentType(out ExcelDocumentType current, out bool macros)) {
-            ExcelDocumentType wanted = documentType;
-            if (macros && wanted == ExcelDocumentType.Workbook) wanted = ExcelDocumentType.MacroEnabledWorkbook;
-            if (macros && wanted == ExcelDocumentType.Template) wanted = ExcelDocumentType.MacroEnabledTemplate;
-            // A template that already has the type stays deferred; changing it goes through the model.
+            ExcelDocumentType wanted = KeepVbaDocumentType(documentType, macros);
             if (current == wanted) return;
+            ChangeOwnedSpreadsheetDocumentType(wanted);
+            return;
         }
-        SpreadsheetDocumentType target = documentType.ToOpenXml();
-        if (HasMacros && target == SpreadsheetDocumentType.Workbook) target = SpreadsheetDocumentType.MacroEnabledWorkbook;
-        if (HasMacros && target == SpreadsheetDocumentType.Template) target = SpreadsheetDocumentType.MacroEnabledTemplate;
-        if (_spreadSheetDocument.DocumentType == target) return;
-        ChangeSpreadsheetDocumentType(target);
-        MarkPackageDirty();
+        ChangeOpenSpreadsheetDocumentType(documentType);
     }
+
+    private static ExcelDocumentType KeepVbaDocumentType(ExcelDocumentType target, bool hasMacros) => hasMacros ? target switch {
+        ExcelDocumentType.Workbook => ExcelDocumentType.MacroEnabledWorkbook,
+        ExcelDocumentType.Template => ExcelDocumentType.MacroEnabledTemplate,
+        _ => target
+    } : target;
 
     private string? ResolveSavePassword(ExcelSaveOptions? options) =>
         options == null ? _loadedPassword : options.ResolvePassword(_loadedPassword);

@@ -1,4 +1,6 @@
 using OfficeIMO.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
@@ -154,49 +156,47 @@ namespace OfficeIMO.Excel {
 #else
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 #endif
-            var definedNames = WorkbookRoot.DefinedNames;
-            if (definedNames == null) return null;
+            return ReadWorkbookMarkup(workbook => {
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode names = workbook.Child(ns, "definedNames");
+                if (names.IsNone) return null;
 
-            if (scope != null) {
-                ushort pos = GetSheetPositionIndex(scope);
-                var dnLocal = definedNames.Elements<DefinedName>().FirstOrDefault(d => string.Equals(d.Name?.Value, name, StringComparison.OrdinalIgnoreCase) && d.LocalSheetId != null && d.LocalSheetId.Value == pos);
-                var text = dnLocal?.Text;
-                if (!string.IsNullOrEmpty(text)) {
-                    return StripSheetPrefixIfMatches(text!, scope);
+                uint? position = scope != null ? GetSheetPositionIndex(workbook, scope) : null;
+                OfficeXmlNode global = default;
+                foreach (OfficeXmlNode definition in names.Children(ns, "definedName")) {
+                    if (!string.Equals(definition.Attribute("name"), name, StringComparison.OrdinalIgnoreCase)) continue;
+                    uint? local = definition.UInt32Attribute("localSheetId");
+                    if (position.HasValue && local == position) {
+                        string text = definition.InnerText;
+                        if (text.Length != 0) return StripSheetPrefixIfMatches(text, scope!);
+                        position = null;
+                    } else if (definition.Attribute("localSheetId") == null && global.IsNone) {
+                        global = definition;
+                    }
                 }
-
-                var dnGlobal = definedNames.Elements<DefinedName>().FirstOrDefault(d => string.Equals(d.Name?.Value, name, StringComparison.OrdinalIgnoreCase) && d.LocalSheetId == null);
-                return dnGlobal?.Text;
-            } else {
-                var dnGlobal = definedNames.Elements<DefinedName>().FirstOrDefault(d => string.Equals(d.Name?.Value, name, StringComparison.OrdinalIgnoreCase) && d.LocalSheetId == null);
-                return dnGlobal?.Text;
-            }
+                return global.Exists ? global.InnerText : null;
+            });
         }
 
         /// <summary>
         /// Returns all defined names with their A1 ranges, optionally limited to a sheet scope.
         /// </summary>
-        public IReadOnlyDictionary<string, string> GetAllNamedRanges(ExcelSheet? scope = null) {
-            var definedNames = WorkbookRoot.DefinedNames;
-            var result = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (definedNames == null) return result;
+        public IReadOnlyDictionary<string, string> GetAllNamedRanges(ExcelSheet? scope = null) =>
+            ReadWorkbookMarkup(workbook => {
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode names = workbook.Child(ns, "definedNames");
+                var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (names.IsNone) return result;
 
-            if (scope != null) {
-                ushort pos = GetSheetPositionIndex(scope);
-                foreach (var dn in definedNames.Elements<DefinedName>()) {
-                    if (dn.LocalSheetId != null && dn.LocalSheetId.Value == pos) {
-                        var text = dn.Text ?? string.Empty;
-                        result[dn.Name!] = StripSheetPrefixIfMatches(text, scope);
-                    }
+                uint? position = scope != null ? GetSheetPositionIndex(workbook, scope) : null;
+                foreach (OfficeXmlNode name in names.Children(ns, "definedName")) {
+                    if (scope == null ? name.Attribute("localSheetId") != null
+                        : !position.HasValue || name.UInt32Attribute("localSheetId") != position) continue;
+                    string text = name.InnerText;
+                    result[name.Attribute("name")!] = scope != null ? StripSheetPrefixIfMatches(text, scope) : text;
                 }
-            } else {
-                foreach (var dn in definedNames.Elements<DefinedName>()) {
-                    if (dn.LocalSheetId == null)
-                        result[dn.Name!] = dn.Text ?? string.Empty;
-                }
-            }
-            return result;
-        }
+                return result;
+            });
 
         /// <summary>
         /// Removes a defined name. If <paramref name="scope"/> is provided, removes the sheet‑local name; otherwise the global name.
@@ -245,24 +245,15 @@ namespace OfficeIMO.Excel {
             QueueDefinedNameEdit(PendingDefinedNameFormulaMarks);
         }
 
-        private uint GetSheetIndex(ExcelSheet sheet) {
-            var sheets = WorkbookRoot.Sheets?.OfType<Sheet>().ToList() ?? new();
-            for (int i = 0; i < sheets.Count; i++) {
-                if (sheets[i].Name == sheet.Name) {
-                    var id = sheets[i].SheetId;
-                    if (id == null) {
-                        throw new ArgumentException("Worksheet is missing a SheetId.", nameof(sheet));
-                    }
-                    return id.Value;
-                }
-            }
-            throw new ArgumentException("Worksheet not found in workbook.", nameof(sheet));
-        }
+        private ushort GetSheetPositionIndex(ExcelSheet sheet) =>
+            ReadWorkbookMarkup(workbook => GetSheetPositionIndex(workbook, sheet));
 
-        private ushort GetSheetPositionIndex(ExcelSheet sheet) {
-            var sheets = WorkbookRoot.Sheets?.OfType<Sheet>().ToList() ?? new();
-            for (ushort i = 0; i < sheets.Count; i++) {
-                if (sheets[i].Name == sheet.Name) return i; // 0-based position
+        private static ushort GetSheetPositionIndex(OfficeXmlNode workbook, ExcelSheet sheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            int position = 0;
+            foreach (OfficeXmlNode item in workbook.Child(ns, "sheets").Children(ns, "sheet")) {
+                if (item.Attribute("name") == sheet.Name) return checked((ushort)position);
+                position++;
             }
             throw new ArgumentException("Worksheet not found in workbook.", nameof(sheet));
         }

@@ -28,7 +28,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(10, plan.SelectedBytes); Assert.Equal(10, plan.DecodedBytes); Assert.Equal(10, plan.CompressedPayloadBytes);
             using var batch = inspection.ReadMembers(new[] { 1, 0 }, plan.SelectedBytes);
             Assert.Equal(plan.DecompressionWorkBytes, batch.DecompressionWorkBytes);
-            Assert.Equal(plan.DecodedBytes, batch.DecodedFolderBytes);
+            Assert.Equal(plan.DecodedBytes, batch.DecodedBytes);
         }
 
         [Fact]

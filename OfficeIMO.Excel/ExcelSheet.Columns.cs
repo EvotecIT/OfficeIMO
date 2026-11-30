@@ -1,7 +1,6 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
@@ -24,13 +23,15 @@ namespace OfficeIMO.Excel {
         /// level or visibility therefore states the default width explicitly, without <c>customWidth</c>.
         /// </remarks>
         internal double GetDefaultStoredColumnWidth() {
-            SheetFormatProperties? format = WorksheetRoot.GetFirstChild<SheetFormatProperties>();
-            if (format?.DefaultColumnWidth?.Value is double configured && configured > 0D) {
+            OfficeXmlNode format = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr");
+            if (ReadLayoutDouble(format, "defaultColWidth") is double configured && configured > 0D) {
                 return configured;
             }
 
-            double digit = OfficeIMO.Excel.Utilities.ExcelColumnGeometry.GetMaximumDigitWidth(WorksheetPart);
-            int pixels = OfficeIMO.Excel.Utilities.ExcelColumnGeometry.GetWidthPixels(null, format, digit);
+            double digit = ExcelPartRef.GetMaximumDigitWidth(ExcelPartRef.Worksheet(this));
+            double baseWidth = ReadLayoutUInt32(format, "baseColWidth") is uint stored && stored > 0U ? stored : 8D;
+            double rounded = Math.Ceiling((baseWidth * digit + 5D) / 8D) * 8D;
+            int pixels = Math.Max(1, (int)Math.Min(int.MaxValue, rounded));
             // XLSB and XLS store at most 255 characters; a large base width must not produce a width they cannot write.
             return Math.Min(OfficeIMO.Excel.Utilities.ExcelColumnGeometry.ToStoredWidth(pixels, digit), MaxExcelColumnWidth);
         }

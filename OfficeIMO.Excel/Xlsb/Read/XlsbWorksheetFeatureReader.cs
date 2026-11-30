@@ -1,5 +1,7 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
+using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Read {
     /// <summary>
@@ -13,6 +15,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private readonly XlsbWorksheetDataValidationReader _dataValidations;
         private readonly XlsbWorksheetTableReader _tables;
         private readonly XlsbWorksheetDrawingReader _drawing;
+        private OfficeXmlNode _featureMarkup;
 
         internal XlsbWorksheetFeatureReader(XlsbSheet sheet, XlsbWorkbook workbook, int sheetIndex, string partName) {
             Sheet = sheet;
@@ -34,6 +37,15 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         internal int SheetIndex { get; }
 
         internal string PartName { get; }
+
+        /// <summary>Creates a detached feature element in a tree shared by this worksheet's collections.</summary>
+        internal OfficeXmlNode CreateFeature(string localName) {
+            if (_featureMarkup.IsNone) {
+                OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "worksheet");
+                _featureMarkup = new OfficeXmlNode(tree, tree.Root);
+            }
+            return XlsbWorksheetMarkup.Create(_featureMarkup, localName);
+        }
 
         /// <summary>Consumes <paramref name="record"/> when it belongs to a decoded feature collection.</summary>
         internal bool TryRead(XlsbRecord record) =>

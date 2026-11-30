@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives.SevenZip;
 
 internal sealed partial class SevenZipArchive {
-    private static Member[] ReadMembers(SevenZipInput input, SevenZipFolder[] folders, ArchiveLimits limits, CancellationToken token) {
+    private static Member[] ReadMembers(SevenZipInput input, SevenZipFolder[] folders, ArchiveLimits limits, CancellationToken token, bool validatePaths) {
         int count = input.Count(limits.Entries, nameof(ArchiveExtractionOptions.MaxEntryCount));
         if (count > input.Remaining / 2) throw SevenZipInput.Invalid("The 7z file name table is truncated.");
         limits.Operation.AdmitEntries(count);
@@ -37,7 +37,7 @@ internal sealed partial class SevenZipArchive {
         long availableFiles = folders.Sum(folder => (long)folder.Extents.Length);
         if (availableFiles != count - emptyCount) throw SevenZipInput.Invalid("The 7z file table and unpack stream counts disagree.");
 
-        var paths = new ArchivePaths(limits, limits.Metadata);
+        var paths = validatePaths ? new ArchivePaths(limits, limits.Metadata) : null;
         var members = new Member[count];
         int emptyIndex = 0, folderIndex = 0, extentIndex = 0;
         for (int i = 0; i < count; i++) {
@@ -59,11 +59,12 @@ internal sealed partial class SevenZipArchive {
                 limits.CheckEntry(extent.Length);
             }
             string path;
-            if (kind == ArchiveEntryKind.Directory) path = paths.AddDirectory(name);
+            if (paths == null) path = name.Replace('\\', '/');
+            else if (kind == ArchiveEntryKind.Directory) path = paths.AddDirectory(name);
             else path = paths.Add(name);
             var entry = new SevenZipArchiveEntry(i, name, path, kind, extent.Length, stamps?[i],
                 empty ? null : folderIndex, folder?.Compression ?? ArchiveCompression.None);
-            members[i] = new Member(entry, empty ? -1 : folderIndex, extent.Offset);
+            members[i] = new Member(entry, empty ? -1 : folderIndex, extent.Offset, extent.Crc.HasValue);
         }
         names.Finish();
         return members;

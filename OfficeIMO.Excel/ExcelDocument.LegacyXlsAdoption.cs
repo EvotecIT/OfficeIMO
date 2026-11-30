@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Diagnostics;
@@ -19,28 +20,40 @@ public partial class ExcelDocument {
         return workbook;
     }
 
+    private const int AdoptedSheetNamespace = OfficeXmlNamespaces.SpreadsheetML;
+
+    private static readonly OfficeXmlChildOrder AdoptedCellChildOrder = new(
+        new[] { AdoptedSheetNamespace, AdoptedSheetNamespace, AdoptedSheetNamespace, AdoptedSheetNamespace },
+        new[] { "f", "v", "is", "extLst" }, new[] { 0, 1, 2, 3 });
+
     private void AdoptNativeLegacyXlsAfterWrite(LegacyXlsWorkbook? workbook, CancellationToken token) {
         if (workbook == null) return;
         foreach (var sheet in Sheets) {
             var native = workbook.Worksheets.FirstOrDefault(item => item.Name == sheet.Name);
             if (native == null) continue;
-            var root = sheet.WorksheetPart.Worksheet!;
-            var cleared = new HashSet<string>(native.Cells.Where(cell => cell.IsFormula && cell.Kind == LegacyXlsCellValueKind.Text && cell.Value is string text && text.Length == 0)
+            OfficeXmlNode worksheet = sheet.WorksheetGridRoot;
+            var cleared = new HashSet<string>(native.Cells
+                .Where(cell => cell.IsFormula && cell.Kind == LegacyXlsCellValueKind.Text && cell.Value is string { Length: 0 })
                 .Select(cell => ExcelA1.CellReference(cell.Row, cell.Column)), StringComparer.Ordinal);
-            if (cleared.Count != 0) foreach (var cell in root.Descendants<Cell>())
-                if (cell.CellFormula == null && cleared.Contains(cell.CellReference?.Value ?? string.Empty)) {
-                    cell.InlineString = null; cell.DataType = CellValues.String; cell.CellValue = new CellValue(string.Empty);
+            if (cleared.Count != 0) {
+                foreach (OfficeXmlNode row in worksheet.Child(AdoptedSheetNamespace, "sheetData").Children(AdoptedSheetNamespace, "row")) {
+                    foreach (OfficeXmlNode cell in row.Children(AdoptedSheetNamespace, "c")) {
+                        if (!cleared.Contains(cell.Attribute("r") ?? string.Empty) || cell.Child(AdoptedSheetNamespace, "f").Exists) continue;
+                        cell.Child(AdoptedSheetNamespace, "is").Remove();
+                        cell.SetAttribute("t", "str");
+                        cell.SetChildText(AdoptedSheetNamespace, "v", string.Empty, AdoptedCellChildOrder);
+                    }
                 }
+            }
             if (!string.IsNullOrEmpty(native.CodeName)) {
-                var properties = root.SheetProperties;
-                if (properties == null) { properties = new SheetProperties(); root.AddChild(properties, true); }
-                properties.CodeName = native.CodeName;
+                worksheet.GetOrPrependChild(AdoptedSheetNamespace, "sheetPr").SetAttribute("codeName", native.CodeName);
             }
         }
-        foreach (var name in WorkbookRoot.DefinedNames?.Elements<DefinedName>() ?? Enumerable.Empty<DefinedName>()) {
-            var native = workbook.DefinedNames.FirstOrDefault(item => item.Name == name.Name?.Value
-                && item.LocalSheetIndex == (name.LocalSheetId?.Value is uint scope ? checked((int)scope) : (int?)null));
-            if (native != null) name.Text = native.Reference;
+        foreach (OfficeXmlNode name in WorkbookRootNode.Child(AdoptedSheetNamespace, "definedNames").Children(AdoptedSheetNamespace, "definedName")) {
+            string? text = name.Attribute("name");
+            int? sheetIndex = name.UInt32Attribute("localSheetId") is uint scope ? checked((int)scope) : null;
+            var native = workbook.DefinedNames.FirstOrDefault(item => item.Name == text && item.LocalSheetIndex == sheetIndex);
+            if (native != null) name.SetInnerText(native.Reference);
         }
         var association = FilePath;
         MarkLoadedFromLegacyXls(_legacyXlsSourcePath, workbook, token);

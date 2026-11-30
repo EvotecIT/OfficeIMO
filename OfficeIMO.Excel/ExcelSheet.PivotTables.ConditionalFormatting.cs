@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     // Represents an Excel worksheet.

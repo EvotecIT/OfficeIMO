@@ -1,14 +1,12 @@
 using System.Xml.Linq;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
 
 /// <summary>Maps XML Spreadsheet appearance into the canonical Open XML workbook stylesheet.</summary>
 internal static partial class SpreadsheetXmlStyles {
-    internal static IReadOnlyDictionary<string, uint> Read(XElement? source, WorkbookPart workbook, SpreadsheetXmlContext context) {
+    internal static IReadOnlyDictionary<string, uint> Read(XElement? source, OfficeXmlNode styles, SpreadsheetXmlContext context) {
         var result = new Dictionary<string, uint>(StringComparer.Ordinal);
         if (source == null) return result;
         context.Inspect(source, new[] { "Style" }, Array.Empty<string>());
@@ -33,36 +31,39 @@ internal static partial class SpreadsheetXmlStyles {
             string? parent = (string?)element.Attribute(Ss + "Parent");
             if (parent == null && name != "Default" && definitions.ContainsKey("Default")) parent = "Default";
             uint inherited = parent != null ? Resolve(parent, active) : 0;
-            Stylesheet styles = EnsureStyles(workbook);
-            var cell = (CellFormat)styles.CellFormats!.Elements<CellFormat>().ElementAt((int)inherited).CloneNode(true);
+            OfficeXmlNode cellFormats = styles.Child(Ns, "cellXfs");
+            OfficeXmlNode cell = StyleAt(cellFormats, "xf", inherited).Clone();
             ReadAppearance(element, cell, styles, context);
             XElement? format = element.Element(Ss + "NumberFormat");
             if (format != null) {
                 context.Inspect(format, Array.Empty<string>(), new[] { "Format" });
-                cell.NumberFormatId = NumberFormat(styles, (string?)format.Attribute(Ss + "Format") ?? "General", context);
-                cell.ApplyNumberFormat = true;
+                cell.SetUInt32Attribute("numFmtId", NumberFormat(styles, (string?)format.Attribute(Ss + "Format") ?? "General", context));
+                cell.SetBooleanAttribute("applyNumberFormat", true);
             }
-            if (name == "Default" && cell.FontId != null) {
+            if (name == "Default" && cell.UInt32Attribute("fontId") is uint fontId) {
                 // Font zero defines worksheet column metrics in Open XML, independently of the cell XF.
-                var font = (Font)styles.Fonts!.Elements<Font>().ElementAt((int)cell.FontId.Value).CloneNode(true);
-                styles.Fonts.ReplaceChild(font, styles.Fonts.GetFirstChild<Font>()!);
+                OfficeXmlNode fonts = styles.Child(Ns, "fonts");
+                OfficeXmlNode originalFont = fonts.Child(Ns, "font");
+                fonts.InsertBefore(StyleAt(fonts, "font", fontId).Clone(), originalFont);
+                originalFont.Remove();
             }
-            uint value = AppendUnique(styles.CellFormats, cell);
+            uint value = AppendUnique(cellFormats, cell);
             active.Remove(name); result[name] = value;
             return value;
         }
     }
 
-    internal static uint EnsureDateStyle(WorkbookPart workbook, uint original, SpreadsheetXmlContext context) {
+    internal static uint EnsureDateStyle(OfficeXmlNode styles, uint original, SpreadsheetXmlContext context) {
         if (context.DateStyles.TryGetValue(original, out uint existing)) return existing;
-        Stylesheet styles = EnsureStyles(workbook);
-        var format = (CellFormat)styles.CellFormats!.Elements<CellFormat>().ElementAt((int)original).CloneNode(true);
-        if ((format.NumberFormatId?.Value ?? 0) != 0) return original;
-        format.NumberFormatId = NumberFormat(styles, "yyyy-mm-dd\\Thh:mm:ss", context); format.ApplyNumberFormat = true;
-        return context.DateStyles[original] = AppendUnique(styles.CellFormats, format);
+        OfficeXmlNode cellFormats = styles.Child(Ns, "cellXfs");
+        OfficeXmlNode format = StyleAt(cellFormats, "xf", original).Clone();
+        if ((format.UInt32Attribute("numFmtId") ?? 0) != 0) return original;
+        format.SetUInt32Attribute("numFmtId", NumberFormat(styles, "yyyy-mm-dd\\Thh:mm:ss", context));
+        format.SetBooleanAttribute("applyNumberFormat", true);
+        return context.DateStyles[original] = AppendUnique(cellFormats, format);
     }
 
-    private static uint NumberFormat(Stylesheet styles, string code, SpreadsheetXmlContext context) {
+    private static uint NumberFormat(OfficeXmlNode styles, string code, SpreadsheetXmlContext context) {
         if (code.Length > 255) throw new InvalidDataException("XML Spreadsheet number format is too long.");
         string name = code.ToLowerInvariant();
         if (code.Length == 0 || name is "general" or "general number") return 0;
@@ -76,29 +77,57 @@ internal static partial class SpreadsheetXmlStyles {
             "currency" => "\"$\"#,##0.00", "euro currency" => "\"€\"#,##0.00",
             _ => code
         };
-        NumberingFormats formats = styles.NumberingFormats ??= new NumberingFormats();
-        NumberingFormat? existing = formats.Elements<NumberingFormat>().FirstOrDefault(item => item.FormatCode?.Value == code);
-        if (existing != null) return existing.NumberFormatId!.Value;
-        uint next = Math.Max(164, formats.Elements<NumberingFormat>().Select(item => item.NumberFormatId?.Value ?? 0).DefaultIfEmpty(163U).Max() + 1);
-        formats.Append(new NumberingFormat { NumberFormatId = next, FormatCode = code }); formats.Count = (uint)formats.ChildElements.Count;
+        OfficeXmlNode formats = styles.Child(Ns, "numFmts");
+        if (formats.IsNone) formats = styles.InsertBefore(styles.CreateElement(Ns, "numFmts"), styles.FirstChild);
+        uint next = 164;
+        foreach (OfficeXmlNode item in formats.Children(Ns, "numFmt")) {
+            uint id = item.UInt32Attribute("numFmtId") ?? 0;
+            if (item.Attribute("formatCode") == code) return id;
+            next = Math.Max(next, checked(id + 1));
+        }
+        OfficeXmlNode format = formats.CreateElement(Ns, "numFmt");
+        format.SetUInt32Attribute("numFmtId", next);
+        format.SetAttribute("formatCode", code);
+        formats.Append(format);
+        formats.SetInt32Attribute("count", formats.Children().Count);
         return next;
     }
 
-    private static uint AppendUnique<T>(OpenXmlCompositeElement collection, T value) where T : OpenXmlElement {
-        int index = 0;
-        foreach (T item in collection.Elements<T>()) {
-            if (item.OuterXml == value.OuterXml) return (uint)index;
+    private static OfficeXmlNode GetOrAdd(OfficeXmlNode parent, string name, string[]? childOrder = null) {
+        OfficeXmlNode child = parent.Child(Ns, name);
+        if (child.Exists) return child;
+
+        OfficeXmlNode before = default;
+        if (childOrder != null) {
+            int index = Array.IndexOf(childOrder, name);
+            foreach (OfficeXmlNode sibling in parent.Children()) {
+                if (sibling.NamespaceId == Ns && Array.IndexOf(childOrder, sibling.LocalName) > index) {
+                    before = sibling;
+                    break;
+                }
+            }
+        }
+        return parent.InsertBefore(parent.CreateElement(Ns, name), before);
+    }
+
+    private static OfficeXmlNode StyleAt(OfficeXmlNode collection, string itemName, uint index) {
+        foreach (OfficeXmlNode item in collection.Children(Ns, itemName)) {
+            if (index == 0) return item;
+            index--;
+        }
+        throw new InvalidDataException("Invalid SpreadsheetML style index.");
+    }
+
+    private static uint AppendUnique(OfficeXmlNode collection, OfficeXmlNode value) {
+        byte[] markup = value.OuterXml();
+        uint index = 0;
+        foreach (OfficeXmlNode item in collection.Children(Ns, value.LocalName)) {
+            if (markup.AsSpan().SequenceEqual(item.OuterXml())) return index;
             index++;
         }
         collection.Append(value);
-        collection.SetAttribute(new OpenXmlAttribute("count", "", collection.ChildElements.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-        return (uint)index;
-    }
-
-    private static Stylesheet EnsureStyles(WorkbookPart workbook) {
-        WorkbookStylesPart part = workbook.WorkbookStylesPart ?? workbook.AddNewPart<WorkbookStylesPart>();
-        part.Stylesheet ??= ExcelDocument.CreateDefaultStylesheet();
-        return part.Stylesheet;
+        collection.SetInt32Attribute("count", collection.Children().Count);
+        return index;
     }
 
     internal static string StyleId(uint index) => "s" + index;

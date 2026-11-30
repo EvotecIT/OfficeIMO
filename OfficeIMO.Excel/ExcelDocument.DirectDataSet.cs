@@ -3,9 +3,6 @@ using System.Globalization;
 using System.ComponentModel;
 using System.Runtime.ExceptionServices;
 using System.Text;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {

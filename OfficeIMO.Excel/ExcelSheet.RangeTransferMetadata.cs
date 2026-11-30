@@ -1,9 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
-using Xm = DocumentFormat.OpenXml.Office.Excel;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -82,65 +78,59 @@ namespace OfficeIMO.Excel {
 
         private void RemoveOffice2010ConditionalFormattingOverlap(
             (int r1, int c1, int r2, int c2) bounds) {
-            foreach (X14.ConditionalFormattings formattings in
-                WorksheetRoot.Descendants<X14.ConditionalFormattings>().ToList()) {
-                foreach (X14.ConditionalFormatting formatting in
-                    formattings.Elements<X14.ConditionalFormatting>().ToList()) {
-                    Xm.ReferenceSequence? target = formatting.GetFirstChild<Xm.ReferenceSequence>();
-                    string references = target?.Text ?? string.Empty;
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings")) {
+                foreach (OfficeXmlNode formatting in group.Children().ToList()) {
+                    if (!formatting.Is(Spreadsheet2010Namespace, "conditionalFormatting")) continue;
+                    OfficeXmlNode target = formatting.Child(ExcelFormulaNamespace, "sqref");
+                    string references = target.InnerText;
                     if (!TryRemoveReferenceOverlap(references, bounds, out List<string> remaining)) continue;
-                    if (remaining.Count == 0) formatting.Remove();
-                    else {
+                    if (remaining.Count == 0) {
+                        formatting.Remove();
+                    } else {
                         string replacement = string.Join(" ", remaining);
-                        target!.Text = replacement;
+                        target.SetInnerText(replacement);
                         RemapConditionalFormattingAnchorFormulas(formatting, references, replacement);
                     }
                 }
-                if (!formattings.Elements<X14.ConditionalFormatting>().Any()) formattings.Remove();
             }
         }
 
         private void RemapConditionalFormattingAnchorFormulas(
-            OpenXmlElement owner,
+            OfficeXmlNode owner,
             string oldReferences,
             string newReferences) {
             if (!TryGetConditionalFormattingAnchor(oldReferences, out int oldRow, out int oldColumn) ||
                 !TryGetConditionalFormattingAnchor(newReferences, out int newRow, out int newColumn) ||
                 oldRow == newRow && oldColumn == newColumn) return;
 
-            foreach (Formula formula in owner.Descendants<Formula>()) {
-                if (!string.IsNullOrEmpty(formula.Text)) {
-                    formula.Text = TranslateCopiedFormula(
-                        formula.Text!,
-                        oldRow,
-                        oldColumn,
-                        newRow,
-                        newColumn,
-                        transpose: false);
+            const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            string ruleNamespace = owner.NamespaceUri;
+            foreach (OfficeXmlNode rule in owner.Children()) {
+                if (!rule.Is(ruleNamespace, "cfRule")) continue;
+                foreach (OfficeXmlNode child in rule.Children()) {
+                    if (child.Is(spreadsheet, "formula") || child.Is(ExcelFormulaNamespace, "f")) {
+                        Rewrite(child);
+                        continue;
+                    }
+                    if (child.NamespaceUri != ruleNamespace || child.LocalName is not ("colorScale" or "dataBar" or "iconSet")) continue;
+                    foreach (OfficeXmlNode threshold in child.Children()) {
+                        if (!threshold.Is(ruleNamespace, "cfvo")) continue;
+                        if (ruleNamespace == Spreadsheet2010Namespace) {
+                            Rewrite(threshold.Child(ExcelFormulaNamespace, "f"));
+                        } else if (string.Equals(threshold.Attribute("type"), "formula", StringComparison.OrdinalIgnoreCase)) {
+                            string? formula = threshold.Attribute("val");
+                            if (!string.IsNullOrEmpty(formula)) threshold.SetAttribute("val", Translate(formula!));
+                        }
+                    }
                 }
             }
-            foreach (Xm.Formula formula in owner.Descendants<Xm.Formula>()) {
-                if (!string.IsNullOrEmpty(formula.Text)) {
-                    formula.Text = TranslateCopiedFormula(
-                        formula.Text!,
-                        oldRow,
-                        oldColumn,
-                        newRow,
-                        newColumn,
-                        transpose: false);
-                }
-            }
-            foreach (ConditionalFormatValueObject threshold in owner
-                .Descendants<ConditionalFormatValueObject>()
-                .Where(item => string.Equals(item.Type?.InnerText, "formula", StringComparison.OrdinalIgnoreCase))) {
-                if (threshold.Val?.Value is string formula && formula.Length > 0) {
-                    threshold.Val = TranslateCopiedFormula(
-                        formula,
-                        oldRow,
-                        oldColumn,
-                        newRow,
-                        newColumn,
-                        transpose: false);
+
+            string Translate(string formula) =>
+                TranslateCopiedFormula(formula, oldRow, oldColumn, newRow, newColumn, transpose: false);
+
+            void Rewrite(OfficeXmlNode formula) {
+                if (!formula.IsNone && formula.InnerText is { Length: > 0 } text) {
+                    formula.SetInnerText(Translate(text));
                 }
             }
         }
@@ -162,22 +152,27 @@ namespace OfficeIMO.Excel {
         }
 
         private void CleanupEmptyMetadataExtensions() {
-            foreach (Extension extension in WorksheetRoot.Descendants<Extension>().ToList()) {
-                if (!extension.ChildElements.Any()) extension.Remove();
-            }
-            foreach (ExtensionList extensions in WorksheetRoot.Elements<ExtensionList>().ToList()) {
-                if (!extensions.Elements<Extension>().Any()) extensions.Remove();
-            }
-            foreach (WorksheetExtension extension in WorksheetRoot.Descendants<WorksheetExtension>()
-                .Where(extension => string.Equals(
-                    extension.Uri?.Value,
-                    Office2010ConditionalFormattingExtensionUri,
-                    StringComparison.OrdinalIgnoreCase))
-                .ToList()) {
-                if (!extension.ChildElements.Any()) extension.Remove();
-            }
-            foreach (WorksheetExtensionList extensions in WorksheetRoot.Elements<WorksheetExtensionList>().ToList()) {
-                if (!extensions.Elements<WorksheetExtension>().Any()) extensions.Remove();
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode extensions in WorksheetGridRoot.Children(spreadsheet, "extLst").ToList()) {
+                bool removed = false;
+                foreach (OfficeXmlNode extension in extensions.Children(spreadsheet, "ext").ToList()) {
+                    string? uri = extension.Attribute("uri");
+                    string? groupName = string.Equals(uri, Office2010ConditionalFormattingExtensionUri, StringComparison.OrdinalIgnoreCase)
+                        ? "conditionalFormattings"
+                        : string.Equals(uri, Validation2010Extension, StringComparison.OrdinalIgnoreCase) ? "dataValidations"
+                        : string.Equals(uri, IgnoredErrors2010Extension, StringComparison.OrdinalIgnoreCase) ? "ignoredErrors"
+                        : null;
+                    if (groupName == null) continue;
+
+                    foreach (OfficeXmlNode group in extension.Children().ToList()) {
+                        if (group.Is(Spreadsheet2010Namespace, groupName) && group.FirstChild.IsNone) group.Remove();
+                    }
+                    if (extension.FirstChild.IsNone) {
+                        extension.Remove();
+                        removed = true;
+                    }
+                }
+                if (removed && extensions.FirstChild.IsNone) extensions.Remove();
             }
         }
     }

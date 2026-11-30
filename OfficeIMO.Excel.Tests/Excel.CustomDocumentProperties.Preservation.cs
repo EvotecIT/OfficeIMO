@@ -25,7 +25,7 @@ public partial class Excel {
                   xmlns:p="urn:preservation" p:root="retained">
                   <property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="12" name="LegacyText" linkTarget="NativeLink" p:marker="text"><vt:lpstr>café</vt:lpstr></property>
                   <property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="20" name="ExactDecimal"><vt:decimal>1234567890.1234567890123456789</vt:decimal></property>
-                  <property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="31" name="Integer"><vt:i4>42</vt:i4></property>
+                  <property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="31" name="Integer"><vt:i8>42</vt:i8></property>
                   <property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="32" name="Short"><vt:i2>-3</vt:i2></property>
                   <property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="33" name="Unsigned"><vt:ui8>18446744073709551615</vt:ui8></property>
                   <property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="34" name="Reviewed"><vt:bool>1</vt:bool></property>
@@ -54,6 +54,7 @@ public partial class Excel {
         var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
         using var first = new MemoryStream();
         document.Save(first, options);
+        if (!standardWriter) Assert.Empty(document.OpenXmlSdkFallbacks);
         Assert.Same(text, document.CustomProperties["LegacyText"]);
         Assert.Same(opaque, document.CustomProperties["Opaque"]);
 
@@ -71,7 +72,7 @@ public partial class Excel {
             Assert.Equal("text", (string?)properties["LegacyText"].Attribute(metadata + "marker"));
             Assert.Equal("1234567890.1234567890123456789", (string?)properties["ExactDecimal"].Element(vt + "decimal"));
             Assert.Equal("20", (string?)properties["ExactDecimal"].Attribute("pid"));
-            Assert.Equal("42", (string?)properties["Integer"].Element(vt + "i4"));
+            Assert.Equal("42", (string?)properties["Integer"].Element(vt + "i8"));
             Assert.Equal("-3", (string?)properties["Short"].Element(vt + "i2"));
             Assert.Equal("18446744073709551615", (string?)properties["Unsigned"].Element(vt + "ui8"));
             Assert.Equal("1", (string?)properties["Reviewed"].Element(vt + "bool"));

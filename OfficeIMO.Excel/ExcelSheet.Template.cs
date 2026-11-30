@@ -1,9 +1,6 @@
 using System.Globalization;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -32,7 +29,7 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 MaterializeDeferredDataSetImportIfNeeded();
                 replacements = ApplyTemplateCellsCore(bindings, options, rowFilter: null);
-                WorksheetRoot.Save();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
 
             return replacements;

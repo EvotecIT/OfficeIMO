@@ -31,6 +31,12 @@ internal static class OfficeConversionSupportAssessments {
         if (routeId == "epub-pdf") return Targeted(
             "Converter fixtures reopen the PDF and verify spine order, linked stylesheets, images, navigation, tags and mixed page sizes. TextOnly exercises the original Reader projection.",
             "Each chapter begins on a new page and uses the supported HTML print or fixed-viewport subset. Unsupported CSS, missing link targets, publication page totals and requested PDF parity padding have diagnostics. Linked resources resolve inside the EPUB package.");
+        if (routeId is "ebook-cbt-cbz" or "ebook-cb7-cbz" or "ebook-cbr-cbz") return Targeted(
+            "Independent TAR, 7z and RAR producer fixtures exercise the CBZ route. The emitted ZIP is reopened independently and its page paths, bytes and ComicInfo are checked.",
+            "Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See OfficeIMO.Comic/SUPPORT.md.");
+        if (routeId.StartsWith("ebook-cbt-", StringComparison.Ordinal)) return Targeted(
+            "An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
+            "Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md.");
         if (routeId.StartsWith("ebook-cbr-", StringComparison.Ordinal)) return Targeted(
             "A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
             "Reads single-volume, unencrypted RAR 5 comic archives with stored pages. Compressed entries, encrypted archives and RAR 4 are rejected. See OfficeIMO.Comic/SUPPORT.md.");

@@ -43,6 +43,8 @@ namespace OfficeIMO.Excel {
             if (!ReferenceEquals(sourceSheet.Document, this)) {
                 throw new ArgumentException("Source worksheet must belong to this workbook. Use CopyWorksheetFrom to copy between workbooks.", nameof(sourceSheet));
             }
+            if (IsSdkDeferred && TryCopyOwnedWorksheet(sourceSheet, newSheetName, validationMode) is { } ownedCopy) return ownedCopy;
+
             var limits = new ExcelWorksheetCopyOptions();
             var inCellImageContext = new InCellImageCopyContext(
                 limits.MaxInCellImages,

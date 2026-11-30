@@ -480,7 +480,7 @@ namespace OfficeIMO.Excel {
             if (commentVmlPart != null) {
                 budget.Consume();
                 CommitCommentVmlChanges();
-                ConsumeVmlElementsForMutationPlan(commentVmlPart, budget);
+                ConsumeVmlElementsForMutationPlan(commentVmlPart.GetStream, budget);
                 XDocument document = LoadOrCreateVmlDocument(commentVmlPart);
                 XNamespace vmlNamespace = "urn:schemas-microsoft-com:vml";
                 XNamespace excelNamespace =

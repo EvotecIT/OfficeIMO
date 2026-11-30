@@ -728,7 +728,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         private const string SlideCommentsContentType = "application/vnd.openxmlformats-officedocument.presentationml.comments+xml";
         private const string CommentAuthorsContentType = "application/vnd.openxmlformats-officedocument.presentationml.commentAuthors+xml";
         private const string VbaProjectContentType = "application/vnd.ms-office.vbaProject";
-        private const int MaximumPartCount = 100000;
 
         internal static bool IsSlideComments(LegacyPptPartView part) => part.HasContentType(SlideCommentsContentType);
 
@@ -753,26 +752,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             !IsReference(relationship) && !IsDataPartReference(relationship);
 
         /// <summary>Every part reachable from the package through part edges, each once.</summary>
-        internal static IReadOnlyList<LegacyPptPartView> CollectParts(LegacyPptPackageView view) {
-            var parts = new List<LegacyPptPartView>();
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var pending = new Stack<LegacyPptPartView>();
-            foreach (LegacyPptRelationshipView relationship in view.PackageRelationships) {
-                if (IsPartRelationship(relationship)) pending.Push(relationship.TargetPart);
-            }
-            while (pending.Count > 0) {
-                LegacyPptPartView part = pending.Pop();
-                if (!seen.Add(part.Name)) continue;
-                if (seen.Count > MaximumPartCount) {
-                    throw new IOException("The presentation part count exceeds the fingerprint limit.");
-                }
-                parts.Add(part);
-                foreach (LegacyPptRelationshipView relationship in part.Relationships) {
-                    if (IsPartRelationship(relationship)) pending.Push(relationship.TargetPart);
-                }
-            }
-            return parts;
-        }
+        internal static IReadOnlyList<LegacyPptPartView> CollectParts(LegacyPptPackageView view) =>
+            view.PackageParts.Select(part => part.View).ToArray();
 
         /// <summary>The presentation's slide parts in relationship order, as the SDK lists them.</summary>
         internal static List<LegacyPptPartView> SlideParts(LegacyPptPackageView view) =>
@@ -796,78 +777,74 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             Func<LegacyPptPartView, LegacyPptRelationshipView, bool>? includeReferenceRelationship,
             Func<LegacyPptPartView, LegacyPptRelationshipView, bool>? includeDataPartReferenceRelationship) {
             ArgumentNullException.ThrowIfNull(view);
-            using IncrementalHash content = LegacyPptProjectionDigest.CreateBuilder();
-            foreach (LegacyPptPartView part in CollectParts(view).OrderBy(item => item.Name, StringComparer.Ordinal)) {
+            using var content = new PowerPointPackageFingerprint.FingerprintWriter(
+                PowerPointPackageFingerprint.MaximumContentBytes, LegacyPptPackageParts.MaximumRelationships);
+            foreach (LegacyPptPackageParts.Part entry in view.PackageParts.OrderBy(item => item.View.Name, StringComparer.Ordinal)) {
+                LegacyPptPartView part = entry.View;
                 if (includePart != null && !includePart(part)) continue;
-                LegacyPptProjectionDigest.Append(content, part.Name);
-                LegacyPptProjectionDigest.Append(content, part.ContentType);
-                AppendContent(content, part, normalizeRoot);
+                content.Append(part.Name);
+                content.Append(part.ContentType ?? string.Empty);
+                AppendContent(content, entry, normalizeRoot);
 
                 foreach (LegacyPptRelationshipView relationship in part.Relationships
                              .Where(IsPartRelationship).OrderBy(item => item.Id, StringComparer.Ordinal)) {
                     if (includeRelationship != null && !includeRelationship(part, relationship)) continue;
-                    LegacyPptProjectionDigest.Append(content, relationship.Id);
-                    LegacyPptProjectionDigest.Append(content, OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type));
-                    LegacyPptProjectionDigest.Append(content, relationship.TargetPart.Name);
+                    content.CountRelationship();
+                    content.Append(relationship.Id);
+                    content.Append(OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type));
+                    content.Append(relationship.TargetPart.Name);
                 }
                 foreach (LegacyPptRelationshipView relationship in part.Relationships
                              .Where(IsDataPartReference).OrderBy(item => item.Id, StringComparer.Ordinal)) {
                     if (includeDataPartReferenceRelationship != null
                         && !includeDataPartReferenceRelationship(part, relationship)) continue;
                     LegacyPptPartView dataPart = relationship.TargetPart;
-                    LegacyPptProjectionDigest.Append(content, relationship.Id);
-                    LegacyPptProjectionDigest.Append(content, OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type));
-                    LegacyPptProjectionDigest.Append(content, dataPart.Name);
-                    LegacyPptProjectionDigest.Append(content, dataPart.ContentType);
+                    content.CountRelationship();
+                    content.Append(relationship.Id);
+                    content.Append(relationship.Type);
+                    content.Append(dataPart.Name);
+                    content.Append(dataPart.ContentType ?? string.Empty);
                     AppendBytes(content, dataPart);
                 }
                 foreach (LegacyPptRelationshipView relationship in part.Relationships
                              .Where(IsReference).OrderBy(item => item.Id, StringComparer.Ordinal)) {
-                    if (includeReferenceRelationship != null
-                        && !includeReferenceRelationship(part, relationship)) continue;
-                    LegacyPptProjectionDigest.Append(content, relationship.Id);
-                    LegacyPptProjectionDigest.Append(content, OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type));
-                    LegacyPptProjectionDigest.Append(content, relationship.Target);
+                    if (includeReferenceRelationship != null && !includeReferenceRelationship(part, relationship)) continue;
+                    content.CountRelationship();
+                    content.Append(relationship.Id);
+                    content.Append(relationship.Type);
+                    content.Append(relationship.Target);
                 }
             }
-            return LegacyPptProjectionDigest.Finish(content);
+            return content.Complete();
         }
 
-        private static void AppendContent(IncrementalHash content, LegacyPptPartView part,
+        private static void AppendContent(PowerPointPackageFingerprint.FingerprintWriter content, LegacyPptPackageParts.Part entry,
             Action<LegacyPptPartView, OfficeXmlNode>? normalizeRoot) {
-            OfficeXmlNode root;
-            try {
-                root = part.Root;
-            } catch (Exception exception) when (exception is System.Xml.XmlException
-                                                    or InvalidDataException or IOException) {
-                LegacyPptProjectionDigest.Append(content, "unreadable");
+            if (!entry.Definition.Markup) {
+                AppendBytes(content, entry.View);
                 return;
             }
-            if (root.IsNone) {
-                AppendBytes(content, part);
-                return;
-            }
+
+            const long maximum = PowerPointPackageFingerprint.MaximumNormalizedXmlBytes;
+            if (entry.View.SourceLength > maximum)
+                throw new PowerPointPackageFingerprint.FingerprintLimitExceededException("The presentation XML part exceeds the fingerprint limit.");
+            OfficeXmlNode root = entry.ReadRoot();
             if (normalizeRoot != null) {
-                OfficeXmlNode normalized = root.Clone();
-                normalizeRoot(part, normalized);
-                root = normalized;
+                root = root.Clone();
+                normalizeRoot(entry.View, root);
             }
             var markup = new StringBuilder();
-            LegacyPptXml.AppendCanonical(root, markup);
-            LegacyPptProjectionDigest.Append(content, "xml");
-            LegacyPptProjectionDigest.Append(content, markup.ToString());
+            LegacyPptXml.AppendCanonical(root, markup, maximum);
+            string canonical = markup.ToString();
+            if (Encoding.UTF8.GetByteCount(canonical) > maximum)
+                throw new PowerPointPackageFingerprint.FingerprintLimitExceededException("The normalized presentation XML exceeds the fingerprint limit.");
+            content.Append("xml");
+            content.Append(canonical);
         }
 
-        private static void AppendBytes(IncrementalHash content, LegacyPptPartView part) {
-            byte[] bytes;
-            try {
-                bytes = part.GetBytes();
-            } catch (Exception exception) when (exception is InvalidDataException or IOException) {
-                LegacyPptProjectionDigest.Append(content, "unreadable");
-                return;
-            }
-            LegacyPptProjectionDigest.Append(content, bytes.Length.ToString(CultureInfo.InvariantCulture));
-            content.AppendData(bytes);
+        private static void AppendBytes(PowerPointPackageFingerprint.FingerprintWriter content, LegacyPptPartView part) {
+            using Stream stream = part.OpenContent();
+            content.Append(stream, part.SourceLength);
         }
     }
 }

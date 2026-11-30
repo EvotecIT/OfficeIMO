@@ -30,7 +30,7 @@ internal static partial class OfficeArchiveSafety {
             if (!TryFindZip64Extra(metadata.CentralExtraField, 0, metadata.CentralExtraField.Length, out int zip64Offset, out _))
                 throw new InvalidDataException("ZIP central extra fields are malformed or repeat ZIP64 metadata.");
             ValidateLocalIntegrity(validation, local, metadata.LocalHeaderOffset, start, metadata.PayloadUpperBound,
-                metadata.Checksum, compressedLength, entry.Length, zip64Offset >= 0);
+                metadata.Checksum, compressedLength, entry.Length, zip64Offset >= 0, out _);
         }
         if (localMethod == 8 && !OfficeDeflateStreamValidator.TryValidateExact(bytes, start, checked((int)compressedLength), entry.Length, cancellationToken))
             throw new InvalidDataException("ZIP member has invalid or incomplete Deflate framing.");

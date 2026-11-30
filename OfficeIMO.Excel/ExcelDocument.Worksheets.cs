@@ -50,8 +50,7 @@ namespace OfficeIMO.Excel {
                 EnsureSheetCacheInitialized(_lock);
                 if (_deferredWorkbook != null) {
                     string deferredName = ValidateOrSanitizeSheetName(worksheetName, validationMode, currentSheetName: null);
-                    if (TryAddDeferredSheet(deferredName) is { } deferredSheet) return deferredSheet;
-                    OpenDeferredSdk("AddSheet: the workbook part has no sheet list");
+                    return AddDeferredSheet(deferredName);
                 }
                 if (!SheetCacheMatchesWorkbook()) {
                     // Sheets were added or removed without going through the cache; refresh it and the sheet ids.

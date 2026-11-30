@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
@@ -27,43 +28,40 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         worksheet.AddChild(value, true);
     }
 
-    private static void WriteProtection(XElement target, SheetProtection protection, SpreadsheetXmlContext context) {
-        target.Add(new XElement(X + "ProtectObjects", protection.Objects?.Value == true ? "True" : "False"),
-            new XElement(X + "ProtectScenarios", protection.Scenarios?.Value == true ? "True" : "False"));
+    private static void WriteProtection(XElement target, OfficeXmlNode protection, SpreadsheetXmlContext context) {
+        target.Add(new XElement(X + "ProtectObjects", protection.BooleanAttribute("objects") == true ? "True" : "False"),
+            new XElement(X + "ProtectScenarios", protection.BooleanAttribute("scenarios") == true ? "True" : "False"));
         foreach (var permission in ProtectionPermissions) {
-            string? text = protection.GetAttribute(permission.Value, "").Value;
-            if (text is "0" or "false") target.Add(new XElement(X + permission.Key));
+            if (protection.Attribute(permission.Value) is "0" or "false") target.Add(new XElement(X + permission.Key));
         }
-        if (protection.SelectLockedCells?.Value == true) {
-            target.Add(new XElement(X + "EnableSelection", protection.SelectUnlockedCells?.Value == true ? "NoSelection" : "UnlockedCells"));
-        } else if (protection.SelectUnlockedCells?.Value == true) context.Omitted("selecting only locked cells");
-        InspectOpenXml(protection, context, new[] { "sheet", "objects", "scenarios", "selectLockedCells", "selectUnlockedCells" }.Concat(ProtectionPermissions.Values).ToArray());
+        if (protection.BooleanAttribute("selectLockedCells") == true) {
+            target.Add(new XElement(X + "EnableSelection", protection.BooleanAttribute("selectUnlockedCells") == true ? "NoSelection" : "UnlockedCells"));
+        } else if (protection.BooleanAttribute("selectUnlockedCells") == true) context.Omitted("selecting only locked cells");
+        context.InspectAttributes(protection, new[] { "sheet", "objects", "scenarios", "selectLockedCells", "selectUnlockedCells" }.Concat(ProtectionPermissions.Values).ToArray());
     }
 
-    private static void InspectOpenXml(OpenXmlElement element, SpreadsheetXmlContext context, params string[] attributes) {
-        foreach (OpenXmlAttribute attribute in element.GetAttributes())
-            if (attribute.NamespaceUri.Length != 0 || !attributes.Contains(attribute.LocalName)) context.Omitted(element.LocalName + " attribute " + attribute.LocalName);
-    }
-
-    internal static void InspectNested(Worksheet worksheet, SpreadsheetXmlContext context) {
-        if (worksheet.SheetProperties is SheetProperties properties) {
-            InspectOpenXml(properties, context);
-            foreach (var child in properties.ChildElements) {
-                if (child is PageSetupProperties page) InspectOpenXml(page, context, "fitToPage");
+    internal static void InspectNested(OfficeXmlNode worksheet, SpreadsheetXmlContext context) {
+        if (worksheet.Child(Ns, "sheetPr") is { Exists: true } properties) {
+            context.InspectAttributes(properties);
+            foreach (OfficeXmlNode child in properties.Children()) {
+                if (child.Is(Ns, "pageSetUpPr")) context.InspectAttributes(child, "fitToPage");
                 else context.Omitted("sheetPr/" + child.LocalName);
             }
         }
-        if (worksheet.GetFirstChild<SheetFormatProperties>() is SheetFormatProperties format)
-            InspectOpenXml(format, context, "baseColWidth", "defaultColWidth", "defaultRowHeight", "customHeight");
-        if (worksheet.GetFirstChild<PageSetup>() is PageSetup setup)
-            InspectOpenXml(setup, context, "paperSize", "orientation", "firstPageNumber", "useFirstPageNumber", "scale", "fitToWidth", "fitToHeight", "horizontalDpi", "verticalDpi", "blackAndWhite", "draft", "pageOrder");
-        if (worksheet.GetFirstChild<PrintOptions>() is PrintOptions print) InspectOpenXml(print, context, "gridLines", "headings", "horizontalCentered", "verticalCentered");
-        if (worksheet.GetFirstChild<PageMargins>() is PageMargins margins) InspectOpenXml(margins, context, "left", "right", "top", "bottom", "header", "footer");
-        if (worksheet.GetFirstChild<HeaderFooter>() is HeaderFooter headerFooter) {
-            InspectOpenXml(headerFooter, context);
-            foreach (var child in headerFooter.ChildElements) if (child is not OddHeader && child is not OddFooter) context.Omitted("headerFooter/" + child.LocalName);
+        if (worksheet.Child(Ns, "sheetFormatPr") is { Exists: true } format)
+            context.InspectAttributes(format, "baseColWidth", "defaultColWidth", "defaultRowHeight", "customHeight");
+        if (worksheet.Child(Ns, "pageSetup") is { Exists: true } setup)
+            context.InspectAttributes(setup, "paperSize", "orientation", "firstPageNumber", "useFirstPageNumber", "scale", "fitToWidth", "fitToHeight", "horizontalDpi", "verticalDpi", "blackAndWhite", "draft", "pageOrder");
+        if (worksheet.Child(Ns, "printOptions") is { Exists: true } print) context.InspectAttributes(print, "gridLines", "headings", "horizontalCentered", "verticalCentered");
+        if (worksheet.Child(Ns, "pageMargins") is { Exists: true } margins) context.InspectAttributes(margins, "left", "right", "top", "bottom", "header", "footer");
+        if (worksheet.Child(Ns, "headerFooter") is { Exists: true } headerFooter) {
+            context.InspectAttributes(headerFooter);
+            foreach (OfficeXmlNode child in headerFooter.Children())
+                if (child.NamespaceId != Ns || child.LocalName is not ("oddHeader" or "oddFooter")) context.Omitted("headerFooter/" + child.LocalName);
         }
-        foreach (var view in worksheet.GetFirstChild<SheetViews>()?.Elements<SheetView>() ?? Enumerable.Empty<SheetView>())
-            foreach (var child in view.ChildElements) if (child is not DocumentFormat.OpenXml.Spreadsheet.Pane) context.Omitted("sheetView/" + child.LocalName);
+        foreach (OfficeXmlNode view in worksheet.Child(Ns, "sheetViews").Children(Ns, "sheetView")) {
+            foreach (OfficeXmlNode child in view.Children())
+                if (!child.Is(Ns, "pane")) context.Omitted("sheetView/" + child.LocalName);
+        }
     }
 }

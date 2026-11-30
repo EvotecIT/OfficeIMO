@@ -613,7 +613,10 @@ namespace OfficeIMO.Excel {
             CleanupEmptySparklineStructures(WorksheetRoot);
         }
 
-        internal static void CleanupEmptySparklineStructures(Worksheet worksheet) {
+        internal void CleanupEmptySparklineStructures(Worksheet worksheet) {
+            OfficeXmlNode root = OfficeXmlNode.FromSdk(worksheet);
+            // Match handles to their nodes before pruning changes group positions.
+            var handles = Persistence.SparklineGroups == null ? null : TrackSparklineNodes(root);
             foreach (X14.SparklineGroup group in worksheet.MetadataDescendants<X14.SparklineGroup>().ToList()) {
                 X14.Sparklines? sparklines = group.GetFirstChild<X14.Sparklines>();
                 if (sparklines == null || !sparklines.Elements<X14.Sparkline>().Any()) {
@@ -635,6 +638,7 @@ namespace OfficeIMO.Excel {
                     extensions.Remove();
                 }
             }
+            if (handles != null) PublishSparklineHandlePositions(ReadSparklineHandlePositions(root, handles));
         }
 
         private void RemapShiftedDrawingAnchors(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {

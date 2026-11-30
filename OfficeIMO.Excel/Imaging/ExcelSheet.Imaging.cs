@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml;
 using System.Text;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.Utilities;
 
@@ -302,21 +302,29 @@ namespace OfficeIMO.Excel {
             return diagnostics.AsReadOnly();
         }
 
-        private bool HasHeaderFooterContent() {
-            HeaderFooter? headerFooter = WorksheetRoot.GetFirstChild<HeaderFooter>();
-            if (headerFooter == null) {
-                return false;
-            }
+        private T ReadImagingMarkup<T>(Func<OfficeXmlNode, T> read) =>
+            _excelDocument.TryReadOwnedWorksheet(DeferredEntry, read, out T value)
+                ? value
+                : read(OfficeXmlNode.FromSdk(WorksheetRoot));
 
-            return HasText(headerFooter.OddHeader?.Text) ||
-                HasText(headerFooter.OddFooter?.Text) ||
-                HasText(headerFooter.EvenHeader?.Text) ||
-                HasText(headerFooter.EvenFooter?.Text) ||
-                HasText(headerFooter.FirstHeader?.Text) ||
-                HasText(headerFooter.FirstFooter?.Text);
+        internal ExcelWorksheetGeometryIndex ReadImagingGeometry(OfficeFontFaceCollection? fonts) {
+            OfficeXmlNode stylesheet = _excelDocument.ReadDisplayStyles(CancellationToken.None);
+            double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out _, fonts);
+            return ReadImagingMarkup(worksheet => ExcelWorksheetGeometryIndex.Create(worksheet, digitWidth, snapshotRows: true));
         }
 
-        private static bool HasText(string? text) => !string.IsNullOrWhiteSpace(text);
+        internal IReadOnlyList<ExcelWorksheetSparklineInfo> ReadImagingSparklines() =>
+            ReadImagingMarkup(ExcelWorksheetSparklineResolver.FindSparklines);
+
+        private bool HasHeaderFooterContent() => ReadImagingMarkup(worksheet => {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode headerFooter = worksheet.Child(ns, "headerFooter");
+            foreach (OfficeXmlNode element in headerFooter.Children()) {
+                if (element.NamespaceId == ns && element.LocalName is ("oddHeader" or "oddFooter" or "evenHeader"
+                        or "evenFooter" or "firstHeader" or "firstFooter") && !string.IsNullOrWhiteSpace(element.InnerText)) return true;
+            }
+            return false;
+        });
 
         private IReadOnlyList<string> SplitRangeByManualPageBreaks(
             string range,
@@ -332,18 +340,14 @@ namespace OfficeIMO.Excel {
                 return new[] { range };
             }
 
-            IReadOnlyList<PageBreakSegment> rowSegments = BuildBoundedPageBreakSegments(
-                firstRow,
-                lastRow,
-                WorksheetRoot.GetFirstChild<RowBreaks>(),
-                maximumPageCount,
-                cancellationToken);
-            IReadOnlyList<PageBreakSegment> columnSegments = BuildBoundedPageBreakSegments(
-                firstColumn,
-                lastColumn,
-                WorksheetRoot.GetFirstChild<ColumnBreaks>(),
-                maximumPageCount / rowSegments.Count,
-                cancellationToken);
+            var (rowSegments, columnSegments) = ReadImagingMarkup(worksheet => {
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                var rows = BuildBoundedPageBreakSegments(firstRow, lastRow, worksheet.Child(ns, "rowBreaks"),
+                    maximumPageCount, cancellationToken);
+                var columns = BuildBoundedPageBreakSegments(firstColumn, lastColumn, worksheet.Child(ns, "colBreaks"),
+                    maximumPageCount / rows.Count, cancellationToken);
+                return (rows, columns);
+            });
             if (rowSegments.Count == 1 && columnSegments.Count == 1) {
                 return new[] { range };
             }
@@ -379,7 +383,7 @@ namespace OfficeIMO.Excel {
         private static IReadOnlyList<PageBreakSegment> BuildBoundedPageBreakSegments(
             int first,
             int last,
-            OpenXmlCompositeElement? breaks,
+            OfficeXmlNode breaks,
             int maximumSegments,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -388,7 +392,7 @@ namespace OfficeIMO.Excel {
                     "Manual page-break image output exceeds the configured aggregate result limit.");
             }
 
-            if (breaks == null) {
+            if (breaks.IsNone) {
                 return new[] { new PageBreakSegment(first, last) };
             }
 
@@ -396,7 +400,7 @@ namespace OfficeIMO.Excel {
             long maximumRecords = Math.Max(64L, Math.Min(100_000L, (long)maximumSegments * 4L));
             long inspectedRecords = 0L;
             var distinctBreaks = new HashSet<int>();
-            foreach (OpenXmlElement element in breaks.ChildElements) {
+            foreach (OfficeXmlNode element in breaks.Children()) {
                 cancellationToken.ThrowIfCancellationRequested();
                 inspectedRecords++;
                 if (inspectedRecords > maximumRecords) {
@@ -404,12 +408,11 @@ namespace OfficeIMO.Excel {
                         "Manual page-break records exceed the bounded inspection budget for image export.");
                 }
 
-                if (!string.Equals(element.LocalName, "brk", StringComparison.Ordinal) ||
-                    !TryGetRawPageBreakAttribute(element, "man", out string? manualValue) ||
+                string? manualValue = element.Attribute("man");
+                if (!element.Is(OfficeXmlNamespaces.SpreadsheetML, "brk") ||
                     !(string.Equals(manualValue, "1", StringComparison.Ordinal) ||
                       string.Equals(manualValue, "true", StringComparison.OrdinalIgnoreCase)) ||
-                    !TryGetRawPageBreakAttribute(element, "id", out string? idValue) ||
-                    !uint.TryParse(idValue, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint rawId) ||
+                    !uint.TryParse(element.Attribute("id"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint rawId) ||
                     rawId > int.MaxValue) {
                     continue;
                 }
@@ -434,18 +437,6 @@ namespace OfficeIMO.Excel {
 
             segments.Add(new PageBreakSegment(start, last));
             return segments.AsReadOnly();
-        }
-
-        private static bool TryGetRawPageBreakAttribute(OpenXmlElement element, string localName, out string? value) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
-                if (string.Equals(attribute.LocalName, localName, StringComparison.Ordinal)) {
-                    value = attribute.Value;
-                    return true;
-                }
-            }
-
-            value = null;
-            return false;
         }
 
         private static string ToRange(int firstRow, int firstColumn, int lastRow, int lastColumn) =>
@@ -477,7 +468,7 @@ namespace OfficeIMO.Excel {
             }
 
             IReadOnlyList<ExcelColumnInfo> columns = GetColumnDefinitions();
-            ExcelWorksheetGeometryIndex geometry = ExcelWorksheetGeometryIndex.Create(WorksheetPart, options.Fonts);
+            ExcelWorksheetGeometryIndex geometry = ReadImagingGeometry(options.Fonts);
             Dictionary<int, ExcelRowInfo> rows = GetRowDefinitions().ToDictionary(row => row.Index);
             cancellationToken.ThrowIfCancellationRequested();
             bool defaultRowsHidden = DefaultRowsHidden;

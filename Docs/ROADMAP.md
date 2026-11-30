@@ -629,22 +629,20 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 - [ ] Extend named native MSI/CAB producer profiles beyond the qualified makecab and 7-Zip MSI inputs, retaining exact package/fixture hashes and complete expected bytes. Keep installed .NET Framework 4.7.2 runtime evidence distinct from the net472 consumer qualified on .NET Framework 4.8.
 - [ ] Extend the [independent TAR corpus](../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json) with archives from GNU tar itself (ustar, pax and gnu formats, including base-256 sizes and `D` directories) and Windows `tar.exe`, and run the opt-in `unzip`/`tar`/`gzip`/`python3` output check on Linux and Windows hosts. The current corpus covers bsdtar, CPython's GNU-format writer and Apple gzip on macOS.
 - [ ] Qualify ZIP64 members of 4 GiB and more written by `ZipArchiveWriter` (staged and data-descriptor modes) against Info-ZIP, 7-Zip and the .NET runtime reader, and measure the managed Deflate encoder's throughput and ratio against the runtime's zlib on representative payloads.
-- [ ] Inventory TAR and gzip through `ArchiveInspector` (ordinal entries, planned and grouped reads, verified copies) and let `OfficeIMO.Reader.Archives` report unsafe TAR members as per-entry warnings, as it does for ZIP.
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
 - [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
 - [ ] Read TAR wrapped in LZ4 and Brotli (and bzip2 after the specification decision) as those decoders land, and write `.tar.zst`, `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
-- [ ] Read RAR stored entries in `OfficeIMO.Reader.Archives` once the RAR reader lands, like the other archive kinds and with the same nested path and limits.
 - [ ] Decode and encode LZ4 blocks and frames, including content checksums and linked blocks, as single streams and `.tar.lz4`.
 - [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
 - [ ] Replace runtime inflate with a managed Deflate decoder so decoding is identical on every runtime, including browser WebAssembly.
 - [ ] Add deterministic encoders: Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels, pinned by SHA-256 across platforms and target frameworks.
-- [ ] Detect every container and single-stream codec that has a signature from content in `ArchiveInspector` (Brotli only by explicit format or `.br` name, since it has no signature), and inventory, plan, read, verify and extract through the existing surfaces.
+- [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
 - [ ] Read and write cpio (odc, newc, crc) and ar (System V/GNU and BSD), and read TAR sparse members (GNU 0.0, 0.1 and 1.0).
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
-- [ ] Edit existing ZIP archives in place: add, remove and rename entries and replace content, copying untouched entries' bytes without recompression, with correct zip64 above 4 GiB. Then write WinZip AES members, add an opt-in recovery mode for damaged ZIPs that reports each skipped range, and read Zstandard, LZMA and xz ZIP methods once their codecs exist.
-- [ ] Create CAB archives with MSZIP and then LZX compression, and decode Quantum folders once the specification decision allows it, so PowerShell workflows no longer need `makecab` or `expand.exe`.
+- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the supported codec implementations.
+- [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Add the 7z delta filter and a deterministic 7z writer (LZMA2, solid folders, encoded headers).
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.

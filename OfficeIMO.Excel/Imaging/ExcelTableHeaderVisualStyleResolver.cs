@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-
 namespace OfficeIMO.Excel {
     internal readonly struct ExcelTableHeaderVisualStyle {
         internal ExcelTableHeaderVisualStyle(string? fillColorArgb, string fontColorArgb, bool bold, string? borderColorArgb) {
@@ -31,11 +29,10 @@ namespace OfficeIMO.Excel {
             int lastRow,
             int lastColumn) {
             var styles = new Dictionary<string, ExcelTableHeaderVisualStyle>(StringComparer.OrdinalIgnoreCase);
-            foreach (TableDefinitionPart tablePart in sheet.WorksheetPart.TableDefinitionParts) {
-                DocumentFormat.OpenXml.Spreadsheet.Table? table = tablePart.Table;
-                string? reference = table?.Reference?.Value;
+            foreach (ExcelTableInfo table in sheet.GetTables()) {
+                string reference = table.Range;
                 if (string.IsNullOrWhiteSpace(reference)
-                    || table!.HeaderRowCount?.Value == 0U
+                    || !table.HasHeaderRow
                     || !ExcelA1.TryParseRange(reference!, out int tableFirstRow, out int tableFirstColumn, out _, out int tableLastColumn)
                     || tableFirstRow < firstRow
                     || tableFirstRow > lastRow) {
@@ -44,7 +41,7 @@ namespace OfficeIMO.Excel {
 
                 if (!ExcelBuiltInTableStylePaletteResolver.TryCreate(
                         sheet.Document,
-                        table.TableStyleInfo?.Name?.Value,
+                        table.StyleName,
                         out ExcelBuiltInTableStylePalette? palette)) {
                     continue;
                 }

@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel {
                     if (cell.InlineString.InnerText.IndexOf('\r') < 0) {
                         builder.Append(cell.InlineString.OuterXml);
                     } else {
-                        builder.Append(ExcelXmlPartWriter.SerializePreservingLineEndings(cell.InlineString));
+                        builder.Append(ExcelXmlPartWriter.SerializePreservingLineEndings(cell.InlineString.WriteTo));
                     }
                 }
                 builder.Append("</c>");

@@ -1,96 +1,150 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        private const int WorkbookDateNamespace = OfficeXmlNamespaces.SpreadsheetML;
+
         /// <summary>
         /// Gets or sets the workbook date system used for serialized date values.
         /// </summary>
         public ExcelDateSystem DateSystem {
             get {
-                if (_deferredWorkbook is { } deferred) return deferred.Date1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred;
-                WorkbookProperties? properties = WorkbookRoot.GetFirstChild<WorkbookProperties>();
-                return properties?.Date1904?.Value == true
-                    ? ExcelDateSystem.NineteenFour
-                    : ExcelDateSystem.NineteenHundred;
+                if (_deferredWorkbook is { } deferred) return DateSystemOf(deferred.Date1904);
+                OfficeXmlNode properties = ExcelPartRef.Workbook(this).Root.Child(WorkbookDateNamespace, "workbookPr");
+                return DateSystemOf(properties.BooleanAttribute("date1904") == true);
             }
             set {
-                if (value != ExcelDateSystem.NineteenHundred && value != ExcelDateSystem.NineteenFour) {
+                if (value is not (ExcelDateSystem.NineteenHundred or ExcelDateSystem.NineteenFour)) {
                     throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported Excel date system.");
                 }
 
-                Workbook workbook = WorkbookRoot;
-                WorkbookProperties? properties = workbook.GetFirstChild<WorkbookProperties>();
-                if (properties == null) {
-                    properties = new WorkbookProperties();
-                    OpenXmlWorkbookElementOrder.InsertInOrder(workbook, properties);
-                }
-
-                ExcelDateSystem current = properties.Date1904?.Value == true
-                    ? ExcelDateSystem.NineteenFour
-                    : ExcelDateSystem.NineteenHundred;
-                if (current == value) {
-                    return;
-                }
-
-                ConvertExistingDateSerials(current, value);
-                bool use1904 = value == ExcelDateSystem.NineteenFour;
-                properties.Date1904 = use1904 ? true : null;
-                RefreshDeferredDirectDataSetDateSystem(value);
-                WorkbookRoot.Save();
-                MarkPackageDirty();
+                Locking.ExecuteWrite(EnsureLock(), () => {
+                    if (DateSystem == value) return;
+                    if (SourceFormat == ExcelFileFormat.Xlsx && _deferredWorkbook != null && !RequiresDeferredMaterialization) {
+                        SetOwnedDateSystem(value);
+                    } else {
+                        SetDateSystemInOpenWorkbook(value);
+                    }
+                });
             }
         }
 
-        private void ConvertExistingDateSerials(ExcelDateSystem current, ExcelDateSystem target) {
-            if (current == target || _spreadSheetDocument == null) {
-                return;
-            }
+        private static ExcelDateSystem DateSystemOf(bool use1904) =>
+            use1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred;
 
-            StylesCache styles = StylesCache.Build(_spreadSheetDocument);
-            if (!styles.HasDateStyles) {
-                return;
-            }
+        private void SetOwnedDateSystem(ExcelDateSystem target) {
+            WithDeferredOpenGate(() => {
+                ExcelDeferredWorkbook workbook = _deferredWorkbook!;
+                var records = TakeDeferredEdits();
+                bool completed = false;
+                try {
+                    completed = TryEditOwnedPackage((package, workbookPartName) => {
+                        foreach ((ExcelSheet sheet, _) in records)
+                            NormalizeOwnedImplicitRows(ReadPartRoot(package, sheet.DeferredEntry!.PartName));
+                        _deferredSaveDeclineReason = null;
+                        if (records.Length != 0 && !TryApplyOwnedCellEdits(package, workbook, CopyTabularEdits(records), out _)) {
+                            throw new InvalidDataException(_deferredSaveDeclineReason ?? "Unable to update the workbook's recorded cells.");
+                        }
 
-            long offset = target == ExcelDateSystem.NineteenFour
-                ? -(long)ExcelDateSystemConverter.Date1904OffsetDays
-                : (long)ExcelDateSystemConverter.Date1904OffsetDays;
+                        StylesCache styles = ReadDateSystemStyles(package, workbookPartName);
+                        if (styles.HasDateStyles) {
+                            foreach (ExcelDeferredSheet sheet in workbook.Sheets) {
+                                if (sheet.IsWorksheet) ShiftDateSerials(ReadPartRoot(package, sheet.PartName), styles, target);
+                            }
+                        }
+                        WriteDateSystem(ReadPartRoot(package, workbookPartName), target);
+                        return true;
+                    });
+                    if (completed) {
+                        workbook.Date1904 = target == ExcelDateSystem.NineteenFour;
+                        RefreshDeferredDirectDataSetDateSystem(target);
+                        foreach ((ExcelSheet sheet, _) in records) sheet.DeferredEntry!.IsNewSheet = false;
+                    }
+                } finally {
+                    if (!completed) RestoreDeferredEdits(records);
+                }
+                return completed;
+            });
+        }
 
-            foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                Worksheet? worksheet = worksheetPart.Worksheet;
-                if (worksheet == null) {
+        private static StylesCache ReadDateSystemStyles(OfficeOpcEditablePackage package, string workbookPartName) {
+            string? partName = package.GetRelatedPartName(workbookPartName, StylesRelationshipType);
+            if (partName == null || !package.PartExists(partName)) return StylesCache.Empty();
+            using OfficePooledBytes bytes = package.ReadPart(partName, serializeParsedXml: true);
+            using var stream = new MemoryStream(bytes.Array, 0, bytes.Length, writable: false);
+            return StylesCache.Build(stream);
+        }
+
+        private static void NormalizeOwnedImplicitRows(OfficeXmlNode worksheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            uint previous = 0;
+            foreach (OfficeXmlNode row in worksheet.Child(ns, "sheetData").Children(ns, "row")) {
+                if (row.Attribute("r") != null) {
+                    if (row.UInt32Attribute("r") is uint explicitIndex) previous = explicitIndex;
                     continue;
                 }
 
-                bool changed = false;
-                foreach (Cell cell in worksheet.Descendants<Cell>()) {
-                    if (cell.CellFormula != null || !IsNumericDateCell(cell, styles)) {
-                        continue;
+                uint inferred = checked(previous + 1U);
+                foreach (OfficeXmlNode cell in row.Children(ns, "c")) {
+                    if (cell.Attribute("r") is string reference
+                        && ExcelA1.TryParseCellReferenceFast(reference, out int index, out _) && index > 0) {
+                        inferred = (uint)index;
+                        break;
                     }
-
-                    string? text = cell.CellValue?.Text;
-                    if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double serial)) {
-                        continue;
-                    }
-
-                    cell.CellValue = new CellValue(InvariantNumberText.Get(ExcelDateSystemConverter.ShiftSerialDays(serial, offset)));
-                    changed = true;
                 }
-
-                if (changed) {
-                    worksheet.Save();
-                }
+                row.SetUInt32Attribute("r", inferred);
+                previous = inferred;
             }
         }
 
-        private static bool IsNumericDateCell(Cell cell, StylesCache styles) {
-            if (cell.StyleIndex?.Value is not uint styleIndex || !styles.IsDateLike(styleIndex)) {
-                return false;
+        private void SetDateSystemInOpenWorkbook(ExcelDateSystem target) {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            StylesCache styles = StylesCache.Build(workbook);
+            if (styles.HasDateStyles) {
+                foreach (ExcelPartRef worksheet in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
+                    if (ShiftDateSerials(worksheet.Root, styles, target)) worksheet.SaveRoot();
+                }
             }
 
-            CellValues? dataType = cell.DataType?.Value;
-            return dataType == null || dataType == CellValues.Number;
+            WriteDateSystem(workbook.Root, target);
+            RefreshDeferredDirectDataSetDateSystem(target);
+            workbook.SaveRoot();
+            MarkPackageDirty();
+        }
+
+        private static void WriteDateSystem(OfficeXmlNode workbook, ExcelDateSystem target) {
+            OfficeXmlNode properties = workbook.Child(WorkbookDateNamespace, "workbookPr");
+            if (properties.IsNone) {
+                properties = workbook.CreateElement(WorkbookDateNamespace, "workbookPr");
+                OpenXmlWorkbookElementOrder.InsertInOrder(workbook, properties);
+            }
+            properties.SetBooleanAttribute("date1904", target == ExcelDateSystem.NineteenFour ? true : null);
+        }
+
+        private static bool ShiftDateSerials(OfficeXmlNode worksheet, StylesCache styles, ExcelDateSystem target) {
+            long offset = target == ExcelDateSystem.NineteenFour
+                ? -(long)ExcelDateSystemConverter.Date1904OffsetDays : (long)ExcelDateSystemConverter.Date1904OffsetDays;
+            bool changed = false;
+            foreach (OfficeXmlNode data in worksheet.Children(WorkbookDateNamespace, "sheetData")) {
+                foreach (OfficeXmlNode row in data.Children(WorkbookDateNamespace, "row")) {
+                    foreach (OfficeXmlNode cell in row.Children(WorkbookDateNamespace, "c")) {
+                        if (cell.Attribute("t") is not (null or "n") || cell.Child(WorkbookDateNamespace, "f").Exists
+                            || cell.UInt32Attribute("s") is not uint index || !styles.IsDateLike(index)) continue;
+
+                        OfficeXmlNode value = cell.Child(WorkbookDateNamespace, "v");
+                        if (value.Exists && OfficeRoundTripText.TryParse(value.InnerText, NumberStyles.Float,
+                            CultureInfo.InvariantCulture, out double serial)) {
+                            value.SetInnerText(InvariantNumberText.Get(ExcelDateSystemConverter.ShiftSerialDays(serial, offset)));
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            return changed;
         }
     }
 }

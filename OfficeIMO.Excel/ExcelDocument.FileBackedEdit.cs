@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             PrepareWorkbookForSave(options);
             var carriageReturnParts = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
-            PackagePropertiesSnapshot properties = PackagePropertiesSnapshot.Capture(_spreadSheetDocument);
+            PackagePropertiesSnapshot properties = PackagePropertiesSnapshot.Capture(this);
             long temporaryLimit = ResolveFileBackedTemporaryPackageLimit(options);
             string temporaryPath = string.Empty;
             try {

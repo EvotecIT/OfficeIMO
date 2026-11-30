@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -164,15 +162,10 @@ namespace OfficeIMO.Excel {
                         for (int i = 0; i < list.Count; i++) {
                             ct.ThrowIfCancellationRequested();
                             var (r, c, v) = list[i];
-                            if (preserveMissingValues && (v == null || v == DBNull.Value)) {
-                                SetMissingTabularCellValue(GetWritableValueCell(r, c));
-                                CompleteCellValueMutation(r, c);
+                            if (preserveMissingValues) {
+                                ReplaceTabularCellValue(r, c, v == DBNull.Value ? null : v);
                             } else {
                                 CellValueCore(r, c, v);
-                                if (preserveMissingValues) {
-                                    // CellValueCore already admitted this value and synchronized any table header.
-                                    ClearTabularReplacementValueMetadata(GetCell(r, c));
-                                }
                             }
                         }
 

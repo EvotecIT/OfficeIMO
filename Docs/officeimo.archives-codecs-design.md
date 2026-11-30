@@ -1,6 +1,6 @@
 # Archive codecs and containers design
 
-`OfficeIMO.Archives` reads ZIP, 7z, CAB, MSI, TAR and gzip, writes deterministic ZIP, TAR and gzip, and owns extraction safety, budgets, read plans and verified copies. This page sets the target codec and container set beyond that, where each piece lives, the order it lands in and how it is proved. Open work lives in the [roadmap](ROADMAP.md#archive-containers); delivered behaviour moves to the [archive support matrix](../OfficeIMO.Archives/SUPPORT.md).
+`OfficeIMO.Archives` reads ZIP, 7z, CAB, MSI, TAR and gzip, writes deterministic ZIP, MSZIP CAB, TAR and gzip, and owns extraction safety, budgets, read plans and verified copies. This page sets the target codec and container set beyond that, where each piece lives, the order it lands in and how it is proved. Open work lives in the [roadmap](ROADMAP.md#archive-containers); delivered behaviour moves to the [archive support matrix](../OfficeIMO.Archives/SUPPORT.md).
 
 ## Goals
 
@@ -15,7 +15,7 @@
 | Area | Today |
 | --- | --- |
 | Containers read | ZIP (stored, Deflate, ZIP64, descriptors), 7z (Copy, LZMA, LZMA2, encoded headers, solid folders), CAB (Store, MSZIP, LZX), MSI (CFB database, embedded cabinets), TAR (ustar, pax, GNU, v7), .tar.gz, gzip |
-| Containers written | ZIP, TAR, .tar.gz, gzip, all byte-identical across platforms and targets |
+| Containers written | ZIP, MSZIP CAB, TAR, .tar.gz, gzip, all byte-identical across platforms and targets |
 | Codecs | Deflate encoder (managed, deterministic), Deflate validation in `OfficeIMO.Core` with runtime inflate, LZMA and LZMA2 decoders (7z), LZX decoder (CAB, shared in Core), MSZIP, Zstandard decoder, xz and lzip readers |
 | Checksums | CRC-32 (several private copies across Core, Email, OneNote and Png), Adler-32 inside zlib, CRC-64 and XXH64 internal to Archives |
 | Safety | Portable-path checks, staged atomic extraction, symlink/reparse refusal, per-member and aggregate byte limits, decode-work accounting, shared `ArchiveOperationBudget` across related containers |
@@ -46,7 +46,7 @@ The open-source OneArchive project (packages RecursiveAI.OneCompress and Recursi
 | 7z | Read and write, solid blocks, encoded headers, AES-256; Copy, Deflate, Deflate64, bzip2 (read), LZMA, LZMA2, Zstandard (non-standard method id), PPMd, Delta and branch filters; BCJ2 unsupported | Read: Copy, LZMA, LZMA2, encoded headers, solid; no filters, no encryption, no writer | Delta, BCJ filters, AES read, then a deterministic writer |
 | cpio, ar | newc, crc, odc cpio; common, GNU and BSD ar (`.deb` reads as ar); read and write | No | Read, then write; `.deb` through ar |
 | ISO 9660 | Joliet, Rock Ridge | No | Read, then write |
-| CAB | Stored, MSZIP, LZX read; no Quantum, no writing | Same | Quantum decoding and CAB creation (MSZIP, then LZX), so PowerShell users no longer need `makecab` or `expand.exe` |
+| CAB | Stored, MSZIP, LZX read; no Quantum, no writing | Stored, MSZIP and LZX reading, standalone MSZIP writing | LZX creation, Quantum decoding and PowerShell access |
 | Compound files | Versions 3 and 4, read and write, recovery mode on read | Read and write in Core (MSI, legacy Office) | Recovery reading where a consumer needs it |
 | RAR 5 | Listing and stored entries | No | Separate work in progress |
 | Small messages | Frame-per-message and flushed-stream modes for Zstandard and LZ4 with trained dictionaries | No | With Zstandard dictionaries |
@@ -56,7 +56,7 @@ The open-source OneArchive project (packages RecursiveAI.OneCompress and Recursi
 | Determinism | Byte-identical across OS, CPU, runtime, threads | Byte-identical across OS and target frameworks | Extend to every encoder and to thread count |
 | Targets | `net10.0`; AOT, trim, browser WASM | `netstandard2.0`, `net472`, `net8.0`, `net10.0`; AOT smoke | Keep the wider target set; add a WASM smoke |
 
-Where OfficeIMO goes further and keeps going: CAB creation and Quantum decoding (planned), in-place ZIP editing (planned), MSI payloads, `PlanRead` cost plans, atomic grouped reads, verified copies, shared budgets across nested containers, decode-work accounting, passive raw inventory, staged atomic extraction, `.NET Framework` and `netstandard2.0` support, and nested-archive traversal through the Reader. New codecs plug into all of these instead of bypassing them: a Zstandard member inside a ZIP inside a TAR is planned, budgeted and verified like a Deflate member today.
+OfficeIMO supports MSZIP CAB creation, MSI payloads, `PlanRead` cost plans, atomic grouped reads, verified copies, shared budgets across nested containers, decode-work accounting, passive raw inventory, staged atomic extraction, `.NET Framework` and `netstandard2.0` support, and nested-archive traversal through the Reader. New codecs use the same planning, budgets and verification for nested formats.
 
 ## Package placement
 
@@ -121,7 +121,7 @@ Each step is one PR with interop fixtures produced by the reference tools throug
 9. Managed inflate, so decoding no longer depends on the runtime's zlib.
 10. Encoders: Zstandard levels, LZMA/LZMA2 and xz, Brotli, Deflate levels, all deterministic.
 11. ZIP editing in place, ZIP AES writing, recovery mode for damaged ZIPs, additional ZIP methods.
-12. CAB creation (MSZIP, then LZX) and Quantum decoding (after the decision).
+12. LZX CAB creation and Quantum decoding (after the specification decision).
 13. Containers: cpio and ar, ISO 9660 with Joliet and Rock Ridge, TAR sparse reading.
 14. 7z delta filter, AES read (after the decision), deterministic 7z writer.
 15. Zstandard dictionary training, seekable format and multithreaded compression with thread-count-independent output.

@@ -99,10 +99,7 @@ namespace OfficeIMO.Excel {
         public ExcelWorkbookDataReader CreateDataReader(ExcelReaderOptions? options = null) {
             ExcelReaderOptions effectiveOptions = options ?? new ExcelReaderOptions();
             effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
-            // A workbook that has not opened its SDK package reads through its own package; checking the SDK one would open it.
-            if (IsSdkDeferred ? _disposed : _spreadSheetDocument is null) {
-                throw new ObjectDisposedException(nameof(ExcelDocument));
-            }
+            ThrowIfDisposed();
             ExcelSheet? selected = effectiveOptions.SheetName is string name ? TryGetExistingSheet(name) : null;
             return ExcelWorkbookDataReader.WrapOpenXml(
                 CreateTabularReader(selected, effectiveOptions),

@@ -21,7 +21,7 @@ internal readonly struct ZipMemberScheme {
     }
 
     internal ZipCipher Cipher { get; }
-    /// <summary>The compression method of the plaintext: 0 (stored) or 8 (Deflate).</summary>
+    /// <summary>The compression method of the plaintext.</summary>
     internal ushort Method { get; }
     /// <summary>WinZip AES key length in bytes (16, 24 or 32); zero otherwise.</summary>
     internal int KeyLength { get; }
@@ -31,10 +31,11 @@ internal readonly struct ZipMemberScheme {
 }
 
 /// <summary>Traditional PKWARE encryption (APPNOTE 6.3.10, section 6.1) and WinZip AES (AE-1 and AE-2) for ZIP members.</summary>
-internal static class ZipEncryption {
+internal static partial class ZipEncryption {
     private const ushort Stored = 0;
     private const ushort Deflate = 8;
-    private const ushort AesMethod = 99;
+    internal const ushort Zstandard = 93;
+    internal const ushort AesMethod = 99;
     private const ushort AesExtraId = 0x9901;
     private const int ZipCryptoHeaderLength = 12;
     private const int AesVerifierLength = 2;
@@ -48,9 +49,9 @@ internal static class ZipEncryption {
     internal static ArchiveInspectionDiagnostic? Inspect(OfficeArchiveSafety.ZipCentralDirectoryRecord record, out ZipMemberScheme scheme) {
         scheme = default;
         if ((record.Flags & 1) == 0) {
-            if (record.CompressionMethod != Stored && record.CompressionMethod != Deflate)
+            if (record.CompressionMethod is not (Stored or Deflate or Zstandard))
                 return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The ZIP member compression method is unsupported.");
-            if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod))
+            if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard: true))
                 return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
             scheme = new ZipMemberScheme(ZipCipher.None, record.CompressionMethod, 0, checksCrc: true);
             return null;
@@ -95,10 +96,12 @@ internal static class ZipEncryption {
 
     /// <summary>Checks the local header and payload range of a member that may be skipped.</summary>
     internal static void Validate(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme) =>
-        ValidatePayload(source, record, scheme);
+        ValidatePayload(source, record, scheme, out _);
 
-    private static long ValidatePayload(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme) {
-        long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted, out byte[] localExtra);
+    internal static long ValidatePayload(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme,
+        out long localEnd, long? nextRecordOffset = null) {
+        long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted, out byte[] localExtra, out localEnd,
+            requireZeroLocalCrc: !scheme.ChecksCrc, nextRecordOffset: nextRecordOffset, allowZstandard: scheme.Method == Zstandard);
         // The local header must carry the same AES field as the central one, so the two cannot select different
         // versions, key strengths or compression methods.
         if (scheme.Cipher == ZipCipher.WinZipAes
@@ -115,7 +118,7 @@ internal static class ZipEncryption {
         if (!scheme.Encrypted) return OfficeArchiveSafety.OpenEntryPayload(source, record, token);
         if (password == null)
             throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply ZipPassword to read it.");
-        long payload = ValidatePayload(source, record, scheme);
+        long payload = ValidatePayload(source, record, scheme, out _);
         byte[] secret = Encoding.UTF8.GetBytes(password);
         return scheme.Cipher == ZipCipher.ZipCrypto
             ? OpenZipCrypto(source, record, scheme, secret, payload, name, token)
@@ -201,6 +204,13 @@ internal static class ZipEncryption {
         return scheme.Method == Stored ? decrypted : new DeflateStream(decrypted, CompressionMode.Decompress);
     }
 
+    internal static long AesWork(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
+        if (record.CompressionMethod != AesMethod || Inspect(record, out ZipMemberScheme scheme) != null) return 0;
+        // PBKDF2 computes full 20-byte SHA-1 blocks even for the trailing two-byte password verifier.
+        int derivation = AesIterations * ((2 * scheme.KeyLength + AesVerifierLength + 19) / 20);
+        return record.CompressedSize > long.MaxValue - derivation ? long.MaxValue : record.CompressedSize + derivation;
+    }
+
     private static byte[] DeriveKeys(byte[] password, byte[] salt, int length) {
 #if NET8_0_OR_GREATER
         return Rfc2898DeriveBytes.Pbkdf2(password, salt, AesIterations, HashAlgorithmName.SHA1, length);
@@ -213,21 +223,23 @@ internal static class ZipEncryption {
     private static bool TryReadAesExtra(byte[] extra, out int version, out int strength, out ushort method) {
         version = strength = 0;
         method = 0;
-        for (int offset = 0; offset + 4 <= extra.Length;) {
+        bool found = false;
+        int offset = 0;
+        for (; offset + 4 <= extra.Length;) {
             ushort id = (ushort)(extra[offset] | extra[offset + 1] << 8);
             int size = extra[offset + 2] | extra[offset + 3] << 8;
             offset += 4;
             if (size > extra.Length - offset) return false;
             if (id == AesExtraId) {
-                if (size != 7 || extra[offset + 2] != (byte)'A' || extra[offset + 3] != (byte)'E') return false;
+                if (found || size != 7 || extra[offset + 2] != (byte)'A' || extra[offset + 3] != (byte)'E') return false;
+                found = true;
                 version = extra[offset] | extra[offset + 1] << 8;
                 strength = extra[offset + 4];
                 method = (ushort)(extra[offset + 5] | extra[offset + 6] << 8);
-                return true;
             }
             offset += size;
         }
-        return false;
+        return found && offset == extra.Length;
     }
 
     private static void ReadExactly(Stream stream, byte[] buffer) {
@@ -341,6 +353,20 @@ internal static class ZipEncryption {
 
     /// <summary>AES in counter mode as WinZip defines it: a 128-bit little-endian counter starting at 1 and no nonce.</summary>
     private sealed class WinZipAesCtrStream : DecryptingStream {
+        private readonly WinZipAesCounter _cipher;
+
+        internal WinZipAesCtrStream(Stream inner, byte[] key, bool ownsInner) : base(inner, ownsInner) =>
+            _cipher = new WinZipAesCounter(key);
+
+        protected override void Transform(byte[] buffer, int offset, int count) => _cipher.Apply(buffer, offset, count);
+        protected override void Restart() => _cipher.Reset();
+        protected override void Dispose(bool disposing) {
+            if (disposing) _cipher.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class WinZipAesCounter : IDisposable {
         private const int BlockBytes = 4096;
         private readonly Aes _aes;
         private readonly ICryptoTransform _encryptor;
@@ -349,7 +375,7 @@ internal static class ZipEncryption {
         private int _used = BlockBytes;
         private ulong _counter;
 
-        internal WinZipAesCtrStream(Stream inner, byte[] key, bool ownsInner) : base(inner, ownsInner) {
+        internal WinZipAesCounter(byte[] key) {
             _aes = Aes.Create();
             _aes.Mode = CipherMode.ECB;
             _aes.Padding = PaddingMode.None;
@@ -357,14 +383,14 @@ internal static class ZipEncryption {
             _encryptor = _aes.CreateEncryptor();
         }
 
-        protected override void Transform(byte[] buffer, int offset, int count) {
+        internal void Apply(byte[] buffer, int offset, int count) {
             for (int index = offset, end = offset + count; index < end; index++) {
                 if (_used == BlockBytes) Refill();
                 buffer[index] ^= _keystream[_used++];
             }
         }
 
-        protected override void Restart() {
+        internal void Reset() {
             _counter = 0;
             _used = BlockBytes;
         }
@@ -378,12 +404,10 @@ internal static class ZipEncryption {
             _used = 0;
         }
 
-        protected override void Dispose(bool disposing) {
-            if (disposing) {
-                _encryptor.Dispose();
-                _aes.Dispose();
-            }
-            base.Dispose(disposing);
+        public void Dispose() {
+            _encryptor.Dispose();
+            _aes.Dispose();
+            Array.Clear(_keystream, 0, _keystream.Length);
         }
     }
 

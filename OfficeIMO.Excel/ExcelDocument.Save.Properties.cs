@@ -1,12 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
-using OfficeIMO.Excel.Utilities;
-using OfficeIMO.Core.Internal;
 using System.IO.Packaging;
-using System.Xml;
-using System.Diagnostics;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
@@ -49,9 +43,9 @@ namespace OfficeIMO.Excel {
                 _lastPrinted = lastPrinted;
             }
 
-            public static PackagePropertiesSnapshot Capture(SpreadsheetDocument document) {
+            public static PackagePropertiesSnapshot Capture(ExcelDocument document) {
                 try {
-                    var props = document.PackageProperties;
+                    var props = document.Properties;
                     return new PackagePropertiesSnapshot(
                         props.Title,
                         props.Creator,
@@ -97,38 +91,40 @@ namespace OfficeIMO.Excel {
                 if (packageBytes.Length == 0) return packageBytes;
 
                 try {
-                    using FileStream working = OfficeTemporaryFile.Create(
-                        "OfficeIMO.Excel-Properties-",
-                        ".tmp",
-                        FileOptions.None,
-                        out _);
-                    working.Write(packageBytes, 0, packageBytes.Length);
-                    working.Position = 0;
+                    using var input = new MemoryStream(packageBytes, writable: false);
+                    using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
+                    string? partName = package.GetRelatedPartName(null, OfficeOpcPackage.CorePropertiesRelationshipType);
+                    OfficeXmlTree core = partName == null ? CreateOwnedCoreProperties(package) : package.GetXml(partName);
+                    const int cp = OfficeXmlNamespaces.CoreProperties;
+                    const int dc = OfficeXmlNamespaces.DublinCore;
+                    const int terms = OfficeXmlNamespaces.DublinCoreTerms;
 
-                    using (var package = Package.Open(working, FileMode.Open, FileAccess.ReadWrite)) {
-                        var dst = package.PackageProperties;
-                        dst.Title = _title;
-                        dst.Creator = _creator;
-                        dst.Subject = _subject;
-                        dst.Category = _category;
-                        dst.Description = _description;
-                        dst.Keywords = _keywords;
-                        dst.LastModifiedBy = _lastModifiedBy;
-                        dst.Version = _version;
-                        dst.Created = _created;
-                        dst.Modified = _modified ?? DateTime.UtcNow;
-                        dst.LastPrinted = _lastPrinted;
-                    }
+                    SetOwnedCoreProperty(core, dc, "title", _title);
+                    SetOwnedCoreProperty(core, dc, "creator", _creator);
+                    SetOwnedCoreProperty(core, dc, "subject", _subject);
+                    SetOwnedCoreProperty(core, cp, "category", _category);
+                    SetOwnedCoreProperty(core, dc, "description", _description);
+                    SetOwnedCoreProperty(core, cp, "keywords", _keywords);
+                    SetOwnedCoreProperty(core, cp, "lastModifiedBy", _lastModifiedBy);
+                    SetOwnedCoreProperty(core, cp, "version", _version);
+                    SetOwnedCoreProperty(core, terms, "created", FormatDate(_created));
+                    SetOwnedCoreProperty(core, terms, "modified", FormatDate(_modified ?? DateTime.UtcNow));
+                    SetOwnedCoreProperty(core, cp, "lastPrinted", FormatDate(_lastPrinted));
 
-                    ThrowIfPackageMaterializationExceedsLimit(working.Length, options);
-                    working.Position = 0;
-                    return ReadPackageBytes(working, options);
+                    using FileStream output = OfficeTemporaryFile.Create("OfficeIMO.Excel-Properties-", ".tmp", FileOptions.None, out _);
+                    package.Save(output);
+                    ThrowIfPackageMaterializationExceedsLimit(output.Length, options);
+                    output.Position = 0;
+                    return ReadPackageBytes(output, options);
                 } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
                     throw;
                 } catch {
                     return packageBytes;
                 }
             }
+
+            private static string? FormatDate(DateTime? value) =>
+                value.HasValue ? ExcelBuiltinDocumentProperties.FormatPackageDate(value.Value) : null;
         }
 
         private sealed class SavePayload {

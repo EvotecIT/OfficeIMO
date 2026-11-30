@@ -3,6 +3,7 @@ using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
@@ -25,7 +26,8 @@ internal static class SpreadsheetXmlReader {
             var workbook = workbookPart.Workbook!;
             workbook.WorkbookProperties ??= new WorkbookProperties();
             workbook.WorkbookProperties.Date1904 = date1904;
-            var styles = SpreadsheetXmlStyles.Read(root.Element(Ss + "Styles"), workbookPart, context);
+            var stylesheet = OfficeXmlNode.FromSdk(workbookPart.WorkbookStylesPart!.Stylesheet);
+            var styles = SpreadsheetXmlStyles.Read(root.Element(Ss + "Styles"), stylesheet, context);
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement source in sheets) {
                 options.CancellationToken.ThrowIfCancellationRequested();
@@ -39,7 +41,7 @@ internal static class SpreadsheetXmlReader {
                 if (visible?.Value is "SheetHidden" or "SheetVeryHidden") sheet.SheetElement.State = visible.Value == "SheetHidden" ? SheetStateValues.Hidden : SheetStateValues.VeryHidden;
                 XElement[] tables = source.Elements(Ss + "Table").ToArray();
                 if (tables.Length > 1) throw new InvalidDataException("A worksheet cannot contain multiple tables.");
-                if (tables.Length == 1) ReadTable(tables[0], sheet, styles, context, date1904);
+                if (tables.Length == 1) ReadTable(tables[0], sheet, stylesheet, styles, context, date1904);
                 SpreadsheetXmlOptionsCodec.Read(source, sheet, context);
             }
             SpreadsheetXmlMetadata.ReadNames(root.Element(Ss + "Names"), workbookPart, null, context);
@@ -48,7 +50,7 @@ internal static class SpreadsheetXmlReader {
         } catch { document.Dispose(); throw; }
     }
 
-    private static void ReadTable(XElement table, ExcelSheet sheet, IReadOnlyDictionary<string, uint> styles,
+    private static void ReadTable(XElement table, ExcelSheet sheet, OfficeXmlNode stylesheet, IReadOnlyDictionary<string, uint> styles,
         SpreadsheetXmlContext context, bool date1904) {
         context.Inspect(table, new[] { "Row", "Column" }, new[] { "ExpandedRowCount", "ExpandedColumnCount", "StyleID", "DefaultColumnWidth", "DefaultRowHeight" });
         uint tableStyle = Style(table, styles, styles.TryGetValue("Default", out uint defaultStyle) ? defaultStyle : 0);
@@ -86,7 +88,7 @@ internal static class SpreadsheetXmlReader {
                 var cell = new Cell { CellReference = ExcelA1.CellReference(rowIndex, columnIndex), StyleIndex = Style(sourceCell, styles, sourceRow.Attribute(Ss + "StyleID") != null ? rowStyle : columnStyles[columnIndex] ?? tableStyle) };
                 XElement[] values = sourceCell.Elements(Ss + "Data").ToArray();
                 if (values.Length > 1) throw new InvalidDataException("A cell cannot contain multiple values.");
-                if (values.Length == 1) ReadValue(values[0], cell, date1904, sheet, context);
+                if (values.Length == 1) ReadValue(values[0], cell, date1904, stylesheet, context);
                 string? formula = (string?)sourceCell.Attribute(Ss + "Formula");
                 if (formula != null) {
                     if (formula.Length > 8192) throw new InvalidDataException("Invalid XML Spreadsheet formula length.");
@@ -125,7 +127,7 @@ internal static class SpreadsheetXmlReader {
             }
             SpreadsheetXmlMetadata.ReadCell(annotation.source, sheet, annotation.row, annotation.column, context);
         }
-        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart, worksheet);
+        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart.GetStream, worksheet.WriteTo);
     }
 
     private static int Nonnegative(XElement element, string name, int maximum) {
@@ -142,7 +144,7 @@ internal static class SpreadsheetXmlReader {
         return styles.TryGetValue(name, out uint value) ? value : throw new InvalidDataException("Unknown XML Spreadsheet style: " + name);
     }
 
-    private static void ReadValue(XElement source, Cell cell, bool date1904, ExcelSheet sheet, SpreadsheetXmlContext context) {
+    private static void ReadValue(XElement source, Cell cell, bool date1904, OfficeXmlNode stylesheet, SpreadsheetXmlContext context) {
         context.Inspect(source, ((string?)source.Attribute(Ss + "Type") == "String" ? new[] { "B", "I", "U", "S", "Sub", "Sup", "Font" }.Select(name => (SpreadsheetXmlRichText.Html + name).ToString()).ToArray() : Array.Empty<string>()), new[] { "Type" });
         string text = source.Value;
         if (text.Length > 32767) throw new InvalidDataException("XML Spreadsheet cell text exceeds Excel's cell limit.");
@@ -160,7 +162,7 @@ internal static class SpreadsheetXmlReader {
                 catch (FormatException exception) { throw new InvalidDataException("Invalid XML Spreadsheet date.", exception); }
                 double serial = ExcelDateSystemConverter.ToSerial(date, date1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred);
                 cell.DataType = CellValues.Number; cell.CellValue = new CellValue(InvariantNumberText.GetExact(serial));
-                cell.StyleIndex = SpreadsheetXmlStyles.EnsureDateStyle(sheet.WorksheetPart.GetParentParts().OfType<DocumentFormat.OpenXml.Packaging.WorkbookPart>().Single(), cell.StyleIndex?.Value ?? 0, context);
+                cell.StyleIndex = SpreadsheetXmlStyles.EnsureDateStyle(stylesheet, cell.StyleIndex?.Value ?? 0, context);
                 break;
             case "Error":
                 if (!new[] { "#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A" }.Contains(text)) throw new InvalidDataException("Invalid XML Spreadsheet error.");

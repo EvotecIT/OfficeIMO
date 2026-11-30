@@ -1,17 +1,13 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
 /// <summary>Writes theme defaults into newly authored charts; imported charts keep their formatting.</summary>
 internal static class OfficeOpenXmlChartThemeWriter {
-    internal static void Apply(IOfficeChartPart part, OfficeTheme theme) {
-        OfficeXmlNode space = part.ChartSpace;
+    internal static void Apply(OfficeXmlNode space, OfficeTheme theme) {
         OfficeXmlNode chart = space.Child(NsC, "chart");
         if (space.IsNone || chart.IsNone) return;
         OfficeThemeChartStyle style = theme.ChartStyle;
@@ -124,10 +120,4 @@ internal static class OfficeOpenXmlChartThemeWriter {
         parent.AppendNew(NsA, "solidFill").AppendVal(NsA, "srgbClr", color.ToRgbHex());
 
     private static int ToEmus(OfficeLength value) => checked((int)Math.Round(value.ToPoints() * 12700D));
-
-    // SDK callers
-    internal static void Apply(ChartPart part, OfficeTheme theme) => Apply(new OfficeSdkChartPart(part), theme);
-    internal static void ApplyTitle(C.Title title, OfficeTheme theme) => ApplyTitle(OfficeXmlNode.FromSdk(title), theme);
-    internal static void RestoreAxisTextDefaults(A.TextCharacterPropertiesType properties, OfficeTheme theme) =>
-        RestoreAxisTextDefaults(OfficeXmlNode.FromSdk(properties), theme);
 }

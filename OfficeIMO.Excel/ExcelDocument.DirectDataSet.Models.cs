@@ -2,9 +2,8 @@ using System.Data;
 using System.Globalization;
 using System.ComponentModel;
 using System.Text;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -839,7 +838,7 @@ namespace OfficeIMO.Excel {
 
             internal bool IsEmpty
                 => SheetPropertiesXml == null
-                   && (SheetViewsXml == null || ExcelSheet.IsNeutralSheetViews(new SheetViews(SheetViewsXml)))
+                   && (SheetViewsXml == null || IsNeutralDirectSheetView(SheetViewsXml))
                    && SheetFormatPropertiesXml == null
                    && SheetProtectionXml == null
                 && AutoFilterXml == null
@@ -849,6 +848,22 @@ namespace OfficeIMO.Excel {
                 && PostDataValidationXml.Count == 0
                 && OverlayCells.Count == 0
                 && Structure == null;
+        }
+
+        private static bool IsNeutralDirectSheetView(string markup) {
+            byte[] bytes = Encoding.UTF8.GetBytes(markup);
+            OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            var views = new OfficeXmlNode(tree, tree.Root);
+            OfficeXmlNode view = views.FirstChild;
+            if (!views.Is(ns, "sheetViews") || views.HasAttributes || !view.Is(ns, "sheetView")
+                || view.NextSibling.Exists || view.UInt32Attribute("workbookViewId") != 0U
+                || view.Attributes().Count != 1) return false;
+
+            OfficeXmlNode selection = view.FirstChild;
+            return selection.IsNone || (selection.Is(ns, "selection") && selection.NextSibling.IsNone
+                && selection.FirstChild.IsNone && selection.Attributes().Count == 2
+                && selection.Attribute("activeCell") == "A1" && selection.Attribute("sqref") == "A1");
         }
 
         private readonly struct DirectOverlayCell {

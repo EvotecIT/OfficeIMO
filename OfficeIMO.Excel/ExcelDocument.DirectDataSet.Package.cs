@@ -742,7 +742,7 @@ namespace OfficeIMO.Excel {
                                               : "inlineStr");
                 string? inlineXml = cell.InlineString == null ? null
                     : cell.InlineString.InnerText.IndexOf('\r') >= 0
-                        ? ExcelXmlPartWriter.SerializePreservingLineEndings(cell.InlineString)
+                        ? ExcelXmlPartWriter.SerializePreservingLineEndings(cell.InlineString.WriteTo)
                         : cell.InlineString.OuterXml;
                 return new DirectTypedCellValue(dataTypeText, text, inlineXml);
             }
@@ -799,7 +799,7 @@ namespace OfficeIMO.Excel {
         private bool TryCreateTabularPackageBytes((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit, out byte[] bytes) {
             bytes = Array.Empty<byte>();
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
-            if (!_deferredCreated || edits.Length != 1 || workbook.Sheets.Count != 1 || !workbook.Sheets[0].IsWorksheet) return false;
+            if (!_deferredCreated || _ownedWorkbookNeedsPartPreservation || edits.Length != 1 || workbook.Sheets.Count != 1 || !workbook.Sheets[0].IsWorksheet) return false;
             // The tabular writer declares an XLSX workbook; templates, macro-enabled workbooks and add-ins keep their own
             // type through the owned save.
             if (!string.Equals(ReadDeferredMainContentType(), CreatedMainContentType(ExcelDocumentType.Workbook), StringComparison.OrdinalIgnoreCase)) return false;
@@ -818,7 +818,7 @@ namespace OfficeIMO.Excel {
             bool disableSharedStrings = !model.Sheets[0].IncludeCellReferences;
             using var output = new LimitedMemoryStream(64 * 1024, limit);
             // The theme the workbook holds now, which ApplyTheme or SetWorkbookThemeXml may have replaced since it was created.
-            if (ReadDeferredThemeXml() is not { } themeXml) return false;
+            if (!TryReadDeferredThemeXml(out string? themeXml) || themeXml == null) return false;
             DirectDataSetWorkbookWriter.Write(output, model, CancellationToken.None, themeXml,
                 disableSharedStrings, theme: _defaultFontTheme, allowBackgroundCompression: Execution.AllowsBackgroundProcessing);
             bytes = output.ToArray();

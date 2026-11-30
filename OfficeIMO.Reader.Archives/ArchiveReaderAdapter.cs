@@ -14,7 +14,7 @@ internal static partial class ArchiveReaderAdapter {
     };
 
     private static readonly HashSet<string> ArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        ".zip", ".7z", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz"
+        ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz"
     };
 
     /// <summary>Reads supported files from an archive and emits normalized chunks.</summary>
@@ -109,14 +109,13 @@ internal static partial class ArchiveReaderAdapter {
             case ArchiveFormat.Zstandard:
             case ArchiveFormat.Xz:
             case ArchiveFormat.Lzip:
-                return ReadTarOrCompressedFile(source, format.Value, archivePath, nestedDepth, budget, context);
             case ArchiveFormat.SevenZip:
-                return ReadSevenZip(source, archivePath, nestedDepth, budget, context);
+            case ArchiveFormat.Rar5:
             case ArchiveFormat.Cab:
-                return ReadInspected(source, archivePath, nestedDepth, budget, context);
+                return ReadInspected(source, format.Value, archivePath, nestedDepth, budget, context);
             case ArchiveFormat.Msi:
                 return context.Archive.ReadInstallerPackages
-                    ? ReadInspected(source, archivePath, nestedDepth, budget, context)
+                    ? ReadInspected(source, ArchiveFormat.Msi, archivePath, nestedDepth, budget, context)
                     : new[] {
                         BuildWarningChunk(context.Source, archivePath, string.Empty, context.Warnings.Next(),
                             "Skipped Windows Installer package because ReadInstallerPackages is disabled.", context.ReaderOptions.ComputeHashes,
@@ -140,7 +139,7 @@ internal static partial class ArchiveReaderAdapter {
         ReadContext context) {
         ArchiveReader.ValidateZipSource(source, context.Traversal, context.Token);
         using var archive = OpenInspection(source, InspectionOptions(context.Traversal, budget), context.Token);
-        var traversal = ArchiveReader.TraverseZip(archive, context.Traversal, context.Token);
+        var traversal = ArchiveReader.TraverseZip(archive, context.Traversal, context.Token, name => IsWanted(name, context.Archive));
         foreach (var traversalWarning in traversal.Warnings) {
             context.Token.ThrowIfCancellationRequested();
             yield return BuildWarningChunk(context.Source, archivePath, traversalWarning.EntryPath, context.Warnings.Next(),
@@ -173,7 +172,7 @@ internal static partial class ArchiveReaderAdapter {
     /// allocates the payload.</summary>
     private static IEnumerable<ReaderChunk> EmitMember(string entryName, string archivePath, long length, DateTimeOffset? lastWriteTime,
         Func<byte[]> read, int nestedDepth, ArchiveOperationBudget budget, ReadContext context) {
-        if (IsNestedArchive(entryName, context.Archive)) {
+        if (IsNestedArchive(entryName, context.Archive) && !DocumentReaderEngine.MayBeCabinetNotebook(Path.GetExtension(entryName))) {
             foreach (var chunk in ReadNested(entryName, archivePath, length, lastWriteTime, read, nestedDepth, budget, context)) yield return chunk;
             yield break;
         }
@@ -313,7 +312,8 @@ internal static partial class ArchiveReaderAdapter {
     /// <summary>Whether a member would be read: a nested archive or a supported document.</summary>
     private static bool IsWanted(string entryName, ReaderArchiveOptions options) => IsNestedArchive(entryName, options) || ShouldAttemptRead(entryName);
 
-    private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveInspectionEntry entry, CancellationToken cancellationToken) {
+    private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveInspectionEntry entry, CancellationToken cancellationToken,
+        int nestedDepth = 0) {
         ReaderNestedContent.ReserveDecodedInput(entry.Length);
         try {
             using var source = archive.OpenRead(entry.Ordinal, cancellationToken);
@@ -323,7 +323,7 @@ internal static partial class ArchiveReaderAdapter {
             ReaderNestedContent.MarkReservedPayload(payload);
             return payload;
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
-            throw new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
+            throw LimitExceeded(error, nestedDepth);
         }
     }
 

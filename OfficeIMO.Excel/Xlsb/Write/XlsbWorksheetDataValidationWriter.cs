@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>Encodes worksheet data validations as a DVALS collection (MS-XLSB 2.4.55, 2.4.356, 2.5.36, 2.5.37, 2.5.98.8).</summary>
@@ -25,29 +25,29 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal const uint ShowErrorMessageFlag = 0x00080000;
 
         /// <summary>valType values 0 to 7.</summary>
-        internal static readonly DataValidationValues[] Types = {
-            DataValidationValues.None, DataValidationValues.Whole, DataValidationValues.Decimal, DataValidationValues.List,
-            DataValidationValues.Date, DataValidationValues.Time, DataValidationValues.TextLength, DataValidationValues.Custom,
+        internal static readonly string[] Types = {
+            "none", "whole", "decimal", "list",
+            "date", "time", "textLength", "custom",
         };
 
         /// <summary>errStyle values 0 to 2.</summary>
-        internal static readonly DataValidationErrorStyleValues[] ErrorStyles = {
-            DataValidationErrorStyleValues.Stop, DataValidationErrorStyleValues.Warning, DataValidationErrorStyleValues.Information,
+        internal static readonly string[] ErrorStyles = {
+            "stop", "warning", "information",
         };
 
         /// <summary>mdImeMode values 0x00 to 0x0A.</summary>
-        internal static readonly DataValidationImeModeValues[] ImeModes = {
-            DataValidationImeModeValues.NoControl, DataValidationImeModeValues.On, DataValidationImeModeValues.Off,
-            DataValidationImeModeValues.Disabled, DataValidationImeModeValues.Hiragana, DataValidationImeModeValues.FullKatakana,
-            DataValidationImeModeValues.HalfKatakana, DataValidationImeModeValues.FullAlpha, DataValidationImeModeValues.HalfAlpha,
-            DataValidationImeModeValues.FullHangul, DataValidationImeModeValues.HalfHangul,
+        internal static readonly string[] ImeModes = {
+            "noControl", "on", "off",
+            "disabled", "hiragana", "fullKatakana",
+            "halfKatakana", "fullAlpha", "halfAlpha",
+            "fullHangul", "halfHangul",
         };
 
         /// <summary>typOperator values 0 to 7.</summary>
-        internal static readonly DataValidationOperatorValues[] Operators = {
-            DataValidationOperatorValues.Between, DataValidationOperatorValues.NotBetween, DataValidationOperatorValues.Equal,
-            DataValidationOperatorValues.NotEqual, DataValidationOperatorValues.GreaterThan, DataValidationOperatorValues.LessThan,
-            DataValidationOperatorValues.GreaterThanOrEqual, DataValidationOperatorValues.LessThanOrEqual,
+        internal static readonly string[] Operators = {
+            "between", "notBetween", "equal",
+            "notEqual", "greaterThan", "lessThan",
+            "greaterThanOrEqual", "lessThanOrEqual",
         };
 
         private static readonly string[] CollectionAttributes = { "count", "disablePrompts", "xWindow", "yWindow" };
@@ -64,54 +64,57 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             records.DataValidations.AddRange(Create(context));
 
         internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context) {
-            DataValidations? collection = context.Worksheet.GetFirstChild<DataValidations>();
-            if (collection == null) return Array.Empty<XlsbGeneratedRecord>();
+            OfficeXmlNode collection = XlsbWorksheetMarkup.Child(context.WorksheetMarkup, "dataValidations");
+            if (collection.IsNone) return Array.Empty<XlsbGeneratedRecord>();
             string sheetName = context.Sheet.Name;
-            if (collection.ChildElements.Any(child => child is not DataValidation)
-                || XlsbOpenXmlAttributeValidator.FindUnsupported(collection, CollectionAttributes) is OpenXmlAttribute) {
+            OfficeXmlNode[] items = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "dataValidation").ToList().ToArray();
+            if (collection.Children().Count != items.Length
+                || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
                 throw new NotSupportedException($"Native XLSB generation does not support data-validation extensions on worksheet '{sheetName}'.");
             }
-            DataValidation[] items = collection.Elements<DataValidation>().ToArray();
             // DVALS requires at least one BrtDVal; an empty collection has nothing to keep.
             if (items.Length == 0) return Array.Empty<XlsbGeneratedRecord>();
             if (items.Length > MaximumValidations) {
                 throw new NotSupportedException($"Native XLSB generation supports at most {MaximumValidations} data validations on worksheet '{sheetName}'.");
             }
-            uint xLeft = collection.XWindow?.Value ?? 0U;
-            uint yTop = collection.YWindow?.Value ?? 0U;
+            uint xLeft = XlsbWorkbookMarkup.ReadUInt32(collection, "xWindow") ?? 0U;
+            uint yTop = XlsbWorkbookMarkup.ReadUInt32(collection, "yWindow") ?? 0U;
             if (xLeft > MaximumWindowCoordinate || yTop > MaximumWindowCoordinate) {
                 throw new NotSupportedException($"Native XLSB generation found an out-of-range data-validation prompt position on worksheet '{sheetName}'.");
             }
 
             var result = new List<XlsbGeneratedRecord>(items.Length + 2);
             using (var begin = new MemoryStream(18)) {
-                XlsbPayloadWriter.WriteUInt16(begin, collection.DisablePrompts?.Value == true ? (ushort)1 : (ushort)0);
+                XlsbPayloadWriter.WriteUInt16(begin, XlsbWorkbookMarkup.ReadBoolean(collection, "disablePrompts") == true ? (ushort)1 : (ushort)0);
                 XlsbPayloadWriter.WriteUInt32(begin, xLeft);
                 XlsbPayloadWriter.WriteUInt32(begin, yTop);
                 XlsbPayloadWriter.WriteUInt32(begin, 0U);
                 XlsbPayloadWriter.WriteUInt32(begin, (uint)items.Length);
                 result.Add(new XlsbGeneratedRecord(BrtBeginDVals, begin.ToArray()));
             }
-            foreach (DataValidation item in items) result.Add(new XlsbGeneratedRecord(BrtDVal, CreateValidation(context, item)));
+            foreach (OfficeXmlNode item in items) result.Add(new XlsbGeneratedRecord(BrtDVal, CreateValidation(context, item)));
             result.Add(new XlsbGeneratedRecord(BrtEndDVals, Array.Empty<byte>()));
             return result;
         }
 
-        private static byte[] CreateValidation(XlsbWorksheetFeatureContext context, DataValidation item) {
+        private static byte[] CreateValidation(XlsbWorksheetFeatureContext context, OfficeXmlNode item) {
             string sheetName = context.Sheet.Name;
-            if (item.ChildElements.Any(child => child is not Formula1 and not Formula2)
-                || item.Elements<Formula1>().Count() > 1 || item.Elements<Formula2>().Count() > 1
-                || item.ChildElements.Any(child => child.HasChildren || child.GetAttributes().Count != 0)
-                || XlsbOpenXmlAttributeValidator.FindUnsupported(item, ValidationAttributes) is OpenXmlAttribute) {
+            var firstFormulas = item.Children(OfficeXmlNamespaces.SpreadsheetML, "formula1");
+            var secondFormulas = item.Children(OfficeXmlNamespaces.SpreadsheetML, "formula2");
+            if (item.Children().Count != firstFormulas.Count + secondFormulas.Count
+                || firstFormulas.Count > 1 || secondFormulas.Count > 1
+                || item.Children().ToList().Any(ExcelBinaryMarkup.HasUnsupportedFormulaContent)
+                || XlsbWorkbookMarkup.UnsupportedAttribute(item, ValidationAttributes) != null) {
                 throw new NotSupportedException($"Native XLSB generation found an unsupported data-validation entry on worksheet '{sheetName}'.");
             }
 
-            int valType = IndexOf(Types, item.Type, 0, "type", sheetName);
-            int errStyle = IndexOf(ErrorStyles, item.ErrorStyle, 0, "error style", sheetName);
-            int imeMode = IndexOf(ImeModes, item.ImeMode, 0, "IME mode", sheetName);
-            int typOperator = IgnoresOperator(valType) ? 0 : IndexOf(Operators, item.Operator, 0, "operator", sheetName);
-            string? formula1 = item.GetFirstChild<Formula1>()?.Text;
-            string? formula2 = item.GetFirstChild<Formula2>()?.Text;
+            int valType = IndexOf(Types, item.Attribute("type"), 0, "type", sheetName);
+            int errStyle = IndexOf(ErrorStyles, item.Attribute("errorStyle"), 0, "error style", sheetName);
+            int imeMode = IndexOf(ImeModes, item.Attribute("imeMode"), 0, "IME mode", sheetName);
+            int typOperator = IgnoresOperator(valType) ? 0 : IndexOf(Operators, item.Attribute("operator"), 0, "operator", sheetName);
+            string? formula1 = XlsbWorksheetMarkup.Child(item, "formula1").InnerText;
+            string? formula2 = XlsbWorksheetMarkup.Child(item, "formula2").InnerText;
             bool hasFormula1 = !string.IsNullOrEmpty(formula1);
             bool hasFormula2 = !string.IsNullOrEmpty(formula2);
             bool twoFormulas = !IgnoresOperator(valType) && typOperator <= 1;
@@ -123,22 +126,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             bool explicitList = valType == 3 && IsStringLiteral(formula1!);
             uint flags = (uint)valType | (uint)errStyle << 4 | (uint)imeMode << 10 | (uint)typOperator << 20;
             if (explicitList) flags |= ExplicitListFlag;
-            if (item.AllowBlank?.Value == true) flags |= AllowBlankFlag;
+            if (XlsbWorkbookMarkup.ReadBoolean(item, "allowBlank") == true) flags |= AllowBlankFlag;
             // showDropDown="1" hides the in-cell drop-down, which is what fSuppressCombo = 1 means.
-            if (item.ShowDropDown?.Value == true) flags |= SuppressComboFlag;
-            if (item.ShowInputMessage?.Value == true) flags |= ShowInputMessageFlag;
-            if (item.ShowErrorMessage?.Value == true) flags |= ShowErrorMessageFlag;
+            if (XlsbWorkbookMarkup.ReadBoolean(item, "showDropDown") == true) flags |= SuppressComboFlag;
+            if (XlsbWorkbookMarkup.ReadBoolean(item, "showInputMessage") == true) flags |= ShowInputMessageFlag;
+            if (XlsbWorkbookMarkup.ReadBoolean(item, "showErrorMessage") == true) flags |= ShowErrorMessageFlag;
             XlsbPayloadWriter.WriteUInt32(payload, flags);
 
-            string references = item.SequenceOfReferences?.InnerText ?? string.Empty;
+            string references = item.Attribute("sqref") ?? string.Empty;
             XlsbPayloadWriter.WriteSqRfX(payload, references, sheetName, "data-validation", MaximumRanges);
             string firstRange = references.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)[0];
             XlsbPayloadWriter.TryParseRange(firstRange, out int anchorRow, out int anchorColumn, out _, out _);
 
-            WriteString(payload, item.ErrorTitle?.Value, 32, "error title", sheetName);
-            WriteString(payload, item.Error?.Value, 225, "error message", sheetName);
-            WriteString(payload, item.PromptTitle?.Value, 32, "prompt title", sheetName);
-            WriteString(payload, item.Prompt?.Value, 255, "prompt", sheetName);
+            WriteString(payload, item.Attribute("errorTitle"), 32, "error title", sheetName);
+            WriteString(payload, item.Attribute("error"), 225, "error message", sheetName);
+            WriteString(payload, item.Attribute("promptTitle"), 32, "prompt title", sheetName);
+            WriteString(payload, item.Attribute("prompt"), 255, "prompt", sheetName);
 
             var anchor = (Row: anchorRow - 1, Column: anchorColumn - 1);
             WriteFormula(payload, context, hasFormula1 ? formula1 : null, valType == 3 ? (explicitList ? FormulaRole.ExplicitList : FormulaRole.ListSource) : FormulaRole.Value, anchor);
@@ -234,10 +237,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbPayloadWriter.WriteNullableWideString(payload, value);
         }
 
-        private static int IndexOf<T>(T[] values, EnumValue<T>? value, int defaultIndex, string purpose, string sheetName) where T : struct, IEnumValue, IEnumValueFactory<T> {
-            if (value == null || !value.HasValue) return defaultIndex;
-            int index = Array.IndexOf(values, value.Value);
-            if (index < 0) throw new NotSupportedException($"Native XLSB generation cannot encode the data-validation {purpose} '{value.InnerText}' on worksheet '{sheetName}'.");
+        private static int IndexOf(string[] values, string? value, int defaultIndex, string purpose, string sheetName) {
+            if (value == null) return defaultIndex;
+            int index = Array.IndexOf(values, value);
+            if (index < 0) throw new NotSupportedException($"Native XLSB generation cannot encode the data-validation {purpose} '{value}' on worksheet '{sheetName}'.");
             return index;
         }
     }

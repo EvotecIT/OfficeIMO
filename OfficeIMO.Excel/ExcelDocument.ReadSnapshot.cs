@@ -1,6 +1,5 @@
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Packaging;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -14,18 +13,17 @@ namespace OfficeIMO.Excel {
         /// Creates the reader behind cell enumeration, including the live cells of an edited workbook.
         /// </summary>
         internal ExcelDocumentReader CreateCellEnumerationReader(ExcelSheet sheet, ExcelReaderOptions options) {
-            OpenDeferredSdkBeforeReadingRecordedChanges();
             if (AcquireUnsavedCellsSnapshot(sheet, options) is { } unsaved) return ExcelDocumentReader.Wrap(unsaved, options);
-            MaterializeDeferredDataSetImport();
+            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
             // A snapshot reads the bytes the document holds, so a workbook that has not opened its SDK package keeps it closed.
             FlushPendingPackageEditsIfAny();
             ExcelPackageReadSnapshot? snapshot = AcquireReadSnapshot();
             if (snapshot != null) return ExcelDocumentReader.Wrap(snapshot, options);
-            SpreadsheetDocument document = _spreadSheetDocument;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             ExcelPackageReadSnapshot? baseline = AcquireEditedPackageBaseline();
             return baseline != null
-                ? ExcelDocumentReader.WrapEdited(document, baseline, options, tabular: false)
-                : ExcelDocumentReader.Wrap(document, options);
+                ? ExcelDocumentReader.WrapEdited(workbook, baseline, options, tabular: false)
+                : ExcelDocumentReader.Wrap(workbook, options);
         }
 
         /// <summary>
@@ -33,7 +31,7 @@ namespace OfficeIMO.Excel {
         /// change. They have loaded the worksheet by then, and reading a loaded worksheet costs no load.
         /// </summary>
         internal ExcelDocumentReader CreateUsedRangeReader(ExcelSheet sheet) =>
-            sheet.DeferredMetadataWorksheetPart.IsRootElementLoaded
+            sheet.DeferredEntry == null && ExcelPartRef.WorksheetForMetadata(sheet).IsRootLoaded
                 ? CreateReader()
                 : CreateTabularReader(sheet, new ExcelReaderOptions());
 
@@ -42,31 +40,29 @@ namespace OfficeIMO.Excel {
         /// use the indexed projection when its shape and the requested limits permit it.
         /// </summary>
         internal ExcelDocumentReader CreateTabularReader(ExcelSheet? sheet, ExcelReaderOptions options) {
-            OpenDeferredSdkBeforeReadingRecordedChanges();
             if (sheet != null && AcquireUnsavedCellsSnapshot(sheet, options) is { } unsaved) {
                 return ExcelDocumentReader.Wrap(unsaved, options, tabular: true);
             }
 
-            MaterializeDeferredDataSetImport();
+            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
             FlushPendingPackageEditsIfAny();
-            ExcelPackageReadSnapshot? snapshot = options.CellValueConverter == null ? AcquireReadSnapshot() : null;
+            ExcelPackageReadSnapshot? snapshot = IsSdkDeferred || options.CellValueConverter == null ? AcquireReadSnapshot() : null;
             if (snapshot != null) {
                 return ExcelDocumentReader.Wrap(snapshot, options, tabular: true, readOnlySnapshot: FileOpenAccess == FileAccess.Read);
             }
 
-            SpreadsheetDocument document = _spreadSheetDocument;
-            if (options.CellValueConverter != null) return ExcelDocumentReader.Wrap(document, options);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            if (options.CellValueConverter != null) return ExcelDocumentReader.Wrap(workbook, options);
 
             ExcelPackageReadSnapshot? baseline = AcquireEditedPackageBaseline();
             return baseline != null
-                ? ExcelDocumentReader.WrapEdited(document, baseline, options, tabular: true)
-                : ExcelDocumentReader.Wrap(document, options);
+                ? ExcelDocumentReader.WrapEdited(workbook, baseline, options, tabular: true)
+                : ExcelDocumentReader.Wrap(workbook, options);
         }
 
         internal OfficeXmlNode ReadDisplayStyles(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            OpenDeferredSdkBeforeReadingRecordedChanges();
-            MaterializeDeferredDataSetImport(cancellationToken);
+            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport(cancellationToken);
             ExcelPackageReadSnapshot? snapshot = AcquireReadSnapshot();
             if (snapshot == null) return ExcelPartRef.Workbook(this).WorkbookStyles.Root;
             try {
@@ -85,15 +81,43 @@ namespace OfficeIMO.Excel {
             get {
                 if (!_readSnapshotAllowed
                     || _openXmlDocumentExposed
-                    || _packageDirty
                     || _sharedStringTableDirty
                     || _directDataSetSaveCandidate != null
                     || HasPendingDirectCellValues) {
                     return null;
                 }
 
+                if (_deferredWorkbook != null) {
+                    // A reader waits for a save to publish or restore the records it temporarily takes from the workbook.
+                    return WithDeferredOpenGate(() => SnapshotIncludingRecordedCells());
+                }
+                if (_packageDirty) return null;
                 return _unchangedPackageBytes
                     ?? (_usesFileBackedPackage && _ownedOpenStream != null ? _fileBackedPackageVersion : null);
+            }
+        }
+
+        private byte[]? SnapshotIncludingRecordedCells(long? maximumBytes = null, bool includePendingCustomProperties = false) {
+            if (_deferredWorkbook == null) return null;
+
+            bool customProperties = includePendingCustomProperties && _customDocumentPropertiesDirty;
+            (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] records;
+            long version;
+            lock (_deferredEditsGate) {
+                if (_deferredEditedSheets.Count == 0 && !customProperties) return GetOwnedWorkbookSnapshot(maximumBytes);
+                version = _deferredEditsVersion;
+                if (!customProperties && _recordedCellsSnapshot is { } cached && cached.Version == version)
+                    return CheckOwnedSnapshotLength(cached.Bytes, maximumBytes);
+                records = TakeDeferredEdits();
+            }
+            try {
+                var edits = CopyTabularEdits(records);
+                if (!TryCreateDeferredPackageBytesCore(edits, maximumBytes ?? int.MaxValue, out byte[] bytes,
+                    forReading: true, includePendingCustomProperties: customProperties)) return null;
+                if (!customProperties) _recordedCellsSnapshot = (version, bytes);
+                return bytes;
+            } finally {
+                RestoreDeferredEdits(records);
             }
         }
 

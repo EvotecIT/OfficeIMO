@@ -59,6 +59,25 @@ internal static class TarArchiveContent {
         return true;
     }
 
+    internal static bool MayBeEmptyArchive(Stream source, byte[] head, int length) =>
+        length >= 1024 && source.Length % Block == 0 && IsZeroBlock(head) && IsZeroBlock(head, Block);
+
+    // A zero prefix is ambiguous until all remaining blocks have been checked.
+    internal static bool IsEmptyArchive(Stream source, byte[] head, int length, CancellationToken token) {
+        if (!MayBeEmptyArchive(source, head, length)) return false;
+        source.Position = 1024;
+        var buffer = new byte[81920];
+        while (source.Position < source.Length) {
+            token.ThrowIfCancellationRequested();
+            int read = source.Read(buffer, 0, buffer.Length);
+            token.ThrowIfCancellationRequested();
+            if (read == 0) return false;
+            for (int i = 0; i < read; i++)
+                if (buffer[i] != 0) return false;
+        }
+        return true;
+    }
+
     /// <summary>Reads every member header, validating checksums, numeric fields, extended headers and that each member's
     /// content lies inside the input. Content is not read.</summary>
     internal static List<TarArchiveEntry> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token) {
@@ -305,10 +324,16 @@ internal static class TarArchiveContent {
     private static DateTimeOffset? ToTime(long seconds) =>
         seconds < -62135596800L || seconds > 253402300799L ? null : DateTimeOffset.FromUnixTimeSeconds(seconds);
 
-    internal static void ReadExactly(Stream source, long offset, byte[] buffer) {
+    internal static void ReadExactly(Stream source, long offset, byte[] buffer, CancellationToken token = default) {
         source.Position = offset;
-        int total = 0, read;
-        while (total < buffer.Length && (read = source.Read(buffer, total, buffer.Length - total)) > 0) total += read;
+        int total = 0;
+        while (total < buffer.Length) {
+            token.ThrowIfCancellationRequested();
+            int read = source.Read(buffer, total, Math.Min(65536, buffer.Length - total));
+            if (read <= 0) break;
+            total += read;
+        }
+        token.ThrowIfCancellationRequested();
         if (total != buffer.Length) throw new InvalidDataException("The TAR archive is truncated.");
     }
 }

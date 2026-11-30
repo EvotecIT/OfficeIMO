@@ -1,9 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
@@ -225,11 +222,5 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             return false;
         }
-
-        // SDK callers
-        internal static Result? ReadPlot(ChartPart part, C.Chart chart, A.ColorScheme? scheme, int maximumPoints,
-            out OfficeChartType kind, out double bubbleScale, out OfficeChartBubbleSizeMode bubbleMode) =>
-            ReadPlot(new OfficeSdkChartPart(part), OfficeXmlNode.FromSdk(chart), OfficeXmlNode.FromSdk(scheme), maximumPoints,
-                out kind, out bubbleScale, out bubbleMode);
     }
 }

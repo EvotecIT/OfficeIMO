@@ -15,7 +15,6 @@
     <ProjectReference Include="..\OfficeIMO.Word\OfficeIMO.Word.csproj" />
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
   </ItemGroup>
-  <ItemGroup><Compile Include="..\OfficeIMO.Reader.FormatInternals\OpenXmlImageAssetCollector.cs" Link="FormatInternals\OpenXmlImageAssetCollector.cs" /></ItemGroup>
   <ItemGroup><None Include="README.md" Pack="True" PackagePath="README.md" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Reader.Tests" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Reader.All" /></ItemGroup>

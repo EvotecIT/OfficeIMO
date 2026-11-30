@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
@@ -200,8 +199,8 @@ public static partial class WordOpenDocumentConversionExtensions {
                 converted = listState.AddParagraph(block,
                     ordered => ordered ? target.AddListNumbered() : target.AddListBulleted(),
                     () => target.AddParagraph(), paragraph => {
-                        paragraph._paragraph.Remove();
-                        target.AppendBlockToBody(paragraph._paragraph);
+                        paragraph.ParagraphNode.Remove();
+                        target.AddParagraph(paragraph);
                     }, report, out bool createdList);
                 if (createdList) lists++;
                 if (paragraph.IsHeading) {
@@ -445,8 +444,7 @@ public static partial class WordOpenDocumentConversionExtensions {
                             wordField.LockField = true;
                             wordField.UpdateField = false;
                         }
-                        if (target._simpleField?.GetFirstChild<Run>() is Run resultRun) {
-                            var result = new WordParagraph(target._document, target._paragraph, resultRun);
+                        if (wordField.GetSimpleFieldResultRun() is WordParagraph result) {
                             if (leaf.Span != null) {
                                 unsupportedMeasurements += ApplyOdtSpanFormatting(leaf.Span, source, result,
                                     ref approximatedFontFamilyLists, ref unsupportedFontFamilies);

@@ -5278,6 +5278,16 @@ Changes per package, grouped by topic. Signatures are written as they appear in 
 </details>
 <!-- officeimo-api-map:end -->
 
+## Archive inspection, selection and extraction
+
+TAR, compressed files, 7z and stored RAR5 now open through `ArchiveInspector`. If your application used a failed inspection to choose a secondary reader, branch on `ArchiveInspection.Format` or use the ordinal-based operations directly. Check `ArchiveMemberVerification.IntegrityChecks` when you require checksum or authentication evidence beyond structural verification.
+
+`OfficeIMO.Reader.Archives` uses `MaxDepth`, `MaxEntries` and `DeterministicOrder` when selecting TAR and other non-ZIP files. Set `DeterministicOrder = false` when source order matters. Raise `MaxEntries` to retain larger selections.
+
+Use `ArchiveReadBatch.DecodedBytes` in place of `DecodedFolderBytes`. For named arguments to `AddArchiveHandler`, replace `zipOptions` with `traversalOptions`.
+
+Unfiltered ZIP and TAR extraction restores explicit directories and archived modification times. `ArchiveWriteEntry.File` accepts an optional `unixExecuteBits` argument. Rebuild applications compiled against the earlier factory signatures.
+
 ## OfficeIMO.Reader.Zip is now OfficeIMO.Reader.Archives
 
 The archive adapter for OfficeIMO.Reader is renamed and now reads 7z, Cabinet and, on request, Windows Installer packages as well as ZIP and TAR. There is no compatibility package or wrapper. Update references as follows:

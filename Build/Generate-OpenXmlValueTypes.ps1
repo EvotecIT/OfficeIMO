@@ -68,7 +68,11 @@ $builder = [System.Text.StringBuilder]::new()
 
 foreach ($model in $models) {
     if (-not $model.EmitEnum) { continue }
-    [void] $builder.AppendLine("/// <summary>Defines OfficeIMO values corresponding to $($model.OpenXmlType).</summary>")
+    if ($SkipMappings) {
+        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML drawing markup.</summary>")
+    } else {
+        [void] $builder.AppendLine("/// <summary>Defines OfficeIMO values corresponding to $($model.OpenXmlType).</summary>")
+    }
     [void] $builder.AppendLine("public enum $($model.OfficeType) {")
     foreach ($member in $model.Members) {
         $escapedToken = $member.Token.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')

@@ -1,5 +1,5 @@
 using OfficeIMO.IWork;
-using OpenXmlTable = DocumentFormat.OpenXml.Wordprocessing.Table;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.IWork;
 
@@ -37,8 +37,8 @@ public static partial class WordIWorkConverter {
                     ApplyInlineTableGrid(target, table, cancellationToken);
                 // Word joins adjacent same-style tables without a paragraph boundary.
                 // Keep this host when removing it would join distinct source tables.
-                if (paragraph._paragraph.PreviousSibling() is not OpenXmlTable
-                    && target._table.NextSibling() is not OpenXmlTable) {
+                if (!paragraph.ParagraphNode.PreviousSibling.Is(WordXml.W, "tbl")
+                    && !target.TableNode.NextSibling.Is(WordXml.W, "tbl")) {
                     paragraph.Remove();
                     return true;
                 }

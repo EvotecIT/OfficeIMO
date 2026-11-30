@@ -42,7 +42,9 @@ namespace OfficeIMO.Excel {
             Date1904 = date1904;
         }
 
-        internal bool Date1904 { get; }
+        internal bool Date1904 { get; set; }
+
+        internal bool HasCustomProperties { get; set; }
 
         internal string WorkbookPartName { get; }
         internal List<ExcelDeferredSheet> Sheets { get; }
@@ -69,7 +71,6 @@ namespace OfficeIMO.Excel {
 
         // Set while the SDK package has not been opened: what the load read, and how the SDK opens when it is needed.
         private ExcelDeferredWorkbook? _deferredWorkbook;
-        private byte[]? _deferredPackageBytes;
         private bool _deferredReadOnly;
         private readonly List<string> _openXmlSdkFallbacks = new();
 
@@ -136,9 +137,7 @@ namespace OfficeIMO.Excel {
                 using var source = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
                 foreach (OfficeOpcRelationship relationship in package.GetRelationships(null)) {
-                    // Custom properties load through the SDK; a signed package keeps the SDK's signature handling.
-                    if (string.Equals(relationship.Type, DigitalSignatureOriginRelationshipType, StringComparison.Ordinal)
-                        || string.Equals(relationship.Type, CustomPropertiesRelationshipType, StringComparison.Ordinal)) {
+                    if (string.Equals(relationship.Type, DigitalSignatureOriginRelationshipType, StringComparison.Ordinal)) {
                         return null;
                     }
                 }
@@ -150,7 +149,12 @@ namespace OfficeIMO.Excel {
                 // Signature metadata in the application properties keeps the save's signature policy, which the SDK applies.
                 string? application = package.GetRelatedPartName(null, ApplicationPropertiesRelationshipType);
                 if (application != null && package.PartExists(application) && HasDigitalSignatureFlag(package, application)) return null;
-                return ReadDeferredSheets(package, main);
+                ExcelDeferredWorkbook? workbook = ReadDeferredSheets(package, main);
+                if (workbook != null) {
+                    string? customProperties = package.GetRelatedPartName(null, CustomPropertiesRelationshipType);
+                    workbook.HasCustomProperties = customProperties != null && package.PartExists(customProperties);
+                }
+                return workbook;
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException
                 or ArgumentException or FormatException or NotSupportedException or InvalidOperationException or OverflowException) {
                 return null;

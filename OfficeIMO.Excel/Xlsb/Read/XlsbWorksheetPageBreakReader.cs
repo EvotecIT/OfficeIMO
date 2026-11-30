@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Read {
     /// <summary>Decodes RWBRK and COLBRK collections (MS-XLSB 2.4.197, 2.4.25, 2.4.315) into rowBreaks and colBreaks.</summary>
@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private const int BrtBrk = 396;
 
         private readonly XlsbWorksheetFeatureReader _owner;
-        private OpenXmlCompositeElement? _current;
+        private OfficeXmlNode _current;
         private bool _sawRows;
         private bool _sawColumns;
 
@@ -23,42 +23,40 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 case BrtBeginRwBrk:
                 case BrtBeginColBrk:
                     bool rows = record.Type == BrtBeginRwBrk;
-                    if (_current != null || (rows ? _sawRows : _sawColumns) || record.Data.Length != 8) {
+                    if (_current.Exists || (rows ? _sawRows : _sawColumns) || record.Data.Length != 8) {
                         throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains an invalid or repeated page-break collection.");
                     }
                     if (rows) _sawRows = true; else _sawColumns = true;
-                    _current = rows ? new RowBreaks() : new ColumnBreaks();
+                    _current = _owner.CreateFeature(rows ? "rowBreaks" : "colBreaks");
                     return true;
                 case BrtBrk:
-                    if (_current == null || record.Data.Length != 20) {
+                    if (_current.IsNone || record.Data.Length != 20) {
                         throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains a BrtBrk record outside a page-break collection.");
                     }
-                    var item = new Break {
-                        Id = BitConverter.ToUInt32(record.Data, 0),
-                        Min = BitConverter.ToUInt32(record.Data, 4),
-                        Max = BitConverter.ToUInt32(record.Data, 8),
-                    };
-                    if (BitConverter.ToUInt32(record.Data, 12) != 0) item.ManualPageBreak = true;
-                    if (BitConverter.ToUInt32(record.Data, 16) != 0) item.PivotTablePageBreak = true;
-                    _current.Append(item);
+                    OfficeXmlNode item = XlsbWorksheetMarkup.Append(_current, "brk");
+                    item.SetUInt32Attribute("id", BitConverter.ToUInt32(record.Data, 0));
+                    item.SetUInt32Attribute("min", BitConverter.ToUInt32(record.Data, 4));
+                    item.SetUInt32Attribute("max", BitConverter.ToUInt32(record.Data, 8));
+                    if (BitConverter.ToUInt32(record.Data, 12) != 0) item.SetBooleanAttribute("man", true);
+                    if (BitConverter.ToUInt32(record.Data, 16) != 0) item.SetBooleanAttribute("pt", true);
                     return true;
                 case BrtEndRwBrk:
                 case BrtEndColBrk:
-                    if (_current == null || (record.Type == BrtEndRwBrk) != (_current is RowBreaks)) {
+                    if (_current.IsNone || (record.Type == BrtEndRwBrk) != (_current.LocalName == "rowBreaks")) {
                         throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains an unmatched page-break end record.");
                     }
-                    Break[] breaks = _current.Elements<Break>().ToArray();
-                    uint manual = (uint)breaks.Count(item => item.ManualPageBreak?.Value == true);
-                    if (_current is RowBreaks rowBreaks) {
-                        rowBreaks.Count = (uint)breaks.Length;
-                        rowBreaks.ManualBreakCount = manual;
-                    } else {
-                        var columnBreaks = (ColumnBreaks)_current;
-                        columnBreaks.Count = (uint)breaks.Length;
-                        columnBreaks.ManualBreakCount = manual;
+                    var breaks = _current.Children(OfficeXmlNamespaces.SpreadsheetML, "brk");
+                    int count = breaks.Count;
+                    if (count != 0) {
+                        uint manual = 0;
+                        foreach (OfficeXmlNode pageBreak in breaks) {
+                            if (pageBreak.BooleanAttribute("man") == true) manual++;
+                        }
+                        _current.SetUInt32Attribute("count", (uint)count);
+                        _current.SetUInt32Attribute("manualBreakCount", manual);
+                        _owner.Sheet.AddFeatureElement(_current);
                     }
-                    if (breaks.Length != 0) _owner.Sheet.AddFeatureElement(_current);
-                    _current = null;
+                    _current = default;
                     return true;
                 default:
                     return false;
@@ -66,7 +64,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         }
 
         internal void Complete() {
-            if (_current != null) {
+            if (_current.Exists) {
                 throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains an unterminated page-break collection.");
             }
         }

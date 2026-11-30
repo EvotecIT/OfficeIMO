@@ -98,13 +98,17 @@ public static partial class OfficeConverter {
         using Stream input = sourceOverride == null
             ? OfficeConversionInputReader.OpenLocalRead(inputPath)
             : await sourceOverride.OpenRead(cancellationToken).ConfigureAwait(false);
-        using OfficeBoundedMemoryStream captured = await CaptureAsync(input, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
-        byte[] sourceHash = OfficeRuntimeCompatibility.HashSha256(captured.GetBuffer(), 0, checked((int)captured.Length));
+        bool diskBacked = UsesDiskStaging(settings);
+        using Stream captured = await CaptureAsync(input, settings.MaximumInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
+        byte[] sourceHash = captured is OfficeBoundedMemoryStream buffered
+            ? OfficeRuntimeCompatibility.HashSha256(buffered.GetBuffer(), 0, checked((int)buffered.Length))
+            : await ComputeSourceHashAsync(captured, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
+        captured.Position = 0;
         settings.PublicationGuard = OfficePublicationGuards.Combine(settings.PublicationGuard,
             new CapturedSourceGuard(inputPath, sourceHash, settings.MaximumInputBytes, sourceOverride));
         if (sourceOverride?.ExpectedSha256 is { } expected && !string.Equals(expected, OfficeRuntimeCompatibility.ToHexString(sourceHash), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The captured source changed before conversion.");
-        using var output = new OfficeBoundedMemoryStream(settings.MaximumOutputBytes);
+        using var output = CreateConversionOutput(settings, diskBacked);
         OfficeConversionReport report = await ConvertCapturedAsync(captured, output, settings, cancellationToken).ConfigureAwait(false);
         if (settings.FailOnLoss) report.ThrowIfLoss();
         cancellationToken.ThrowIfCancellationRequested();
@@ -149,16 +153,16 @@ public static partial class OfficeConverter {
         using var assets = new OfficeConversionAssets(cancellationToken);
         var timer = Stopwatch.StartNew();
         OfficeConversionOptions settings = (options ?? new()).Snapshot();
-        settings.SourceName ??= "source" + (settings.SourceExtension ?? DefaultExtension(settings.SourceFormat ?? sourceFormat));
-        settings.SourceName = ConversionSourceName(settings.SourceName, settings);
+        SetStreamConversionSourceName(settings, sourceFormat);
         settings.TargetName ??= "output" + DefaultExtension(target);
         if (FormatForExtension(Path.GetExtension(settings.SourceName)) != sourceFormat || FormatForExtension(Path.GetExtension(settings.TargetName)) != target)
             throw new ArgumentException("Stream filenames must agree with the supplied source and target formats.");
+        bool diskBacked = UsesDiskStaging(settings);
         long? position = source.CanSeek ? source.Position : null;
         try {
             if (source.CanSeek) source.Position = 0;
-            using OfficeBoundedMemoryStream input = await CaptureAsync(source, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
-            using var output = new OfficeBoundedMemoryStream(settings.MaximumOutputBytes);
+            using Stream input = await CaptureAsync(source, settings.MaximumInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
+            using var output = CreateConversionOutput(settings, diskBacked);
             OfficeConversionReport report = await ConvertCapturedAsync(input, output, settings, cancellationToken).ConfigureAwait(false);
             if (settings.FailOnLoss) report.ThrowIfLoss();
             cancellationToken.ThrowIfCancellationRequested();
@@ -167,7 +171,11 @@ public static partial class OfficeConverter {
                     source as FileStream, destination as FileStream).ConfigureAwait(false);
                 await assets.CompleteAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
                 output.Position = 0;
-                await output.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                // A caller-owned stream cannot roll back an interrupted copy. Files still publish atomically below this layer.
+                var copyToken = diskBacked && outputPath == null && destination is not OfficeBoundedTemporaryStream
+                    ? CancellationToken.None : cancellationToken;
+                await output.CopyToAsync(destination, 81920, copyToken).ConfigureAwait(false);
             }).ConfigureAwait(false);
             return new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
         } finally { if (position.HasValue) source.Position = position.Value; }
@@ -190,8 +198,9 @@ public static partial class OfficeConverter {
         settings.FailOnLoss = false;
         using var input = OfficeConversionInputReader.OpenLocalRead(inputPath);
         using var assets = new OfficeConversionAssets(cancellationToken);
-        using OfficeBoundedMemoryStream captured = await CaptureAsync(input, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
-        using var output = new OfficeBoundedMemoryStream(settings.MaximumOutputBytes);
+        bool diskBacked = UsesDiskStaging(settings);
+        using Stream captured = await CaptureAsync(input, settings.MaximumInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
+        using var output = CreateConversionOutput(settings, diskBacked);
         OfficeConversionReport report;
         if (IsNativePair(settings)) {
             _ = SelectRoute(settings);
@@ -217,8 +226,8 @@ public static partial class OfficeConverter {
         return hash.GetHashAndReset();
     }
 
-    private static async Task<OfficeBoundedMemoryStream> CaptureAsync(Stream source, long limit, CancellationToken token) {
-        var captured = new InputBuffer(limit);
+    private static async Task<Stream> CaptureAsync(Stream source, long limit, bool diskBacked, CancellationToken token) {
+        Stream captured = diskBacked ? new OfficeBoundedTemporaryStream(limit, isInput: true) : new InputBuffer(limit);
         try { await source.CopyToAsync(captured, 81920, token).ConfigureAwait(false); captured.Position = 0; return captured; }
         catch { captured.Dispose(); throw; }
     }

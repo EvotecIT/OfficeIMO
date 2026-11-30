@@ -12,7 +12,7 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 /// </summary>
 /// <remarks>Part names are absolute (<c>/ppt/slides/slide1.xml</c>) and compare by OPC identity. The
 /// content-types catalog and relationship parts are ordinary XML parts here; the helpers below edit them as trees.</remarks>
-internal sealed class OfficeOpcEditablePackage : IDisposable {
+internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal const string ContentTypesPartName = "/[Content_Types].xml";
     internal const string RelationshipContentType = "application/vnd.openxmlformats-package.relationships+xml";
 
@@ -86,7 +86,11 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     /// <summary>The XML tree of a part, parsed on first use.</summary>
     /// <exception cref="InvalidDataException">The package has no such part.</exception>
     /// <summary>The part's tree when it has already been parsed or created, without parsing it; otherwise null.</summary>
-    internal OfficeXmlTree? GetParsedXml(string partName) => Find(partName)?.Tree;
+    internal OfficeXmlTree? GetParsedXml(string partName) {
+        Part? part = Find(partName);
+        if (part?.Tree != null) CaptureForEdit(part, partName);
+        return part?.Tree;
+    }
 
     /// <summary>
     /// A pull reader over a part the package has not parsed, edited or replaced, reading its stored bytes without building
@@ -110,6 +114,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
 
     internal OfficeXmlTree GetXml(string partName) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        CaptureForEdit(part, partName);
         if (part.Tree != null) return part.Tree;
         if (part.Content != null) {
             part.Tree = Parse(part.Content, part.ContentLength);
@@ -183,9 +188,18 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>The bytes of a part as the package holds them now; the caller disposes the result.</summary>
     /// <exception cref="InvalidDataException">The package has no such part.</exception>
-    internal OfficePooledBytes ReadPart(string partName) {
+    internal OfficePooledBytes ReadPart(string partName) => ReadPart(partName, serializeParsedXml: false);
+
+    internal OfficePooledBytes ReadPart(string partName, bool serializeParsedXml) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
-        if (part.Tree != null) throw new InvalidOperationException("The part '" + partName + "' is held as an XML tree.");
+        if (part.Tree != null) {
+            if (!serializeParsedXml) throw new InvalidOperationException("The part '" + partName + "' is held as an XML tree.");
+            using var output = new MemoryStream();
+            WritePart(part, output, new OfficeXmlUtf8Writer());
+            OfficePooledBytes serialized = OfficePooledBytes.Rent(checked((int)output.Length));
+            Buffer.BlockCopy(output.GetBuffer(), 0, serialized.Array, 0, serialized.Length);
+            return serialized;
+        }
         if (part.Writer != null) throw new InvalidOperationException("The part '" + partName + "' is streamed. Use ReadPartBytes to materialize it.");
         if (part.Content != null) {
             OfficePooledBytes copy = OfficePooledBytes.Rent(part.ContentLength);
@@ -206,6 +220,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     /// </summary>
     internal void ReplacePart(string partName, byte[] content, int length, bool pooled) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        CaptureForEdit(part, partName);
         ReleaseStorage(part);
         part.Content = content;
         part.ContentLength = length;
@@ -240,6 +255,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     internal void DeletePart(string partName) {
         Part? part = Find(partName);
         if (part == null) return;
+        CaptureForEdit(part, partName);
         part.DeletedContentType = GetContentType(part.Name);
         part.Deleted = true;
         // Parsed XML may still have handles. Binary callers receive copies, so release the deleted payload immediately.
@@ -299,7 +315,8 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
 
     // ---- Content types --------------------------------------------------------------------------------------
 
-    internal OfficeXmlTree ContentTypes => _contentTypes ??= GetXml(ContentTypesPartName);
+    internal OfficeXmlTree ContentTypes =>
+        _activeEdit != null ? GetXml(ContentTypesPartName) : _contentTypes ??= GetXml(ContentTypesPartName);
 
     internal void AddDefaultContentType(string extension, string contentType) {
         OfficeXmlTree types = ContentTypes;
@@ -357,6 +374,27 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>The relationships part of a source part (null for the package), created when it is missing.</summary>
     internal OfficeXmlTree GetRelationships(string? sourcePartName) => RelationshipsTree(OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName));
+
+    /// <summary>Resolves the first internal relationship of this type without creating a relationships part.</summary>
+    internal string? GetRelatedPartName(string? sourcePartName, string relationshipType) {
+        string name = OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName);
+        if (!PartExists(name)) return null;
+
+        OfficeXmlTree tree = GetXml(name);
+        const int ns = OfficeXmlNamespaces.PackageRelationships;
+        for (int node = tree.FindChild(tree.Root, ns, "Relationship"); node != OfficeXmlTree.NoNode;
+            node = tree.FindNextSibling(node, ns, "Relationship")) {
+            string? type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
+            if (type == null || !string.Equals(OfficeXmlNamespaces.NormalizeRelationshipType(type), relationshipType, StringComparison.Ordinal)) continue;
+            string? mode = tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode");
+            if (string.Equals(mode, "External", StringComparison.OrdinalIgnoreCase)) continue;
+            string? target = OfficeOpcPartNames.ResolveRelationshipTarget(name,
+                tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
+            if (target != null) return target;
+        }
+
+        return null;
+    }
 
     private OfficeXmlTree RelationshipsTree(string name) {
         if (Find(name) != null) return GetXml(name);
@@ -538,6 +576,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     }
 
     public void Dispose() {
+        _activeEdit?.Dispose();
         foreach (Part part in _parts) ReleaseStorage(part);
         _zip?.Dispose();
     }
@@ -546,6 +585,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
         if (partName.Length < 2 || partName[0] != '/') throw new ArgumentException("A part name starts with '/'.", nameof(partName));
         string identity = Identity(partName);
         if (_byIdentity.TryGetValue(identity, out Part? existing) && !existing.Deleted) throw new InvalidOperationException("The package already has the part '" + partName + "'.");
+        CaptureForEdit(existing, partName);
         var part = new Part(partName, partName.Substring(1));
         if (existing != null) {
             // The deleted part leaves the list here, so Dispose would no longer return what it holds.
@@ -567,7 +607,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     private Part? Find(string partName) =>
         _byIdentity.TryGetValue(Identity(partName), out Part? part) && !part.Deleted ? part : null;
 
-    private sealed class Part {
+    internal sealed class Part {
         internal Part(string name, string member) {
             Name = name;
             Member = member;

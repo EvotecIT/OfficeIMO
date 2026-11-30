@@ -360,8 +360,9 @@ namespace OfficeIMO.Excel {
                 SourceDateSystem = _excelDocument.DateSystem, SourceCellVisits = (long)(r2 - r1) * fieldCount,
                 MeasureInputVisits = visits };
             UpdateMaterializedPivotRelativeDateBounds(plan.Definition, referenceDate, _excelDocument.DateSystem);
-            var aggregates = AggregateMaterializedHierarchy(sourceSheet, r1, c1, r2, rows, columns,
-                visibility.IncludedRows, visibility.MeasureIncludedRows, measures, limit, token);
+            int[] measureColumns = measures.Select(measure => c1 + (int)measure.Field!.Value).ToArray();
+            var aggregates = AggregateMaterializedHierarchy(sourceSheet, r1, r2, rows, columns,
+                visibility.IncludedRows, visibility.MeasureIncludedRows, measureColumns, limit, token);
             bool dateRowHierarchy = rowAxis.RealFields.Length > 1 && rowAxis.RealFields.All(dateGroupings.ContainsKey);
             bool dateColumnHierarchy = columnAxis.RealFields.Length > 1 && columnAxis.RealFields.All(dateGroupings.ContainsKey);
             bool manualRowHierarchy = rowAxis.RealFields.Length == 2 && manualGroupings.TryGetValue(rowAxis.RealFields[0], out var rowManual)

@@ -14,6 +14,9 @@ namespace OfficeIMO.Archives {
         /// <summary>Returns a detached snapshot of the entire tree's charges.</summary>
         public ArchiveResourceUsage Usage { get { lock (_state) return new(_state.Input, _state.Entries, _state.Expanded,
             _state.Selected, _state.Work, _state.Depth); } }
+        internal long RemainingInputBytes {
+            get { lock (_state) return _state.InputLimit - _state.Input; }
+        }
         internal void AdmitInput(long bytes) { lock (_state) {
             Check(_depth, _state.DepthLimit, "MaxDepth");
             Add(ref _state.Input, bytes, _state.InputLimit, "MaxInputBytes");

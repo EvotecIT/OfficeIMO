@@ -90,17 +90,55 @@ internal sealed partial class OfficeXmlTree {
         }
     }
 
+    /// <summary>Detaches an element while keeping the comments and instructions written before it.</summary>
+    internal void RemoveKeepingLeadingMarkup(int node, bool keepEmptyElementMarkup = false) {
+        byte[]? leading = FragmentGap(node, leading: true);
+        if (keepEmptyElementMarkup) {
+            // A removed element's comment may have moved to a trailing text node's leading gap.
+            for (int child = FirstChildOf(node); child != NoNode; child = NextSiblingOf(child)) {
+                leading = CollectMarkup(leading, FragmentGap(child, leading: true));
+            }
+            leading = CollectMarkup(leading, FragmentGap(node, leading: false));
+        }
+        int parent = ParentOf(node);
+        int next = NextSiblingOf(node);
+        Remove(node);
+        if (leading == null || Array.IndexOf(leading, (byte)'<') < 0) return;
+
+        if (next != NoNode) {
+            byte[]? following = FragmentGap(next, leading: true);
+            if (next < _sourceNodeCount) _spans[next].GapStart = -1;
+            (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[next] = CombineGaps(leading, following);
+        } else {
+            byte[]? existing = null;
+            _fragmentTrailingMarkup?.TryGetValue(parent, out existing);
+            (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>())[parent] = CombineGaps(leading, existing);
+        }
+    }
+
+    private static byte[]? CollectMarkup(byte[]? before, byte[]? gap) =>
+        gap == null || Array.IndexOf(gap, (byte)'<') < 0 ? before : before == null ? gap : CombineGaps(before, gap);
+
+    private static byte[] CombineGaps(byte[] before, byte[]? after) {
+        if (after == null) return before;
+        var combined = new byte[checked(before.Length + after.Length)];
+        Buffer.BlockCopy(before, 0, combined, 0, before.Length);
+        Buffer.BlockCopy(after, 0, combined, before.Length, after.Length);
+        return combined;
+    }
+
     private byte[]? FragmentGap(int node, bool leading) {
         Dictionary<int, byte[]>? stored = leading ? _fragmentLeadingMarkup : _fragmentTrailingMarkup;
-        if (stored != null && stored.TryGetValue(node, out byte[]? bytes)) return bytes;
-        if (_source == null || node >= _sourceNodeCount) return null;
+        byte[]? bytes = null;
+        stored?.TryGetValue(node, out bytes);
+        if (_source == null || node >= _sourceNodeCount) return bytes;
 
         ref Span span = ref _spans[node];
         int start = leading ? span.GapStart : span.TrailingGapStart;
         int end = leading ? span.StartTagStart : span.EndTagStart;
-        if (start < 0 || end <= start) return null;
+        if (start < 0 || end <= start) return bytes;
         var gap = new byte[end - start];
         Buffer.BlockCopy(_source, start, gap, 0, gap.Length);
-        return gap;
+        return bytes == null ? gap : leading ? CombineGaps(gap, bytes) : CombineGaps(bytes, gap);
     }
 }

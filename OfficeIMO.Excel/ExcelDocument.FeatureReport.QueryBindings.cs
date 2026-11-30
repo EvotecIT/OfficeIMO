@@ -1,23 +1,30 @@
-using DocumentFormat.OpenXml.Packaging;
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        private HashSet<Uri> GetManagedQueryPartUris(
-            IReadOnlyList<ExcelQueryBackedTableInfo> bindings) {
+        private HashSet<Uri> GetManagedQueryPartUris(IReadOnlyList<ExcelQueryBackedTableInfo> bindings) {
             var result = new HashSet<Uri>();
             foreach (ExcelQueryBackedTableInfo binding in bindings) {
-                ExcelSheet? bindingSheet = Sheets.FirstOrDefault(sheet => string.Equals(
-                    sheet.Name,
-                    binding.WorksheetName,
-                    StringComparison.OrdinalIgnoreCase));
-                TableDefinitionPart? bindingTable = bindingSheet?.WorksheetPart.TableDefinitionParts.FirstOrDefault(part =>
-                    string.Equals(
-                        part.Table?.Name?.Value ?? part.Table?.DisplayName?.Value,
-                        binding.TableName,
-                        StringComparison.OrdinalIgnoreCase));
-                QueryTablePart? bindingQuery = bindingTable?.QueryTableParts.FirstOrDefault(part =>
-                    part.QueryTable?.ConnectionId?.Value == binding.ConnectionId);
-                if (bindingQuery != null) result.Add(bindingQuery.Uri);
+                ExcelSheet? sheet = Sheets.FirstOrDefault(candidate =>
+                    string.Equals(candidate.Name, binding.WorksheetName, StringComparison.OrdinalIgnoreCase));
+                if (sheet == null) continue;
+
+                foreach (ExcelPartRef part in ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode table = part.Root;
+                    if (!string.Equals(table.Attribute("name") ?? table.Attribute("displayName"), binding.TableName,
+                        StringComparison.OrdinalIgnoreCase)) continue;
+                    foreach ((_, ExcelPartRef query) in part.Parts) {
+                        if (query.RelationshipType is string type
+                            && OfficeXmlNamespaces.NormalizeRelationshipType(type) == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "queryTable"
+                            && query.Root.Attribute("connectionId") is string id && XmlConvert.ToUInt32(id) == binding.ConnectionId) {
+                            if (query.Uri is { } uri) result.Add(uri);
+                            break;
+                        }
+                    }
+                    break;
+                }
             }
             return result;
         }

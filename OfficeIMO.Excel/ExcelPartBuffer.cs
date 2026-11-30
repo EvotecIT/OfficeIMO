@@ -1,5 +1,4 @@
 using System.Buffers;
-using DocumentFormat.OpenXml;
 
 namespace OfficeIMO.Excel {
     /// <summary>A reusable write target for one package part at a time, so comparing parts on save leaves no garbage.</summary>
@@ -75,7 +74,7 @@ namespace OfficeIMO.Excel {
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
 
-        /// <summary>Returns the storage. <see cref="OpenXmlPartRootElement.Save(Stream)"/> closes its stream, so disposal cannot be the release.</summary>
+        /// <summary>Returns the storage. <c>Save(Stream)</c> closes its stream, so disposal cannot be the release.</summary>
         internal void Release() {
             if (_buffer.Length == 0) return;
             ExcelArrayPool.Return(_buffer);

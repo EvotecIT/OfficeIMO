@@ -774,6 +774,12 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(7, 1).SetValue("{{Owner}}");
                 sheet.Cell(7, 2).SetValue("{{Amount}}");
                 sheet.AddTable("A6:B7", hasHeader: true, name: "RegionTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                Table sourceTable = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
+                TableColumn amountColumn = sourceTable.TableColumns!.Elements<TableColumn>().Last();
+                amountColumn.CalculatedColumnFormula = new CalculatedColumnFormula("SUM(TemplateWorkbookArea)");
+                amountColumn.TotalsRowFunction = TotalsRowFunctionValues.Custom;
+                amountColumn.TotalsRowFormula = new TotalsRowFormula("SUM(TemplateWorkbookArea)");
+                sourceTable.Save();
                 sheet.SetHyperlink("A9", "https://example.com/help", "Help");
                 sheet.SetInternalLink(11, 1, "'Region Template'!A1", "Back to top");
                 sheet.SetComment("A10", "Template note", author: "Template");
@@ -881,6 +887,9 @@ namespace OfficeIMO.Tests {
                     Assert.Equal($"'{generatedSheet.Name}'!B3*2", cells["B4"].CellFormula!.Text);
                     string workbookDefinedName = generatedSheet.Name == "North" ? "TemplateWorkbookArea" : $"TemplateWorkbookArea_{generatedSheet.Name}";
                     Assert.Equal($"SUM({workbookDefinedName})", cells["B5"].CellFormula!.Text);
+                    TableColumn amountColumn = tablePart.Table.TableColumns!.Elements<TableColumn>().Last();
+                    Assert.Equal($"SUM({workbookDefinedName})", amountColumn.CalculatedColumnFormula!.Text);
+                    Assert.Equal($"SUM({workbookDefinedName})", amountColumn.TotalsRowFormula!.Text);
                     Assert.Equal("A1:B1", merge.Reference!.Value);
                     Assert.Equal(1U, setup.FitToWidth!.Value);
                     Assert.Equal(0U, setup.FitToHeight!.Value);

@@ -1,12 +1,10 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-#if DEBUG
-using DocumentFormat.OpenXml.Validation;
-#endif
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     internal static class WorksheetIntegrityValidator {
-        internal static void Validate(WorksheetPart worksheetPart, ExcelExecutionPolicy policy, string sheetName) {
+        internal static void Validate(object worksheetPart, ExcelExecutionPolicy policy, string sheetName) {
             ArgumentNullException.ThrowIfNull(worksheetPart);
             ArgumentNullException.ThrowIfNull(policy);
 
@@ -20,19 +18,15 @@ namespace OfficeIMO.Excel {
             }
 
             try {
-                EnsureInvariants(worksheetPart, sheetName);
+                OfficeXmlNode worksheet = ExcelPartRef.FromSdk(worksheetPart).Root;
+                EnsureInvariants(worksheet, sheetName);
 
 #if DEBUG
                 if (policy.UseOpenXmlValidatorInDebug &&
                     (mode == ExcelWorksheetValidationMode.Always
                         || mode == ExcelWorksheetValidationMode.DebugOnly
                         || (mode == ExcelWorksheetValidationMode.DiagnosticsOnly && policy.AreDiagnosticsRequested))) {
-                    var validator = new OpenXmlValidator();
-                    var worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-                    var firstError = validator.Validate(worksheet).FirstOrDefault();
-                    if (firstError != null) {
-                        throw new InvalidOperationException($"OpenXmlValidator failure in worksheet '{sheetName}': {firstError.Description}");
-                    }
+                    ExcelDocument.ValidateWorksheetSchema(worksheet.SdkElement!, sheetName);
                 }
 #endif
             } catch (InvalidOperationException) {
@@ -42,16 +36,19 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void EnsureInvariants(WorksheetPart worksheetPart, string sheetName) {
-            var worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-            var sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData == null) {
+        private static void EnsureInvariants(OfficeXmlNode worksheet, string sheetName) {
+            if (!worksheet.Exists) throw new InvalidOperationException("Worksheet is missing.");
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode sheetData = worksheet.Child(spreadsheet, "sheetData");
+            if (!sheetData.Exists) {
                 return;
             }
 
             uint previousRowIndex = 0;
-            foreach (var row in sheetData.Elements<Row>()) {
-                if (row.RowIndex?.Value is not uint rowIndex || rowIndex == 0) {
+            foreach (OfficeXmlNode row in sheetData.Children(spreadsheet, "row")) {
+                string? declaredRowIndex = row.Attribute("r");
+                uint rowIndex = declaredRowIndex == null ? 0 : System.Xml.XmlConvert.ToUInt32(declaredRowIndex);
+                if (rowIndex == 0) {
                     throw new InvalidOperationException($"Worksheet '{sheetName}' contains a row without a valid RowIndex.");
                 }
 
@@ -62,8 +59,8 @@ namespace OfficeIMO.Excel {
                 previousRowIndex = rowIndex;
 
                 int lastColumnIndex = 0;
-                foreach (var cell in row.Elements<Cell>()) {
-                    var reference = cell.CellReference?.Value;
+                foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
+                    string? reference = cell.Attribute("r");
                     if (string.IsNullOrWhiteSpace(reference)) {
                         throw new InvalidOperationException($"Row {rowIndex} in worksheet '{sheetName}' contains a cell without a reference.");
                     }

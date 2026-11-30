@@ -5,14 +5,16 @@ namespace OfficeIMO.Archives {
 
     /// <summary>Decodes declared ZIP names deterministically without registering a global code-page provider.</summary>
     internal static class ArchiveZipNames {
-        internal static string Decode(OfficeArchiveSafety.ZipCentralDirectoryRecord record, int? legacyCodePage) {
-            byte[] bytes = record.NameBytes;
+        internal static string Decode(OfficeArchiveSafety.ZipCentralDirectoryRecord record, int? legacyCodePage) =>
+            Decode(record.NameBytes, record.Flags, legacyCodePage, "name");
+
+        internal static string Decode(byte[] bytes, ushort flags, int? legacyCodePage, string field) {
             try {
-                if ((record.Flags & 0x0800) != 0) return new UTF8Encoding(false, true).GetString(bytes);
+                if ((flags & 0x0800) != 0) return new UTF8Encoding(false, true).GetString(bytes);
                 bool ascii = true;
                 foreach (byte value in bytes) if (value > 127) { ascii = false; break; }
                 if (ascii) return Encoding.ASCII.GetString(bytes);
-                if (!legacyCodePage.HasValue) throw new NotSupportedException("Unflagged non-ASCII ZIP names require an explicit ZipLegacyCodePage.");
+                if (!legacyCodePage.HasValue) throw new NotSupportedException($"An unflagged non-ASCII ZIP {field} requires an explicit ZipLegacyCodePage.");
                 int codePage = legacyCodePage.Value;
                 if (codePage == 65001) return new UTF8Encoding(false, true).GetString(bytes);
     #if NET8_0_OR_GREATER
@@ -25,8 +27,8 @@ namespace OfficeIMO.Archives {
                     return OfficeLegacySingleByteEncoding.Decode(bytes, 0, bytes.Length, codePage);
                 return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(bytes);
     #endif
-            } catch (DecoderFallbackException error) { throw new InvalidDataException("Invalid ZIP filename bytes for the selected encoding.", error); }
-            catch (ArgumentException error) { throw new NotSupportedException("Unsupported ZIP filename encoding.", error); }
+            } catch (DecoderFallbackException error) { throw new InvalidDataException($"Invalid ZIP {field} bytes for the selected encoding.", error); }
+            catch (ArgumentException error) { throw new NotSupportedException($"Unsupported ZIP {field} encoding.", error); }
         }
     }
 }

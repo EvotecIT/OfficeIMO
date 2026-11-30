@@ -1,43 +1,49 @@
 using System.Globalization;
 using System.Xml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
 
 internal static class SpreadsheetXmlWriter {
+    private const int Ns = OfficeXmlNamespaces.SpreadsheetML;
+    private const string RelationshipPrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
+
+    private static bool IsSpreadsheetElement(OfficeXmlNode node, params string[] names) =>
+        node.NamespaceId == Ns && names.Contains(node.LocalName);
     internal static OfficeConversionResult<byte[], ExcelSpreadsheetXmlReport> Write(byte[] input, ExcelSpreadsheetXmlOptions options, long sourceMaxCharactersInPart) {
         if (input.Length > options.MaxInputBytes) throw new InvalidDataException("Workbook snapshot exceeds MaxInputBytes.");
-        SpreadsheetXmlSnapshotPreflight.Validate(input, options, sourceMaxCharactersInPart);
+        SpreadsheetXmlSnapshotPreflight validation = SpreadsheetXmlSnapshotPreflight.Validate(input, options, sourceMaxCharactersInPart);
         using var source = new MemoryStream(input, writable: false);
-        using var package = SpreadsheetDocument.Open(source, false, new OpenSettings {
-            MaxCharactersInPart = sourceMaxCharactersInPart
-        });
-        WorkbookPart workbook = package.WorkbookPart!;
+        using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
+        using var snapshot = new SpreadsheetXmlPackage(package, validation);
+        OfficeXmlNode workbook = snapshot.Read(snapshot.WorkbookName);
         var context = new SpreadsheetXmlContext(options);
-        var styles = SpreadsheetXmlStyles.Export(workbook, context);
-        Sheet[] sheets = workbook.Workbook!.Sheets?.Elements<Sheet>().ToArray() ?? Array.Empty<Sheet>();
-        if (sheets.Length == 0 || sheets.Length > options.MaxWorksheets) throw new InvalidDataException("Workbook requires worksheets within MaxWorksheets.");
-        foreach (OpenXmlElement child in workbook.Workbook.ChildElements) {
-            if (child is not Sheets && child is not WorkbookProperties && child is not BookViews && child is not CalculationProperties && child is not DefinedNames)
+        OfficeXmlNode stylesheet = snapshot.Styles();
+        var colors = new SpreadsheetXmlColors(stylesheet, snapshot.ColorScheme());
+        var styles = SpreadsheetXmlStyles.Export(stylesheet, colors, context);
+        List<OfficeXmlNode> sheets = workbook.Child(Ns, "sheets").Children(Ns, "sheet").ToList();
+        if (sheets.Count == 0 || sheets.Count > options.MaxWorksheets) throw new InvalidDataException("Workbook requires worksheets within MaxWorksheets.");
+        foreach (OfficeXmlNode child in workbook.Children()) {
+            if (!IsSpreadsheetElement(child, "sheets", "workbookPr", "bookViews", "calcPr", "definedNames"))
                 context.Omitted("workbook " + child.LocalName);
         }
-        if (workbook.Workbook.WorkbookProperties is WorkbookProperties properties)
-            InspectAttributes(properties, context, "date1904");
-        if (workbook.Workbook.CalculationProperties?.HasAttributes == true) context.Omitted("workbook calculation settings");
-        if (workbook.Workbook.BookViews?.ChildElements.Any(view => view.HasAttributes) == true) context.Omitted("workbook views");
-        if (package.PackageProperties.Title != null || package.PackageProperties.Creator != null
-            || package.PackageProperties.Subject != null || package.PackageProperties.Keywords != null
-            || package.PackageProperties.Description != null) context.Omitted("core document properties");
-        foreach (IdPartPair part in workbook.Parts) {
-            if (part.OpenXmlPart is not WorksheetPart && part.OpenXmlPart is not WorkbookStylesPart
-                && part.OpenXmlPart is not SharedStringTablePart && part.OpenXmlPart is not ThemePart && part.OpenXmlPart is not CalculationChainPart)
-                context.Omitted("package part " + part.OpenXmlPart.ContentType);
+
+        OfficeXmlNode properties = workbook.Child(Ns, "workbookPr");
+        if (properties.Exists) context.InspectAttributes(properties, "date1904");
+        if (workbook.Child(Ns, "calcPr").HasAttributes) context.Omitted("workbook calculation settings");
+        if (workbook.Child(Ns, "bookViews").Children().ToList().Any(view => view.HasAttributes)) context.Omitted("workbook views");
+        if (snapshot.HasCoreProperties()) context.Omitted("core document properties");
+        IReadOnlyList<OfficeOpcRelationship> workbookRelationships = snapshot.Relationships(snapshot.WorkbookName);
+        foreach (OfficeOpcRelationship relation in workbookRelationships) {
+            if (relation.TargetPartName is { } name
+                && relation.Type is not (RelationshipPrefix + "worksheet" or RelationshipPrefix + "styles"
+                    or RelationshipPrefix + "sharedStrings" or RelationshipPrefix + "theme" or RelationshipPrefix + "calcChain"))
+                context.Omitted("package part " + snapshot.ContentType(name));
         }
-        if (package.ExtendedFilePropertiesPart != null || package.CustomFilePropertiesPart != null)
+        if (snapshot.RelatedPart(null, "extended-properties") != null || snapshot.RelatedPart(null, "custom-properties") != null)
             context.Omitted("extended or custom document properties");
         using var output = new OfficeBoundedMemoryStream(options.MaxOutputBytes);
         using (var writer = XmlWriter.Create(output, new XmlWriterSettings {
@@ -47,7 +53,7 @@ internal static class SpreadsheetXmlWriter {
             writer.WriteStartElement("Workbook", Ss.NamespaceName);
             writer.WriteAttributeString("xmlns", "ss", null, Ss.NamespaceName);
             writer.WriteAttributeString("xmlns", "x", null, X.NamespaceName);
-            if (workbook.Workbook.WorkbookProperties?.Date1904?.Value == true) {
+            if (properties.BooleanAttribute("date1904") == true) {
                 writer.WriteStartElement("x", "ExcelWorkbook", X.NamespaceName);
                 writer.WriteElementString("x", "Date1904", X.NamespaceName, string.Empty);
                 writer.WriteEndElement();
@@ -58,20 +64,32 @@ internal static class SpreadsheetXmlWriter {
             }
             writer.WriteEndElement();
             SpreadsheetXmlMetadata.WriteNames(writer, workbook, null, context);
-            var strings = workbook.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().ToArray() ?? Array.Empty<SharedStringItem>();
-            foreach (Sheet sheet in sheets) {
+            var strings = snapshot.Read(snapshot.RelatedPart(snapshot.WorkbookName, "sharedStrings")).Children(Ns, "si").ToList();
+            var worksheets = workbookRelationships.Where(item => item.Type == RelationshipPrefix + "worksheet")
+                .ToDictionary(item => item.Id, item => item.TargetPartName, StringComparer.Ordinal);
+            for (int index = 0; index < sheets.Count; index++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                writer.WriteStartElement("Worksheet", Ss.NamespaceName); Attribute(writer, "Name", sheet.Name?.Value ?? string.Empty);
-                if (sheet.Id != null && workbook.GetPartById(sheet.Id.Value!) is WorksheetPart statePart) {
-                    if (statePart.Worksheet?.GetFirstChild<SheetProtection>()?.Sheet?.Value == true) Attribute(writer, "Protected", "1");
-                    if (statePart.Worksheet?.GetFirstChild<SheetViews>()?.GetFirstChild<SheetView>()?.RightToLeft?.Value == true) Attribute(writer, "RightToLeft", "1");
+                OfficeXmlNode sheet = sheets[index];
+                string name = sheet.Attribute("name") ?? string.Empty;
+                string? id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                string? partName = id != null && worksheets.TryGetValue(id, out string? target) ? target : null;
+                OfficeXmlNode worksheet = snapshot.Read(partName);
+                if (partName != null && !worksheet.Is(Ns, "worksheet"))
+                    throw new InvalidDataException("A worksheet relationship does not target worksheet markup.");
+                writer.WriteStartElement("Worksheet", Ss.NamespaceName);
+                Attribute(writer, "Name", name);
+                if (worksheet.Child(Ns, "sheetProtection").BooleanAttribute("sheet") == true) Attribute(writer, "Protected", "1");
+                if (worksheet.Child(Ns, "sheetViews").Child(Ns, "sheetView").BooleanAttribute("rightToLeft") == true)
+                    Attribute(writer, "RightToLeft", "1");
+                SpreadsheetXmlMetadata.WriteNames(writer, workbook, (uint)index, context);
+                if (partName == null) {
+                    context.Omitted("non-worksheet sheet " + name);
+                    writer.WriteStartElement("Table", Ss.NamespaceName);
+                    writer.WriteEndElement();
+                } else {
+                    WriteTable(writer, snapshot, worksheet, partName, stylesheet, strings, styles.Count - 1, colors, context);
                 }
-                SpreadsheetXmlMetadata.WriteNames(writer, workbook, (uint)Array.IndexOf(sheets, sheet), context);
-                if (sheet.Id == null || workbook.GetPartById(sheet.Id.Value!) is not WorksheetPart part) {
-                    context.Omitted("non-worksheet sheet " + sheet.Name?.Value);
-                    writer.WriteStartElement("Table", Ss.NamespaceName); writer.WriteEndElement();
-                } else WriteTable(writer, part, strings, styles.Count - 1, context);
-                SpreadsheetXmlOptionsCodec.Write(writer, sheet, sheet.Id != null ? workbook.GetPartById(sheet.Id.Value!) as WorksheetPart : null, context);
+                SpreadsheetXmlOptionsCodec.Write(writer, sheet, worksheet, context);
                 writer.WriteEndElement();
             }
             writer.WriteEndElement(); writer.WriteEndDocument();
@@ -79,78 +97,86 @@ internal static class SpreadsheetXmlWriter {
         return new(output.ToArray(), context.Report());
     }
 
-    private static void WriteTable(XmlWriter writer, WorksheetPart part, SharedStringItem[] strings, int styleCount, SpreadsheetXmlContext context) {
-        SpreadsheetXmlOptionsCodec.InspectNested(part.Worksheet!, context);
-        foreach (OpenXmlElement child in part.Worksheet!.ChildElements) {
-            if (child is not SheetData && child is not SheetDimension && child is not SheetViews && child is not SheetFormatProperties && child is not Columns && child is not MergeCells && child is not Hyperlinks && child is not LegacyDrawing && child is not PageMargins && child is not PageSetup && child is not PrintOptions && child is not HeaderFooter && child is not SheetProperties && child is not SheetProtection)
+    private static void WriteTable(XmlWriter writer, SpreadsheetXmlPackage snapshot, OfficeXmlNode worksheet,
+        string partName, OfficeXmlNode stylesheet, IReadOnlyList<OfficeXmlNode> strings, int styleCount,
+        SpreadsheetXmlColors colors, SpreadsheetXmlContext context) {
+        SpreadsheetXmlOptionsCodec.InspectNested(worksheet, context);
+        foreach (OfficeXmlNode child in worksheet.Children()) {
+            if (!IsSpreadsheetElement(child, "sheetData", "dimension", "sheetViews", "sheetFormatPr", "cols", "mergeCells",
+                "hyperlinks", "legacyDrawing", "pageMargins", "pageSetup", "printOptions", "headerFooter", "sheetPr", "sheetProtection"))
                 context.Omitted("worksheet " + child.LocalName);
 
-            if (child is SheetViews sheetViews && sheetViews.Descendants<SheetView>().Any(view =>
-                    view.GetAttributes().Any(attribute => attribute.LocalName is not "workbookViewId" and not "showGridLines" and not "showRowColHeaders" and not "zoomScale" and not "tabSelected" and not "rightToLeft")))
+            if (child.Is(Ns, "sheetViews") && child.Children(Ns, "sheetView").ToList().Any(view =>
+                    view.Attributes().Any(attribute => attribute.LocalName is not ("workbookViewId" or "showGridLines" or "showRowColHeaders" or "zoomScale" or "tabSelected" or "rightToLeft"))))
                 context.Omitted("worksheet view settings");
         }
-        foreach (IdPartPair child in part.Parts)
-            if (child.OpenXmlPart is not WorksheetCommentsPart && child.OpenXmlPart is not VmlDrawingPart) context.Omitted("worksheet part " + child.OpenXmlPart.ContentType);
-        if (part.ExternalRelationships.Any()) context.Omitted("worksheet external relationships");
+
+        IReadOnlyList<OfficeOpcRelationship> relationships = snapshot.Relationships(partName);
+        foreach (OfficeOpcRelationship relation in relationships) {
+            if (relation.TargetPartName is { } target && relation.Type is not (RelationshipPrefix + "comments" or RelationshipPrefix + "vmlDrawing"))
+                context.Omitted("worksheet part " + snapshot.ContentType(target));
+        }
+        if (relationships.Any(relation => relation.IsExternal && relation.Type != RelationshipPrefix + "hyperlink"))
+            context.Omitted("worksheet external relationships");
         writer.WriteStartElement("Table", Ss.NamespaceName);
-        SpreadsheetXmlGeometry.WriteColumns(writer, part, styleCount, context);
-        var metadata = SpreadsheetXmlMetadata.WriteCellMetadata(part, context);
-        var merges = SpreadsheetXmlMerges.Build(part, metadata.Keys, context, out var rows);
+        SpreadsheetXmlGeometry.WriteColumns(writer, worksheet, stylesheet, styleCount, context);
+        var metadata = SpreadsheetXmlMetadata.WriteCellMetadata(snapshot, worksheet, partName, relationships, colors, context);
+        var merges = SpreadsheetXmlMerges.Build(worksheet, metadata.Keys, context, out var rows);
         var columnStyles = new uint?[257];
-        foreach (Column definition in part.Worksheet.GetFirstChild<Columns>()?.Elements<Column>() ?? Enumerable.Empty<Column>())
-            if (definition.Style != null) for (uint index = definition.Min?.Value ?? 1; index <= Math.Min(256, definition.Max?.Value ?? 256); index++) columnStyles[index] = definition.Style.Value;
-        int lastRow = 0;
-        foreach (Row row in rows) {
-            context.Options.CancellationToken.ThrowIfCancellationRequested();
-            int rowIndex = checked((int)(row.RowIndex?.Value ?? (uint)(lastRow + 1)));
-            Coordinate(rowIndex, 1);
-            if (rowIndex <= lastRow) throw new InvalidDataException("Worksheet row indexes must increase.");
-            lastRow = rowIndex;
-            writer.WriteStartElement("Row", Ss.NamespaceName); Attribute(writer, "Index", rowIndex.ToString(CultureInfo.InvariantCulture));
-            InspectAttributes(row, context, "r", "ht", "customHeight", "hidden", "spans", "s", "customFormat");
-            if (row.Hidden?.Value == true) Attribute(writer, "Hidden", "1");
-            if (row.Height != null && (row.Height.Value != 0 || row.CustomHeight?.Value == true)) Attribute(writer, "Height", OfficeIMO.Core.Internal.OfficeRoundTripText.Format(row.Height.Value, CultureInfo.InvariantCulture));
-            if (row.StyleIndex != null) {
-                if (row.StyleIndex.Value >= styleCount) throw new InvalidDataException("Invalid row style.");
-                Attribute(writer, "StyleID", SpreadsheetXmlStyles.StyleId(row.StyleIndex.Value));
+        foreach (OfficeXmlNode definition in worksheet.Child(Ns, "cols").Children(Ns, "col")) {
+            if (definition.UInt32Attribute("style") is uint style) {
+                for (uint index = definition.UInt32Attribute("min") ?? 1; index <= Math.Min(256, definition.UInt32Attribute("max") ?? 256); index++)
+                    columnStyles[index] = style;
             }
-            if (row.OutlineLevel?.Value > 0) context.Omitted("row outlining");
-            int lastColumn = 0;
-            foreach (Cell cell in row.Elements<Cell>()) {
-                InspectAttributes(cell, context, "r", "s", "t");
-                int column = lastColumn + 1;
-                if (cell.CellReference != null) {
-                    ExcelReference reference = ExcelReference.Parse(cell.CellReference.Value!);
-                    if (reference.Kind != ExcelReferenceKind.Cell || reference.Start.Row != rowIndex) throw new InvalidDataException("Cell address disagrees with its row.");
-                    column = reference.Start.Column;
-                }
-                Coordinate(rowIndex, column);
-                if (column <= lastColumn) throw new InvalidDataException("Worksheet cell indexes must increase.");
-                lastColumn = column;
+        }
+
+        foreach (SpreadsheetXmlMerges.ExportRow source in rows) {
+            context.Options.CancellationToken.ThrowIfCancellationRequested();
+            OfficeXmlNode row = source.Element;
+            int rowIndex = source.Index;
+            writer.WriteStartElement("Row", Ss.NamespaceName);
+            Attribute(writer, "Index", rowIndex.ToString(CultureInfo.InvariantCulture));
+            context.InspectAttributes(row, "r", "ht", "customHeight", "hidden", "spans", "s", "customFormat");
+            if (row.BooleanAttribute("hidden") == true) Attribute(writer, "Hidden", "1");
+            if (row.DoubleAttribute("ht") is double height && (height != 0 || row.BooleanAttribute("customHeight") == true))
+                Attribute(writer, "Height", OfficeRoundTripText.Format(height, CultureInfo.InvariantCulture));
+            uint? rowStyle = row.UInt32Attribute("s");
+            if (rowStyle is uint format) {
+                if (format >= styleCount) throw new InvalidDataException("Invalid row style.");
+                Attribute(writer, "StyleID", SpreadsheetXmlStyles.StyleId(format));
+            }
+            if (row.UInt32Attribute("outlineLevel") > 0) context.Omitted("row outlining");
+
+            foreach (KeyValuePair<int, OfficeXmlNode> item in source.Cells) {
+                int column = item.Key;
+                OfficeXmlNode cell = item.Value;
+                context.InspectAttributes(cell, "r", "s", "t");
                 writer.WriteStartElement("Cell", Ss.NamespaceName); Attribute(writer, "Index", column.ToString(CultureInfo.InvariantCulture));
-                uint style = cell.StyleIndex?.Value ?? 0;
+                uint? explicitStyle = cell.UInt32Attribute("s");
+                uint style = explicitStyle ?? 0;
                 if (style >= styleCount) throw new InvalidDataException("Cell refers to a missing style.");
-                if (cell.StyleIndex != null || row.StyleIndex == null && columnStyles[column] == null)
+                if (explicitStyle != null || rowStyle == null && columnStyles[column] == null)
                     Attribute(writer, "StyleID", SpreadsheetXmlStyles.StyleId(style));
-                if (cell.CellFormula != null) {
-                    InspectAttributes(cell.CellFormula, context, "t");
-                    if (cell.CellFormula.FormulaType != null && cell.CellFormula.FormulaType.Value != CellFormulaValues.Normal) {
+                if (cell.Child(Ns, "f") is { Exists: true } formulaNode) {
+                    context.InspectAttributes(formulaNode, "t");
+                    if (formulaNode.Attribute("t") is not (null or "normal")) {
                         context.Omitted("shared, array or data-table formula structures");
                     } else {
-                        string formula = cell.CellFormula.Text;
+                        string formula = formulaNode.InnerText;
                         if (formula.Length > 8192) throw new InvalidDataException("Formula exceeds XML Spreadsheet's supported length.");
                         var syntax = ExcelFormulaSyntaxTree.Parse(formula);
                         if (syntax.Nodes.OfType<ExcelFormulaStructuredReferenceSyntax>().Any()) context.Omitted("table-structured formula expressions");
                         else Attribute(writer, "Formula", "=" + syntax.ConvertReferences(ExcelReferenceStyle.R1C1, rowIndex, column));
                     }
                 }
-                if (merges.TryGetValue(cell.CellReference?.Value ?? ExcelA1.CellReference(rowIndex, column), out var merge)) {
+                string reference = ExcelA1.CellReference(rowIndex, column);
+                if (merges.TryGetValue(reference, out var merge)) {
                     if (merge.across > 0) Attribute(writer, "MergeAcross", merge.across.ToString(CultureInfo.InvariantCulture));
                     if (merge.down > 0) Attribute(writer, "MergeDown", merge.down.ToString(CultureInfo.InvariantCulture));
                 }
-                if (metadata.TryGetValue(cell.CellReference?.Value ?? ExcelA1.CellReference(rowIndex, column), out var extra))
+                if (metadata.TryGetValue(reference, out var extra))
                     foreach (var attribute in extra.Attributes()) writer.WriteAttributeString(attribute.Name.Namespace == X ? "x" : "ss", attribute.Name.LocalName, attribute.Name.NamespaceName, attribute.Value);
-                WriteValue(writer, cell, strings, part.GetParentParts().OfType<WorkbookPart>().Single(), context);
+                WriteValue(writer, cell, strings, colors, context);
                 if (extra != null) foreach (var child in extra.Elements()) child.WriteTo(writer);
                 writer.WriteEndElement();
             }
@@ -159,21 +185,32 @@ internal static class SpreadsheetXmlWriter {
         writer.WriteEndElement();
     }
 
-    private static void WriteValue(XmlWriter writer, Cell cell, SharedStringItem[] strings, WorkbookPart workbook, SpreadsheetXmlContext context) {
-        string? value = cell.CellValue?.Text;
+    private static void WriteValue(XmlWriter writer, OfficeXmlNode cell, IReadOnlyList<OfficeXmlNode> strings,
+        SpreadsheetXmlColors colors, SpreadsheetXmlContext context) {
+        string? value = cell.ChildText(Ns, "v");
         string type = "Number";
-        OpenXmlCompositeElement? rich = null;
-        if (cell.DataType?.Value == CellValues.SharedString) {
-            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int index) || index < 0 || index >= strings.Length) throw new InvalidDataException("Invalid shared string index.");
-            value = VisibleText(strings[index], context); rich = strings[index]; type = "String";
-        } else if (cell.DataType?.Value == CellValues.InlineString) {
-            value = cell.InlineString == null ? string.Empty : VisibleText(cell.InlineString, context); rich = cell.InlineString; type = "String";
-        } else if (cell.DataType?.Value == CellValues.String) {
-            value = value == null ? null : Utilities.ExcelSanitizer.DecodeXString(value);
-            type = "String";
-        } else if (cell.DataType?.Value == CellValues.Boolean) type = "Boolean";
-        else if (cell.DataType?.Value == CellValues.Error) type = "Error";
-        else if (cell.DataType?.Value == CellValues.Date) type = "DateTime";
+        OfficeXmlNode rich = default;
+        switch (cell.Attribute("t")) {
+            case "s":
+                if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int index) || index < 0 || index >= strings.Count)
+                    throw new InvalidDataException("Invalid shared string index.");
+                rich = strings[index];
+                value = VisibleText(rich, context);
+                type = "String";
+                break;
+            case "inlineStr":
+                rich = cell.Child(Ns, "is");
+                value = VisibleText(rich, context);
+                type = "String";
+                break;
+            case "str":
+                value = value == null ? null : Utilities.ExcelSanitizer.DecodeXString(value);
+                type = "String";
+                break;
+            case "b": type = "Boolean"; break;
+            case "e": type = "Error"; break;
+            case "d": type = "DateTime"; break;
+        }
         if (value == null) return;
         if (value.Length > 32767) throw new InvalidDataException("Cell value exceeds Excel's text limit.");
         if (type == "String") VerifyText(value);
@@ -182,16 +219,21 @@ internal static class SpreadsheetXmlWriter {
         if (type == "Boolean" && value != "0" && value != "1") throw new InvalidDataException("Invalid Boolean cell value.");
         writer.WriteStartElement("Data", Ss.NamespaceName); Attribute(writer, "Type", type);
         if (type == "String") writer.WriteAttributeString("xml", "space", "http://www.w3.org/XML/1998/namespace", "preserve");
-        if (rich?.Elements<Run>().Any() == true) SpreadsheetXmlRichText.Write(writer, rich, workbook, context);
+        if (rich.Child(Ns, "r").Exists) SpreadsheetXmlRichText.Write(writer, rich, colors, context);
         else writer.WriteString(value);
         writer.WriteEndElement();
     }
 
-    private static string VisibleText(OpenXmlCompositeElement source, SpreadsheetXmlContext context) {
-        if (source.Elements<PhoneticRun>().Any()) context.Omitted("phonetic guidance");
-        return string.Concat(source.ChildElements.Select(item => item is Text text
-            ? Utilities.ExcelSanitizer.DecodeXString(text.Text)
-            : item is Run run ? string.Concat(run.Elements<Text>().Select(text => Utilities.ExcelSanitizer.DecodeXString(text.Text))) : string.Empty));
+    private static string VisibleText(OfficeXmlNode source, SpreadsheetXmlContext context) {
+        if (source.Child(Ns, "rPh").Exists) context.Omitted("phonetic guidance");
+        var text = new StringBuilder();
+        foreach (OfficeXmlNode child in source.Children()) {
+            if (child.Is(Ns, "t")) text.Append(Utilities.ExcelSanitizer.DecodeXString(child.InnerText));
+            else if (child.Is(Ns, "r")) {
+                foreach (OfficeXmlNode run in child.Children(Ns, "t")) text.Append(Utilities.ExcelSanitizer.DecodeXString(run.InnerText));
+            }
+        }
+        return text.ToString();
     }
 
     /// <summary>XML Spreadsheet has no xstring escape mechanism for XML-illegal semantic text.</summary>
@@ -203,10 +245,4 @@ internal static class SpreadsheetXmlWriter {
     }
 
     private static void Attribute(XmlWriter writer, string name, string value) => writer.WriteAttributeString("ss", name, Ss.NamespaceName, value);
-
-    private static void InspectAttributes(OpenXmlElement element, SpreadsheetXmlContext context, params string[] supported) {
-        foreach (OpenXmlAttribute attribute in element.GetAttributes())
-            if (!string.IsNullOrEmpty(attribute.NamespaceUri) || !supported.Contains(attribute.LocalName))
-                context.Omitted(element.LocalName + " attribute " + attribute.LocalName);
-    }
 }

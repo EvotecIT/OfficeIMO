@@ -1,57 +1,46 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     internal static class OpenXmlWorkbookElementOrder {
-        internal static void InsertInOrder(Workbook workbook, OpenXmlElement element) {
+        internal static void InsertInOrder(object workbook, object element) {
             ArgumentNullException.ThrowIfNull(workbook);
             ArgumentNullException.ThrowIfNull(element);
+            InsertInOrder(OfficeXmlNode.FromSdk(workbook), OfficeXmlNode.FromSdk(element));
+        }
 
-            if (element is WorkbookProperties) {
-                OpenXmlElement? before = workbook.GetFirstChild<WorkbookProtection>();
-                before ??= workbook.GetFirstChild<BookViews>();
-                before ??= workbook.GetFirstChild<Sheets>();
-                if (before != null) {
-                    workbook.InsertBefore(element, before);
-                } else {
-                    workbook.Append(element);
+        internal static void InsertInOrder(OfficeXmlNode workbook, OfficeXmlNode element) {
+            int order = OrderOf(element.LocalName);
+            for (OfficeXmlNode child = workbook.FirstChild; child.Exists; child = child.NextSibling) {
+                if (child.NamespaceId == OfficeXmlNamespaces.SpreadsheetML && OrderOf(child.LocalName) > order) {
+                    workbook.InsertBefore(element, child);
+                    return;
                 }
-                return;
             }
-
-            if (element is WorkbookProtection) {
-                OpenXmlElement? before = workbook.GetFirstChild<BookViews>();
-                before ??= workbook.GetFirstChild<Sheets>();
-                if (before != null) {
-                    workbook.InsertBefore(element, before);
-                } else if (workbook.GetFirstChild<WorkbookProperties>() is WorkbookProperties properties) {
-                    workbook.InsertAfter(element, properties);
-                } else {
-                    workbook.Append(element);
-                }
-                return;
-            }
-
-            if (element is CalculationProperties) {
-                OpenXmlElement? before = workbook.ChildElements.FirstOrDefault(child =>
-                    string.Equals(child.LocalName, "oleSize", StringComparison.Ordinal)
-                    || string.Equals(child.LocalName, "customWorkbookViews", StringComparison.Ordinal)
-                    || string.Equals(child.LocalName, "pivotCaches", StringComparison.Ordinal)
-                    || string.Equals(child.LocalName, "smartTagPr", StringComparison.Ordinal)
-                    || string.Equals(child.LocalName, "smartTagTypes", StringComparison.Ordinal)
-                    || string.Equals(child.LocalName, "webPublishing", StringComparison.Ordinal)
-                    || string.Equals(child.LocalName, "fileRecoveryPr", StringComparison.Ordinal)
-                    || string.Equals(child.LocalName, "webPublishObjects", StringComparison.Ordinal)
-                    || string.Equals(child.LocalName, "extLst", StringComparison.Ordinal));
-                if (before != null) {
-                    workbook.InsertBefore(element, before);
-                } else {
-                    workbook.Append(element);
-                }
-                return;
-            }
-
             workbook.Append(element);
         }
+
+        private static int OrderOf(string name) => name switch {
+            "fileVersion" => 1,
+            "fileSharing" => 2,
+            "workbookPr" => 3,
+            "workbookProtection" => 4,
+            "bookViews" => 5,
+            "sheets" => 6,
+            "functionGroups" => 7,
+            "externalReferences" => 8,
+            "definedNames" => 9,
+            "calcPr" => 10,
+            "oleSize" => 11,
+            "customWorkbookViews" => 12,
+            "pivotCaches" => 13,
+            "smartTagPr" => 14,
+            "smartTagTypes" => 15,
+            "webPublishing" => 16,
+            "fileRecoveryPr" => 17,
+            "webPublishObjects" => 18,
+            "extLst" => 20,
+            _ => 19
+        };
     }
 }

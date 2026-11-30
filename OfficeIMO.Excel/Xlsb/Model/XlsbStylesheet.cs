@@ -7,8 +7,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         private readonly List<XlsbBorder> _borders = new List<XlsbBorder>();
         private readonly List<XlsbCellFormat> _cellStyleFormats = new List<XlsbCellFormat>();
         private readonly List<XlsbCellFormat> _cellFormats = new List<XlsbCellFormat>();
-        private readonly List<DocumentFormat.OpenXml.Spreadsheet.DifferentialFormat> _differentialFormats =
-            new List<DocumentFormat.OpenXml.Spreadsheet.DifferentialFormat>();
+        private readonly List<OfficeXmlNode> _differentialFormats = new List<OfficeXmlNode>();
 
         internal IReadOnlyDictionary<ushort, string> NumberFormats => _numberFormats;
 
@@ -23,14 +22,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal IReadOnlyList<XlsbCellFormat> CellFormats => _cellFormats;
 
         /// <summary>Differential formats from the DXFS collection, already in their canonical SpreadsheetML shape.</summary>
-        internal IReadOnlyList<DocumentFormat.OpenXml.Spreadsheet.DifferentialFormat> DifferentialFormats => _differentialFormats;
-
-        internal int DifferentialFormatCount => _differentialFormats.Count;
-
-        /// <summary>Provides the decoded differential formats as SpreadsheetML fragments.</summary>
-        internal IEnumerable<OfficeXmlNode> ReadDifferentialFormatMarkup() {
-            foreach (var format in _differentialFormats) yield return OfficeXmlNode.FromSdk(format);
-        }
+        internal IReadOnlyList<OfficeXmlNode> DifferentialFormats => _differentialFormats;
 
         /// <summary>Named cell styles; empty when the part has none or they stay preserved as native records.</summary>
         internal IReadOnlyList<XlsbCellStyle> CellStyles { get; set; } = Array.Empty<XlsbCellStyle>();
@@ -47,7 +39,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal void AddCellFormat(XlsbCellFormat format) => _cellFormats.Add(format);
 
-        internal void AddDifferentialFormat(DocumentFormat.OpenXml.Spreadsheet.DifferentialFormat format) => _differentialFormats.Add(format);
+        internal void AddDifferentialFormat(OfficeXmlNode format) => _differentialFormats.Add(format);
     }
 
     internal sealed class XlsbColor {

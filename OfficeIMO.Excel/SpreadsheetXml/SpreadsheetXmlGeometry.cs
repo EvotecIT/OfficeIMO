@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Utilities;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
@@ -14,7 +16,7 @@ internal static class SpreadsheetXmlGeometry {
         var result = new uint?[257];
         var worksheet = sheet.WorksheetPart.Worksheet!;
         var format = worksheet.GetFirstChild<SheetFormatProperties>() ?? new SheetFormatProperties { DefaultRowHeight = 15 };
-        double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(sheet.WorksheetPart, context) : 7;
+        double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(OfficeXmlNode.FromSdk(sheet.WorksheetPart.GetParentParts().OfType<WorkbookPart>().FirstOrDefault()?.WorkbookStylesPart?.Stylesheet), context) : 7;
         if (table.Attribute(Ss + "DefaultColumnWidth") is XAttribute width) format.DefaultColumnWidth = Width(width.Value, digit);
         if (table.Attribute(Ss + "DefaultRowHeight") is XAttribute height) format.DefaultRowHeight = Dimension(height.Value, 409);
         worksheet.AddChild(format, true);
@@ -39,42 +41,49 @@ internal static class SpreadsheetXmlGeometry {
         return result;
     }
 
-    internal static void WriteColumns(XmlWriter writer, WorksheetPart part, int styleCount, SpreadsheetXmlContext context) {
-        var format = part.Worksheet!.GetFirstChild<SheetFormatProperties>();
-        double digit = format != null || part.Worksheet.GetFirstChild<Columns>()?.Elements<Column>().Any(item => item.Width != null) == true ? DigitWidth(part, context) : 7;
-        if (format != null) {
-            if (format.DefaultRowHeight != null) Attribute(writer, "DefaultRowHeight", format.DefaultRowHeight.Value);
-            Attribute(writer, "DefaultColumnWidth", format.DefaultColumnWidth?.Value == 0
-                ? 0 : ExcelColumnGeometry.GetWidthPixels(null, format, digit, true) * 72d / 96d);
+    internal static void WriteColumns(XmlWriter writer, OfficeXmlNode worksheet, OfficeXmlNode stylesheet,
+        int styleCount, SpreadsheetXmlContext context) {
+        const int ns = OfficeXmlNamespaces.SpreadsheetML;
+        OfficeXmlNode format = worksheet.Child(ns, "sheetFormatPr");
+        List<OfficeXmlNode> columns = worksheet.Child(ns, "cols").Children(ns, "col").ToList();
+        double digit = format.Exists || columns.Any(item => item.Attribute("width") != null) ? DigitWidth(stylesheet, context) : 7D;
+        double? defaultWidth = format.DoubleAttribute("defaultColWidth");
+        uint? baseWidth = format.UInt32Attribute("baseColWidth");
+        if (format.Exists) {
+            if (format.DoubleAttribute("defaultRowHeight") is double rowHeight) Attribute(writer, "DefaultRowHeight", rowHeight);
+            Attribute(writer, "DefaultColumnWidth", defaultWidth == 0
+                ? 0 : ExcelColumnGeometry.GetWidthPixels(null, defaultWidth, baseWidth, digit) * 72D / 96D);
         }
         uint previous = 0;
-        foreach (Column column in part.Worksheet.GetFirstChild<Columns>()?.Elements<Column>() ?? Enumerable.Empty<Column>()) {
+        foreach (OfficeXmlNode column in columns) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
-            uint start = column.Min?.Value ?? 0, end = column.Max?.Value ?? 0;
+            uint start = column.UInt32Attribute("min") ?? 0, end = column.UInt32Attribute("max") ?? 0;
             if (start < 1 || end < start || end > ExcelA1.MaxColumns || start <= previous) throw new InvalidDataException("XML Spreadsheet requires ordered nonoverlapping columns within 256.");
             previous = end;
             if (end > 256) { context.Omitted("column formatting beyond XML Spreadsheet column 256"); if (start > 256) continue; end = 256; }
-            writer.WriteStartElement("Column", Ss.NamespaceName); Attribute(writer, "Index", start);
+            writer.WriteStartElement("Column", Ss.NamespaceName);
+            Attribute(writer, "Index", start);
             if (end > start) Attribute(writer, "Span", end - start);
-            if (column.Width != null && (column.Width.Value != 0 || column.CustomWidth?.Value == true)) Attribute(writer, "Width", column.Width.Value == 0
-                ? 0 : ExcelColumnGeometry.GetWidthPixels(column, format, digit, true) * 72d / 96d);
-            if (column.Hidden?.Value == true) Attribute(writer, "Hidden", 1);
-            if (column.Style != null) {
-                if (column.Style.Value >= styleCount) throw new InvalidDataException("Invalid column style.");
-                writer.WriteAttributeString("ss", "StyleID", Ss.NamespaceName, SpreadsheetXmlStyles.StyleId(column.Style.Value));
+            if (column.DoubleAttribute("width") is double width && (width != 0 || column.BooleanAttribute("customWidth") == true))
+                Attribute(writer, "Width", width == 0 ? 0 : ExcelColumnGeometry.GetWidthPixels(width, defaultWidth, baseWidth, digit) * 72D / 96D);
+            if (column.BooleanAttribute("hidden") == true) Attribute(writer, "Hidden", 1);
+            if (column.UInt32Attribute("style") is uint style) {
+                if (style >= styleCount) throw new InvalidDataException("Invalid column style.");
+                writer.WriteAttributeString("ss", "StyleID", Ss.NamespaceName, SpreadsheetXmlStyles.StyleId(style));
             }
-            if (column.OutlineLevel?.Value > 0 || column.Collapsed?.Value == true) context.Omitted("column outlining");
+            if (column.UInt32Attribute("outlineLevel") > 0 || column.BooleanAttribute("collapsed") == true) context.Omitted("column outlining");
             writer.WriteEndElement();
         }
     }
 
-    private static double DigitWidth(WorksheetPart part, SpreadsheetXmlContext context) {
+    private static double DigitWidth(OfficeXmlNode stylesheet, SpreadsheetXmlContext context) {
         if (context.Options.DefaultFontMaximumDigitWidth is OfficeLength measured) return measured.ToPixels();
-        double digit = ExcelColumnGeometry.GetMaximumDigitWidth(part, out bool resolved);
+        double digit = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out bool resolved);
         if (!resolved) context.Approximate("Default font metrics are unavailable; column point conversion uses a seven-pixel digit width at 96 DPI.");
         else context.Approximate("Column point conversion uses whole-pixel default-font metrics at 96 DPI. Native Excel can rasterize the font at a different window DPI, so physical column widths can differ.");
         return digit;
     }
+
     internal static double Dimension(string text, double maximum) => OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
         && !double.IsInfinity(value) && !double.IsNaN(value) && value >= 0 && value <= maximum ? value : throw new InvalidDataException("Invalid XML Spreadsheet dimension.");
     private static double Width(string text, double digit) {

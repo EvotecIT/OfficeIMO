@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Reads the stylesheet, or returns null when it needs the model.</summary>
         internal static ExcelOwnedStyles? Load(OfficeOpcEditablePackage package, string? partName) {
             if (partName == null) return null;
-            OfficePooledBytes content = package.ReadPart(partName);
+            OfficePooledBytes content = package.ReadPart(partName, serializeParsedXml: true);
             using (content) {
                 var reader = new OfficeXmlPullReader(content.Array, content.Length, processMarkupCompatibility: false);
                 if (reader.Transcoded) return null;
@@ -587,7 +587,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Writes the stylesheet with its new entries.</summary>
         internal void Write() {
             if (!Changed) return;
-            OfficePooledBytes content = _package.ReadPart(_partName);
+            OfficePooledBytes content = _package.ReadPart(_partName, serializeParsedXml: true);
             byte[] result;
             int resultLength;
             using (content) {

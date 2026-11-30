@@ -36,12 +36,7 @@ internal sealed partial class Rar5Archive {
         _limits.Operation.Select(total);
         foreach (Member member in selected) {
             token.ThrowIfCancellationRequested();
-            if (member.CopySource != null) {
-                Part alias = member.Parts[0];
-                _budget.Charge(0, alias.Integrity.Hash == null ? 64 : 4096);
-                Verify(Array.Empty<byte>(), 0, 0, alias.Integrity, member.Path, alias.Offset, token);
-            }
-            consume(member.Path, ReadPayload(member.CopySource ?? member, token));
+            consume(member.Path, ReadVerified(member, token));
         }
         if (directory != null && _limits.Include == null) {
             foreach (Member member in _members) {
@@ -52,10 +47,38 @@ internal sealed partial class Rar5Archive {
         token.ThrowIfCancellationRequested();
     }
 
+    internal long Work => _budget.Work;
+
+    internal bool HasMemberChecksum(int ordinal) {
+        Member member = _members[ordinal];
+        Member source = member.CopySource ?? member;
+        return source.Kind == ArchiveEntryKind.File && source.Parts[source.Parts.Count - 1].Integrity.IsVerifiable;
+    }
+
+    internal long ReadWork(int ordinal) {
+        Member member = _members[ordinal];
+        return PayloadWork(member.CopySource ?? member) + (member.CopySource == null ? 0 : CopyRecordWork(member));
+    }
+
+    internal byte[] ReadByOrdinal(int ordinal, CancellationToken token) => ReadVerified(_members[ordinal], token);
+
+    private byte[] ReadVerified(Member member, CancellationToken token) {
+        if (member.CopySource == null) return ReadPayload(member, token);
+        Part alias = member.Parts[0];
+        _budget.Charge(0, CopyRecordWork(member));
+        Verify(Array.Empty<byte>(), 0, 0, alias.Integrity, member.Path, alias.Offset, token);
+        return ReadPayload(member.CopySource, token);
+    }
+
+    private static long CopyRecordWork(Member member) => member.Parts[0].Integrity.Hash == null ? 64 : 4096;
+
+    // Allow independently for copying, piece checks, and the final checksum over the whole member.
+    private static long PayloadWork(Member member) =>
+        3 * Math.Max(64L, member.Fields.Size) + 4096L * member.Parts.Count(part => part.Integrity.Hash != null);
+
     private byte[] ReadPayload(Member member, CancellationToken token) {
         long size = member.Fields.Size;
-        // Allow independently for copying, piece checks, and the final checksum over the whole member.
-        _budget.Charge(size, 3 * Math.Max(64L, size) + 4096L * member.Parts.Count(part => part.Integrity.Hash != null));
+        _budget.Charge(size, PayloadWork(member));
         var bytes = new byte[(int)size];
         int position = 0;
         for (int index = 0; index < member.Parts.Count; index++) {

@@ -1,16 +1,14 @@
-using DocumentFormat.OpenXml.Packaging;
-
 namespace OfficeIMO.Excel;
 
 /// <summary>
 /// Identifies a package part created or updated by an Excel metadata operation.
 /// </summary>
 public sealed class ExcelPackagePartInfo {
-    internal ExcelPackagePartInfo(OpenXmlPartContainer owner, OpenXmlPart part) {
-        RelationshipId = owner.GetIdOfPart(part);
-        Uri = part.Uri.ToString();
-        ContentType = part.ContentType;
-        RelationshipType = part.RelationshipType;
+    internal ExcelPackagePartInfo(string relationshipId, string uri, string contentType, string relationshipType) {
+        RelationshipId = relationshipId;
+        Uri = uri;
+        ContentType = contentType;
+        RelationshipType = relationshipType;
     }
 
     /// <summary>Gets the relationship identifier used by the owning workbook or worksheet part.</summary>

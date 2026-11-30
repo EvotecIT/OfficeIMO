@@ -1,115 +1,113 @@
-using DocumentFormat.OpenXml.Packaging;
-using X = DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Utilities {
     internal sealed class ExcelWorksheetGeometryIndex {
         private const int MaximumColumnDefinitionWork = 100_000;
         private const int MaximumIndexedRows = 100_000;
         private const int MaximumOverflowRowDefinitionWork = 1_048_576;
-        private readonly X.Column?[] _columns;
-        private readonly IReadOnlyDictionary<int, X.Row> _rows;
-        private readonly X.SheetData? _sheetData;
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+        private readonly ushort[] _columnIndexes;
+        private readonly List<(double? Width, bool Hidden)> _columns;
+        private readonly IReadOnlyDictionary<int, double> _rows;
+        private OfficeXmlNode _sheetData;
         private readonly bool _rowIndexMayBeTruncated;
-        private readonly X.SheetFormatProperties? _sheetFormat;
+        private readonly double? _defaultColumnWidth;
+        private readonly uint? _baseColumnWidth;
         private readonly double _maximumDigitWidth;
         private readonly double _defaultRowHeightPoints;
         private double[]? _overflowRowHeights;
 
         private ExcelWorksheetGeometryIndex(
-            X.Column?[] columns,
-            IReadOnlyDictionary<int, X.Row> rows,
-            X.SheetData? sheetData,
+            ushort[] columnIndexes,
+            List<(double? Width, bool Hidden)> columns,
+            IReadOnlyDictionary<int, double> rows,
+            OfficeXmlNode sheetData,
             bool rowIndexMayBeTruncated,
-            X.SheetFormatProperties? sheetFormat,
+            OfficeXmlNode sheetFormat,
             double maximumDigitWidth,
             double defaultRowHeightPoints) {
+            _columnIndexes = columnIndexes;
             _columns = columns;
             _rows = rows;
             _sheetData = sheetData;
             _rowIndexMayBeTruncated = rowIndexMayBeTruncated;
-            _sheetFormat = (X.SheetFormatProperties?)sheetFormat?.CloneNode(true);
+            _defaultColumnWidth = sheetFormat.DoubleAttribute("defaultColWidth");
+            _baseColumnWidth = sheetFormat.UInt32Attribute("baseColWidth");
             _maximumDigitWidth = maximumDigitWidth;
             _defaultRowHeightPoints = defaultRowHeightPoints;
         }
 
-        internal static ExcelWorksheetGeometryIndex Create(WorksheetPart? worksheetPart, OfficeIMO.Drawing.OfficeFontFaceCollection? fonts = null) {
-            X.Worksheet? worksheet = worksheetPart?.Worksheet;
-            X.SheetFormatProperties? format = worksheet?.GetFirstChild<X.SheetFormatProperties>();
-            double defaultRowHeight = format?.DefaultRowHeight?.Value > 0
-                ? format.DefaultRowHeight.Value
-                : 15D;
-
-            var columns = new X.Column?[16385];
+        internal static ExcelWorksheetGeometryIndex Create(OfficeXmlNode worksheet, double maximumDigitWidth, bool snapshotRows = false) {
+            OfficeXmlNode format = worksheet.Child(Spreadsheet, "sheetFormatPr");
+            double? defaultRowHeight = format.DoubleAttribute("defaultRowHeight");
+            var columnIndexes = new ushort[16385];
+            var columns = new List<(double? Width, bool Hidden)> { default };
             int remainingColumnWork = MaximumColumnDefinitionWork;
-            foreach (X.Column definition in worksheet?
-                .GetFirstChild<X.Columns>()?
-                .Elements<X.Column>() ?? Enumerable.Empty<X.Column>()) {
-                if (remainingColumnWork <= 0) {
-                    break;
-                }
+            foreach (OfficeXmlNode definition in worksheet.Child(Spreadsheet, "cols").Children(Spreadsheet, "col")) {
+                if (remainingColumnWork <= 0) break;
                 remainingColumnWork--;
 
-                if (definition.Min?.Value is not uint minimum ||
-                    definition.Max?.Value is not uint maximum ||
-                    minimum == 0U ||
-                    minimum > 16384U ||
-                    maximum < minimum) {
+                if (definition.UInt32Attribute("min") is not uint minimum ||
+                    definition.UInt32Attribute("max") is not uint maximum ||
+                    minimum == 0U || minimum > 16384U || maximum < minimum) {
                     continue;
                 }
 
-                int start = (int)minimum;
+                ushort index = 0;
                 int end = (int)Math.Min(16384U, maximum);
-
-                for (int column = start; column <= end && remainingColumnWork > 0; column++, remainingColumnWork--) {
-                    columns[column] ??= definition;
+                for (int column = (int)minimum; column <= end && remainingColumnWork > 0; column++, remainingColumnWork--) {
+                    if (columnIndexes[column] != 0) continue;
+                    if (index == 0) {
+                        index = (ushort)columns.Count;
+                        columns.Add((definition.DoubleAttribute("width"), definition.BooleanAttribute("hidden") == true));
+                    }
+                    columnIndexes[column] = index;
                 }
             }
 
-            X.SheetData? sheetData = worksheet?.GetFirstChild<X.SheetData>();
-            var rows = new Dictionary<int, X.Row>();
+            OfficeXmlNode sheetData = worksheet.Child(Spreadsheet, "sheetData");
+            var rows = new Dictionary<int, double>();
             int processedRowDefinitions = 0;
             bool rowIndexMayBeTruncated = false;
-            foreach (X.Row row in sheetData?.Elements<X.Row>() ?? Enumerable.Empty<X.Row>()) {
+            foreach (OfficeXmlNode row in sheetData.Children(Spreadsheet, "row")) {
                 if (processedRowDefinitions >= MaximumIndexedRows) {
                     rowIndexMayBeTruncated = true;
                     break;
                 }
                 processedRowDefinitions++;
 
-                if (row.RowIndex?.Value is uint rowIndex && rowIndex > 0U && rowIndex <= 1048576U) {
-                    int index = (int)rowIndex;
-                    if (!rows.ContainsKey(index)) {
-                        rows[index] = row;
-                    }
+                if (row.UInt32Attribute("r") is uint index && index > 0U && index <= 1048576U && !rows.ContainsKey((int)index)) {
+                    rows.Add((int)index, ReadRowHeight(row));
                 }
             }
 
-            return new ExcelWorksheetGeometryIndex(
-                columns,
-                rows,
-                sheetData,
-                rowIndexMayBeTruncated,
-                format,
-                ExcelColumnGeometry.GetMaximumDigitWidth(worksheetPart, fonts),
-                defaultRowHeight);
+            var geometry = new ExcelWorksheetGeometryIndex(columnIndexes, columns, rows, sheetData, rowIndexMayBeTruncated,
+                format, maximumDigitWidth, defaultRowHeight > 0D ? defaultRowHeight.Value : 15D);
+            if (snapshotRows) {
+                if (rowIndexMayBeTruncated) geometry.EnsureOverflowRowsIndexed();
+                geometry._sheetData = default;
+            }
+            return geometry;
         }
 
         internal int GetSimpleColumnWidthPixels(int columnIndex) =>
             GetColumnWidthPixels(columnIndex, _maximumDigitWidth);
 
         internal int GetColumnWidthPixels(int columnIndex, double maximumDigitWidth) {
-            X.Column? column = columnIndex > 0 && columnIndex < _columns.Length ? _columns[columnIndex] : null;
-            return ExcelColumnGeometry.GetWidthPixels(column, _sheetFormat, maximumDigitWidth);
+            (double? width, bool hidden) = GetColumn(columnIndex);
+            return hidden ? 0 : ExcelColumnGeometry.GetWidthPixels(width, _defaultColumnWidth, _baseColumnWidth, maximumDigitWidth);
         }
 
         /// <summary>Uses authored worksheet geometry, retaining the export fallback for unspecified widths.</summary>
         internal double GetExportColumnWidthPixels(int columnIndex, double fallbackPixels) {
-            X.Column? column = columnIndex > 0 && columnIndex < _columns.Length ? _columns[columnIndex] : null;
-            if (!(column?.Width?.Value > 0D) &&
-                !(_sheetFormat?.DefaultColumnWidth?.Value > 0D) && !(_sheetFormat?.BaseColumnWidth?.Value > 0U))
-                return fallbackPixels;
-            return ExcelColumnGeometry.GetWidthPixels(column, _sheetFormat, _maximumDigitWidth, includeHidden: true);
+            (double? width, _) = GetColumn(columnIndex);
+            if (!(width > 0D) && !(_defaultColumnWidth > 0D) && !(_baseColumnWidth > 0U)) return fallbackPixels;
+            return ExcelColumnGeometry.GetWidthPixels(width, _defaultColumnWidth, _baseColumnWidth, _maximumDigitWidth);
         }
+
+        private (double? Width, bool Hidden) GetColumn(int columnIndex) =>
+            columnIndex > 0 && columnIndex < _columnIndexes.Length ? _columns[_columnIndexes[columnIndex]] : default;
 
         /// <summary>Resolves the font-dependent Excel column metric as a physical image-anchor length.</summary>
         internal OfficeLength GetColumnLength(int columnIndex) => OfficeLength.Pixels(GetSimpleColumnWidthPixels(columnIndex));
@@ -123,28 +121,14 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         private double GetRowHeightPoints(int rowIndex) {
-            _rows.TryGetValue(rowIndex, out X.Row? row);
-            if (row?.Hidden?.Value == true) {
-                return 0;
-            }
+            double height = _rows.TryGetValue(rowIndex, out double indexed) ? indexed : GetOverflowRowHeight(rowIndex);
+            return height < 0D ? 0D : height > 0D ? height : _defaultRowHeightPoints;
+        }
 
-            double heightPoints = _defaultRowHeightPoints;
-            if (row != null) {
-                if (row.Height?.Value > 0 && row.CustomHeight?.Value == true) {
-                    heightPoints = row.Height.Value;
-                }
-            } else {
-                double overflowHeight = GetOverflowRowHeight(rowIndex);
-                if (overflowHeight < 0D) {
-                    return 0;
-                }
-
-                if (overflowHeight > 0D) {
-                    heightPoints = overflowHeight;
-                }
-            }
-
-            return heightPoints;
+        private static double ReadRowHeight(OfficeXmlNode row) {
+            if (row.BooleanAttribute("hidden") == true) return -1D;
+            double? height = row.DoubleAttribute("ht");
+            return height > 0D && row.BooleanAttribute("customHeight") == true ? height.Value : 0D;
         }
 
         private double GetOverflowRowHeight(int rowIndex) {
@@ -164,23 +148,19 @@ namespace OfficeIMO.Excel.Utilities {
             var heights = new double[1048577];
             var assigned = new bool[1048577];
             int processedRowDefinitions = 0;
-            foreach (X.Row row in _sheetData?.Elements<X.Row>() ?? Enumerable.Empty<X.Row>()) {
+            foreach (OfficeXmlNode row in _sheetData.Children(Spreadsheet, "row")) {
                 if (processedRowDefinitions >= MaximumOverflowRowDefinitionWork) {
                     break;
                 }
                 processedRowDefinitions++;
 
-                if (row.RowIndex?.Value is not uint rowIndex || rowIndex == 0U || rowIndex > 1048576U ||
+                if (row.UInt32Attribute("r") is not uint rowIndex || rowIndex == 0U || rowIndex > 1048576U ||
                     _rows.ContainsKey((int)rowIndex) || assigned[rowIndex]) {
                     continue;
                 }
 
                 assigned[rowIndex] = true;
-                heights[rowIndex] = row.Hidden?.Value == true
-                    ? -1D
-                    : row.Height?.Value > 0D && row.CustomHeight?.Value == true
-                        ? row.Height.Value
-                        : 0D;
+                heights[rowIndex] = ReadRowHeight(row);
             }
 
             _overflowRowHeights = heights;

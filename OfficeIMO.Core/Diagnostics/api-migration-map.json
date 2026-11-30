@@ -38,15 +38,15 @@
       "target": "OfficeIMO.Drawing.OfficeImageFormat",
       "replace": [
         "OfficeIMO.Drawing.OfficeImageExportFormat",
-        "DocumentFormat.OpenXml.Packaging.ImagePartType"
+        "ImagePartType (Open XML SDK)"
       ],
-      "notes": "Keep the existing Core image format. Export capabilities remain format-specific subsets; external SDK types are mapped at the format boundary, not deleted. Check actual SDK ImagePartType namespace per caller."
+      "notes": "Keep the existing Core image format. Export capabilities remain format-specific subsets; map legacy image part types to the corresponding image format at each format boundary."
     },
     {
       "target": "OfficeIMO.OfficePageOrientation",
       "replace": [
-        "DocumentFormat.OpenXml.Wordprocessing.PageOrientationValues",
-        "DocumentFormat.OpenXml.Spreadsheet.OrientationValues"
+        "PageOrientationValues (WordprocessingML)",
+        "OrientationValues (SpreadsheetML)"
       ],
       "notes": "Word already maps the existing Core orientation through generated Open XML converters. Keep that Core type. Map format-only Default/Automatic distinctly; a missing orientation is not necessarily Portrait. External SDK types stay inside format adapters."
     }

@@ -25,8 +25,13 @@ internal static class ArchiveWriteSource {
                     pending.Push(child);
                 } else {
                     string file = child;
+                    int executeBits = 0;
+#if NET6_0_OR_GREATER
+                    if (options.PreserveUnixExecutePermissions && !OperatingSystem.IsWindows())
+                        executeBits = (int)File.GetUnixFileMode(file) & 0x49;
+#endif
                     entries.Add((relative, ArchiveWriteEntry.File(relative,
-                        () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time)));
+                        () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time, executeBits)));
                 }
             }
         }

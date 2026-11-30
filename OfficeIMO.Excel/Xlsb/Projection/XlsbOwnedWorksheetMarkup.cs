@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         // and group them in worksheet schema order, as the model's worksheet save does.
         private static void WriteFeatures(OfficeXmlNode worksheet, XlsbSheet source, params string[] localNames) {
             foreach (string name in localNames) {
-                foreach (OfficeXmlNode element in source.ReadFeatureMarkup()) {
+                foreach (OfficeXmlNode element in source.FeatureElements) {
                     if (element.Is(Spreadsheet, name)) worksheet.Append(element);
                 }
             }

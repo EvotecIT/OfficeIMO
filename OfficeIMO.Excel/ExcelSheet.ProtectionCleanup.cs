@@ -1,34 +1,35 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal void CleanupProtectionArtifacts() {
-            var worksheet = WorksheetRoot;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetGridRoot;
 
-            var protections = worksheet.Elements<SheetProtection>().ToList();
-            SheetProtection? primaryProtection = protections.FirstOrDefault();
-            if (primaryProtection != null) {
+            var protections = worksheet.Children(spreadsheet, "sheetProtection").ToList();
+            OfficeXmlNode primaryProtection = protections.FirstOrDefault();
+            if (primaryProtection.Exists) {
                 foreach (var duplicateProtection in protections.Skip(1)) {
                     duplicateProtection.Remove();
                 }
 
-                primaryProtection.Sheet = true;
+                primaryProtection.SetBooleanAttribute("sheet", true);
             }
 
-            var protectedRanges = worksheet.Elements<ProtectedRanges>().FirstOrDefault();
-            if (protectedRanges == null) {
+            var protectedRanges = worksheet.Child(spreadsheet, "protectedRanges");
+            if (protectedRanges.IsNone) {
                 return;
             }
 
-            if (primaryProtection == null) {
-                worksheet.RemoveChild(protectedRanges);
+            if (primaryProtection.IsNone) {
+                protectedRanges.Remove();
                 return;
             }
 
             var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var protectedRange in protectedRanges.Elements<ProtectedRange>().ToList()) {
-                string? name = protectedRange.Name?.Value;
-                string? range = protectedRange.SequenceOfReferences?.InnerText;
+            foreach (var protectedRange in protectedRanges.Children(spreadsheet, "protectedRange").ToList()) {
+                string? name = protectedRange.Attribute("name");
+                string? range = protectedRange.Attribute("sqref");
                 if (string.IsNullOrWhiteSpace(name) ||
                     string.IsNullOrWhiteSpace(range) ||
                     !seenNames.Add(name!) ||
@@ -37,8 +38,8 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            if (!protectedRanges.Elements<ProtectedRange>().Any()) {
-                worksheet.RemoveChild(protectedRanges);
+            if (protectedRanges.Child(spreadsheet, "protectedRange").IsNone) {
+                protectedRanges.Remove();
             }
         }
 

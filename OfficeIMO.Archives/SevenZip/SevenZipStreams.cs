@@ -25,6 +25,7 @@ internal sealed class SevenZipFolder {
     private uint? PackedCrc { get; }
     internal long Size { get; set; }
     internal uint? Crc { get; set; }
+    internal bool HasFolderChecksum => Crc.HasValue || PackedCrc.HasValue;
     internal SevenZipExtent[] Extents { get; set; } = Array.Empty<SevenZipExtent>();
 
     internal ArchiveCompression Compression => Method switch {
@@ -45,14 +46,19 @@ internal sealed class SevenZipFolder {
         }
     }
 
+    internal long MinimumWork {
+        get {
+            long work = Math.Max(8192, Math.Max(PackedSize, Size));
+            return PackedCrc.HasValue ? work + Math.Min(PackedSize, long.MaxValue - work) : work;
+        }
+    }
+
     internal byte[] Decode(Stream source, long maximum, string limitName, ArchiveBlockBudget budget, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), limitName);
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
-        long work = Math.Max(8192, Math.Max(PackedSize, Size));
-        if (PackedCrc.HasValue) work += Math.Min(PackedSize, long.MaxValue - work);
-        budget.Charge(Size, work);
+        budget.Charge(Size, MinimumWork);
         var output = new byte[(int)Size];
         using var slice = new SeekableReadWindowStream(source, Offset, PackedSize, preserveSourcePosition: false);
         using var packed = new BufferedStream(slice, 8192);

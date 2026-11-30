@@ -16,7 +16,7 @@ public sealed class ArchiveGroupedReadTests {
         });
         Assert.Equal(Encoding.UTF8.GetBytes("second"), ArchiveInspectionTests.Bytes(batch.Members[0].Content));
         Assert.Equal(Encoding.UTF8.GetBytes("first"), ArchiveInspectionTests.Bytes(batch.Members[1].Content));
-        Assert.Equal(11, batch.SelectedBytes); Assert.Equal(14, batch.DecodedFolderBytes);
+        Assert.Equal(11, batch.SelectedBytes); Assert.Equal(14, batch.DecodedBytes);
         Assert.Equal(32768, batch.DecompressionWorkBytes); Assert.Equal(14, inspection.ReadBytes);
         Assert.Equal(32768, inspection.DecompressionWorkBytes);
         // The original single-member API still consumes the folder for every request.
@@ -36,7 +36,7 @@ public sealed class ArchiveGroupedReadTests {
         Assert.Equal(batch.Members[0].Entry.AuthoredPath, batch.Members[1].Entry.AuthoredPath);
         Assert.Equal(Encoding.UTF8.GetBytes("world"), ArchiveInspectionTests.Bytes(batch.Members[0].Content));
         Assert.Equal(Encoding.UTF8.GetBytes("hello"), ArchiveInspectionTests.Bytes(batch.Members[1].Content));
-        Assert.Equal(10, batch.SelectedBytes); Assert.Equal(10, batch.DecodedFolderBytes);
+        Assert.Equal(10, batch.SelectedBytes); Assert.Equal(10, batch.DecodedBytes);
         Assert.Equal(65536, batch.DecompressionWorkBytes);
     }
 
@@ -49,7 +49,7 @@ public sealed class ArchiveGroupedReadTests {
         Assert.False(inspection.Entries[1].CanRead);
         using ArchiveReadBatch batch = inspection.ReadMembers(new[] { 0 }, 5);
         Assert.Equal(Encoding.UTF8.GetBytes("hello"), ArchiveInspectionTests.Bytes(Assert.Single(batch.Members).Content));
-        Assert.Equal(5, batch.DecodedFolderBytes); Assert.Equal(32768, batch.DecompressionWorkBytes);
+        Assert.Equal(5, batch.DecodedBytes); Assert.Equal(32768, batch.DecompressionWorkBytes);
     }
 
     [Theory]
@@ -65,7 +65,7 @@ public sealed class ArchiveGroupedReadTests {
         Assert.True(member.Entry.FolderChecksumFrameCount > 0);
         Assert.Equal(expected, ArchiveInspectionTests.Bytes(member.Content));
         Assert.Equal(expected.LongLength, batch.SelectedBytes);
-        Assert.Equal(member.Entry.FolderExpandedBytes, batch.DecodedFolderBytes);
+        Assert.Equal(member.Entry.FolderExpandedBytes, batch.DecodedBytes);
     }
 
     [Theory]
@@ -149,10 +149,10 @@ public sealed class ArchiveGroupedReadTests {
         using ArchiveInspection inspection = ArchiveInspector.Open(source,
             new ArchiveInspectionOptions { MaxExpandedBytes = 1, MaxDecompressionWorkBytes = 1 });
         using ArchiveReadBatch empty = inspection.ReadMembers(Array.Empty<int>(), 0);
-        Assert.Empty(empty.Members); Assert.Equal(0, empty.SelectedBytes); Assert.Equal(0, empty.DecodedFolderBytes);
+        Assert.Empty(empty.Members); Assert.Equal(0, empty.SelectedBytes); Assert.Equal(0, empty.DecodedBytes);
         using ArchiveReadBatch selected = inspection.ReadMembers(new[] { 0 }, 0);
         Assert.Equal(0, Assert.Single(selected.Members).Content.Length);
-        Assert.Equal(0, selected.DecodedFolderBytes); Assert.Equal(0, selected.DecompressionWorkBytes);
+        Assert.Equal(0, selected.DecodedBytes); Assert.Equal(0, selected.DecompressionWorkBytes);
         Assert.Equal(0, inspection.ReadBytes);
     }
 }

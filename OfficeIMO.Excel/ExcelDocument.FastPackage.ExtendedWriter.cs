@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 using System.Xml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -127,12 +128,12 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            internal static Stylesheet? GetWorkbookStylesheet(ExtendedWorkbookPackageModel model) {
+            internal static OfficeXmlNode GetWorkbookStylesheet(ExtendedWorkbookPackageModel model) {
                 foreach (var part in model.Parts) {
-                    if (part.Part is WorkbookStylesPart stylesPart) return stylesPart.Stylesheet;
+                    if (part.Part is WorkbookStylesPart stylesPart) return OfficeXmlNode.FromSdk(stylesPart.Stylesheet);
                 }
 
-                return null;
+                return default;
             }
 
             /// <summary>Whether the direct worksheet styles can carry the workbook's differential and custom number formats.</summary>

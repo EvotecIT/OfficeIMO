@@ -250,10 +250,13 @@ public sealed class TarArchiveTests {
     public void SingleFileGZipExtractsUnderItsStoredOrPackageName() {
         using var fixture = new ArchiveFixtures();
         string named = Path.Combine(fixture.Root, "named.gz");
-        File.WriteAllBytes(named, GZip(new byte[] { 1, 2 }, new GZipWriterOptions { FileName = "inner.bin" }));
+        // These leading zero blocks resemble an empty TAR until the following file content is decoded.
+        byte[] content = new byte[2048].Concat(new byte[] { 1, 2 }).ToArray();
+        File.WriteAllBytes(named, GZip(content, new GZipWriterOptions { FileName = "inner.bin" }));
         var result = ArchiveExtractor.Extract(named, fixture.Destination);
         Assert.Equal(ArchiveFormat.GZip, result.Format);
         Assert.Equal("inner.bin", Assert.Single(result.Files).RelativePath);
+        Assert.Equal(content, File.ReadAllBytes(Path.Combine(fixture.Destination, "inner.bin")));
 
         string unnamed = Path.Combine(fixture.Root, "notes.txt.gz");
         File.WriteAllBytes(unnamed, GZip(new byte[] { 3 }));
@@ -262,7 +265,8 @@ public sealed class TarArchiveTests {
         string hostile = Path.Combine(fixture.Root, "hostile.gz");
         File.WriteAllBytes(hostile, GZip(new byte[] { 4 }, new GZipWriterOptions { FileName = "../evil" }));
         Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(hostile, Path.Combine(fixture.Root, "third")));
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(hostile));
+        using ArchiveInspection inspection = ArchiveInspector.Open(hostile);
+        Assert.Equal("../evil", Assert.Single(inspection.Entries).RawName);
     }
 
     [Theory]

@@ -1,5 +1,7 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -8,16 +10,28 @@ namespace OfficeIMO.Excel {
         /// independently of cell formatting and named style-format references.
         /// </summary>
         internal OfficeFontInfo? GetWorkbookDefaultFontInfo() {
-            Stylesheet? styles = WorkbookPartRoot.WorkbookStylesPart?.Stylesheet;
-            Font? font = styles?.Fonts?.Elements<Font>().FirstOrDefault();
-            string? name = font?.GetFirstChild<FontName>()?.Val?.Value;
-            if (string.IsNullOrWhiteSpace(name) || font == null) return null;
+            if (TryReadOwnedPackage((package, workbook) => {
+                string? styles = package.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
+                return styles != null && package.PartExists(styles) ? ReadDefaultFont(ReadPartRoot(package, styles)) : null;
+            }, out OfficeFontInfo? owned)) return owned;
+
+            return ReadDefaultFont(ExcelPartRef.Workbook(this).WorkbookStyles.Root);
+        }
+
+        internal static OfficeFontInfo? ReadDefaultFont(OfficeXmlNode styles) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode font = styles.Child(ns, "fonts").Child(ns, "font");
+            string? name = font.Child(ns, "name").Attribute("val");
+            if (string.IsNullOrWhiteSpace(name)) return null;
 
             OfficeFontStyle face = OfficeFontStyle.Regular;
-            if (ExcelOpenXmlFontProperty.IsEnabled(font.GetFirstChild<Bold>())) face |= OfficeFontStyle.Bold;
-            if (ExcelOpenXmlFontProperty.IsEnabled(font.GetFirstChild<Italic>())) face |= OfficeFontStyle.Italic;
-            if (ExcelOpenXmlFontProperty.IsUnderlineEnabled(font.GetFirstChild<Underline>())) face |= OfficeFontStyle.Underline;
-            return new OfficeFontInfo(name, font.GetFirstChild<FontSize>()?.Val?.Value ?? 11D, face);
+            OfficeXmlNode bold = font.Child(ns, "b");
+            OfficeXmlNode italic = font.Child(ns, "i");
+            OfficeXmlNode underline = font.Child(ns, "u");
+            if (bold.Exists && (bold.BooleanAttribute("val") ?? true)) face |= OfficeFontStyle.Bold;
+            if (italic.Exists && (italic.BooleanAttribute("val") ?? true)) face |= OfficeFontStyle.Italic;
+            if (underline.Exists && underline.Attribute("val") != "none") face |= OfficeFontStyle.Underline;
+            return new OfficeFontInfo(name!, font.Child(ns, "sz").DoubleAttribute("val") ?? 11D, face);
         }
     }
 }

@@ -224,7 +224,7 @@ namespace OfficeIMO.Excel {
         private static ExcelWorkbookDataReader WrapProjectedBinary(ExcelDocument document, ExcelReaderOptions options) {
             ExcelDocumentReader? readerOwner = null;
             try {
-                readerOwner = ExcelDocumentReader.Wrap(document._spreadSheetDocument, options);
+                readerOwner = document.CreateReader(options);
                 return CreateOpenXml(readerOwner, options, document);
             } catch {
                 if (readerOwner == null) {
@@ -354,7 +354,7 @@ namespace OfficeIMO.Excel {
             ExcelDocumentReader? readerOwner = null;
             try {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                readerOwner = ExcelDocumentReader.Wrap(document._spreadSheetDocument, options);
+                readerOwner = document.CreateReader(options);
                 return CreateOpenXml(readerOwner, options, document);
             } catch {
                 if (readerOwner == null) {

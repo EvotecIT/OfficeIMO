@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (sharedStringTableChanged) {
-                ExcelXmlPartWriter.SavePreservingLineEndings(sharedStringTablePart, sharedStringTable);
+                ExcelXmlPartWriter.SavePreservingLineEndings(sharedStringTablePart.GetStream, sharedStringTable.WriteTo);
                 _sharedStringCache.Clear();
                 _sharedStringTableCount = itemCount;
             }

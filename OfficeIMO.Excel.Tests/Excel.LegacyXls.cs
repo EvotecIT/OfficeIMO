@@ -1330,6 +1330,12 @@ namespace OfficeIMO.Tests {
             ExcelWorksheetViewInfo projectedView = projected.View.Inspect();
             Assert.Equal(120U, projectedView.ZoomScale);
             Assert.Equal(90U, projectedView.ZoomScaleNormal);
+            SheetView projectedSheetView = projected.WorksheetPart.Worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+            foreach (PaneValues selectionPane in new[] { PaneValues.TopLeft, PaneValues.BottomRight, PaneValues.BottomLeft }) {
+                Selection selection = Assert.Single(projectedSheetView.Elements<Selection>(), item => item.Pane?.Value == selectionPane);
+                Assert.Equal("B3", selection.ActiveCell!.Value);
+                Assert.Equal("B3:C4", selection.SequenceOfReferences!.InnerText);
+            }
 
             using var output = new MemoryStream();
             document.Save(output);
@@ -1999,18 +2005,18 @@ namespace OfficeIMO.Tests {
         }
 
         private static partial class LegacyXlsTestWorkbookBuilder {
-            internal static byte[] CreateMinimalWorkbookStream() {
+            internal static byte[] CreateMinimalWorkbookStream(string text = "Name", double number = 42d) {
                 using var stream = new MemoryStream();
                 WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x05, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
                 long boundSheetPosition = stream.Position;
                 WriteRecord(stream, 0x0085, BuildBoundSheetPayload(0, "Sheet1"));
-                WriteRecord(stream, 0x00fc, BuildSstPayload("Name"));
+                WriteRecord(stream, 0x00fc, BuildSstPayload(text));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 
                 int sheetOffset = checked((int)stream.Position);
                 WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x10, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
                 WriteRecord(stream, 0x00fd, BuildLabelSstPayload(0, 0, 0));
-                WriteRecord(stream, 0x0203, BuildNumberPayload(1, 1, 42d));
+                WriteRecord(stream, 0x0203, BuildNumberPayload(1, 1, number));
                 WriteRecord(stream, 0x0205, BuildBoolErrPayload(2, 0, true));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 
@@ -2624,6 +2630,8 @@ namespace OfficeIMO.Tests {
                 WriteRecord(stream, 0x023e, BuildWindow2Payload(frozen: true, frozenWithoutSplit: true, showFormulas: true, showGridlines: false, showRowColumnHeadings: false, showZeroValues: false, defaultGridColor: false, gridLineColorIndex: 22, rightToLeft: true, showOutlineSymbols: false, tabSelected: true, pageBreakPreview: true, firstVisibleRow: 4, firstVisibleColumn: 2, pageBreakPreviewZoom: 120, normalZoom: 90));
                 WriteRecord(stream, 0x0041, BuildPanePayload(leftColumns: 1, topRows: 2));
                 WriteRecord(stream, 0x001d, BuildSelectionPayload(pane: 3));
+                WriteRecord(stream, 0x001d, BuildSelectionPayload(pane: 0));
+                WriteRecord(stream, 0x001d, BuildSelectionPayload(pane: 2));
                 WriteRecord(stream, 0x00e5, BuildMergeCellsPayload((0, 0, 0, 2)));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 

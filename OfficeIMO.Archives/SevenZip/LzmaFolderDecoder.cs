@@ -7,7 +7,6 @@ internal sealed class LzmaFolderDecoder {
     private const int LiteralModelSize = 768;
     private const int MaxMatchLength = 273;
     private const int StreamingSlice = 64 * 1024;
-    private const int ExpansionStep = 4096;
     private byte[] _output;
     private readonly uint _dictionarySize;
     private readonly LzmaOutputSink? _sink;
@@ -49,7 +48,7 @@ internal sealed class LzmaFolderDecoder {
     /// fixed models. A block or member that produces nothing still pays it. Streaming decoders also charge each LZMA2
     /// chunk (its packed and plain sizes) or LZMA slice before decoding it, and the history they copy when it slides or
     /// grows. Expanded bytes are charged as they are decoded: each LZMA2 chunk's declared size before it is decoded, and
-    /// LZMA output every 4 KiB. The sink charges selected bytes when it publishes them.</summary>
+    /// each LZMA symbol before it writes bytes to history. The sink charges selected bytes when it publishes them.</summary>
     internal const int StreamingSetupWork = 64 * 1024 + 4096;
 
     /// <summary>Creates a decoder that streams through a sliding dictionary. History is allocated as output grows, up
@@ -74,36 +73,20 @@ internal sealed class LzmaFolderDecoder {
             // end marker exactly at the limit is still accepted.
             long room = Math.Max(0, _sink!.MaximumTotal - Produced);
             int hardEnd = (int)Math.Min(_output.Length, _position + room);
-            // The output size is unknown, so expansion is charged in small steps as it is decoded, before it is published.
-            int charged = _position;
             try {
                 while (_position < softEnd) {
-                    if (_position - charged >= ExpansionStep) {
-                        token.ThrowIfCancellationRequested();
-                        budget.Charge(_position - charged, 0);
-                        charged = _position;
-                    }
-                    if (!DecodeSymbol(reader, hardEnd)) {
+                    if (!DecodeSymbol(reader, hardEnd, budget)) {
                         if (!reader.CodeIsZero) throw new InvalidDataException("The LZMA end marker is not followed by a flushed range coder.");
                         token.ThrowIfCancellationRequested();
-                        budget.Charge(_position - charged, 0);
-                        // A failed write must not charge the same bytes again.
-                        charged = _position;
                         Flush();
                         return;
                     }
                 }
             } catch (InvalidDataException) when (_reachedOutputEnd && hardEnd < _output.Length && !_sink.DestinationFailed) {
-                // Bytes decoded since the last checkpoint were attempted expansion, so they stay charged; then the
-                // symbol, which needs at most one maximum match beyond the limit, fails admission with the limit error.
-                budget.Charge(_position - charged, 0);
+                token.ThrowIfCancellationRequested();
                 _sink.Admit(Produced + MaxMatchLength + 1);
                 throw;
-            } catch (Exception error) when (error is not OperationCanceledException && ChargeAttempted(budget, _position - charged)) {
-                throw;
             }
-            token.ThrowIfCancellationRequested();
-            budget.Charge(_position - charged, 0);
         }
     }
 
@@ -247,12 +230,13 @@ internal sealed class LzmaFolderDecoder {
             throw new InvalidDataException("The LZMA stream does not finish at its declared packed size.");
     }
 
-    private bool DecodeSymbol(LzmaRangeDecoder reader, int end) {
+    private bool DecodeSymbol(LzmaRangeDecoder reader, int end, ArchiveBlockBudget? expansion = null) {
         int context = (int)((_position - _historyStart) & _positionMask);
         int stateAndContext = _state * PositionContextCount + context;
         if (reader.Bit(_matches, stateAndContext) == 0) {
             if (_position == end) throw OutputEnd("The LZMA stream exceeds its declared output size.");
             byte literal = ReadLiteral(reader);
+            expansion?.Charge(1, 0);
             _output[_position++] = literal;
             _state = _state < 4 ? 0 : _state - (_state < 10 ? 3 : 6);
             return true;
@@ -282,18 +266,9 @@ internal sealed class LzmaFolderDecoder {
         }
         if (length > end - _position) throw OutputEnd("An LZMA match exceeds its declared output size.");
         int from = HistoryOffset(_recent[0]);
+        expansion?.Charge(length, 0);
         for (int i = 0; i < length; i++) _output[_position++] = _output[from++];
         return true;
-    }
-
-    /// <summary>Charges expansion decoded before a failure; never filters the exception. A shared limit it would break
-    /// leaves the original failure in place.</summary>
-    private static bool ChargeAttempted(ArchiveBlockBudget budget, int expanded) {
-        try {
-            if (expanded > 0) budget.Charge(expanded, 0);
-        } catch (OfficeIMO.OfficeInspectionResourceLimitException) {
-        }
-        return false;
     }
 
     private InvalidDataException OutputEnd(string message) {

@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
 
@@ -12,6 +14,17 @@ internal sealed class SpreadsheetXmlContext {
     private int _names;
     private readonly Dictionary<string, HashSet<uint?>> _definedNameScopes = new(StringComparer.OrdinalIgnoreCase);
     internal readonly Dictionary<uint, uint> DateStyles = new();
+
+    // The diagnostic report has historically listed declared attributes in schema order.
+    private static readonly string[] WorkbookPropertyAttributes = {
+        "date1904", "dateCompatibility", "showObjects", "showBorderUnselectedTables", "filterPrivacy",
+        "promptedSolutions", "showInkAnnotation", "backupFile", "saveExternalLinkValues", "updateLinks",
+        "codeName", "hidePivotFieldList", "showPivotChartFilter", "allowRefreshQuery", "publishItems",
+        "checkCompatibility", "autoCompressPictures", "refreshAllConnections", "defaultThemeVersion"
+    };
+    private static readonly string[] HeaderFooterAttributes = {
+        "differentOddEven", "differentFirst", "scaleWithDoc", "alignWithMargins"
+    };
 
     internal SpreadsheetXmlContext(ExcelSpreadsheetXmlOptions options) => Options = options;
     internal void Cell() {
@@ -47,6 +60,25 @@ internal sealed class SpreadsheetXmlContext {
                 Omitted("attribute " + attribute.Name);
         }
     }
+    internal void InspectAttributes(OfficeXmlNode element, params string[] supported) {
+        IEnumerable<OfficeXmlAttribute> attributes = element.Attributes();
+        string[]? schemaOrder = element.NamespaceId == OfficeXmlNamespaces.SpreadsheetML ? element.LocalName switch {
+            "workbookPr" => WorkbookPropertyAttributes,
+            "headerFooter" => HeaderFooterAttributes,
+            _ => null
+        } : null;
+        if (schemaOrder != null) {
+            attributes = attributes.OrderBy(attribute => {
+                int index = attribute.NamespaceUri.Length == 0 ? Array.IndexOf(schemaOrder, attribute.LocalName) : -1;
+                return index >= 0 ? index : int.MaxValue;
+            });
+        }
+        foreach (OfficeXmlAttribute attribute in attributes) {
+            if (attribute.NamespaceUri.Length != 0 || !supported.Contains(attribute.LocalName))
+                Omitted(element.LocalName + " attribute " + attribute.LocalName);
+        }
+    }
+
     internal static int Index(XElement element, string name, int fallback, int maximum) {
         string? text = (string?)element.Attribute(Ss + name);
         if (text == null) return fallback;

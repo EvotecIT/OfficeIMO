@@ -9,7 +9,8 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private PivotFieldValue GetPivotFieldValue(int row, int column, ExcelPivotGrouping? grouping) {
             string text = TryGetCellText(row, column, out string cellText) ? cellText : string.Empty;
-            if (TryGetExistingCell(row, column)?.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.Error)
+            var cell = TryGetExistingCell(row, column);
+            if (cell?.DataType?.Value == CellValues.Error)
                 return PivotFieldValue.FromError(text);
             if (string.IsNullOrEmpty(text)) {
                 return PivotFieldValue.Blank();
@@ -21,13 +22,13 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var snapshot = GetCellValueSnapshot(row, column);
+            var snapshot = GetCellValueSnapshot(cell);
             if (snapshot.Value is bool boolean) {
                 return PivotFieldValue.FromBoolean(boolean);
             }
 
             if (snapshot.Value is double number) {
-                if (TryGetPivotDateValueFromStyle(row, column, number, out var styledDate)) {
+                if (TryGetPivotDateValueFromStyle(cell?.StyleIndex?.Value, number, out var styledDate)) {
                     return PivotFieldValue.FromDate(grouping == null
                         ? ExcelPivotCacheDateCodec.FromSerial(number, _excelDocument.DateSystem) : styledDate);
                 }
@@ -43,15 +44,14 @@ namespace OfficeIMO.Excel {
             return PivotFieldValue.FromText(text);
         }
 
-        private bool TryGetPivotDateValueFromStyle(int row, int column, double serial, out DateTime date) {
+        private bool TryGetPivotDateValueFromStyle(uint? styleIndex, double serial, out DateTime date) {
             date = default;
-            var cell = TryGetExistingCell(row, column);
-            if (cell?.StyleIndex?.Value is not uint styleIndex) {
+            if (!styleIndex.HasValue) {
                 return false;
             }
 
             var styles = _pivotStylesCache ??= StylesCache.Build(_spreadSheetDocument);
-            if (!styles.HasDateStyles || !styles.IsDateLike(styleIndex)) {
+            if (!styles.HasDateStyles || !styles.IsDateLike(styleIndex.Value)) {
                 return false;
             }
 
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
         internal bool IsPivotDateSourceValue(int row, int column) {
             ExcelCellData snapshot = GetCellValueSnapshot(row, column);
             return snapshot.Value is double serial
-                && TryGetPivotDateValueFromStyle(row, column, serial, out _);
+                && TryGetPivotDateValueFromStyle(TryGetExistingCell(row, column)?.StyleIndex?.Value, serial, out _);
         }
 
         private PivotFieldValue GetPivotFieldValue(object? value) {

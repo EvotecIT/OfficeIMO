@@ -1,9 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -242,17 +239,4 @@ internal static class OfficeOpenXmlChartAutomaticColors {
         return raw != null && int.TryParse(raw, System.Globalization.NumberStyles.Integer,
             System.Globalization.CultureInfo.InvariantCulture, out value);
     }
-
-    // SDK callers
-    internal static bool HasAutomaticSeriesColor(OpenXmlElement element) => HasAutomaticSeriesColor(OfficeXmlNode.FromSdk(element));
-    internal static void ClearAutomaticSeriesColor(OpenXmlElement element) => ClearAutomaticSeriesColor(OfficeXmlNode.FromSdk(element));
-    internal static int ReadStyle(OpenXmlElement? chartSpace) => ReadStyle(OfficeXmlNode.FromSdk(chartSpace));
-    internal static OfficeColor? Resolve(int style, int index, int count, A.ColorScheme? scheme, OpenXmlElement? colorMap, bool useSpreadsheetDefaultTheme = false) =>
-        Resolve(style, index, count, OfficeXmlNode.FromSdk(scheme), OfficeXmlNode.FromSdk(colorMap), useSpreadsheetDefaultTheme);
-    internal static OfficeColor? ResolveSeries(OpenXmlElement series, A.ColorScheme? scheme, bool useSpreadsheetDefaultTheme = false) =>
-        ResolveSeries(OfficeXmlNode.FromSdk(series), OfficeXmlNode.FromSdk(scheme), useSpreadsheetDefaultTheme);
-    internal static OfficeColor? ResolveSeries(OpenXmlElement series, A.ColorScheme? scheme, SeriesResolutionContext context, bool useSpreadsheetDefaultTheme = false) =>
-        ResolveSeries(OfficeXmlNode.FromSdk(series), OfficeXmlNode.FromSdk(scheme), context, useSpreadsheetDefaultTheme);
-    internal static OfficeColor[]? ResolvePoints(OpenXmlElement? chartSpace, int count, A.ColorScheme? scheme, bool useSpreadsheetDefaultTheme = false) =>
-        ResolvePoints(OfficeXmlNode.FromSdk(chartSpace), count, OfficeXmlNode.FromSdk(scheme), useSpreadsheetDefaultTheme);
 }

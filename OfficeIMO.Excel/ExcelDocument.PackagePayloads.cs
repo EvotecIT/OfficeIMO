@@ -3,11 +3,15 @@ using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>Indicates whether the workbook contains a VBA project.</summary>
-        public bool HasMacros => WorkbookPartRoot?.VbaProjectPart != null;
+        public bool HasMacros => TryReadDeferredDocumentType(out _, out bool hasMacros)
+            ? hasMacros
+            : WorkbookPartRoot?.VbaProjectPart != null;
 
         /// <summary>Inspects the attached VBA project without executing macro code.</summary>
         public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false) {
@@ -17,6 +21,15 @@ namespace OfficeIMO.Excel {
         /// <summary>Inspects the attached VBA project while enforcing a decoded byte limit.</summary>
         public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256, long maxBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+            if (TryReadOwnedVbaPart((package, path) => {
+                byte[] bytes = ReadOwnedVbaBytes(package, path, maxBytes);
+                string? sha256 = includeSha256
+                    ? OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes, 0, bytes.Length)).ToLowerInvariant()
+                    : null;
+                string contentType = package.GetContentType(path) ?? VbaProjectContentType;
+                return new OfficeVbaProjectInfo(path, contentType, bytes.LongLength, sha256,
+                    OfficeVbaProjectInspector.GetModuleNames(bytes), HasOwnedVbaSignature(package, path));
+            }, out OfficeVbaProjectInfo? owned)) return owned;
             return Locking.ExecuteRead(EnsureLock(), () => {
                 VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
                 return part == null ? null : OfficeOpenXmlPackagePayload.CreateVbaProjectInfo(
@@ -57,6 +70,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Extracts the VBA project, or an empty array when no project exists.</summary>
         public byte[] ExtractMacros(long? maxBytes = null) {
+            if (TryReadOwnedVbaPart((package, path) => ReadOwnedVbaBytes(package, path, maxBytes), out byte[]? owned))
+                return owned ?? Array.Empty<byte>();
             return Locking.ExecuteRead(EnsureLock(), () => {
                 VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
                 return part == null ? Array.Empty<byte>() : OfficeOpenXmlPackagePayload.ReadBytes(part, maxBytes);
@@ -65,6 +80,11 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Saves the VBA project when one is present.</summary>
         public void SaveMacros(string filePath, long? maxBytes = null) {
+            if (TryReadOwnedVbaPart((package, path) => {
+                ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+                OfficeFileCommit.WriteAllBytes(filePath, ReadOwnedVbaBytes(package, path, maxBytes));
+                return true;
+            }, out bool _)) return;
             Locking.ExecuteRead(EnsureLock(), () => {
                 VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
                 if (part != null) {
@@ -137,6 +157,38 @@ namespace OfficeIMO.Excel {
                 MarkPackageDirty();
                 return true;
             });
+        }
+
+        private const string VbaProjectContentType = "application/vnd.ms-office.vbaProject";
+
+        private bool TryReadOwnedVbaPart<T>(Func<OfficeOpcEditablePackage, string, T> read, out T value) =>
+            TryReadOwnedPackage((package, workbook) => {
+                string? path = package.GetRelatedPartName(workbook.WorkbookPartName, VbaProjectRelationshipType);
+                return path != null && package.PartExists(path) ? read(package, path) : default!;
+            }, out value);
+
+        private static byte[] ReadOwnedVbaBytes(OfficeOpcEditablePackage package, string path, long? maximumBytes) {
+            if (maximumBytes is { } limit) {
+                if (limit < 1) throw new ArgumentOutOfRangeException("maxBytes");
+                if (!package.TryGetBinaryLength(path, out long length))
+                    throw new InvalidDataException("The VBA project size is unavailable.");
+                OfficeStreamReader.EnsureWithinLimit(length, limit);
+            }
+            return package.ReadPartBytes(path);
+        }
+
+        private static bool HasOwnedVbaSignature(OfficeOpcEditablePackage package, string path) {
+            string links = OfficeOpcPartNames.GetRelationshipsPartName(path);
+            if (!package.PartExists(links)) return false;
+            const string signature = "vbaProjectSignature";
+            foreach (OfficeXmlNode relationship in ReadPartRoot(package, links).Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+                if (string.Equals(relationship.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) continue;
+                string? target = OfficeOpcPartNames.ResolveRelationshipTarget(links, relationship.Attribute("Target"));
+                if (target == null || !package.PartExists(target)) continue;
+                if (relationship.Attribute("Type")?.IndexOf(signature, StringComparison.OrdinalIgnoreCase) >= 0
+                    || package.GetContentType(target)?.IndexOf(signature, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+            return false;
         }
 
         private void EnsureMacroEnabledDocumentType() {
