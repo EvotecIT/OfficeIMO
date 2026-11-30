@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
@@ -50,6 +51,43 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("A7:C10", filter.Ref!.Value);
             Assert.Empty(document.ValidateOpenXml());
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_StructuralRows_RemapsNamedSheetViewFiltersInCompatibilityBranches(bool wrapView) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Data");
+            Xnsv.NsvFilter filter = AddNamedSheetViewFilter(sheet, "A5:C10");
+            var view = (Xnsv.NamedSheetView)filter.Parent!;
+            OpenXmlElement original = wrapView ? view : filter;
+            var fallback = (Xnsv.NsvFilter)filter.CloneNode(true);
+            fallback.Ref = "D5:F10";
+            OpenXmlElement fallbackElement = fallback;
+            if (wrapView) {
+                var fallbackView = (Xnsv.NamedSheetView)view.CloneNode(false);
+                fallbackView.Append(fallback);
+                fallbackElement = fallbackView;
+            }
+
+            OpenXmlElement owner = original.Parent!;
+            original.Remove();
+            var choice = new AlternateContentChoice(original) { Requires = "nsv" };
+            choice.AddNamespaceDeclaration("nsv", "http://schemas.microsoft.com/office/spreadsheetml/2019/namedsheetviews");
+            owner.Append(new AlternateContent(choice, new AlternateContentFallback(fallbackElement)));
+            ExcelRowMutationPlan plan = sheet.PlanInsertRows(5);
+
+            sheet.InsertRows(5);
+
+            Assert.Equal("A6:C11", filter.Ref!.Value);
+            Assert.Equal("D6:F11", fallback.Ref!.Value);
+            Assert.Equal(2, Assert.Single(plan.Impacts, impact => impact.Category == "named-sheet-views").ItemCount);
+
+            fallback.Ref = $"D{ExcelA1.MaxRows}:F{ExcelA1.MaxRows}";
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(5));
+            Assert.Contains("row limit", exception.Message);
+            Assert.Equal("A6:C11", filter.Ref!.Value);
         }
 
         [Fact]

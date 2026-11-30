@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
         private void ChangeSpreadsheetDocumentType(SpreadsheetDocumentType target) {
             if (_spreadSheetDocument.DocumentType == target) return;
 
-            var previousParts = CaptureActiveSheetPartsForReload();
+            var previousParts = CaptureActiveSheetPartsForReload(refreshSparklinePositions: true);
             var drawingHandles = CaptureDrawingHandlesForReload(previousParts);
             CommitPendingStylesheet();
             // The SDK copies persisted main-part bytes, so save its DOM before replacing it.

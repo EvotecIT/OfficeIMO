@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Projection {
@@ -6,42 +6,58 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
     internal static class XlsbWorksheetAutoFilterProjector {
         internal static void Apply(ExcelSheet sheet, XlsbAutoFilter? source) {
             ArgumentNullException.ThrowIfNull(sheet);
-            if (source == null) return;
-
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
-                ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
-            worksheet.Append(Create(source));
+            if (source != null) Append(XlsbWorksheetMarkup.Root(sheet), source);
         }
 
         internal static bool Matches(ExcelSheet sheet, XlsbAutoFilter? expected) {
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
-                ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
-            AutoFilter[] actual = worksheet.Elements<AutoFilter>().ToArray();
-            AutoFilter? expectedElement = expected == null ? null : Create(expected);
-            return actual.Length <= 1
-                && (expectedElement == null
-                    ? actual.Length == 0
-                    : actual.Length == 1
-                        && XlsbProjectionXmlComparer.SameContent(OfficeXmlNode.FromSdk(actual[0]), OfficeXmlNode.FromSdk(expectedElement)));
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
+            OfficeXmlNode actual = worksheet.Child(spreadsheet, "autoFilter");
+            if (expected == null) return actual.IsNone;
+            if (actual.IsNone || actual.NextSiblingNamed(spreadsheet, "autoFilter").Exists
+                || !HasMatchingFilterColumns(actual, expected)) return false;
+
+            var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "autoFilter");
+            var expectedFilter = new OfficeXmlNode(tree, tree.Root);
+            WriteFilter(expectedFilter, expected);
+            return XlsbProjectionXmlComparer.SameContent(actual, expectedFilter);
         }
 
-        internal static AutoFilter Create(XlsbAutoFilter source) {
-            var result = new AutoFilter { Reference = source.Range.ToA1Reference() };
+        private static bool HasMatchingFilterColumns(OfficeXmlNode actual, XlsbAutoFilter expected) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            var columns = actual.Children(spreadsheet, "filterColumn").GetEnumerator();
+            foreach (XlsbAutoFilterColumn column in expected.Columns) {
+                if (column.HasUnsupportedContent) continue;
+                if (!columns.MoveNext()) return false;
+
+                // A changed value count makes the filters different without serializing either tree.
+                if (column.CriterionMarkup.IsNone) {
+                    OfficeXmlNode values = columns.Current.Child(spreadsheet, "filters");
+                    if (values.IsNone || values.Children(spreadsheet, "filter").Count != column.Values.Count) return false;
+                }
+            }
+            return !columns.MoveNext();
+        }
+
+        internal static void Append(OfficeXmlNode parent, XlsbAutoFilter source) =>
+            WriteFilter(XlsbWorksheetMarkup.Append(parent, "autoFilter"), source);
+
+        private static void WriteFilter(OfficeXmlNode filter, XlsbAutoFilter source) {
+            filter.SetAttribute("ref", source.Range.ToA1Reference());
             foreach (XlsbAutoFilterColumn sourceColumn in source.Columns) {
                 if (sourceColumn.HasUnsupportedContent) continue;
-                var column = new FilterColumn { ColumnId = sourceColumn.ColumnId };
-                if (sourceColumn.Criterion != null) {
-                    column.Append(sourceColumn.Criterion.CloneNode(deep: true));
+                OfficeXmlNode column = XlsbWorksheetMarkup.Append(filter, "filterColumn");
+                column.SetUInt32Attribute("colId", sourceColumn.ColumnId);
+                if (sourceColumn.CriterionMarkup.Exists) {
+                    column.Append(sourceColumn.CriterionMarkup);
                 } else {
-                    var filters = new Filters { Blank = sourceColumn.IncludeBlank };
+                    OfficeXmlNode values = XlsbWorksheetMarkup.Append(column, "filters");
+                    values.SetBooleanAttribute("blank", sourceColumn.IncludeBlank);
                     foreach (string value in sourceColumn.Values) {
-                        filters.Append(new Filter { Val = value });
+                        XlsbWorksheetMarkup.Append(values, "filter").SetAttribute("val", value);
                     }
-                    column.Append(filters);
                 }
-                result.Append(column);
             }
-            return result;
         }
     }
 }

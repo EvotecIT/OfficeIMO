@@ -110,7 +110,7 @@ internal sealed class XlsbRichTextFontTable {
         if (property.Exists) font.Append(property);
     }
 
-    // Font indices are interchangeable if they encode the same BrtFont record.
+    // Existing BrtFont records can have heights outside the range allowed when authoring a new font.
     private static string FontKey(OfficeXmlNode font) =>
-        Convert.ToBase64String(XlsbStylesheetPartWriter.CreateFontRecord(font).Payload);
+        Convert.ToBase64String(XlsbStylesheetPartWriter.CreateFontRecord(font, forComparison: true).Payload);
 }

@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel;
 
 /// <summary>An AutoFilter attached to a worksheet range or its table.</summary>
@@ -60,32 +58,32 @@ public sealed class ExcelAutoFilterColumn {
     }
 
     /// <summary>Shows rows whose text contains <paramref name="text"/>.</summary>
-    public ExcelAutoFilter Contains(string text) => Custom(FilterOperatorValues.Equal, "*" + RequireText(text) + "*");
+    public ExcelAutoFilter Contains(string text) => Custom("equal", "*" + RequireText(text) + "*");
 
     /// <summary>Shows rows whose text does not contain <paramref name="text"/>.</summary>
-    public ExcelAutoFilter DoesNotContain(string text) => Custom(FilterOperatorValues.NotEqual, "*" + RequireText(text) + "*");
+    public ExcelAutoFilter DoesNotContain(string text) => Custom("notEqual", "*" + RequireText(text) + "*");
 
     /// <summary>Shows rows whose text begins with <paramref name="text"/>.</summary>
-    public ExcelAutoFilter BeginsWith(string text) => Custom(FilterOperatorValues.Equal, RequireText(text) + "*");
+    public ExcelAutoFilter BeginsWith(string text) => Custom("equal", RequireText(text) + "*");
 
     /// <summary>Shows rows whose text ends with <paramref name="text"/>.</summary>
-    public ExcelAutoFilter EndsWith(string text) => Custom(FilterOperatorValues.Equal, "*" + RequireText(text));
+    public ExcelAutoFilter EndsWith(string text) => Custom("equal", "*" + RequireText(text));
 
     /// <summary>Shows rows whose number differs from <paramref name="value"/>.</summary>
-    public ExcelAutoFilter NotEqual(double value) => Custom(FilterOperatorValues.NotEqual, InvariantNumberText.Get(value));
+    public ExcelAutoFilter NotEqual(double value) => Custom("notEqual", InvariantNumberText.Get(value));
 
     /// <summary>Shows rows whose number is at least <paramref name="value"/>.</summary>
-    public ExcelAutoFilter GreaterThanOrEqual(double value) => Custom(FilterOperatorValues.GreaterThanOrEqual, InvariantNumberText.Get(value));
+    public ExcelAutoFilter GreaterThanOrEqual(double value) => Custom("greaterThanOrEqual", InvariantNumberText.Get(value));
 
     /// <summary>Shows rows whose number is at most <paramref name="value"/>.</summary>
-    public ExcelAutoFilter LessThanOrEqual(double value) => Custom(FilterOperatorValues.LessThanOrEqual, InvariantNumberText.Get(value));
+    public ExcelAutoFilter LessThanOrEqual(double value) => Custom("lessThanOrEqual", InvariantNumberText.Get(value));
 
     /// <summary>Shows rows whose number lies between the inclusive bounds.</summary>
     public ExcelAutoFilter Between(double minimumInclusive, double maximumInclusive) {
         if (maximumInclusive < minimumInclusive) throw new ArgumentOutOfRangeException(nameof(maximumInclusive), "The maximum value must be greater than or equal to the minimum value.");
         Filter.Sheet.ApplyAutoFilterCustomCriteria(Filter.Range, Offset, matchAll: true, new[] {
-            (FilterOperatorValues.GreaterThanOrEqual, InvariantNumberText.Get(minimumInclusive)),
-            (FilterOperatorValues.LessThanOrEqual, InvariantNumberText.Get(maximumInclusive))
+            ("greaterThanOrEqual", InvariantNumberText.Get(minimumInclusive)),
+            ("lessThanOrEqual", InvariantNumberText.Get(maximumInclusive))
         });
         return Filter;
     }
@@ -94,8 +92,8 @@ public sealed class ExcelAutoFilterColumn {
     public ExcelAutoFilter NotBetween(double minimumExclusive, double maximumExclusive) {
         if (maximumExclusive < minimumExclusive) throw new ArgumentOutOfRangeException(nameof(maximumExclusive), "The maximum value must be greater than or equal to the minimum value.");
         Filter.Sheet.ApplyAutoFilterCustomCriteria(Filter.Range, Offset, matchAll: false, new[] {
-            (FilterOperatorValues.LessThan, InvariantNumberText.Get(minimumExclusive)),
-            (FilterOperatorValues.GreaterThan, InvariantNumberText.Get(maximumExclusive))
+            ("lessThan", InvariantNumberText.Get(minimumExclusive)),
+            ("greaterThan", InvariantNumberText.Get(maximumExclusive))
         });
         return Filter;
     }
@@ -121,7 +119,7 @@ public sealed class ExcelAutoFilterColumn {
         return Filter;
     }
 
-    private ExcelAutoFilter Custom(FilterOperatorValues filterOperator, string value) {
+    private ExcelAutoFilter Custom(string filterOperator, string value) {
         Filter.Sheet.ApplyAutoFilterCustomCriteria(Filter.Range, Offset, matchAll: false, new[] { (filterOperator, value) });
         return Filter;
     }

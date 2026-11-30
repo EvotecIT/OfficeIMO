@@ -190,10 +190,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, record.Type, record.Payload);
         }
 
-        internal static XlsbGeneratedRecord CreateFontRecord(OfficeXmlNode font) {
+        internal static XlsbGeneratedRecord CreateFontRecord(OfficeXmlNode font) =>
+            CreateFontRecord(font, forComparison: false);
+
+        internal static XlsbGeneratedRecord CreateFontRecord(OfficeXmlNode font, bool forComparison) {
             string name = Child(font, "name").Attribute("val") ?? "Calibri";
             double size = ReadDouble(Child(font, "sz"), "val") ?? 11D;
-            if (string.IsNullOrWhiteSpace(name) || name.Length > 31 || size <= 0D || size > 409.55D) {
+            bool fitsNativeRecord = name.Length <= 31 && size >= 0D && size <= ushort.MaxValue / 20D;
+            if (!fitsNativeRecord || !forComparison && (string.IsNullOrWhiteSpace(name) || size <= 0D || size > 409.55D)) {
                 throw new NotSupportedException("Native XLSB generation found a font with an unsupported name or size.");
             }
 
