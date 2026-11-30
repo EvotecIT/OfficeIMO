@@ -36,14 +36,13 @@ namespace OfficeIMO.PowerPoint {
             var empty = new List<OfficeXmlNode>();
             var emptiedIds = new HashSet<uint>();
             foreach (OfficeXmlNode show in KnownCustomShowChildren(list, "custShow")) {
-                OfficeXmlNode slideList = KnownCustomShowChild(show, "sldLst");
-                // The SDK visits all typed descendants, including additional lists from malformed producers.
-                if (slideList.NextSiblingNamed(CustomShowNamespace, "sldLst").Exists) return false;
                 int before = entries.Count;
                 bool retainsSlide = showsWithAlternateSlides.Contains(show);
-                foreach (OfficeXmlNode entry in KnownCustomShowChildren(slideList, "sld")) {
-                    if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id && removesSlide(id)) entries.Add(entry);
-                    else retainsSlide = true;
+                foreach (OfficeXmlNode slideList in KnownCustomShowChildren(show, "sldLst")) {
+                    foreach (OfficeXmlNode entry in KnownCustomShowChildren(slideList, "sld")) {
+                        if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id && removesSlide(id)) entries.Add(entry);
+                        else retainsSlide = true;
+                    }
                 }
                 if (before == entries.Count || retainsSlide) continue;
 

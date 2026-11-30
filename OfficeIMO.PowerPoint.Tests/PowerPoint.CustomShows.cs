@@ -673,6 +673,7 @@ namespace OfficeIMO.Tests {
             Assert.True(presentation.RemoveCustomShow(presentation.GetCustomShow("Opaque")!));
             Assert.Equal("Pending rename", Assert.Single(presentation.CustomShows).Name);
             byte[] bytes = presentation.ToBytes();
+            Assert.False(presentation.IsSdkLoaded);
             using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(bytes, writable: false));
             Assert.Equal(opaqueBytes, saved.ReadPartBytes(opaqueName));
             OfficeXmlTree actual = saved.GetXml(actualSlide.Uri.OriginalString);
@@ -780,7 +781,7 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void SlideRemovalPrunesRepeatedShowSlideListsThroughCompatibility(bool removeFirstEntry) {
+        public void SlideRemovalPrunesRepeatedShowSlideListsInThePackage(bool removeFirstEntry) {
             using var source = PowerPointDocument.Create();
             PowerPointSlide removed = source.AddSlide();
             PowerPointSlide kept = source.AddSlide();
@@ -792,7 +793,7 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
             Assert.False(presentation.IsSdkLoaded);
             presentation.RemoveSlide(0);
-            Assert.True(presentation.IsSdkLoaded);
+            Assert.False(presentation.IsSdkLoaded);
 
             using var bytes = new MemoryStream(presentation.ToBytes(), writable: false);
             using var package = PresentationDocument.Open(bytes, false);

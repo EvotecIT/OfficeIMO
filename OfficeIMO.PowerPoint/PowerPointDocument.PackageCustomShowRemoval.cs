@@ -2,6 +2,7 @@ using System.Xml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
@@ -51,21 +52,13 @@ namespace OfficeIMO.PowerPoint {
         private bool TryPlanOwnedCustomShowLinks(OfficeOpcEditablePackage package, PowerPointPartRef presentation,
             ICollection<uint> showIds, out List<CustomShowLinkEdit>? edits) {
             edits = null;
-            var xmlParts = new Dictionary<string, bool>(OfficeAsciiIgnoreCaseComparer.Instance) {
-                [presentation.Name] = false
-            };
             try {
-                if (!TryVisitPackageGraph(package, CancellationToken.None, relationship => {
-                    string contentType = relationship.ContentType;
-                    if (contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) ||
-                        contentType.Equals("application/xml", StringComparison.OrdinalIgnoreCase) ||
-                        contentType.Equals("text/xml", StringComparison.OrdinalIgnoreCase)) {
-                        xmlParts[relationship.Part] = IsCustomShowDrawingPart(relationship.Type, contentType);
-                    }
-                }, root: presentation.Name)) return false;
-
-                foreach (KeyValuePair<string, bool> part in xmlParts) {
-                    string partName = part.Key;
+                using var parts = LegacyPptPackageView.Inspect(this);
+                foreach (LegacyPptPackageParts.Part part in parts.PresentationParts) {
+                    // A matching MIME type alone does not make an extension part a drawing part.
+                    if (!part.Definition.Markup) continue;
+                    string partName = part.View.Name;
+                    bool drawingPart = IsCustomShowDrawingPart(part.RelationshipType, part.View.ContentType ?? string.Empty);
                     if (IsOverPartLimit(package, partName)) return false;
                     if (package.TryReadUnparsed(partName, out OfficeXmlPullReader reader, out OfficePooledBytes content,
                         processMarkupCompatibility: false)) {
@@ -73,9 +66,6 @@ namespace OfficeIMO.PowerPoint {
                             if (!MayHaveCustomShowLink(reader, showIds)) continue;
                         }
                     }
-                    // An opaque part must keep its original bytes if an existing owned edit is flushed before SDK cleanup.
-                    // A newly cached XML tree would otherwise re-encode an unchanged UTF-16 part on legacy targets.
-                    if (!part.Value && package.GetParsedXml(partName) == null) return false;
                     OfficeXmlTree tree = package.GetXml(partName);
                     OfficeXmlNode root = new OfficeXmlNode(tree, tree.Root);
                     PowerPointPartRef owner = PowerPointPartRef.Package(this, partName);
@@ -84,7 +74,7 @@ namespace OfficeIMO.PowerPoint {
                     foreach (OfficeXmlNode action in FindCustomShowLinks(root, showIds)) {
                         OfficeXmlNode extension = LinkOpaqueAncestor(action);
                         if (extension.Exists && IsUnknownSlideAction(action, extension)) continue;
-                        if (!part.Value || !IsOwnedSlideLink(action) ||
+                        if (!drawingPart || !IsOwnedSlideLink(action) ||
                             action.Child(LinkDrawingNamespace, "snd").Exists) return false;
 
                         string? relationship = action.Attribute(LinkRelationshipNamespace, "id");
