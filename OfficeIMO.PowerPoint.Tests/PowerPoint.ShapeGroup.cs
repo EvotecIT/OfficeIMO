@@ -88,8 +88,10 @@ namespace OfficeIMO.Tests {
                 Assert.Single(reopened.Slides).Shapes.Select(shape => shape.Name));
         }
 
-        [Fact]
-        public void GroupingReservesDrawingIdsFromTheSelectedCompatibilityBranch() {
+        [Theory]
+        [InlineData(5U, 6U)]
+        [InlineData(6U, 5U)]
+        public void GroupingReservesDrawingIdsFromBothCompatibilityBranches(uint choiceId, uint fallbackId) {
             using var original = PowerPointDocument.Create();
             PowerPointSlide authoringSlide = original.AddSlide();
             authoringSlide.AddShape(OfficePresetShapeType.Rectangle, name: "First");
@@ -97,9 +99,9 @@ namespace OfficeIMO.Tests {
             byte[] source = PowerPointPackageFixture.Edit(original, package => {
                 var tree = package.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!.ShapeTree!;
                 var selected = (Shape)tree.Elements<Shape>().First().CloneNode(true);
-                selected.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = 5U;
+                selected.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = choiceId;
                 var fallback = (Shape)selected.CloneNode(true);
-                fallback.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = 4U;
+                fallback.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = fallbackId;
                 var alternate = new AlternateContent(new AlternateContentChoice(selected) { Requires = "p" },
                     new AlternateContentFallback(fallback));
                 alternate.AddNamespaceDeclaration("p", "http://schemas.openxmlformats.org/presentationml/2006/main");
@@ -109,15 +111,18 @@ namespace OfficeIMO.Tests {
 
             using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
             PowerPointSlide slide = Assert.Single(presentation.Slides);
-            PowerPointGroupShape group = slide.GroupShapes(slide.Shapes);
+            slide.GroupShapes(slide.Shapes);
 
-            Assert.Equal(6U, group.Id);
+            byte[] bytes = presentation.ToBytes();
+            using var reopened = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
+            Assert.Equal(7U, Assert.Single(reopened.Slides[0].Shapes.OfType<PowerPointGroupShape>()).Id);
             XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
             XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-            XElement saved = ReadDrawingTree(presentation.ToBytes());
+            XElement saved = ReadDrawingTree(bytes);
             Assert.Equal(p + "extLst", saved.Elements().Last().Name);
-            Assert.Equal("5", (string?)saved.Element(mc + "AlternateContent")!.Element(mc + "Choice")!
-                .Descendants(p + "cNvPr").Single().Attribute("id"));
+            XElement alternate = saved.Element(mc + "AlternateContent")!;
+            Assert.Equal(choiceId, (uint)alternate.Element(mc + "Choice")!.Descendants(p + "cNvPr").Single().Attribute("id")!);
+            Assert.Equal(fallbackId, (uint)alternate.Element(mc + "Fallback")!.Descendants(p + "cNvPr").Single().Attribute("id")!);
         }
 
         [Fact]

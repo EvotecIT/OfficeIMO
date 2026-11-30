@@ -194,13 +194,14 @@ namespace OfficeIMO.Tests {
                         .Slide.CommonSlideData!.ShapeTree!;
                     var opaque = (Shape)tree.Elements<Shape>().Single().CloneNode(true);
                     opaque.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name = "Not a drawing child";
+                    opaque.NonVisualShapeProperties.NonVisualDrawingProperties.Id = uint.MaxValue;
                     var extension = new ExtensionListWithModification(new DocumentFormat.OpenXml.Presentation.Extension(opaque) {
                         Uri = "{FA23B9B3-9482-4D05-A265-D23ED5F02EEE}"
                     });
                     if (wrapExtension) {
                         var choice = new AlternateContentChoice(extension.CloneNode(true)) { Requires = "p14" };
                         var unselected = (Shape)opaque.CloneNode(true);
-                        unselected.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = uint.MaxValue;
+                        unselected.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = 50U;
                         choice.PrependChild(unselected);
                         var wrapper = new AlternateContent(choice, new AlternateContentFallback(extension));
                         wrapper.AddNamespaceDeclaration("p14", "http://schemas.microsoft.com/office/powerpoint/2010/main");

@@ -42,7 +42,7 @@ namespace OfficeIMO.PowerPoint {
             return tree != OfficeXmlTree.NoNode;
         }
 
-        // Finds the largest drawing ID in the visible compatibility view, including nested groups.
+        // Inactive compatibility branches are saved too, so their drawing IDs must be reserved.
         private bool TryGetPackageMaxShapeId(out uint maxId) {
             maxId = 1;
             if (!_shapesFromPackage || PackageTree is not { } slide) return false;
@@ -55,17 +55,8 @@ namespace OfficeIMO.PowerPoint {
                 for (int child = slide.FirstChildOf(pending.Pop()); child != OfficeXmlTree.NoNode; child = slide.NextSiblingOf(child)) {
                     if (slide.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
                     if (slide.LocalNameOf(child) == "extLst") continue;
-                    const int mc = OfficeXmlNamespaces.MarkupCompatibility;
-                    if (slide.IsElement(child, mc, "AlternateContent")) {
-                        var alternate = new OfficeXmlNode(slide, child);
-                        OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(alternate);
-                        if (!branch.IsNone) pending.Push(branch.Node);
-                        continue;
-                    }
                     if (slide.IsElement(child, OfficeXmlNamespaces.PresentationML, "cNvPr")) {
-                        string? value = slide.GetAttribute(child, OfficeXmlNamespaces.None, "id");
-                        uint id = 0U;
-                        if (value != null && !uint.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out id)) return false;
+                        uint id = OfficeXmlViewValues.ReadUInt32(slide, child, OfficeXmlNamespaces.None, "id") ?? 0U;
                         if (id > maxId) maxId = id;
                     }
                     pending.Push(child);

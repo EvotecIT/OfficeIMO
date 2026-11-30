@@ -146,11 +146,14 @@ public sealed partial class PowerPointDocument {
             HashSet<string>? omittedSlideLinks = null;
             var references = new List<CopiedPartRelationship>();
             var hyperlinks = new List<CopiedPartRelationship>();
+            var dataReferences = new List<CopiedPartRelationship>();
             foreach (OfficeOpcRelationship link in sourceLinks) {
                 if (CopyReference(link, references, hyperlinks) || link.Type == NotesMasterRelationshipType) continue;
                 if (link.TargetPartName is not { } original || _source.GetContentType(original) is not { } contentType) return false;
                 if (link.Type == PowerPointPartRef.SlideRelationshipType) {
                     if (!PlanSlideTarget(link, original, slides, links, ref omittedSlideLinks)) return false;
+                } else if (IsMediaReferenceType(link.Type)) {
+                    dataReferences.Add(PlanMediaReference(link, original, contentType, copies));
                 } else {
                     if (!TryPlanSlideChild(part, link, original, contentType, copies, 0, out CopiedPartRelationship copy)) return false;
                     links.Add(copy);
@@ -159,6 +162,7 @@ public sealed partial class PowerPointDocument {
             links.AddRange(references);
             links.AddRange(hyperlinks);
             links.Add(new CopiedPartRelationship(NewRelationshipId(), NotesMasterRelationshipType, notesMaster, false));
+            links.AddRange(dataReferences);
             long cursor = 1;
             string id = ReserveSlideRelationshipId(new HashSet<string>(related.Select(link => link.Id), StringComparer.Ordinal), ref cursor);
             related.Add(new CopiedPartRelationship(id, NotesSlideRelationshipType, part, false));

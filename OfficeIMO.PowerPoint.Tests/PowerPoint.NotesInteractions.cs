@@ -162,6 +162,33 @@ public sealed class PowerPointNotesInteractionTests {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CopyingSlidesPreservesSpeakerNotesClickSounds(bool export) {
+        byte[] wave = CreateWave(3);
+        using var source = PowerPointDocument.Create();
+        PowerPointTextRun run = source.AddSlide().Notes.SetParagraphs(new[] { "Sounded note" }).Single().Runs.Single();
+        using (var audio = new MemoryStream(wave, writable: false)) run.SetClickSound(audio, "Note sound");
+
+        using var output = new MemoryStream();
+        if (export) {
+            source.ExportSlide(0, output);
+        } else {
+            using var destination = PowerPointDocument.Create();
+            destination.ImportSlide(source, 0);
+            destination.Save(output);
+        }
+
+        output.Position = 0;
+        using var reopened = PowerPointDocument.Load(output);
+        PowerPointSlide copiedSlide = Assert.Single(reopened.Slides);
+        PowerPointParagraph copiedParagraph = Assert.Single(copiedSlide.Notes.Paragraphs);
+        PowerPointTextRun copiedRun = Assert.Single(copiedParagraph.Runs);
+        Assert.Equal("Sounded note", copiedRun.Text);
+        Assert.Equal(wave, copiedRun.GetClickSoundBytes());
+    }
+
     private static byte[] CreateWave(byte marker) => new byte[] {
         0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00,
         0x57, 0x41, 0x56, 0x45, 0x66, 0x6D, 0x74, 0x20,
