@@ -111,10 +111,11 @@ public class PowerPointSlideOrderWithoutSdkTests {
         Assert.False(presentation.IsSdkLoaded);
         Assert.Contains("ppt/slides/slide4.xml", ReadParts(presentation.ToBytes()).Keys);
 
-        Record.Exception(() => removed.Hidden = true);
+        Assert.Throws<InvalidOperationException>(() => removed.Hidden = true);
 
         Assert.False(copy.Hidden);
         Assert.Equal("First slide", copy.TextBoxes.Single().Text);
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]

@@ -12,10 +12,17 @@ namespace OfficeIMO.PowerPoint {
         internal OfficeXmlTree? PackageTree => IsPackageBacked && !RemovedFromPackage && PackagePartName != null ? OwnerDocument?.GetPackageXml(PackagePartName) : null;
 
         /// <summary>The slide's part: in the document's package while it works there, its SDK part otherwise.</summary>
-        internal PowerPointPartRef PartRef => RemovedFromPackage && RetainsClearedPackageContent ? default :
-            IsPackageBacked && !RemovedFromPackage && PackagePartName != null && OwnerDocument is { IsSdkLoaded: false } document
-            ? PowerPointPartRef.Package(document, PackagePartName)
-            : PowerPointPartRef.FromSdk(SdkSlidePart);
+        internal PowerPointPartRef PartRef {
+            get {
+                if (RemovedFromPackage) {
+                    if (RetainsClearedPackageContent) return default;
+                    throw new InvalidOperationException("The slide is no longer part of the presentation.");
+                }
+                return IsPackageBacked && PackagePartName != null && OwnerDocument is { IsSdkLoaded: false } document
+                    ? PowerPointPartRef.Package(document, PackagePartName)
+                    : PowerPointPartRef.FromSdk(SdkSlidePart);
+            }
+        }
 
         // Whether the shapes were loaded from the package tree, so new shapes can be added there.
         private bool _shapesFromPackage;

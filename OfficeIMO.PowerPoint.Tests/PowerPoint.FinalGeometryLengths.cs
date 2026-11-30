@@ -194,11 +194,11 @@ public sealed class PowerPointFinalGeometryLengthTests {
             Assert.Equal(OfficeLength.Emus(100001), exact.Top);
             Assert.Equal(OfficeLength.Emus(300007), exact.Left);
             expected = exact;
-            string before = context.Slide.SlidePart.Slide.OuterXml;
+            byte[] before = context.Slide.PartRef.Root.OuterXml();
             Assert.Throws<ArgumentOutOfRangeException>(() => context.ContentArea(horizontalMargin: OfficeLength.Emus(-1)));
             Assert.Throws<ArgumentOutOfRangeException>(() => context.ContentColumns(2, OfficeLength.Emus(-1)));
             Assert.Throws<ArgumentOutOfRangeException>(() => context.ContentGrid(2, 2, OfficeLength.Emus(-1)));
-            Assert.Equal(before, context.Slide.SlidePart.Slide.OuterXml);
+            Assert.Equal(before, context.Slide.PartRef.Root.OuterXml());
             context.Slide.AddRectangle(exact.Left, exact.Top, exact.Width, exact.Height, "Exact region");
         });
         var options = PowerPointCompositionOptions.FromBrief(PowerPointDesignBrief.FromBrand("#008C95", "geometry"));
@@ -206,6 +206,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
         document.Compose(plan, options);
         using var output = new MemoryStream();
         document.Save(output);
+        Assert.False(document.IsSdkLoaded);
         output.Position = 0;
         using (var package = PresentationDocument.Open(output, false)) {
             var shape = package.PresentationPart!.SlideParts.Single().Slide.Descendants<Shape>()
