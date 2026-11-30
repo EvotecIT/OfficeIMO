@@ -630,8 +630,8 @@ namespace OfficeIMO.Excel {
                 ValidateReferenceListDoesNotOverflow(reference.Text, firstRow, count);
             }
 
-            foreach (Break pageBreak in WorksheetRoot.MetadataDescendants<RowBreaks>().SelectMany(rowBreaks => rowBreaks.Elements<Break>())) {
-                if (pageBreak.Id?.Value is uint row && row <= ExcelA1.MaxRows
+            foreach (OfficeXmlNode pageBreak in StructuralPageBreakNodes(WorksheetMetadataRoot, isRowBreak: true)) {
+                if (pageBreak.UInt32Attribute("id") is uint row && row <= ExcelA1.MaxRows
                     && row >= firstRow && (long)row + count > ExcelA1.MaxRows) {
                     throw new InvalidOperationException("Inserting rows would move a page break beyond Excel's row limit.");
                 }

@@ -321,47 +321,7 @@ namespace OfficeIMO.Excel {
             RemapShiftedSelections(firstAffectedRow, rowDelta, lastDeletedRow);
             RemapShiftedNamedSheetViewFilters(firstAffectedRow, rowDelta, lastDeletedRow);
 
-            foreach (RowBreaks rowBreaks in WorksheetRoot.MetadataDescendants<RowBreaks>().ToList()) {
-                bool changed = false;
-                foreach (Break pageBreak in rowBreaks.Elements<Break>().ToList()) {
-                    // Preserve imported out-of-grid metadata without narrowing its UInt32 identifier.
-                    if (pageBreak.Id?.Value is not uint rowId || rowId == 0U || rowId > ExcelA1.MaxRows) {
-                        continue;
-                    }
-
-                    int row = checked((int)rowId);
-                    if (lastDeletedRow.HasValue && row >= firstAffectedRow && row <= lastDeletedRow.Value) {
-                        pageBreak.Remove();
-                        changed = true;
-                        continue;
-                    }
-
-                    if (row < firstAffectedRow) {
-                        continue;
-                    }
-
-                    int shiftedRow = row + rowDelta;
-                    if (shiftedRow <= 0 || shiftedRow > ExcelA1.MaxRows) {
-                        pageBreak.Remove();
-                    } else {
-                        pageBreak.Id = (uint)shiftedRow;
-                    }
-                    changed = true;
-                }
-
-                if (!changed) {
-                    continue;
-                }
-
-                uint breakCount = (uint)rowBreaks.Elements<Break>().Count();
-                if (breakCount == 0U) {
-                    rowBreaks.Remove();
-                } else {
-                    rowBreaks.Count = breakCount;
-                    rowBreaks.ManualBreakCount = (uint)rowBreaks.Elements<Break>()
-                        .Count(pageBreak => pageBreak.ManualPageBreak?.Value == true);
-                }
-            }
+            RemapStructuralPageBreaks(worksheet, isRowBreak: true, firstAffectedRow, rowDelta, lastDeletedRow);
         }
 
         private void RemapShiftedPivotLocations(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {

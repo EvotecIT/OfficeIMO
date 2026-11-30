@@ -185,10 +185,10 @@ namespace OfficeIMO.Excel {
                     .Select(column => checked((int)(column.Max?.Value ?? column.Min?.Value ?? 0U)))
                     .DefaultIfEmpty(0).Max();
                 int maximumPageBreakColumn = InspectMutationPlanElements(
-                        WorksheetRoot.MetadataDescendants<ColumnBreaks>().SelectMany(columnBreaks => columnBreaks.Elements<Break>()),
-                        budget)
-                    .Where(pageBreak => pageBreak.Id?.Value <= ExcelA1.MaxColumns)
-                    .Select(pageBreak => checked((int)(pageBreak.Id?.Value ?? 0U)))
+                        StructuralPageBreakNodes(WorksheetMetadataRoot, isRowBreak: false), budget)
+                    .Select(pageBreak => pageBreak.UInt32Attribute("id") ?? 0U)
+                    .Where(index => index <= ExcelA1.MaxColumns)
+                    .Select(index => checked((int)index))
                     .DefaultIfEmpty(0).Max();
                 int maximumDrawingColumn = InspectMutationPlanElements(
                         _worksheetPart.DrawingsPart?.WorksheetDrawing?.Descendants<DocumentFormat.OpenXml.Drawing.Spreadsheet.MarkerType>()
@@ -275,7 +275,8 @@ namespace OfficeIMO.Excel {
             RewriteColumnDefinitions(firstColumn, lastColumn, count, deleting);
             RemapColumnConnectionParameters(firstColumn, count, deleting, cancellationToken);
             _excelDocument.RewriteColumnMutationReferences(this, firstColumn, count, deleting);
-            RemapColumnPageBreaks(firstColumn, count, deleting);
+            RemapStructuralPageBreaks(WorksheetMetadataRoot, isRowBreak: false,
+                firstColumn, deleting ? -count : count, deleting ? lastColumn : null);
             RemapColumnCommentVml(firstColumn, count, deleting);
             _excelDocument.CleanupCalculationArtifacts(save: false, ExcelCalculationCleanupPolicy.RequestFullCalculationOnOpen);
             ResetMutationCaches();

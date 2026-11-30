@@ -42,33 +42,6 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void RemapColumnPageBreaks(int firstColumn, int count, bool deleting) {
-            int lastDeletedColumn = firstColumn + count - 1;
-            foreach (ColumnBreaks columnBreaks in WorksheetRoot.MetadataDescendants<ColumnBreaks>().ToList()) {
-                bool changed = false;
-                foreach (Break pageBreak in columnBreaks.Elements<Break>().ToList()) {
-                    if (pageBreak.Id?.Value is not uint columnId || columnId == 0U || columnId > ExcelA1.MaxColumns) continue;
-                    int column = checked((int)columnId);
-                    if (deleting && column >= firstColumn && column <= lastDeletedColumn) {
-                        pageBreak.Remove();
-                        changed = true;
-                    } else if (column >= firstColumn) {
-                        pageBreak.Id = checked((uint)(deleting ? column - count : column + count));
-                        changed = true;
-                    }
-                }
-                if (!changed) continue;
-                uint breakCount = (uint)columnBreaks.Elements<Break>().Count();
-                if (breakCount == 0U) {
-                    columnBreaks.Remove();
-                } else {
-                    columnBreaks.Count = breakCount;
-                    columnBreaks.ManualBreakCount = (uint)columnBreaks.Elements<Break>()
-                        .Count(pageBreak => pageBreak.ManualPageBreak?.Value == true);
-                }
-            }
-        }
-
         private void ValidateColumnCommentVmlAnchorCapacity(
             int firstColumn,
             int count,

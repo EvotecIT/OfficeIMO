@@ -231,6 +231,30 @@ namespace OfficeIMO.Excel {
             breaks.SetUInt32Attribute("manualBreakCount", manualCount);
         }
 
+        private static IEnumerable<OfficeXmlNode> StructuralPageBreakCollections(OfficeXmlNode worksheet, bool isRowBreak) =>
+            ReadCompatibleMetadataChildren(worksheet, allChoices: true)
+                .Where(child => child.Is(WorksheetMarkup, PageBreakCollectionName(isRowBreak)));
+
+        private static IEnumerable<OfficeXmlNode> StructuralPageBreakNodes(OfficeXmlNode worksheet, bool isRowBreak) =>
+            StructuralPageBreakCollections(worksheet, isRowBreak).SelectMany(collection => collection.Children(WorksheetMarkup, "brk"));
+
+        private static void RemapStructuralPageBreaks(OfficeXmlNode worksheet, bool isRowBreak, int firstAffected,
+            int delta, int? lastDeleted) {
+            int maximum = isRowBreak ? ExcelA1.MaxRows : ExcelA1.MaxColumns;
+            foreach (OfficeXmlNode collection in StructuralPageBreakCollections(worksheet, isRowBreak).ToList()) {
+                bool changed = false;
+                foreach (OfficeXmlNode pageBreak in collection.Children(WorksheetMarkup, "brk").ToList()) {
+                    // Preserve imported out-of-grid identifiers without narrowing the unsigned original value.
+                    if (pageBreak.UInt32Attribute("id") is not uint index || index > maximum || index < firstAffected) continue;
+                    int shifted = checked((int)index + delta);
+                    if (lastDeleted is int last && index <= last || shifted < 1 || shifted > maximum) pageBreak.Remove();
+                    else pageBreak.SetUInt32Attribute("id", (uint)shifted);
+                    changed = true;
+                }
+                if (changed) UpdatePageBreakCounts(collection);
+            }
+        }
+
         private static string PageBreakCollectionName(bool isRowBreak) => isRowBreak ? "rowBreaks" : "colBreaks";
 
         private static void ValidatePageBreakIndex(int index, int maximum, string parameterName) {
