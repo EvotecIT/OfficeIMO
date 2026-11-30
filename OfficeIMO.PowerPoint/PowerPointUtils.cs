@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-
 namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointUtils {
         internal const string RelationshipIdNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -15,15 +13,5 @@ namespace OfficeIMO.PowerPoint {
             stream.CopyTo(buffer);
             return buffer.ToArray();
         }
-
-        internal static string? GetRelationshipIdValue(OpenXmlElement element) {
-            OpenXmlAttribute attribute = element.GetAttribute("id", RelationshipIdNamespace);
-            return string.IsNullOrEmpty(attribute.Value) ? null : attribute.Value;
-        }
-
-        internal static void SetRelationshipIdValue(OpenXmlElement element, string relationshipId) {
-            element.SetAttribute(new OpenXmlAttribute("r", "id", RelationshipIdNamespace, relationshipId));
-        }
-
     }
 }

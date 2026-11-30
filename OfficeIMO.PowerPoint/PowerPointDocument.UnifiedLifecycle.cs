@@ -110,14 +110,16 @@ public sealed partial class PowerPointDocument {
             // Nothing has opened the package since it was loaded, so its bytes are the copy.
             loaded.Position = 0;
             loaded.CopyTo(package);
-        } else if (SdkDocument.FileOpenAccess != FileAccess.ReadWrite) {
+        } else if (_sdkDocument is not { } document) {
+            throw new InvalidOperationException("The presentation has no readable package.");
+        } else if (document.FileOpenAccess != FileAccess.ReadWrite) {
             // A read-only SDK package keeps edits only in its loaded parts; the parts that were edited are written into the
             // copy, as edits made without the SDK are. Untouched parts keep their stored markup.
-            using (var clone = (PresentationDocument)SdkDocument.Clone(package, true)) {
+            using (var clone = (PresentationDocument)document.Clone(package, true)) {
                 if (processMarkupCompatibility || _sdkEditedParts != null) {
-                    CopyEditedParts(SdkDocument, clone, _sdkEditedParts, processMarkupCompatibility, new HashSet<OpenXmlPart>());
+                    CopyEditedParts(document, clone, _sdkEditedParts, processMarkupCompatibility, new HashSet<OpenXmlPart>());
                 }
-                CopyPackageReferenceRelationships(SdkDocument, clone);
+                CopyPackageReferenceRelationships(document, clone);
             }
         } else {
             // Cloning saves the SDK package first, and that save rewrites the core properties part and the core
@@ -126,7 +128,6 @@ public sealed partial class PowerPointDocument {
             // and the properties are put back. The copy itself takes the values the document held before the clone:
             // on .NET Framework the packaging layer keeps core properties in memory, and the clone doesn't carry them.
             // The clone also leaves out the package's own external relationships, which the copy needs.
-            PresentationDocument document = SdkDocument;
             CorePropertyValues properties = CorePropertyValues.Read(document);
             CoreFilePropertiesPart? corePart = document.CoreFilePropertiesPart;
             byte[]? coreBytes = corePart == null ? null : ReadPartBytes(corePart);

@@ -1,7 +1,4 @@
 using OfficeIMO.Core.Internal;
-using System.Reflection;
-using System.Runtime.ExceptionServices;
-using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
@@ -9,8 +6,6 @@ using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Write;
-using A = DocumentFormat.OpenXml.Drawing;
-using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -254,6 +249,7 @@ namespace OfficeIMO.PowerPoint {
             if (TryCreateOwnedPackageBytes(keepsSubtype, destinationContentType, preserveVbaProject, out byte[] unchangedPackageBytes)) {
                 return unchangedPackageBytes;
             }
+            if (!IsSdkLoaded) throw new InvalidDataException("The presentation could not be saved safely.");
             PersistFooterDefinitions();
             RefreshFooterFields();
             foreach (PowerPointSlide slide in LoadedSlides) {

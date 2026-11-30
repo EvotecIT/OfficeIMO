@@ -157,7 +157,8 @@ namespace OfficeIMO.PowerPoint {
             return ResolveCustomShowEntries(PresentationPartRef, show.Node, slides).Select(item => item.Slide).ToList().AsReadOnly();
         }
 
-        private List<PowerPointSlide> CustomShowPresentationSlides() => GetPackageSlides() ?? LoadedSlides;
+        private List<PowerPointSlide> CustomShowPresentationSlides() => IsSdkLoaded ? LoadedSlides
+            : GetPackageSlides() ?? throw new InvalidDataException("The presentation has an invalid slide list.");
 
         private static List<(OfficeXmlNode Entry, PowerPointSlide Slide)> ResolveCustomShowEntries(PowerPointPartRef part,
             OfficeXmlNode show, IReadOnlyList<PowerPointSlide> slides) {

@@ -1,5 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -19,11 +21,12 @@ namespace OfficeIMO.PowerPoint {
         private void LoadExistingSlides() {
             if (PresentationRoot.SlideIdList != null) {
                 foreach (SlideId slideId in PresentationRoot.SlideIdList.Elements<SlideId>()) {
-                    string? relId = PowerPointUtils.GetRelationshipIdValue(slideId);
+                    OfficeXmlNode entry = OfficeXmlNode.FromSdk(slideId);
+                    string? relId = entry.Attribute(OfficeXmlNamespaces.Relationships, "id");
                     if (!string.IsNullOrEmpty(relId)) {
                         SlidePart slidePart = (SlidePart)SdkPresentationPart.GetPartById(relId!);
                         PowerPointSlide slide = TakePackageSlide(slidePart) ?? new PowerPointSlide(slidePart, this);
-                        slide.RememberSlideId(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(slideId));
+                        slide.RememberSlideId(entry);
                         LoadedSlides.Add(slide);
                     }
                 }

@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Saving a presentation whose SDK package was never opened writes the loaded package again without the SDK: every
     /// part is kept as it was, and docProps/app.xml and docProps/core.xml get the values a save through the SDK gives
-    /// them. Anything this path does not cover opens the SDK and saves as before.
+    /// them.
     /// </summary>
     public sealed partial class PowerPointDocument {
         private const string NotesSlideContentType = "application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml";
@@ -57,7 +57,6 @@ namespace OfficeIMO.PowerPoint {
             if (_authoredFooterDefinitions || values.HasFooterDefinitions) {
                 PersistFooterDefinitions();
                 RefreshFooterFields();
-                if (IsSdkLoaded) return false;
             }
 
             // Slide edits made without the SDK are saved with the properties, in one write.

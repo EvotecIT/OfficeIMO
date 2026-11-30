@@ -1,3 +1,5 @@
+using DocumentFormat.OpenXml;
+
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -405,8 +407,8 @@ namespace OfficeIMO.Tests {
             P.HandoutMasterIdList list = root.HandoutMasterIdList
                 ??= new P.HandoutMasterIdList();
             var id = new P.HandoutMasterId();
-            PowerPointUtils.SetRelationshipIdValue(id,
-                presentationPart.GetIdOfPart(handoutMasterPart));
+            id.SetAttribute(new OpenXmlAttribute("r", "id", PowerPointUtils.RelationshipIdNamespace,
+                presentationPart.GetIdOfPart(handoutMasterPart)));
             list.Append(id);
             return handoutMasterPart;
         }
