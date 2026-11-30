@@ -88,7 +88,9 @@ internal static class PdfPageGraphicsEffectTimelineParser {
             maxNestingDepth: maxNestingDepth,
             maxOperands: maxOperands,
             inlineImageArrayComponentCount: inlineImageArrayComponentCount,
-            maxGraphicsStateDepth: maxGraphicsStateDepth);
+            operandBuffer: new PdfContentOperands(),
+            maxGraphicsStateDepth: maxGraphicsStateDepth,
+            replayGeometry: true);
         return transitions.Count == 0
             ? Array.Empty<PdfPageDrawingEffectTransition>()
             : transitions.AsReadOnly();

@@ -184,21 +184,37 @@ internal sealed class PdfContentOperands : IReadOnlyList<object> {
     /// <summary>Appends operands from another visitor's list, keeping typed operands unboxed.</summary>
     internal void AddRange(IReadOnlyList<object> source) {
         if (source is PdfContentOperands typed) {
-            for (int index = 0; index < typed._count; index++) {
-                if (typed._values[index] is object value) {
-                    AddObject(value);
-                } else if (typed._kinds[index] == NumberKind) {
-                    AddNumber(typed._numbers[index]);
-                } else {
-                    int length = typed._stringLengths[index];
-                    byte[] buffer = BeginString(length, out int offset);
-                    Buffer.BlockCopy(typed._strings, typed._stringOffsets[index], buffer, offset, length);
-                    CommitString(offset, length);
-                }
-            }
+            AppendRange(typed, 0, typed._count, detachArrays: false);
             return;
         }
         for (int index = 0; index < source.Count; index++) AddObject(source[index]);
+    }
+
+    /// <summary>Copies a range without boxing the numbers or allocating a byte array per string.</summary>
+    internal void AppendRange(PdfContentOperands source, int start, int count, bool detachArrays) {
+        EnsureCapacity(checked(_count + count));
+        for (int index = start; index < start + count; index++) {
+            switch (source._kinds[index]) {
+                case NumberKind:
+                    AddNumber(source._numbers[index]);
+                    break;
+                case StringKind:
+                    int length = source._stringLengths[index];
+                    byte[] buffer = BeginString(length, out int offset);
+                    Buffer.BlockCopy(source._strings, source._stringOffsets[index], buffer, offset, length);
+                    CommitString(offset, length);
+                    break;
+                default:
+                    object value = source._values[index]!;
+                    if (detachArrays && value is PdfContentOperands borrowed) {
+                        var stable = new PdfContentOperands(borrowed.Count);
+                        stable.CopyFrom(borrowed);
+                        value = stable;
+                    }
+                    AddObject(value);
+                    break;
+            }
+        }
     }
 
     private byte[] CopyString(int index) {

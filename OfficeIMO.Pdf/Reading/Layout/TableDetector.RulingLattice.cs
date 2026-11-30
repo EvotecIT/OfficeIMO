@@ -265,26 +265,31 @@ internal static partial class TableDetector {
     /// Where no rule separates two rows within a column, the cell spans both: its text, which a producer
     /// often centres vertically, belongs to the span's top cell.
     /// </summary>
-    private static void MergeVerticalSpans(List<PdfTextSpan>?[] cells, double[] x, double[] y, List<PdfTableRuling> horizontals,
+    private static int[]? MergeVerticalSpans(List<PdfTextSpan>?[] cells, double[] x, double[] y, List<PdfTableRuling> horizontals,
         PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
+        int[]? spanAnchors = null;
         for (int column = 0; column < columnCount; column++) {
             int top = 0;
             for (int row = 1; row < rowCount; row++) {
                 context.ConsumeWork();
-                List<PdfTextSpan>? runs = cells[row * columnCount + column];
+                int position = row * columnCount + column;
+                List<PdfTextSpan>? runs = cells[position];
                 if (Drawn(y[row], x[column], x[column + 1])) { top = row; continue; }
-                if (runs is null) continue;
-                List<PdfTextSpan>? target = cells[top * columnCount + column];
+                int anchor = top * columnCount + column;
+                List<PdfTextSpan>? target = cells[anchor];
                 // Text in a cell whose top neighbour already has text joins it only as the next line of the
                 // same paragraph; text further down is a cell of its own behind a border that does not show
                 // (painted in the fill's colour).
-                if (target is not null && !ContinuesParagraph(target, runs)) { top = row; continue; }
-                if (target is null) cells[top * columnCount + column] = runs;
-                else target.AddRange(runs);
-                cells[row * columnCount + column] = null;
+                if (runs is not null && target is not null && !ContinuesParagraph(target, runs)) { top = row; continue; }
+                if (target is null) cells[anchor] = runs;
+                else if (runs is not null) target.AddRange(runs);
+                cells[position] = null;
+                // An anchor can acquire text from a later row in the same span.
+                (spanAnchors ??= new int[cells.Length])[position] = anchor + 1;
             }
         }
+        return spanAnchors;
 
         // The next line of a paragraph sits a line below in the same font, size and colour.
         static bool ContinuesParagraph(List<PdfTextSpan> above, List<PdfTextSpan> below) {
@@ -442,7 +447,7 @@ internal static partial class TableDetector {
             if (!TrySplitAtColumns(span, x, drawn, column, row, columnCount, cells, fragments)) return null;
         }
         if (owned == 0) return null;
-        MergeVerticalSpans(cells, x, y, horizontals, context);
+        int[]? spanAnchors = MergeVerticalSpans(cells, x, y, horizontals, context);
 
         var values = new string[rowCount][];
         var baselines = new List<(double Y, int Column)>();
@@ -507,16 +512,17 @@ internal static partial class TableDetector {
             if (usedColumns[column]) keptColumns.Add(column);
         }
         if (keptColumns.Count < 2) return null;
-        // Long answers and instructions are weak table evidence on their own. A complete grid with a labelled
-        // header and populated cells on every text row can also hold descriptions that wrap across many lines.
+        // Long text needs a ruled grid with a labelled header. Row-spanning cells can leave both
+        // empty values and partial row rules while full-height column rules still bound the grid.
         if (filledCells < (long)textRows * keptColumns.Count * 0.35D) return null;
         if (textLength > filledCells * 80L &&
-            (textRows < 3 || filledCells != textRows * columnCount || firstTextRow is null ||
+            (textRows < 3 || fullRows != textRows || firstTextRow is null ||
              !LooksLikeHeaderRow(firstTextRow) ||
-             firstTextRow.Any(static value => value.Length > MaximumLatticeHeaderLabelLength ||
-                 ContentStructureExtractor.EndsWithSentenceTerminal(value)) ||
+             firstTextRow.Any(static value => !IsLatticeHeaderLabel(value)) ||
              !HasCompleteLatticeRules(x, y[rowCount], y[0], verticals, vertical: true, context) ||
-             !HasCompleteLatticeRules(y, x[0], x[columnCount], horizontals, vertical: false, context))) return null;
+             !HasRuledLatticeRows(x, y, horizontals, cells,
+                 columnCount >= 3 && filledCells * 4L >= (long)textRows * columnCount * 3L ? spanAnchors : null,
+                 allCellsFilled: filledCells == (long)textRows * columnCount, context))) return null;
 
         var table = new PdfStructuredTable { Kind = "ruling-lattice", YTop = y[0], YBottom = y[rowCount] };
         for (int index = 0; index < keptColumns.Count; index++) {
@@ -551,6 +557,73 @@ internal static partial class TableDetector {
                 if (ascending ? value < boundaries[index + 1] : value > boundaries[index + 1]) return index;
             }
             return last;
+        }
+    }
+
+    // A short question can label a column. Longer sentences and instructions still count as prose.
+    private static bool IsLatticeHeaderLabel(string value) {
+        const int MaximumQuestionLabelLength = 32;
+        return value.Length is > 0 and <= MaximumLatticeHeaderLabelLength &&
+            (!ContentStructureExtractor.EndsWithSentenceTerminal(value) ||
+                value.Length <= MaximumQuestionLabelLength && value[value.Length - 1] is '?' or '\uFF1F');
+    }
+
+    private static bool HasRuledLatticeRows(double[] columns, double[] rows,
+        List<PdfTableRuling> horizontals, List<PdfTextSpan>?[] cells, int[]? spanAnchors,
+        bool allCellsFilled, PdfUnderstandingPageContext context) {
+        int columnCount = columns.Length - 1;
+        if (spanAnchors is null) return allCellsFilled &&
+            HasCompleteLatticeRules(rows, columns[0], columns[columnCount], horizontals, vertical: false, context);
+
+        // A partial divider must meet actual column rules and leave only occupied spans open.
+        var ruled = new bool[columnCount];
+        int ruleIndex = 0;
+        for (int row = rows.Length - 1; row >= 0; row--) {
+            double y = rows[row];
+            bool outer = row == 0 || row == rows.Length - 1;
+            Array.Clear(ruled, 0, ruled.Length);
+            while (ruleIndex < horizontals.Count) {
+                context.ConsumeWork();
+                PdfTableRuling rule = horizontals[ruleIndex];
+                if (rule.Top > y + LatticeAxisTolerance) break;
+                ruleIndex++;
+                if (rule.Top < y - LatticeAxisTolerance) continue;
+                if (rule.Left <= columns[0] + LatticeTouchTolerance &&
+                    rule.Right >= columns[columnCount] - LatticeTouchTolerance) {
+                    for (int column = 0; column < columnCount; column++) ruled[column] = true;
+                    continue;
+                }
+                if (outer) continue;
+                int first = FindDivider(rule.Left);
+                int last = FindDivider(rule.Right);
+                if (first < 0 || last <= first) continue;
+                for (int column = first; column < last; column++) ruled[column] = true;
+            }
+            int ruledColumns = 0;
+            for (int column = 0; column < columnCount; column++) {
+                if (ruled[column]) {
+                    ruledColumns++;
+                    continue;
+                }
+                if (outer) return false;
+                int anchor = spanAnchors[row * columnCount + column] - 1;
+                if (anchor < 0 || cells[anchor] is null) return false;
+            }
+            if (ruledColumns < 2) return false;
+        }
+        return true;
+
+        int FindDivider(double endpoint) {
+            int match = -1;
+            double nearest = LatticeTouchTolerance;
+            for (int index = 0; index < columns.Length; index++) {
+                context.ConsumeWork();
+                double distance = Math.Abs(endpoint - columns[index]);
+                if (distance > nearest) continue;
+                match = index;
+                nearest = distance;
+            }
+            return match;
         }
     }
 
