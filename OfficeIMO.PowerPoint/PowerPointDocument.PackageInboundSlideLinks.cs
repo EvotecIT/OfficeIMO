@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
                 var actions = new List<OfficeXmlNode>();
                 var sounds = new HashSet<string>(StringComparer.Ordinal);
                 if (!IsSlideDrawingRoot(root)) return false;
-                foreach (OfficeXmlNode action in SelectedDrawingContent(root)) {
+                foreach (OfficeXmlNode action in DrawingContent(root)) {
                     if (action.NamespaceId != LinkDrawingNamespace ||
                         Array.IndexOf(SlideActionMarkup.Names, action.LocalName) < 0 ||
                         action.Attribute(LinkRelationshipNamespace, "id") != matchId ||

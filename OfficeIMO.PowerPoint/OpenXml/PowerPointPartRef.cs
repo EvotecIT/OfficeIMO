@@ -295,7 +295,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
                 for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
                     node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
                     // A hyperlink relationship to the slide is not the part relationship the SDK would find.
-                    if (string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type"), HyperlinkRelationshipType, StringComparison.Ordinal)
+                    if (OfficeXmlNamespaces.NormalizeRelationshipType(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type") ?? string.Empty) == HyperlinkRelationshipType
                         || string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) continue;
                     if (string.Equals(OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target")), target.Name, StringComparison.Ordinal)
                         && tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id") is { } existing) {

@@ -90,13 +90,11 @@ namespace OfficeIMO.PowerPoint {
                         createdSlide = true;
                         WriteBlankSlide(slideMarkup);
                         package.AddRelationship(partName, SlideLayoutRelationshipType, layoutTarget, id: "rId1");
-                        package.AddRelationship(slides.Main, PowerPointPartRef.SlideRelationshipType, slideTarget, id: relationship);
+                        package.AddRelationship(slides.Main, slides.SlideRelationshipType, slideTarget, id: relationship);
                         linkedSlide = true;
 
-                        int list = new PPresentationView(presentation, presentation.Root).GetOrAddSldIdLst().Node;
-                        entry = presentation.CreateElement(OfficeXmlNamespaces.PresentationML, "sldId");
-                        presentation.SetAttribute(entry, OfficeXmlNamespaces.None, "id", id.ToString(CultureInfo.InvariantCulture));
-                        presentation.SetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", relationship);
+                        int list = slides.GetOrCreateList();
+                        entry = slides.CreateSlideId(id, relationship);
                         OfficeXmlNode tail = PowerPointSlide.FindTerminalExtension(new OfficeXmlNode(presentation, list), OfficeXmlNamespaces.PresentationML);
                         presentation.InsertAfterAdjacentMarkup(list, entry, tail.Exists ? tail.Node : OfficeXmlTree.NoNode);
                         if (!plannedSections) AssignSlideToNearestSection(id, ids.Count - 1);

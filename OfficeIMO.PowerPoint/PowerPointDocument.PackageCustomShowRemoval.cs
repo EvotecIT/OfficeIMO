@@ -138,13 +138,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static IEnumerable<OfficeXmlNode> FindCustomShowLinks(OfficeXmlNode root, ICollection<uint> showIds) {
-            foreach (OfficeXmlNode link in SelectedDrawingContent(root)) {
+            foreach (OfficeXmlNode link in DrawingContent(root)) {
                 if (link.NamespaceId == LinkDrawingNamespace && Array.IndexOf(SlideActionMarkup.Names, link.LocalName) >= 0 &&
                     TryParseCustomShowAction(link.Attribute("action"), out uint id, out _) && showIds.Contains(id)) yield return link;
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> SelectedDrawingContent(OfficeXmlNode root) {
+        private static IEnumerable<OfficeXmlNode> DrawingContent(OfficeXmlNode root) {
             const int mc = OfficeXmlNamespaces.MarkupCompatibility;
             var pending = new Stack<OfficeXmlNode>();
             PushChildren(root);
@@ -152,7 +152,12 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode node = pending.Pop();
                 if (node.LocalName == "extLst") continue;
                 if (node.Is(mc, "AlternateContent")) {
-                    PushChildren(PowerPointMarkupCompatibility.SelectBranch(node));
+                    for (OfficeXmlNode branch = node.LastChild; branch.Exists; branch = branch.PreviousSibling) {
+                        if (branch.Is(mc, "Fallback") || branch.Is(mc, "Choice") &&
+                            PowerPointMarkupCompatibility.SupportsChoice(branch, OfficeOpenXmlFileFormatVersion.Microsoft365)) {
+                            PushChildren(branch);
+                        }
+                    }
                     continue;
                 }
                 if (!OfficeXmlNamespaces.IsEcma376(node.NamespaceId)) continue;
@@ -213,9 +218,21 @@ namespace OfficeIMO.PowerPoint {
             return paragraph.Is(LinkDrawingNamespace, "p") && IsSlideLinkTextBody(paragraph.Parent);
         }
 
-        private static bool IsSlideLinkTextBody(OfficeXmlNode body) =>
-            body.Is(LinkPresentationNamespace, "txBody") && body.Parent.Is(LinkPresentationNamespace, "sp") &&
-            IsSlideLinkShape(body.Parent);
+        private static bool IsSlideLinkTextBody(OfficeXmlNode body) {
+            if (body.Is(LinkPresentationNamespace, "txBody")) {
+                return body.Parent.Is(LinkPresentationNamespace, "sp") && IsSlideLinkShape(body.Parent);
+            }
+            if (!body.Is(LinkDrawingNamespace, "txBody")) return false;
+            OfficeXmlNode cell = body.Parent;
+            OfficeXmlNode row = cell.Parent;
+            OfficeXmlNode table = row.Parent;
+            OfficeXmlNode data = table.Parent;
+            OfficeXmlNode graphic = data.Parent;
+            OfficeXmlNode frame = graphic.Parent;
+            return cell.Is(LinkDrawingNamespace, "tc") && row.Is(LinkDrawingNamespace, "tr") && table.Is(LinkDrawingNamespace, "tbl") &&
+                data.Is(LinkDrawingNamespace, "graphicData") && graphic.Is(LinkDrawingNamespace, "graphic") &&
+                frame.Is(LinkPresentationNamespace, "graphicFrame") && IsSlideLinkShape(frame);
+        }
 
         private static bool IsSlideLinkShape(OfficeXmlNode shape) {
             OfficeXmlNode container = LogicalDrawingParent(shape);

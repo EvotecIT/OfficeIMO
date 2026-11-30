@@ -10,12 +10,12 @@ public sealed partial class PowerPointDocument {
         OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, namespaces);
         var root = new OfficeXmlNode(tree, tree.Root);
         bool edited = false;
-        foreach (string name in SlideActionMarkup.Names) {
-            foreach (OfficeXmlNode action in root.ContentDescendants(OfficeXmlNamespaces.DrawingML, name).ToArray()) {
-                if (action.Attribute(OfficeXmlNamespaces.Relationships, "id") is not { } id || !omittedSlideLinks.Contains(id)) continue;
-                tree.RemoveKeepingAdjacentMarkup(action.Node);
-                edited = true;
-            }
+        foreach (OfficeXmlNode action in DrawingContent(root).ToArray()) {
+            if (action.NamespaceId != OfficeXmlNamespaces.DrawingML || Array.IndexOf(SlideActionMarkup.Names, action.LocalName) < 0 ||
+                action.Attribute(OfficeXmlNamespaces.Relationships, "id") is not { } id || !omittedSlideLinks.Contains(id) ||
+                !IsOwnedSlideLink(action)) continue;
+            tree.RemoveKeepingAdjacentMarkup(action.Node);
+            edited = true;
         }
         if (!edited) return markup;
         RemoveDrawingIndentation(tree);

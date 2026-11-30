@@ -37,11 +37,6 @@ public partial class PowerPointSlide {
         choice.LookupNamespace("p159") == P159Namespace;
 
     private static void EditSelectedTransition(OfficeXmlNode slide, OfficeXmlNode transition, PowerPointSlideTransition value) {
-        if (value == PowerPointSlideTransition.None) {
-            transition.RemoveKeepingLeadingMarkup();
-            return;
-        }
-
         OfficeXmlNode scope = transition;
         var prior = new List<OfficeXmlNode>();
         foreach (OfficeXmlNode branch in SelectedTransitionScopes(transition)) {

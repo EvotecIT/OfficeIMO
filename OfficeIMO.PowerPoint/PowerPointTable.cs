@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
         private void MarkEdited() => OwnerPartRef.MarkEdited();
 
         /// <summary>A cell wrapper for a cell of this table.</summary>
-        internal PowerPointTableCell CellFor(OfficeXmlNode cell) => new(this, cell);
+        internal PowerPointTableCell CellFor(OfficeXmlNode cell, PowerPointHeldNode? row = null) => new(this, cell, row);
 
         /// <summary>
         ///     Returns number of rows in the table.

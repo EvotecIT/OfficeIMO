@@ -116,7 +116,7 @@ public sealed partial class PowerPointDocument {
                 foreach (OfficeXmlNode sound in action.Children(a, "snd")) {
                     if (sound.Attribute(r, "embed") is { Length: > 0 } id) removedSounds.Add(id);
                 }
-                action.Remove();
+                action.RemoveKeepingLeadingMarkup();
             }
 
             RemoveDrawingIndentation(tree);
@@ -133,7 +133,7 @@ public sealed partial class PowerPointDocument {
         }
     }
 
-    private static IEnumerable<OfficeXmlNode> ImportShowScopes(PowerPointPartRef slide, PowerPointPartRef layout, bool willCopyLayout) {
+    private static IEnumerable<PowerPointPartRef> ImportDrawingParts(PowerPointPartRef slide, PowerPointPartRef layout, bool willCopyLayout) {
         var pending = new Queue<PowerPointPartRef>();
         var found = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
         pending.Enqueue(slide);
@@ -142,7 +142,7 @@ public sealed partial class PowerPointDocument {
         while (pending.Count > 0) {
             PowerPointPartRef part = pending.Dequeue();
             if (part.IsNone || part.ContentType == null || !IsOpenXmlDrawingPart(part.ContentType) || !found.Add(PartIdentity(part.Name))) continue;
-            yield return part.Root;
+            yield return part;
             foreach (PowerPointRelationship relationship in part.InternalRelationships()) {
                 string type = OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type);
                 if (type is SlideMasterRelationshipType or PowerPointPartRef.SlideRelationshipType ||
@@ -199,10 +199,11 @@ public sealed partial class PowerPointDocument {
         PowerPointPackageModel.SlideMasterContentType or AuthoredChartContentType;
 
     private static IEnumerable<OfficeXmlNode> ImportShowActions(OfficeXmlNode root) {
-        foreach (string localName in SlideActionMarkup.Names) {
-            foreach (OfficeXmlNode action in root.ContentDescendants(OfficeXmlNamespaces.DrawingML, localName)) {
-                if (PowerPointCustomShowAction.IsCustomShowAction(action.Attribute("action"))) yield return action;
-            }
+        foreach (OfficeXmlNode action in DrawingContent(root)) {
+            if (action.NamespaceId != OfficeXmlNamespaces.DrawingML || Array.IndexOf(SlideActionMarkup.Names, action.LocalName) < 0 ||
+                !PowerPointCustomShowAction.IsCustomShowAction(action.Attribute("action"))) continue;
+            OfficeXmlNode extension = LinkOpaqueAncestor(action);
+            if (extension.IsNone || !IsUnknownSlideAction(action, extension)) yield return action;
         }
     }
 }

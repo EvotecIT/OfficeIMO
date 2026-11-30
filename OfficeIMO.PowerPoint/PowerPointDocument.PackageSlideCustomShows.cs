@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
                     foreach (OfficeXmlNode child in slideList.Children()) {
                         if (!child.Is(CustomShowNamespace, "sld")) retainsContent = true;
                     }
-                    foreach (OfficeXmlNode entry in SelectedDrawingContent(slideList)) {
+                    foreach (OfficeXmlNode entry in DrawingContent(slideList)) {
                         if (!entry.Is(CustomShowNamespace, "sld") || LogicalDrawingParent(entry) != slideList) continue;
                         if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id && removesSlide(id)) entries.Add(entry);
                         else retainsContent = true;

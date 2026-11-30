@@ -457,20 +457,29 @@ internal sealed partial class OfficeXmlTree {
     }
 
     /// <summary>Sets an attribute, keeping its position when it exists and appending it otherwise.</summary>
-    internal void SetAttribute(int node, int namespaceId, string localName, string value) {
+    internal void SetAttribute(int node, int namespaceId, string localName, string value) =>
+        SetAttribute(node, namespaceId, localName, value, uriId: null, prefix: null);
+
+    /// <summary>Sets an attribute, using the specified namespace URI and prefix when adding it.</summary>
+    internal void SetAttribute(int node, string namespaceUri, string localName, string value, string prefix) {
+        int namespaceId = Namespaces.GetId(namespaceUri, out int uriId);
+        SetAttribute(node, namespaceId, localName, value, uriId, prefix);
+    }
+
+    private void SetAttribute(int node, int namespaceId, string localName, string value, int? uriId, string? prefix) {
         ArgumentNullException.ThrowIfNull(value);
         int index = FindAttribute(node, namespaceId, localName);
         if (namespaceId == OfficeXmlNamespaces.Xmlns) {
             // A declaration: "xmlns" names the default namespace, any other local name a prefix.
-            string prefix = localName == "xmlns" ? string.Empty : localName;
+            string declarationPrefix = localName == "xmlns" ? string.Empty : localName;
             if (index < 0) {
-                DeclareNamespace(node, prefix, value);
+                DeclareNamespace(node, declarationPrefix, value);
                 return;
             }
             if (string.Equals(AttributeValue(ref _attrs[index]), value, StringComparison.Ordinal)) return;
-            CheckDeclaration(node, prefix, value);
-            CarryBindingToChildren(node, prefix);
-            BindDeclaration(ref _attrs[index], prefix, value);
+            CheckDeclaration(node, declarationPrefix, value);
+            CarryBindingToChildren(node, declarationPrefix);
+            BindDeclaration(ref _attrs[index], declarationPrefix, value);
             _attrs[index].Value = value;
             _attrs[index].Changed = true;
             MarkChanged(node, StartTagChanged);
@@ -479,8 +488,8 @@ internal sealed partial class OfficeXmlTree {
         if (index < 0) {
             index = AppendAttribute(node);
             ref Attr added = ref _attrs[index];
-            added.Name = Namespaces.GetNameId(localName, namespaceId == OfficeXmlNamespaces.None ? string.Empty : null, namespaceId,
-                OfficeXmlNamespaces.TransitionalUriId(namespaceId));
+            added.Name = Namespaces.GetNameId(localName, namespaceId == OfficeXmlNamespaces.None ? string.Empty : prefix, namespaceId,
+                uriId ?? OfficeXmlNamespaces.TransitionalUriId(namespaceId));
             added.ValueStart = -1;
         } else if (string.Equals(AttributeValue(ref _attrs[index]), value, StringComparison.Ordinal)) {
             return;

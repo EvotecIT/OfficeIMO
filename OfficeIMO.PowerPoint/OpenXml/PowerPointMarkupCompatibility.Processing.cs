@@ -26,6 +26,9 @@ internal static partial class PowerPointMarkupCompatibility {
         ["http://schemas.microsoft.com/office/drawing/2018/hyperlinkcolor"] = OfficeOpenXmlFileFormatVersion.Office2019
     };
 
+    internal static bool SupportsChoice(OfficeXmlNode choice, OfficeOpenXmlFileFormatVersion target) =>
+        SupportsChoice(choice, uri => Understands(uri, target));
+
     internal static void Process(OfficeXmlTree tree, OfficeOpenXmlFileFormatVersion target) {
         var pending = new Stack<(int Node, Scope? Scope)>();
         pending.Push((tree.Root, null));

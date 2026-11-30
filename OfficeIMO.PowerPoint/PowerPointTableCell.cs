@@ -14,9 +14,10 @@ namespace OfficeIMO.PowerPoint {
         private readonly PowerPointHeldNode _cell;
 
         // A cell (a:tc) of the table, held where the table holds it.
-        internal PowerPointTableCell(PowerPointTable table, OfficeXmlNode cell) {
+        internal PowerPointTableCell(PowerPointTable table, OfficeXmlNode cell, PowerPointHeldNode? row = null) {
             _table = table;
-            _cell = new PowerPointHeldNode(cell, table);
+            _cell = row == null ? new PowerPointHeldNode(cell, table)
+                : new PowerPointHeldNode(cell, row.OwnerPart, row.OwnerSlide);
         }
 
         /// <summary>The cell's element as it is held now.</summary>
@@ -34,7 +35,7 @@ namespace OfficeIMO.PowerPoint {
         private void MarkEdited() => OwnerPartRef.MarkEdited();
 
         private OfficeTheme? ThemeFor(OfficeColor? color) =>
-            PowerPointDrawingColor.NeedsTheme(color) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, _table.OwnerSlide) : null;
+            PowerPointDrawingColor.NeedsTheme(color) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, _cell.OwnerSlide) : null;
 
         private OfficeXmlNode BodyElement => Element.Child(D, "txBody");
 
@@ -184,7 +185,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 var runs = new List<PowerPointTextRun>();
                 PowerPointPartRef slide = SlidePartRef, owner = OwnerPartRef;
-                foreach (OfficeXmlNode run in BodyElement.Child(D, "p").Children(D, "r")) runs.Add(new PowerPointTextRun(run, slide, owner, owningSlide: _table.OwnerSlide));
+                foreach (OfficeXmlNode run in BodyElement.Child(D, "p").Children(D, "r")) runs.Add(new PowerPointTextRun(run, slide, owner, owningSlide: _cell.OwnerSlide));
                 return runs;
             }
         }
@@ -449,7 +450,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // A paragraph wrapper held the way the cell is.
-        private PowerPointParagraph ParagraphFor(OfficeXmlNode paragraph) => new(paragraph, SlidePartRef, OwnerPartRef, _table.OwnerSlide);
+        private PowerPointParagraph ParagraphFor(OfficeXmlNode paragraph) => new(paragraph, SlidePartRef, OwnerPartRef, _cell.OwnerSlide);
 
         private void FormatRuns(Action<OfficeXmlNode> change) {
             if (BodyElement.Child(D, "p").Child(D, "r").IsNone) ParagraphFor(EnsureParagraph()).InsertRun(string.Empty);

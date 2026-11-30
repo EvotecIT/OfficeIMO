@@ -231,7 +231,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static uint MaximumTimingId(OfficeXmlNode slide, OfficeXmlNode omittedTiming = default) {
             uint maxId = 0;
-            foreach (OfficeXmlNode node in TimingNodesNamed(slide, "cTn")) {
+            foreach (OfficeXmlNode node in TimingNodesNamed(slide, "cTn", allBranches: true)) {
                 if (omittedTiming.Exists && node.AncestorOrSelf(TimingNamespace, "timing") == omittedTiming) continue;
                 if (ReadTimingId(node) is uint id && id > maxId) maxId = id;
             }
@@ -263,7 +263,7 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        private static IEnumerable<OfficeXmlNode> TimingNodesNamed(OfficeXmlNode root, string? name) {
+        private static IEnumerable<OfficeXmlNode> TimingNodesNamed(OfficeXmlNode root, string? name, bool allBranches = false) {
             if (root.IsNone) yield break;
             bool includeTargets = name is "sldTgt" or "spTgt";
             var pending = new Stack<(OfficeXmlNode Node, string Context)>();
@@ -271,8 +271,15 @@ namespace OfficeIMO.PowerPoint {
             while (pending.Count > 0) {
                 (OfficeXmlNode node, string context) = pending.Pop();
                 if (node.Is(TimingCompatibilityNamespace, "AlternateContent")) {
-                    OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(node, P14Namespace);
-                    PushTimingChildren(branch, context, pending);
+                    if (allBranches) {
+                        for (OfficeXmlNode branch = node.LastChild; branch.Exists; branch = branch.PreviousSibling) {
+                            if (branch.Is(TimingCompatibilityNamespace, "Choice") || branch.Is(TimingCompatibilityNamespace, "Fallback")) {
+                                PushTimingChildren(branch, context, pending);
+                            }
+                        }
+                    } else {
+                        PushTimingChildren(PowerPointMarkupCompatibility.SelectBranch(node, P14Namespace), context, pending);
+                    }
                 } else if (node.NamespaceId == TimingNamespace &&
                            (IsTimingChild(context, node.LocalName) || includeTargets && IsTimingTargetChild(context, node.LocalName))) {
                     if (name == null || node.LocalName == name) yield return node;

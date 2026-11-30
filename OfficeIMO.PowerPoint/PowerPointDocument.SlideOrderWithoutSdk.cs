@@ -1,12 +1,16 @@
+using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         /// <summary>The first slide list of the presentation part, with each entry's relationship and slide part.</summary>
         private sealed class PackageSlideList {
+            private const string StrictRelationships = "http://purl.oclc.org/ooxml/officeDocument/relationships";
+            private bool IsStrict => OfficeXmlNamespaces.IsStrictUriId(Presentation.UriIdOf(Presentation.Root));
             private PackageSlideList(string main, OfficeXmlTree presentation, int list) {
                 Main = main;
                 Presentation = presentation;
@@ -17,6 +21,28 @@ namespace OfficeIMO.PowerPoint {
             internal OfficeXmlTree Presentation { get; }
             internal int List { get; }
             internal List<(int Node, string Relationship, string Part)> Entries { get; } = new();
+
+            internal string SlideRelationshipType => IsStrict ? StrictRelationships + "/slide" : OfficeOpcPackage.SlideRelationshipType;
+
+            internal int GetOrCreateList() {
+                const int p = OfficeXmlNamespaces.PresentationML;
+                var root = new OfficeXmlNode(Presentation, Presentation.Root);
+                OfficeXmlNode list = root.Child(p, "sldIdLst");
+                if (list.Exists) return list.Node;
+                return root.InsertOrdered(new OfficeXmlNode(Presentation, CreateElement("sldIdLst")), PPresentationView.Order).Node;
+            }
+
+            internal int CreateSlideId(uint id, string relationship) {
+                int entry = CreateElement("sldId");
+                Presentation.SetAttribute(entry, OfficeXmlNamespaces.None, "id", id.ToString(CultureInfo.InvariantCulture));
+                if (IsStrict) Presentation.SetAttribute(entry, StrictRelationships, "id", relationship, "r");
+                else Presentation.SetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", relationship);
+                return entry;
+            }
+
+            private int CreateElement(string name) => IsStrict
+                ? Presentation.CreateElement(Presentation.Namespaces.GetUriById(Presentation.UriIdOf(Presentation.Root)), name, "p")
+                : Presentation.CreateElement(OfficeXmlNamespaces.PresentationML, name);
 
             /// <summary>The presentation part and its slide list node, without reading the entries.</summary>
             internal static PackageSlideList? ReadPresentation(OfficeOpcEditablePackage package) {
@@ -36,12 +62,11 @@ namespace OfficeIMO.PowerPoint {
                 int presentationUri = requireConsistentNamespaces ? presentation.UriIdOf(presentation.Root) : 0;
                 if (requireConsistentNamespaces && (!presentation.IsElement(presentation.Root, OfficeXmlNamespaces.PresentationML, "presentation") ||
                     presentation.UriIdOf(slides.List) != presentationUri)) return null;
-                const string strictRelationships = "http://purl.oclc.org/ooxml/officeDocument/relationships";
                 bool strict = requireConsistentNamespaces && OfficeXmlNamespaces.IsStrictUriId(presentationUri);
                 int transitionalRelationshipUri = requireConsistentNamespaces && !strict
                     ? OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.Relationships)
                     : 0;
-                string slideRelationshipType = strict ? strictRelationships + "/slide" : OfficeOpcPackage.SlideRelationshipType;
+                string slideRelationshipType = slides.SlideRelationshipType;
                 // The first relationship with an id is the one it resolves to, and an external one resolves to no part.
                 var targets = new Dictionary<string, string?>(StringComparer.Ordinal);
                 string mainRelationships = OfficeOpcPartNames.GetRelationshipsPartName(main);

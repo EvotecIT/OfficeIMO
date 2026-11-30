@@ -37,6 +37,13 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        internal PowerPointSlide? OwnerSlide {
+            get {
+                ResolveLayoutMove();
+                return _packageSlide;
+            }
+        }
+
         private void ResolveLayoutMove() {
             if (_element.Tree == null || _packagePart.Document is not { } document ||
                 !document.TryResolveLayoutNodeMove(_element, out OfficeXmlNode element, out PowerPointSlide? slide) || slide == null) return;

@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -71,12 +70,10 @@ namespace OfficeIMO.PowerPoint {
                         package.AddRelationship(partName, type, copiedTarget, external, id);
                     }
                 }
-                package.AddRelationship(slides.Main, PowerPointPartRef.SlideRelationshipType,
+                package.AddRelationship(slides.Main, slides.SlideRelationshipType,
                     rooted ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName), id: relationshipId);
 
-                int entry = presentation.CreateElement(OfficeXmlNamespaces.PresentationML, "sldId");
-                presentation.SetAttribute(entry, OfficeXmlNamespaces.None, "id", newId.ToString(CultureInfo.InvariantCulture));
-                presentation.SetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", relationshipId);
+                int entry = slides.CreateSlideId(newId, relationshipId);
                 int reference = targetIndex < slides.Entries.Count
                     ? slides.Entries[targetIndex].Node
                     : PowerPointSlide.FindTerminalExtension(new OfficeXmlNode(presentation, slides.List), OfficeXmlNamespaces.PresentationML).Node;

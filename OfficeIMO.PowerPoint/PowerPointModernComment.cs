@@ -74,7 +74,7 @@ namespace OfficeIMO.PowerPoint {
             string?[] authors = PowerPointDocument.ModernReviewChildren(PowerPointDocument.ModernReviewChild(comment, "replyLst"), "reply")
                 .Select(reply => reply.Attribute("authorId")).Concat(new[] { comment.Attribute("authorId") })
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            comment.Remove();
+            comment.RemoveKeepingLeadingMarkup();
             _anchor.Part.MarkEdited();
             if (last) {
                 PowerPointPartRef slide = _anchor.Slide.PartRef;

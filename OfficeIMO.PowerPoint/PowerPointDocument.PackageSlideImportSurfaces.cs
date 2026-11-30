@@ -31,8 +31,10 @@ public sealed partial class PowerPointDocument {
 
             var relationships = new List<CopiedPartRelationship>();
             var layouts = new List<ImportedPackageLayout>();
+            int copyIndex = copies.Count;
             copies.Add(new CopiedSlidePart(destination, PowerPointPackageModel.SlideMasterContentType,
                 tree.WriteFragment(tree.Root), relationships));
+            HashSet<string>? omittedSlideLinks = null;
             var references = new List<CopiedPartRelationship>();
             var hyperlinks = new List<CopiedPartRelationship>();
             var dataReferences = new List<CopiedPartRelationship>();
@@ -44,13 +46,14 @@ public sealed partial class PowerPointDocument {
                     if (layout == null) return null;
                     layouts.Add(layout);
                     relationships.Add(new CopiedPartRelationship(link.Id, link.Type, layout.Target, false));
-                } else if (!TryPlanSurfaceAsset(destination, link, name, contentType, slides, copies, relationships, dataReferences)) {
+                } else if (!TryPlanSurfaceAsset(destination, link, name, contentType, slides, copies, relationships, dataReferences, ref omittedSlideLinks)) {
                     return null;
                 }
             }
             relationships.AddRange(references);
             relationships.AddRange(hyperlinks);
             relationships.AddRange(dataReferences);
+            OmitSurfaceSlideLinks(copies, copyIndex, omittedSlideLinks);
             return new ImportedPackageMaster(destination, id, layouts);
         }
 
@@ -69,25 +72,27 @@ public sealed partial class PowerPointDocument {
             var references = new List<CopiedPartRelationship>();
             var hyperlinks = new List<CopiedPartRelationship>();
             var dataReferences = new List<CopiedPartRelationship>();
+            int copyIndex = copies.Count;
             copies.Add(new CopiedSlidePart(destination, type, markup, relationships));
+            HashSet<string>? omittedSlideLinks = null;
             foreach (OfficeOpcRelationship link in links) {
                 if (CopyReference(link, references, hyperlinks) || link.Type == SlideMasterRelationshipType) continue;
                 if (link.TargetPartName is not { } name || _source.GetContentType(name) is not { } contentType ||
-                    !TryPlanSurfaceAsset(destination, link, name, contentType, slides, copies, relationships, dataReferences)) return null;
+                    !TryPlanSurfaceAsset(destination, link, name, contentType, slides, copies, relationships, dataReferences, ref omittedSlideLinks)) return null;
             }
             relationships.AddRange(references);
             relationships.AddRange(hyperlinks);
             relationships.AddRange(dataReferences);
             relationships.Add(new CopiedPartRelationship(NewRelationshipId(), SlideMasterRelationshipType, master, false));
+            OmitSurfaceSlideLinks(copies, copyIndex, omittedSlideLinks);
             return new ImportedPackageLayout(source, destination, root.Child(p, "cSld").Attribute("name"), root.Attribute("type"));
         }
 
         private bool TryPlanSurfaceAsset(string owner, OfficeOpcRelationship link, string part, string type,
             IReadOnlyDictionary<string, string> slides, List<CopiedSlidePart> copies,
-            List<CopiedPartRelationship> relationships, List<CopiedPartRelationship> dataReferences) {
+            List<CopiedPartRelationship> relationships, List<CopiedPartRelationship> dataReferences, ref HashSet<string>? omittedSlideLinks) {
             if (link.Type == PowerPointPartRef.SlideRelationshipType) {
-                if (!slides.TryGetValue(PartIdentity(part), out string? slide)) return false;
-                relationships.Add(new CopiedPartRelationship(link.Id, link.Type, slide, false));
+                return PlanSlideTarget(link, part, slides, relationships, ref omittedSlideLinks);
             } else if (IsMediaReferenceType(link.Type)) {
                 dataReferences.Add(PlanMediaReference(link, part, type, copies));
             } else {
@@ -95,6 +100,12 @@ public sealed partial class PowerPointDocument {
                 relationships.Add(child);
             }
             return true;
+        }
+
+        private void OmitSurfaceSlideLinks(List<CopiedSlidePart> copies, int index, HashSet<string>? omittedSlideLinks) {
+            if (omittedSlideLinks == null) return;
+            CopiedSlidePart part = copies[index];
+            copies[index] = part with { Bytes = RemoveExportedSlideLinks(part.Bytes, _source.Namespaces, omittedSlideLinks) };
         }
 
         private static uint ReserveMasterOrLayoutId(ref uint nextId) {

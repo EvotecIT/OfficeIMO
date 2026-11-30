@@ -33,17 +33,19 @@ public sealed partial class PowerPointDocument {
             OfficeOpcRelationship[] relationships = entry.Relationships.Where(link =>
                 link.IsExternal || link.Type != PowerPointPartRef.SlideRelationshipType || !shows.DiscardsRelatedSlide(root, link.Id)).ToArray();
             inputs.Add(identity, entry with { Relationships = relationships });
-            foreach (OfficeXmlNode scope in ImportShowScopes(next.PartRef, entry.SourceLayout, entry.Layout == null)) {
-                foreach (PowerPointSlide dependency in shows.SelectDependencies(scope)) {
+            foreach (PowerPointPartRef part in ImportDrawingParts(next.PartRef, entry.SourceLayout, entry.Layout == null)) {
+                foreach (PowerPointSlide dependency in shows.SelectDependencies(part.Root)) {
                     if (!inputs.ContainsKey(PartIdentity(dependency.PackagePartName!))) pending.Enqueue(dependency);
+                }
+                if (includeLinkedSlides && !part.Equals(next.PartRef)) {
+                    foreach (PowerPointRelationship link in part.InternalRelationships(PowerPointPartRef.SlideRelationshipType)) {
+                        EnqueueLinkedSlide(link.TargetPart.Name);
+                    }
                 }
             }
             foreach (OfficeOpcRelationship link in relationships) {
                 if (link.Type != PowerPointPartRef.SlideRelationshipType || link.IsExternal) continue;
-                if (!includeLinkedSlides) continue;
-                if (link.TargetPartName is not { } referenced || !sourcesByName.TryGetValue(PartIdentity(referenced), out PowerPointSlide? dependency))
-                    throw new InvalidDataException("The source presentation contains an internal link to an unlisted slide.");
-                if (!inputs.ContainsKey(PartIdentity(referenced))) pending.Enqueue(dependency);
+                if (includeLinkedSlides) EnqueueLinkedSlide(link.TargetPartName);
             }
         }
         var chosen = new HashSet<string>(requested.Select(slide => PartIdentity(slide.PackagePartName!)), OfficeAsciiIgnoreCaseComparer.Instance);
@@ -125,16 +127,14 @@ public sealed partial class PowerPointDocument {
         try {
             // Standalone exports keep the media extensions declared while copying, even for payloads later removed.
             if (!includeLinkedSlides) RemoveUnreferencedImportedMedia(copies, target);
-            list = new PPresentationView(presentation).GetOrAddSldIdLst().Element;
+            list = new OfficeXmlNode(slides.Presentation, slides.GetOrCreateList());
             if (nextEntry.IsNone) nextEntry = list.Child(p, "extLst");
             for (int offset = 0; offset < ordered.Length; offset++) {
                 string part = partNames[PartIdentity(ordered[offset].Source)];
                 string relationship = relationshipIds[offset];
-                AddImportRelationship(PowerPointPartRef.SlideRelationshipType, part, relationship);
-                OfficeXmlNode item = list.InsertBefore(list.CreateElement(p, "sldId"), nextEntry);
+                AddImportRelationship(slides.SlideRelationshipType, part, relationship);
+                OfficeXmlNode item = list.InsertBefore(new OfficeXmlNode(slides.Presentation, slides.CreateSlideId(++id, relationship)), nextEntry);
                 attached.Add(item);
-                item.SetUInt32Attribute("id", ++id);
-                item.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationship);
                 added.Add(new PowerPointSlide(this, part));
             }
             if (importedMasters.Count > 0) {
@@ -172,7 +172,7 @@ public sealed partial class PowerPointDocument {
                 previousSections.Remove();
             }
             if (strictImportLinks != null) {
-                // New Transitional links precede the Strict links that are normalized on save.
+                // New links precede the original Strict links that are normalized on save.
                 foreach (int link in strictImportLinks) {
                     mainRelationships.RemoveKeepingAdjacentMarkup(link);
                     mainRelationships.InsertBefore(mainRelationships.Root, link, firstStrictRelationship);
@@ -206,6 +206,12 @@ public sealed partial class PowerPointDocument {
         PackageSlidesChanged();
         PackageStructureChanged();
         return added.Take(requested.Count).ToArray();
+
+        void EnqueueLinkedSlide(string? referenced) {
+            if (referenced == null || !sourcesByName.TryGetValue(PartIdentity(referenced), out PowerPointSlide? dependency))
+                throw new InvalidDataException("The source presentation contains an internal link to an unlisted slide.");
+            if (!inputs.ContainsKey(PartIdentity(referenced))) pending.Enqueue(dependency);
+        }
 
         void AddImportRelationship(string type, string part, string id) {
             target.AddRelationship(slides.Main, type, part, id: id);
