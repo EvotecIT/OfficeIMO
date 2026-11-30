@@ -47,15 +47,15 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
-        internal bool TryCollectUnusedPackageLayoutContent(PowerPointPartRef owner) {
-            if (EditablePackage is not { } package || ReadEditablePackageRelationships(package, owner.Name) is not { } edges) return false;
+        internal void CollectUnusedPackageLayoutContent(PowerPointPartRef owner) {
+            if (EditablePackage is not { } package || ReadEditablePackageRelationships(package, owner.Name) is not { } edges) {
+                throw new InvalidDataException("The slide relationships could not be read during layout.");
+            }
             foreach (OfficeOpcRelationship edge in edges) {
                 if (edge.Type is PowerPointPartRef.HyperlinkRelationshipType or AudioDataRelationshipType or ImageRelationshipType or AuthoredChartRelationship) {
                     owner.RemoveRelationshipIfUnused(edge.Id, owner, deleteDetachedGraph: true);
                 }
             }
-            return true;
         }
-
     }
 }

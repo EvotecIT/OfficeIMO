@@ -4,11 +4,15 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        private bool TryAdoptPackageLayoutShape(PowerPointShape box) {
+        /// <summary>Moves a materialized shape together with its interaction relationships.</summary>
+        internal void AdoptLayoutShape(PowerPointShape box) {
+            if (ReferenceEquals(box.OwnerSlide, this)) return;
             PowerPointPartRef destination = PartRef;
             PowerPointPartRef source = box.OwnerPartRef;
             if (destination.IsSdk || source.IsSdk || !ReferenceEquals(source.Document, destination.Document) ||
-                !box.TryGetPackageElement(out OfficeXmlTree nodes, out int index)) return false;
+                !box.TryGetPackageElement(out OfficeXmlTree nodes, out int index)) {
+                throw new InvalidOperationException("A materialized shape must belong to this presentation's package.");
+            }
             var shape = new OfficeXmlNode(nodes, index);
             OfficeXmlNode drawing = PowerPointShape.NonVisualDrawingElement(shape, create: false);
             OfficeXmlNode tree = new PSlideView(destination.Root).GetOrAddCSld().GetOrAddSpTree().Element;
@@ -25,8 +29,28 @@ namespace OfficeIMO.PowerPoint {
             TrackShape(box);
             source.MarkEdited();
             destination.MarkEdited();
-            return true;
         }
+
+        /// <summary>Gives content moving to this slide relationships to the same targets.</summary>
+        internal void RehomeLayoutRelationships(OfficeXmlNode element, PowerPointPartRef source) {
+            if (element.IsNone || source.IsNone || source.Equals(PartRef)) return;
+            PowerPointPartRef target = PartRef;
+            if (element.Tree == null || source.IsSdk || target.IsSdk || OwnerDocument is not { } document ||
+                !ReferenceEquals(source.Document, document)) {
+                throw new InvalidOperationException("A materialized relationship must belong to this presentation's package.");
+            }
+            RehomePackageLayoutRelationships(document, element, source, target);
+        }
+
+        /// <summary>Releases unused source relationships once every continuation slice has bound.</summary>
+        internal void RemoveUnusedMaterializationRelationships() =>
+            (OwnerDocument ?? throw new InvalidOperationException("The slide is not part of a presentation."))
+                .CollectUnusedPackageLayoutContent(PartRef);
+
+        /// <summary>Captures notes so rejected content can restore its original text and relationships.</summary>
+        internal Action CaptureLayoutNotesRollback() =>
+            (OwnerDocument ?? throw new InvalidOperationException("The slide is not part of a presentation."))
+                .CapturePackageLayoutNotesRollback(this);
 
         /// <summary>Moves a layout node and records its new address for wrappers the caller already holds.</summary>
         internal OfficeXmlNode MoveLayoutNode(OfficeXmlNode node, OfficeXmlNode parent, OfficeXmlNode before = default) {
