@@ -298,6 +298,7 @@ public class PowerPointUnchangedSaveTests {
 
         Exception baseline = Assert.ThrowsAny<Exception>(() => SaveThroughSdk(source));
         Assert.IsType(baseline.GetType(), Record.Exception(() => presentation.ToBytes()));
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -346,7 +347,7 @@ public class PowerPointUnchangedSaveTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InvalidCoreMetadataUsesTheSdkSaveOutcome(bool externalRelationship) {
+    public void InvalidCoreMetadataFailsBeforeWritingThePackage(bool externalRelationship) {
         byte[] source = CreateDeckWithStaleProperties();
         if (externalRelationship) {
             source = Rewrite(source, "_rels/.rels", xml => {
@@ -372,7 +373,8 @@ public class PowerPointUnchangedSaveTests {
         Exception? actual = Record.Exception(() => presentation.ToBytes());
 
         Assert.NotNull(expected);
-        Assert.Equal(expected.GetType(), actual?.GetType());
+        Assert.Equal(externalRelationship ? typeof(InvalidDataException) : expected.GetType(), actual?.GetType());
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     // The SDK reads markup compatibility as written by default, so a wrapped element is not the one it updates or counts.

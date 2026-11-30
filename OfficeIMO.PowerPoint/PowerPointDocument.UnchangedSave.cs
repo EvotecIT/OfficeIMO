@@ -141,7 +141,8 @@ namespace OfficeIMO.PowerPoint {
             if (corePart != null) {
                 OfficeXmlTree tree = package.GetXml(corePart);
                 core = new OfficeXmlNode(tree, tree.Root);
-                if (!IsValidCoreProperties(core)) return false;
+                if (!IsValidCoreProperties(core))
+                    throw new System.Xml.XmlException("The presentation contains invalid core properties.");
             }
 
             if (application.IsNone) application = CreateApplicationPropertiesPart(package, allowAlternateApplicationName);
@@ -204,11 +205,12 @@ namespace OfficeIMO.PowerPoint {
             var slideIds = new List<string>();
             HashSet<string>? legacyHiddenIds = null;
             bool hasLegacySlideVisibility = false;
+            int hidden = 0;
             string presentationFormat = "Widescreen";
             bool hasFooterDefinitions = false;
             if (presentationTree != null) {
                 if (!TryReadPresentation(presentationTree, slideIds, ref presentationFormat, out hasFooterDefinitions,
-                    ref legacyHiddenIds, ref hasLegacySlideVisibility)) return false;
+                    ref legacyHiddenIds, ref hasLegacySlideVisibility, ref hidden)) return false;
             } else {
                 OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
                 using (content) {
@@ -223,9 +225,9 @@ namespace OfficeIMO.PowerPoint {
                             inExtensionList = reader.IsElement(OfficeXmlNamespaces.PresentationML, "extLst");
                         }
                         if (reader.Depth == 3 && inSlideList && reader.IsElement(OfficeXmlNamespaces.PresentationML, "sldId")) {
-                            if (!reader.TryGetAttribute(OfficeXmlNamespaces.Relationships, "id", out string id)) return false;
+                            reader.TryGetAttribute(OfficeXmlNamespaces.Relationships, "id", out string id);
                             if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "show", out string legacyShow)) {
-                                RecordLegacySlideVisibility(id, legacyShow, ref legacyHiddenIds, ref hasLegacySlideVisibility);
+                                RecordLegacySlideVisibility(id, legacyShow, ref legacyHiddenIds, ref hasLegacySlideVisibility, ref hidden);
                             }
                             slideIds.Add(id);
                         } else if (reader.Depth == 2 && reader.IsElement(OfficeXmlNamespaces.PresentationML, "sldSz")) {
@@ -242,7 +244,6 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            int hidden = 0;
             // The presentation's relationships from the pending package, by id, read once rather than per slide.
             Dictionary<string, string?>? pendingTargets = null;
             if (presentationTree != null) {
@@ -252,6 +253,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
             foreach (string id in slideIds) {
+                if (id.Length == 0) continue;
                 string? slide;
                 if (pendingTargets != null) {
                     slide = pendingTargets.TryGetValue(id, out string? target) ? target : null;
@@ -329,7 +331,7 @@ namespace OfficeIMO.PowerPoint {
 
         // The pending package's presentation, read as the pull reader reads the loaded one.
         private static bool TryReadPresentation(OfficeXmlTree presentation, List<string> slideIds, ref string presentationFormat,
-            out bool hasFooterDefinitions, ref HashSet<string>? legacyHiddenIds, ref bool hasLegacySlideVisibility) {
+            out bool hasFooterDefinitions, ref HashSet<string>? legacyHiddenIds, ref bool hasLegacySlideVisibility, ref int hidden) {
             hasFooterDefinitions = false;
             int root = presentation.Root;
             if (!presentation.IsElement(root, OfficeXmlNamespaces.PresentationML, "presentation")) return false;
@@ -337,9 +339,9 @@ namespace OfficeIMO.PowerPoint {
             if (list != OfficeXmlTree.NoNode) {
                 for (int entry = presentation.FindChild(list, OfficeXmlNamespaces.PresentationML, "sldId"); entry != OfficeXmlTree.NoNode;
                      entry = presentation.FindNextSibling(entry, OfficeXmlNamespaces.PresentationML, "sldId")) {
-                    if (!presentation.TryGetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", out string id)) return false;
+                    presentation.TryGetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", out string id);
                     if (presentation.TryGetAttribute(entry, OfficeXmlNamespaces.None, "show", out string legacyShow)) {
-                        RecordLegacySlideVisibility(id, legacyShow, ref legacyHiddenIds, ref hasLegacySlideVisibility);
+                        RecordLegacySlideVisibility(id, legacyShow, ref legacyHiddenIds, ref hasLegacySlideVisibility, ref hidden);
                     }
                     slideIds.Add(id);
                 }
@@ -362,9 +364,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void RecordLegacySlideVisibility(string id, string legacyShow, ref HashSet<string>? hiddenIds,
-            ref bool hasLegacySlideVisibility) {
+            ref bool hasLegacySlideVisibility, ref int hiddenWithoutSlide) {
+            bool hidden = PowerPointSlide.IsHiddenShowValue(legacyShow);
+            if (id.Length == 0) {
+                if (hidden) hiddenWithoutSlide++;
+                return;
+            }
             hasLegacySlideVisibility = true;
-            if (PowerPointSlide.IsHiddenShowValue(legacyShow)) {
+            if (hidden) {
                 (hiddenIds ??= new HashSet<string>(StringComparer.Ordinal)).Add(id);
             }
         }
@@ -380,8 +387,8 @@ namespace OfficeIMO.PowerPoint {
             for (int entry = tree.FindChild(list, OfficeXmlNamespaces.PresentationML, "sldId"); entry != OfficeXmlTree.NoNode;
                  entry = tree.FindNextSibling(entry, OfficeXmlNamespaces.PresentationML, "sldId")) {
                 if (!tree.TryGetAttribute(entry, OfficeXmlNamespaces.None, "show", out string legacyShow)) continue;
+                if (!tree.TryGetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", out string id) || id.Length == 0) continue;
                 if (PowerPointSlide.IsHiddenShowValue(legacyShow) &&
-                    tree.TryGetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", out string id) &&
                     targets.TryGetValue(id, out string? target)) {
                     OfficeXmlTree slide = package.GetXml(target);
                     if (slide.GetAttribute(slide.Root, OfficeXmlNamespaces.None, "show") == null) {

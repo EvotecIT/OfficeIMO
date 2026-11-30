@@ -344,7 +344,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
     }
 
     [Fact]
-    public void LoadIgnoresSlideEntriesWithoutRelationships() {
+    public void LoadsSlidesAndSavesPropertiesWithEntriesWithoutRelationships() {
         byte[] source = CreateFixture(PresentationDocumentType.Presentation, signed: false);
         using var original = OfficeOpcPackage.Open(new MemoryStream(source, writable: false));
         string main = original.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -355,6 +355,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             int first = presentation.FirstChildOf(list);
             int missing = presentation.CreateElement(p, "sldId");
             presentation.SetAttribute(missing, OfficeXmlNamespaces.None, "id", "510");
+            presentation.SetAttribute(missing, OfficeXmlNamespaces.None, "show", "0");
             presentation.InsertBefore(list, missing, first);
             int empty = presentation.CreateElement(p, "sldId");
             presentation.SetAttribute(empty, OfficeXmlNamespaces.None, "id", "511");
@@ -365,6 +366,9 @@ public sealed class PowerPointModernSubtypeLoadTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
 
         Assert.Single(presentation.Slides);
+        using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+        Assert.Equal("3", saved.ExtendedFilePropertiesPart!.Properties!.Slides!.Text);
+        Assert.Equal("1", saved.ExtendedFilePropertiesPart.Properties.HiddenSlides!.Text);
         Assert.False(presentation.IsSdkLoaded);
     }
 

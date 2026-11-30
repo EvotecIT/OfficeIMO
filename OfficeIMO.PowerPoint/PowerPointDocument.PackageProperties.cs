@@ -116,8 +116,10 @@ namespace OfficeIMO.PowerPoint {
                 string type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type") ?? string.Empty;
                 if (!exactType) type = OfficeXmlNamespaces.NormalizeRelationshipType(type);
                 if (type != ExtendedPropertiesRelationshipType && type != CorePropertiesRelationshipType) continue;
-                string? target = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)
-                    ? null : OfficeOpcPartNames.ResolveRelationshipTarget(part, tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
+                bool external = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
+                RejectExternalCoreProperties(type, external);
+                string? target = external ? null : OfficeOpcPartNames.ResolveRelationshipTarget(part,
+                    tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
                 if (!RecordPropertyPart(type, target, ref application, ref core)) {
                     return !exactType && TryReadPropertyPartNames(package, out application, out core, exactType: true);
                 }
@@ -130,6 +132,7 @@ namespace OfficeIMO.PowerPoint {
             core = null;
             foreach (OfficeOpcRelationship relationship in package.GetRelationships(null)) {
                 if (relationship.Type != ExtendedPropertiesRelationshipType && relationship.Type != CorePropertiesRelationshipType) continue;
+                RejectExternalCoreProperties(relationship.Type, relationship.IsExternal);
                 if (!RecordPropertyPart(relationship.Type, relationship.TargetPartName, ref application, ref core)) {
                     // A saved Strict source can carry an opaque Strict application edge alongside the new one.
                     return TryReadExactPackagePropertyPartNames(package, out application, out core);
@@ -148,8 +151,10 @@ namespace OfficeIMO.PowerPoint {
                         !reader.IsElement(OfficeXmlNamespaces.PackageRelationships, "Relationship") ||
                         !reader.TryGetAttribute(OfficeXmlNamespaces.None, "Type", out string type) ||
                         type != ExtendedPropertiesRelationshipType && type != CorePropertiesRelationshipType) continue;
-                    if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "Id", out string id) ||
-                        !RecordPropertyPart(type, package.FindRelationship(null, id)?.TargetPartName, ref application, ref core)) return false;
+                    if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "Id", out string id)) return false;
+                    OfficeOpcRelationship? relationship = package.FindRelationship(null, id);
+                    RejectExternalCoreProperties(type, relationship?.IsExternal == true);
+                    if (!RecordPropertyPart(type, relationship?.TargetPartName, ref application, ref core)) return false;
                 }
             }
             return true;
@@ -160,6 +165,11 @@ namespace OfficeIMO.PowerPoint {
             if (previous != null || target == null) return false;
             previous = target;
             return true;
+        }
+
+        private static void RejectExternalCoreProperties(string relationshipType, bool external) {
+            if (external && relationshipType == CorePropertiesRelationshipType)
+                throw new InvalidDataException("The presentation core properties relationship must target a package part.");
         }
 
         private static bool IsValidCoreProperties(OfficeXmlNode root) {
