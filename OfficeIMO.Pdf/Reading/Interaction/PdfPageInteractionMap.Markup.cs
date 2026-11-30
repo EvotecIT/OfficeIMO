@@ -53,37 +53,19 @@ public sealed partial class PdfPageInteractionMap {
                 corners[corner] = ToTopLeft(page.TransformPointToVisual(x, y), pageHeight);
             }
             // A degenerate group covers nothing; skipping it lets an annotation with only such groups fall back to /Rect.
-            if (finite && TryCreateConvexQuad(corners, out PdfSelectionQuad? quad)) quads.Add(quad!);
+            if (finite && PdfSelectionQuad.FromUnorderedCorners(corners) is { } quad) quads.Add(quad);
         }
 
         if (quads.Count == 0 && annotation.Width > 0D && annotation.Height > 0D &&
             IsFinite(annotation.X1) && IsFinite(annotation.Y1) && IsFinite(annotation.X2) && IsFinite(annotation.Y2)) {
-            if (TryCreateConvexQuad(new[] {
+            if (PdfSelectionQuad.FromUnorderedCorners(new[] {
                 ToTopLeft(page.TransformPointToVisual(annotation.X1, annotation.Y2), pageHeight),
                 ToTopLeft(page.TransformPointToVisual(annotation.X2, annotation.Y2), pageHeight),
                 ToTopLeft(page.TransformPointToVisual(annotation.X2, annotation.Y1), pageHeight),
                 ToTopLeft(page.TransformPointToVisual(annotation.X1, annotation.Y1), pageHeight)
-            }, out PdfSelectionQuad? rectangle)) quads.Add(rectangle!);
+            }) is { } rectangle) quads.Add(rectangle);
         }
 
         return quads;
-    }
-
-    // Producers disagree on /QuadPoints corner order: the specification describes a counterclockwise quadrilateral,
-    // while common viewers write top-left, top-right, bottom-left, bottom-right. Order the corners around their
-    // centroid so containment sees one convex outline either way.
-    private static bool TryCreateConvexQuad(PdfSelectionPoint[] corners, out PdfSelectionQuad? quad) {
-        double centerX = (corners[0].X + corners[1].X + corners[2].X + corners[3].X) / 4D;
-        double centerY = (corners[0].Y + corners[1].Y + corners[2].Y + corners[3].Y) / 4D;
-        PdfSelectionPoint[] ordered = corners
-            .OrderBy(point => Math.Atan2(point.Y - centerY, point.X - centerX))
-            .ToArray();
-        double doubledArea = 0D;
-        for (int i = 0; i < ordered.Length; i++) {
-            PdfSelectionPoint a = ordered[i], b = ordered[(i + 1) % ordered.Length];
-            doubledArea += a.X * b.Y - b.X * a.Y;
-        }
-        quad = Math.Abs(doubledArea) > 1e-6D ? new PdfSelectionQuad(ordered[0], ordered[1], ordered[2], ordered[3]) : null;
-        return quad is not null;
     }
 }

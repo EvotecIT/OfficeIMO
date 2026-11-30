@@ -206,6 +206,37 @@ public sealed class ExcelXlsbModelFidelityTests {
         Assert.Equal(3, XlsbRecordReader.ReadAll(styles).Count(record => record.Type == 43)); // BrtFont
     }
 
+    [Theory]
+    [InlineData(9000)]
+    [InlineData(0)]
+    public void Editing_a_native_comment_retains_existing_font_heights(int heightTwips) {
+        const string stylesPart = "xl/styles.bin";
+        byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").SetComment("A1", "Original", "Alice"));
+        byte[] xlsb = RewriteBinaryPart(SaveAsXlsb(xlsx, out _, out _), stylesPart, (records, output) => {
+            byte[] font = records.First(record => record.Type == 43).Data; // BrtFont
+            font[0] = (byte)(heightTwips & 0xff);
+            font[1] = (byte)(heightTwips >> 8);
+            foreach (XlsbRecord record in records) XlsbRecordWriter.Write(output, record.Type, record.Data);
+        });
+
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsb));
+        document["Data"].SetComment("A1", "Edited", "Alice");
+
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal("Edited", Assert.Single(reopened["Data"].GetComments()).Text);
+        Assert.Equal(ReadStyles(xlsb), ReadStyles(saved));
+
+        static byte[] ReadStyles(byte[] workbook) {
+            using var archive = new ZipArchive(new MemoryStream(workbook), ZipArchiveMode.Read);
+            using Stream entry = archive.GetEntry(stylesPart)!.Open();
+            using var buffer = new MemoryStream();
+            entry.CopyTo(buffer);
+            return buffer.ToArray();
+        }
+    }
+
     [Fact]
     public void A_namespace_declaration_does_not_rewrite_a_native_comment() {
         const string part = "xl/comments1.bin";

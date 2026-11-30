@@ -18,15 +18,28 @@ internal static class PdfContentStreamInterpreter {
         Func<PdfArray, int>? inlineImageArrayComponentCount = null,
         PdfContentOperands? operandBuffer = null,
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
-        Func<bool>? stopRequested = null) {
+        Func<bool>? stopRequested = null,
+        bool replayGeometry = false) {
         content.ThrowIfNull(nameof(content));
         Guard.NotNull(visit, nameof(visit));
+        var limits = new PdfContentOperationReplay.Limits(maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth);
+        PdfContentOperationReplay? replay = operandBuffer is not null && stopRequested is null &&
+            !dispatchInvalidOperations && t_activeGraphicsStateDepth == 0
+            ? content.OperationReplay
+            : null;
+        if (replayGeometry && replay?.GetProgram(limits, content.ReplayPrefix is not null) is { } program) {
+            Replay(program, content.ReplayPrefix, visit, operandBuffer!);
+            return;
+        }
+        PdfContentOperationReplay.Builder? capture = content.ReplayPrefix is null
+            ? replay?.Start(limits)
+            : null;
         if (content.Bytes is byte[] bytes) {
             new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer)
-                .InterpretAll(visit, stopRequested);
+                .InterpretAll(visit, stopRequested, capture);
         } else {
             new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer)
-                .InterpretAll(visit, stopRequested);
+                .InterpretAll(visit, stopRequested, capture);
         }
     }
 
@@ -47,6 +60,35 @@ internal static class PdfContentStreamInterpreter {
                 .InterpretUntil(visit)
             : new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations)
                 .InterpretUntil(visit);
+    }
+
+    private static void Replay(PdfContentOperationReplay.Program program, string? prefix,
+        Action<PdfContentOperation> visit, PdfContentOperands args) {
+        int prefixLength = prefix?.Length ?? 0;
+        try {
+            if (prefix is not null) {
+                Interpret(prefix, 2, visit, operandBuffer: args);
+                t_activeGraphicsStateDepth = 1;
+            }
+            foreach (PdfContentOperationReplay.Entry entry in program.Entries) {
+                args.Clear();
+                args.AppendRange(program.Operands, entry.OperandStart, entry.OperandCount, detachArrays: false);
+                Dispatch(new PdfContentOperation(entry.Name, args, prefixLength + entry.Offset, null, false));
+            }
+            if (prefix is not null) {
+                args.Clear();
+                Dispatch(new PdfContentOperation("Q", args, prefixLength + program.SourceLength + 1, null, false));
+            }
+        } finally {
+            t_activeGraphicsStateDepth = 0;
+            args.Clear();
+        }
+
+        void Dispatch(PdfContentOperation operation) {
+            if (operation.Name == "q") t_activeGraphicsStateDepth++;
+            else if (operation.Name == "Q" && t_activeGraphicsStateDepth > 0) t_activeGraphicsStateDepth--;
+            visit(operation);
+        }
     }
 
     // Graphics states saved by content streams still being interpreted on this thread. When a visitor
@@ -148,7 +190,7 @@ internal static class PdfContentStreamInterpreter {
         internal bool InterpretUntil(Func<PdfContentOperation, bool> visit) {
             int inheritedGraphicsStateDepth = t_activeGraphicsStateDepth;
             try {
-                return InterpretOperations(visit, null, null, inheritedGraphicsStateDepth);
+                return InterpretOperations(visit, null, null, inheritedGraphicsStateDepth, null);
             } finally {
                 t_activeGraphicsStateDepth = inheritedGraphicsStateDepth;
             }
@@ -156,10 +198,13 @@ internal static class PdfContentStreamInterpreter {
 
         // Visits every operation until the content ends or the optional stop check asks to stop, calling the
         // visitor directly rather than through a wrapping predicate.
-        internal void InterpretAll(Action<PdfContentOperation> visit, Func<bool>? stopRequested) {
+        internal void InterpretAll(Action<PdfContentOperation> visit, Func<bool>? stopRequested,
+            PdfContentOperationReplay.Builder? capture) {
             int inheritedGraphicsStateDepth = t_activeGraphicsStateDepth;
             try {
-                InterpretOperations(null, visit, stopRequested, inheritedGraphicsStateDepth);
+                if (InterpretOperations(null, visit, stopRequested, inheritedGraphicsStateDepth, capture)) {
+                    capture?.Complete(_operationCount, _operandCount, _graphicsStateDepth, _operands.Count, _hasInvalidOperand);
+                }
             } finally {
                 t_activeGraphicsStateDepth = inheritedGraphicsStateDepth;
             }
@@ -169,7 +214,8 @@ internal static class PdfContentStreamInterpreter {
             Func<PdfContentOperation, bool>? visitUntil,
             Action<PdfContentOperation>? visitAll,
             Func<bool>? stopRequested,
-            int inheritedGraphicsStateDepth) {
+            int inheritedGraphicsStateDepth,
+            PdfContentOperationReplay.Builder? capture) {
             while (_index < _content.Length) {
                 SkipWhitespaceAndComments();
                 if (_index >= _content.Length) {
@@ -202,14 +248,21 @@ internal static class PdfContentStreamInterpreter {
 
                 bool hasInvalidOperand = _hasInvalidOperand;
                 _hasInvalidOperand = false;
-                PdfContentInlineImage? inlineImage = string.Equals(name, "BI", StringComparison.Ordinal)
-                    ? ReadInlineImage()
-                    : null;
+                PdfContentInlineImage? inlineImage = null;
+                if (name == "BI") {
+                    // Inline image framing can depend on the visitor's resource resolver.
+                    capture?.Reject();
+                    inlineImage = ReadInlineImage();
+                }
                 bool hasInvalidInlineImageOperand = _hasInvalidOperand;
                 bool invalidOperation = hasInvalidOperand || hasInvalidInlineImageOperand;
                 bool skipOperation = hasInvalidInlineImageOperand && !_dispatchInvalidOperations ||
                     hasInvalidOperand && !_dispatchInvalidOperations && !CanDispatchWithInvalidOperands(name);
-                if (invalidOperation) ClearOperands();
+                if (invalidOperation) {
+                    capture?.Reject();
+                    ClearOperands();
+                }
+                if (name == "Q" && _graphicsStateDepth == 0) capture?.Reject();
                 var operation = new PdfContentOperation(
                     name,
                     _borrowOperands ? _operands : _operands.ToObjectArray(),
@@ -237,6 +290,7 @@ internal static class PdfContentStreamInterpreter {
                     t_activeGraphicsStateDepth = inheritedGraphicsStateDepth + --_graphicsStateDepth;
                 }
 
+                capture?.Add(name, operatorOffset, _operands, _graphicsStateDepth);
                 bool keepReading;
                 try {
                     if (visitAll != null) {

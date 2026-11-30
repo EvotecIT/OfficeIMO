@@ -14,18 +14,31 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Captures package-part identity before a save replaces the package.</summary>
-        private Dictionary<uint, WorksheetPart> CaptureActiveSheetPartsForReload() {
+        private Dictionary<uint, WorksheetPart> CaptureActiveSheetPartsForReload(bool refreshSparklinePositions = false) {
             // Changing XLSX/template/macro package type can replace the WorkbookPart before closing.
             WorkbookPart workbookPart = WorkbookPartRoot;
-            return (workbookPart.Workbook?.Sheets?.OfType<Sheet>() ?? Enumerable.Empty<Sheet>())
+            var parts = (workbookPart.Workbook?.Sheets?.OfType<Sheet>() ?? Enumerable.Empty<Sheet>())
                 .Where(sheet => sheet.SheetId != null && sheet.Id?.Value != null
                     && workbookPart.GetPartById(sheet.Id.Value) is WorksheetPart)
                 .ToDictionary(sheet => sheet.SheetId!.Value, sheet => (WorksheetPart)workbookPart.GetPartById(sheet.Id!.Value!));
+            if (refreshSparklinePositions) {
+                lock (_sheetWrapperCacheLock) {
+                    foreach (var reference in _sheetWrappers) {
+                        if (reference.TryGetTarget(out ExcelSheet? sheet)
+                            && sheet.SheetElement.SheetId?.Value is uint id
+                            && parts.TryGetValue(id, out WorksheetPart? part)
+                            && ReferenceEquals(sheet.DeferredMetadataWorksheetPart, part)) {
+                            sheet.RefreshSparklineHandlePositionsForReload();
+                        }
+                    }
+                }
+            }
+            return parts;
         }
 
         /// <summary>Captures active worksheet identities while package relationships can still be read.</summary>
         private void ClosePackageForReload() {
-            _sheetPartsBeforePackageClose = CaptureActiveSheetPartsForReload();
+            _sheetPartsBeforePackageClose = CaptureActiveSheetPartsForReload(refreshSparklinePositions: true);
             _drawingHandlesBeforePackageClose = CaptureDrawingHandlesForReload(_sheetPartsBeforePackageClose);
             try { _spreadSheetDocument.Dispose(); } catch { }
         }
