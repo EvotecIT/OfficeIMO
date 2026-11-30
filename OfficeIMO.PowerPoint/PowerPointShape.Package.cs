@@ -67,8 +67,17 @@ namespace OfficeIMO.PowerPoint {
             get {
                 if (TryGetPackageElement(out _, out _)) return !PackagePart.IsNone ? PackagePart : OwnerSlide?.PartRef ?? default;
                 PowerPointPartRef current = PowerPointPartRef.FromSdk(OfficeSdkXml.PartOf(SdkElementObject));
-                return !current.IsNone ? current : PowerPointPartRef.FromSdk(SdkRelationshipOwnerPart ?? OwnerSlide?.SdkSlidePart);
+                if (!current.IsNone) return current;
+                PowerPointPartRef owner = _boundRelationshipOwner.Current;
+                return owner.IsNone ? OwnerSlide?.PartRef ?? default : owner;
             }
+        }
+
+        internal PowerPointShape AttachTo(PowerPointSlide slide, PowerPointPartRef owner = default) {
+            OwnerSlide = slide;
+            if (!owner.IsNone) _boundRelationshipOwner = owner;
+            else if (_boundRelationshipOwner.IsNone) _boundRelationshipOwner = slide.PartRef;
+            return this;
         }
 
         internal PowerPointShape AttachToPackageSlide(PowerPointSlide slide) {

@@ -263,11 +263,15 @@ namespace OfficeIMO.PowerPoint {
                 // A slide added without the SDK, parsed or not, is only in the pending package, even where it took the
                 // name of a slide removed before it.
                 if ((parsed?.GetParsedXml(slide) ?? (parsed != null && !parsed.IsStoredPart(slide) ? parsed.GetXml(slide) : null)) is { } tree) {
-                    // A slide added without the SDK is not in the loaded bytes, and the model wrote it small.
-                    if (parsed!.IsStoredPart(slide) && package.GetPartLength(slide) > SlidePartLimit(maximumSlideXmlCharacters)) return false;
-                    if (!TryParseShow(tree.GetAttribute(tree.Root, OfficeXmlNamespaces.None, "show"), out show)) return false;
-                } else if (!TryReadSlideShow(package, slide, maximumSlideXmlCharacters, out show)) {
-                    return false;
+                    if (parsed!.IsStoredPart(slide) && package.GetPartLength(slide) > SlidePartLimit(maximumSlideXmlCharacters)) {
+                        using Stream input = parsed.OpenPartContentStream(slide, default);
+                        show = PowerPointXmlReader.ReadSlideShow(input, maximumSlideXmlCharacters);
+                    } else {
+                        string? value = tree.GetAttribute(tree.Root, OfficeXmlNamespaces.None, "show");
+                        if (!TryParseShow(value, out show)) show = System.Xml.XmlConvert.ToBoolean(value!);
+                    }
+                } else {
+                    show = ReadUnchangedSlideShow(package, slide, maximumSlideXmlCharacters);
                 }
                 if (show == false || show == null && legacyHiddenIds?.Contains(id) == true) hidden++;
             }
@@ -425,31 +429,33 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // The slide root's show attribute, as PowerPointXmlReader.ReadSlideShow reads it for the SDK save. A part over the
-        // size limit, a value XML Schema does not read as a boolean, or markup the pull reader rejects leaves the
-        // answer to that save, which fails or succeeds as before.
+        // Small UTF-8 slide parts can be inspected at their first element. For larger or unusual markup,
+        // the streaming XML reader enforces the limit in characters and reports invalid XML consistently.
         private static long SlidePartLimit(long maximumSlideXmlCharacters) => maximumSlideXmlCharacters > 0
             ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, maximumSlideXmlCharacters)
             : PowerPointXmlReader.MaximumPackageXmlCharacters;
 
-        private static bool TryReadSlideShow(OfficeOpcPackage package, string slide, long maximumSlideXmlCharacters, out bool? show) {
-            show = null;
-            if (package.GetPartLength(slide) > SlidePartLimit(maximumSlideXmlCharacters)) return false;
-            try {
-                OfficeXmlPullReader reader = package.OpenXml(slide, out OfficePooledBytes content, processMarkupCompatibility: false);
-                using (content) {
-                    while (reader.Read()) {
-                        if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                        return TryParseShow(reader.TryGetAttribute(OfficeXmlNamespaces.None, "show", out string value) ? value : null, out show);
+        private static bool? ReadUnchangedSlideShow(OfficeOpcPackage package, string slide, long maximumSlideXmlCharacters) {
+            if (package.GetPartLength(slide) <= SlidePartLimit(maximumSlideXmlCharacters)) {
+                try {
+                    OfficeXmlPullReader reader = package.OpenXml(slide, out OfficePooledBytes content, processMarkupCompatibility: false);
+                    using (content) {
+                        while (reader.Read()) {
+                            if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+                            if (TryParseShow(reader.TryGetAttribute(OfficeXmlNamespaces.None, "show", out string value) ? value : null,
+                                out bool? show)) return show;
+                            break;
+                        }
                     }
+                } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException) {
+                    // The streaming reader accepts other XML encodings and reports malformed documents.
                 }
-                return false;
-            } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException) {
-                return false;
             }
+            using Stream input = package.OpenPartContentStream(slide, default);
+            return PowerPointXmlReader.ReadSlideShow(input, maximumSlideXmlCharacters);
         }
 
-        // An absent attribute is no answer; a value XML Schema does not read as a boolean leaves it to the SDK save.
+        // An absent attribute is distinct from an explicit boolean value.
         private static bool TryParseShow(string? value, out bool? show) {
             show = null;
             if (value == null) return true;

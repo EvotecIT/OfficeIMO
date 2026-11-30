@@ -194,36 +194,35 @@ namespace OfficeIMO.PowerPoint {
         }
 
 
-        // Loads the shapes from the package tree; false, having loaded nothing, when the slide holds shapes that are
-        // read through the SDK.
-        private bool TryLoadPackageShapes() {
-            if (PackageTree is not { } slide) return false;
-            if (!slide.IsElement(slide.Root, OfficeXmlNamespaces.PresentationML, "sld")) return false;
-            int data = slide.FindChild(slide.Root, OfficeXmlNamespaces.PresentationML, "cSld");
-            int tree = data == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "spTree");
-            if (tree == OfficeXmlTree.NoNode) {
-                _shapesFromPackage = true;
-                return true;
+        // Materialize only direct drawing children. Extension payloads and unselected compatibility markup
+        // stay in the package tree without becoming shapes.
+        private void LoadPackageShapes() {
+            if (RemovedFromPackage || PackagePartName is not { } part || OwnerDocument?.ReadablePackage is not { } package) {
+                throw new InvalidOperationException("The slide is no longer part of the presentation.");
+            }
+            if (package.TryGetBinaryLength(part, out long length) && length == 0) {
+                throw new InvalidOperationException("Slide is null.");
+            }
+            OfficeXmlTree slide = package.GetXml(part);
+            if (!slide.IsElement(slide.Root, OfficeXmlNamespaces.PresentationML, "sld")) {
+                throw new InvalidDataException("The PowerPoint slide part has no slide root.");
             }
 
-            var shapes = new List<PowerPointShape>();
-            for (int child = slide.FirstChildOf(tree); child != OfficeXmlTree.NoNode; child = slide.NextSiblingOf(child)) {
-                if (slide.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-                if (!TryCreatePackageShape(slide, child, out PowerPointShape? shape)) return false;
-                if (shape != null) shapes.Add(shape);
+            int data = slide.FindChild(slide.Root, OfficeXmlNamespaces.PresentationML, "cSld");
+            int tree = data == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "spTree");
+            if (tree != OfficeXmlTree.NoNode) {
+                for (int child = slide.FirstChildOf(tree); child != OfficeXmlTree.NoNode; child = slide.NextSiblingOf(child)) {
+                    if (slide.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
+                    if (CreatePackageShape(slide, child) is { } shape) _shapes.Add(shape);
+                }
             }
-            _shapes.AddRange(shapes);
             _shapesFromPackage = true;
-            return true;
         }
 
         // Wraps a drawing child while retaining the part that owns its relationships and the slide that renders it.
         internal PowerPointShape? WrapSlideShape(OfficeXmlNode element, PowerPointPartRef owner) {
             if (element.Tree is { } tree) {
-                if (owner.Equals(PartRef)) {
-                    TryCreatePackageShape(tree, element.Node, out PowerPointShape? slideShape);
-                    return slideShape;
-                }
+                if (owner.Equals(PartRef)) return CreatePackageShape(tree, element.Node);
 
                 return PowerPointMasterSurface.CreatePackageShape(owner, element)?.AttachToPackageSlide(this);
             }
@@ -231,49 +230,30 @@ namespace OfficeIMO.PowerPoint {
             return WrapSdkSlideShape(element, owner);
         }
 
-        // A shape for an element of the shape tree, null for an element the slide model does not list; false for a shape
-        // that is read through the SDK.
-        private bool TryCreatePackageShape(OfficeXmlTree slide, int element, out PowerPointShape? shape) {
-            shape = null;
+        private PowerPointShape? CreatePackageShape(OfficeXmlTree slide, int element) {
             if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "sp")) {
-                shape = slide.FindChild(element, OfficeXmlNamespaces.PresentationML, "txBody") != OfficeXmlTree.NoNode
+                return slide.FindChild(element, OfficeXmlNamespaces.PresentationML, "txBody") != OfficeXmlTree.NoNode
                     ? new PowerPointTextBox(this, slide, element)
                     : new PowerPointAutoShape(this, slide, element);
-                return true;
             }
             if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "pic")) {
-                shape = PowerPointMedia.ReadKind(new OfficeXmlNode(slide, element)) is { } kind ? new PowerPointMedia(this, slide, element, kind) : new PowerPointImage(this, slide, element);
-                return true;
+                return PowerPointMedia.ReadKind(new OfficeXmlNode(slide, element)) is { } kind
+                    ? new PowerPointMedia(this, slide, element, kind)
+                    : new PowerPointImage(this, slide, element);
             }
             if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "graphicFrame")) {
                 int graphic = slide.FindChild(element, OfficeXmlNamespaces.DrawingML, "graphic");
                 int data = graphic == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : slide.FindChild(graphic, OfficeXmlNamespaces.DrawingML, "graphicData");
-                if (data == OfficeXmlTree.NoNode) return true;
-                if (slide.FindChild(data, OfficeXmlNamespaces.DrawingML, "tbl") != OfficeXmlTree.NoNode) {
-                    shape = new PowerPointTable(this, slide, element);
-                    return true;
-                }
-                // Charts, diagrams and embedded objects, in the order the model checks them; each reads its content
-                // through the SDK when used.
-                if (slide.FindChild(data, OfficeXmlNamespaces.Chart, "chart") != OfficeXmlTree.NoNode) {
-                    shape = new PowerPointChart(this, slide, element);
-                } else if (slide.FindChild(data, OfficeXmlNamespaces.Diagram, "relIds") != OfficeXmlTree.NoNode) {
-                    shape = new PowerPointSmartArt(this, slide, element);
-                } else if (slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "oleObj") != OfficeXmlTree.NoNode) {
-                    shape = new PowerPointOleObject(this, slide, element);
-                }
-                return true;
+                if (data == OfficeXmlTree.NoNode) return null;
+                if (slide.FindChild(data, OfficeXmlNamespaces.DrawingML, "tbl") != OfficeXmlTree.NoNode) return new PowerPointTable(this, slide, element);
+                if (slide.FindChild(data, OfficeXmlNamespaces.Chart, "chart") != OfficeXmlTree.NoNode) return new PowerPointChart(this, slide, element);
+                if (slide.FindChild(data, OfficeXmlNamespaces.Diagram, "relIds") != OfficeXmlTree.NoNode) return new PowerPointSmartArt(this, slide, element);
+                if (slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "oleObj") != OfficeXmlTree.NoNode) return new PowerPointOleObject(this, slide, element);
+                return null;
             }
-            if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "grpSp")) {
-                shape = new PowerPointGroupShape(this, slide, element);
-                return true;
-            }
-            if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "cxnSp")) {
-                shape = new PowerPointConnectionShape(this, slide, element);
-                return true;
-            }
-            // Anything else is not a shape the model lists.
-            return true;
+            if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "grpSp")) return new PowerPointGroupShape(this, slide, element);
+            if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "cxnSp")) return new PowerPointConnectionShape(this, slide, element);
+            return null;
         }
     }
 }

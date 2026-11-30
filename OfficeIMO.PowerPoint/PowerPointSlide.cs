@@ -268,7 +268,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private void LoadExistingShapes() {
-            if (TryLoadPackageShapes()) return;
+            if (IsPackageBacked && OwnerDocument is { IsSdkLoaded: false }) {
+                LoadPackageShapes();
+                return;
+            }
             ShapeTree? tree = SlideRoot.CommonSlideData?.ShapeTree;
             if (tree == null) {
                 return;

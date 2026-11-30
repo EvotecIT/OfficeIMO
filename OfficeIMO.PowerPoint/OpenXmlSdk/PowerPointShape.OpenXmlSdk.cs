@@ -1,9 +1,6 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
@@ -22,11 +19,6 @@ namespace OfficeIMO.PowerPoint {
                 // A shape the opened slide doesn't have where expected reports it when it is used, not while the SDK opens.
             }
         }
-        internal OpenXmlPart? RelationshipOwnerPart {
-            get => _boundRelationshipOwner.SdkPart as OpenXmlPart ?? (PackageTree == null ? null : !PackagePart.IsNone ? PackagePartForSdk() : OwnerSlide?.SlidePart);
-            private set => _boundRelationshipOwner = PowerPointPartRef.FromSdk(value);
-        }
-
         /// <summary>Whether the shape works on its slide's package tree rather than an SDK element.</summary>
         internal bool IsPackageBacked => _boundElement.IsNone;
 
@@ -38,19 +30,5 @@ namespace OfficeIMO.PowerPoint {
             return element;
         }
 
-        // The SDK part of a layout or master shape held in the package, opening the SDK when it is not open.
-        private OpenXmlPart? PackagePartForSdk() {
-            if (PackagePart.Current.SdkPart == null && PackagePart.Document is { } document) _ = document.OpenXmlDocument;
-            return PackagePart.Current.SdkPart as OpenXmlPart;
-        }
-
-        internal PowerPointShape AttachTo(PowerPointSlide slide, OpenXmlPartContainer? ownerPart = null) {
-            OwnerSlide = slide;
-            RelationshipOwnerPart = ownerPart as OpenXmlPart ?? RelationshipOwnerPart ?? slide.SlidePart;
-            return this;
-        }
-
-        private static bool IsDrawingElement(OpenXmlElement element) =>
-            element is Shape or ConnectionShape or Picture or GraphicFrame or GroupShape;
     }
 }

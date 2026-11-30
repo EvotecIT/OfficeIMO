@@ -322,7 +322,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private PowerPointShape? WrapSdkSlideShape(OfficeXmlNode element, PowerPointPartRef owner) =>
-            WrapPartShape(element, owner)?.AttachTo(this, owner.Current.SdkPart as OpenXmlPartContainer);
+            WrapPartShape(element, owner)?.AttachTo(this, owner);
 
         internal static PowerPointShape? WrapPartShape(OfficeXmlNode element, PowerPointPartRef owner) {
             if (element.Tree != null) return PowerPointMasterSurface.CreatePackageShape(owner, element);
