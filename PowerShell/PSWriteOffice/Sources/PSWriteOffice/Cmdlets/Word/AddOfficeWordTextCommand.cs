@@ -165,7 +165,7 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
         if (color.HasValue) run.Color = color;
         if (backgroundBound) {
             if (background.HasValue && background.Value.IsThemeRole) {
-                run.BackgroundColor = OfficeColor.ParseHex(WordRunColor.Create(background.Value, run._document).Val!.Value!);
+                run.BackgroundColor = OfficeColor.ParseHex(WordRunColor.Resolve(background.Value, run._document).ToRgbHex());
             } else if (background.HasValue) WordTextRunService.ApplyBackground(run, background.Value.ToString());
             else { run.Highlight = null; run.BackgroundColor = null; }
         }
