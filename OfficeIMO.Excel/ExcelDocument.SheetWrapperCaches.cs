@@ -6,6 +6,7 @@ namespace OfficeIMO.Excel {
         private readonly object _sheetWrapperCacheLock = new object();
         private readonly List<WeakReference<ExcelSheet>> _sheetWrappers = new();
         private Dictionary<uint, ExcelPartRef>? _sheetPartsBeforePackageClose;
+        private Dictionary<ExcelSheet, IReadOnlyList<ExcelSheet.PageBreakHandlePosition>>? _pageBreakHandlesBeforePackageClose;
 
         internal void RegisterSheetWrapper(ExcelSheet sheet) {
             lock (_sheetWrapperCacheLock) {
@@ -43,6 +44,7 @@ namespace OfficeIMO.Excel {
         private void ClosePackageForReload() {
             _sheetPartsBeforePackageClose = CaptureActiveSheetPartsForReload(refreshSparklinePositions: true);
             _drawingHandlesBeforePackageClose = CaptureDrawingHandlesForReload(_sheetPartsBeforePackageClose);
+            _pageBreakHandlesBeforePackageClose = CapturePageBreakHandlesForReload(_sheetPartsBeforePackageClose);
             CloseMaterializedPackageBeforeReload();
         }
 
@@ -50,8 +52,25 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<uint, ExcelPartRef>? activeParts = null) =>
             CaptureDrawingHandles(activeParts ?? CaptureActiveSheetPartsForReload());
 
+        private Dictionary<ExcelSheet, IReadOnlyList<ExcelSheet.PageBreakHandlePosition>> CapturePageBreakHandlesForReload(
+            IReadOnlyDictionary<uint, ExcelPartRef> activeParts) {
+            var positions = new Dictionary<ExcelSheet, IReadOnlyList<ExcelSheet.PageBreakHandlePosition>>();
+            lock (_sheetWrapperCacheLock) {
+                foreach (var reference in _sheetWrappers) {
+                    if (!reference.TryGetTarget(out ExcelSheet? wrapper)
+                        || wrapper.SheetEntryMarkup.UInt32Attribute("sheetId") is not uint id
+                        || !activeParts.TryGetValue(id, out ExcelPartRef part)
+                        || ExcelPartRef.WorksheetForMetadata(wrapper) != part) continue;
+                    IReadOnlyList<ExcelSheet.PageBreakHandlePosition> handles = wrapper.CapturePageBreakHandlePositions();
+                    if (handles.Count > 0) positions[wrapper] = handles;
+                }
+            }
+            return positions;
+        }
+
         /// <summary>Reconnects all live worksheet handles, including uncached aliases, after a save reloads the package.</summary>
-        private void RebindSheetWrappersAfterPackageReload(IReadOnlyDictionary<uint, ExcelPartRef> previousParts, bool packageWasSaved = true) {
+        private void RebindSheetWrappersAfterPackageReload(IReadOnlyDictionary<uint, ExcelPartRef> previousParts, bool packageWasSaved = true,
+            IReadOnlyDictionary<ExcelSheet, IReadOnlyList<ExcelSheet.PageBreakHandlePosition>>? pageBreaks = null) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             var elements = new Dictionary<uint, OfficeXmlNode>();
@@ -72,7 +91,11 @@ namespace OfficeIMO.Excel {
                         || !elements.TryGetValue(id, out OfficeXmlNode sheet)
                         || sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string relationshipId) continue;
                     ExcelPartRef part = workbook.GetPartById(relationshipId);
-                    if (part.Kind == ExcelPartKind.Worksheet) BindWorksheetAfterPackageReload(wrapper, sheet, part, packageWasSaved);
+                    if (part.Kind != ExcelPartKind.Worksheet) continue;
+                    BindWorksheetAfterPackageReload(wrapper, sheet, part, packageWasSaved);
+                    if (pageBreaks != null && pageBreaks.TryGetValue(wrapper, out var positions)) {
+                        wrapper.RestorePageBreakHandlePositions(positions);
+                    }
                 }
             }
         }

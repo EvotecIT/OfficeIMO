@@ -426,6 +426,7 @@ namespace OfficeIMO.Excel {
         private void ReloadFromBytes(byte[] packageBytes, bool simplePackageContentKnown = false, Stream? reusablePackageStream = null) {
             var previousSheetParts = _sheetPartsBeforePackageClose ?? CaptureActiveSheetPartsForReload(refreshSparklinePositions: true);
             var previousDrawingHandles = _drawingHandlesBeforePackageClose ?? CaptureDrawingHandlesForReload(previousSheetParts);
+            var previousPageBreakHandles = _pageBreakHandlesBeforePackageClose ?? CapturePageBreakHandlesForReload(previousSheetParts);
             IDisposable previousDocument = GetMaterializedPackageLifetime();
             var previousPackageStream = _packageStream;
             bool keepPackageStream = _copyPackageToSourceOnDispose || _copyPackageToFilePathOnDispose;
@@ -474,10 +475,11 @@ namespace OfficeIMO.Excel {
             _cachedSheets = null;
             _sheetCacheDirty = true;
             _packageStream = keepPackageStream ? mem : null;
-            RebindSheetWrappersAfterPackageReload(previousSheetParts);
+            RebindSheetWrappersAfterPackageReload(previousSheetParts, pageBreaks: previousPageBreakHandles);
             RebindDrawingHandlesAfterPackageReload(previousDrawingHandles);
             _sheetPartsBeforePackageClose = null;
             _drawingHandlesBeforePackageClose = null;
+            _pageBreakHandlesBeforePackageClose = null;
             ReinitializePackageBoundHelpers();
             MarkPackageClean(reuseOwnedFileBackedStream ? null : packageBytes, simplePackageContentKnown);
 

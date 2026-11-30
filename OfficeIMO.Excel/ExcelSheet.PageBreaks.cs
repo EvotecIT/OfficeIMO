@@ -6,6 +6,9 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static readonly ConditionalWeakTable<ExcelDeferredSheet, Dictionary<(bool Row, uint Index), ExcelPageBreak.Attachment>>
             DeferredPageBreaks = new();
+        private List<(bool Row, WeakReference<ExcelPageBreak.Attachment> Attachment)>? _pageBreakHandles;
+
+        internal readonly record struct PageBreakHandlePosition(ExcelPageBreak.Attachment Attachment, bool Row, uint Index);
 
         /// <summary>Adds a manual worksheet row page break after the specified one-based row.</summary>
         public ExcelPageBreak AddManualRowPageBreak(int row, bool save = true) {
@@ -72,7 +75,7 @@ namespace OfficeIMO.Excel {
                     UpdatePageBreakCounts(breaks);
                     return true;
                 }, save);
-                if (owner == null) return new ExcelPageBreak(this, new ExcelPageBreak.Attachment(index, element), isRowBreak);
+                if (owner == null) return RetainPageBreak(new ExcelPageBreak.Attachment(index, element), isRowBreak);
 
                 var handles = DeferredPageBreaks.GetValue(owner, static _ => new());
                 var key = (isRowBreak, index);
@@ -80,8 +83,39 @@ namespace OfficeIMO.Excel {
                     attachment = new ExcelPageBreak.Attachment(index);
                     handles.Add(key, attachment);
                 }
-                return new ExcelPageBreak(this, attachment, isRowBreak);
+                return RetainPageBreak(attachment, isRowBreak);
             });
+
+        private ExcelPageBreak RetainPageBreak(ExcelPageBreak.Attachment attachment, bool isRowBreak) {
+            (_pageBreakHandles ??= new()).Add((isRowBreak, new WeakReference<ExcelPageBreak.Attachment>(attachment)));
+            return new ExcelPageBreak(this, attachment, isRowBreak);
+        }
+
+        internal IReadOnlyList<PageBreakHandlePosition> CapturePageBreakHandlePositions() {
+            if (_pageBreakHandles == null) return Array.Empty<PageBreakHandlePosition>();
+            OfficeXmlNode worksheet = ViewWorksheetRoot;
+            var positions = new List<PageBreakHandlePosition>();
+            for (int index = _pageBreakHandles.Count - 1; index >= 0; index--) {
+                var (row, reference) = _pageBreakHandles[index];
+                if (!reference.TryGetTarget(out ExcelPageBreak.Attachment? attachment)) {
+                    _pageBreakHandles.RemoveAt(index);
+                    continue;
+                }
+                OfficeXmlNode collection = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(row));
+                OfficeXmlNode node = attachment.MaterializedNode;
+                if (collection.Exists && node.Exists && node.Parent == collection && node.UInt32Attribute("id") is uint id)
+                    positions.Add(new PageBreakHandlePosition(attachment, row, id));
+            }
+            return positions;
+        }
+
+        internal void RestorePageBreakHandlePositions(IReadOnlyList<PageBreakHandlePosition> positions) {
+            OfficeXmlNode worksheet = ViewWorksheetRoot;
+            foreach (var (attachment, row, index) in positions) {
+                OfficeXmlNode collection = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(row));
+                attachment.MaterializedNode = FindPageBreak(collection, index, manualOnly: false);
+            }
+        }
 
         internal int ReadPageBreakIndex(ExcelPageBreak.Attachment attachment, bool isRowBreak) {
             // A previously deferred sheet can bind under a shared document read lock. Use its original
