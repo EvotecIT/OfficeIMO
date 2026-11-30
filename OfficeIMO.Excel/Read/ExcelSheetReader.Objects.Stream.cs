@@ -159,11 +159,12 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    var target = new T();
-                    bool hasMappedValue = ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings,
-                        canTrackMappedColumns, mappedColumns, target, ct);
+                    T target = skipEmptyRows ? default! : new T();
+                    if (!TryReadXmlTypedRow(reader, rowIndex, c1, c2, bindings,
+                        canTrackMappedColumns, mappedColumns, skipEmptyRows, ref target, ct)) continue;
+
                     if (skipEmptyRows) {
-                        if (hasMappedValue) results[assignedRowCount++] = target;
+                        results[assignedRowCount++] = target;
                         continue;
                     }
                     results[dataRowOffset] = target;
@@ -291,9 +292,10 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                var target = new T();
-                if (ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings, canTrackMappedColumns, mappedColumns, target, ct)
-                    || !_opt.SkipEmptyMappedRows) {
+                bool skipEmptyRows = _opt.SkipEmptyMappedRows;
+                T target = skipEmptyRows ? default! : new T();
+                if (TryReadXmlTypedRow(reader, rowIndex, c1, c2, bindings,
+                    canTrackMappedColumns, mappedColumns, skipEmptyRows, ref target, ct)) {
                     yield return target;
                 }
                 nextDataRow = rowIndex + 1;

@@ -429,10 +429,11 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                T target = skipEmptyRows ? new T() : result[resultIndex];
-                bool hasMappedValue = ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings,
-                    canTrackMappedColumns, mappedColumns, target, ct);
-                if (skipEmptyRows && hasMappedValue) result.Add(target);
+                T target = skipEmptyRows ? default! : result[resultIndex];
+                if (TryReadXmlTypedRow(reader, rowIndex, c1, c2, bindings,
+                    canTrackMappedColumns, mappedColumns, skipEmptyRows, ref target, ct) && skipEmptyRows) {
+                    result.Add(target);
+                }
             }
 
             if (!sawRow) {

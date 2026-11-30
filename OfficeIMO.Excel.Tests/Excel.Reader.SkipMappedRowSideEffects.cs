@@ -9,10 +9,12 @@ public partial class Excel {
     [Theory]
     [InlineData("XmlStream")]
     [InlineData("XmlMaterialized")]
+    [InlineData("XmlOrdered")]
     [InlineData("AdaptiveStream")]
     [InlineData("DomStream")]
+    [InlineData("DomMaterialized")]
     [InlineData("ParallelSnapshot")]
-    public void TypedObjects_SkipStyledBlankRowBeforeSettingProperties(string readPath) {
+    public void TypedObjects_SkipStyledBlankRowBeforeConstructingOrSettingProperties(string readPath) {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.StyledBlank.{Guid.NewGuid():N}.xlsx");
         try {
             using (var workbook = ExcelDocument.Create(path)) {
@@ -30,21 +32,27 @@ public partial class Excel {
                 options.CellValueConverter = static _ => ExcelCellValue.NotHandled;
             }
 
+            int constructorCallsBeforeRead = RejectsNullValueRow.ConstructorCalls;
             var actual = Assert.Single(ReadSavedRows());
+            Assert.Equal(1, RejectsNullValueRow.ConstructorCalls - constructorCallsBeforeRead);
             Assert.Equal(42, actual.Value);
             Assert.Null(actual.Note);
 
             IEnumerable<RejectsNullValueRow> ReadSavedRows() {
-                if (readPath == "DomStream") {
+                if (readPath.StartsWith("Dom", StringComparison.Ordinal)) {
                     using var package = SpreadsheetDocument.Open(path, isEditable: true);
                     using var dom = ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(package.WorkbookPart!), options);
-                    return dom.GetSheet("Data").ReadObjectsStream<RejectsNullValueRow>("A1:B3").ToArray();
+                    var domSheet = dom.GetSheet("Data");
+                    return readPath == "DomMaterialized"
+                        ? domSheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Sequential).ToArray()
+                        : domSheet.ReadObjectsStream<RejectsNullValueRow>("A1:B3").ToArray();
                 }
 
                 using var reader = ExcelDocumentReader.Open(path, options);
                 var worksheet = reader.GetSheet("Data");
                 return readPath switch {
                     "XmlMaterialized" => worksheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Sequential).ToArray(),
+                    "XmlOrdered" => worksheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Automatic).ToArray(),
                     "ParallelSnapshot" => worksheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Parallel).ToArray(),
                     _ => worksheet.ReadObjectsStream<RejectsNullValueRow>("A1:B3").ToArray()
                 };
@@ -153,7 +161,12 @@ public partial class Excel {
     }
 
     private sealed class RejectsNullValueRow {
+        private static int _constructorCalls;
         private int? _value;
+
+        public RejectsNullValueRow() => Interlocked.Increment(ref _constructorCalls);
+
+        public static int ConstructorCalls => Volatile.Read(ref _constructorCalls);
 
         public int? Value {
             get => _value;
