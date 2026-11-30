@@ -5,10 +5,6 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>
-    /// Adding slides to a presentation whose SDK package is not open writes the slide part, its layout relationship, the
-    /// slide list entry and its section in the document's package, as <see cref="AddSlide(int, int)"/> does through the SDK.
-    /// </summary>
     public sealed partial class PowerPointDocument {
         private const string SlideMasterRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideMaster";
         private const string SlideLayoutRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideLayout";
@@ -18,27 +14,23 @@ namespace OfficeIMO.PowerPoint {
         private bool _continueSlidePartSequenceAfterClear;
         private HashSet<string>? _reservedClearedSlideTargets;
 
-        private PowerPointSlide? TryAddSlideWithoutSdk(int masterIndex, int layoutIndex) =>
-            TryAddPackageSlides(1, masterIndex, layoutIndex, useBatchRelationshipIds: false, CancellationToken.None)?.FirstOrDefault();
-
-        // The completed part of a batch stays in the package if cancellation or unsupported section markup
-        // prevents the next slide from being added. The caller can finish an unsupported batch through the SDK.
         private bool _rootedAuthoringTargets;
 
         internal bool UsesRootedAuthoringTargets => _rootedAuthoringTargets;
 
-        private List<PowerPointSlide>? TryAddPackageSlides(int count, int masterIndex, int layoutIndex,
+        private List<PowerPointSlide> AddPackageSlides(int count, int masterIndex, int layoutIndex,
             bool useBatchRelationshipIds, CancellationToken cancellationToken) {
-            if (GetPackage(edit: true) is not { } package) return null;
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation does not have an editable package.");
             bool rootedTargets = useBatchRelationshipIds || _rootedAuthoringTargets || _baseTheme != null && !ReferenceEquals(_baseTheme, OfficeTheme.Default);
 
-            PackageSlideList? slides;
+            PackageSlideList slides;
             string layout;
-            List<uint>? ids;
+            List<uint> ids;
             OfficeXmlTree mainRelationships;
             try {
-                slides = PackageSlideList.Read(package);
-                if (slides == null) return null;
+                slides = PackageSlideList.Read(package)
+                    ?? throw new InvalidDataException("The presentation's slide relationships could not be read.");
                 List<string> masters = RelatedParts(package, slides.Main, SlideMasterRelationshipType);
                 ArgumentOutOfRangeException.ThrowIfNegative(masterIndex);
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(masterIndex, masters.Count);
@@ -46,11 +38,10 @@ namespace OfficeIMO.PowerPoint {
                 ArgumentOutOfRangeException.ThrowIfNegative(layoutIndex);
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(layoutIndex, layouts.Count);
                 layout = layouts[layoutIndex];
-                ids = slides.ReadIds();
-                if (ids == null) return null;
+                ids = slides.ReadIds() ?? throw new InvalidDataException("The presentation contains an invalid slide ID.");
                 mainRelationships = package.GetRelationships(slides.Main);
-            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
-                return null;
+            } catch (XmlException exception) {
+                throw new InvalidDataException("The presentation's slide list or layout relationships could not be read.", exception);
             }
 
             uint maxId = ids.Count == 0 ? 255U : Math.Max(255U, ids.Max());
@@ -87,10 +78,6 @@ namespace OfficeIMO.PowerPoint {
                     ids.Add(id);
                     bool plannedSections = PowerPointTreeSections.TryPlanAdded(presentation, p14, ids, ids.Count - 1,
                         out PowerPointTreeSections.Plan? sections, out int sectionEntry);
-                    if (!plannedSections && !useBatchRelationshipIds) {
-                        ids.RemoveAt(ids.Count - 1);
-                        break;
-                    }
 
                     string relationship = ReserveSlideRelationshipId(used, ref relationshipCursor);
                     string layoutTarget = rootedTargets ? layout : OfficeOpcPartNames.GetRelativeTarget(partName, layout);

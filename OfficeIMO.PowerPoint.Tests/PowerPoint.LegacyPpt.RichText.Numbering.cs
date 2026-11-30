@@ -137,6 +137,7 @@ namespace OfficeIMO.Tests {
             byte[] bytes;
             using (PowerPointDocument presentation =
                        PowerPointDocument.Create()) {
+                presentation.AddSlide(PowerPointSlideLayoutType.Blank);
                 SlideMasterPart masterPart = presentation.OpenXmlDocument
                     .PresentationPart!.SlideMasterParts.Single();
                 P.BodyStyle bodyStyle = masterPart.SlideMaster!.TextStyles!
@@ -155,7 +156,6 @@ namespace OfficeIMO.Tests {
                                 .AlphaLowerCharacterParenR,
                             StartAt = 3
                         }));
-                presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
                 LegacyPptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
@@ -197,6 +197,7 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument source =
                        PowerPointDocument.Create()) {
+                source.AddSlide(PowerPointSlideLayoutType.Blank);
                 P.BodyStyle bodyStyle = source.OpenXmlDocument
                     .PresentationPart!.SlideMasterParts.Single().SlideMaster!
                     .TextStyles!.BodyStyle!;
@@ -213,7 +214,6 @@ namespace OfficeIMO.Tests {
                             Type = A.TextAutoNumberSchemeValues.ArabicPeriod,
                             StartAt = 3
                         }));
-                source.AddSlide(PowerPointSlideLayoutType.Blank);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -268,6 +268,7 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
+                source.AddSlide(PowerPointSlideLayoutType.Blank);
                 SlideMasterPart masterPart = source.OpenXmlDocument
                     .PresentationPart!.SlideMasterParts.Single();
                 ImagePart imagePart = masterPart.AddImagePart(
@@ -283,7 +284,6 @@ namespace OfficeIMO.Tests {
                         new A.PictureBullet(new A.Blip {
                             Embed = masterPart.GetIdOfPart(imagePart)
                         })));
-                source.AddSlide(PowerPointSlideLayoutType.Blank);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(

@@ -312,13 +312,13 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
+                created.AddSlide(PowerPointSlideLayoutType.Blank);
                 HandoutMasterPart handoutPart = CreateHandoutMaster(created);
                 handoutPart.HandoutMaster!.CommonSlideData!.ShapeTree!.Append(
                     CreateNotesMasterShape(2U, "Handout marker",
                         new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(300000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(500000)),
                         placeholder: null, text: null,
                         shapeType: A.ShapeTypeValues.Ellipse));
-                created.AddSlide(PowerPointSlideLayoutType.Blank);
                 sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(sourceBytes);
@@ -535,6 +535,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.ClearThemeTextDefaults();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             SlideMasterPart masterPart = presentation.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.Single();
             P.ShapeTree tree = masterPart.SlideMaster!.CommonSlideData!
@@ -562,7 +563,6 @@ namespace OfficeIMO.Tests {
                     new A.Paragraph(
                         new A.Run(new A.Text("Master label")),
                         new A.EndParagraphRunProperties()))));
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             return presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
         }
 
@@ -575,6 +575,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             source.ClearThemeTextDefaults();
             source.SetThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
+            source.AddSlide();
             SlideMasterPart sourceMaster = source.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.Single();
             sourceMaster.ThemePart!.Theme!.Save();
@@ -601,7 +602,6 @@ namespace OfficeIMO.Tests {
                             Preset = A.ShapeTypeValues.Ellipse
                         })));
             sourceMaster.SlideMaster.Save();
-            source.AddSlide();
             target.ImportSlide(source, 0);
 
             LegacyPptDocument generated = LegacyPptDocument.Load(

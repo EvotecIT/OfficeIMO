@@ -14,8 +14,7 @@ public sealed partial class PowerPointDocument {
         cancellationToken.ThrowIfCancellationRequested();
         if (count == 0) return Array.Empty<PowerPointSlide>();
         EnsureWritableForSave();
-        List<PowerPointSlide> added = TryAddPackageSlides(count, masterIndex, layoutIndex, useBatchRelationshipIds: true, cancellationToken)
-            ?? throw new InvalidDataException("The presentation's slide list or layout relationships could not be read.");
+        List<PowerPointSlide> added = AddPackageSlides(count, masterIndex, layoutIndex, useBatchRelationshipIds: true, cancellationToken);
         return added.AsReadOnly();
     }
 }

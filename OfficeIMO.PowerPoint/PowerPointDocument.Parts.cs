@@ -99,13 +99,6 @@ namespace OfficeIMO.PowerPoint {
             return nextId;
         }
 
-        private SlideMasterPart GetSlideMasterPart(int masterIndex) {
-            SlideMasterPart[] masters = SdkPresentationPart.SlideMasterParts.ToArray();
-            ArgumentOutOfRangeException.ThrowIfNegative(masterIndex);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(masterIndex, masters.Length);
-            return masters[masterIndex];
-        }
-
         private string GetNextSlideMasterRelationshipId() {
             var existingRelationships = new HashSet<string>(
                 SdkPresentationPart.Parts

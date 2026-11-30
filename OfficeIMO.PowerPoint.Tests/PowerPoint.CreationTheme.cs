@@ -24,11 +24,11 @@ public sealed class PowerPointCreationThemeTests {
                 2 => PowerPointDocument.Create(stream, options),
                 _ => PowerPointDocument.Create(options)
             }) {
+                document.AddSlide().AddTitle("Native theme");
                 Assert.Equal("123456", document.OpenXmlDocument.PresentationPart!.SlideMasterParts.First()
                     .ThemePart!.Theme.ThemeElements!.ColorScheme!.Accent1Color!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
                 Assert.Equal("Georgia", document.OpenXmlDocument.PresentationPart.SlideMasterParts.First()
                     .ThemePart!.Theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface!.Value);
-                document.AddSlide().AddTitle("Native theme");
                 if (destination == 0) document.Save(stream); else document.Save();
             }
             if (destination == 1) stream.Write(File.ReadAllBytes(path), 0, checked((int)new FileInfo(path).Length));
@@ -65,10 +65,10 @@ public sealed class PowerPointCreationThemeTests {
 
         using var first = CreatePresentation();
         string? originalAccent = first.GetThemeColor(PowerPointThemeColor.Accent1);
-        var firstMaster = first.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster;
-        string originalMaster = firstMaster.OuterXml;
+        PowerPointSlideMaster firstMaster = Assert.Single(first.SlideMasters);
+        byte[] originalMaster = firstMaster.PartRef.Root.OuterXml();
         DateTime oldCreated = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        firstMaster.CommonSlideData!.Name = "First master";
+        firstMaster.Name = "First master";
         first.SetThemeColor(PowerPointThemeColor.Accent1, "FF00FF");
         first.Properties.Title = "First package";
         first.Properties.Created = oldCreated;
@@ -78,7 +78,7 @@ public sealed class PowerPointCreationThemeTests {
         using var second = CreatePresentation();
         Assert.Empty(second.Slides);
         Assert.Equal(originalAccent, second.GetThemeColor(PowerPointThemeColor.Accent1));
-        Assert.Equal(originalMaster, second.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster.OuterXml);
+        Assert.Equal(originalMaster, Assert.Single(second.SlideMasters).PartRef.Root.OuterXml());
         Assert.True(string.IsNullOrEmpty(second.Properties.Title));
         Assert.NotEqual(oldCreated, second.Properties.Created);
         Assert.Equal(string.Empty, second.ApplicationProperties.Company);

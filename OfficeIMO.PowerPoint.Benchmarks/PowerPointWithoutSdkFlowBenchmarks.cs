@@ -28,7 +28,11 @@ public class PowerPointWithoutSdkFlowBenchmarks {
     public void Setup() {
         _deck = PowerPointUnchangedSaveWorkload.ReadDeck(Slides);
         _image = CreateImage(640, 480);
-        if (!UncheckedFlows.Contains("Add")) Check(Add);
+        if (!UncheckedFlows.Contains("Add")) {
+            using var appended = PowerPointDocument.Load(new MemoryStream(AddWithoutSdk(), writable: false));
+            if (appended.Slides.Count != Slides + 1 || appended.Slides[Slides].TextBoxes.Single().Text != "Quarterly results")
+                throw new InvalidOperationException("The added slide did not survive the save.");
+        }
         if (!UncheckedFlows.Contains("Edit")) Check(Edit);
         if (!UncheckedFlows.Contains("TextBoxes")) Check(TextBoxes);
         if (!UncheckedFlows.Contains("Appearance")) Check(Appearance, compareParts: "ppt/slides/slide");
@@ -38,10 +42,6 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         if (!UncheckedFlows.Contains("Themes")) Check(Themes, compareParts: "ppt/theme/theme");
         if (!UncheckedFlows.Contains("Extract")) CheckExtract();
     }
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Add")]
-    public byte[] AddWithSdk() => Run(sdk: true, Add);
 
     [Benchmark]
     [BenchmarkCategory("Add")]
@@ -285,7 +285,6 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         var benchmark = new PowerPointWithoutSdkFlowBenchmarks { Slides = 200, UncheckedFlows = uncheckedFlows ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase) };
         benchmark.Setup();
         var flows = new (string Name, Func<object> WithSdk, Func<object> WithoutSdk)[] {
-            ("Add", benchmark.AddWithSdk, benchmark.AddWithoutSdk),
             ("Edit", benchmark.EditWithSdk, benchmark.EditWithoutSdk),
             ("TextBoxes", benchmark.TextBoxesWithSdk, benchmark.TextBoxesWithoutSdk),
             ("Appearance", benchmark.AppearanceWithSdk, benchmark.AppearanceWithoutSdk),

@@ -17,72 +17,8 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="masterIndex">Index of the slide master.</param>
         /// <param name="layoutIndex">Index of the slide layout.</param>
         public PowerPointSlide AddSlide(int masterIndex = 0, int layoutIndex = 0) {
-            ThrowIfDisposed();
-            if (TryAddSlideWithoutSdk(masterIndex, layoutIndex) is { } added) return added;
-            SlideLayoutPart layoutPart = GetSlideLayoutPart(masterIndex, layoutIndex);
-            return AddSlideCore(layoutPart, GetNextSlideRelationshipId(), GetNextSlideId());
-        }
-
-        private PowerPointSlide AddSlideCore(SlideLayoutPart layoutPart, string slideRelId,
-            uint newId) {
-            SlidePart slidePart = SdkPresentationPart.AddNewPart<SlidePart>(slideRelId);
-            // Create slide exactly like the working example
-            slidePart.Slide = new Slide(
-                new CommonSlideData(
-                    new ShapeTree(
-                        new NonVisualGroupShapeProperties(
-                            new NonVisualDrawingProperties() { Id = 1U, Name = "" },
-                            new NonVisualGroupShapeDrawingProperties(),
-                            new ApplicationNonVisualDrawingProperties()),
-                        PowerPointUtils.CreateDefaultGroupShapeProperties())),
-                new ColorMapOverride(new A.MasterColorMapping()));
-
-            // Check if this slide part already has a reference to this layout part
-            string? existingRelId = null;
-            foreach (var partPair in slidePart.Parts) {
-                if (partPair.OpenXmlPart == layoutPart) {
-                    existingRelId = partPair.RelationshipId;
-                    break;
-                }
-            }
-
-            if (existingRelId == null) {
-                // Layout part not yet referenced, add it with a unique relationship ID
-                // Check if rId1 is already in use by this slide part
-                var slideRelationships = new HashSet<string>(
-                    slidePart.Parts.Select(p => p.RelationshipId)
-                    .Union(slidePart.ExternalRelationships.Select(r => r.Id))
-                    .Union(slidePart.HyperlinkRelationships.Select(r => r.Id))
-                    .Where(id => !string.IsNullOrEmpty(id))
-                );
-
-                // Find a unique relationship ID for the layout
-                string layoutRelId = "rId1";
-                if (slideRelationships.Contains(layoutRelId)) {
-                    int layoutIdNum = 1;
-                    do {
-                        layoutRelId = "rId" + layoutIdNum;
-                        layoutIdNum++;
-                    } while (slideRelationships.Contains(layoutRelId));
-                }
-
-                slidePart.AddPart(layoutPart, layoutRelId);
-            }
-            // If the layout is already referenced, we don't need to add it again
-
-            if (PresentationRoot.SlideIdList == null) {
-                PresentationRoot.SlideIdList = new SlideIdList();
-            }
-
-            SlideId slideId = new() { Id = newId };
-            PowerPointUtils.SetRelationshipIdValue(slideId, slideRelId);
-            PresentationRoot.SlideIdList.Append(slideId);
-            AssignSlideToNearestSection(newId, LoadedSlides.Count);
-
-            PowerPointSlide slide = new(slidePart, this);
-            slide.RememberSlideId(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(slideId));
-            LoadedSlides.Add(slide);
-            return slide;
+            EnsureWritableForSave();
+            return AddPackageSlides(1, masterIndex, layoutIndex, useBatchRelationshipIds: false, CancellationToken.None)[0];
         }
 
         /// <summary>

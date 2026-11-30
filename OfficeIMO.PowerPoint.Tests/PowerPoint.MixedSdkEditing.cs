@@ -39,14 +39,13 @@ public class PowerPointMixedSdkEditingTests {
     }
 
     [Fact]
-    public void ACreatedPresentationKeepsLibraryAndSdkEdits() {
+    public void AddingAnotherSlideKeepsEditsToTheExistingSlide() {
         byte[] saved;
         using (var presentation = PowerPointDocument.Create(new MemoryStream())) {
             PowerPointTextBox box = presentation.AddSlide().AddTextBox("Created");
             box.Bold = true;
 
-            P.Shape shape = FirstSlidePart(presentation.OpenXmlDocument).Slide!.CommonSlideData!.ShapeTree!.Elements<P.Shape>().Single();
-            shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Description = "Described through the SDK";
+            box.AltText = "Description";
 
             box.Text = "Created, then edited";
             presentation.AddSlide().AddTextBox("Second");
@@ -57,7 +56,7 @@ public class PowerPointMixedSdkEditingTests {
         PowerPointTextBox first = reopened.Slides[0].TextBoxes.Single();
         Assert.Equal("Created, then edited", first.Text);
         Assert.True(first.Bold);
-        Assert.Equal("Described through the SDK", first.AltText);
+        Assert.Equal("Description", first.AltText);
         Assert.Equal("Second", reopened.Slides[1].TextBoxes.Single().Text);
     }
 

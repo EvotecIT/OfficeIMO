@@ -106,6 +106,7 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_RoundTripsDocumentPageAndDisplaySettings() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Emus(9906000),OfficeIMO.OfficeLength.Emus(6858000),PowerPointSlideSizeType.A4);
+            presentation.AddSlide();
             P.Presentation root = presentation.OpenXmlDocument.PresentationPart!.Presentation;
             root.NotesSize = new P.NotesSize { Cx = 6858000, Cy = 9906000 };
             root.FirstSlideNum = 7;
@@ -115,7 +116,6 @@ namespace OfficeIMO.Tests {
             root.ServerZoom = 75000;
             presentation.OpenXmlDocument.PresentationPart!.ViewPropertiesPart!
                 .ViewProperties!.ShowComments = true;
-            presentation.AddSlide();
 
             LegacyPptDocumentSettings settings = Assert.IsType<LegacyPptDocumentSettings>(
                 LegacyPptDocument.Load(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }))
@@ -183,13 +183,13 @@ namespace OfficeIMO.Tests {
 
             using PowerPointDocument source = PowerPointDocument.Create();
             source.SetThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
+            source.AddSlide();
             source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First()
                 .ThemePart!.Theme!.Save();
             SlideLayoutPart sourceLayout = source.OpenXmlDocument.PresentationPart!
                 .SlideMasterParts.First().SlideLayoutParts.First();
             sourceLayout.SlideLayout!.CommonSlideData!.Name = "Imported unique layout";
             sourceLayout.SlideLayout.Save();
-            source.AddSlide();
             target.ImportSlide(source, 0);
 
             Assert.Equal(2, target.OpenXmlDocument.PresentationPart!
@@ -225,12 +225,12 @@ namespace OfficeIMO.Tests {
                 using PowerPointDocument source = PowerPointDocument.Create();
                 source.SetThemeColor(PowerPointThemeColor.Accent1,
                     $"{index + 1:X2}{index + 1:X2}{index + 1:X2}");
+                source.AddSlide();
                 SlideLayoutPart layout = source.OpenXmlDocument.PresentationPart!
                     .SlideMasterParts.First().SlideLayoutParts.First();
                 layout.SlideLayout!.CommonSlideData!.Name =
                     $"Imported master {index + 1}";
                 layout.SlideLayout.Save();
-                source.AddSlide();
                 presentation.ImportSlide(source, 0);
             }
             presentation.Slides[0].Notes.Text = "Expanded topology note";
@@ -275,6 +275,7 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_WritesMainMasterShapesAndPlaceholderKinds() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             presentation.ClearThemeTextDefaults();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             SlideMasterPart masterPart = presentation.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.First();
             P.ShapeTree tree = masterPart.SlideMaster!.CommonSlideData!.ShapeTree!;
@@ -328,7 +329,6 @@ namespace OfficeIMO.Tests {
                         new A.PresetGeometry(new A.AdjustValueList()) {
                             Preset = A.ShapeTypeValues.Rectangle
                         })));
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -374,6 +374,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 source.ClearThemeTextDefaults();
+                source.AddSlide(PowerPointSlideLayoutType.Blank);
                 SlideMasterPart masterPart = source.OpenXmlDocument
                     .PresentationPart!.SlideMasterParts.Single();
                 P.ShapeTree tree = masterPart.SlideMaster!
@@ -422,7 +423,6 @@ namespace OfficeIMO.Tests {
                                 new A.Run(new A.RunProperties {
                                     Language = "pl-PL"
                                 }, new A.Text("Język"))))));
-                source.AddSlide(PowerPointSlideLayoutType.Blank);
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -454,6 +454,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RoundTripsMainMasterBaseTextStylesAndFonts() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             SlideMasterPart masterPart = presentation.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.First();
             var titleLevel = new A.Level1ParagraphProperties {
@@ -506,7 +507,6 @@ namespace OfficeIMO.Tests {
                     new A.Level5ParagraphProperties()),
                 new P.BodyStyle(),
                 new P.OtherStyle());
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -607,6 +607,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RejectsUnrepresentableMainMasterTextStyle() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             SlideMasterPart masterPart = presentation.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.First();
             var titleLevel = new A.Level1ParagraphProperties(
@@ -615,7 +616,6 @@ namespace OfficeIMO.Tests {
                 new P.TitleStyle(titleLevel),
                 new P.BodyStyle(),
                 new P.OtherStyle());
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -685,19 +685,19 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_WritesMasterAndMaterializedLayoutBackgrounds() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide inherited = presentation.AddSlide(PowerPointSlideLayoutType.Title);
+            int blankIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.Blank);
+            PowerPointSlide materialized = presentation.AddSlide(0, blankIndex);
             SlideMasterPart masterPart = presentation.OpenXmlDocument.PresentationPart!
                 .SlideMasterParts.First();
             masterPart.SlideMaster!.CommonSlideData!.Background = new P.Background(
                 new P.BackgroundProperties(
                     new A.SolidFill(new A.RgbColorModelHex { Val = "0A0B0C" })));
-            PowerPointSlide inherited = presentation.AddSlide(PowerPointSlideLayoutType.Title);
-            int blankIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.Blank);
             SlideLayoutPart blankLayout = masterPart.SlideLayoutParts
                 .ElementAt(blankIndex);
             blankLayout.SlideLayout!.CommonSlideData!.Background = new P.Background(
                 new P.BackgroundProperties(
                     new A.SolidFill(new A.RgbColorModelHex { Val = "8899AA" })));
-            PowerPointSlide materialized = presentation.AddSlide(0, blankIndex);
 
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             LegacyPptDocument binary = LegacyPptDocument.Load(bytes);
@@ -721,18 +721,18 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(82, 113, 255);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Title);
+            int blankIndex = presentation.GetLayoutIndex(
+                PowerPointSlideLayoutType.Blank);
+            presentation.AddSlide(0, blankIndex);
             SlideMasterPart masterPart = presentation.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.First();
             SetPictureBackground(masterPart,
                 masterPart.SlideMaster!.CommonSlideData!, imageBytes);
-            presentation.AddSlide(PowerPointSlideLayoutType.Title);
-            int blankIndex = presentation.GetLayoutIndex(
-                PowerPointSlideLayoutType.Blank);
             SlideLayoutPart blankLayout = masterPart.SlideLayoutParts
                 .ElementAt(blankIndex);
             SetPictureBackground(blankLayout,
                 blankLayout.SlideLayout!.CommonSlideData!, imageBytes);
-            presentation.AddSlide(0, blankIndex);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -772,12 +772,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_WritesNotesMasterBackground() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide();
             NotesMasterPart notesMasterPart = presentation.OpenXmlDocument
                 .PresentationPart!.NotesMasterPart!;
             notesMasterPart.NotesMaster!.CommonSlideData!.Background = new P.Background(
                 new P.BackgroundProperties(
                     new A.SolidFill(new A.RgbColorModelHex { Val = "445566" })));
-            presentation.AddSlide();
 
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             LegacyPptDocument binary = LegacyPptDocument.Load(bytes);

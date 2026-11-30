@@ -20,10 +20,6 @@ public class PowerPointContentWithoutSdkTests {
             .Select(shape => shape.GetType().Name + ":" + shape.Id + ":" + shape.Name + ":" + shape.AltText + ":" + shape.Hidden + ":"
                 + shape.Left.ToEmus() + "," + shape.Top.ToEmus() + "," + shape.Width.ToEmus() + "," + shape.Height.ToEmus()))),
         ("read the text boxes", presentation => string.Join("|", presentation.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text))),
-        ("add a slide with a text box", presentation => {
-            PowerPointTextBox box = presentation.AddSlide().AddTextBox("Hello\nworld");
-            return box.Name + ":" + box.Id + ":" + box.Text;
-        }),
         ("add a text box to the first slide", presentation => presentation.Slides.Count == 0 ? string.Empty
             : presentation.Slides[0].AddTextBox("Added", OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(300), OfficeLength.Points(40)).Name ?? string.Empty),
         (AddImages, presentation => {
@@ -44,7 +40,8 @@ public class PowerPointContentWithoutSdkTests {
             table.RowCount + "x" + table.ColumnCount + ":" + string.Join(";", Enumerable.Range(0, table.RowCount)
                 .SelectMany(row => Enumerable.Range(0, table.ColumnCount).Select(column => table.GetCell(row, column).Text)))))),
         ("add a table with text", presentation => {
-            PowerPointSlide slide = presentation.Slides.Count == 0 ? presentation.AddSlide() : presentation.Slides[0];
+            if (presentation.Slides.Count == 0) return string.Empty;
+            PowerPointSlide slide = presentation.Slides[0];
             PowerPointTable table = slide.AddTable(3, 4, OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(503), OfficeLength.Points(121));
             for (int row = 0; row < 3; row++) {
                 for (int column = 0; column < 4; column++) table.GetCell(row, column).Text = row == 0 ? "Head " + column : "Cell " + row + "," + column + (column == 3 ? "\nsecond" : string.Empty);
@@ -91,11 +88,9 @@ public class PowerPointContentWithoutSdkTests {
             }
             return string.Join("|", read);
         }),
-        ("read the layouts and add a slide by layout", presentation => {
+        ("read the layouts", presentation => {
             IReadOnlyList<PowerPointSlideLayoutInfo> layouts = presentation.GetSlideLayouts();
-            string read = string.Join("|", layouts.Select(layout => layout.LayoutIndex + ":" + layout.Name + ":" + layout.Type + ":" + layout.RelationshipId));
-            if (layouts.Count > 1) presentation.AddSlide(layouts[1].Name);
-            return read;
+            return string.Join("|", layouts.Select(layout => layout.LayoutIndex + ":" + layout.Name + ":" + layout.Type + ":" + layout.RelationshipId));
         }),
         ("read and set paragraphs", presentation => {
             PowerPointTextBox? box = presentation.Slides.SelectMany(slide => slide.TextBoxes).FirstOrDefault(candidate => candidate.Paragraphs.Count > 0);

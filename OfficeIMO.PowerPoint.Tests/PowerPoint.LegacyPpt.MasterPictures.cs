@@ -17,6 +17,7 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(62, 122, 202);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             PresentationPart presentationPart = presentation.OpenXmlDocument
                 .PresentationPart!;
             SlideMasterPart mainPart = presentationPart.SlideMasterParts
@@ -34,7 +35,6 @@ namespace OfficeIMO.Tests {
             AddPictureShape(handoutPart,
                 handoutPart.HandoutMaster!.CommonSlideData!.ShapeTree!,
                 imageBytes, 102U, 600000L);
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -117,17 +117,17 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(142, 82, 42);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
             int layoutIndex = presentation.GetLayoutIndex(
                 PowerPointSlideLayoutType.Blank);
+            presentation.AddSlide(0, layoutIndex);
+            presentation.AddSlide(0, layoutIndex);
+            SlideMasterPart masterPart = presentation.OpenXmlDocument
+                .PresentationPart!.SlideMasterParts.Single();
             SlideLayoutPart layoutPart = masterPart.SlideLayoutParts
                 .ElementAt(layoutIndex);
             AddPictureShape(layoutPart,
                 layoutPart.SlideLayout!.CommonSlideData!.ShapeTree!,
                 imageBytes, 100U, 350000L);
-            presentation.AddSlide(0, layoutIndex);
-            presentation.AddSlide(0, layoutIndex);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -155,6 +155,7 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
+                source.AddSlide(PowerPointSlideLayoutType.Blank);
                 SlideMasterPart masterPart = source.OpenXmlDocument
                     .PresentationPart!.SlideMasterParts.Single();
                 P.Picture picture = AddPictureShape(masterPart,
@@ -162,7 +163,6 @@ namespace OfficeIMO.Tests {
                     imageBytes, 100U, 250000L);
                 picture.NonVisualPictureProperties!
                     .NonVisualDrawingProperties!.Hidden = true;
-                source.AddSlide(PowerPointSlideLayoutType.Blank);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -217,6 +217,7 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(52, 92, 132);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             SlideMasterPart masterPart = presentation.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.Single();
             int unusedLayoutIndex = presentation.GetLayoutIndex(
@@ -226,7 +227,6 @@ namespace OfficeIMO.Tests {
             AddPictureShape(unusedLayout,
                 unusedLayout.SlideLayout!.CommonSlideData!.ShapeTree!,
                 imageBytes, 100U, 350000L);
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -245,16 +245,16 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(72, 112, 152);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
             int layoutIndex = presentation.GetLayoutIndex(
                 PowerPointSlideLayoutType.Blank);
+            PowerPointSlide slide = presentation.AddSlide(0, layoutIndex);
+            SlideMasterPart masterPart = presentation.OpenXmlDocument
+                .PresentationPart!.SlideMasterParts.Single();
             SlideLayoutPart layout = masterPart.SlideLayoutParts
                 .ElementAt(layoutIndex);
             AddPictureShape(layout,
                 layout.SlideLayout!.CommonSlideData!.ShapeTree!, imageBytes,
                 100U, 350000L);
-            PowerPointSlide slide = presentation.AddSlide(0, layoutIndex);
             slide.SlidePart.Slide!.ShowMasterShapes = false;
 
             LegacyPptWritePreflightReport preflight = presentation
@@ -298,6 +298,7 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(22, 42, 62);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             SlideMasterPart masterPart = presentation.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.Single();
             P.Picture picture = AddPictureShape(masterPart,
@@ -306,7 +307,6 @@ namespace OfficeIMO.Tests {
             picture.NonVisualPictureProperties!
                 .ApplicationNonVisualDrawingProperties!
                 .Append(new A.AudioFromFile { Link = "rIdMissingAudio" });
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -321,6 +321,7 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(32, 72, 112);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             SlideMasterPart masterPart = presentation.OpenXmlDocument
                 .PresentationPart!.SlideMasterParts.Single();
             P.Picture picture = AddPictureShape(masterPart,
@@ -329,7 +330,6 @@ namespace OfficeIMO.Tests {
             picture.NonVisualPictureProperties!
                 .NonVisualPictureDrawingProperties!
                 .GetFirstChild<A.PictureLocks>()!.NoResize = true;
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();

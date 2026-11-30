@@ -503,13 +503,13 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide center = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
+            PowerPointSlide shape = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
             center.SlidePart.Slide!.CommonSlideData!.Background =
                 CreatePathGradientBackground(A.PathShadeValues.Circle,
                     ("112233", 0, 25000),
                     ("778899", 50000, 50000),
                     ("DDEEFF", 100000, 75000));
-            PowerPointSlide shape = presentation.AddSlide(
-                PowerPointSlideLayoutType.Blank);
             shape.SlidePart.Slide!.CommonSlideData!.Background =
                 CreatePathGradientBackground(A.PathShadeValues.Shape,
                     ("102030", 0, 100000),

@@ -163,6 +163,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
     [InlineData("paragraph")]
     public void ConfiguredFallbackFontsApplyToUnstyledGlyphsButPreserveAuthoredFonts(string flow) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = presentation.AddSlide();
 
         // Exercise the configured PDF fallback without inherited font choices.
         var presentationPart = presentation.OpenXmlDocument.PresentationPart!;
@@ -174,7 +175,6 @@ public sealed class PowerPointNativeTextBoundaryTests {
             defaults.RemoveAllChildren<A.ComplexScriptFont>();
         }
         presentation.ClearThemeTextDefaults();
-        PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextBox box = slide.AddTextBox("DEFAULT",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(80));
         box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (flow == "rich") box.Paragraphs[0].Runs[0].Underline = true;

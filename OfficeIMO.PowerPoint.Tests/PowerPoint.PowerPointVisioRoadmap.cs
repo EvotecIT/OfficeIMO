@@ -233,6 +233,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
+            PowerPointSlide emptyTimelineSlide = presentation.AddSlide();
             PowerPointTextBox shape = slide.AddTextBox("Animate me");
             var unknown = new AnimateColor();
             slide.SlidePart.Slide!.Timing = new Timing(new TimeNodeList(
@@ -251,7 +252,6 @@ namespace OfficeIMO.Tests {
                 .Single().CommonBehavior!.CommonTimeNode!.Duration!.Value);
             Assert.Equal(PowerPointAnimationKind.Command, command.Kind);
 
-            PowerPointSlide emptyTimelineSlide = presentation.AddSlide();
             PowerPointTextBox emptyTimelineShape = emptyTimelineSlide.AddTextBox("Fresh");
             emptyTimelineSlide.AddMotionAnimation(emptyTimelineShape,
                 "M 0 0 L 0 1 E");

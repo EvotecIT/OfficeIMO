@@ -171,6 +171,32 @@ public sealed class PowerPointSlideBatchTests {
     }
 
     [Fact]
+    public void SingleSlideRepairsMissingSectionMembersWithoutOpeningTheSdk() {
+        using var source = PowerPointDocument.Create();
+        source.AddSlide().AddTitle("Opening");
+        source.AddSection("Review", 0);
+        PowerPointPartRef main = source.PresentationPartRef;
+        OfficeXmlNode sections = main.Root.Child(OfficeXmlNamespaces.PresentationML, "extLst")
+            .Child(OfficeXmlNamespaces.PresentationML, "ext").Child(PowerPointTreeSections.P14Namespace, "sectionLst");
+        sections.Child(PowerPointTreeSections.P14Namespace, "section")
+            .Child(PowerPointTreeSections.P14Namespace, "sldIdLst").Remove();
+        main.MarkEdited();
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+
+        presentation.AddSlide().AddTitle("Next");
+        byte[] saved = presentation.ToBytes();
+
+        Assert.False(presentation.IsSdkLoaded);
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+        Assert.Equal(2, reopened.Slides.Count);
+        PowerPointSectionInfo section = Assert.Single(reopened.GetSections());
+        Assert.Equal("Review", section.Name);
+        Assert.Equal(new[] { 0, 1 }, section.SlideIndices);
+        using var oracle = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+        Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2010).Validate(oracle));
+    }
+
+    [Fact]
     public void BatchFailureKeepsOnlyCompletedSlidesAndSectionMembers() {
         byte[] authoredBytes;
         using (PowerPointDocument authored = PowerPointDocument.Create()) {

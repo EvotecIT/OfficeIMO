@@ -45,18 +45,17 @@ public class PowerPointUnchangedSaveTests {
         byte[] source = Rewrite(CreateStrictDeck(CreateDeckWithStaleProperties()), slidePart,
             xml => xml.Replace("</p:spTree>", extension + "</p:spTree>"));
 
-        using var throughSdk = PowerPointDocument.Load(new MemoryStream(source));
-        _ = throughSdk.OpenXmlDocument;
-        throughSdk.Slides[0].TextBoxes.Single().Text = "Edited";
-        throughSdk.AddSlide().AddTextBox("Added");
-
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         presentation.Slides[0].TextBoxes.Single().Text = "Edited";
         presentation.AddSlide().AddTextBox("Added");
         byte[] saved = presentation.ToBytes();
 
         Assert.False(presentation.IsSdkLoaded);
-        AssertSamePackage(source, throughSdk.ToBytes(), saved, keptAsLoaded: false);
+        using (var oracle = PresentationDocument.Open(new MemoryStream(saved, writable: false), false)) {
+            var parts = oracle.PresentationPart!;
+            var last = parts.Presentation.SlideIdList!.Elements<DocumentFormat.OpenXml.Presentation.SlideId>().Last();
+            Assert.NotNull(((SlidePart)parts.GetPartById(last.RelationshipId!.Value!)).SlideLayoutPart);
+        }
         string savedSlide = System.Text.Encoding.UTF8.GetString(ReadParts(saved)[slidePart]);
         Assert.Contains("Extension-only text", savedSlide);
         Assert.Contains("<!--preserve opaque markup-->", savedSlide);

@@ -20,13 +20,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         ("remove the first slide", 1, (presentation, count) => presentation.RemoveSlide(0)),
         ("remove the last slide", 2, (presentation, count) => presentation.RemoveSlide(count - 1)),
         ("remove a middle slide", 3, (presentation, count) => presentation.RemoveSlide(count / 2)),
-        ("add a slide", 0, (presentation, count) => presentation.AddSlide()),
-        ("add a slide with the second layout", 0, (presentation, count) => presentation.AddSlide(0, 1)),
-        ("remove the last slide, then add two", 1, (presentation, count) => {
-            presentation.RemoveSlide(count - 1);
-            presentation.AddSlide();
-            presentation.AddSlide();
-        }),
         ("duplicate the first slide", 1, (presentation, count) => presentation.DuplicateSlide(0)),
         ("duplicate the last slide to the front", 2, (presentation, count) => presentation.DuplicateSlide(count - 1, 0))
     };

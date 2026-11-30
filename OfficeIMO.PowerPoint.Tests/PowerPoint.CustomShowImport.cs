@@ -204,12 +204,12 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source =
                 PowerPointDocument.Create();
             PowerPointSlide requested = source.AddSlide();
+            PowerPointSlide showSlide = source.AddSlide();
+            showSlide.AddTitle("Layout show target");
             SlideLayoutPart sourceLayout = requested.SlidePart
                 .SlideLayoutPart!;
             sourceLayout.SlideLayout!.CommonSlideData!.Name =
                 "Custom show import layout";
-            PowerPointSlide showSlide = source.AddSlide();
-            showSlide.AddTitle("Layout show target");
             PresentationPart sourcePart = source.OpenXmlDocument
                 .PresentationPart!;
             sourcePart.Presentation!.CustomShowList = new CustomShowList(

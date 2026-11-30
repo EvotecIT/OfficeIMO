@@ -997,13 +997,15 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(100));
 
             PowerPointSlide offCanvas = presentation.AddSlide();
+            PowerPointSlide unpainted = presentation.AddSlide();
+            PowerPointSlide transparent = presentation.AddSlide();
+            PowerPointSlide visible = presentation.AddSlide();
             PowerPointAutoShape offCanvasShape = offCanvas.AddRectangle(
                 OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20));
             offCanvasShape.FillColor = OfficeColor.Parse("FF0000");
             Assert.False(PowerPointDesktopReferenceRenderer
                 .HasExpectedVisibleContent(presentation, offCanvas));
 
-            PowerPointSlide unpainted = presentation.AddSlide();
             PowerPointAutoShape unpaintedShape = unpainted.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
             ShapeProperties unpaintedProperties = ((Shape)unpaintedShape.Element)
@@ -1015,7 +1017,6 @@ namespace OfficeIMO.Tests {
             Assert.False(PowerPointDesktopReferenceRenderer
                 .HasExpectedVisibleContent(presentation, unpainted));
 
-            PowerPointSlide transparent = presentation.AddSlide();
             PowerPointAutoShape transparentShape = transparent
                 .AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
             transparentShape.FillColor = OfficeColor.Parse("FF0000");
@@ -1023,7 +1024,6 @@ namespace OfficeIMO.Tests {
             Assert.False(PowerPointDesktopReferenceRenderer
                 .HasExpectedVisibleContent(presentation, transparent));
 
-            PowerPointSlide visible = presentation.AddSlide();
             PowerPointAutoShape visibleShape = visible.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
             visibleShape.FillColor = OfficeColor.Parse("FF0000");

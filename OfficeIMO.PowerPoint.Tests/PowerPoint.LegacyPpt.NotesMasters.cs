@@ -12,6 +12,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_WritesNotesMasterDrawingsAndPlaceholders() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             NotesMasterPart notesMasterPart = presentation.OpenXmlDocument
                 .PresentationPart!.NotesMasterPart!;
             P.ShapeTree tree = notesMasterPart.NotesMaster!.CommonSlideData!
@@ -32,7 +33,6 @@ namespace OfficeIMO.Tests {
                     new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8200000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
                     placeholder: null, text: null,
                     shapeType: A.ShapeTypeValues.Ellipse));
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -80,10 +80,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RejectsUnsupportedNotesMasterDrawing() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             presentation.OpenXmlDocument.PresentationPart!.NotesMasterPart!
                 .NotesMaster!.CommonSlideData!.ShapeTree!
                 .Append(new P.GraphicFrame());
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -96,6 +96,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_WritesHandoutMasterTopologyDrawingsAndBackground() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
             HandoutMasterPart handoutMasterPart = CreateHandoutMaster(presentation);
             P.CommonSlideData commonSlideData = handoutMasterPart.HandoutMaster!
                 .CommonSlideData!;
@@ -121,8 +123,6 @@ namespace OfficeIMO.Tests {
                 new P.BackgroundProperties(
                     new A.SolidFill(
                         new A.RgbColorModelHex { Val = "334455" })));
-            PowerPointSlide slide = presentation.AddSlide(
-                PowerPointSlideLayoutType.Blank);
             slide.Notes.Text = "Handout topology note";
 
             LegacyPptWritePreflightReport preflight = presentation
@@ -188,6 +188,8 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(25, 135, 84);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
             PresentationPart presentationPart = presentation.OpenXmlDocument
                 .PresentationPart!;
             NotesMasterPart notesMasterPart = presentationPart
@@ -198,8 +200,6 @@ namespace OfficeIMO.Tests {
                 presentation);
             SetPictureBackground(handoutMasterPart,
                 handoutMasterPart.HandoutMaster!.CommonSlideData!, imageBytes);
-            PowerPointSlide slide = presentation.AddSlide(
-                PowerPointSlideLayoutType.Blank);
             slide.Notes.Text = "Temporary notes body";
             NotesSlidePart notesPart = slide.SlidePart.NotesSlidePart!;
             slide.Notes.Text = string.Empty;
@@ -254,6 +254,8 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
+                PowerPointSlide slide = created.AddSlide(
+                    PowerPointSlideLayoutType.Blank);
                 PresentationPart presentationPart = created.OpenXmlDocument
                     .PresentationPart!;
                 SlideMasterPart mainMaster = presentationPart.SlideMasterParts
@@ -266,8 +268,6 @@ namespace OfficeIMO.Tests {
                 HandoutMasterPart handoutMaster = CreateHandoutMaster(created);
                 handoutMaster.HandoutMaster!.CommonSlideData!.Background =
                     CreateSolidBackground("334455");
-                PowerPointSlide slide = created.AddSlide(
-                    PowerPointSlideLayoutType.Blank);
                 slide.Notes.Text = "Preserved picture background note";
                 slide.SlidePart.NotesSlidePart!.NotesSlide!.CommonSlideData!
                     .Background = CreateSolidBackground("445566");
@@ -367,10 +367,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RejectsUnsupportedHandoutMasterDrawing() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             HandoutMasterPart handoutMasterPart = CreateHandoutMaster(presentation);
             handoutMasterPart.HandoutMaster!.CommonSlideData!.ShapeTree!
                 .Append(new P.GraphicFrame());
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();

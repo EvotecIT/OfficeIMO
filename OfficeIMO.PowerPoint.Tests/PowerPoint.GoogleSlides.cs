@@ -87,6 +87,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void BatchCompiler_DropsMalformedRichTextColorsBeforeJsonGeneration() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
 
             // Exercise malformed direct color without a valid inherited text fill.
             var presentationPart = presentation.OpenXmlDocument.PresentationPart!;
@@ -95,7 +96,7 @@ namespace OfficeIMO.Tests {
                              .SlideMaster!.TextStyles!.OtherStyle!.Descendants<A.DefaultRunProperties>())) {
                 defaults.RemoveAllChildren<A.SolidFill>();
             }
-            PowerPointTextRun run = presentation.AddSlide()
+            PowerPointTextRun run = slide
                 .AddTextBox("Unsafe color",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80))
                 .Paragraphs[0].Runs[0];
             run.Color = OfficeColor.Parse("FF0000");

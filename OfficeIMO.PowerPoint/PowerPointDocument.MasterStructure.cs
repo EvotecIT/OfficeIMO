@@ -208,13 +208,5 @@ namespace OfficeIMO.PowerPoint {
             return null;
         }
 
-        internal SlideLayoutPart GetSlideLayoutPart(int masterIndex, int layoutIndex) {
-            SlideMasterPart masterPart = GetSlideMasterPart(masterIndex);
-            SlideLayoutPart[] layouts = masterPart.SlideLayoutParts.ToArray();
-            ArgumentOutOfRangeException.ThrowIfNegative(layoutIndex);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(layoutIndex, layouts.Length);
-            return layouts[layoutIndex];
-        }
-
     }
 }

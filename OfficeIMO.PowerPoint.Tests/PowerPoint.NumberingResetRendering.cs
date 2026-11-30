@@ -85,6 +85,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
     [InlineData(false, true, 14)]
     public void PDF_table_marker_percent_uses_effective_row_font_default(bool header, bool footer, int expectedSize) {
         using var presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
 
         // Leave text size unspecified so the PDF table style supplies row defaults.
         var presentationPart = presentation.OpenXmlDocument.PresentationPart!;
@@ -94,7 +95,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
             defaults.FontSize = null;
         }
         presentation.ClearThemeTextDefaults();
-        var table = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(260),global::OfficeIMO.OfficeLength.Points(150));
+        var table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(260),global::OfficeIMO.OfficeLength.Points(150));
         table.FirstRow = header;
         table.LastRow = footer;
         var paragraph = table.GetCell(0, 0).Paragraphs[0];

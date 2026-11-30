@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -19,10 +20,15 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         using var template = PowerPointDocument.CreateForImport();
         int layoutIndex = template.GetSlideLayouts().First().LayoutIndex;
         PowerPointPlaceholderType type = centered ? PowerPointPlaceholderType.CenteredTitle : PowerPointPlaceholderType.Title;
-        var layoutTree = template.GetSlideLayoutPart(0, layoutIndex).SlideLayout.CommonSlideData!.ShapeTree!;
-        foreach (var old in layoutTree.Elements<P.Shape>().Where(shape =>
-            shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value is { } value &&
-            (value == P.PlaceholderValues.Title || value == P.PlaceholderValues.CenteredTitle)).ToArray()) old.Remove();
+        const int p = OfficeXmlNamespaces.PresentationML;
+        var layout = template.RequireLayoutPartRef(0, layoutIndex);
+        var layoutTree = layout.Root.Child(p, "cSld").Child(p, "spTree");
+        foreach (var old in layoutTree.Children(p, "sp").ToList()) {
+            if (old.Child(p, "nvSpPr").Child(p, "nvPr").Child(p, "ph").Attribute("type") is "title" or "ctrTitle") {
+                old.Remove();
+            }
+        }
+        layout.MarkEdited();
         var native = template.EnsureLayoutPlaceholderTextBox(0, layoutIndex, type, index: 7U);
         native.Text = "Native title";
         native.Bounds = new PowerPointLayoutBox(OfficeLength.Points(60), OfficeLength.Points(48), OfficeLength.Points(600), OfficeLength.Points(80));
