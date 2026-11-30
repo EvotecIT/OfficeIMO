@@ -32,7 +32,8 @@ internal static class StreamCodecs {
 
     /// <summary>Distinguishes wrappers after a leading skippable frame shared by LZ4 and Zstandard.
     /// Preserves the source position and leaves invalid or skippable-only streams to the Zstandard decoder.</summary>
-    internal static StreamCodec ResolveSkippable(StreamCodec detected, byte[] prefix, int length, Stream source, CancellationToken token) {
+    internal static StreamCodec ResolveSkippable(StreamCodec detected, byte[] prefix, int length, Stream source,
+        ArchiveBlockBudget budget, CancellationToken token) {
         if (detected != StreamCodec.Zstandard || length < 4
             || !Lz4FrameDecoder.IsSkippable(ArchiveLittleEndian.Read32(prefix, 0))) return detected;
         long position = source.Position;
@@ -41,6 +42,8 @@ internal static class StreamCodecs {
             source.Position = 0;
             long end = source.Length;
             while (end - source.Position >= 4) {
+                token.ThrowIfCancellationRequested();
+                budget.Charge(0, 8); // One magic and optional length field. Skipped bytes are not read by detection.
                 if (!Read(4)) return detected;
                 uint magic = ArchiveLittleEndian.Read32(header, 0);
                 if (magic is Lz4FrameDecoder.Magic or Lz4FrameDecoder.LegacyMagic) return StreamCodec.Lz4;
@@ -114,9 +117,8 @@ internal static class StreamCodecs {
 
     /// <summary>Decodes a wrapper once into bounded staging and returns its charged work and optional gzip header.</summary>
     internal static (GZipReadResult? GZip, long Work, bool Checksummed) Decompress(StreamCodec codec, Stream source, Stream destination,
-        long maximumOutput, ArchiveLimits limits, CancellationToken token) {
+        long maximumOutput, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token) {
         const string limitName = nameof(ArchiveExtractionOptions.MaxExpandedBytes);
-        var budget = new ArchiveBlockBudget(limits);
         GZipReadResult? gzip = null;
         bool checksummed = true;
         switch (codec) {

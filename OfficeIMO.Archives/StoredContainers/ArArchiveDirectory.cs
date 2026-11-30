@@ -19,7 +19,7 @@ internal static class ArArchiveDirectory {
         Dictionary<int, string>? nameTable = null;
         while (archive.Position < archive.Length) {
             long offset = archive.Position;
-            archive.AdmitRecord(HeaderSize);
+            archive.ChargeWork(HeaderSize);
             archive.Fill(header, HeaderSize, token);
             if (header[58] != 96 || header[59] != '\n') throw archive.Corrupt(offset + 58, "the ar member header terminator");
             long size = archive.Number(header, 48, 10, 10, offset + 48, allowBlank: true);
@@ -63,7 +63,7 @@ internal static class ArArchiveDirectory {
             long length = archive.Number(header, 3, count - 3, 10, offset + 3);
             if (length == 0 || length > end - archive.Position) throw archive.Corrupt(offset, "the BSD name inside its ar member");
             // UTF-8 name and optional NUL padding are part of the member size.
-            ArchiveLimits.Check(length, 4L * archive.PathLength + 8, nameof(ArchiveInspectionOptions.MaxPathLength));
+            ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * archive.PathLength + 8), nameof(ArchiveInspectionOptions.MaxPathLength));
             archive.ChargeMetadata(length);
             archive.ChargeWork(length);
             long nameOffset = archive.Position;

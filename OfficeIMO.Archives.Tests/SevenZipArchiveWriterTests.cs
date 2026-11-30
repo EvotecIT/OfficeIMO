@@ -8,7 +8,7 @@ public sealed class SevenZipArchiveWriterTests {
         ArchiveWriteEntry[] entries = {
             ArchiveWriteEntry.Directory("tree/empty-dir/", stamp),
             ArchiveWriteEntry.File("tree/empty-file.txt", Array.Empty<byte>(), stamp),
-            ArchiveWriteEntry.File("tree/café.bin", () => new MemoryStream(payload, writable: false), stamp)
+            ArchiveWriteEntry.File("tree/café.bin", () => new MemoryStream(payload, writable: false), stamp, unixExecuteBits: 0x40)
         };
 
         using var first = new MemoryStream();
@@ -33,6 +33,7 @@ public sealed class SevenZipArchiveWriterTests {
             entry => {
                 Assert.Equal("tree/café.bin", entry.RawName);
                 Assert.Equal(ArchiveCompression.Store, entry.Compression);
+                Assert.Equal(0x1e4, entry.UnixMode);
             });
         Assert.All(inspection.Entries, entry => Assert.Equal(stamp, entry.LastWriteTime));
         Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum,
@@ -40,6 +41,19 @@ public sealed class SevenZipArchiveWriterTests {
         using var actual = new MemoryStream();
         inspection.CopyTo(2, actual);
         Assert.Equal(payload, actual.ToArray());
+
+        using var fixtures = new ArchiveFixtures();
+        first.Position = 0;
+        ArchiveExtractor.Extract(first, fixtures.Destination, new() { RestoreUnixExecutePermissions = true });
+        string emptyDirectory = Path.Combine(fixtures.Destination, "tree", "empty-dir");
+        string file = Path.Combine(fixtures.Destination, "tree", "café.bin");
+        Assert.True(Directory.Exists(emptyDirectory));
+        Assert.Equal(stamp.ToUnixTimeSeconds(), new DateTimeOffset(Directory.GetLastWriteTimeUtc(emptyDirectory)).ToUnixTimeSeconds());
+        Assert.Equal(stamp.ToUnixTimeSeconds(), new DateTimeOffset(File.GetLastWriteTimeUtc(file)).ToUnixTimeSeconds());
+#if NET6_0_OR_GREATER
+        if (!OperatingSystem.IsWindows())
+            Assert.True((File.GetUnixFileMode(file) & UnixFileMode.UserExecute) != 0);
+#endif
     }
 
     [Fact]

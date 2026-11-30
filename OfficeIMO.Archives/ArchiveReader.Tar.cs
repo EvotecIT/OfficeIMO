@@ -96,13 +96,16 @@ public static partial class ArchiveReader {
 /// Compressed input that holds something other than a TAR is a single compressed file.</summary>
 internal sealed class TarSource : IDisposable {
     private readonly ArchiveSpillStream? _decompressed;
-    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar, GZipReadResult? gzip = null, bool checksummed = false, long decodeWork = 0) {
+    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar, StreamCodec codec = StreamCodec.None,
+        GZipReadResult? gzip = null, bool checksummed = false, long decodeWork = 0) {
         Stream = stream;
         _decompressed = decompressed;
         IsTar = isTar;
+        Codec = codec;
         GZip = gzip; Checksummed = checksummed; DecodeWork = decodeWork;
     }
     internal Stream Stream { get; }
+    internal StreamCodec Codec { get; }
     internal bool Checksummed { get; }
     internal long DecodeWork { get; }
     internal GZipReadResult? GZip { get; }
@@ -125,18 +128,23 @@ internal sealed class TarSource : IDisposable {
     /// charged to <paramref name="limits"/> and bounded by MaxExpandedBytes plus 8 KiB of header, extended-header and
     /// padding allowance per permitted entry and 1 MiB for the end-of-archive record; the staged content is then
     /// classified as a TAR or a single file.</summary>
-    internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token) {
+    internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token,
+        StreamCodec knownWrapper = StreamCodec.None, ArchiveBlockBudget? budget = null) {
         source.Position = 0;
-        var head = new byte[1024];
-        int length = Fill(source, head, token);
-        source.Position = 0;
-        // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
-        if (TarArchiveContent.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
-        StreamCodec codec = StreamCodecs.ResolveSkippable(StreamCodecs.Detect(head, length), head, length, source, token);
+        budget ??= new ArchiveBlockBudget(limits);
+        StreamCodec codec = knownWrapper;
         if (codec == StreamCodec.None) {
-            bool emptyTar = TarArchiveContent.IsEmptyArchive(source, head, length, token);
+            var head = new byte[1024];
+            int length = Fill(source, head, token);
             source.Position = 0;
-            return new TarSource(source, null, emptyTar);
+            // A checksum-valid TAR header wins over magic appearing in a member name.
+            if (TarArchiveContent.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
+            codec = StreamCodecs.ResolveSkippable(StreamCodecs.Detect(head, length), head, length, source, budget, token);
+            if (codec == StreamCodec.None) {
+                bool emptyTar = TarArchiveContent.IsEmptyArchive(source, head, length, token);
+                source.Position = 0;
+                return new TarSource(source, null, emptyTar);
+            }
         }
         long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
         var staged = new ArchiveSpillStream();
@@ -144,10 +152,10 @@ internal sealed class TarSource : IDisposable {
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);
-            var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, token);
+            var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
             bool tar = classifier.Complete();
             staged.Position = 0;
-            return new TarSource(staged, staged, tar, gzip, checksummed, work);
+            return new TarSource(staged, staged, tar, codec, gzip, checksummed, work);
         } catch { staged.Dispose(); throw; }
     }
 

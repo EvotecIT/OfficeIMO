@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Managed inspection, verification and extraction for ZIP, 7z, stored RAR5, CAB, MSI, ar, cpio, TAR and gzip, Zstandard, xz, lzip and LZ4 streams. Deterministic ZIP, Copy-method 7z, MSZIP CAB, TAR, gzip, Zstandard and LZ4 creation, with ZIP AES support and ZIP editing.</Description>
+    <Description>Managed inspection, verification and extraction for ZIP, 7z, stored RAR5, CAB, MSI, ar, cpio, TAR and gzip, Zstandard, xz, lzip and LZ4 streams. Deterministic ZIP, Copy-method 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard and LZ4 creation, with ZIP AES support and ZIP editing.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>

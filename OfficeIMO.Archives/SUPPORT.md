@@ -21,6 +21,8 @@
 | `SevenZipArchiveWriter` | 7z | One Copy stream per nonempty file, inline names and times, and checksums. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload in total and 32 MiB of encoded names. Path creation is atomic. |
 | `ZipArchiveWriter` / `ZipArchiveEditor` | ZIP | Stored or Deflate, optional WinZip AES-256 AE-2 and data descriptors, ZIP64 sizes and offsets. Unencrypted creation is reproducible. Transactional editing preserves retained payloads in unsigned single-disk ZIPs whose end record and declared comment reach EOF. |
 | `CabArchiveWriter` | CAB | One MSZIP folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
+| `ArArchiveWriter` | ar | Flat regular files with BSD inline names when needed. It emits no linker index. |
+| `CpioArchiveWriter` | cpio | Regular files and directories with newc, crc or odc headers. UID and GID are fixed for reproducible output. |
 | `TarArchiveWriter` | TAR, .tar.gz, .tar.zst, .tar.lz4 | ustar headers with pax records only when needed, fixed owner, modes and times; byte-identical output across platforms and target frameworks. |
 
 In-memory reading defaults to 64 MiB compressed input, 10,000 physical members, 16 MiB per declared member and 64 MiB aggregate selected bytes. These are logical data limits; snapshots, buffering and owned result copies add memory overhead. CAB/MSI complete member reads are available through inspection. Related containers can share `ArchiveOperationBudget`; lazy unverified member streams are not exposed.
@@ -107,6 +109,8 @@ at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work
 LZMA and LZMA2 probability-table initialization and resets. The reader rejects encrypted headers and payloads. A folder can apply Delta
 after Copy, LZMA or LZMA2. Other coder chains, including BCJ and BCJ2, remain unsupported.
 The writer emits plain headers and one Copy stream per nonempty file.
+Extraction preserves authored modification times and unfiltered empty directories.
+Unix execute bits can be restored on supported Unix runtimes.
 
 The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZip/manifest.json)
 cover plain and encoded headers, solid LZMA and LZMA2, Delta, Copy and encryption refusal.

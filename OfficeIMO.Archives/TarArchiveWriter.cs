@@ -1,6 +1,7 @@
 using OfficeIMO.Archives.Compression;
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
@@ -86,36 +87,38 @@ public sealed class TarArchiveWriter : IDisposable {
 
     /// <summary>Adds one file member from the stream's current position to its end. A nonseekable stream is staged first
     /// so the header can carry its size. The stream is left open.</summary>
-    public void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, CancellationToken cancellationToken = default) =>
-        AddFile(path, content, lastWriteTime, cancellationToken, 0);
-
-    private void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime, CancellationToken cancellationToken, int unixExecuteBits) {
+    public void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(content);
         string normalized = ValidateFile(path);
+        Guard(() => WriteFile(normalized, content, lastWriteTime, cancellationToken, 0));
+    }
+
+    private void WriteFile(string path, Stream content, DateTimeOffset? lastWriteTime, CancellationToken token, int executeBits) {
+        token.ThrowIfCancellationRequested();
+        const int regularFileMode = 0x1a4;
         if (content.CanSeek) {
             long length = content.Length - content.Position;
-            Guard(() => {
-                WriteHeader(normalized, '0', length, lastWriteTime, 0x1a4 | unixExecuteBits);
-                if (Copy(content, length, cancellationToken) != length || content.ReadByte() != -1)
-                    throw new IOException("The source stream changed length while it was archived: " + path);
-                Pad(length);
-            });
+            WriteHeader(path, '0', length, lastWriteTime, regularFileMode | executeBits);
+            if (Copy(content, length, token) != length || content.ReadByte() != -1)
+                throw new IOException("The source stream changed length while it was archived: " + path);
+            Pad(length);
             return;
         }
+
         using var staged = new ArchiveSpillStream();
         var buffer = new byte[81920];
-        int read;
-        while ((read = content.Read(buffer, 0, buffer.Length)) > 0) {
-            cancellationToken.ThrowIfCancellationRequested();
+        while (true) {
+            token.ThrowIfCancellationRequested();
+            int read = content.Read(buffer, 0, buffer.Length);
+            if (read == 0) break;
             staged.Write(buffer, 0, read);
         }
+        token.ThrowIfCancellationRequested();
         staged.Position = 0;
-        Guard(() => {
-            WriteHeader(normalized, '0', staged.Length, lastWriteTime, 0x1a4 | unixExecuteBits);
-            Copy(staged, staged.Length, cancellationToken);
-            Pad(staged.Length);
-        });
+        WriteHeader(path, '0', staged.Length, lastWriteTime, regularFileMode | executeBits);
+        Copy(staged, staged.Length, token);
+        Pad(staged.Length);
     }
 
     /// <summary>Adds one described entry.</summary>
@@ -123,8 +126,12 @@ public sealed class TarArchiveWriter : IDisposable {
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
         ThrowIfUnavailable();
-        using Stream content = entry.OpenContent();
-        AddFile(entry.Path, content, entry.LastWriteTime, cancellationToken, entry.UnixExecuteBits);
+        string path = ValidateFile(entry.Path);
+        Guard(() => {
+            cancellationToken.ThrowIfCancellationRequested();
+            using Stream content = entry.OpenContent();
+            WriteFile(path, content, entry.LastWriteTime, cancellationToken, entry.UnixExecuteBits);
+        });
     }
 
     /// <summary>Writes the end-of-archive blocks, record padding and the wrapper trailer, if any. Dispose also finishes.</summary>
@@ -171,11 +178,15 @@ public sealed class TarArchiveWriter : IDisposable {
         }
     }
 
-    /// <summary>Writes the entries, in the given order, to a new TAR file. An existing file is not overwritten.</summary>
+    /// <summary>Atomically writes the entries, in the given order, to a new TAR file.</summary>
     public static void Create(string destinationPath, IEnumerable<ArchiveWriteEntry> entries, TarArchiveWriterOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(entries);
-        ArchiveWriteSource.WriteToFile(destinationPath, output => Create(output, entries, options, cancellationToken));
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        string target = Path.GetFullPath(destinationPath);
+        if (File.Exists(target) || Directory.Exists(target)) throw new IOException("TAR creation requires a new destination path.");
+        OfficeFileCommit.Write(target, output => Create(output, entries, options, cancellationToken), cancellationToken,
+            OfficeFileCommit.ConflictPolicy.FailIfExists);
     }
 
     /// <summary>Archives a folder's files and subfolders in ordinal path order. Symbolic links and reparse points are rejected.</summary>
@@ -185,12 +196,12 @@ public sealed class TarArchiveWriter : IDisposable {
         Create(destination, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
     }
 
-    /// <summary>Archives a folder into a new TAR, .tar.gz or .tar.zst file. An existing file is not overwritten.</summary>
+    /// <summary>Atomically archives a folder into a new plain or compressed TAR file.</summary>
     public static void CreateFromDirectory(string sourceDirectory, string destinationPath, TarArchiveWriterOptions? options = null,
         CancellationToken cancellationToken = default) {
         options ??= new TarArchiveWriterOptions();
         List<ArchiveWriteEntry> entries = ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken);
-        ArchiveWriteSource.WriteToFile(destinationPath, output => Create(output, entries, options, cancellationToken));
+        Create(destinationPath, entries, options, cancellationToken);
     }
 
     private string ValidateFile(string path) {

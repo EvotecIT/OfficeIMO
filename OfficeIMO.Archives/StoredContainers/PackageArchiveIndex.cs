@@ -11,7 +11,6 @@ internal sealed class PackageArchiveIndex {
     private readonly List<ArchiveInspectionEntry> _entries = new();
     private readonly List<(long Offset, uint? Checksum)> _payloads = new();
     private long _metadataBytes;
-    private long _physicalRecords;
     private long _declaredBytes;
 
     private PackageArchiveIndex(Stream source, ArchiveLimits limits, ArchiveFormat format) {
@@ -45,11 +44,6 @@ internal sealed class PackageArchiveIndex {
     internal long Length => _source.Length;
     internal int PathLength => _limits.PathLength;
 
-    internal void AdmitRecord(int fixedHeaderSize) {
-        ArchiveLimits.Add(ref _physicalRecords, 1, _limits.Entries, nameof(ArchiveInspectionOptions.MaxEntryCount));
-        ChargeWork(fixedHeaderSize);
-    }
-
     internal void ChargeMetadata(long bytes) =>
         ArchiveLimits.Add(ref _metadataBytes, bytes, _limits.Metadata, nameof(ArchiveInspectionOptions.MaxMetadataBytes));
 
@@ -61,6 +55,7 @@ internal sealed class PackageArchiveIndex {
 
     internal void Add(string name, long offset, long length, ArchiveEntryKind kind, DateTimeOffset? time, int mode,
         uint? checksum = null, string? linkTarget = null) {
+        ArchiveLimits.Check(_entries.Count + 1L, _limits.Entries, nameof(ArchiveInspectionOptions.MaxEntryCount));
         ChargeMetadata(256 + 2L * (name.Length + (linkTarget?.Length ?? 0)));
         _limits.Operation.AdmitEntries(1);
         _entries.Add(CreateEntry(_entries.Count, name, length, kind, time, mode, linkTarget));

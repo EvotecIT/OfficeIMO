@@ -22,6 +22,26 @@ public sealed class PackageContainerWriterTests {
         Assert.Equal("e5e23a75f30253d11fa02e0334e50cc72ac85bbfa3ab1d9a67b29236c2b9e2ac", Hash(result.ToArray()));
     }
 
+    [Fact]
+    public void ArWriterDisambiguatesTheBsdInlineNameMarker() {
+        using var output = new MemoryStream();
+        byte[] bytes = Encoding.ASCII.GetBytes(Payload);
+        ArArchiveWriter.Create(output, new[] { ArchiveWriteEntry.File("#1", bytes) });
+        using var archive = ArchiveInspector.Open(output);
+        Assert.Equal("#1", Assert.Single(archive.Entries).RawName);
+        using var content = new StreamReader(archive.OpenRead(0));
+        Assert.Equal(Payload, content.ReadToEnd());
+    }
+
+    [Fact]
+    public void ArWriterRejectsAnUnsupportedTimestampBeforeWriting() {
+        using var output = new MemoryStream();
+        var date = new DateTimeOffset(1969, 12, 31, 0, 0, 0, TimeSpan.Zero);
+        Assert.Throws<InvalidDataException>(() =>
+            ArArchiveWriter.Create(output, new[] { ArchiveWriteEntry.File("member", Array.Empty<byte>(), date) }));
+        Assert.Equal(0, output.Length);
+    }
+
     [Theory]
     [InlineData(CpioArchiveFormat.Newc, "e07e7d4bff1cbc2deba51301bfd8909339192583bf93edb399040c69dd132adc")]
     [InlineData(CpioArchiveFormat.Crc, "a56e802b3fd6ae1c860d4d3efa3223a1fefa76a1a357c04d04b4fbcfb77f50d7")]

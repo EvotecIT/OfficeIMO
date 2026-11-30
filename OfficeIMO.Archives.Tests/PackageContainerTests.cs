@@ -105,6 +105,32 @@ public sealed class PackageContainerTests {
     }
 
     [Fact]
+    public void CpioTrailerUsesStructuralWorkOutsideTheEntryCount() {
+        var budget = new ArchiveOperationBudget(new() { MaxEntryCount = 5 });
+        using var archive = ArchiveInspector.Open(PathFor("newc.cpio"), new() { MaxEntryCount = 5, OperationBudget = budget });
+        Assert.Equal(5, archive.Entries.Count);
+        Assert.Equal(5, budget.Usage.EntryCount);
+
+        var exceeded = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveInspector.Open(PathFor("newc.cpio"), new() { MaxEntryCount = 4 }));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryCount), exceeded.LimitName);
+    }
+
+    [Fact]
+    public void EmptyCpioDirectoryWithNonzeroChecksumFailsBeforePublication() {
+        byte[] bytes = File.ReadAllBytes(PathFor("crc.cpio"));
+        Assert.Equal("00000000", Encoding.ASCII.GetString(bytes, 102, 8));
+        bytes[109] = (byte)'1';
+        var invalid = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(new MemoryStream(bytes)));
+        Assert.Equal(102, invalid.Offset);
+        Assert.Contains("empty cpio record", invalid.Expected);
+
+        using var output = new ArchiveFixtures();
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(new MemoryStream(bytes), output.Destination));
+        Assert.False(Directory.Exists(output.Destination));
+    }
+
+    [Fact]
     public void CpioUnsafeMemberCannotPublishEvenWhenExcluded() {
         byte[] bytes = File.ReadAllBytes(PathFor("newc.cpio"));
         int offset = MarkerOffset(bytes, "other-name.txt");

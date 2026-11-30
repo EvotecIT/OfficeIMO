@@ -58,6 +58,37 @@ public sealed class Lz4ArchiveTests {
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void LeadingSkippableHeadersAreChargedDuringCodecDetection(bool extracting, bool useSharedLimit) {
+        const long maximum = 16;
+        var budget = new ArchiveOperationBudget(new() {
+            MaxDecompressionWorkBytes = useSharedLimit ? maximum : long.MaxValue
+        });
+        long localMaximum = useSharedLimit ? long.MaxValue : maximum;
+        using var input = new MemoryStream(SkippableFrame.Concat(SkippableFrame).Concat(SkippableFrame)
+            .Concat(ReadFixture("text.lz4")).ToArray());
+        using var output = new ArchiveFixtures();
+
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+            if (extracting) ArchiveExtractor.Extract(input, output.Destination, new() {
+                OperationBudget = budget, MaxDecompressionWorkBytes = localMaximum
+            });
+            else {
+                using var archive = ArchiveInspector.Open(input, new() {
+                    OperationBudget = budget, MaxDecompressionWorkBytes = localMaximum
+                });
+            }
+        });
+        Assert.Equal(useSharedLimit ? "Operation.MaxDecompressionWorkBytes" : "MaxDecompressionWorkBytes", error.LimitName);
+        Assert.Equal(maximum, budget.Usage.DecompressionWorkBytes);
+        Assert.Equal(0, budget.Usage.ExpandedBytes);
+        Assert.False(Directory.Exists(output.Destination));
+    }
+
+    [Theory]
     [InlineData("descriptor", "the frame descriptor checksum")]
     [InlineData("block", "the block checksum")]
     [InlineData("content", "the frame content checksum")]

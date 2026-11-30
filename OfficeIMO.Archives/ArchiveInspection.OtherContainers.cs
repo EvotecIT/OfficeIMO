@@ -15,7 +15,7 @@ public sealed partial class ArchiveInspection {
                     ? new ArchiveInspectionDiagnostic("7Z_COMPRESSION", "The 7z folder uses unsupported compression.") : null;
             entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, member.Compression, null, member.FolderOrdinal, folder?.PackedSize, folder?.Size,
-                null, null, diagnostic, lastWriteTime: member.LastWriteTime, kind: member.Kind));
+                null, null, diagnostic, lastWriteTime: member.LastWriteTime, kind: member.Kind, unixMode: member.UnixMode));
         }
         return entries.AsReadOnly();
     }

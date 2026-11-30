@@ -68,9 +68,9 @@ public sealed partial class ArchiveInspection : IDisposable {
             } else {
                 _tar = TarSource.OpenContent(snapshot, limits, token);
                 _tarWorkBytes = _tar.DecodeWork;
-                StreamCodec codec = StreamCodecs.Of(format);
+                StreamCodec codec = _tar.Codec;
                 if (codec == StreamCodec.None && !_tar.IsTar) throw new NotSupportedException("A TAR archive is required.");
-                Format = _tar.IsTar ? StreamCodecs.TarFormat(codec) : format;
+                Format = _tar.IsTar ? StreamCodecs.TarFormat(codec) : StreamCodecs.FileFormat(codec);
                 Entries = ReadTarInventory(_tar, codec, sourceName, boundDeclaredTarMembers, token);
             }
             token.ThrowIfCancellationRequested();

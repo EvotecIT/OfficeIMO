@@ -29,15 +29,16 @@ internal static class CpioArchiveDirectory {
         archive.Position = 0;
         while (true) {
             long headerOffset = archive.Position;
-            archive.AdmitRecord(headerLength);
+            archive.ChargeWork(headerLength);
             archive.Fill(header, headerLength, token);
             if (Profile(header) != profile) throw archive.Corrupt(headerOffset, "a cpio header of the preceding profile");
             Fields fields = profile == 7 ? OldFields(archive, header, headerOffset) : NewFields(archive, header, headerOffset, profile == 2);
             string name = ReadName(archive, fields.NameLength, token);
             if (profile != 7) ReadAlignment(archive, header, token);
+            if (fields.Size == 0 && fields.Checksum.GetValueOrDefault() != 0)
+                throw archive.Corrupt(headerOffset + 102, "a zero checksum for an empty cpio record");
             if (name == Trailer) {
-                if (fields.Size != 0 || fields.Checksum.GetValueOrDefault() != 0)
-                    throw archive.Corrupt(headerOffset, "an empty cpio archive trailer");
+                if (fields.Size != 0) throw archive.Corrupt(headerOffset, "an empty cpio archive trailer");
                 ReadTrailingPadding(archive, token);
                 break;
             }
@@ -118,7 +119,8 @@ internal static class CpioArchiveDirectory {
         if (length < 2) throw archive.Corrupt(offset, "a cpio filename followed by NUL");
         archive.CheckSpan(offset, length);
         // Names may carry extra terminal NUL bytes to align payloads.
-        ArchiveLimits.Check(length, 4L * Math.Max(archive.PathLength, Trailer.Length) + 4, nameof(ArchiveInspectionOptions.MaxPathLength));
+        ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * Math.Max(archive.PathLength, Trailer.Length) + 4),
+            nameof(ArchiveInspectionOptions.MaxPathLength));
         archive.ChargeMetadata(length);
         archive.ChargeWork(length);
         var buffer = new byte[checked((int)length)];
@@ -137,7 +139,7 @@ internal static class CpioArchiveDirectory {
 
     private static string ReadLink(PackageArchiveIndex archive, long length, CancellationToken token) {
         long offset = archive.Position;
-        ArchiveLimits.Check(length, 4L * archive.PathLength, nameof(ArchiveInspectionOptions.MaxPathLength));
+        ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * archive.PathLength), nameof(ArchiveInspectionOptions.MaxPathLength));
         archive.ChargeMetadata(length);
         archive.ChargeWork(length);
         var target = new byte[checked((int)length)];

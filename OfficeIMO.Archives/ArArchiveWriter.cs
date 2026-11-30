@@ -38,11 +38,12 @@ public static class ArArchiveWriter {
             if (name.IndexOf('/') >= 0) throw new NotSupportedException("Ar creation accepts flat member names only.");
             if (ArArchiveDirectory.IsBsdSymbolIndex(name)) throw new NotSupportedException("The name is reserved for a BSD ar linker index: " + name);
             byte[] nameBytes = Encoding.UTF8.GetBytes(name);
-            bool shortName = nameBytes.Length <= 15 && nameBytes.All(value => value > 32 && value < 127);
+            bool shortName = name != "#1" && nameBytes.Length <= 15 && nameBytes.All(value => value > 32 && value < 127);
             int nameSize = shortName ? 0 : nameBytes.Length;
             string identifier = shortName ? name + "/" : "#1/" + nameSize.ToString(CultureInfo.InvariantCulture);
-            string time = (options.Resolve(entry.LastWriteTime)?.ToUnixTimeSeconds() ?? 0).ToString(CultureInfo.InvariantCulture);
-            if (time.Length > 12) throw new InvalidDataException("The ar modification time exceeds its header field.");
+            long seconds = options.Resolve(entry.LastWriteTime)?.ToUnixTimeSeconds() ?? 0;
+            if (seconds < 0) throw new InvalidDataException("This ar profile requires modification times at or after the Unix epoch.");
+            string time = seconds.ToString(CultureInfo.InvariantCulture);
             string mode = Convert.ToString(0x8000 | 0x1a4 | entry.UnixExecuteBits, 8);
             long storedSize = 0;
             StoredArchiveWriter.WritePayload(output, entry, MaximumMemberBytes - nameSize, false, buffer, (length, _) => {

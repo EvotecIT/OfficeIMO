@@ -22,10 +22,7 @@ public static partial class ArchiveExtractor {
             limits.CheckEntry(entry.Length);
             ArchiveLimits.Add(ref total, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             index.ReservePayload(entry.Ordinal, token);
-            string target = StagingPath(staging, path);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            ArchivePaths.RejectLinks(target, staging);
-            using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var output = OpenStagedArchiveFile(staging, path))
                 index.CopyPayload(entry.Ordinal, output, buffer, token);
             files.Add(new ExtractedArchiveFile(path, entry.Length));
             ApplyFileMetadata(staging, path, entry.LastWriteTime, entry.UnixMode, limits);
