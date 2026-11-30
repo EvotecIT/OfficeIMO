@@ -42,7 +42,8 @@ namespace OfficeIMO.Excel.OpenXml {
         EmbeddedObject,
         MacroSheet,
         InternationalMacroSheet,
-        WorkbookRevisionHeader
+        WorkbookRevisionHeader,
+        VbaProject
     }
 
     /// <summary>
@@ -147,6 +148,7 @@ namespace OfficeIMO.Excel.OpenXml {
             MacroSheetPart => ExcelPartKind.MacroSheet,
             InternationalMacroSheetPart => ExcelPartKind.InternationalMacroSheet,
             WorkbookRevisionHeaderPart => ExcelPartKind.WorkbookRevisionHeader,
+            VbaProjectPart => ExcelPartKind.VbaProject,
             _ => ExcelPartKind.Other
         };
 
@@ -340,6 +342,7 @@ namespace OfficeIMO.Excel.OpenXml {
                 ExcelPartKind.ChartColorStyle => id == null ? _part.AddNewPart<ChartColorStylePart>() : _part.AddNewPart<ChartColorStylePart>(id),
                 ExcelPartKind.ChartDrawing => id == null ? _part.AddNewPart<ChartDrawingPart>() : _part.AddNewPart<ChartDrawingPart>(id),
                 ExcelPartKind.ThemeOverride => id == null ? _part.AddNewPart<ThemeOverridePart>() : _part.AddNewPart<ThemeOverridePart>(id),
+                ExcelPartKind.VbaProject => id == null ? _part.AddNewPart<VbaProjectPart>() : _part.AddNewPart<VbaProjectPart>(id),
                 _ => throw new NotSupportedException("Parts of kind " + kind + " are added with a content type.")
             };
             return new ExcelPartRef(added);

@@ -40,6 +40,48 @@ namespace OfficeIMO.Excel {
                 return ExcelPackageStructureValidator.Validate(assembled, maximumErrors);
             });
 
+        private OfficeVbaProjectInfo? InspectMaterializedVbaProject(bool includeSha256, long maxBytes) =>
+            WorkbookPartRoot.VbaProjectPart is { } part ? OfficeOpenXmlPackagePayload.CreateVbaProjectInfo(part, includeSha256, maxBytes) : null;
+
+        private byte[]? ReadMaterializedMacroBytes(long? maxBytes) =>
+            WorkbookPartRoot.VbaProjectPart is { } part ? OfficeOpenXmlPackagePayload.ReadBytes(part, maxBytes) : null;
+
+        private void SaveMaterializedMacroBytes(string path, long? maxBytes) {
+            if (WorkbookPartRoot.VbaProjectPart is { } part) OfficeOpenXmlPackagePayload.SaveBytes(part, path, maxBytes);
+        }
+
+        private IReadOnlyList<OfficeEmbeddedPayloadInfo> ReadMaterializedEmbeddedPayloads(bool includeSha256) =>
+            OfficeOpenXmlPackagePayload.FindEmbeddedPayloads(_spreadSheetDocument)
+                .Select(handle => OfficeOpenXmlPackagePayload.CreateInfo(handle, includeSha256)).ToArray();
+
+        private byte[] ExtractMaterializedEmbeddedPayload(string id, long? maxBytes) =>
+            OfficeOpenXmlPackagePayload.ReadBytes(OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_spreadSheetDocument, id).Part, maxBytes);
+
+        private void SaveMaterializedEmbeddedPayload(string id, string path, long? maxBytes) =>
+            OfficeOpenXmlPackagePayload.SaveBytes(OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_spreadSheetDocument, id).Part, path, maxBytes);
+
+        private void ReplaceMaterializedEmbeddedPayload(string id, byte[] bytes) =>
+            OfficeOpenXmlPackagePayload.ReplaceBytes(OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_spreadSheetDocument, id).Part, bytes);
+
+        private bool RemoveMaterializedEmbeddedPayload(string id) {
+            OfficeOpenXmlPayloadHandle? handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayloads(_spreadSheetDocument)
+                .FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
+            if (handle == null) return false;
+            OfficeOpenXmlPackagePayload.RemovePart(handle);
+            return true;
+        }
+
+        private void EnsureMacroEnabledDocumentType() {
+            SpreadsheetDocumentType type = _spreadSheetDocument.DocumentType;
+            SpreadsheetDocumentType target = type == SpreadsheetDocumentType.Template
+                || type == SpreadsheetDocumentType.MacroEnabledTemplate
+                ? SpreadsheetDocumentType.MacroEnabledTemplate
+                : SpreadsheetDocumentType.MacroEnabledWorkbook;
+            if (type != target) {
+                ChangeSpreadsheetDocumentType(target);
+            }
+        }
+
         private byte[]? ReadMaterializedVbaProject(long maximumBytes) {
             VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
             return part == null ? null : OfficeVbaProjectPartEditor.Read(part, maximumBytes);
