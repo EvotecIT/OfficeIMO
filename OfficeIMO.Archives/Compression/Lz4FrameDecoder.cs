@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Decodes version-one LZ4 frames using the published frame and block specifications.</summary>
@@ -116,7 +114,7 @@ internal sealed class Lz4FrameDecoder {
             int keep = frame.Independent ? 0 : Math.Min(WindowSize, history + produced);
             Charge(produced, keep + (frame.ContentChecksum ? 2L : 1L) * produced);
             _settings.Select?.Invoke(produced);
-            contentHash?.Append(_decoded.AsSpan(WindowSize, produced));
+            contentHash?.Append(_decoded, WindowSize, produced);
             _token.ThrowIfCancellationRequested();
             _destination.Write(_decoded, WindowSize, produced);
             _total += produced;
@@ -143,7 +141,7 @@ internal sealed class Lz4FrameDecoder {
         bool hasSize = (flags & 8) != 0, hasDictionaryId = (flags & 1) != 0;
         int descriptorLength = 2 + (hasSize ? 8 : 0) + (hasDictionaryId ? 4 : 0);
         Read(_header, 2, descriptorLength - 2, "the optional frame descriptor fields");
-        byte expected = (byte)(XxHash32.Compute(_header.AsSpan(0, descriptorLength)) >> 8);
+        byte expected = (byte)(XxHash32.Compute(_header, 0, descriptorLength) >> 8);
         long checksumOffset = Offset;
         int actual = _source.ReadByte();
         if (actual != expected) throw Corrupt(checksumOffset, "the frame descriptor checksum");
@@ -152,7 +150,7 @@ internal sealed class Lz4FrameDecoder {
 
         long? contentSize = null;
         if (hasSize) {
-            ulong size = BinaryPrimitives.ReadUInt64LittleEndian(_header.AsSpan(2));
+            ulong size = ArchiveLittleEndian.Read64(_header, 2);
             if (size > (ulong)(_settings.MaximumOutput - _total)) ThrowOutputLimit();
             contentSize = (long)size;
         }
@@ -182,7 +180,7 @@ internal sealed class Lz4FrameDecoder {
 
             long distanceOffset = packedOffset + input;
             if (packedLength - input < 2) throw Corrupt(distanceOffset, "a two-byte match distance");
-            int distance = BinaryPrimitives.ReadUInt16LittleEndian(_packed.AsSpan(input, 2));
+            int distance = ArchiveLittleEndian.Read16(_packed, input);
             if (distance == 0 || distance > history + produced)
                 throw Corrupt(distanceOffset, "a nonzero match distance within the available history");
             input += 2;
@@ -232,7 +230,7 @@ internal sealed class Lz4FrameDecoder {
         if (hash == null) return;
         // A block checksum has its own state, independent of the frame's decoded-content checksum.
         hash.Reset();
-        hash.Append(buffer.AsSpan(offset, count));
+        hash.Append(buffer, offset, count);
         VerifyChecksum(hash.Finish(), "the block checksum");
     }
 
@@ -250,7 +248,7 @@ internal sealed class Lz4FrameDecoder {
 
     private uint ReadUInt32(string field) {
         Read(_header, 0, 4, field);
-        return BinaryPrimitives.ReadUInt32LittleEndian(_header);
+        return ArchiveLittleEndian.Read32(_header, 0);
     }
 
     private void Read(byte[] bytes, int offset, int count, string field) {

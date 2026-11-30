@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using OfficeIMO.Archives.Compression;
 
 namespace OfficeIMO.Archives;
@@ -20,7 +19,7 @@ internal static class StreamCodecs {
         if (GZipContent.HasSignature(bytes, length)) return StreamCodec.GZip;
         if (length >= 4 && bytes[1] == 0xB5 && bytes[2] == 0x2F && bytes[3] == 0xFD && bytes[0] == 0x28) return StreamCodec.Zstandard;
         if (length >= 4) {
-            uint magic = BinaryPrimitives.ReadUInt32LittleEndian(bytes);
+            uint magic = ArchiveLittleEndian.Read32(bytes, 0);
             if (magic is Lz4FrameDecoder.Magic or Lz4FrameDecoder.LegacyMagic) return StreamCodec.Lz4;
             // This prefix is shared with LZ4. A seekable caller resolves it after checking for a plain TAR.
             if (Lz4FrameDecoder.IsSkippable(magic)) return StreamCodec.Zstandard;
@@ -35,7 +34,7 @@ internal static class StreamCodecs {
     /// Preserves the source position and leaves invalid or skippable-only streams to the Zstandard decoder.</summary>
     internal static StreamCodec ResolveSkippable(StreamCodec detected, byte[] prefix, int length, Stream source, CancellationToken token) {
         if (detected != StreamCodec.Zstandard || length < 4
-            || !Lz4FrameDecoder.IsSkippable(BinaryPrimitives.ReadUInt32LittleEndian(prefix))) return detected;
+            || !Lz4FrameDecoder.IsSkippable(ArchiveLittleEndian.Read32(prefix, 0))) return detected;
         long position = source.Position;
         var header = new byte[8];
         try {
@@ -43,10 +42,10 @@ internal static class StreamCodecs {
             long end = source.Length;
             while (end - source.Position >= 4) {
                 if (!Read(4)) return detected;
-                uint magic = BinaryPrimitives.ReadUInt32LittleEndian(header);
+                uint magic = ArchiveLittleEndian.Read32(header, 0);
                 if (magic is Lz4FrameDecoder.Magic or Lz4FrameDecoder.LegacyMagic) return StreamCodec.Lz4;
                 if (!Lz4FrameDecoder.IsSkippable(magic) || !Read(4)) return detected;
-                uint skip = BinaryPrimitives.ReadUInt32LittleEndian(header);
+                uint skip = ArchiveLittleEndian.Read32(header, 0);
                 if (skip > end - source.Position) return detected;
                 source.Position += skip;
             }

@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Incremental zero-seed XXH32 from the xxHash digest specification.</summary>
@@ -27,30 +25,32 @@ internal sealed class XxHash32 {
         _lane4 = unchecked(0U - Prime1);
     }
 
-    internal static uint Compute(ReadOnlySpan<byte> bytes) {
+    internal static uint Compute(byte[] bytes, int offset, int count) {
         var hash = new XxHash32();
-        hash.Append(bytes);
+        hash.Append(bytes, offset, count);
         return hash.Finish();
     }
 
-    internal void Append(ReadOnlySpan<byte> bytes) {
-        _length += bytes.Length;
+    internal void Append(byte[] bytes, int offset, int count) {
+        _length += count;
         if (_tailLength != 0) {
-            int count = Math.Min(StripeLength - _tailLength, bytes.Length);
-            bytes.Slice(0, count).CopyTo(_tail.AsSpan(_tailLength));
-            _tailLength += count;
+            int take = Math.Min(StripeLength - _tailLength, count);
+            Buffer.BlockCopy(bytes, offset, _tail, _tailLength, take);
+            _tailLength += take;
             if (_tailLength < StripeLength) return;
-            Stripe(_tail);
-            bytes = bytes.Slice(count);
+            Stripe(_tail, 0);
+            offset += take;
+            count -= take;
         }
 
-        while (bytes.Length >= StripeLength) {
-            Stripe(bytes);
-            bytes = bytes.Slice(StripeLength);
+        while (count >= StripeLength) {
+            Stripe(bytes, offset);
+            offset += StripeLength;
+            count -= StripeLength;
         }
 
-        bytes.CopyTo(_tail);
-        _tailLength = bytes.Length;
+        Buffer.BlockCopy(bytes, offset, _tail, 0, count);
+        _tailLength = count;
     }
 
     internal uint Finish() {
@@ -60,7 +60,7 @@ internal sealed class XxHash32 {
             hash += (uint)_length;
             int offset = 0;
             while (_tailLength - offset >= 4) {
-                hash += BinaryPrimitives.ReadUInt32LittleEndian(_tail.AsSpan(offset)) * Prime3;
+                hash += ArchiveLittleEndian.Read32(_tail, offset) * Prime3;
                 hash = Rotate(hash, 17) * Prime4;
                 offset += 4;
             }
@@ -74,11 +74,11 @@ internal sealed class XxHash32 {
         }
     }
 
-    private void Stripe(ReadOnlySpan<byte> bytes) {
-        _lane1 = Round(_lane1, BinaryPrimitives.ReadUInt32LittleEndian(bytes));
-        _lane2 = Round(_lane2, BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4)));
-        _lane3 = Round(_lane3, BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(8)));
-        _lane4 = Round(_lane4, BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(12)));
+    private void Stripe(byte[] bytes, int offset) {
+        _lane1 = Round(_lane1, ArchiveLittleEndian.Read32(bytes, offset));
+        _lane2 = Round(_lane2, ArchiveLittleEndian.Read32(bytes, offset + 4));
+        _lane3 = Round(_lane3, ArchiveLittleEndian.Read32(bytes, offset + 8));
+        _lane4 = Round(_lane4, ArchiveLittleEndian.Read32(bytes, offset + 12));
     }
 
     private static uint Round(uint sum, uint lane) => unchecked(Rotate(sum + lane * Prime2, 13) * Prime1);
