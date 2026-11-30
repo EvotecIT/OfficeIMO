@@ -120,13 +120,14 @@ public sealed partial class ArchiveInspection : IDisposable {
         }
     }
 
-    private OfficeCabinetArchiveReader.Inspection ReserveCabinetRead(ArchiveInspectionEntry entry, out long remaining) {
+    private OfficeCabinetArchiveReader.Inspection ReserveCabinetRead(ArchiveInspectionEntry entry, out long remaining,
+        long? selectedBytes = null) {
         string key = entry.CabinetName == null ? string.Empty : entry.CabinetName.Substring(1);
         var cabinet = _cabinets[key];
         long bytes = entry.FolderExpandedBytes!.Value;
         remaining = _limits.Expanded - _readBytes;
         if (bytes > remaining) throw ArchiveLimits.Exceeded("MaxExpandedBytes", _limits.Expanded);
-        _limits.Operation.Select(entry.Length);
+        _limits.Operation.Select(selectedBytes ?? entry.Length);
         // Reserve the full attempted decode, including gaps and siblings, before invoking the decoder.
         ArchiveLimits.Add(ref _readBytes, bytes, _limits.Expanded, "MaxExpandedBytes");
         return cabinet;

@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives {
     public sealed partial class ArchiveInspection {
         /// <summary>Copies one complete verified member to a writable caller-owned stream at its current position.
         /// Members spool to a private temporary file under MaxTemporaryBytes and are fully verified before the destination
-        /// receives bytes. CAB/MSI verify the complete containing folder. Integrity failures leave the destination untouched.
+        /// receives bytes. CAB, MSI and 7z verify the complete containing folder. Integrity failures leave the destination untouched.
         /// Cancellation or I/O failure during the final copy can leave a verified prefix; the caller owns output rollback.
         /// The destination is left open. This operation does not make input snapshots lazy or bound process peak memory.</summary>
         public void CopyTo(int ordinal, Stream destination, CancellationToken cancellationToken = default) {
@@ -21,23 +21,28 @@ namespace OfficeIMO.Archives {
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                 ArchiveLimits.Check(entry.Length, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
                 using var spool = ArchiveTemporaryFile.Create();
-                if (Format == ArchiveFormat.Zip) VerifyZipMember(ordinal, spool, cancellationToken);
-                else if (_tar != null) CopyTarMember(ordinal, spool, cancellationToken);
-                else if (_sevenZip != null || _rar5 != null) {
-                    using Stream member = OpenRead(ordinal, cancellationToken);
-                    Copy(member, spool, cancellationToken);
-                } else {
-                    var cabinet = ReserveCabinetRead(entry, out long remaining);
-                    try {
-                        cabinet.CopyMemberTo(entry.CabinetOrdinal!.Value, spool, remaining,
-                            _limits.DecompressionWork, cancellationToken);
-                    } catch (OfficeCabinetException error) {
-                        throw _limits.Translate(error, remaining, directoryMaximum: _directoryRecords);
-                    }
-                }
+                CopyMemberToPrivateSink(entry, entry.Length, spool, cancellationToken);
                 if (spool.Length != entry.Length) throw new InvalidDataException("Member length differs from its declared complete size.");
                 spool.Position = 0;
                 Copy(spool, destination, cancellationToken);
+            }
+        }
+
+        // A grouped format verifies the full containing block through a single representative member.
+        // selectedBytes counts all members requested from that block; only the representative's bytes reach the sink.
+        private void CopyMemberToPrivateSink(ArchiveInspectionEntry entry, long selectedBytes, Stream sink, CancellationToken token) {
+            if (Format == ArchiveFormat.Zip) VerifyZipMember(entry.Ordinal, sink, token);
+            else if (_tar != null) CopyTarMember(entry.Ordinal, sink, token);
+            else if (_rar5 != null) CopyRar5Member(entry, sink, token);
+            else if (_sevenZip != null) CopySevenZipMember(entry, selectedBytes, sink, token);
+            else {
+                var cabinet = ReserveCabinetRead(entry, out long remaining, selectedBytes);
+                try {
+                    cabinet.CopyMemberTo(entry.CabinetOrdinal!.Value, sink, remaining,
+                        _limits.DecompressionWork, token);
+                } catch (OfficeCabinetException error) {
+                    throw _limits.Translate(error, remaining, directoryMaximum: _directoryRecords);
+                }
             }
         }
 

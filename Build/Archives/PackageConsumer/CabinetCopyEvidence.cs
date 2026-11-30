@@ -37,13 +37,25 @@ namespace OfficeIMO.Archives.Qualification {
                 using var writer = new BinaryWriter(patch);
                 writer.Write(32 * 1024 * 1024); writer.Write(0);
             }
+            return Measure(args[0], args[1], null, null);
+        }
+
+        internal static int RunMember(string[] args) {
+            if (args.Length != 4 || !int.TryParse(args[1], out int ordinal) || ordinal < 0 || args[2].Length != 64)
+                throw new ArgumentException("Expected: <archive> <member ordinal> <independent payload SHA-256> <JSON report>");
+            return Measure(args[0], args[3], ordinal, args[2].ToLowerInvariant());
+        }
+
+        private static int Measure(string inputPath, string reportPath, int? selectedOrdinal, string? expected) {
             var results = new List<object>();
-            string? expected = null;
+            ArchiveFormat format = default;
+            int ordinal = 0;
             foreach (string operation in new[] { "OpenRead", "CopyTo", "DestinationFailure", "DestinationCancellation" }) {
                 var before = Directory.GetDirectories(Path.GetTempPath(), "officeimo-archive-*").ToHashSet(StringComparer.Ordinal);
-                using var source = File.OpenRead(args[0]); source.Position = 13;
+                using var source = File.OpenRead(inputPath); source.Position = 13;
                 using var inspection = ArchiveInspector.Open(source);
-                int ordinal = inspection.Entries.OrderByDescending(e => e.Length).First().Ordinal;
+                format = inspection.Format;
+                ordinal = selectedOrdinal ?? inspection.Entries.OrderByDescending(e => e.Length).First().Ordinal;
                 using var cancellation = new CancellationTokenSource();
                 using var sink = new DigestSink(operation, cancellation, before);
                 GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
@@ -58,9 +70,10 @@ namespace OfficeIMO.Archives.Qualification {
                 catch (OperationCanceledException) when (operation == "DestinationCancellation") { }
                 long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
                 string digest = sink.Digest();
-                if (operation == "OpenRead") expected = digest;
-                if (operation == "CopyTo" && (digest != expected || sink.Bytes != inspection.Entries[ordinal].Length))
-                    throw new InvalidDataException("Copy and complete read differ.");
+                if (operation == "OpenRead") expected ??= digest;
+                if ((operation == "OpenRead" || operation == "CopyTo") &&
+                    (digest != expected || sink.Bytes != inspection.Entries[ordinal].Length))
+                    throw new InvalidDataException("Verified output differs from the expected complete payload.");
                 if (!source.CanRead || source.Position != 13 || !sink.CanWrite) throw new InvalidDataException("Caller stream ownership/position changed.");
                 if (Directory.GetDirectories(Path.GetTempPath(), "officeimo-archive-*").Except(before).Any())
                     throw new InvalidDataException("Private copy spool leaked.");
@@ -68,12 +81,13 @@ namespace OfficeIMO.Archives.Qualification {
                     decodedBytes = inspection.ReadBytes, workBytes = inspection.DecompressionWorkBytes,
                     liveSpoolBytes = sink.LiveSpoolBytes, cleanedUp = true });
             }
-            using var input = File.OpenRead(args[0]);
-            File.WriteAllText(args[1], JsonSerializer.Serialize(new {
+            using var input = File.OpenRead(inputPath);
+            File.WriteAllText(reportPath, JsonSerializer.Serialize(new {
+                format = format.ToString(), ordinal,
                 runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
                 assembly = typeof(ArchiveInspector).Assembly.GetName().Version?.ToString(),
                 inputBytes = input.Length, inputSha256 = Convert.ToHexString(SHA256.HashData(input)).ToLowerInvariant(), results,
-                boundary = "Per-thread managed allocation excludes input inventory; identical complete payload hashes for OpenRead/CopyTo. Not peak/RSS or timing."
+                boundary = "Per-thread managed allocation excludes input inventory. Complete reads are checked by SHA-256. Allocation is distinct from peak process memory."
             }, new JsonSerializerOptions { WriteIndented = true }));
             return 0;
         }

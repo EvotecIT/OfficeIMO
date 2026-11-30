@@ -67,6 +67,25 @@ public sealed partial class ArchiveInspection {
         }
     }
 
+    private void CopySevenZipMember(ArchiveInspectionEntry entry, long selectedBytes, Stream sink, CancellationToken token) {
+        if (entry.FolderOrdinal is not int folder) {
+            _limits.Operation.Select(selectedBytes);
+            return;
+        }
+
+        long remaining = _limits.Expanded - _readBytes;
+        var block = _sevenZip!.Folder(folder);
+        ArchiveLimits.Check(block.Size, remaining, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        _limits.Operation.CheckRead(selectedBytes, block.Size, block.MinimumWork);
+        _limits.Operation.Select(selectedBytes);
+        long before = _sevenZip.Expanded;
+        try {
+            _sevenZip.CopyVerifiedMemberTo(entry.Ordinal, sink, remaining, token);
+        } finally {
+            _readBytes += _sevenZip.Expanded - before;
+        }
+    }
+
     private Stream SevenZipPayload(ArchiveInspectionEntry entry, byte[] folder) {
         if (entry.Length == 0) return new MemoryStream(Array.Empty<byte>(), writable: false);
         var bytes = new byte[checked((int)entry.Length)];
@@ -101,5 +120,18 @@ public sealed partial class ArchiveInspection {
         byte[] payload = _rar5!.ReadByOrdinal(ordinal, token);
         token.ThrowIfCancellationRequested();
         return new MemoryStream(payload, writable: false);
+    }
+
+    private void CopyRar5Member(ArchiveInspectionEntry entry, Stream sink, CancellationToken token) {
+        if (entry.IsDirectory) return;
+        long length = entry.Length;
+        long work = _rar5!.ReadWork(entry.Ordinal);
+        ArchiveLimits.Check(length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _rar5.Work,
+            nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+        _limits.Operation.CheckRead(length, length, work);
+        _limits.Operation.Select(length);
+        _readBytes += length;
+        _rar5.CopyVerifiedMemberTo(entry.Ordinal, sink, token);
     }
 }

@@ -2,7 +2,7 @@ namespace OfficeIMO.Archives {
 
     public sealed partial class ArchiveInspection {
         /// <summary>Verifies selected members, or all members when ordinals is null, without extracting files.
-        /// CAB folders are decoded once per selection. Unsupported sources and corrupt groups receive structured outcomes.
+        /// CAB and 7z folders are decoded once per selection. Unsupported sources and corrupt groups receive structured outcomes.
         /// Cancellation and resource exhaustion are terminal. This operation does not establish authenticity.</summary>
         public ArchiveVerificationResult Verify(IReadOnlyList<int>? ordinals = null, CancellationToken cancellationToken = default) {
             lock (_gate) {
@@ -28,13 +28,10 @@ namespace OfficeIMO.Archives {
                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, entry.Diagnostic!.Code, entry.Diagnostic.Message));
                 foreach (var group in groups.Values) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var indexes = new int[group.Count];
-                    for (int index = 0; index < indexes.Length; index++) indexes[index] = group[index].Ordinal;
+                    long selectedBytes = 0;
+                    foreach (var entry in group) selectedBytes = checked(selectedBytes + entry.Length);
                     try {
-                        if (Format == ArchiveFormat.Zip) VerifyZipMember(indexes[0], Stream.Null, cancellationToken);
-                        else if (_tar != null) CopyTarMember(indexes[0], Stream.Null, cancellationToken);
-                        else if (_rar5 != null) { using var member = OpenRar5Member(indexes[0], cancellationToken); }
-                        else { using var batch = ReadMembers(indexes, long.MaxValue, cancellationToken); }
+                        CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
                         foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
                     } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
                         foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, "ARCHIVE_INTEGRITY", error.Message));
