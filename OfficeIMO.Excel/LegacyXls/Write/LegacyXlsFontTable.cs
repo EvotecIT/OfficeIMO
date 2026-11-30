@@ -67,7 +67,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            double fontSize = font.Child(FontNamespace, "sz").DoubleAttribute("val") ?? DefaultFontSize;
+            OfficeXmlNode size = font.Child(FontNamespace, "sz");
+            double? parsedSize = size.DoubleAttribute("val");
+            if (size.Exists && (!parsedSize.HasValue || double.IsNaN(parsedSize.Value))) {
+                reason = $"{context} font sizes that are not numbers";
+                return false;
+            }
+
+            double fontSize = parsedSize ?? DefaultFontSize;
             if (fontSize <= 0 || fontSize * 20d > ushort.MaxValue) {
                 reason = richText ? "rich-text comment font sizes outside BIFF8 limits" : "cell font sizes outside BIFF8 limits";
                 return false;

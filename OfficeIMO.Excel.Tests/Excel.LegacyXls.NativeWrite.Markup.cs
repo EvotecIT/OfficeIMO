@@ -57,6 +57,79 @@ public partial class Excel {
         Assert.Equal(0, output.Length);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void LegacyXls_NativeSave_RejectsChildMarkupInCellScalars(bool formula, bool duplicate) {
+        string kind = formula ? "formula" : "value";
+        AssertNativeXlsSaveNotSupported($"cell {kind} at A1", (_, sheet) => {
+            sheet.Cell(1, 1).SetValue(1);
+            SetMalformedLegacyXlsScalar(sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(), formula, duplicate);
+        });
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsChildMarkupWhenPreservingNativeCells() {
+        using var source = ExcelDocument.Create();
+        source.AddSheet("Data").Cell(1, 1).SetValue(1);
+        using var input = new MemoryStream(source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        using var document = ExcelDocument.Load(input);
+        SetMalformedLegacyXlsScalar(document.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>().Single(), formula: false);
+        using var output = new MemoryStream();
+
+        var exception = Assert.Throws<NotSupportedException>(() => document.Save(output, ExcelFileFormat.Xls));
+
+        Assert.Contains("cell value at A1", exception.Message);
+        Assert.Equal(0, output.Length);
+    }
+
+    private static void SetMalformedLegacyXlsScalar(Cell cell, bool formula, bool duplicate = false) {
+        const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const string child = "<v:payload xmlns:v=\"urn:officeimo:cell-scalar-test\">2</v:payload>";
+        string name = formula ? "f" : "v";
+        string scalar = $"<x:{name} xmlns:x=\"{ns}\">1</x:{name}>";
+        string malformed = $"<x:{name} xmlns:x=\"{ns}\">1{child}</x:{name}>";
+        cell.InnerXml = (duplicate ? scalar : string.Empty) + malformed
+            + (formula ? $"<x:v xmlns:x=\"{ns}\">1</x:v>" : string.Empty);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid-size")]
+    public void LegacyXls_NativeSave_RejectsMalformedFontSize(string? sizeValue) {
+        AssertNativeXlsSaveNotSupported("cell font sizes that are not numbers", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue("Font");
+            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Font font = styles.Fonts!.Elements<Font>().First();
+            var size = new FontSize();
+            if (sizeValue != null) size.SetAttribute(new OpenXmlAttribute("val", string.Empty, sizeValue));
+            font.FontSize = size;
+        });
+    }
+
+    [Theory]
+    [InlineData("fontId", true)]
+    [InlineData("fillId", true)]
+    [InlineData("borderId", true)]
+    [InlineData("numFmtId", false)]
+    [InlineData("numFmtId", true)]
+    public void LegacyXls_NativeSave_RejectsMalformedStyleReferences(string attribute, bool inherited) {
+        AssertNativeXlsSaveNotSupported($"{attribute} '-1'", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue("Style").SetFontFamily("Arial");
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
+            if (inherited) {
+                if (format.GetAttributes().Any(item => item.LocalName == attribute)) format.RemoveAttribute(attribute, string.Empty);
+                format.FormatId = 0U;
+                format = styles.CellStyleFormats!.Elements<CellFormat>().First();
+            }
+            format.SetAttribute(new OpenXmlAttribute(attribute, string.Empty, "-1"));
+        });
+    }
+
     [Fact]
     public void LegacyXls_NativeSave_RejectsMalformedCalculationIterationCount() {
         AssertNativeXlsSaveNotSupported("workbook calculation properties", (document, sheet) => {

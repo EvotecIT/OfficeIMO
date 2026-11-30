@@ -7,23 +7,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsRichTextCellWriter {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
-        internal static bool SupportsWorksheetCellTextRuns(
-            LegacyXlsWriter.SharedStringLookup sharedStrings,
-            OfficeXmlNode worksheet,
-            LegacyXlsFontTable fontTable,
-            out string? reason) {
-            reason = null;
-            OfficeXmlNode data = worksheet.Child(Spreadsheet, "sheetData");
-            foreach (OfficeXmlNode row in data.Children(Spreadsheet, "row")) {
-                foreach (OfficeXmlNode cell in row.Children(Spreadsheet, "c")) {
-                    if (!TryGetCellRichTextRuns(cell, sharedStrings, fontTable, out _, out _, out reason)) {
-                        return false;
-                    }
-                }
-            }
-            return true;
-        }
-
         internal static bool TryGetCellRichTextRuns(
             OfficeXmlNode cell,
             LegacyXlsWriter.SharedStringLookup sharedStrings,

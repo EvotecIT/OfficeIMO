@@ -141,9 +141,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(sheet, sortReason ?? "sort states");
             }
 
-            if (!LegacyXlsRichTextCellWriter.SupportsWorksheetCellTextRuns(sharedStrings, ExcelPartRef.Worksheet(sheet).Root, fontTable, out string? richTextReason)) {
-                ThrowUnsupported(sheet, richTextReason ?? "rich-text cells");
-            }
+            ValidateWorksheetCells(sheet, ExcelPartRef.Worksheet(sheet).Root, sharedStrings, fontTable);
 
             if (worksheet.Elements<TableParts>().Any(tableParts => tableParts.Elements<TablePart>().Any())) {
                 ThrowUnsupported(sheet, "tables");
@@ -196,6 +194,39 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (worksheetPart.DrawingsPart != null) {
                 ThrowUnsupported(sheet, "drawings, images, or charts");
+            }
+        }
+
+        private static void ValidateWorksheetCells(ExcelSheet sheet, OfficeXmlNode worksheet,
+            LegacyXlsWriter.SharedStringLookup sharedStrings, LegacyXlsFontTable fontTable) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode data = worksheet.Child(spreadsheet, "sheetData");
+            foreach (OfficeXmlNode row in data.Children(spreadsheet, "row")) {
+                foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
+                    ValidateCellScalars(sheet, cell);
+                    if (!LegacyXlsRichTextCellWriter.TryGetCellRichTextRuns(cell, sharedStrings, fontTable, out _, out _, out string? reason)) {
+                        ThrowUnsupported(sheet, reason ?? "rich-text cells");
+                    }
+                }
+            }
+        }
+
+        internal static void ValidateCellScalars(ExcelSheet sheet, OfficeXmlNode cell) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            for (OfficeXmlNode scalar = cell.FirstChild; scalar.Exists; scalar = scalar.NextSibling) {
+                if (scalar.NamespaceId != spreadsheet || scalar.LocalName is not ("v" or "f")) continue;
+                if (!HasUnsupportedMarkup(scalar)) continue;
+                string kind = scalar.LocalName == "v" ? "value" : "formula";
+                string address = LegacyXlsWriter.ReadCellReference(cell) ?? "an implicit cell address";
+                ThrowUnsupported(sheet, $"child markup in the cell {kind} at {address}");
+            }
+
+            static bool HasUnsupportedMarkup(OfficeXmlNode scalar) {
+                if (scalar.FirstChild.Exists) return true;
+                if (scalar.SdkElement is not OpenXmlLeafTextElement leaf) return false;
+                // Parsing a typed SDK leaf keeps unexpected children in its serialized XML.
+                _ = leaf.Text;
+                return leaf.InnerXml.IndexOf('<') >= 0 && ExcelBinaryMarkup.HasUnsupportedScalarContent(scalar);
             }
         }
 

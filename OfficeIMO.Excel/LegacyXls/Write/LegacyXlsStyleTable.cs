@@ -134,6 +134,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return indexes;
         }
 
+        private static uint? ReadStyleId(uint styleIndex, OfficeXmlNode format, string attribute, OfficeXmlNode parent = default) {
+            string? value = format.Attribute(attribute) ?? parent.Attribute(attribute);
+            if (value == null) return null;
+            return OfficeXmlViewValues.ParseUInt32(value)
+                ?? throw new NotSupportedException($"Native XLS saving cannot parse {attribute} '{value}' for Open XML style index {styleIndex}.");
+        }
+
         private static OfficeXmlNode ResolveParentCellFormat(OfficeXmlNode cellFormat, IReadOnlyList<OfficeXmlNode> openXmlCellStyleFormats) {
             if (cellFormat.UInt32Attribute("xfId") is not uint parentIndex || parentIndex >= openXmlCellStyleFormats.Count) {
                 return default;
@@ -155,7 +162,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ThrowIfUnsupportedStyleFacet(openXmlStyleIndex, cellFormat);
             ThrowIfUnsupportedStyleFacet(openXmlStyleIndex, parentCellFormat);
 
-            uint numberFormatId = cellFormat.UInt32Attribute("numFmtId") ?? parentCellFormat.UInt32Attribute("numFmtId") ?? 0U;
+            uint numberFormatId = ReadStyleId(openXmlStyleIndex, cellFormat, "numFmtId", parentCellFormat) ?? 0U;
             return ResolveNumberFormatId(openXmlStyleIndex, numberFormatId, customNumberFormats, formatRecordsById);
         }
 
@@ -189,7 +196,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode parentCellFormat,
             IReadOnlyList<OfficeXmlNode> openXmlFonts,
             LegacyXlsFontTable fontTable) {
-            uint? fontIdValue = cellFormat.UInt32Attribute("fontId") ?? parentCellFormat.UInt32Attribute("fontId");
+            uint? fontIdValue = ReadStyleId(openXmlStyleIndex, cellFormat, "fontId", parentCellFormat);
             if (fontIdValue == null) {
                 return 0;
             }
@@ -218,7 +225,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode parentCellFormat,
             IReadOnlyList<OfficeXmlNode> openXmlFills,
             LegacyXlsFontTable fontTable) {
-            uint? fillIdValue = cellFormat.UInt32Attribute("fillId") ?? parentCellFormat.UInt32Attribute("fillId");
+            uint? fillIdValue = ReadStyleId(openXmlStyleIndex, cellFormat, "fillId", parentCellFormat);
             if (fillIdValue == null || fillIdValue.Value == 0U) {
                 return FillInfo.None;
             }
@@ -443,7 +450,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode parentCellFormat,
             IReadOnlyList<OfficeXmlNode> openXmlBorders,
             LegacyXlsFontTable fontTable) {
-            uint? borderIdValue = cellFormat.UInt32Attribute("borderId") ?? parentCellFormat.UInt32Attribute("borderId");
+            uint? borderIdValue = ReadStyleId(openXmlStyleIndex, cellFormat, "borderId", parentCellFormat);
             if (borderIdValue == null || borderIdValue.Value == 0U) {
                 return BorderInfo.None;
             }
