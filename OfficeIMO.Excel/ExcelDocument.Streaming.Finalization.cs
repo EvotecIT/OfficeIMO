@@ -12,10 +12,10 @@ public partial class ExcelDocument {
 
         // These explicitly requested policies use the existing save owner, including its validation,
         // formula, encryption and format rules. Default row ingestion never enters this DOM phase.
-        string finalPath = OfficeFileCommit.CreateTemporaryPath(path);
+        string finalPath = string.Empty;
         try {
             using (var document = Load(path))
-            using (var destination = new FileStream(finalPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None)) {
+            using (var destination = OfficeFileCommit.CreateTemporaryFile(path, FileOptions.None, out finalPath, 4096)) {
                 document.Save(destination, save);
             }
             CheckStreamingTemporaryBudget(finalPath, save);

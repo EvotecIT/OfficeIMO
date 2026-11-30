@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Excel;
 
 /// <summary>Spools normalized scalar rows to disk while collecting columns in first-seen order.</summary>
@@ -21,9 +23,7 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
         _name = name;
         _maximumBytes = maximumBytes;
         _cancellationToken = cancellationToken;
-        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Rows-" + Guid.NewGuid().ToString("N") + ".bin");
-        _spool = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 65536,
-            FileOptions.SequentialScan | FileOptions.DeleteOnClose);
+        _spool = OfficeTemporaryFile.Create("OfficeIMO-Excel-Rows-", ".bin", FileOptions.SequentialScan, out _);
         _writer = new BinaryWriter(_spool, System.Text.Encoding.UTF8, leaveOpen: true);
     }
 
