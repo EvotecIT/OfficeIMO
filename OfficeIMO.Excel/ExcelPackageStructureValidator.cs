@@ -41,16 +41,19 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            OfficeXmlNode workbook = ReadRoot(package, workbookName);
+            using OfficePooledBytes workbookBytes = package.ReadPart(workbookName);
+            OfficeXmlNode workbook = ReadRoot(package, workbookBytes);
             if (!workbook.Is(Spreadsheet, "workbook")) {
                 Report("workbook-root", workbookName, null, "The workbook part has no SpreadsheetML workbook root.");
                 return;
             }
 
             string? stylesName = package.GetRelatedPartName(workbookName, RelationshipPrefix + "styles");
-            int styleCount = stylesName == null || !package.PartExists(stylesName)
-                ? 0
-                : ValidateStyles(ReadRoot(package, stylesName), stylesName);
+            int styleCount = 0;
+            if (stylesName != null && package.PartExists(stylesName)) {
+                using OfficePooledBytes stylesBytes = package.ReadPart(stylesName);
+                styleCount = ValidateStyles(ReadRoot(package, stylesBytes), stylesName);
+            }
             string? stringsName = package.GetRelatedPartName(workbookName, RelationshipPrefix + "sharedStrings");
             int? sharedStringCount = stringsName == null || !package.PartExists(stringsName)
                 ? null
@@ -79,7 +82,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (relationship.Type == RelationshipPrefix + "worksheet") {
-                    ValidateWorksheet(ReadRoot(package, target), target, styleCount, sharedStringCount);
+                    using OfficePooledBytes worksheetBytes = package.ReadPart(target);
+                    ValidateWorksheet(ReadRoot(package, worksheetBytes), target, styleCount, sharedStringCount);
                 }
             }
 
@@ -94,7 +98,8 @@ namespace OfficeIMO.Excel {
                 _cancellationToken.ThrowIfCancellationRequested();
                 string? owner = parts.Dequeue();
                 foreach (OfficeOpcRelationship relationship in package.GetRelationships(owner)) {
-                    if (relationship.IsExternal) continue;
+                    if (relationship.IsExternal || (relationship.Type == RelationshipPrefix + "hyperlink"
+                        && relationship.Target.StartsWith("#", StringComparison.Ordinal))) continue;
                     if (relationship.TargetPartName is not string target || !package.PartExists(target)) {
                         Report("relationship-target", owner, null, $"Relationship '{relationship.Id}' has no existing internal target.");
                     } else if (seen.Add(target)) {
@@ -107,8 +112,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static OfficeXmlNode ReadRoot(OfficeOpcPackage package, string partName) {
-            using OfficePooledBytes bytes = package.ReadPart(partName);
+        // OfficeXmlTree lazily reads names, attributes and text from the caller's rented part buffer.
+        private static OfficeXmlNode ReadRoot(OfficeOpcPackage package, OfficePooledBytes bytes) {
             OfficeXmlTree tree = OfficeXmlTree.Parse(bytes.Array, bytes.Length, package.Namespaces, processMarkupCompatibility: true);
             return new OfficeXmlNode(tree, tree.Root);
         }
