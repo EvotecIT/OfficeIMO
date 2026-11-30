@@ -2,6 +2,7 @@ using System.Xml;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -116,6 +117,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// </summary>
         internal static void ApplyToRewrite(
             ExcelDocument document,
+            XlsbWorkbook source,
             Snapshot loaded,
             Func<string, byte[]> readPart,
             IReadOnlyCollection<string> existingEntries,
@@ -141,16 +143,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 string? normalized = TryNormalizePartName(entry);
                 if (normalized != null) entries.Add(normalized);
             }
-            // A part the model never held (absent or unreadable in the source) is not deleted, and its
-            // relationship is never trusted as a write target; one the model held and no longer has is dropped.
+            // Treat a property part as writable only when it was readable in the native source and
+            // represented in the model. The projection may have created its own default properties.
             if (coreChanged) {
-                Apply(relationships, types, entries, replacements, deletions, CoreRelationshipType, CoreContentType, "docProps/core.xml", parts.Core, sourcePartReadable: loaded.Core != null);
+                Apply(relationships, types, entries, replacements, deletions, CoreRelationshipType, CoreContentType, "docProps/core.xml", parts.Core, sourcePartReadable: loaded.Core != null && source.CorePropertiesXml != null);
             }
             if (extendedChanged) {
-                Apply(relationships, types, entries, replacements, deletions, ExtendedRelationshipType, ExtendedContentType, "docProps/app.xml", parts.Extended, sourcePartReadable: loaded.Extended != null);
+                Apply(relationships, types, entries, replacements, deletions, ExtendedRelationshipType, ExtendedContentType, "docProps/app.xml", parts.Extended, sourcePartReadable: loaded.Extended != null && source.ExtendedPropertiesXml != null);
             }
             if (customChanged) {
-                Apply(relationships, types, entries, replacements, deletions, CustomRelationshipType, CustomContentType, "docProps/custom.xml", parts.Custom, sourcePartReadable: loaded.Custom != null);
+                Apply(relationships, types, entries, replacements, deletions, CustomRelationshipType, CustomContentType, "docProps/custom.xml", parts.Custom, sourcePartReadable: loaded.Custom != null && source.CustomPropertiesXml != null);
             }
             replacements["_rels/.rels"] = SaveXml(relationships);
             replacements["[Content_Types].xml"] = SaveXml(types);

@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 structure.PreparePackage(document, workbookPart, archive.Entries.Select(entry => entry.FullName).ToArray(),
                     ReadPart(workbookPart), ReadPart(XlsbSheetStructure.RelationshipPartName(workbookPart)), ReadPart("[Content_Types].xml"), replacements, deletions, maximumBytes);
                 CopyRenamedRelatedParts(document, sourceWorkbook, replacements);
-                XlsbDocumentPropertyParts.ApplyToRewrite(document, document.XlsbDocumentPropertiesSnapshot, ReadPart,
+                XlsbDocumentPropertyParts.ApplyToRewrite(document, sourceWorkbook, document.XlsbDocumentPropertiesSnapshot, ReadPart,
                     archive.Entries.Select(entry => entry.FullName).ToArray(), replacements, deletions);
                 var textRuns = XlsbCellTextRuns.ForWorkbook(document, sourceWorkbook.Stylesheet);
                 foreach (var sheet in sheets) {
