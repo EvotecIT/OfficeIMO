@@ -3,6 +3,7 @@ using System.Management.Automation.Runspaces;
 using System.Reflection;
 using OfficeIMO.PowerPoint;
 using PSWriteOffice.Cmdlets.PowerPoint;
+using A = DocumentFormat.OpenXml.Drawing;
 
 namespace PSWriteOffice.Tests;
 
@@ -37,12 +38,11 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         var first = Get<PowerPointParagraph>(runspace, "first");
         var second = Get<PowerPointParagraph>(runspace, "second");
         var richRun = Get<PowerPointTextRun>(runspace, "richRun");
-        Assert.NotSame(Node(first), Node(second));
         AssertBacked(deck, first);
         AssertBacked(deck, second);
         Assert.Same(deck.Slides[0], Get<PowerPointSlide>(runspace, "noteSlide"));
         Assert.Same(deck.Slides[0], Get<PowerPointSlide>(runspace, "physical"));
-        Assert.Same(Node(richRun), Node(first.Runs.Last()));
+        AssertLiveRun(richRun, () => new[] { first.Runs.Last() });
         string path = Save(deck, "repeated.pptx");
         using var saved = PowerPointDocument.Load(path);
         var paragraphs = saved.Slides.SelectMany(s => s.TextBoxes).SelectMany(b => b.Paragraphs).ToList();
@@ -126,10 +126,14 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         Assert.Contains("Changed lede after layout", text);
         Assert.Contains("Changed left during collection", text);
         Assert.Contains("Repeated link after layout", text);
-        var itemNode = (DocumentFormat.OpenXml.Drawing.Paragraph)Node(Get<PowerPointParagraph>(runspace, "item"));
-        Assert.Equal("*", itemNode.ParagraphProperties!.GetFirstChild<DocumentFormat.OpenXml.Drawing.CharacterBullet>()!.Char!.Value);
-        Assert.Null(itemNode.ParagraphProperties.GetFirstChild<DocumentFormat.OpenXml.Drawing.AutoNumberedBullet>());
-        Assert.Null(itemNode.ParagraphProperties.GetFirstChild<DocumentFormat.OpenXml.Drawing.NoBullet>());
+        var savedItem = Assert.Single(saved.Slides[0].TextBoxes.SelectMany(box => box.Paragraphs),
+            paragraph => paragraph.Text == "Repeated link after layout");
+        Assert.Equal("*", savedItem.BulletCharacter);
+        Assert.False(savedItem.IsNumbered);
+        using var package = PowerPointSavedPackage.Open(saved);
+        var storedItem = Assert.Single(package.PresentationPart!.SlideParts.Single().Slide.Descendants<A.Paragraph>(),
+            paragraph => paragraph.InnerText == savedItem.Text);
+        Assert.Null(storedItem.ParagraphProperties!.GetFirstChild<A.NoBullet>());
         Assert.Empty(saved.ValidateDocument());
     }
 
@@ -184,21 +188,19 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         Assert.Contains(deck.Slides[0].TextBoxes, b => ReferenceEquals(b, list));
         var last = Get<PowerPointParagraph>(runspace, "last");
         AssertBacked(deck, last);
-        Assert.Contains(deck.Slides.Skip(1).SelectMany(s => s.TextBoxes).SelectMany(b => b.Paragraphs), p => ReferenceEquals(Node(p), Node(last)));
+        AssertLiveParagraph(last, () => SlideParagraphs(deck.Slides.Skip(1)));
         Assert.Equal("https://contoso.com/after-continuation", Get<PowerPointTextRun>(runspace, "lastRun").Hyperlink!.AbsoluteUri);
         using var saved = PowerPointDocument.Load(Save(deck, "continued-list.pptx"));
         var items = saved.Slides.SelectMany(s => s.TextBoxes).SelectMany(b => b.Paragraphs)
-            .Where(p => ((DocumentFormat.OpenXml.Drawing.Paragraph)Node(p)).ParagraphProperties?
-                .GetFirstChild<DocumentFormat.OpenXml.Drawing.AutoNumberedBullet>() != null).ToList();
+            .Where(p => p.IsNumbered).ToList();
         var expected = new[] { "First action edited after layout" }.Concat(Enumerable.Repeat("Repeated action", 40))
             .Concat(new[] { "Last action edited after layout extra" });
         Assert.Equal(expected, items.Select(p => p.Text));
-        Assert.Equal(Enumerable.Range(1, 42), items.Select(p =>
-            ((DocumentFormat.OpenXml.Drawing.Paragraph)Node(p)).ParagraphProperties!
-                .GetFirstChild<DocumentFormat.OpenXml.Drawing.AutoNumberedBullet>()!.StartAt!.Value));
+        Assert.Equal(Enumerable.Range(1, 42).Select(number => (int?)number), items.Select(p => p.NumberingStartAt));
         if (numbering != null) Assert.All(items, item => Assert.Equal(Enum.Parse<PowerPointNumberingScheme>(numbering), item.NumberingScheme));
         Assert.Equal("https://contoso.com/after-continuation", items.Last().Runs.First().Hyperlink!.AbsoluteUri);
-        Assert.DoesNotContain(saved.OpenXmlDocument.PresentationPart!.SlideParts.SelectMany(p => p.HyperlinkRelationships),
+        using var package = PowerPointSavedPackage.Open(saved);
+        Assert.DoesNotContain(package.PresentationPart!.SlideParts.SelectMany(p => p.HyperlinkRelationships),
             link => link.Uri.AbsoluteUri == "https://contoso.com/before-continuation");
         Assert.Empty(saved.ValidateDocument());
     }
@@ -221,8 +223,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         Assert.True(deck.Slides.Count > 1, "The fixture must split a native paragraph between sentences.");
         AssertBacked(deck, Get<PowerPointParagraph>(runspace, "paragraph"));
         var tail = Get<PowerPointTextRun>(runspace, "tail");
-        Assert.Contains(deck.Slides.Skip(1).SelectMany(s => s.TextBoxes).SelectMany(b => b.Paragraphs).SelectMany(p => p.Runs),
-            r => ReferenceEquals(Node(r), Node(tail)));
+        AssertLiveRun(tail, () => SlideParagraphs(deck.Slides.Skip(1)).SelectMany(paragraph => paragraph.Runs));
         using var saved = PowerPointDocument.Load(Save(deck, "continued-paragraph.pptx"));
         var fragments = saved.Slides.SelectMany(s => s.TextBoxes).SelectMany(b => b.Paragraphs)
             .Where(p => p.Text.StartsWith("Repeated sentence", StringComparison.Ordinal) || p.Text.StartsWith("Final edited", StringComparison.Ordinal)).ToList();
@@ -340,12 +341,39 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         deck.Save(path);
         return path;
     }
-    private static object Node(PowerPointParagraph paragraph) => typeof(PowerPointParagraph)
-        .GetProperty("Paragraph", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(paragraph)!;
-    private static object Node(PowerPointTextRun run) => typeof(PowerPointTextRun)
-        .GetProperty("Run", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(run)!;
+    private static IEnumerable<PowerPointParagraph> SlideParagraphs(IEnumerable<PowerPointSlide> slides) =>
+        slides.SelectMany(slide => slide.TextBoxes).SelectMany(box => box.Paragraphs);
+
     private static void AssertBacked(PowerPointDocument deck, PowerPointParagraph paragraph) =>
-        Assert.Contains(deck.Slides.SelectMany(s => s.TextBoxes).SelectMany(b => b.Paragraphs), p => ReferenceEquals(Node(p), Node(paragraph)));
+        AssertLiveParagraph(paragraph, () => SlideParagraphs(deck.Slides));
+
+    private static void AssertLiveParagraph(PowerPointParagraph paragraph, Func<IEnumerable<PowerPointParagraph>> read) {
+        var original = paragraph.Alignment;
+        var testAlignment = original == PowerPointTextAlignment.Right ? PowerPointTextAlignment.Left : PowerPointTextAlignment.Right;
+        var before = read().Select(candidate => candidate.Alignment).ToArray();
+        try {
+            paragraph.Alignment = testAlignment;
+            var after = read().Select(candidate => candidate.Alignment).ToArray();
+            Assert.Equal(before.Length, after.Length);
+            int changed = Assert.Single(Enumerable.Range(0, before.Length), index => before[index] != after[index]);
+            Assert.Equal(testAlignment, after[changed]);
+        } finally {
+            paragraph.Alignment = original;
+        }
+    }
+
+    private static void AssertLiveRun(PowerPointTextRun run, Func<IEnumerable<PowerPointTextRun>> read) {
+        const string testText = "Live run verification";
+        string original = run.Text;
+        Assert.DoesNotContain(read(), candidate => candidate.Text == testText);
+        try {
+            run.Text = testText;
+            Assert.Single(read(), candidate => candidate.Text == testText);
+        } finally {
+            run.Text = original;
+        }
+    }
+
     private static T Get<T>(Runspace runspace, string name) => Assert.IsType<T>(PSObject.AsPSObject(runspace.SessionStateProxy.GetVariable(name)).BaseObject);
     private static void Invoke(Runspace runspace, string script) {
         using var shell = PowerShell.Create();
