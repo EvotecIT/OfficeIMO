@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
@@ -91,6 +92,28 @@ public sealed class ExcelXlsbStyleEditingTests {
         var flags = Assert.Single(projected.Fonts!.Elements<Font>()).ChildElements
             .Where(child => child is Condense or Outline).Select(child => child.LocalName);
         Assert.Equal(new[] { "condense", "outline" }, flags);
+    }
+
+    [Fact]
+    public void Native_rewrite_refuses_an_appended_font_with_vendor_content() {
+        using var seed = ExcelDocument.Create();
+        seed.AddSheet("Data").Cell(1, 1).SetValue(1);
+        var nativeOptions = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+        using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(nativeOptions)));
+        document["Data"].Cell(1, 1).SetBold();
+        Fonts fonts = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!;
+        fonts.Elements<Font>().Last().Append(
+            new OpenXmlUnknownElement("vendor", "flag", "urn:officeimo:test:vendor"));
+
+        NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToBytes(nativeOptions));
+        Assert.Contains("font", error.Message);
+
+        using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }));
+        using var reopened = ExcelDocument.Load(output);
+        Assert.True(reopened["Data"].Cell(1, 1).GetStyle().Bold);
+        Fonts reopenedFonts = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!;
+        Assert.Contains(reopenedFonts.Elements<Font>().Last().ChildElements,
+            child => child.LocalName == "flag" && child.NamespaceUri == "urn:officeimo:test:vendor");
     }
 
     [Fact]

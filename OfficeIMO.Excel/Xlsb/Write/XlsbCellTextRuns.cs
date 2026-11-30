@@ -85,7 +85,7 @@ internal sealed class XlsbCellTextRuns {
         foreach (OfficeXmlNode expected in OfficeXmlNode.FromSdk(projected).Children(Spreadsheet, "r")) {
             if (!current.MoveNext()
                 || !string.Equals(current.Current.ChildText(Spreadsheet, "t"), expected.ChildText(Spreadsheet, "t"), StringComparison.Ordinal)
-                || !current.Current.Child(Spreadsheet, "rPr").OuterXml().AsSpan().SequenceEqual(expected.Child(Spreadsheet, "rPr").OuterXml())) {
+                || !XlsbProjectionXmlComparer.SameContent(current.Current.Child(Spreadsheet, "rPr"), expected.Child(Spreadsheet, "rPr"))) {
                 return false;
             }
         }

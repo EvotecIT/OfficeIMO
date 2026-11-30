@@ -16,6 +16,53 @@ public sealed class ExcelStylesheetTransactionTests {
     private static readonly XNamespace Unknown = "urn:officeimo:test:unknown-style";
 
     [Fact]
+    public void BoldStyleAppendedAfterSelectedCellFormatsSurvivesSave() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            XElement cellFormats = styles.Element(Spreadsheet + "cellXfs")!;
+            cellFormats.Add(Alternate(new XElement(Spreadsheet + "xf",
+                new XAttribute("numFmtId", "14"), new XAttribute("applyNumberFormat", "1"))));
+            cellFormats.SetAttributeValue("count", 2);
+        });
+        using ExcelDocument document = OpenUnprocessed(input);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).SetBold();
+        sheet.Cell(2, 1).SetValue(45000);
+        sheet.SetCellStyleIndex(2, 1, 1, save: false);
+        sheet.Cell(2, 1).SetBold();
+
+        using var saved = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = OpenUnprocessed(saved);
+        ExcelCellStyleInfo style = reopened.Sheets[0].Cell(1, 1).GetStyle();
+        Assert.Equal(2U, style.StyleIndex);
+        Assert.True(style.Bold);
+        Assert.False(style.IsDateLike);
+        ExcelCellStyleInfo date = reopened.Sheets[0].Cell(2, 1).GetStyle();
+        Assert.Equal(3U, date.StyleIndex);
+        Assert.True(date.Bold);
+        Assert.Equal(14U, date.NumberFormatId);
+    }
+
+    [Fact]
+    public void RedefinedNamedStyleKeepsEditsMadeThroughItsHeldHandle() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue(1);
+        sheet.DefineNamedStyle("Accent", 1, 1);
+        CellStyle held = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!
+            .Elements<CellStyle>().Single(style => style.Name?.Value == "Accent");
+
+        sheet.DefineNamedStyle("Accent", 1, 1, hidden: true);
+        bool? hiddenAfterRedefinition = held.Hidden?.Value;
+        held.Hidden = false;
+
+        using var saved = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = ExcelDocument.Load(saved);
+        ExcelNamedStyleInfo style = Assert.Single(reopened.GetNamedStyles(), item => item.Name == "Accent");
+        Assert.False(style.Hidden);
+        Assert.True(hiddenAfterRedefinition);
+    }
+
+    [Fact]
     public void NamedStyleAppendedAfterSelectedCellFormatsSurvivesSave() {
         using MemoryStream input = CreateWorkbook(styles => {
             XElement cellFormats = styles.Element(Spreadsheet + "cellXfs")!;
