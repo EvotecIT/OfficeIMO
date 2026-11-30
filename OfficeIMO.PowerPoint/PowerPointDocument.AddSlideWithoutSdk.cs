@@ -67,6 +67,7 @@ namespace OfficeIMO.PowerPoint {
             }
             long relationshipCursor = useBatchRelationshipIds ? 1 : _slideRelationshipSearchStart;
             string pathPrefix = slides.Main.Substring(0, slides.Main.LastIndexOf('/') + 1) + "slides/slide";
+            HashSet<string>? reserved = ClearedSlideTargetReservations(package, slides);
             // A batch starts from the live parts, unless a clear retained the original slide numbering.
             bool useBatchPartSequence = useBatchRelationshipIds && !_continueSlidePartSequenceAfterClear;
             int batchPartSequence = useBatchPartSequence ? package.CountParts(SlideContentType, includeDeleted: false) : 0;
@@ -75,7 +76,7 @@ namespace OfficeIMO.PowerPoint {
                 for (int index = 0; index < count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string partName = useBatchPartSequence
-                        ? NextFreePartName(package, pathPrefix, ".xml", ref batchPartSequence, _reservedClearedSlideTargets)
+                        ? NextFreePartName(package, pathPrefix, ".xml", ref batchPartSequence, reserved)
                         : NextPartName(package, SlideContentType, pathPrefix, ".xml");
                     string partRelationships = OfficeOpcPartNames.GetRelationshipsPartName(partName);
                     if (package.PartExists(partRelationships)) {

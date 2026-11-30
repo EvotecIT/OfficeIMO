@@ -83,9 +83,10 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void ClearedSlideHyperlinksDoNotRetargetNewSlides(bool addBatch) {
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void ClearedSlideHyperlinksDoNotRetargetNewSlides(bool addBatch, bool reopen) {
             const string slide = "/ppt/slides/slide1.xml";
             const string master = "/ppt/slideMasters/slideMaster1.xml";
             const string hyperlink = PowerPointPartRef.HyperlinkRelationshipType;
@@ -97,9 +98,11 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream();
             package.Save(input);
             input.Position = 0;
-            using var presentation = PowerPointDocument.Load(input);
+            using var cleared = PowerPointDocument.Load(input);
+            cleared.ClearSlides();
+            using var reopened = reopen ? PowerPointDocument.Load(new MemoryStream(cleared.ToBytes(), writable: false)) : null;
+            PowerPointDocument presentation = reopened ?? cleared;
 
-            presentation.ClearSlides();
             PowerPointSlide replacement = addBatch ? Assert.Single(presentation.AddSlides(1)) : presentation.AddSlide();
             replacement.AddTextBox("Replacement");
 

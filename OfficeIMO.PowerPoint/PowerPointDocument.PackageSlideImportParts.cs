@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
@@ -22,6 +23,8 @@ public sealed partial class PowerPointDocument {
         private static readonly OfficePackageSecurityOptions OpaquePartLimits = OfficePackageSecurityOptions.SecureDefaults;
         private int _opaqueRelationshipCount;
         private long _opaquePartBytes;
+
+        internal ICollection<string> OpaquePartNames => _opaqueParts.Values;
 
         internal (string Part, string Relationship)? PlannedNotesMaster { get; private set; }
         internal (string Part, string Relationship)? PlannedPresentationTheme { get; private set; }
@@ -214,13 +217,14 @@ public sealed partial class PowerPointDocument {
         private bool TryPlanSlideChildContent(string owner, OfficeOpcRelationship edge, string original, string type,
             List<CopiedSlidePart> copies, int depth, bool opaque, out CopiedPartRelationship copy) {
             copy = default;
+            if (opaque) EnsureOpaqueRelationshipBudget(original);
             if (ReadEditablePackageRelationships(_source, original, strictXml: true) is not { } sourceLinks) return false;
 
             string part;
             string? diagramStem = opaque ? null : GetSmartArtPartStem(edge.Type, type);
             if (opaque) {
                 // Retain the relationship ID since opaque XML or binary content may refer to it.
-                string id = System.Xml.XmlConvert.VerifyNCName(edge.Id);
+                string id = XmlConvert.VerifyNCName(edge.Id);
                 part = Allocate(PartDirectory(owner) + "udata/data", id, type, allowUnnumbered: true);
             } else if (edge.Type == ImageRelationshipType && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
                 string extension = type switch {
@@ -280,6 +284,29 @@ public sealed partial class PowerPointDocument {
             return true;
         }
 
+        private void EnsureOpaqueRelationshipBudget(string owner) {
+            string part = OfficeOpcPartNames.GetRelationshipsPartName(owner);
+            if (!_source.PartExists(part)) return;
+            long maxCharacters = OpaquePartLimits.MaxXmlCharactersInPart;
+            if (_source.TryGetStoredLength(part, out long length) && length > OpaquePartLimits.MaxPartUncompressedBytes) {
+                throw new InvalidDataException("The vendor relationship part exceeds its decoded size limit.");
+            }
+            int remaining = OpaquePartLimits.MaxRelationships - _opaqueRelationshipCount;
+            const string packageNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
+            using Stream stream = _source.OpenPartContentStream(part, default);
+            using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                MaxCharactersInDocument = maxCharacters
+            });
+            while (reader.Read()) {
+                if (reader.NodeType == XmlNodeType.Element && reader.Depth == 1 &&
+                    reader.LocalName == "Relationship" && reader.NamespaceURI == packageNamespace && --remaining < 0) {
+                    throw new InvalidDataException("The vendor part graph exceeds the supported number of relationships.");
+                }
+            }
+        }
+
         private byte[] ReadOpaquePart(string source, string destination, int relationships) {
             if (_opaqueParts.Count >= OpaquePartLimits.MaxPartCount ||
                 relationships > OpaquePartLimits.MaxRelationships - _opaqueRelationshipCount) {
@@ -296,10 +323,11 @@ public sealed partial class PowerPointDocument {
             return markup;
         }
 
-        internal void RetargetOpaqueHyperlinks() {
+        internal void RetargetOpaqueHyperlinks(IReadOnlyDictionary<string, string> importedSlides) {
             if (_opaqueHyperlinks == null) return;
             foreach (var link in _opaqueHyperlinks) {
-                if (!_opaqueParts.TryGetValue(link.Target, out string? destination)) continue;
+                if (!_opaqueParts.TryGetValue(link.Target, out string? destination) &&
+                    !importedSlides.TryGetValue(link.Target, out destination)) continue;
                 CopiedPartRelationship previous = link.Links[link.Index];
                 string target = previous.Target.StartsWith("/", StringComparison.Ordinal) ? destination :
                     OfficeOpcPartNames.GetRelativeTarget(link.Owner, destination);

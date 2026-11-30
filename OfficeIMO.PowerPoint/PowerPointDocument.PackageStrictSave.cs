@@ -9,11 +9,12 @@ namespace OfficeIMO.PowerPoint;
 public sealed partial class PowerPointDocument {
     private const string StrictNamespacePrefix = "http://purl.oclc.org/ooxml/";
     private bool _strictSource;
+    private HashSet<string>? _opaqueImportedPartNames;
 
     /// <summary>Writes the established Transitional form of a saved Strict presentation from its owned package.</summary>
     private static IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart> CreateStrictSaveProjection(
         OfficeOpcEditablePackage package, IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? previous,
-        HashSet<string>? partsToTranslate = null) {
+        HashSet<string>? partsToTranslate = null, HashSet<string>? opaqueImportedPartNames = null) {
         var result = new Dictionary<string, OfficeOpcEditablePackage.OutputPart>(OfficeAsciiIgnoreCaseComparer.Instance);
         if (previous != null) {
             foreach (var part in previous) result.Add(part.Key, part.Value);
@@ -26,7 +27,8 @@ public sealed partial class PowerPointDocument {
                 existing = projected.Tree;
                 if (savedName == null) continue;
             }
-            if (name == "/_rels/.rels" || (partsToTranslate == null ? !MayProjectStrictXml(package, name) : !partsToTranslate.Contains(name))) continue;
+            if (name == "/_rels/.rels" || opaqueImportedPartNames?.Contains(PartIdentity(name)) == true ||
+                (partsToTranslate == null ? !MayProjectStrictXml(package, name) : !partsToTranslate.Contains(name))) continue;
             byte[] content = existing == null ? package.ReadPartBytes(name) : existing.WriteFragment(existing.Root);
             byte[]? converted = ConvertStrictXml(content);
             if (converted != null)
@@ -54,9 +56,7 @@ public sealed partial class PowerPointDocument {
     private static bool MayProjectStrictXml(OfficeOpcEditablePackage package, string name) {
         if (OfficeOpcPartNames.GetRelationshipSourceDirectory(name) != null) return true;
         string? type = package.GetContentType(name);
-        // Extended parts keep their producer's payload even when they use a standard XML MIME type.
-        return type != null && name.IndexOf("/udata/data", StringComparison.OrdinalIgnoreCase) < 0 &&
-            type.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) &&
+        return type != null && type.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) &&
             (type.StartsWith("application/vnd.openxmlformats-officedocument.presentationml.", StringComparison.OrdinalIgnoreCase) ||
              type.StartsWith("application/vnd.openxmlformats-officedocument.drawingml.", StringComparison.OrdinalIgnoreCase) ||
              type is PowerPointPackageModel.CorePropertiesContentType or PowerPointPackageModel.ExtendedPropertiesContentType

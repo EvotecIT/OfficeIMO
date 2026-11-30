@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -98,6 +99,45 @@ public class PowerPointUnchangedSaveTests {
         Assert.True(reopened.Slides[1].Hidden);
         Assert.Equal("Notes", reopened.Slides[1].GetSpeakerNotesText());
         Assert.Equal(0, CountValidationErrors(saved));
+    }
+
+    [Fact]
+    public void ImportsNativeStrictSlidesWithProducerDefinedPartNames() {
+        const string standard = "/ppt/slides/slide1.xml";
+        const string producerName = "/ppt/udata/data-slide.xml";
+        const string main = "/ppt/presentation.xml";
+        using var author = PowerPointDocument.Create();
+        author.AddSlide().AddTextBox("Producer-named slide");
+        using var package = OfficeOpcEditablePackage.Open(new MemoryStream(CreateStrictDeck(author.ToBytes()), writable: false));
+        package.CreateBinaryPart(producerName, package.GetContentType(standard), package.ReadPartBytes(standard));
+        string previousRelationships = OfficeOpcPartNames.GetRelationshipsPartName(standard);
+        package.CreateBinaryPart(OfficeOpcPartNames.GetRelationshipsPartName(producerName), null,
+            package.ReadPartBytes(previousRelationships));
+        OfficeXmlTree relationships = package.GetRelationships(main);
+        const int rel = OfficeXmlNamespaces.PackageRelationships;
+        for (int node = relationships.FindChild(relationships.Root, rel, "Relationship"); node != OfficeXmlTree.NoNode;
+            node = relationships.FindNextSibling(node, rel, "Relationship")) {
+            string? target = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Target");
+            if (OfficeOpcPartNames.ResolveRelationshipTarget(OfficeOpcPartNames.GetRelationshipsPartName(main), target) == standard) {
+                relationships.SetAttribute(node, OfficeXmlNamespaces.None, "Target", producerName);
+            }
+        }
+        package.DeletePart(previousRelationships);
+        package.DeletePart(standard);
+        using var source = new MemoryStream();
+        package.Save(source);
+        source.Position = 0;
+        using var from = PowerPointDocument.Load(source);
+        using var into = PowerPointDocument.Create();
+
+        PowerPointSlide imported = into.ImportSlide(from, 0);
+        Assert.Equal("Producer-named slide", Assert.Single(imported.TextBoxes).Text);
+        using var saved = OfficeOpcPackage.Open(new MemoryStream(into.ToBytes(), writable: false));
+        using OfficePooledBytes slide = saved.ReadPart(standard);
+        var root = System.Xml.Linq.XElement.Parse(System.Text.Encoding.UTF8.GetString(slide.Array, 0, slide.Length));
+        Assert.Equal("http://schemas.openxmlformats.org/presentationml/2006/main", root.Name.NamespaceName);
+        Assert.False(from.IsSdkLoaded);
+        Assert.False(into.IsSdkLoaded);
     }
 
     internal static byte[] CreateStrictDeck(byte[] source) {

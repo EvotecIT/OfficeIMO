@@ -77,6 +77,29 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
+        private HashSet<string>? ClearedSlideTargetReservations(OfficeOpcEditablePackage package, PackageSlideList slides) {
+            if (_reservedClearedSlideTargets != null || _loadedPackage is not { } loaded ||
+                slides.List == OfficeXmlTree.NoNode || slides.Entries.Count != 0) return _reservedClearedSlideTargets;
+
+            // A saved empty slide list can retain a hyperlink whose slide was cleared.
+            string prefix = PartDirectory(slides.Main) + "slides/slide";
+            var reserved = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
+            AddAliases(loaded.GetRelationships(null));
+            foreach (string part in package.PartNames) {
+                if (OfficeOpcPartNames.GetRelationshipSourceDirectory(part) == null) AddAliases(loaded.GetRelationships(part));
+            }
+            return _reservedClearedSlideTargets = reserved;
+
+            void AddAliases(IReadOnlyList<OfficeOpcRelationship> links) {
+                foreach (OfficeOpcRelationship link in links) {
+                    if (link.IsExternal || link.Type != PowerPointPartRef.HyperlinkRelationshipType ||
+                        link.TargetPartName is not { } target || !target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                        package.PartExists(target)) continue;
+                    reserved.Add(PartIdentity(target));
+                }
+            }
+        }
+
         private List<(PowerPointSlide Slide, OfficeXmlTree Tree)>? ReadClearedSlideContent(OfficeOpcEditablePackage package,
             PackageSlideList slides) {
             if (_packageSlides == null) return null;
