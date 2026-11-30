@@ -529,7 +529,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static PowerPointDocument OpenPackage(Stream packageStream, string? filePath,
             Stream? associatedStream, PowerPointLoadOptions options) {
-            OfficeOpcPackage loadedPackage = ReadPackageForLoad(packageStream, options, out int slideCount,
+            OfficeOpcPackage loadedPackage = ReadPackageForLoad(packageStream, options, out List<string> slideParts,
                 out string sourceExtension, out bool hasSignatureCarrier, out bool strict, out bool useCloneRelationships);
             var deferred = new PowerPointDocument(filePath ?? string.Empty, options.AccessMode) {
                 _loadedPackage = loadedPackage,
@@ -537,7 +537,9 @@ namespace OfficeIMO.PowerPoint {
                 _strictSource = strict,
                 _rootedAuthoringTargets = strict || useCloneRelationships || options.OpenSettings?.MaxCharactersInPart > 0,
                 _useSubtypeCloneRelationships = useCloneRelationships,
-                _deferredSlideCount = slideCount,
+                _deferredSlideCount = slideParts.Count,
+                _validatedSlideParts = sourceExtension == ".pptx" && !strict && options.OpenSettings == null &&
+                    !loadedPackage.HasInterleavedParts ? slideParts : null,
                 _packageStream = packageStream,
                 _sourceStream = associatedStream,
                 _persistenceMode = options.PersistenceMode,

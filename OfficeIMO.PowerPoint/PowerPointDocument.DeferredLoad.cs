@@ -14,8 +14,10 @@ namespace OfficeIMO.PowerPoint {
 
         // Settings captured at load, including the compatibility view used in package snapshots.
         private OfficeOpenXmlLoadSettings? _deferredOpenSettings;
-        // The number of slide list entries the load checked; the slides the SDK would build from them.
+        // The slide count is available before the slide wrappers are built.
         private int _deferredSlideCount;
+        // The load already resolved the slide list. Use it until the package is opened for other model reads or edits.
+        private List<string>? _validatedSlideParts;
 
 
         /// <summary>
@@ -80,7 +82,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Checks the presentation subtype, records its signature carriers, and resolves slide entries to their parts.
         /// </summary>
-        private static OfficeOpcPackage ReadPackageForLoad(Stream packageStream, PowerPointLoadOptions options, out int slideCount,
+        private static OfficeOpcPackage ReadPackageForLoad(Stream packageStream, PowerPointLoadOptions options, out List<string> slideParts,
             out string sourceExtension, out bool hasSignatureCarrier, out bool strict,
             out bool useCloneRelationships) {
             OfficeOpenXmlLoadSettings? settings = options.OpenSettings;
@@ -97,7 +99,7 @@ namespace OfficeIMO.PowerPoint {
                 packageStream.Position = 0;
                 package = OfficeOpcPackage.Open(packageStream, leaveOpen: true, reportInvalidTargetModeAsXml: true);
                 sourceExtension = GetPresentationExtensionForLoad(package, maximumCharactersInPart,
-                    out slideCount, out hasSignatureCarrier, out strict, out bool extendedRoot);
+                    out slideParts, out hasSignatureCarrier, out strict, out bool extendedRoot);
                 useCloneRelationships = extendedRoot || sourceExtension != ".pptx" && package.HasInterleavedParts ||
                     settings != null &&
                     (settings.CompatibilityLevel != OfficeOpenXmlCompatibilityLevel.Version30 ||
@@ -116,8 +118,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string GetPresentationExtensionForLoad(OfficeOpcPackage package, long maximumCharactersInPart,
-            out int slideCount, out bool hasSignatureCarrier, out bool strict, out bool extendedRoot) {
-            slideCount = 0;
+            out List<string> slideParts, out bool hasSignatureCarrier, out bool strict, out bool extendedRoot) {
             strict = false;
             extendedRoot = false;
             IReadOnlyList<OfficeOpcRelationship> relationships = package.GetRelationships(null);
@@ -169,7 +170,7 @@ namespace OfficeIMO.PowerPoint {
             }
             if (linkedSignature && package.HasXmlPartLongerThan(MaximumApplicationPropertiesBytes))
                 PowerPointPackageFingerprint.EnsurePackageXmlWithinLimit(package, MaximumApplicationPropertiesBytes);
-            ReadSlideListForLoad(package, main, out slideCount, out strict);
+            slideParts = ReadSlideListForLoad(package, main, out strict);
             return extension;
         }
 
@@ -211,8 +212,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The first slide list defines the order. Entries without a relationship are ignored.
-        private static void ReadSlideListForLoad(OfficeOpcPackage package, string main, out int slideCount, out bool strict) {
-            slideCount = 0;
+        private static List<string> ReadSlideListForLoad(OfficeOpcPackage package, string main, out bool strict) {
+            var slideParts = new List<string>();
             strict = false;
             OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
             using (content) {
@@ -242,10 +243,11 @@ namespace OfficeIMO.PowerPoint {
                         || !string.Equals(package.GetContentType(target), SlideContentType, StringComparison.OrdinalIgnoreCase)) {
                         throw new InvalidDataException("The presentation slide list contains an invalid slide reference.");
                     }
-                    slideCount++;
+                    slideParts.Add(target);
                 }
                 if (!root) throw new InvalidDataException("The presentation part has no presentation root.");
             }
+            return slideParts;
         }
 
         /// <summary>

@@ -77,6 +77,20 @@ public class PowerPointUnchangedSaveTests {
         Assert.Equal(target, Assert.Single(Assert.Single(imported.Paragraphs).Runs).Hyperlink);
     }
 
+    [Fact]
+    public void ReadingSlidesRejectsTwoEntriesForTheSameSlidePart() {
+        byte[] source = Rewrite(CreateDeckWithStaleProperties(), PresentationPart, markup => {
+            XElement root = XElement.Parse(markup.TrimStart('\uFEFF'));
+            XNamespace p = root.Name.Namespace;
+            XElement list = root.Element(p + "sldIdLst")!;
+            list.Add(new XElement(list.Elements(p + "sldId").First()));
+            return root.ToString(SaveOptions.DisableFormatting);
+        });
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
+        Assert.Throws<InvalidDataException>(() => presentation.Slides[0]);
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]

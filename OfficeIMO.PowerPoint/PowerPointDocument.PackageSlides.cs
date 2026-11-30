@@ -25,6 +25,7 @@ namespace OfficeIMO.PowerPoint {
             if (_pendingPackage == null) {
                 stream.Position = 0;
                 _pendingPackage = OpenModelPackage(stream);
+                _validatedSlideParts = null;
                 _pendingSource = stream;
                 if (ProcessesMarkupCompatibility) ConfigurePackageMarkupCompatibility(_pendingPackage);
             }
@@ -350,6 +351,20 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The slides in order, read from the package, or null when the slide list cannot be read.</summary>
         internal List<PowerPointSlide>? GetPackageSlides() {
             if (_packageSlideOrder != null) return _packageSlideOrder;
+            if (!_disposed && _pendingPackage == null && _validatedSlideParts is { } loadedParts) {
+                var byPart = new Dictionary<string, PowerPointSlide>(loadedParts.Count, OfficeAsciiIgnoreCaseComparer.Instance);
+                var loadedOrder = new List<PowerPointSlide>(loadedParts.Count);
+                foreach (string part in loadedParts) {
+                    string identity = PartIdentity(part);
+                    if (byPart.ContainsKey(identity)) return null;
+                    var slide = new PowerPointSlide(this, part);
+                    byPart.Add(identity, slide);
+                    loadedOrder.Add(slide);
+                }
+                _validatedSlideParts = null;
+                _packageSlides = byPart;
+                return _packageSlideOrder = loadedOrder;
+            }
             if (GetPackage(edit: false) is not { } package) return null;
             PackageSlideList? list;
             try {
