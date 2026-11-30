@@ -232,6 +232,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string sheetName,
             bool allowRelationshipId,
             params string[] allowedNames) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(element)) ThrowUnsupportedContent(element, sheetName);
             OfficeXmlAttribute? unsupported = XlsbOpenXmlAttributeValidator.FindUnsupported(
                 element,
                 allowedNames,

@@ -23,6 +23,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static string? FindUnsupported(ExcelSheet sheet) => FindUnsupported(sheet.WorksheetMetadataRoot);
 
         internal static string? FindUnsupported(OfficeXmlNode worksheet) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(worksheet)) return "worksheet comments or processing instructions";
             foreach (OfficeXmlNode child in worksheet.Children()) {
                 if (!IsSupported(child)) return child.LocalName;
             }

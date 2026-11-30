@@ -30,23 +30,48 @@ namespace OfficeIMO.Excel {
                     return edited;
                 }
 
-                int pivots = 0, connectionCount = 0;
-                if (pivotTables) {
-                    foreach (PivotXml.PivotCacheDefinition pivot in ReadBoundRefreshPivotCacheDefinitions()) {
-                        SetPivotRefreshOptions(pivot, enabled, savePivotSourceData);
-                        pivot.Save();
-                        pivots++;
-                    }
-                }
+                var connectionChanges = new List<(Action<string> Write, string Original, string Updated)>();
+                int connectionCount = 0;
                 if (connections) {
                     foreach (var part in ReadBoundRefreshConnectionParts()) {
-                        var (count, markup) = SetConnectionRefreshOptions(part.Read(), enabled);
-                        if (count != 0) part.Write(markup!);
+                        string original = part.Read();
+                        var (count, markup) = SetConnectionRefreshOptions(original, enabled);
+                        if (count != 0) connectionChanges.Add((part.Write, original, markup!));
                         connectionCount += count;
                     }
                 }
-                if (pivots != 0 || connectionCount != 0) MarkPackageDirty();
-                return (PivotCaches: pivots, Connections: connectionCount);
+                PivotXml.PivotCacheDefinition[] caches = pivotTables
+                    ? ReadBoundRefreshPivotCacheDefinitions().ToArray() : Array.Empty<PivotXml.PivotCacheDefinition>();
+                var rollback = new Stack<Action>(connectionChanges.Count + caches.Length);
+                try {
+                    foreach (PivotXml.PivotCacheDefinition pivot in caches) {
+                        bool? oldRefresh = pivot.RefreshOnLoad, oldSaveData = pivot.SaveData;
+                        rollback.Push(() => {
+                            pivot.RefreshOnLoad = oldRefresh;
+                            pivot.SaveData = oldSaveData;
+                            pivot.Save();
+                        });
+                        SetPivotRefreshOptions(pivot, enabled, savePivotSourceData);
+                        pivot.Save();
+                    }
+                    foreach (var part in connectionChanges) {
+                        rollback.Push(() => part.Write(part.Original));
+                        part.Write(part.Updated);
+                    }
+                } catch (Exception failure) {
+                    var errors = new List<Exception> { failure };
+                    foreach (Action restore in rollback) {
+                        try {
+                            restore();
+                        } catch (Exception rollbackFailure) {
+                            errors.Add(rollbackFailure);
+                        }
+                    }
+                    if (errors.Count > 1) throw new AggregateException("Workbook refresh settings could not be restored.", errors);
+                    throw;
+                }
+                if (caches.Length != 0 || connectionCount != 0) MarkPackageDirty();
+                return (PivotCaches: caches.Length, Connections: connectionCount);
             });
             return new ExcelRefreshOnOpenResult(enabled, counts.PivotCaches, counts.Connections);
         }
@@ -100,8 +125,13 @@ namespace OfficeIMO.Excel {
 
         private static (int Count, string? Markup) SetConnectionRefreshOptions(string markup, bool enabled) {
             XDocument document = XDocument.Parse(markup, LoadOptions.PreserveWhitespace);
+            XElement? root = document.Root;
+            if (root == null || root.Name.LocalName != "connections" || root.Name.NamespaceName is not
+                ("http://schemas.openxmlformats.org/spreadsheetml/2006/main" or "http://purl.oclc.org/ooxml/spreadsheetml/main" or ""))
+                return (0, null);
+
             int count = 0;
-            foreach (XElement connection in document.Descendants().Where(element => element.Name.LocalName == "connection")) {
+            foreach (XElement connection in root.Elements(root.Name.Namespace + "connection")) {
                 connection.SetAttributeValue("refreshOnLoad", enabled ? "1" : "0");
                 count++;
             }

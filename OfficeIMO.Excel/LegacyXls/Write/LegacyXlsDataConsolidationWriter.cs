@@ -112,7 +112,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool SupportsDataReferencesCollection(OfficeXmlNode references) {
-            if (references.Children().ToList().Any(child => !child.Is(Spreadsheet, "dataRef"))) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(references)
+                || references.Children().ToList().Any(child => !child.Is(Spreadsheet, "dataRef"))) {
                 return false;
             }
 
@@ -351,6 +352,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool SupportsKnownAttributes(OfficeXmlNode element) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(element)) return false;
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
@@ -372,6 +374,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool SupportsKnownReferenceAttributes(OfficeXmlNode element) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(element)) return false;
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (attribute.LocalName == "id") {
                     continue;

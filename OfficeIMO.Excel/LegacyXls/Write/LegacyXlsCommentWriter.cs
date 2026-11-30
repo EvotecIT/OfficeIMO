@@ -300,7 +300,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsCommentRunMetadata(OfficeXmlNode run, out string? reason) {
             reason = null;
-            if (run.HasAttributes) {
+            if (run.HasAttributes || ExcelDocument.HasMiscellaneousPartChildren(run)) {
                 reason = "comment rich-text run metadata";
                 return false;
             }

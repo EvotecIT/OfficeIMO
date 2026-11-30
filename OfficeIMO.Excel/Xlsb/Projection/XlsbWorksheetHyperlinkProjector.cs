@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             if (containers.Count != 1) return false;
 
             OfficeXmlNode container = containers[0];
-            if (container.Attributes().Count != 0) {
+            if (container.HasAttributes || ExcelDocument.HasMiscellaneousPartChildren(container)) {
                 return false;
             }
             List<OfficeXmlNode> actualLinks = container.Children(Spreadsheet, "hyperlink").ToList();
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             for (int index = 0; index < actualLinks.Count; index++) {
                 OfficeXmlNode actual = actualLinks[index];
                 XlsbHyperlink expected = sourceSheet.Hyperlinks[index];
-                if (actual.FirstChild.Exists
+                if (actual.FirstChild.Exists || ExcelDocument.HasMiscellaneousPartChildren(actual)
                     || actual.Attributes().Any(attribute => !IsSupportedAttribute(attribute))
                     || !string.Equals(actual.Attribute("ref"), expected.Range.ToA1Reference(), StringComparison.Ordinal)
                     || !MatchesOptional(actual.Attribute("location"), expected.Location)

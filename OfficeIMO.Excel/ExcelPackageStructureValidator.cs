@@ -81,9 +81,26 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (relationship.Type == RelationshipPrefix + "worksheet") {
-                    using OfficePooledBytes worksheetBytes = package.ReadPart(target);
-                    ValidateWorksheet(ReadRoot(package, worksheetBytes), target, styleCount, sharedStringCount);
+                string? expectedRoot = relationship.Type switch {
+                    RelationshipPrefix + "worksheet" => "worksheet",
+                    RelationshipPrefix + "chartsheet" => "chartsheet",
+                    RelationshipPrefix + "dialogsheet" => "dialogsheet",
+                    "http://schemas.microsoft.com/office/2006/relationships/xlMacrosheet" or
+                    "http://schemas.microsoft.com/office/2006/relationships/xlIntlMacrosheet" => "macrosheet",
+                    _ => null
+                };
+                if (expectedRoot == null) {
+                    Report("sheet-relationship-type", workbookName, path, "The sheet relationship must identify a sheet part.");
+                    continue;
+                }
+
+                using OfficePooledBytes sheetBytes = package.ReadPart(target);
+                OfficeXmlNode sheetRoot = ReadRoot(package, sheetBytes);
+                if (expectedRoot == "worksheet") {
+                    ValidateWorksheet(sheetRoot, target, styleCount, sharedStringCount);
+                } else if (!sheetRoot.Is(Spreadsheet, expectedRoot)
+                    && !(expectedRoot == "macrosheet" && sheetRoot.Is("http://schemas.microsoft.com/office/excel/2006/main", "macrosheet"))) {
+                    Report("sheet-root", target, null, $"The sheet part has no {expectedRoot} root.");
                 }
             }
 

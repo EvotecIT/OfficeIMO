@@ -371,6 +371,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             node.Attribute(name) is string value && XmlConvert.ToBoolean(value);
 
         private static bool SupportsKnownScenariosAttributes(OfficeXmlNode element) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(element)) return false;
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
@@ -390,6 +391,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool SupportsKnownScenarioAttributes(OfficeXmlNode element) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(element)) return false;
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
@@ -412,6 +414,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool SupportsKnownInputCellAttributes(OfficeXmlNode element) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(element)) return false;
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;

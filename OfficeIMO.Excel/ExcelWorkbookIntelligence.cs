@@ -69,7 +69,8 @@ namespace OfficeIMO.Excel {
     /// Options for workbook diagnostic scans and safe repairs.
     /// </summary>
     public sealed class ExcelWorkbookDoctorOptions {
-        /// <summary>Gets or sets whether to run Open XML schema validation.</summary>
+        /// <summary>Gets or sets whether to check workbook package and worksheet structure.</summary>
+        /// <remarks>Use <see cref="ExcelDocument.ValidateDocument"/> for version-specific Open XML schema validation.</remarks>
         public bool ValidateOpenXml { get; set; } = true;
         /// <summary>Gets or sets whether to check duplicate and broken defined names.</summary>
         public bool CheckDefinedNames { get; set; } = true;

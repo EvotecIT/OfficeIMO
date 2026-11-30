@@ -22,7 +22,12 @@ namespace OfficeIMO.Excel {
                     Report("row-index", partName, "/worksheet/sheetData/row", $"Row index '{statedRow}' is outside the worksheet.");
                     continue;
                 }
+                int priorRow = previousRow;
                 int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row, ref previousRow);
+                if (rowIndex <= priorRow || rowIndex > ExcelA1.MaxRows) {
+                    Report("row-index", partName, "/worksheet/sheetData/row", $"Row index '{rowIndex}' is repeated or out of order.");
+                    continue;
+                }
                 int nextColumn = 1;
                 foreach (OfficeXmlNode cell in row.Children(Spreadsheet, "c")) {
                     _cancellationToken.ThrowIfCancellationRequested();
@@ -39,6 +44,7 @@ namespace OfficeIMO.Excel {
                 Report("cell-reference", partName, "/worksheet/sheetData/row/c", $"Cell reference '{reference}' is invalid for this row.");
                 return;
             }
+            int expectedColumn = nextColumn;
             int column = ExcelWorksheetCoordinates.GetColumnIndex(reference, ref nextColumn);
             string? path = reference;
             void AddIssue(string code, string message) {
@@ -47,6 +53,7 @@ namespace OfficeIMO.Excel {
                 Report(code, partName, path, message);
             }
 
+            if (column < expectedColumn) AddIssue("cell-reference", "The cell coordinate is repeated or out of order.");
             if (column > ExcelA1.MaxColumns) AddIssue("cell-reference", "The cell lies beyond the worksheet's column limit.");
             if (cell.Attribute("s") is string style && (!TryReadUnsigned(style, out uint styleIndex) || styleIndex != 0 && styleIndex >= styleCount)) {
                 AddIssue("cell-style", $"Cell style index '{style}' does not refer to a cell format.");

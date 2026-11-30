@@ -165,6 +165,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB generation supports one sheet view on worksheet '{sheetName}'.");
             }
 
+            if (ExcelDocument.HasMiscellaneousPartChildren(view)) ThrowUnsupportedContent(view, sheetName);
             OfficeXmlAttribute? unsupportedView = XlsbOpenXmlAttributeValidator.FindUnsupported(
                 view, SheetViewAttributes);
             if (unsupportedView.HasValue) {
@@ -517,6 +518,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static void EnsureOnlyAttributes(OfficeXmlNode element, string sheetName, params string[] allowedNames) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(element)) ThrowUnsupportedContent(element, sheetName);
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (attribute.NamespaceUri.Length != 0 || !allowedNames.Contains(attribute.LocalName)) {
                     throw new NotSupportedException($"Native XLSB generation does not yet support attribute '{attribute.LocalName}' on worksheet element '{element.LocalName}' in worksheet '{sheetName}'.");
