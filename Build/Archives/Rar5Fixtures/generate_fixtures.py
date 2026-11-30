@@ -25,20 +25,20 @@ def producer_cases():
         mixed += entropy + prefixes[page % len(prefixes)] + entropy[:17]
     mixed = bytes(mixed)
     for method in range(1, 6):
-        yield f"producer-m{method}", mixed, [f"-m{method}"]
+        yield f"producer-m{method}", mixed, method, []
 
     # An inert three-channel ramp and a non-executable series of x86 opcode
     # bytes; the command requests those filters but the produced stream is
     # evidence of filter use only if a descriptor can be identified separately.
     delta = bytes((sample * slope + intercept) % 256
                   for sample in range(8192) for slope, intercept in [(1, 5), (7, 45), (13, 129)])
-    yield "producer-delta-blake2sp", delta, ["-m5", "-mc3d+", "-htb"]
+    yield "producer-delta-blake2sp", delta, 5, ["-mc3d+", "-htb"]
 
     x86 = bytearray()
     for sample in range(8192):
         x86 += b"synthetic:\x90" + bytes([0xE8 if sample % 3 else 0xE9])
         x86 += struct.pack("<I", 135000 - len(x86))
-    yield "producer-x86", bytes(x86), ["-m5", "-mce+"]
+    yield "producer-x86", bytes(x86), 5, ["-mce+"]
 
 
 def generate_producer(oracle, out, observe):
@@ -46,17 +46,20 @@ def generate_producer(oracle, out, observe):
     with tempfile.TemporaryDirectory(prefix="producer-", dir=out) as temporary:
         work = Path(temporary)
         source = work / "payload.bin"
-        for name, expected, opts in producer_cases():
+        dictionary_kib = 128
+        for name, expected, method, filter_options in producer_cases():
             source.write_bytes(expected)
             os.utime(source, (946684800, 946684800))
-            options = ["a", "-cfg-", "-ma5", "-md128k", "-s-", "-qo-", "-idq", "-tsm-", "-mc-"] + opts
+            options = ["a", "-cfg-", "-ma5", f"-md{dictionary_kib}k", "-s-", "-qo-", "-idq",
+                       "-tsm-", "-mc-", f"-m{method}", *filter_options]
             stage = work / f"{name}.rar"
             subprocess.run([str(oracle), *options, stage.name, source.name], check=True, cwd=work, timeout=60)
             body = stage.read_bytes()
             props = parse_outer(body)
             if (props["version"] != 0 or props["solid"] or props["split"] or props["encrypted"]
-                    or not props["known_size"] or not 1 <= props["method"] <= 5):
-                raise ValueError(f"Producer did not emit intended RAR5 profile: {name} {props}")
+                    or not props["known_size"] or props["method"] != method
+                    or props["dictionary_bytes"] != dictionary_kib * 1024):
+                raise ValueError(f"{name} did not emit RAR5 method {method} with a {dictionary_kib} KiB dictionary: {props}")
             payload = body[props["data_offset"]:props["data_offset"] + props["packed_size"]]
             trace = read_block_envelopes(payload)
             prefix = first_token(payload, trace[0])
@@ -123,7 +126,7 @@ def oracle_check(oracle, archive):
 
 
 def generate(oracle, tar, out):
-    out.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True)
 
     def observe(archive):
         probe = oracle_check(oracle, archive)

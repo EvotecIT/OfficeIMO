@@ -1,6 +1,6 @@
 # RAR5 wire evidence and provenance
 
-The fixture matrix contains 34 authored positive archives, seven archives from the official RAR producer, and 16 boundary observations. Both RAR 7.23 and Windows bsdtar 3.8.9 returned the expected bytes from all 41 positive archives. RAR also passed its archive test command for each of those archives. A replay reproduced the reader observations and the SHA-256 of all 99 retained fixture and plaintext files. The checked-in generator produced manifest SHA-256 1c46261437e6adc8f3e37938945e06e929dd1c6d6b45b7654160aedd973fa17c.
+The fixture matrix contains 34 authored positive archives, seven archives from the official RAR producer, and 16 boundary observations. Both RAR 7.23 and Windows bsdtar 3.8.9 returned the expected bytes from all 41 positive archives. RAR also passed its archive test command for each of those archives. A replay reproduced the reader observations and the SHA-256 of all 99 retained fixture and plaintext files. The checked-in generator produced manifest SHA-256 5d2df66d1dbd8a4c5ceaea92a7591c64b2ed4a294ebdbe42bf65907cdb4e31a5.
 
 ## Artifact map
 
@@ -74,7 +74,7 @@ Three supplemental fixtures use the same two disjoint DELTA regions at member of
 | reverse-with-crc.rar | a28202a051d54a752dd7adfaa8c3c6e038ae0799da21bc5a93ed663cd105b036 | 3 | 1 |
 | reverse-without-crc.rar | 6543db4353605cfb0d0b9fd21aca895c017b2905a399787f6f4ef60852dffaa9 | 0 | 1 |
 
-The [boundary reproducer](../Build/Archives/Rar5Fixtures/probe_profile_boundaries.py) accepts the same command-line options as the main generator with both reference tools supplied. Its report includes the member bytes and exit codes.
+The [boundary reproducer](../Build/Archives/Rar5Fixtures/probe_profile_boundaries.py) uses both reference tools and writes the member bytes and exit codes to its own evidence directory.
 
 ## A known unpacked size with no data checksum
 
@@ -96,11 +96,13 @@ Two archives contain identical 36-byte packed data and declare a 41-byte unpacke
 
 ## Reproduction
 
-Use Python 3, a legitimately available RAR command, and optionally a bsdtar build with RAR5 support. The baseline ran in the scratch directory under Windows with the RAR executable running on WSL Ubuntu and Windows bsdtar as a second executable. These are ordinary CLI operations on synthetic files.
+Use Python 3, a legitimately available RAR command, and a bsdtar build with RAR5 support. The main generator can also run with RAR alone. The baseline ran in the scratch directory under Windows with RAR on WSL Ubuntu and Windows bsdtar as the second executable. Each command requires a separate output directory that does not yet exist.
 
 ~~~sh
 python3 -B Build/Archives/Rar5Fixtures/generate_fixtures.py \
   --rar /path/to/rar --bsdtar /path/to/bsdtar --out /path/to/scratch/rar5-evidence
+python3 -B Build/Archives/Rar5Fixtures/probe_profile_boundaries.py \
+  --rar /path/to/rar --bsdtar /path/to/bsdtar --out /path/to/scratch/rar5-boundaries
 ~~~
 
 The generator exits nonzero if either provided reader fails to verify any positive archive. The fixture files and manifest are suitable for offline consumption by the later implementation tests. Expiring or changing the CLI does not alter the retained archive hashes. If regenerating across operating systems, the outer producer headers may reflect different file attributes. Record the producer version and compare the packed-data hash alongside the full archive hash.

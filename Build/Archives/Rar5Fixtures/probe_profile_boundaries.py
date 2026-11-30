@@ -141,9 +141,13 @@ def main():
         record_filter_order("reverse-without-crc", reverse, False, rar, bsdtar, output),
     ]
     control = rows[0]
-    assert control["rar_t"]["exit"] == 0
+    if control["rar_t"]["exit"] != 0:
+        raise ValueError(f'RAR test failed for forward-with-crc: {control["rar_t"]["exit"]}')
     for oracle in ("rar_p", "bsdtar"):
-        assert control[oracle]["exit"] == 0 and control[oracle]["exact_case"] == "both_at_target"
+        result = control[oracle]
+        if result["exit"] != 0 or result["stdout_hex"] != BOTH.hex():
+            raise ValueError(f'{oracle} did not reproduce forward-with-crc: exit {result["exit"]}, '
+                             f'bytes {result["stdout_hex"]}')
     evidence = {
         "oracles": {"rar_sha256": sha(rar.read_bytes()), "bsdtar_sha256": sha(bsdtar.read_bytes())},
         "current_raw_position": len(PREFIX),

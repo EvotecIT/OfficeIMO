@@ -37,7 +37,8 @@ public sealed class ArchiveReadOptions {
     /// and two blocks. For xz and lzip it applies to each block's LZMA2 dictionary and each member's LZMA dictionary; the
     /// presets up to <c>xz -9</c> (64 MiB) and <c>lzip -9</c> (32 MiB) fit the default. History grows towards the
     /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.
-    /// RAR5 checks the declared dictionary before allocating history and supports dictionaries through 64 MiB.</summary>
+    /// RAR5 supports declared dictionaries up to 64 MiB. After checking that declaration, it allocates history equal to
+    /// the smaller of the dictionary and the unpacked member size.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;
     /// <summary>Maximum member path segments.</summary>
     public int MaxPathDepth { get; set; } = 64;
