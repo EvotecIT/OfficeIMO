@@ -224,10 +224,10 @@ namespace OfficeIMO.PowerPoint {
             if (element.Tree is { } tree) {
                 if (owner.Equals(PartRef)) return CreatePackageShape(tree, element.Node);
 
-                return PowerPointMasterSurface.CreatePackageShape(owner, element)?.AttachToPackageSlide(this);
+                return WrapPartShape(element, owner)?.AttachToPackageSlide(this);
             }
 
-            return WrapSdkSlideShape(element, owner);
+            return WrapPartShape(element, owner)?.AttachTo(this, owner);
         }
 
         private PowerPointShape? CreatePackageShape(OfficeXmlTree slide, int element) {

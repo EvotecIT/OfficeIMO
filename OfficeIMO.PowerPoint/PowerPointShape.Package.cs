@@ -19,8 +19,12 @@ namespace OfficeIMO.PowerPoint {
         private PowerPointPartRef _boundRelationshipOwner;
 
         internal PowerPointShape(PowerPointPartRef part, OfficeXmlNode element) {
-            _boundElement = element;
-            _boundRelationshipOwner = part;
+            if (element.Tree is { } tree) {
+                SetPackageElement(part, tree, element.Node);
+            } else {
+                _boundElement = element;
+                _boundRelationshipOwner = part;
+            }
         }
 
         // A shape of a slide whose SDK part is not open: it reads and edits its element in the slide's package tree, and
@@ -33,6 +37,10 @@ namespace OfficeIMO.PowerPoint {
 
         // A shape of a layout's or master's package tree; it binds to the same element when the SDK opens.
         internal PowerPointShape(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) {
+            SetPackageElement(part, tree, node);
+        }
+
+        private void SetPackageElement(PowerPointPartRef part, OfficeXmlTree tree, int node) {
             PackagePart = part;
             PackageTree = tree;
             PackageNode = node;

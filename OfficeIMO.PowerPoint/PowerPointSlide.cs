@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -272,8 +274,9 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
 
-            foreach (OpenXmlElement element in tree.ChildElements) {
-                PowerPointShape? shape = CreateShapeFromElement(element);
+            PowerPointPartRef part = PartRef;
+            foreach (OfficeXmlNode element in OfficeXmlNode.FromSdk(tree).Children()) {
+                PowerPointShape? shape = WrapPartShape(element, part);
                 if (shape != null) {
                     TrackShape(shape);
                 }

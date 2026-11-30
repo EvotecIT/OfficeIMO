@@ -35,16 +35,16 @@ namespace OfficeIMO.PowerPoint {
             get {
                 OfficeXmlNode root = Root;
                 if (root.Exists) return root;
-                if (Document.EditablePackage is { } package &&
-                    package.TryGetBinaryLength(PartName, out long length) && length == 0) {
-                    string localName = this is PowerPointSlideLayout ? "sldLayout" : "sldMaster";
-                    OfficeXmlTree empty = OfficeXmlTree.Create(package.Namespaces, P, localName);
-                    byte[] markup = empty.WriteElement(empty.Root);
-                    package.ReplacePart(PartName, markup, markup.Length);
-                    MarkEdited();
-                    return Root;
-                }
-                return Document.EnsureSdkSurfaceRoot(this);
+                if (Document.EditablePackage is not { } package)
+                    throw new InvalidOperationException("The presentation cannot be edited.");
+                if (!package.TryGetBinaryLength(PartName, out long length) || length != 0)
+                    throw new InvalidDataException("The slide master or layout has no root element.");
+                string localName = this is PowerPointSlideLayout ? "sldLayout" : "sldMaster";
+                OfficeXmlTree empty = OfficeXmlTree.Create(package.Namespaces, P, localName);
+                byte[] markup = empty.WriteElement(empty.Root);
+                package.ReplacePart(PartName, markup, markup.Length);
+                MarkEdited();
+                return Root;
             }
         }
 
@@ -86,48 +86,20 @@ namespace OfficeIMO.PowerPoint {
                 ThrowIfRemoved();
                 OfficeXmlNode tree = ShapeTree;
                 var shapes = new List<PowerPointShape>();
-                if (tree.Tree == null) {
-                    return Document.CreateSdkSurfaceShapes(this);
-                }
                 foreach (OfficeXmlNode element in tree.Children()) {
-                    if (CreatePackageShape(_part, element) is { } shape) shapes.Add(shape);
+                    if (PowerPointSlide.WrapPartShape(element, _part) is { } shape) shapes.Add(shape);
                 }
-
                 return shapes;
-            }
-        }
-
-        // A shape wrapper for an element of the part's package tree, as the SDK model lists a master's or layout's shapes:
-        // diagrams and embedded objects only belong to slides.
-        internal static PowerPointShape? CreatePackageShape(PowerPointPartRef part, OfficeXmlNode element) {
-            if (element.NamespaceId != P) return null;
-            OfficeXmlTree tree = element.Tree!;
-            int node = element.Node;
-            switch (element.LocalName) {
-                case "sp":
-                    return element.Child(P, "txBody").IsNone ? new PowerPointAutoShape(part, tree, node) : new PowerPointTextBox(part, tree, node);
-                case "cxnSp":
-                    return new PowerPointConnectionShape(part, tree, node);
-                case "pic":
-                    return new PowerPointImage(part, tree, node);
-                case "grpSp":
-                    return new PowerPointGroupShape(part, tree, node);
-                case "graphicFrame":
-                    OfficeXmlNode data = element.Child(D, "graphic").Child(D, "graphicData");
-                    if (data.Child(D, "tbl").Exists) return new PowerPointTable(part, tree, node);
-                    return data.Child(OfficeXmlNamespaces.Chart, "chart").Exists ? new PowerPointChart(part, tree, node) : null;
-                default:
-                    return null;
             }
         }
 
         /// <summary>The wrapper for a shape element of this surface.</summary>
         internal PowerPointShape WrapShape(OfficeXmlNode element) =>
-            element.Tree != null ? CreatePackageShape(_part, element)! : Document.CreateSdkSurfaceShape(this, element);
+            PowerPointSlide.WrapPartShape(element, _part)
+            ?? throw new InvalidOperationException("The added element is not a shape.");
 
         /// <summary>A text box wrapper for a placeholder shape, with or without a text body, of this surface.</summary>
-        internal PowerPointTextBox WrapTextBox(OfficeXmlNode element) =>
-            element.Tree != null ? new PowerPointTextBox(_part, element.Tree, element.Node) : Document.CreateSdkSurfaceTextBox(this, element);
+        internal PowerPointTextBox WrapTextBox(OfficeXmlNode element) => new PowerPointTextBox(_part, element);
 
         /// <summary>Placeholders defined on this master or layout.</summary>
         public IReadOnlyList<PowerPointTextBox> Placeholders =>
@@ -365,11 +337,11 @@ namespace OfficeIMO.PowerPoint {
             byte[] data = buffer.ToArray();
             if (!PowerPointImageSize.TryRead(data, out pixelWidth, out pixelHeight)) pixelWidth = pixelHeight = 0;
             PowerPointPartRef part = PartRef;
-            if (!part.IsSdk && Document.TryAddPackageImagePart(part.Name, data, PowerPointImageContentTypes.For(format),
+            if (Document.TryAddPackageImagePart(part.Name, data, PowerPointImageContentTypes.For(format),
                     PowerPointImageContentTypes.GetExtension(format), out string relationshipId, out _, out _)) {
                 return relationshipId;
             }
-            return Document.AddSdkSurfaceImage(this, data, format);
+            throw new InvalidOperationException("The owning part is not attached to an editable presentation.");
         }
 
         private void DeleteImageIfUnused(string? relationshipId) {

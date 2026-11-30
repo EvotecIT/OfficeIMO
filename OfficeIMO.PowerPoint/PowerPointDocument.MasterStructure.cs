@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -110,49 +107,5 @@ namespace OfficeIMO.PowerPoint {
 
             return max + 1U;
         }
-
-        /// <summary>The shapes of a master or layout whose part the SDK holds or that has a chart, read through the SDK.</summary>
-        internal IReadOnlyList<PowerPointShape> CreateSdkSurfaceShapes(PowerPointMasterSurface surface) {
-            OpenXmlPart part = SdkPartOf(surface);
-            var shapes = new List<PowerPointShape>();
-            foreach (OfficeXmlNode element in surface.ShapeTree.Children()) {
-                if (element.SdkElement is OpenXmlElement sdk && PowerPointSlide.CreateShapeFromElement(sdk, part) is { } shape) shapes.Add(shape);
-            }
-            return shapes;
-        }
-
-        /// <summary>A text box wrapper for a placeholder shape of a master or layout the SDK holds.</summary>
-        internal PowerPointTextBox CreateSdkSurfaceTextBox(PowerPointMasterSurface surface, OfficeXmlNode element) =>
-            new PowerPointTextBox(surface.PartRef, element);
-
-        /// <summary>The root of a master's or layout's empty part, added through the SDK as the model added it.</summary>
-        internal OfficeXmlNode EnsureSdkSurfaceRoot(PowerPointMasterSurface surface) {
-            OpenXmlPart part = SdkPartOf(surface);
-            if (part is SlideLayoutPart layout) layout.SlideLayout ??= new SlideLayout();
-            else if (part is SlideMasterPart master) master.SlideMaster ??= new SlideMaster();
-            return surface.PartRef.Root;
-        }
-
-        /// <summary>The wrapper of an element just added to a master or layout the SDK holds.</summary>
-        internal PowerPointShape CreateSdkSurfaceShape(PowerPointMasterSurface surface, OfficeXmlNode element) =>
-            PowerPointSlide.CreateShapeFromElement((OpenXmlElement)element.SdkElement!, SdkPartOf(surface))
-            ?? throw new InvalidOperationException("The added element is not a shape.");
-
-        /// <summary>Adds an image part to a master or layout the SDK holds and returns its relationship id.</summary>
-        internal string AddSdkSurfaceImage(PowerPointMasterSurface surface, byte[] data, OfficeImageFormat format) {
-            OpenXmlPart part = SdkPartOf(surface);
-            string partUri = PowerPointPartFactory.GetIndexedPartUri(part.OpenXmlPackage, "ppt/media", "image",
-                PowerPointImageContentTypes.GetExtension(format), allowBaseWithoutIndex: false);
-            ImagePart imagePart = PowerPointPartFactory.CreatePart<ImagePart>(part, PowerPointImageContentTypes.For(format), partUri);
-            using (var stream = new MemoryStream(data, writable: false)) imagePart.FeedData(stream);
-            return part.GetIdOfPart(imagePart);
-        }
-
-        // The SDK part of a master or layout, opening the SDK when it is not open.
-        private OpenXmlPart SdkPartOf(PowerPointMasterSurface surface) {
-            _ = SdkPresentationPart;
-            return surface.PartRef.SdkPart as OpenXmlPart ?? throw new InvalidOperationException("The slide master or layout is no longer part of the presentation.");
-        }
-
     }
 }

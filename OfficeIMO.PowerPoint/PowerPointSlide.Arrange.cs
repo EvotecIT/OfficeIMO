@@ -1,12 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
-using Dgm = DocumentFormat.OpenXml.Drawing.Diagrams;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
@@ -183,47 +177,33 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private PowerPointShape? CreateShapeFromElement(OpenXmlElement element) {
-            return CreateShapeFromElement(element, SlidePart);
-        }
-
-        private PowerPointShape? WrapSdkSlideShape(OfficeXmlNode element, PowerPointPartRef owner) =>
-            WrapPartShape(element, owner)?.AttachTo(this, owner);
-
         internal static PowerPointShape? WrapPartShape(OfficeXmlNode element, PowerPointPartRef owner) {
-            if (element.Tree != null) return PowerPointMasterSurface.CreatePackageShape(owner, element);
-            return element.SdkElement is OpenXmlElement sdk && owner.Current.SdkPart is OpenXmlPartContainer part
-                ? CreateShapeFromElement(sdk, part)
-                : null;
-        }
-
-        internal static PowerPointShape? CreateShapeFromElement(OpenXmlElement element, OpenXmlPartContainer ownerPart) {
-            PowerPointPartRef part = PowerPointPartRef.FromSdk(ownerPart);
-            OfficeXmlNode node = OfficeXmlNode.FromSdk(element);
-            switch (element) {
-                case Shape s:
-                    return s.TextBody != null ? new PowerPointTextBox(part, node) : new PowerPointAutoShape(part, node);
-                case ConnectionShape:
-                    return new PowerPointConnectionShape(part, node);
-                case Picture:
-                    return ownerPart is SlidePart && PowerPointMedia.ReadKind(node) is { } kind
-                        ? new PowerPointMedia(part, node, kind)
-                        : new PowerPointImage(part, node);
-                case GroupShape:
-                    return new PowerPointGroupShape(part, node);
-                case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<A.Table>() != null:
-                    return new PowerPointTable(part, node);
-                case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<C.ChartReference>() != null:
-                    return new PowerPointChart(part, node);
-                case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<Dgm.RelationshipIds>() != null && ownerPart is SlidePart:
-                    return new PowerPointSmartArt(part, node);
-                case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<OleObject>() != null
-                                         && ownerPart is SlidePart:
-                    return new PowerPointOleObject(part, node);
+            const int presentation = OfficeXmlNamespaces.PresentationML;
+            const int drawing = OfficeXmlNamespaces.DrawingML;
+            if (element.NamespaceId != presentation) return null;
+            bool slide = owner.Kind == PowerPointPartKind.Slide;
+            switch (element.LocalName) {
+                case "sp":
+                    return element.Child(presentation, "txBody").Exists
+                        ? new PowerPointTextBox(owner, element)
+                        : new PowerPointAutoShape(owner, element);
+                case "cxnSp":
+                    return new PowerPointConnectionShape(owner, element);
+                case "pic":
+                    return slide && PowerPointMedia.ReadKind(element) is { } kind
+                        ? new PowerPointMedia(owner, element, kind)
+                        : new PowerPointImage(owner, element);
+                case "grpSp":
+                    return new PowerPointGroupShape(owner, element);
+                case "graphicFrame":
+                    OfficeXmlNode data = element.Child(drawing, "graphic").Child(drawing, "graphicData");
+                    if (data.Child(drawing, "tbl").Exists) return new PowerPointTable(owner, element);
+                    if (data.Child(OfficeXmlNamespaces.Chart, "chart").Exists) return new PowerPointChart(owner, element);
+                    if (slide && data.Child(OfficeXmlNamespaces.Diagram, "relIds").Exists) return new PowerPointSmartArt(owner, element);
+                    return slide && data.Child(presentation, "oleObj").Exists ? new PowerPointOleObject(owner, element) : null;
                 default:
                     return null;
             }
         }
-
     }
 }
