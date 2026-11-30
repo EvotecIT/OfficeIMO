@@ -195,8 +195,7 @@ public partial class Excel {
         XElement fallback = Assert.Single(wrapper.Element(PivotCompatibility + "Fallback")!.Elements(viewName));
         Assert.Equal("A\rB", fallback.Element(vendor + "text")!.Value);
         using var reopened = ExcelDocument.Load(saved, options);
-        Assert.Single(PivotViewPart(reopened, timeline).RootElement!.ChildElements,
-            child => child.NamespaceUri == viewName.NamespaceName && child.LocalName == viewName.LocalName);
+        Assert.Equal("Second", Assert.Single(reopened.GetPivotInteractions()).Name);
     }
 
     private static OpenXmlPart PivotViewPart(ExcelDocument document, bool timeline) {
