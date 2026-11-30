@@ -85,6 +85,34 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
+        public void ClearedSlideHyperlinksDoNotRetargetNewSlides(bool addBatch) {
+            const string slide = "/ppt/slides/slide1.xml";
+            const string master = "/ppt/slideMasters/slideMaster1.xml";
+            const string hyperlink = PowerPointPartRef.HyperlinkRelationshipType;
+            const string target = "../slides/slide1.xml";
+            using var source = PowerPointDocument.Create();
+            source.AddSlide();
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes(), writable: false));
+            package.AddRelationship(master, hyperlink, target, id: "rIdClearedSlide");
+            using var input = new MemoryStream();
+            package.Save(input);
+            input.Position = 0;
+            using var presentation = PowerPointDocument.Load(input);
+
+            presentation.ClearSlides();
+            PowerPointSlide replacement = addBatch ? Assert.Single(presentation.AddSlides(1)) : presentation.AddSlide();
+            replacement.AddTextBox("Replacement");
+
+            using var saved = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
+            Assert.False(saved.PartExists(slide));
+            Assert.Equal(target, Assert.Single(saved.GetRelationships(master), edge => edge.Type == hyperlink).Target);
+            Assert.Equal("/ppt/slides/slide2.xml", replacement.PackagePartName);
+            Assert.False(presentation.IsSdkLoaded);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
         public void ClearingSlidesKeepsTheTextOfHeldContent(bool holdParagraph) {
             using var source = PowerPointDocument.Create();
             source.AddSlide().AddTextBox("Held text");

@@ -16,6 +16,7 @@ namespace OfficeIMO.PowerPoint {
         // The last number given to a new part of each content type, as the SDK counts them in an open package.
         private Dictionary<string, int>? _packagePartSequence;
         private bool _continueSlidePartSequenceAfterClear;
+        private HashSet<string>? _reservedClearedSlideTargets;
 
         private PowerPointSlide? TryAddSlideWithoutSdk(int masterIndex, int layoutIndex) =>
             TryAddPackageSlides(1, masterIndex, layoutIndex, useBatchRelationshipIds: false, CancellationToken.None)?.FirstOrDefault();
@@ -74,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
                 for (int index = 0; index < count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string partName = useBatchPartSequence
-                        ? NextFreePartName(package, pathPrefix, ".xml", ref batchPartSequence)
+                        ? NextFreePartName(package, pathPrefix, ".xml", ref batchPartSequence, _reservedClearedSlideTargets)
                         : NextPartName(package, SlideContentType, pathPrefix, ".xml");
                     string partRelationships = OfficeOpcPartNames.GetRelationshipsPartName(partName);
                     if (package.PartExists(partRelationships)) {
@@ -249,17 +250,19 @@ namespace OfficeIMO.PowerPoint {
             int? existingPartCount = null) {
             _packagePartSequence ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             if (!_packagePartSequence.TryGetValue(contentType, out int sequence)) sequence = existingPartCount ?? package.CountParts(contentType);
-            string name = NextFreePartName(package, prefix, extension, ref sequence);
+            string name = NextFreePartName(package, prefix, extension, ref sequence,
+                contentType == SlideContentType ? _reservedClearedSlideTargets : null);
             _packagePartSequence[contentType] = sequence;
             return name;
         }
 
-        private static string NextFreePartName(OfficeOpcEditablePackage package, string prefix, string extension, ref int sequence) {
+        private static string NextFreePartName(OfficeOpcEditablePackage package, string prefix, string extension, ref int sequence,
+            HashSet<string>? reserved = null) {
             string name;
             do {
                 sequence++;
                 name = prefix + sequence.ToString(CultureInfo.InvariantCulture) + extension;
-            } while (package.PartExists(name));
+            } while (package.PartExists(name) || reserved?.Contains(PartIdentity(name)) == true);
             return name;
         }
 

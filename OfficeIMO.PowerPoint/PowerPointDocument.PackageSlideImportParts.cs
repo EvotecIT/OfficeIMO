@@ -17,16 +17,22 @@ public sealed partial class PowerPointDocument {
         private readonly HashSet<string> _activeParts = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private readonly Dictionary<string, int> _sequences = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _media = new(OfficeAsciiIgnoreCaseComparer.Instance);
+        private readonly Dictionary<string, string> _opaqueParts = new(OfficeAsciiIgnoreCaseComparer.Instance);
+        private List<(string Owner, string Target, List<CopiedPartRelationship> Links, int Index)>? _opaqueHyperlinks;
+        private static readonly OfficePackageSecurityOptions OpaquePartLimits = OfficePackageSecurityOptions.SecureDefaults;
+        private int _opaqueRelationshipCount;
+        private long _opaquePartBytes;
 
         internal (string Part, string Relationship)? PlannedNotesMaster { get; private set; }
         internal (string Part, string Relationship)? PlannedPresentationTheme { get; private set; }
 
         internal PackageSlideImportParts(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source,
-            bool includeLinkedSlides, bool strictSource) {
+            bool includeLinkedSlides, bool strictSource, HashSet<string>? reservedClearedSlideTargets) {
             _target = target;
             _source = source;
             _includeLinkedSlides = includeLinkedSlides;
             _strictSource = strictSource;
+            if (reservedClearedSlideTargets != null) _reserved.UnionWith(reservedClearedSlideTargets);
         }
 
         internal string Allocate(string stem, string extension, string contentType, bool allowUnnumbered = false) {
@@ -186,26 +192,37 @@ public sealed partial class PowerPointDocument {
         }
 
         private bool TryPlanSlideChild(string owner, OfficeOpcRelationship edge, string original, string type,
-            List<CopiedSlidePart> copies, int depth, out CopiedPartRelationship copy) {
+            List<CopiedSlidePart> copies, int depth, out CopiedPartRelationship copy, bool opaqueParent = false) {
             copy = default;
             string identity = PartIdentity(original);
-            if (depth >= MaxPartCloneDepth || !_activeParts.Add(identity)) return false;
+            bool opaque = opaqueParent || IsVendorPartRelationship(edge.Type, type);
+            if (depth >= MaxPartCloneDepth || !_activeParts.Add(identity)) {
+                if (opaque) throw new InvalidDataException("The vendor part graph is too deep or contains a cycle.");
+                return false;
+            }
             try {
-                return TryPlanSlideChildContent(owner, edge, original, type, copies, depth, out copy);
+                if (opaque && _opaqueParts.TryGetValue(identity, out string? existing)) {
+                    copy = new CopiedPartRelationship(edge.Id, edge.Type, existing, false);
+                    return true;
+                }
+                return TryPlanSlideChildContent(owner, edge, original, type, copies, depth, opaque, out copy);
             } finally {
                 _activeParts.Remove(identity);
             }
         }
 
         private bool TryPlanSlideChildContent(string owner, OfficeOpcRelationship edge, string original, string type,
-            List<CopiedSlidePart> copies, int depth, out CopiedPartRelationship copy) {
+            List<CopiedSlidePart> copies, int depth, bool opaque, out CopiedPartRelationship copy) {
             copy = default;
             if (ReadEditablePackageRelationships(_source, original, strictXml: true) is not { } sourceLinks) return false;
 
             string part;
-            bool opaque = false;
-            string? diagramStem = GetSmartArtPartStem(edge.Type, type);
-            if (edge.Type == ImageRelationshipType && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
+            string? diagramStem = opaque ? null : GetSmartArtPartStem(edge.Type, type);
+            if (opaque) {
+                // Retain the relationship ID since opaque XML or binary content may refer to it.
+                string id = System.Xml.XmlConvert.VerifyNCName(edge.Id);
+                part = Allocate(PartDirectory(owner) + "udata/data", id, type, allowUnnumbered: true);
+            } else if (edge.Type == ImageRelationshipType && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
                 string extension = type switch {
                     "image/x-emf" => ".emf",
                     "image/x-wmf" => ".wmf",
@@ -227,15 +244,10 @@ public sealed partial class PowerPointDocument {
                 edge.Type is not NotesSlideRelationshipType) {
                 bool unnumbered = suffix == ".bin" || edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship;
                 part = Allocate(stem, suffix, type, allowUnnumbered: unnumbered);
-            } else if (IsVendorPartRelationship(edge.Type, type)) {
-                // Keep the existing clone name contract and preserve IDs that vendor XML or binary parts may reference.
-                string id = System.Xml.XmlConvert.VerifyNCName(edge.Id);
-                part = Allocate(PartDirectory(owner) + "udata/data", id, type, allowUnnumbered: true);
-                opaque = true;
             } else {
                 return false;
             }
-            byte[] markup = opaque ? _source.ReadPartBytes(original) : ReadImportPart(original);
+            byte[] markup = opaque ? ReadOpaquePart(original, part, sourceLinks.Count) : ReadImportPart(original);
             if (diagramStem != null) {
                 var diagram = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
                 int version = diagram.Version;
@@ -248,15 +260,53 @@ public sealed partial class PowerPointDocument {
             foreach (OfficeOpcRelationship link in sourceLinks) {
                 CopyReference(link, relationships, hyperlinks);
             }
+            int hyperlinkStart = relationships.Count;
             relationships.AddRange(hyperlinks);
+            if (opaque) {
+                string relationshipPart = OfficeOpcPartNames.GetRelationshipsPartName(original);
+                for (int index = 0; index < hyperlinks.Count; index++) {
+                    CopiedPartRelationship link = hyperlinks[index];
+                    if (link.External || OfficeOpcPartNames.ResolveRelationshipTarget(relationshipPart, link.Target) is not { } target) continue;
+                    (_opaqueHyperlinks ??= new()).Add((part, PartIdentity(target), relationships, hyperlinkStart + index));
+                }
+            }
             foreach (OfficeOpcRelationship link in sourceLinks) {
                 if (link.IsExternal || link.Type == HyperlinkRelationshipType) continue;
                 if (link.TargetPartName is not { } child || _source.GetContentType(child) is not { } childType ||
-                    !TryPlanSlideChild(part, link, child, childType, copies, depth + 1, out CopiedPartRelationship connection)) return false;
+                    !TryPlanSlideChild(part, link, child, childType, copies, depth + 1, out CopiedPartRelationship connection, opaque)) return false;
                 relationships.Add(connection);
             }
             copy = new CopiedPartRelationship(edge.Id, edge.Type, part, false);
             return true;
+        }
+
+        private byte[] ReadOpaquePart(string source, string destination, int relationships) {
+            if (_opaqueParts.Count >= OpaquePartLimits.MaxPartCount ||
+                relationships > OpaquePartLimits.MaxRelationships - _opaqueRelationshipCount) {
+                throw new InvalidDataException("The vendor part graph exceeds the supported number of parts or relationships.");
+            }
+            long remaining = Math.Min(OpaquePartLimits.MaxPartUncompressedBytes,
+                OpaquePartLimits.MaxTotalUncompressedBytes - _opaquePartBytes);
+            if (remaining <= 0) throw new InvalidDataException("The vendor part graph exceeds its decoded size limit.");
+            using Stream input = _source.OpenPartContentStream(source, default);
+            byte[] markup = OfficeStreamReader.ReadAllBytes(input, remaining);
+            _opaquePartBytes += markup.LongLength;
+            _opaqueRelationshipCount += relationships;
+            _opaqueParts.Add(PartIdentity(source), destination);
+            return markup;
+        }
+
+        internal void RetargetOpaqueHyperlinks() {
+            if (_opaqueHyperlinks == null) return;
+            foreach (var link in _opaqueHyperlinks) {
+                if (!_opaqueParts.TryGetValue(link.Target, out string? destination)) continue;
+                CopiedPartRelationship previous = link.Links[link.Index];
+                string target = previous.Target.StartsWith("/", StringComparison.Ordinal) ? destination :
+                    OfficeOpcPartNames.GetRelativeTarget(link.Owner, destination);
+                int suffix = previous.Target.IndexOfAny(new[] { '?', '#' });
+                if (suffix >= 0) target += previous.Target.Substring(suffix);
+                link.Links[link.Index] = previous with { Target = target };
+            }
         }
 
         private static bool IsVendorPartRelationship(string type, string contentType) =>

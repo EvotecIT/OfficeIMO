@@ -100,7 +100,7 @@ public class PowerPointUnchangedSaveTests {
         Assert.Equal(0, CountValidationErrors(saved));
     }
 
-    private static byte[] CreateStrictDeck(byte[] source) {
+    internal static byte[] CreateStrictDeck(byte[] source) {
         using var strict = new MemoryStream();
         using (var archive = new ZipArchive(strict, ZipArchiveMode.Create, leaveOpen: true)) {
             foreach ((string name, byte[] input) in ReadParts(source)) {

@@ -54,7 +54,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal void EnsureLayoutCanBeRemoved(PowerPointSlideLayout layout) {
+            if (EditablePackage == null) {
+                throw new InvalidOperationException("The presentation cannot be edited.");
+            }
             PowerPointSlideMaster master = layout.Master;
+            if (master.PartRef.RelationshipIdOf(layout.PartRef, SlideLayoutRelationshipType) == null) {
+                throw new InvalidOperationException("The slide layout is no longer part of the presentation.");
+            }
             if (master.OrderedLayoutParts().Count() <= 1) {
                 throw new InvalidOperationException("Slide master '" + master.Name + "' must keep at least one layout.");
             }

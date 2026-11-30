@@ -16,13 +16,14 @@ namespace OfficeIMO.PowerPoint {
             int[] removedRelationships = Array.Empty<int>();
             string[] removedParts = Array.Empty<string>();
             bool hasInternalPartAlias;
+            HashSet<string>? retainedAliases;
             try {
                 AssemblePackagePieces(package, default);
                 slides = PackageSlideList.Read(package);
                 if (slides == null) return false;
                 var excluded = new HashSet<string>(slides.Entries.Select(entry => entry.Relationship), StringComparer.Ordinal);
                 if (!TryPlanClearedSlideParts(package, slides.Main, excluded, requireTransitionalTypes,
-                    out removedParts, out hasInternalPartAlias)) return false;
+                    out removedParts, out hasInternalPartAlias, out retainedAliases)) return false;
                 if (slides.Entries.Count > 0) {
                     var removedIdentities = new HashSet<string>(removedParts.Select(PartIdentity), OfficeAsciiIgnoreCaseComparer.Instance);
                     if (slides.Entries.Any(entry => !removedIdentities.Contains(PartIdentity(entry.Part)))) return false;
@@ -67,6 +68,9 @@ namespace OfficeIMO.PowerPoint {
             PackageSlidesChanged();
             InvalidatePackageRelationships();
             _deferredSlideCount = 0;
+            if (retainedAliases != null) {
+                (_reservedClearedSlideTargets ??= new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance)).UnionWith(retainedAliases);
+            }
             _rootedAuthoringTargets |= hadHeldContent || hasInternalPartAlias;
             SyncSectionsWithSlides(PowerPointPartRef.Package(this, slides.Main));
             MarkPackageEdited();
@@ -87,9 +91,11 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool TryPlanClearedSlideParts(OfficeOpcEditablePackage package, string main,
-            HashSet<string> excluded, bool requireTransitionalTypes, out string[] removedParts, out bool hasInternalPartAlias) {
+            HashSet<string> excluded, bool requireTransitionalTypes, out string[] removedParts, out bool hasInternalPartAlias,
+            out HashSet<string>? retainedAliases) {
             removedParts = Array.Empty<string>();
             hasInternalPartAlias = false;
+            retainedAliases = null;
             bool foundInternalPartAlias = false;
             string mainIdentity = PartIdentity(main);
             var linksByOwner = new Dictionary<string, IReadOnlyList<OfficeOpcRelationship>>(OfficeAsciiIgnoreCaseComparer.Instance);
@@ -128,6 +134,20 @@ namespace OfficeIMO.PowerPoint {
                 validateForSave: true, allowUnknownPartTypes: true)) return false;
 
             removedParts = before.Where(part => !kept.Contains(part.Key)).Select(part => part.Value).ToArray();
+            if (hasInternalPartAlias) {
+                // A hyperlink does not retain a slide part, but it still owns the target name.
+                foreach (var owner in linksByOwner) {
+                    if (owner.Key.Length != 0 && !kept.Contains(owner.Key)) continue;
+                    foreach (OfficeOpcRelationship link in owner.Value) {
+                        if (link.IsExternal || link.Type != PowerPointPartRef.HyperlinkRelationshipType ||
+                            link.TargetPartName is not { } target) continue;
+                        string identity = PartIdentity(target);
+                        if (kept.Contains(identity) || !before.ContainsKey(identity) ||
+                            package.GetContentType(target) != SlideContentType) continue;
+                        (retainedAliases ??= new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance)).Add(identity);
+                    }
+                }
+            }
             return true;
         }
     }

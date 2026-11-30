@@ -56,7 +56,7 @@ public sealed partial class PowerPointDocument {
         if (!TryPlanImportedSlideSections(slides.Presentation, ids, id, index, ordered.Length,
             out OfficeXmlNode previousSections, out OfficeXmlTree? updatedSections)) return null;
 
-        var allocator = new PackageSlideImportParts(target, input, includeLinkedSlides, strictSource);
+        var allocator = new PackageSlideImportParts(target, input, includeLinkedSlides, strictSource, _reservedClearedSlideTargets);
         var partNames = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         string slidePrefix = PartDirectory(slides.Main) + "slides/slide";
         foreach (PackageSlideImportSource entry in ordered) {
@@ -93,6 +93,7 @@ public sealed partial class PowerPointDocument {
             if (!allocator.TryPlanSlide(entry, partNames, copies)) return null;
         }
 
+        allocator.RetargetOpaqueHyperlinks();
         if (!ReferenceEquals(EditablePackage, target) || !ReferenceEquals(source.ReadablePackage, input)) return null;
         // Each top-level slide part is created before any of the imported slides' child parts.
         copies = copies.OrderBy(part => part.ContentType == SlideContentType ? 0 : 1).ToList();

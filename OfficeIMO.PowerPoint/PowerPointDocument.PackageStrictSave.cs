@@ -52,11 +52,13 @@ public sealed partial class PowerPointDocument {
     }
 
     private static bool MayProjectStrictXml(OfficeOpcEditablePackage package, string name) {
-        if (name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) return true;
+        if (OfficeOpcPartNames.GetRelationshipSourceDirectory(name) != null) return true;
         string? type = package.GetContentType(name);
-        return type != null && type.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) &&
-            (type.IndexOf(".presentationml.", StringComparison.OrdinalIgnoreCase) >= 0 ||
-             type.IndexOf(".drawingml.", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        // Extended parts keep their producer's payload even when they use a standard XML MIME type.
+        return type != null && name.IndexOf("/udata/data", StringComparison.OrdinalIgnoreCase) < 0 &&
+            type.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) &&
+            (type.StartsWith("application/vnd.openxmlformats-officedocument.presentationml.", StringComparison.OrdinalIgnoreCase) ||
+             type.StartsWith("application/vnd.openxmlformats-officedocument.drawingml.", StringComparison.OrdinalIgnoreCase) ||
              type is PowerPointPackageModel.CorePropertiesContentType or PowerPointPackageModel.ExtendedPropertiesContentType
                  or PowerPointPackageModel.ThemeContentType
                  or "application/vnd.openxmlformats-officedocument.themeOverride+xml"

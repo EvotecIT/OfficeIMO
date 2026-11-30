@@ -76,6 +76,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LayoutReplacementRejectsAnUnavailablePackageBeforeMovingSlides() {
+            using var presentation = PowerPointDocument.Create();
+            PowerPointSlideMaster master = presentation.SlideMasters[0];
+            PowerPointSlideLayout original = master.AddLayout("Original layout");
+            PowerPointSlideLayout replacement = master.AddLayout("Replacement layout");
+            PowerPointSlide slide = presentation.AddSlide(original);
+            _ = presentation.OpenXmlDocument;
+
+            Assert.Throws<InvalidOperationException>(() => original.Remove(replacement));
+
+            Assert.Equal("Original layout", slide.Layout?.Name);
+            Assert.Contains(presentation.SlideMasters[0].Layouts, layout => layout.Name == "Original layout");
+        }
+
+        [Fact]
         public void LayoutCopyAndDrawingEditsPreserveOpaqueTerminalExtensions() {
             using var input = new MemoryStream();
             using (var presentation = PowerPointDocument.Create()) {
