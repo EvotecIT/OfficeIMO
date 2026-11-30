@@ -63,6 +63,106 @@ public sealed class PdfContentStreamInterpreterTests {
     }
 
     [Fact]
+    public void SharedGeometryKeepsWrappedOperatorOffsetsAndLeavesTextToTheFullVisitor() {
+        const string content = "q [(A) -10 (B)] TJ [(C) 20 (D)] TJ 12 34 m [(first) 1] d [(second) 2] d Q\n";
+        const string prefix = "q 1 0 0 1 33 47 cm ";
+        const int maxOperations = 10;
+        PdfContentSource source = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(content));
+        PdfContentOperationReplay replay = PdfContentOperationReplay.Create(source)!;
+        var limits = new PdfContentOperationReplay.Limits(maxOperations, PdfReadLimits.DefaultMaxContentOperands,
+            PdfReadLimits.DefaultMaxContentNestingDepth, PdfReadLimits.DefaultMaxGraphicsStateDepth);
+        IReadOnlyList<(string Name, int Offset, string Text)> first = Read(source.WithOperationReplay(replay));
+        Assert.NotNull(replay.GetProgram(limits, wrapped: true));
+        Assert.Equal(new[] { "AB", "CD" }, first.Where(item => item.Name == "TJ").Select(item => item.Text));
+        Assert.Equal(new[] { "first", "second" }, first.Where(item => item.Name == "d").Select(item => item.Text));
+        Assert.Equal(first, Read(source.WithOperationReplay(replay)));
+
+        PdfContentSource wrapped = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(prefix + content + " Q"));
+        Assert.Equal(Read(wrapped).Where(operation => operation.Name != "TJ"),
+            Read(wrapped.WithOperationReplay(replay, prefix), replayGeometry: true));
+
+        static IReadOnlyList<(string Name, int Offset, string Text)> Read(PdfContentSource source, bool replayGeometry = false) {
+            var operations = new List<(string, int, string)>();
+            PdfContentStreamInterpreter.Interpret(source, maxOperations, operation => {
+                string text = operation.Name switch {
+                    "TJ" or "d" => string.Concat(Assert.IsType<PdfContentOperands>(operation.Operands[0]).OfType<byte[]>()
+                        .Select(bytes => PdfEncoding.Latin1GetString(bytes))),
+                    "m" or "cm" => string.Join(",", operation.Operands.Cast<double>()),
+                    _ => string.Empty
+                };
+                operations.Add((operation.Name, operation.OperatorOffset, text));
+            }, operandBuffer: new PdfContentOperands(), replayGeometry: replayGeometry);
+            return operations;
+        }
+    }
+
+    [Theory]
+    [InlineData(PdfReadLimitKind.ContentOperations, 5, 30, 3, 6)]
+    [InlineData(PdfReadLimitKind.ContentOperands, 20, 6, 3, 7)]
+    [InlineData(PdfReadLimitKind.GraphicsStateDepth, 20, 30, 1, 2)]
+    public void SharedGeometryChargesWrapAndTextOperatorsToReadLimits(PdfReadLimitKind kind,
+        int maxOperations, int maxOperands, int maxGraphicsDepth, int actual) {
+        const string content = "q (text) Tj Q\n";
+        const string prefix = "q 1 0 0 1 0 0 cm ";
+        PdfContentSource source = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(content));
+        PdfContentOperationReplay replay = PdfContentOperationReplay.Create(source)!;
+        var limits = new PdfContentOperationReplay.Limits(maxOperations, maxOperands,
+            PdfReadLimits.DefaultMaxContentNestingDepth, maxGraphicsDepth);
+        Read(source.WithOperationReplay(replay), replayGeometry: false);
+        Assert.NotNull(replay.GetProgram(limits, wrapped: false));
+
+        PdfContentSource wrapped = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(prefix + content + " Q"))
+            .WithOperationReplay(replay, prefix);
+        var exceeded = Assert.Throws<PdfReadLimitException>(() => Read(wrapped, replayGeometry: true));
+        Assert.Equal(kind, exceeded.Kind);
+        Assert.Equal(actual, exceeded.Actual);
+
+        void Read(PdfContentSource input, bool replayGeometry) =>
+            PdfContentStreamInterpreter.Interpret(input, maxOperations, _ => { }, maxOperands: maxOperands,
+                operandBuffer: new PdfContentOperands(), maxGraphicsStateDepth: maxGraphicsDepth, replayGeometry: replayGeometry);
+    }
+
+    [Fact]
+    public void StoppableReadLeavesGeometryCaptureToACompleteRead() {
+        const int maxOperations = 10;
+        PdfContentSource source = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes("q (text) Tj 1 2 m Q\n"));
+        PdfContentOperationReplay replay = PdfContentOperationReplay.Create(source)!;
+        source = source.WithOperationReplay(replay);
+        var limits = new PdfContentOperationReplay.Limits(maxOperations, PdfReadLimits.DefaultMaxContentOperands,
+            PdfReadLimits.DefaultMaxContentNestingDepth, PdfReadLimits.DefaultMaxGraphicsStateDepth);
+        var seen = new List<string>();
+        void StopAfterText() => PdfContentStreamInterpreter.Interpret(source, maxOperations, operation => seen.Add(operation.Name),
+            operandBuffer: new PdfContentOperands(), stopRequested: () => seen.Count == 2, replayGeometry: true);
+
+        StopAfterText();
+        Assert.Equal(new[] { "q", "Tj" }, seen);
+        Assert.Null(replay.GetProgram(limits, wrapped: false));
+        PdfContentStreamInterpreter.Interpret(source, maxOperations, _ => { }, operandBuffer: new PdfContentOperands());
+        Assert.NotNull(replay.GetProgram(limits, wrapped: false));
+        seen.Clear();
+        StopAfterText();
+        Assert.Equal(new[] { "q", "Tj" }, seen);
+    }
+
+    [Theory]
+    [InlineData("q 1e309 2 l Q\n", false)]
+    [InlineData("q 1 2 l Q\n", true)]
+    public void IncompleteContentLeavesNoReusableGeometry(string content, bool cancelled) {
+        const int maxOperations = 10;
+        PdfContentSource source = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(content));
+        PdfContentOperationReplay replay = PdfContentOperationReplay.Create(source)!;
+        var limits = new PdfContentOperationReplay.Limits(maxOperations, PdfReadLimits.DefaultMaxContentOperands,
+            PdfReadLimits.DefaultMaxContentNestingDepth, PdfReadLimits.DefaultMaxGraphicsStateDepth);
+
+        void Read() => PdfContentStreamInterpreter.Interpret(source.WithOperationReplay(replay), maxOperations, _ => {
+            if (cancelled) throw new OperationCanceledException();
+        }, operandBuffer: new PdfContentOperands());
+        if (cancelled) Assert.Throws<OperationCanceledException>(Read);
+        else Read();
+        Assert.Null(replay.GetProgram(limits, wrapped: false));
+    }
+
+    [Fact]
     public void Interpreter_NormalizesInlineDctFilterShorthand() {
         const string content = "BI /W 1 /H 1 /BPC 8 /CS /RGB /F /DCT ID A EI";
         var operations = new List<PdfContentOperation>();

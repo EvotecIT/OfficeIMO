@@ -467,7 +467,8 @@ internal static partial class PdfPageContentVisualParser {
                 dispatchInvalidOperations: _unsupportedOperatorVisitor != null,
                 inlineImageArrayComponentCount: _inlineImageArrayComponentCount,
                 operandBuffer: _args,
-                maxGraphicsStateDepth: _maxGraphicsStateDepth);
+                maxGraphicsStateDepth: _maxGraphicsStateDepth,
+                replayGeometry: true);
 
             return _primitives == null || _primitives.Count == 0
                 ? Array.Empty<PdfPageVisualPrimitive>()

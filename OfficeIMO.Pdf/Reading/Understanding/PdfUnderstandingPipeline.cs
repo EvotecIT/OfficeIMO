@@ -138,12 +138,13 @@ internal sealed partial class PdfUnderstandingPipeline {
         PdfReadDocument document,
         int[] pageNumbers,
         CancellationToken cancellationToken = default) =>
-        RunPages(document, pageNumbers, skipPaintedBorders: null, cancellationToken);
+        RunPages(document, pageNumbers, skipPaintedBorders: null, sharePageOperations: false, cancellationToken);
 
     internal IReadOnlyList<PdfUnderstandingPageResult> RunPages(
         PdfReadDocument document,
         int[] pageNumbers,
         ISet<int>? skipPaintedBorders,
+        bool sharePageOperations,
         CancellationToken cancellationToken) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
@@ -152,8 +153,8 @@ internal sealed partial class PdfUnderstandingPipeline {
         for (int i = 0; i < pageNumbers.Length; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             int pageNumber = pageNumbers[i];
-            pages.Add(RunPage(document.Pages[pageNumber - 1], pageNumber, cancellationToken,
-                skipPaintedBorders?.Contains(pageNumber) == true));
+            pages.Add(RunPage(document.Pages[pageNumber - 1], pageNumber,
+                skipPaintedBorders?.Contains(pageNumber) == true, sharePageOperations, cancellationToken));
         }
         return pages.AsReadOnly();
     }
@@ -256,9 +257,9 @@ internal sealed partial class PdfUnderstandingPipeline {
         }
     }
 
-    private PdfUnderstandingPageResult RunPage(PdfReadPage page, int pageNumber, CancellationToken cancellationToken,
-        bool skipPaintedBorders = false) {
-        using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent();
+    private PdfUnderstandingPageResult RunPage(PdfReadPage page, int pageNumber,
+        bool skipPaintedBorders, bool sharePageOperations, CancellationToken cancellationToken) {
+        using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent(sharePageOperations);
         PdfUnderstandingPageContext context = CreateContext(page, pageNumber, cancellationToken);
         context.SkipPaintedBorders = skipPaintedBorders;
         return RunPage(context, cancellationToken);
