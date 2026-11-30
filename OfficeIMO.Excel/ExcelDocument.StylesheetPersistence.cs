@@ -366,9 +366,19 @@ namespace OfficeIMO.Excel {
             if (IsPackageExposed(part.OpenXmlPackage) && part.IsRootElementLoaded && part.Stylesheet is Stylesheet loaded) {
                 return EncodeBorrowedStylesheet(loaded);
             }
+            long maxCharacters = part.OpenXmlPackage.MaxCharactersInPart;
+            if (maxCharacters != 0) {
+                // Empty styles parts are treated as missing. Validate nonempty parts before retaining them.
+                using (Stream probe = part.GetStream(FileMode.Open, FileAccess.Read)) {
+                    if (probe.ReadByte() == -1) return Array.Empty<byte>();
+                }
+                using Stream validation = part.GetStream(FileMode.Open, FileAccess.Read);
+                ExcelStylesheet.ValidateXml(validation, cancellationToken, maxCharacters);
+            }
+
             using Stream input = part.GetStream(FileMode.Open, FileAccess.Read);
             byte[] bytes = OfficeStreamReader.ReadAllBytes(input, cancellationToken);
-            ExcelStylesheet.ValidateXml(bytes, cancellationToken, part.OpenXmlPackage.MaxCharactersInPart);
+            if (maxCharacters == 0) ExcelStylesheet.ValidateXml(bytes, cancellationToken);
             return bytes;
         }
 

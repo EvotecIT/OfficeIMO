@@ -440,10 +440,37 @@ public sealed class ExcelStylesheetTransactionTests {
     }
 
     [Fact]
+    public void FirstDeferredBorderEditInitializesAnEmptyBorderTable() {
+        using MemoryStream input = CreateWorkbook(styles => styles.Element(Spreadsheet + "borders")!
+            .ReplaceWith(new XElement(Spreadsheet + "borders", new XAttribute("count", 0))));
+        using ExcelDocument document = ExcelDocument.Load(input);
+        document.Sheets[0].Cell(1, 1).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
+        Assert.True(document.IsSdkDeferred);
+
+        using var output = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = ExcelDocument.Load(output);
+        Assert.Equal("thin", reopened.Sheets[0].Cell(1, 1).GetStyle().Border?.Left?.Style);
+        Borders borders = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Borders!;
+        Assert.Equal(2U, borders.Count!.Value);
+        Assert.Equal(2, borders.Elements<Border>().Count());
+    }
+
+    [Fact]
     public void UnloadedStylesheetRespectsTheOpenXmlCharacterLimit() {
         using MemoryStream input = CreateWorkbook(styles => styles.Add(new XComment(new string('a', 20_000))));
         using ExcelDocument document = OpenUnprocessed(input, maxCharacters: 8192);
         Assert.Throws<XmlException>(() => document.GetNamedStyles());
+    }
+
+    [Fact]
+    public void StylesheetCharacterLimitAllowsMultibyteTextWithinTheLimit() {
+        using MemoryStream input = CreateWorkbook(styles => styles.Add(new XComment(new string('界', 4_000))));
+        using ExcelDocument document = OpenUnprocessed(input, maxCharacters: 8192);
+        document.Sheets[0].Cell(1, 1).SetBold();
+
+        using var output = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = OpenUnprocessed(output, maxCharacters: 8192);
+        Assert.True(reopened.Sheets[0].Cell(1, 1).GetStyle().Bold);
     }
 
     [Fact]

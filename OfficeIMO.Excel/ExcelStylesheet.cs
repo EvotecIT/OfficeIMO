@@ -59,6 +59,10 @@ namespace OfficeIMO.Excel {
         internal static void ValidateXml(byte[] bytes, CancellationToken cancellationToken, long maxCharacters = 0) {
             if (bytes.Length == 0) return;
             using var stream = new MemoryStream(bytes, writable: false);
+            ValidateXml(stream, cancellationToken, maxCharacters);
+        }
+
+        internal static void ValidateXml(Stream stream, CancellationToken cancellationToken, long maxCharacters) {
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maxCharacters };
             using XmlReader reader = XmlReader.Create(stream, settings);
             while (reader.Read()) cancellationToken.ThrowIfCancellationRequested();

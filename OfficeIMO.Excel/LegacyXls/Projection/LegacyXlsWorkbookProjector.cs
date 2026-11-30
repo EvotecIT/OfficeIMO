@@ -520,12 +520,20 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             LegacyXlsWorksheet legacySheet,
             ExcelSheet sheet,
             CancellationToken cancellationToken) {
+            var projectedStyles = new Dictionary<ushort, uint>();
+            uint ProjectStyle(ushort sourceIndex) {
+                if (projectedStyles.TryGetValue(sourceIndex, out uint index)) return index;
+                LegacyXlsCellFormat? format = workbook.GetEffectiveCellFormat(sourceIndex);
+                index = format == null ? 0U : sheet.GetOrCreateLegacyCellFormatStyleIndex(workbook, format);
+                projectedStyles.Add(sourceIndex, index);
+                return index;
+            }
+
             sheet.Batch(currentSheet => {
                 foreach (LegacyXlsCell cell in legacySheet.Cells) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    LegacyXlsCellFormat? format = workbook.GetEffectiveCellFormat(cell.StyleIndex);
                     if (cell.Kind == LegacyXlsCellValueKind.Blank) {
-                        ApplyCellFormat(currentSheet, workbook, cell, format);
+                        ApplyCellFormat(currentSheet, cell, ProjectStyle(cell.StyleIndex));
                         continue;
                     }
 
@@ -546,7 +554,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         currentSheet.CellFormula(cell.Row, cell.Column, cell.FormulaText!);
                     }
 
-                    ApplyCellFormat(currentSheet, workbook, cell, format);
+                    ApplyCellFormat(currentSheet, cell, ProjectStyle(cell.StyleIndex));
                 }
 
                 foreach (LegacyXlsArrayFormulaRecord arrayFormula in legacySheet.ArrayFormulaRecords) {
@@ -568,11 +576,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                 foreach (LegacyXlsColumnLayout column in legacySheet.Columns) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    LegacyXlsCellFormat? columnFormat = column.StyleIndex.HasValue
-                        ? workbook.GetEffectiveCellFormat(column.StyleIndex.Value) : null;
-                    uint? projectedColumnStyleIndex = columnFormat != null
-                        ? currentSheet.GetOrCreateLegacyCellFormatStyleIndex(workbook, columnFormat)
-                        : null;
+                    uint projectedColumnStyleIndex = column.StyleIndex is ushort style ? ProjectStyle(style) : 0U;
 
                     for (int columnIndex = column.StartColumn; columnIndex <= column.EndColumn; columnIndex++) {
                         cancellationToken.ThrowIfCancellationRequested();
@@ -588,8 +592,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                             currentSheet.SetColumnOutline(columnIndex, column.OutlineLevel, column.Collapsed, save: false);
                         }
 
-                        if (projectedColumnStyleIndex.HasValue && projectedColumnStyleIndex.Value != 0U) {
-                            currentSheet.SetColumnStyleIndex(columnIndex, projectedColumnStyleIndex.Value, save: false);
+                        if (projectedColumnStyleIndex != 0U) {
+                            currentSheet.SetColumnStyleIndex(columnIndex, projectedColumnStyleIndex, save: false);
                         }
                     }
                 }
@@ -612,14 +616,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         currentSheet.SetRowOutline(row.Row, row.OutlineLevel, row.Collapsed, save: false);
                     }
 
-                    if (row.StyleIndex.HasValue) {
-                        LegacyXlsCellFormat? rowFormat = workbook.GetEffectiveCellFormat(row.StyleIndex.Value);
-                        if (rowFormat != null) {
-                            uint projectedRowStyleIndex = currentSheet.GetOrCreateLegacyCellFormatStyleIndex(workbook, rowFormat);
-                            if (projectedRowStyleIndex != 0U) {
-                                currentSheet.SetRowStyleIndex(row.Row, projectedRowStyleIndex, save: false);
-                            }
-                        }
+                    uint projectedRowStyle = row.StyleIndex is ushort style ? ProjectStyle(style) : 0U;
+                    if (projectedRowStyle != 0U) {
+                        currentSheet.SetRowStyleIndex(row.Row, projectedRowStyle, save: false);
                     }
                 }
 
@@ -2031,16 +2030,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             return current == null ? value : current + value;
         }
 
-        private static void ApplyCellFormat(
-            ExcelSheet sheet,
-            LegacyXlsWorkbook workbook,
-            LegacyXlsCell cell,
-            LegacyXlsCellFormat? format) {
-            if (format == null) {
-                return;
-            }
-
-            uint styleIndex = sheet.GetOrCreateLegacyCellFormatStyleIndex(workbook, format);
+        private static void ApplyCellFormat(ExcelSheet sheet, LegacyXlsCell cell, uint styleIndex) {
             if (styleIndex != 0U) {
                 sheet.SetCellStyleIndex(cell.Row, cell.Column, styleIndex, save: false);
             }

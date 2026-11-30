@@ -15,6 +15,8 @@ internal sealed partial class ExcelStylesheet {
         private readonly OfficeXmlNode _cellFormats;
         private readonly OfficeXmlNode _styles;
         private readonly uint[] _temporalFormats;
+        private readonly Dictionary<(bool Bold, bool Italic, string? Underline, double Size, string? ColorAttribute,
+            string? ColorValue, string Family), uint> _fontIds = new();
         private uint _styleCount = 1;
         private uint _cellFormatCount = 1;
 
@@ -91,18 +93,23 @@ internal sealed partial class ExcelStylesheet {
 
         private uint Font(ExcelStyleDefinition definition) {
             OfficeTheme theme = _theme ?? OfficeTheme.Default;
+            string? underline = definition.Underline is { } style && style != ExcelUnderlineStyle.None ? style.ToOpenXmlToken() : null;
+            double size = definition.FontSize?.ToPoints() ?? theme.TypeScale.Body.ToPoints();
+            ExcelStyleColor? color = definition.Color is { } value ? ExcelStyleColor.From(value, _theme) : null;
+            string family = definition.FontFamily ?? theme.Fonts.Body.Family;
+            var key = (definition.Bold, definition.Italic, underline, size, color?.Attribute, color?.Value, family);
+            if (_fontIds.TryGetValue(key, out uint id)) return id;
+
             OfficeXmlNode font = _fonts.CreateElement(Spreadsheet, "font");
             if (definition.Bold) AddStyleElement(font, "b");
             if (definition.Italic) AddStyleElement(font, "i");
-            if (definition.Underline is { } underline && underline != ExcelUnderlineStyle.None)
-                AddStyleElement(font, "u").SetAttribute("val", underline.ToOpenXmlToken());
-            AddStyleElement(font, "sz").SetDoubleAttribute("val", definition.FontSize?.ToPoints() ?? theme.TypeScale.Body.ToPoints());
-            if (definition.Color is { } value) {
-                ExcelStyleColor color = ExcelStyleColor.From(value, _theme);
-                AddStyleElement(font, "color").SetAttribute(color.Attribute, color.Value);
-            }
-            AddStyleElement(font, "name").SetAttribute("val", definition.FontFamily ?? theme.Fonts.Body.Family);
-            return _stylesheet.FindOrAppend(_fonts, "font", font);
+            if (underline != null) AddStyleElement(font, "u").SetAttribute("val", underline);
+            AddStyleElement(font, "sz").SetDoubleAttribute("val", size);
+            if (color is { } resolved) AddStyleElement(font, "color").SetAttribute(resolved.Attribute, resolved.Value);
+            AddStyleElement(font, "name").SetAttribute("val", family);
+            id = _stylesheet.FindOrAppend(_fonts, "font", font);
+            _fontIds.Add(key, id);
+            return id;
         }
 
         internal string WriteXml() {

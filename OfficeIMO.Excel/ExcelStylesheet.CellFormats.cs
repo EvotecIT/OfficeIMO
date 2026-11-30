@@ -66,11 +66,17 @@ internal sealed partial class ExcelStylesheet {
     internal uint? TryApplyDeferredCellStyle(uint baseStyle, ExcelStyleOperation operation) {
         if (_cellStyleOperations.TryGetValue((baseStyle, operation), out uint known)) return known;
         if (operation.Kind == ExcelStyleOperationKind.Border) {
-            OfficeXmlNode format = IndexedEntry(StyleCollection(Root, "cellXfs"), "xf", baseStyle);
-            OfficeXmlNode border = IndexedEntry(StyleCollection(Root, "borders"), "border", format.UInt32Attribute("borderId") ?? 0U);
+            OfficeXmlNode format = PreflightEntry("cellXfs", "xf", baseStyle);
+            OfficeXmlNode border = PreflightEntry("borders", "border", format.UInt32Attribute("borderId") ?? 0U);
             if (HasNonstandardBorderChildren(border)) return null;
         }
         return ApplyCellStyle(baseStyle, operation);
+    }
+
+    private OfficeXmlNode PreflightEntry(string collection, string name, uint index) {
+        OfficeXmlNode table = StyleCollection(Root, collection);
+        // Initialization can still insert a default entry into an empty table.
+        return _cellStylePrimitivesEnsured ? IndexedEntry(table, name, index) : EntryAt(table, name, index);
     }
 
     private uint ApplyCellStyleCore(uint baseStyle, ExcelStyleOperation operation) {

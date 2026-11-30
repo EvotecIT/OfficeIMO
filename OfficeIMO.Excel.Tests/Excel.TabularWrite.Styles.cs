@@ -29,6 +29,37 @@ namespace OfficeIMO.Tests {
             return options;
         }
 
+        [Fact]
+        public void DeclaredStylesShareAFontWhileKeepingTheirOwnNumberFormats() {
+            using var output = new MemoryStream();
+            var options = new ExcelWriterOptions {
+                RequireStreaming = true,
+                Styles = new Dictionary<string, ExcelStyleDefinition> {
+                    ["Short"] = new() { Bold = true, Underline = ExcelUnderlineStyle.None, NumberFormat = "0.0" },
+                    ["Long"] = new() { Bold = true, NumberFormat = "0.000" }
+                }
+            };
+            using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+                writer.WriteTable("Data", new[] { 12.5 }, new[] { "Short", "Long" }, (row, value) => {
+                    row.SetNextCellStyle("Short").Write(value);
+                    row.SetNextCellStyle("Long").Write(value);
+                });
+            }
+
+            output.Position = 0;
+            using ExcelDocument reopened = ExcelDocument.Load(output);
+            ExcelSheet sheet = reopened["Data"];
+            ExcelCellStyleInfo shortStyle = sheet.Cell(2, 1).GetStyle();
+            ExcelCellStyleInfo longStyle = sheet.Cell(2, 2).GetStyle();
+            Assert.True(shortStyle.Bold);
+            Assert.True(longStyle.Bold);
+            Assert.Equal("0.0", shortStyle.NumberFormatCode);
+            Assert.Equal("0.000", longStyle.NumberFormatCode);
+            Stylesheet styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            Assert.Equal(2U, styles.Fonts!.Count!.Value);
+            Assert.Equal(Format(styles, shortStyle.StyleIndex).FontId!.Value, Format(styles, longStyle.StyleIndex).FontId!.Value);
+        }
+
         [Theory]
         [InlineData(false, false)]
         [InlineData(false, true)]
