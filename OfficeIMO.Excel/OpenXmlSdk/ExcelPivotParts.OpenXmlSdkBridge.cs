@@ -26,15 +26,26 @@ internal static partial class ExcelPivotParts {
     }
 
     private static bool SupportsPivotNamespace(string uri, FileFormatVersions target) {
-        // The SDK namespace-version table is internal. Track the SpreadsheetML namespaces used by pivots.
+        // The SDK namespace-version table is internal. Track SpreadsheetML and drawing namespaces used by pivot parts.
         FileFormatVersions introduced = uri switch {
             "http://schemas.microsoft.com/office/excel/2006/main" => FileFormatVersions.Office2007,
+            "http://schemas.microsoft.com/office/drawing/2010/main" or
+            "http://schemas.microsoft.com/office/drawing/2010/slicer" or
+            "http://schemas.microsoft.com/office/drawing/2007/8/2/chart" or
             "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" or
             "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac" => FileFormatVersions.Office2010,
+            "http://schemas.microsoft.com/office/drawing/2012/main" or
+            "http://schemas.microsoft.com/office/drawing/2012/timeslicer" or
+            "http://schemas.microsoft.com/office/drawing/2012/chart" or
             "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main" or
             "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac" => FileFormatVersions.Office2013,
+            "http://schemas.microsoft.com/office/drawing/2014/main" or
+            "http://schemas.microsoft.com/office/drawing/2014/chart" or
+            "http://schemas.microsoft.com/office/drawing/2014/chart/ac" or
             "http://schemas.microsoft.com/office/spreadsheetml/2014/11/main" or
             "http://schemas.microsoft.com/office/spreadsheetml/2015/02/main" => FileFormatVersions.Office2016,
+            "http://schemas.microsoft.com/office/drawing/2016/11/main" or
+            "http://schemas.microsoft.com/office/drawing/2017/03/chart" or
             "http://schemas.microsoft.com/office/spreadsheetml/2016/01/main" or
             "http://schemas.microsoft.com/office/spreadsheetml/2016/pivotdefaultlayout" => FileFormatVersions.Office2019,
             "http://schemas.microsoft.com/office/spreadsheetml/2018/08/main" or
@@ -50,8 +61,8 @@ internal static partial class ExcelPivotParts {
         return introduced != FileFormatVersions.None && (int)target >= (int)introduced;
     }
 
-    internal static PivotXml.PivotTableDefinition? ReadPivotTableDefinitionXml(this PivotTablePart part) =>
-        Read<PivotXml.PivotTableDefinition>(part);
+    internal static PivotXml.PivotTableDefinition? ReadPivotTableDefinitionXml(this PivotTablePart part, bool cacheLoad = true) =>
+        Read<PivotXml.PivotTableDefinition>(part, cacheLoad);
     internal static PivotXml.PivotCacheDefinition? ReadPivotCacheDefinitionXml(this PivotTableCacheDefinitionPart part) =>
         Read<PivotXml.PivotCacheDefinition>(part);
     internal static PivotXml.PivotCacheRecords? ReadPivotCacheRecordsXml(this PivotTableCacheRecordsPart part) =>
@@ -63,16 +74,21 @@ internal static partial class ExcelPivotParts {
     internal static PivotXml.Slicers? ReadSlicersXml(this SlicersPart part) => Read<PivotXml.Slicers>(part);
     internal static PivotXml.Timelines? ReadTimelinesXml(this TimeLinePart part) => Read<PivotXml.Timelines>(part);
 
-    private static T? Read<T>(OpenXmlPart part) where T : PivotXml.Element, new() {
+    private static T? Read<T>(OpenXmlPart part, bool cacheLoad = true) where T : PivotXml.Element, new() {
         RootState state = Roots.GetValue(part, static _ => new RootState());
         lock (state) {
             string? exposedMarkup = part.ReadExposedPivotMarkup();
             if (state.Root is T existing && (exposedMarkup == null || exposedMarkup == state.ExposedMarkup)) return existing;
-            using Stream source = exposedMarkup == null
-                ? part.GetStream(FileMode.Open, FileAccess.Read)
-                : new MemoryStream(Encoding.UTF8.GetBytes(exposedMarkup), writable: false);
-            T? root = PivotXml.Element.Read<T>(source, part.OpenXmlPackage.MaxCharactersInPart, part.PivotCompatibilityNamespaceResolver());
-            if (root != null) {
+            long maximum = part.OpenXmlPackage.MaxCharactersInPart;
+            var compatibility = part.PivotCompatibilityNamespaceResolver();
+            T? root;
+            if (exposedMarkup == null) {
+                using Stream source = part.GetStream(FileMode.Open, FileAccess.Read);
+                root = PivotXml.Element.Read<T>(source, maximum, compatibility);
+            } else {
+                root = PivotXml.Element.Read<T>(exposedMarkup, maximum, compatibility);
+            }
+            if (root != null && cacheLoad) {
                 state.ExposedMarkup = exposedMarkup;
                 if (exposedMarkup != null) state.Written = false;
                 Attach(part, state, root);

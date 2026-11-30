@@ -642,9 +642,9 @@ namespace OfficeIMO.Excel {
                 }
                 RewriteDrawingFormulaRoots(worksheetPart.DrawingsPart, rewrittenChartParts, rewrite);
                 foreach (PivotTablePart pivotPart in worksheetPart.PivotTableParts) {
-                    if (pivotPart.ReadPivotTableDefinitionXml() is not { } pivot) continue;
-                    PivotXml.PivotReferences.RewriteFormulas(pivot, rewrite);
-                    pivot.Save();
+                    // A scan for unrelated formula references must not schedule an untouched part for save.
+                    if (pivotPart.ReadPivotTableDefinitionXml(cacheLoad: false) is not { } pivot) continue;
+                    if (PivotXml.PivotReferences.RewriteFormulas(pivot, rewrite)) pivotPart.WritePivotXml(pivot);
                 }
             }
             foreach (ChartsheetPart chartsheetPart in WorkbookPartRoot.ChartsheetParts) {

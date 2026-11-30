@@ -147,29 +147,34 @@ internal sealed class PivotCacheRecords : Element {
         foreach (XAttribute attribute in original.Attributes().Where(attribute => attribute.IsNamespaceDeclaration).Concat(attributes))
             Node.SetAttributeValue(attribute.Name, attribute.Value);
         foreach (XNode node in payload) {
-            if (node is XElement wrapper && wrapper.Name == Compatibility + "AlternateContent") {
-                var copy = new XElement(wrapper);
-                RemoveAlternateRecords(copy);
-                Node.Add(copy);
-            } else {
-                Node.Add(node);
-            }
+            Node.Add(node);
+            if (Node.LastNode is XElement wrapper) RemoveWrappedRecords(wrapper);
         }
         return this;
     }
 
     // Cached rows can occur in either compatibility branch. Preserve the branch markup, but clear its
     // stale rows before the replacement adds one unconditional set of records for all target versions.
-    private static void RemoveAlternateRecords(XElement wrapper) {
+    private static void RemoveWrappedRecords(XElement wrapper) {
         var pending = new Stack<XElement>();
-        pending.Push(wrapper);
         XName alternate = Compatibility + "AlternateContent";
         XName choice = Compatibility + "Choice";
         XName fallback = Compatibility + "Fallback";
+        XName record = Main + "r";
+        AddContexts(wrapper);
         while (pending.Count > 0) {
-            foreach (XElement branch in pending.Pop().Elements().Where(child => child.Name == choice || child.Name == fallback)) {
-                branch.Elements(Main + "r").Remove();
-                foreach (XElement nested in branch.Elements(alternate)) pending.Push(nested);
+            foreach (XElement child in pending.Pop().Elements().ToArray()) {
+                if (child.Name == record) child.Remove();
+                else AddContexts(child);
+            }
+        }
+
+        void AddContexts(XElement node) {
+            if (node.Name == alternate) {
+                foreach (XElement branch in node.Elements().Where(child => child.Name == choice || child.Name == fallback))
+                    pending.Push(branch);
+            } else if (IsProcessContentWrapper(node)) {
+                pending.Push(node);
             }
         }
     }

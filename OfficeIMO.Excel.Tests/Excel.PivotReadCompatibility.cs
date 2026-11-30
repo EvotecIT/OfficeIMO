@@ -279,7 +279,8 @@ public partial class Excel {
 
     private static void WritePivotFixture(XElement root, DocumentFormat.OpenXml.Packaging.OpenXmlPart part) {
         using var replacement = new MemoryStream();
-        root.Save(replacement);
+        using (XmlWriter writer = XmlWriter.Create(replacement, new XmlWriterSettings { NewLineHandling = NewLineHandling.Entitize }))
+            root.Save(writer);
         replacement.Position = 0;
         part.FeedData(replacement);
     }

@@ -1,3 +1,4 @@
+using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -87,6 +88,34 @@ internal partial class Element {
         return true;
     }
 
+    // The record cache replaces rows for every compatibility target, including the inactive branch.
+    internal static bool IsProcessContentWrapper(XElement node) =>
+        AppliesCompatibilityRule(node, Compatibility + "Ignorable", qualified: false)
+        && AppliesCompatibilityRule(node, Compatibility + "ProcessContent", qualified: true);
+
+    private static void ValidateRequiredNamespaces(XElement root, Func<string, bool> support) {
+        var pending = new Stack<XElement>();
+        pending.Push(root);
+        while (pending.Count != 0) {
+            XElement node = pending.Pop();
+            if ((string?)node.Attribute(Compatibility + "MustUnderstand") is { } required) {
+                foreach (string prefix in CompatibilityTokens(required)) {
+                    XNamespace? requiredNamespace = node.GetNamespaceOfPrefix(prefix);
+                    if (requiredNamespace == null || !IsUnderstood(requiredNamespace.NamespaceName, support)) {
+                        throw new XmlException($"Unsupported mc:MustUnderstand namespace prefix '{prefix}' in pivot markup.");
+                    }
+                }
+            }
+            if (node.Name == AlternateContent) {
+                if (SelectBranch(node, support) is { } selected) pending.Push(selected);
+                continue;
+            }
+            foreach (XElement child in node.Elements()) {
+                if (!IsIgnored(child, support) || IsProcessContentWrapper(child)) pending.Push(child);
+            }
+        }
+    }
+
     private static bool IsIgnored(XElement node, Func<string, bool> support) =>
         !IsUnderstood(node.Name.NamespaceName, support)
         && AppliesCompatibilityRule(node, Compatibility + "Ignorable", qualified: false);
@@ -98,10 +127,10 @@ internal partial class Element {
                 int colon = token.IndexOf(':');
                 if (qualified) {
                     if (colon <= 0) continue;
-                    string local = token[(colon + 1)..];
+                    string local = token.Substring(colon + 1);
                     if (local != "*" && local != node.Name.LocalName) continue;
                 }
-                if (scope.GetNamespaceOfPrefix(qualified ? token[..colon] : token) == node.Name.Namespace) return true;
+                if (scope.GetNamespaceOfPrefix(qualified ? token.Substring(0, colon) : token) == node.Name.Namespace) return true;
             }
         }
         return false;

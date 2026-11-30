@@ -80,9 +80,10 @@ public partial class Excel {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void PivotManualGroupingKeepsFieldGroupInTheSelectedCacheBranch(bool withTrailingExtension) {
+    [InlineData("none")]
+    [InlineData("inside")]
+    [InlineData("outside")]
+    public void PivotManualGroupingKeepsFieldGroupInTheSelectedCacheBranch(string trailingExtension) {
         using var input = new MemoryStream();
         string partName;
         using (var original = ExcelDocument.Create()) {
@@ -98,11 +99,12 @@ public partial class Excel {
             XElement originalFallback = wrapper.Element(PivotCompatibility + "Fallback")!;
             originalFallback.Element(main + "sharedItems")!.ReplaceNodes(new XElement(main + "s", new XAttribute("v", "Fallback")));
             originalFallback.Element(main + "sharedItems")!.SetAttributeValue("count", 1);
-            if (withTrailingExtension) {
+            if (trailingExtension == "inside") {
                 wrapper.Element(PivotCompatibility + "Choice")!.Add(new XElement(main + "extLst"));
                 originalFallback.Add(new XElement(main + "extLst"));
             }
             items.ReplaceWith(wrapper);
+            if (trailingExtension == "outside") field.Add(new XElement(main + "extLst"));
             WritePivotFixture(root, cache);
             original.Save(input);
         }
@@ -115,14 +117,17 @@ public partial class Excel {
         XElement output = ReadSavedPivotXml(saved, partName);
         XNamespace ns = output.Name.Namespace;
         XElement savedField = output.Element(ns + "cacheFields")!.Elements(ns + "cacheField").First();
-        XElement alternate = Assert.Single(savedField.Elements());
-        Assert.Equal(PivotCompatibility + "AlternateContent", alternate.Name);
-        Assert.Equal(withTrailingExtension ? new[] { "sharedItems", "fieldGroup", "extLst" } : new[] { "sharedItems", "fieldGroup" },
+        XElement alternate = Assert.Single(savedField.Elements(PivotCompatibility + "AlternateContent"));
+        Assert.Equal(trailingExtension == "outside" ? new[] { "AlternateContent", "extLst" } : new[] { "AlternateContent" },
+            savedField.Elements().Select(child => child.Name.LocalName));
+        Assert.Equal(trailingExtension == "inside" ? new[] { "sharedItems", "fieldGroup", "extLst" } : new[] { "sharedItems", "fieldGroup" },
             alternate.Element(PivotCompatibility + "Choice")!.Elements().Select(child => child.Name.LocalName));
         XElement fallback = alternate.Element(PivotCompatibility + "Fallback")!;
-        Assert.Equal(withTrailingExtension ? new[] { "sharedItems", "extLst" } : new[] { "sharedItems" },
+        Assert.Equal(trailingExtension == "inside" ? new[] { "sharedItems", "extLst" } : new[] { "sharedItems" },
             fallback.Elements().Select(child => child.Name.LocalName));
         Assert.Equal("Fallback", (string?)fallback.Element(ns + "sharedItems")!.Element(ns + "s")!.Attribute("v"));
+        using var reopened = ExcelDocument.Load(saved, PivotCompatibilityLoadOptions());
+        Assert.Equal("SalesPivot", Assert.Single(reopened.GetPivotTables()).Name);
     }
 
     [Theory]
@@ -161,6 +166,8 @@ public partial class Excel {
             root.SetAttributeValue(XNamespace.Xmlns + "vendor", vendor.NamespaceName);
             root.SetAttributeValue(PivotCompatibility + "Ignorable", "vendor");
             alternate.Element(PivotCompatibility + "Choice")!.Add(new XElement(vendor + "preserved"));
+            alternate.Element(PivotCompatibility + "Fallback")!.Element(viewName)!
+                .Add(new XElement(vendor + "text", "A\rB"));
             views[0].ReplaceWith(alternate);
             WritePivotFixture(root, part);
             original.Save(input);
@@ -185,7 +192,11 @@ public partial class Excel {
         Assert.Equal("Second", (string?)survivor.Attribute("name"));
         Assert.Equal("Second", (string?)survivor.Element(vendor + "payload")!.Attribute("owner"));
         Assert.Single(choice.Elements(vendor + "preserved"));
-        Assert.Single(wrapper.Element(PivotCompatibility + "Fallback")!.Elements(viewName));
+        XElement fallback = Assert.Single(wrapper.Element(PivotCompatibility + "Fallback")!.Elements(viewName));
+        Assert.Equal("A\rB", fallback.Element(vendor + "text")!.Value);
+        using var reopened = ExcelDocument.Load(saved, options);
+        Assert.Single(PivotViewPart(reopened, timeline).RootElement!.ChildElements,
+            child => child.NamespaceUri == viewName.NamespaceName && child.LocalName == viewName.LocalName);
     }
 
     private static OpenXmlPart PivotViewPart(ExcelDocument document, bool timeline) {

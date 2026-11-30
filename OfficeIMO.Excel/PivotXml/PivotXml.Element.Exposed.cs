@@ -75,7 +75,12 @@ internal partial class Element {
             }
         }
 
-        return changed ? original.ToString(SaveOptions.DisableFormatting) : raw;
+        if (!changed) return raw;
+        using var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
+        using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings {
+            OmitXmlDeclaration = true, NewLineHandling = NewLineHandling.Entitize
+        })) original.WriteTo(writer);
+        return output.ToString();
 
         XElement? Parse(string markup) {
             if (string.IsNullOrWhiteSpace(markup)) return null;

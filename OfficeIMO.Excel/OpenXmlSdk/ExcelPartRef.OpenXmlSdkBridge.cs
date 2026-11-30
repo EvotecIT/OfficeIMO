@@ -112,13 +112,16 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Reads a pivot payload without loading an SDK part root.</summary>
         internal OfficeXmlNode ReadPivotRoot() {
             if (_part == null || !_part.IsOwnedPivotPart()) return default;
-            string? exposedMarkup = _part.ReadExposedPivotMarkup();
+            // An unloaded part still has its original encoded stream. Loaded SDK markup is already decoded.
+            string? exposedMarkup = _part.IsRootElementLoaded ? _part.ReadExposedPivotMarkup() : null;
             using Stream source = exposedMarkup == null ? OpenRead() : new MemoryStream(Encoding.UTF8.GetBytes(exposedMarkup), writable: false);
             long maximum = _part.OpenXmlPackage.MaxCharactersInPart;
             if (maximum > 0) {
-                using var reader = XmlReader.Create(source, new XmlReaderSettings {
+                var settings = new XmlReaderSettings {
                     DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maximum
-                });
+                };
+                using var text = exposedMarkup == null ? null : new StringReader(exposedMarkup);
+                using var reader = text == null ? XmlReader.Create(source, settings) : XmlReader.Create(text, settings);
                 while (reader.Read()) { }
             }
             using var copy = new MemoryStream();

@@ -261,7 +261,7 @@ namespace OfficeIMO.Excel {
                     OpenXmlPartContainer parent,
                     TPart part) where TPart : OpenXmlPart, IFixedContentTypePart {
                     string relationshipId = parent.GetIdOfPart(part);
-                    byte[] bytes = CapturePayload(part);
+                    byte[] bytes = CapturePayload(part, isPivotXml: part.IsOwnedPivotPart());
                     bool wasWrittenPivot = part.HasWrittenPivotPayload();
                     snapshot._restore.Add(() => {
                         TPart restoredPart = RestorePartRelationship<TPart>(parent, relationshipId);
@@ -272,16 +272,26 @@ namespace OfficeIMO.Excel {
                     });
                 }
 
-                byte[] CapturePayload(OpenXmlPart part) {
+                byte[] CapturePayload(OpenXmlPart part, bool isPivotXml = false) {
                     using Stream source = part.GetStream(FileMode.Open, FileAccess.Read);
-                    byte[] bytes = ReadMutationSnapshotPayload(
-                        source,
-                        maximumCharacters - characters,
-                        maximumCharacters);
-                    characters = checked(characters + bytes.Length);
-                    if (characters > maximumCharacters) {
-                        throw new InvalidOperationException($"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                    long remaining = maximumCharacters - characters;
+                    // Reserve bounded storage for the original bytes and apply the character budget to pivot XML.
+                    long maximumBytes = isPivotXml
+                        ? (remaining <= (long.MaxValue - 4) / 4 ? remaining * 4 + 4 : long.MaxValue)
+                        : remaining;
+                    byte[] bytes = ReadMutationSnapshotPayload(source, maximumBytes, maximumCharacters);
+                    if (!isPivotXml || bytes.Length == 0) {
+                        characters = checked(characters + bytes.Length);
+                        return bytes;
                     }
+
+                    using var input = new MemoryStream(bytes, writable: false);
+                    using var reader = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+                    using var counter = new SnapshotCharacterWriter(remaining, maximumCharacters);
+                    using (XmlWriter writer = XmlWriter.Create(counter, new XmlWriterSettings {
+                        OmitXmlDeclaration = true, NewLineHandling = NewLineHandling.Entitize
+                    })) writer.WriteNode(reader, defattr: false);
+                    characters = checked(characters + counter.CharactersWritten);
                     return bytes;
                 }
 

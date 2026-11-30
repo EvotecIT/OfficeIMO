@@ -89,6 +89,13 @@ internal partial class Element {
                 if (following.Name.Namespace != name.Namespace) continue;
                 int followingRank = Array.IndexOf(ChildOrder, following.Name.LocalName);
                 if (followingRank > rank) {
+                    // A group belongs to the branch whose shared items were used to build it.
+                    if (name == Main + "fieldGroup" && preceding?.Name == Main + "sharedItems"
+                        && preceding.Parent is { } itemsParent && itemsParent != Node
+                        && !following.Ancestors().Contains(itemsParent)) {
+                        preceding.AddAfterSelf(value.Node);
+                        return;
+                    }
                     // When a branch contains both neighbors, insert between them inside that branch.
                     XElement parent = preceding?.Ancestors().FirstOrDefault(ancestor => following.Ancestors().Contains(ancestor)) ?? Node;
                     XElement anchor = following;
@@ -243,12 +250,29 @@ internal partial class Element {
 
     internal static T? Read<T>(Stream stream, long maximumCharacters, Func<string, bool>? supportsNamespace = null) where T : Element, new() {
         if (stream.CanSeek && stream.Length == 0) return null;
-        using var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maximumCharacters });
+        using var reader = XmlReader.Create(stream, ReadSettings(maximumCharacters));
+        return Read<T>(reader, supportsNamespace);
+    }
+
+    internal static T? Read<T>(string markup, long maximumCharacters, Func<string, bool>? supportsNamespace = null) where T : Element, new() {
+        if (markup.Length == 0) return null;
+        using var input = new StringReader(markup);
+        using var reader = XmlReader.Create(input, ReadSettings(maximumCharacters));
+        return Read<T>(reader, supportsNamespace);
+    }
+
+    private static XmlReaderSettings ReadSettings(long maximumCharacters) =>
+        new() { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maximumCharacters };
+
+    private static T? Read<T>(XmlReader reader, Func<string, bool>? supportsNamespace) where T : Element, new() {
         XDocument document = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
         if (document.Root is not { } root) return null;
         NormalizeStrictNamespaces(root);
         if (root.Name != ElementName<T>.Value) return null;
-        if (supportsNamespace != null) root.AddAnnotation(supportsNamespace);
+        if (supportsNamespace != null) {
+            ValidateRequiredNamespaces(root, supportsNamespace);
+            root.AddAnnotation(supportsNamespace);
+        }
         T result = Wrap<T>(root);
         result._standalone = document.Declaration?.Standalone switch {
             "yes" => true,

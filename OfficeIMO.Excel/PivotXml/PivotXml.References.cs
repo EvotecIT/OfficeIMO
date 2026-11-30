@@ -18,12 +18,16 @@ internal static class PivotReferences {
         table == null ? Enumerable.Empty<XElement>() : Content(table.Node).Where(element => !element.HasElements &&
             (element.Name.LocalName is "f" or "definedName" || element.Name.LocalName.IndexOf("formula", StringComparison.OrdinalIgnoreCase) >= 0));
 
-    internal static void RewriteFormulas(this PivotTableDefinition table, Func<string, string> rewrite) {
+    internal static bool RewriteFormulas(this PivotTableDefinition table, Func<string, string> rewrite) {
+        bool changed = false;
         foreach (XElement formula in FormulaElements(table)) {
             string oldValue = formula.Value;
             string newValue = rewrite(oldValue);
-            if (!string.Equals(oldValue, newValue, StringComparison.Ordinal)) formula.Value = newValue;
+            if (string.Equals(oldValue, newValue, StringComparison.Ordinal)) continue;
+            formula.Value = newValue;
+            changed = true;
         }
+        return changed;
     }
 
     internal static void RewriteAddresses(this PivotTableDefinition table, Func<string, string> rewrite) {
