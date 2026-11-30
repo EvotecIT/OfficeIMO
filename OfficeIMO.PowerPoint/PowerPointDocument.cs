@@ -70,12 +70,9 @@ namespace OfficeIMO.PowerPoint {
         private PresentationDocument EnsureSdk() {
             if (_sdkDocument != null) return _sdkDocument;
             if (_disposed) throw new ObjectDisposedException(nameof(PowerPointDocument));
-            if (_sdkDeferred) {
-                PresentationDocument document = OpenDeferredSdk();
-                RestoreAssignmentsAfterOpeningSdk();
-                return document;
-            }
-            throw new InvalidOperationException("The presentation has no Open XML package to open.");
+            PresentationDocument document = OpenDeferredSdk();
+            RestoreAssignmentsAfterOpeningSdk();
+            return document;
         }
 
         private void InitializeFromSdk(PresentationDocument document) {
@@ -127,7 +124,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 ThrowIfDisposed();
                 // Until a slide is needed, the count comes from the slide list the load read.
-                return _sdkDeferred && _sdkDocument == null ? _slideView ??= new DeferredSlideList(this) : LoadedSlides;
+                return _sdkDocument == null ? _slideView ??= new DeferredSlideList(this) : LoadedSlides;
             }
         }
 
@@ -139,7 +136,7 @@ namespace OfficeIMO.PowerPoint {
             public int Count {
                 get {
                     owner.ThrowIfDisposed();
-                    return owner._sdkDocument == null && owner._sdkDeferred ? owner._deferredSlideCount : owner.LoadedSlides.Count;
+                    return owner._sdkDocument == null ? owner._deferredSlideCount : owner.LoadedSlides.Count;
                 }
             }
 

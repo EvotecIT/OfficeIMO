@@ -76,7 +76,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private Stream OpenValidationInput() {
-            if (_sdkDocument == null && _sdkDeferred && !_pendingEdits && _packageStream is { CanRead: true, CanSeek: true } source) {
+            if (_sdkDocument == null && !_pendingEdits && _packageStream is { CanRead: true, CanSeek: true } source) {
                 return new SeekableReadWindowStream(source, 0, source.Length, preserveSourcePosition: true);
             }
 

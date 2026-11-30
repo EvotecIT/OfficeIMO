@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
         private PowerPointSignatureReport CreateSignatureReport(OfficeSignatureMutationPolicy policy,
             PowerPointSignatureMutationAction action) {
             OfficePackageSignatureInfo? shared = null;
-            if (_legacyPptPackage == null && _sdkDocument == null && _sdkDeferred) {
+            if (_legacyPptPackage == null && _sdkDocument == null) {
                 if (_loadedWithSignatureCarrier) {
                     var options = new OfficePackageSignatureInspectionOptions { VerifyDigests = false };
                     shared = !_pendingEdits && _packageStream is { CanRead: true, CanSeek: true } source

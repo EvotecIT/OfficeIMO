@@ -14,7 +14,6 @@ namespace OfficeIMO.PowerPoint {
 
         // Settings captured at load, including the compatibility view used in package snapshots.
         private OfficeOpenXmlLoadSettings? _deferredOpenSettings;
-        private bool _sdkDeferred;
         // The number of slide list entries the load checked; the slides the SDK would build from them.
         private int _deferredSlideCount;
 
@@ -249,7 +248,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         internal List<PowerPointExtractChunk>? TryExtractChunksWithoutSdk(PowerPointExtractionExtensions.PowerPointExtractOptions extract,
             int maxChars, string? sourcePath, CancellationToken cancellationToken) {
-            if (_disposed || !_sdkDeferred || IsSdkLoaded || ProcessesMarkupCompatibility) return null;
+            if (_disposed || IsSdkLoaded || ProcessesMarkupCompatibility) return null;
             // The package the load opened still reads the bytes as they are, so the reader shares it.
             if (LoadedPackageForCurrentBytes is { } loadedPackage) {
                 try {

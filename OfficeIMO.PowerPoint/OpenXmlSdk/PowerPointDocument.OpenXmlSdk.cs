@@ -14,7 +14,6 @@ namespace OfficeIMO.PowerPoint {
             _filePath = filePath;
             _accessMode = accessMode;
             _loadedDocumentType = PowerPointPackageType.Presentation;
-            _sdkDeferred = true;
         }
 
         private PresentationDocument OpenDeferredSdk() {
@@ -37,7 +36,6 @@ namespace OfficeIMO.PowerPoint {
                 document.Dispose();
                 throw;
             }
-            _sdkDeferred = false;
             _packageSlides = null;
             _packageSlideOrder = null;
             _packageSlideEntries = null;

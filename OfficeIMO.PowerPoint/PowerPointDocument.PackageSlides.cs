@@ -30,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
         /// can't be read that way. <paramref name="edit"/> also requires that it can be edited.
         /// </summary>
         private OfficeOpcEditablePackage? GetPackage(bool edit) {
-            if (_disposed || !_sdkDeferred || IsSdkLoaded || edit && _accessMode != DocumentAccessMode.ReadWrite
+            if (_disposed || IsSdkLoaded || edit && _accessMode != DocumentAccessMode.ReadWrite
                 || _packageStream is not { CanRead: true, CanSeek: true } stream) {
                 return null;
             }

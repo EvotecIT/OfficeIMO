@@ -28,7 +28,7 @@ namespace OfficeIMO.PowerPoint {
         private bool TryCreateOwnedPackageBytes(bool keepsSubtype, string? destinationContentType, bool preserveVbaProject, out byte[] bytes,
             bool requireTransitionalTypes = false) {
             bytes = Array.Empty<byte>();
-            if (!_sdkDeferred || IsSdkLoaded || _packageStream is not { CanRead: true, CanSeek: true } packageStream) {
+            if (IsSdkLoaded || _packageStream is not { CanRead: true, CanSeek: true } packageStream) {
                 return false;
             }
 

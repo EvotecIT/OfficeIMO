@@ -19,7 +19,7 @@ public sealed partial class PowerPointDocument {
 
     private List<OfficeEmbeddedPayloadInfo>? GetPackagePayloads(CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!_sdkDeferred || IsSdkLoaded) return null;
+        if (IsSdkLoaded) return null;
         SemaphoreSlim gate = PayloadReadGate;
         gate.Wait(cancellationToken);
         try { return CollectPackagePayloads(cancellationToken); }
