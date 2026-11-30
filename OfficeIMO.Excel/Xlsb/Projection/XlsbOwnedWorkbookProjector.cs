@@ -14,11 +14,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         private const string WorksheetContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml";
         private const string ChartsheetContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.chartsheet+xml";
 
-        // Tables, comments and custom properties still use their established model paths. Macro-enabled
-        // imports also use the existing path to retain their XLSX export layout and property handling.
+        // Macro-enabled workbooks and custom property parts still use their established package routes.
         internal static bool CanWrite(XlsbWorkbook workbook) =>
-            workbook.Sheets.Count != 0 && workbook.CustomPropertiesXml == null && workbook.VbaProjectPartName == null
-            && workbook.Sheets.All(sheet => sheet.Tables.Count == 0 && sheet.Comments == null);
+            workbook.Sheets.Count != 0 && workbook.CustomPropertiesXml == null && workbook.VbaProjectPartName == null;
 
         internal static byte[]? Write(OfficeOpcEditablePackage package, XlsbWorkbook native,
             Func<string, ISet<string>, string> worksheetName, Action<string, string?, bool> recordMutation,
@@ -55,7 +53,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
             ExcelDeferredSharedStrings strings = ExcelDeferredSharedStrings.Load(package, partName: null)!;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            int tabIndex = 0;
+            int tabIndex = 0, tableIndex = 0, commentsIndex = 0;
             foreach (XlsbSheet source in native.Sheets) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string name = source.IsChartSheet ? source.Name : worksheetName(source.Name, names);
@@ -73,6 +71,11 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     relationshipType = RelationshipPrefix + "worksheet";
                     string nameInPackage = "/xl/" + relativeName;
                     OfficeXmlNode layout = XlsbOwnedWorksheetMarkup.Create(package, nameInPackage, source, selected, related);
+                    if (source.Comments != null) {
+                        XlsbWorksheetCommentProjector.Apply(package, nameInPackage, layout, source.Comments,
+                            native.Stylesheet, related, ++commentsIndex);
+                    }
+                    XlsbWorksheetTableProjector.Apply(package, nameInPackage, layout, source, ref tableIndex);
                     foreach (XlsbCell cell in source.Cells) {
                         cancellationToken.ThrowIfCancellationRequested();
                         if (cell.Kind == XlsbCellValueKind.Text && cell.Value is string { Length: > 0 } text

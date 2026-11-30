@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -17,6 +18,22 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 XlsbCommentRelationships.VmlDrawing, comments.VmlRelationshipId);
             XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Root(sheet), "legacyDrawing")
                 .SetAttribute(OfficeXmlNamespaces.Relationships, "id", comments.VmlRelationshipId);
+        }
+
+        /// <summary>Writes the native comment graph into the owned projection package.</summary>
+        internal static void Apply(OfficeOpcEditablePackage package, string owner, OfficeXmlNode worksheet, XlsbComments comments,
+            XlsbStylesheet? stylesheet, XlsbOwnedRelatedParts related, int index) {
+            const string type = "application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml";
+            string partName;
+            do {
+                partName = "/xl/comments" + (index++).ToString(CultureInfo.InvariantCulture) + ".xml";
+            } while (package.PartExists(partName));
+            package.CreateBinaryPart(partName, type, Create(comments, stylesheet).OuterXmlPreservingMarkup());
+            package.AddRelationship(owner, XlsbCommentRelationships.Comments,
+                OfficeOpcPartNames.GetRelativeTarget(owner, partName), id: comments.RelationshipId);
+            if (comments.VmlPartName == null || comments.VmlRelationshipId == null) return;
+            related.Link(owner, comments.VmlPartName, XlsbCommentRelationships.VmlDrawing, comments.VmlRelationshipId);
+            XlsbWorksheetMarkup.Append(worksheet, "legacyDrawing").SetAttribute(OfficeXmlNamespaces.Relationships, "id", comments.VmlRelationshipId);
         }
 
         private static OfficeXmlNode Create(XlsbComments source, XlsbStylesheet? stylesheet) {

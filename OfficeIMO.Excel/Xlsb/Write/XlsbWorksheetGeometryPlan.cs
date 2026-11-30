@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -168,8 +169,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             SheetView view = sheetViews[0];
-            OpenXmlAttribute? unsupportedView = XlsbOpenXmlAttributeValidator.FindUnsupported(
-                view, SheetViewAttributes);
+            OfficeXmlAttribute? unsupportedView = XlsbOpenXmlAttributeValidator.FindUnsupported(
+                OfficeXmlNode.FromSdk(view), SheetViewAttributes);
             if (unsupportedView.HasValue) {
                 throw new NotSupportedException($"Native XLSB generation does not yet support attribute '{unsupportedView.Value.LocalName}' with value '{unsupportedView.Value.Value}' on worksheet element 'sheetView' in worksheet '{sheetName}'.");
             }
@@ -521,8 +522,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static void EnsureOnlyAttributes(OpenXmlElement element, string sheetName, params string[] allowedNames) {
-            OpenXmlAttribute? unsupported =
-                XlsbOpenXmlAttributeValidator.FindUnsupported(element, allowedNames);
+            OfficeXmlAttribute? unsupported =
+                XlsbOpenXmlAttributeValidator.FindUnsupported(OfficeXmlNode.FromSdk(element), allowedNames);
             if (unsupported.HasValue) {
                 throw new NotSupportedException($"Native XLSB generation does not yet support attribute '{unsupported.Value.LocalName}' on worksheet element '{element.LocalName}' in worksheet '{sheetName}'.");
             }

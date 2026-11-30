@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
@@ -12,6 +12,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
     /// mark the table as partially projected.
     /// </summary>
     internal static class XlsbTablePartReader {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int BrtFRTBegin = 35;
         private const int BrtFRTEnd = 36;
         private const int BrtACBegin = 37;
@@ -28,11 +29,11 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
         /// <summary>A table formula whose text is decoded once every table of the workbook is known.</summary>
         internal sealed class PendingFormula {
-            internal PendingFormula(XlsbTable table, TableColumn column, bool totals, bool array, byte[] tokens, byte[] extra, int sheetIndex) {
+            internal PendingFormula(XlsbTable table, OfficeXmlNode column, bool totals, bool array, byte[] tokens, byte[] extra, int sheetIndex) {
                 Table = table; Column = column; Totals = totals; Array = array; Tokens = tokens; Extra = extra; SheetIndex = sheetIndex;
             }
             internal XlsbTable Table { get; }
-            internal TableColumn Column { get; }
+            internal OfficeXmlNode Column { get; }
             internal bool Totals { get; }
             internal bool Array { get; }
             internal byte[] Tokens { get; }
@@ -56,16 +57,16 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             }
             InvalidDataException Invalid(string detail) => new InvalidDataException($"The XLSB table part '{partName}' {detail}.");
 
-            Table? table = null;
+            OfficeXmlNode table = default;
             XlsbCellRange? range = null;
             uint id = 0, headerRows = 0, totalsRows = 0;
             string? displayName = null;
             bool partial = false, sawColumns = false, sawStyle = false, ended = false;
             int depthAc = 0, depthFrt = 0;
-            TableColumns? columns = null;
-            TableColumn? column = null;
+            OfficeXmlNode columns = default;
+            OfficeXmlNode column = default;
             var captions = new List<string>();
-            var columnFormulas = new List<(TableColumn Column, bool Totals, bool Array, byte[] Tokens, byte[] Extra)>();
+            var columnFormulas = new List<(OfficeXmlNode Column, bool Totals, bool Array, byte[] Tokens, byte[] Extra)>();
             XlsbAutoFilter? autoFilter = null;
             XlsbAutoFilterColumn? filterColumn = null;
             bool inFilters = false;
@@ -125,7 +126,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
                 switch (record.Type) {
                     case XlsbWorksheetTableWriter.BrtBeginList: {
-                        if (table != null) throw Invalid("contains more than one BrtBeginList");
+                        if (table.Exists) throw Invalid("contains more than one BrtBeginList");
                         var cursor = new XlsbBinaryCursor(record.Data);
                         int rfxOffset = 0;
                         range = XlsbWorksheetFeatureReader.ReadRfX(record.Data, ref rfxOffset, partName);
@@ -148,36 +149,38 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                             throw Invalid("declares an invalid table id, name, range or row counts");
                         }
                         partial |= listType != 0U || (flags & 0x02U) != 0 || hasDxf || connection != 0U || hasCellStyles;
-                        table = new Table { Id = id };
-                        if (name != null) table.Name = name;
-                        table.DisplayName = displayName;
-                        table.Reference = range.ToA1Reference();
-                        table.HeaderRowCount = headerRows;
-                        if (totalsRows != 0U) table.TotalsRowCount = totalsRows;
-                        table.TotalsRowShown = (flags & 0x01U) != 0;
-                        if ((flags & 0x04U) != 0) table.InsertRow = true;
-                        if ((flags & 0x08U) != 0) table.InsertRowShift = true;
-                        if ((flags & 0x10U) != 0) table.Published = true;
-                        if (comment != null) table.Comment = comment;
+                        var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "table");
+                        table = new OfficeXmlNode(tree, tree.Root);
+                        table.SetUInt32Attribute("id", id);
+                        if (name != null) table.SetAttribute("name", name);
+                        table.SetAttribute("displayName", displayName);
+                        table.SetAttribute("ref", range.ToA1Reference());
+                        table.SetUInt32Attribute("headerRowCount", headerRows);
+                        if (totalsRows != 0U) table.SetUInt32Attribute("totalsRowCount", totalsRows);
+                        table.SetBooleanAttribute("totalsRowShown", (flags & 0x01U) != 0);
+                        if ((flags & 0x04U) != 0) table.SetBooleanAttribute("insertRow", true);
+                        if ((flags & 0x08U) != 0) table.SetBooleanAttribute("insertRowShift", true);
+                        if ((flags & 0x10U) != 0) table.SetBooleanAttribute("published", true);
+                        if (comment != null) table.SetAttribute("comment", comment);
                         break;
                     }
-                    case BrtBeginAFilter when table != null && columns == null && autoFilter == null:
+                    case BrtBeginAFilter when table.Exists && columns.IsNone && autoFilter == null:
                         if (record.Data.Length != 16) throw Invalid("contains an invalid BrtBeginAFilter");
                         int filterOffset = 0;
                         autoFilter = new XlsbAutoFilter(XlsbWorksheetFeatureReader.ReadRfX(record.Data, ref filterOffset, partName));
                         break;
                     case BrtEndAFilter:
-                        if (autoFilter == null || filterColumn != null || inFilters || table!.GetFirstChild<AutoFilter>() != null) {
+                        if (autoFilter == null || filterColumn != null || inFilters || table.Child(Spreadsheet, "autoFilter").Exists) {
                             throw Invalid("contains an unmatched AutoFilter end record");
                         }
-                        XlsbWorksheetAutoFilterProjector.Append(OfficeXmlNode.FromSdk(table), autoFilter);
+                        XlsbWorksheetAutoFilterProjector.Append(table, autoFilter);
                         autoFilter = null;
                         break;
-                    case XlsbWorksheetTableWriter.BrtBeginListCols when table != null && !sawColumns:
+                    case XlsbWorksheetTableWriter.BrtBeginListCols when table.Exists && !sawColumns:
                         sawColumns = true;
-                        columns = new TableColumns();
+                        columns = table.CreateElement(Spreadsheet, "tableColumns");
                         break;
-                    case XlsbWorksheetTableWriter.BrtBeginListCol when columns != null && column == null: {
+                    case XlsbWorksheetTableWriter.BrtBeginListCol when columns.Exists && column.IsNone: {
                         var cursor = new XlsbBinaryCursor(record.Data);
                         uint columnId = cursor.ReadUInt32();
                         uint ilta = cursor.ReadUInt32();
@@ -191,14 +194,16 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         for (int index = 0; index < 3; index++) hasCellStyles |= ReadNullable(cursor, options) != null;
                         if (columnId < 1U || string.IsNullOrEmpty(caption) || ilta > 9U) throw Invalid("declares an invalid table column");
                         partial |= hasDxf || queryField != 0U || uniqueName != null || hasCellStyles;
-                        column = new TableColumn { Id = columnId, Name = caption };
-                        if (ilta != 0U) column.TotalsRowFunction = XlsbWorksheetTableWriter.TotalsFunctions.First(entry => entry.Value == ilta).Function;
-                        if (total != null) column.TotalsRowLabel = total;
+                        column = columns.CreateElement(Spreadsheet, "tableColumn");
+                        column.SetUInt32Attribute("id", columnId);
+                        column.SetAttribute("name", caption);
+                        if (ilta != 0U) column.SetAttribute("totalsRowFunction", XlsbWorksheetTableWriter.TotalsFunctionTokens[(int)ilta]);
+                        if (total != null) column.SetAttribute("totalsRowLabel", total);
                         captions.Add(caption!);
                         break;
                     }
-                    case XlsbWorksheetTableWriter.BrtListCCFmla when column != null:
-                    case XlsbWorksheetTableWriter.BrtListTrFmla when column != null: {
+                    case XlsbWorksheetTableWriter.BrtListCCFmla when column.Exists:
+                    case XlsbWorksheetTableWriter.BrtListTrFmla when column.Exists: {
                         if (record.Data.Length < 9) throw Invalid("contains a truncated table formula");
                         bool array = (record.Data[0] & 0x02) != 0;
                         int cce = checked((int)BitConverter.ToUInt32(record.Data, 1));
@@ -212,40 +217,39 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         columnFormulas.Add((column, record.Type == XlsbWorksheetTableWriter.BrtListTrFmla, array, tokens, extra));
                         break;
                     }
-                    case XlsbWorksheetTableWriter.BrtEndListCol when column != null:
-                        columns!.Append(column);
-                        column = null;
+                    case XlsbWorksheetTableWriter.BrtEndListCol when column.Exists:
+                        columns.Append(column);
+                        column = default;
                         break;
-                    case XlsbWorksheetTableWriter.BrtEndListCols when columns != null && column == null:
-                        columns.Count = (uint)columns.ChildElements.Count;
-                        table!.Append(columns);
-                        columns = null;
+                    case XlsbWorksheetTableWriter.BrtEndListCols when columns.Exists && column.IsNone:
+                        columns.SetUInt32Attribute("count", (uint)columns.Children().Count);
+                        table.Append(columns);
+                        columns = default;
                         break;
-                    case XlsbWorksheetTableWriter.BrtTableStyleClient when sawColumns && columns == null && !sawStyle: {
+                    case XlsbWorksheetTableWriter.BrtTableStyleClient when sawColumns && columns.IsNone && !sawStyle: {
                         sawStyle = true;
                         var cursor = new XlsbBinaryCursor(record.Data);
                         ushort flags = cursor.ReadUInt16();
                         string? style = ReadNullable(cursor, options);
-                        var info = new TableStyleInfo();
-                        if (style != null) info.Name = style;
-                        info.ShowFirstColumn = (flags & 0x01) != 0;
-                        info.ShowLastColumn = (flags & 0x02) != 0;
-                        info.ShowRowStripes = (flags & 0x04) != 0;
-                        info.ShowColumnStripes = (flags & 0x08) != 0;
-                        table!.Append(info);
+                        OfficeXmlNode info = XlsbWorksheetMarkup.Append(table, "tableStyleInfo");
+                        if (style != null) info.SetAttribute("name", style);
+                        info.SetBooleanAttribute("showFirstColumn", (flags & 0x01) != 0);
+                        info.SetBooleanAttribute("showLastColumn", (flags & 0x02) != 0);
+                        info.SetBooleanAttribute("showRowStripes", (flags & 0x04) != 0);
+                        info.SetBooleanAttribute("showColumnStripes", (flags & 0x08) != 0);
                         break;
                     }
-                    case XlsbWorksheetTableWriter.BrtEndList when table != null && sawStyle:
+                    case XlsbWorksheetTableWriter.BrtEndList when table.Exists && sawStyle:
                         ended = true;
                         break;
                     default:
                         // Sort state, XML column properties and other optional records stay in the native part.
-                        if (table == null) throw Invalid("does not start with BrtBeginList");
+                        if (table.IsNone) throw Invalid("does not start with BrtBeginList");
                         partial = true;
                         break;
                 }
             }
-            if (!ended || depthAc != 0 || depthFrt != 0 || table == null || columns != null || column != null || autoFilter != null) {
+            if (!ended || depthAc != 0 || depthFrt != 0 || table.IsNone || columns.Exists || column.Exists || autoFilter != null) {
                 throw Invalid("is incomplete");
             }
             if (captions.Count != range!.LastColumn - range.FirstColumn + 1) throw Invalid("does not define one column per range column");
@@ -273,10 +277,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     formula.Table.HasUnsupportedContent = true;
                     continue;
                 }
-                TableFormulaType element = formula.Totals ? new TotalsRowFormula(text!) : new CalculatedColumnFormula(text!);
-                if (formula.Array) element.Array = true;
+                OfficeXmlNode element = formula.Column.CreateElement(Spreadsheet,
+                    formula.Totals ? "totalsRowFormula" : "calculatedColumnFormula");
+                element.SetInnerText(text!);
+                if (formula.Array) element.SetBooleanAttribute("array", true);
                 if (formula.Totals) formula.Column.Append(element);
-                else formula.Column.InsertAt(element, 0);
+                else formula.Column.InsertBefore(element, formula.Column.FirstChild);
             }
         }
 

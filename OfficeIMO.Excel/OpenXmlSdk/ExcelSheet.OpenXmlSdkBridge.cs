@@ -30,6 +30,13 @@ namespace OfficeIMO.Excel {
             part.FeedData(markup);
         }
 
+        /// <summary>Installs the projected SpreadsheetML table under its source relationship id.</summary>
+        internal void InstallProjectedTable(string id, OfficeXmlNode table) {
+            var part = WorksheetPart.AddNewPart<TableDefinitionPart>(id);
+            using var markup = new MemoryStream(table.OuterXml(), writable: false);
+            part.FeedData(markup);
+        }
+
         /// <summary>Attaches the SDK's sheet element and part to a sheet the load read without the SDK.</summary>
         internal void BindToSdk(SpreadsheetDocument document, Sheet sheet, WorksheetPart part) {
             _spreadSheetDocumentValue = document;

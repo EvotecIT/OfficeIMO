@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -232,8 +233,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string sheetName,
             bool allowRelationshipId,
             params string[] allowedNames) {
-            OpenXmlAttribute? unsupported = XlsbOpenXmlAttributeValidator.FindUnsupported(
-                element,
+            OfficeXmlAttribute? unsupported = XlsbOpenXmlAttributeValidator.FindUnsupported(
+                OfficeXmlNode.FromSdk(element),
                 allowedNames,
                 attribute => allowRelationshipId
                     && string.Equals(attribute.LocalName, "id", StringComparison.Ordinal)

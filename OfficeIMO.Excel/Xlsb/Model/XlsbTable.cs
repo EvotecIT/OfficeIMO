@@ -1,9 +1,7 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel.Xlsb.Model {
     /// <summary>A worksheet table decoded from a native Table part (MS-XLSB 2.1.7.51).</summary>
     internal sealed class XlsbTable {
-        internal XlsbTable(string relationshipId, string partName, Table definition, uint id, string displayName,
+        internal XlsbTable(string relationshipId, string partName, OfficeXmlNode definition, uint id, string displayName,
             XlsbCellRange range, uint headerRows, uint totalsRows, IReadOnlyList<string> columns, bool hasUnsupportedContent) {
             RelationshipId = relationshipId;
             PartName = partName;
@@ -24,7 +22,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal string PartName { get; }
 
         /// <summary>The canonical SpreadsheetML projection; clone it before attaching it to a document.</summary>
-        internal Table Definition { get; }
+        internal OfficeXmlNode Definition { get; }
 
         internal uint Id { get; }
 
