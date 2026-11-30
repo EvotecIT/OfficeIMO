@@ -57,14 +57,21 @@ internal sealed partial class Rar5Archive {
         return selected;
     }
 
-    private static void CheckReadable(Member member) {
+    private void CheckReadable(Member member) {
         Member source = member.CopySource ?? member;
-        if (source.Fields.Method != 0)
-            throw new Rar5CompressionNotSupportedException(member.Fields.Name, source.Fields.Method, source.Fields.Dictionary);
+        if (member.CompressionUnsupportedReason is { } memberReason)
+            throw new Rar5CompressionNotSupportedException(member.Fields.Name, member.Fields.Method, member.Fields.Dictionary, memberReason);
+        if (source.CompressionUnsupportedReason is { } sourceReason)
+            throw new Rar5CompressionNotSupportedException(member.Fields.Name, source.Fields.Method, source.Fields.Dictionary, sourceReason);
         if (member.UnsupportedReason is { } reason) throw new NotSupportedException(reason + " " + member.Fields.Name);
+        if (source.Fields.Method != 0)
+            ArchiveLimits.Check(source.Fields.Dictionary, _limits.Window, nameof(ArchiveReadOptions.MaxWindowBytes));
     }
 
     internal long Work => _budget.Work;
+    internal long Expanded => _budget.Expanded;
+
+    internal void CheckReadable(int ordinal) => CheckReadable(_members[ordinal]);
 
     internal bool HasMemberChecksum(int ordinal) {
         Member member = _members[ordinal];
@@ -74,12 +81,15 @@ internal sealed partial class Rar5Archive {
 
     internal long ReadWork(int ordinal) {
         Member member = _members[ordinal];
-        return PayloadWork(member.CopySource ?? member) + (member.CopySource == null ? 0 : CopyRecordWork(member));
+        long work = PayloadWork(member.CopySource ?? member);
+        if (member.CopySource != null)
+            ArchiveLimits.Add(ref work, CopyRecordWork(member), long.MaxValue, nameof(ArchiveReadOptions.MaxDecompressionWorkBytes));
+        return work;
     }
 
     internal byte[] ReadByOrdinal(int ordinal, CancellationToken token) => ReadVerified(_members[ordinal], token);
 
-    /// <summary>Copies a stored member into private staging, which the caller may publish after successful verification.
+    /// <summary>Copies a member into private staging, which the caller may publish after successful verification.
     /// Charges RAR5 expansion and work; the caller separately admits the selected bytes.</summary>
     internal void CopyVerifiedMemberTo(int ordinal, Stream privateSink, CancellationToken token) {
         token.ThrowIfCancellationRequested();
@@ -91,6 +101,7 @@ internal sealed partial class Rar5Archive {
 
     private byte[] ReadVerified(Member member, CancellationToken token) {
         token.ThrowIfCancellationRequested();
+        CheckReadable(member);
         ArchiveLimits.Check(member.Fields.Size, int.MaxValue, nameof(ArchiveReadOptions.MaxEntryBytes));
         Member source = AdmitPayload(member, token);
         var payload = new byte[(int)member.Fields.Size];
@@ -112,14 +123,28 @@ internal sealed partial class Rar5Archive {
 
     private static long CopyRecordWork(Member member) => member.Parts[0].Integrity.Hash == null ? 64 : 4096;
 
-    // Allow independently for copying, piece checks, and the final checksum over the whole member.
-    private static long PayloadWork(Member member) =>
-        checked(3 * Math.Max(64L, member.Fields.Size) + 4096L * member.Parts.Count(part => part.Integrity.Hash != null));
+    private long PayloadWork(Member member) {
+        long size = Math.Max(64L, member.Fields.Size);
+        long hashes = 4096L * member.Parts.Count(part => part.Integrity.Hash != null);
+        try {
+            return member.Fields.Method == 0 ? checked(3 * size + hashes)
+                // Later block and filter work is charged as its framing and lengths are discovered.
+                : checked(4 * size + 8 * member.PackedLength + Math.Min(member.Fields.Dictionary, member.Fields.Size)
+                    + hashes + Rar5Decoder.TableWork);
+        } catch (OverflowException error) {
+            throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
+        }
+    }
 
     private void CopyPayload(Member member, Stream privateSink, CancellationToken token) {
         long size = member.Fields.Size;
         Part finalPart = member.Parts[member.Parts.Count - 1];
         var whole = new PayloadVerification(finalPart.Integrity);
+        if (member.Fields.Method != 0) {
+            CopyCompressedPayload(member, finalPart, whole, privateSink, token);
+            whole.Check(member.Path, finalPart.Offset, token);
+            return;
+        }
         if (size == 0) {
             whole.Check(member.Path, finalPart.Offset, token);
             return;
@@ -144,6 +169,23 @@ internal sealed partial class Rar5Archive {
             piece?.Check(member.Path, part.Offset, token);
         }
         whole.Check(member.Path, finalPart.Offset, token);
+    }
+
+    private void CopyCompressedPayload(Member member, Part part, PayloadVerification integrity, Stream sink, CancellationToken token) {
+        part.Source.Position = part.Offset;
+        var decoder = new Rar5Decoder(part.Source, part.Length, member.Fields.Size, (int)member.Fields.Dictionary, _budget, Write, token);
+        try {
+            decoder.Decode();
+        } catch (InvalidDataException error) {
+            throw new InvalidDataException(
+                FormattableString.Invariant($"RAR5 member '{member.Path}' at byte offset {part.Offset}: {error.Message}"), error);
+        }
+
+        void Write(byte[] bytes, int count) {
+            integrity.Append(bytes, count);
+            token.ThrowIfCancellationRequested();
+            sink.Write(bytes, 0, count);
+        }
     }
 
     private sealed class PayloadVerification {

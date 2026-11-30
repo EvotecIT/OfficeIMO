@@ -139,7 +139,7 @@
       "family": "books"
     },
     {
-      "name": "Comic book RAR 5 (stored)",
+      "name": "Comic book RAR 5",
       "family": "books"
     },
     {
@@ -1342,7 +1342,7 @@
     },
     {
       "id": "ebook-cbr-cbz",
-      "source": "Comic book RAR 5 (stored)",
+      "source": "Comic book RAR 5",
       "target": "Comic book ZIP",
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
@@ -1356,7 +1356,7 @@
     },
     {
       "id": "ebook-cbr-epub",
-      "source": "Comic book RAR 5 (stored)",
+      "source": "Comic book RAR 5",
       "target": "EPUB",
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
@@ -1370,7 +1370,7 @@
     },
     {
       "id": "ebook-cbr-html",
-      "source": "Comic book RAR 5 (stored)",
+      "source": "Comic book RAR 5",
       "target": "HTML",
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
@@ -1384,7 +1384,7 @@
     },
     {
       "id": "ebook-cbr-markdown",
-      "source": "Comic book RAR 5 (stored)",
+      "source": "Comic book RAR 5",
       "target": "Markdown",
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
@@ -1398,7 +1398,7 @@
     },
     {
       "id": "ebook-cbr-pdf",
-      "source": "Comic book RAR 5 (stored)",
+      "source": "Comic book RAR 5",
       "target": "PDF",
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
