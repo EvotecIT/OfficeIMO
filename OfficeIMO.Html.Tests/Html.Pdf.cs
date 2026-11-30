@@ -2143,6 +2143,62 @@ public sealed class HtmlPdfTests {
         Assert.Equal("😀 end", anchor.ParentElement!.TextContent);
     }
 
+    [Theory]
+    [InlineData(20)]
+    [InlineData(-10)]
+    public void Pdf_ToSemanticHtml_HitsThePaintedGlyphWithCharacterSpacing(int spacing) {
+        const string uri = "https://example.com/painted-glyph";
+        // Helvetica W starts at x=20 and paints 11.328 points wide at 12 pt.
+        // The annotation covers its painted center regardless of the next glyph's displacement.
+        string content = FormattableString.Invariant($"BT /F1 12 Tf {spacing} Tc 20 100 Td (Wi) Tj ET");
+        byte[] pdf = CreateTextWithLinkPdf(content, "24 98 30 111", uri);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(
+            PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options));
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal("W", anchor.TextContent);
+        Assert.Equal("i", anchor.NextSibling?.TextContent);
+    }
+
+    [Fact]
+    public void Pdf_ToSemanticHtml_HitsThePaintedGlyphAfterCollapsedWhitespace() {
+        const string uri = "https://example.com/normalized-glyph";
+        const string content = "BT /F1 12 Tf 20 Tc 20 100 Td (W  i) Tj ET";
+        byte[] pdf = CreateTextWithLinkPdf(content, "98 98 101 111", uri);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(
+            PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options));
+        var anchor = Assert.Single(parsed.QuerySelectorAll("p:not(.pdf-link) > a[href='" + uri + "']"));
+        Assert.Equal("i", anchor.TextContent);
+        Assert.Equal("W i", anchor.ParentElement!.TextContent);
+        Assert.Empty(parsed.QuerySelectorAll("p.pdf-link"));
+    }
+
+    [Theory]
+    [InlineData("60 115 80 115 80 130 60 130", true)]
+    [InlineData("31.328 111 20 98 20 111 31.328 98", false)]
+    public void Pdf_ToSemanticHtml_UsesRectangleFallbackOnlyForUnmappedQuadGeometry(string secondQuad, bool needsFallback) {
+        const string uri = "https://example.com/partial-link";
+        const string content = "BT /F1 12 Tf 20 100 Td (Wi) Tj ET";
+        string quads = "20 98 31.328 98 31.328 111 20 111 " + secondQuad;
+        byte[] pdf = CreateTextWithLinkPdf(content, "20 98 80 130", uri, quads);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(
+            PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options));
+        var anchor = Assert.Single(parsed.QuerySelectorAll("p:not(.pdf-link) > a[href='" + uri + "']"));
+        Assert.Equal("W", anchor.TextContent);
+        Assert.Equal("i", anchor.NextSibling?.TextContent);
+        var fallback = parsed.QuerySelectorAll("p.pdf-link > a[href='" + uri + "']");
+        if (needsFallback) Assert.Single(fallback);
+        else Assert.Empty(fallback);
+    }
+
     private static byte[] CreateTextWithLinkPdf(string content, string rectangle, string uri, string? quadPoints = null) {
         string quads = quadPoints is null ? string.Empty : $" /QuadPoints [{quadPoints}]";
         return Encoding.ASCII.GetBytes($"""

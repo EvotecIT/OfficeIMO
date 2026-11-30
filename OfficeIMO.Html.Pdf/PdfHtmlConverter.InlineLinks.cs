@@ -20,6 +20,7 @@ public static partial class PdfHtmlConverterExtensions {
     private sealed class SemanticInlineLinks {
         private readonly List<PdfCore.PdfLogicalLinkAnnotation> _candidates;
         private readonly HashSet<PdfCore.PdfLogicalLinkAnnotation> _written = new();
+        private readonly Dictionary<PdfCore.PdfLogicalLinkAnnotation, HashSet<PdfCore.PdfSelectionQuad>> _writtenQuads = new();
         private readonly long _regionCount;
         private long _remainingWork;
 
@@ -49,7 +50,21 @@ public static partial class PdfHtmlConverterExtensions {
             return segments?.Any(static segment => segment.Link is not null) == true ? segments : null;
         }
 
-        internal void MarkWritten(PdfCore.PdfLogicalLinkAnnotation link) => _written.Add(link);
+        internal void MarkWritten(PdfCore.PdfLogicalLinkAnnotation link, PdfCore.PdfSelectionQuad? quad) {
+            if (link.SourceLink.QuadRegions is not { } regions) {
+                _written.Add(link);
+            } else if (quad is not null && !_written.Contains(link)) {
+                if (!_writtenQuads.TryGetValue(link, out var mapped)) {
+                    _writtenQuads.Add(link, mapped = new HashSet<PdfCore.PdfSelectionQuad>());
+                }
+                mapped.Add(quad);
+                if (mapped.Count == regions.Count) {
+                    _writtenQuads.Remove(link);
+                    _written.Add(link);
+                }
+            }
+        }
+
         internal bool IsWritten(PdfCore.PdfLogicalLinkAnnotation link) => _written.Contains(link);
     }
 }
