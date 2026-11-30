@@ -1,3 +1,6 @@
+using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+
 namespace OfficeIMO.Excel {
     /// <summary>Scans live worksheet cells without loading unrelated worksheet parts.</summary>
     internal static class ExcelWorksheetScan {
@@ -13,6 +16,46 @@ namespace OfficeIMO.Excel {
         internal static IEnumerable<ExcelGridCell> Cells(ExcelWorksheetGrid grid) {
             foreach (ExcelGridRow row in grid.Rows) {
                 foreach (ExcelGridCell cell in row.Cells()) yield return cell;
+            }
+        }
+
+        /// <summary>Enumerates values in worksheet order without promoting compact cells to editable markup.</summary>
+        internal static IEnumerable<CellValueView> ReadCells(ExcelWorksheetGrid grid) {
+            int rowIndex = 0;
+            foreach (ExcelGridRow row in grid.Rows) {
+                string? index = row.Markup.Attribute("r");
+                if (index == null || (uint.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint explicitIndex)
+                    && explicitIndex <= ExcelA1.MaxRows)) {
+                    ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref rowIndex);
+                }
+                // A malformed row index is irrelevant to the addresses on its markup cells.
+                foreach (CellValueView cell in ReadCells(row, rowIndex)) yield return cell;
+            }
+        }
+
+        internal static IEnumerable<CellValueView> ReadCells(ExcelGridRow row, int rowIndex) {
+            int compact = 0;
+            foreach (ExcelGridCell cell in row.MarkupCells) {
+                int preceding = row.CompactsBefore(cell);
+                while (compact < preceding) yield return new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));
+                yield return new CellValueView(row, rowIndex, cell, default);
+            }
+            while (compact < row.CompactCount) yield return new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));
+        }
+
+        internal readonly record struct CellValueView(ExcelGridRow Row, int RowIndex, ExcelGridCell? Cell, ExcelStoredCell Compact) {
+            internal string? Reference => Cell != null ? Cell.Reference : ExcelA1.CellReference(RowIndex, Compact.Column);
+            internal int Column => Cell != null ? ExcelA1.ParseColumnIndexFromCellReferenceFast(Cell.Reference) : Compact.Column;
+            internal ExcelCellValueType? ValueType => Cell != null ? Cell.ValueType : Compact.ValueType;
+            internal uint? StyleIndex => Cell != null ? Cell.StyleIndex : Compact.HasStyle ? Compact.Style : null;
+            internal string? ValueText => Cell != null ? Cell.ValueText : Compact.Value;
+            internal OfficeXmlNode InlineString => Cell?.InlineString ?? default;
+            internal string? FormulaText => Cell?.CellFormula?.Text;
+        }
+
+        internal static IEnumerable<ExcelGridCell> CellMarkup(ExcelWorksheetGrid grid) {
+            foreach (ExcelGridRow row in grid.Rows) {
+                foreach (ExcelGridCell cell in row.MarkupCells) yield return cell;
             }
         }
 

@@ -201,8 +201,9 @@ namespace OfficeIMO.Excel {
 
             ExcelWorksheetGrid grid = GetOrCreateSheetData();
             ExcelGridRow rowElement = GetOrCreateRowForCell(grid, row, out bool created);
-            if (!created) {
-                if (NormalizeReadRuleRow(rowElement)) _lastAccessedCell = null;
+            if (!created && NormalizeReadRuleRow(rowElement)) _lastAccessedCell = null;
+            bool append = created || rowElement.IsAfterLastCell(column);
+            if (!append) {
                 ExcelGridCell? existing = TryGetCellInRow(rowElement, row, column);
                 if (existing != null) return existing;
 
@@ -218,7 +219,7 @@ namespace OfficeIMO.Excel {
             node.SetAttribute("r", BuildCellReference(row, column));
             uint inherited = ResolveInheritedCellStyle(grid, created ? null : rowElement, column);
             if (inherited != 0U) node.SetUInt32Attribute("s", inherited);
-            ExcelGridCell added = rowElement.AddMarkupCell(node, rowElement.FindFollowingMarkupCell(column));
+            ExcelGridCell added = rowElement.AddMarkupCell(node, append ? null : rowElement.FindFollowingMarkupCell(column));
             CacheLastAccessedCell(rowElement, row, column, added);
             return added;
         }
@@ -241,11 +242,15 @@ namespace OfficeIMO.Excel {
             }
 
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode columns = grid.Metadata.Child(spreadsheet, "cols");
-            foreach (OfficeXmlNode definition in columns.Children(spreadsheet, "col")) {
-                if (definition.UInt32Attribute("min") is uint minimum && minimum <= (uint)column
-                    && definition.UInt32Attribute("max") is uint maximum && (uint)column <= maximum) {
-                    return definition.UInt32Attribute("style") ?? 0U;
+            OfficeXmlNode sheetData = grid.Metadata.Child(spreadsheet, "sheetData");
+            for (OfficeXmlNode columns = sheetData.Exists ? sheetData.PreviousSibling : grid.Metadata.LastChild;
+                    columns.Exists; columns = columns.PreviousSibling) {
+                if (!columns.Is(spreadsheet, "cols")) continue;
+                foreach (OfficeXmlNode definition in columns.Children(spreadsheet, "col")) {
+                    if (definition.UInt32Attribute("min") is uint minimum && minimum <= (uint)column
+                        && definition.UInt32Attribute("max") is uint maximum && (uint)column <= maximum) {
+                        return definition.UInt32Attribute("style") ?? 0U;
+                    }
                 }
             }
             return 0U;
@@ -477,6 +482,18 @@ namespace OfficeIMO.Excel {
 
             string resolved = ResolveRichValueError(cell, value) ?? string.Empty;
             return type == ExcelCellValueType.String ? Utilities.ExcelSanitizer.DecodeXString(resolved) : resolved;
+        }
+
+        internal string GetCellText(ExcelWorksheetScan.CellValueView cell, SharedStringCache? sharedStrings = null) {
+            if (cell.Cell != null) return GetCellText(cell.Cell, sharedStrings);
+            string? value = cell.ValueText;
+            if (cell.ValueType == ExcelCellValueType.SharedString) {
+                return TryParseCellTextSharedStringIndex(value, out int index)
+                    ? (sharedStrings ?? BuildCellTextSharedStringSnapshot()).Get(index) ?? string.Empty
+                    : string.Empty;
+            }
+            return cell.ValueType == ExcelCellValueType.String
+                ? Utilities.ExcelSanitizer.DecodeXString(value ?? string.Empty) : value ?? string.Empty;
         }
 
         private static string ReadInlineCellText(OfficeXmlNode inline) {

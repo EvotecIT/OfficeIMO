@@ -305,6 +305,16 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
+                if (!inStringLiteral && ch == '\'') {
+                    int end = FindQuotedTokenEnd(text, i);
+                    if (end > i && end + 1 < text.Length && text[end + 1] is '!' or ':') {
+                        // A double quote in an unchanged sheet qualifier is part of its name.
+                        builder.Append(text, i, end - i + 1);
+                        i = end + 1;
+                        continue;
+                    }
+                }
+
                 builder.Append(ch);
                 i++;
             }

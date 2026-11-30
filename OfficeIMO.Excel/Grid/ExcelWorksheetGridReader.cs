@@ -122,8 +122,12 @@ namespace OfficeIMO.Excel {
             string? firstEmptyCellStyle = null;
             foreach (OfficeXmlNode rowNode in sheetData.Children(Spreadsheet, "row")) {
                 ExcelGridRow row = grid.AdoptRow(rowNode);
+                int previousColumn = 0;
                 foreach (OfficeXmlNode cell in rowNode.Children(Spreadsheet, "c")) {
                     row.AdoptMarkupCell(cell);
+                    if (!ExcelA1.TryParseCellReferenceFast(cell.Attribute("r"), out _, out int column)
+                        || column <= previousColumn) row.HasOrderedCells = false;
+                    previousColumn = column;
                     if (cell.Attribute("s") != "") continue;
 
                     emptyCellStyles++;

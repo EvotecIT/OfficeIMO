@@ -444,7 +444,7 @@ namespace OfficeIMO.Excel {
                     ExcelSheet owner = document.GetWorksheetForPart(worksheetPart);
                     ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
                     long available = maximumCharacters - characters;
-                    long limit = available > long.MaxValue / 4 ? long.MaxValue : Math.Max(available * 4, 1);
+                    long limit = available >= int.MaxValue / 4 ? int.MaxValue : Math.Max(available * 4, 1);
                     using var worksheetSnapshot = new OfficeBoundedMemoryStream(limit);
                     ExcelSheet.WriteWorksheet(grid, worksheetSnapshot);
                     byte[] worksheetBytes = worksheetSnapshot.ToArray();

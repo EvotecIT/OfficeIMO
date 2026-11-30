@@ -44,12 +44,13 @@ namespace OfficeIMO.Excel {
 
             writer.Write("<sheetData>");
 
+            model.Grid.EnsureRowPositions();
             foreach (ExcelGridRow row in model.Grid.Rows) {
                 AppendSimpleRowStart(builder, row);
                 int stored = 0;
                 foreach (ExcelGridCell cell in row.MarkupCells) {
-                    int column = ExcelA1.ParseColumnIndexFromCellReferenceFast(cell.Reference);
-                    while (stored < row.CompactCount && row.CompactCellAt(stored).Column < column) {
+                    int preceding = row.CompactsBefore(cell);
+                    while (stored < preceding) {
                         AppendSimpleCompactCell(builder, row.CompactCellAt(stored++), row);
                     }
                     AppendSimpleCell(builder, cell.Reference, cell.StyleIndex, cell.ValueType, cell.ValueText, cell.CellFormula, cell.InlineString);
@@ -180,7 +181,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void AppendSimpleCompactCell(System.Text.StringBuilder builder, in ExcelStoredCell cell, ExcelGridRow row) {
-            string reference = ExcelA1.CellReference(checked((int)row.RowIndex.GetValueOrDefault()), cell.Column);
+            string reference = ExcelA1.CellReference(row.EffectiveIndex, cell.Column);
             AppendSimpleCell(builder, reference, cell.HasStyle ? cell.Style : null, cell.ValueType, cell.Value, null, default);
         }
 

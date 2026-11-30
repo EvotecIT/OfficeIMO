@@ -8,6 +8,32 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public class StreamingAutoFitTests {
+#if NET6_0_OR_GREATER
+    [Fact]
+    public void AutoFitSpillFileUsesPrivatePermissionsAndIsDeletedOnClose() {
+        string prefix = "OfficeIMO-Excel-AutoFit-" + Guid.NewGuid().ToString("N") + "-";
+        byte[] row = Encoding.UTF8.GetBytes("<row><c><v>42</v></c></row>");
+        string path;
+        using (var spool = new ExcelSpillStream(memoryLimit: 1, filePrefix: prefix)) {
+            spool.WriteByte(row[0]);
+            spool.Write(row, 1, row.Length - 1);
+
+            path = Assert.Single(Directory.GetFiles(Path.GetTempPath(), prefix + "*.xml"));
+            if (OperatingSystem.IsWindows()) {
+                Assert.True(new FileInfo(path).GetAccessControl().AreAccessRulesProtected);
+            } else {
+                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+            }
+            spool.Position = 0;
+            using var output = new MemoryStream();
+            spool.CopyTo(output);
+            Assert.Equal(row, output.ToArray());
+        }
+
+        Assert.False(File.Exists(path));
+    }
+#endif
+
     [Fact]
     public void StyleCatalogIgnoresMatchingElementsInExtensionAndCompatibilityMarkup() {
         var catalog = ExcelSheet.AutoFitStyleCatalog.Parse("""

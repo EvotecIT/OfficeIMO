@@ -184,7 +184,8 @@ namespace OfficeIMO.Excel {
                     }
                     cell.CellFormula = formula;
                 }
-                cell.ValueText = source.ValueText;
+                OfficeXmlNode value = source.Markup.Child(OfficeXmlNamespaces.SpreadsheetML, "v");
+                if (value.Exists) cell.Markup.Append(value.Clone(preserveMarkup: true));
                 cell.InlineString = source.InlineString.Clone(preserveMarkup: true);
                 foreach (OfficeXmlNode child in source.Markup.Children()) {
                     if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML || child.LocalName is not ("f" or "v" or "is")) {

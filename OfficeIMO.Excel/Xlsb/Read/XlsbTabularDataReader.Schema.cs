@@ -40,7 +40,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     (double[])_numbers.Clone(),
                     (bool[])_booleans.Clone(),
                     (string?[])_strings.Clone(),
-                    (object?[])_customValues.Clone()));
+                    (object?[])_customValues.Clone(),
+                    _storedValues == null ? null : (bool[])_storedValues.Clone()));
                 for (int ordinal = 0; ordinal < FieldCount; ordinal++) {
                     if (mixed[ordinal]
                         || _kinds[ordinal] == XlsbTabularValueKind.Empty
@@ -78,6 +79,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             Array.Copy(row.Booleans, _booleans, FieldCount);
             Array.Copy(row.Strings, _strings, FieldCount);
             Array.Copy(row.CustomValues, _customValues, FieldCount);
+            if (row.StoredValues != null) Array.Copy(row.StoredValues, _storedValues!, FieldCount);
         }
 
         private static Type[] CreateObjectColumnTypes(int fieldCount) {
@@ -95,12 +97,14 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 double[] numbers,
                 bool[] booleans,
                 string?[] strings,
-                object?[] customValues) {
+                object?[] customValues,
+                bool[]? storedValues) {
                 Kinds = kinds;
                 Numbers = numbers;
                 Booleans = booleans;
                 Strings = strings;
                 CustomValues = customValues;
+                StoredValues = storedValues;
             }
 
             internal XlsbTabularValueKind[] Kinds { get; }
@@ -112,6 +116,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             internal string?[] Strings { get; }
 
             internal object?[] CustomValues { get; }
+
+            internal bool[]? StoredValues { get; }
         }
     }
 }

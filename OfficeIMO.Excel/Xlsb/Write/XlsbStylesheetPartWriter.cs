@@ -1,5 +1,4 @@
 using System.Xml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -39,10 +38,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const int BrtStyle = 48;
 
         /// <summary>Defines style zero even when a new workbook has no explicit formatting.</summary>
-        internal static byte[] CreateForNewWorkbook(Stylesheet? stylesheet, out int cellFormatCount, long maximumBytes = int.MaxValue,
-            IReadOnlyList<Font>? additionalFonts = null) =>
-            Create(OfficeXmlNode.FromSdk(stylesheet ?? ExcelDocument.CreateDefaultStylesheet()), out cellFormatCount,
-                maximumBytes, additionalFonts?.Select(font => OfficeXmlNode.FromSdk(font)));
+        internal static byte[] CreateForNewWorkbook(OfficeXmlNode stylesheet, out int cellFormatCount, long maximumBytes = int.MaxValue,
+            IEnumerable<OfficeXmlNode>? additionalFonts = null) =>
+            Create(stylesheet.IsNone ? ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(ExcelDocument.CreatedStylesXml(null))).Root : stylesheet,
+                out cellFormatCount, maximumBytes, additionalFonts);
 
         /// <summary>Encodes a generated SpreadsheetML stylesheet without loading the SDK model.</summary>
         internal static byte[] CreateFromMarkup(string stylesheetXml) {
@@ -164,9 +163,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, endRecord);
         }
 
-        internal static XlsbGeneratedRecord CreateNumberFormatRecord(NumberingFormat value) {
+        internal static XlsbGeneratedRecord CreateNumberFormatRecord(OfficeXmlNode value) {
             using var output = new MemoryStream();
-            WriteNumberFormat(output, OfficeXmlNode.FromSdk(value));
+            WriteNumberFormat(output, value);
             output.Position = 0;
             var record = XlsbRecordReader.ReadAll(output).Single();
             return new XlsbGeneratedRecord(record.Type, record.Data);
@@ -191,12 +190,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, record.Type, record.Payload);
         }
 
-        internal static XlsbGeneratedRecord CreateFontRecord(Font font) => CreateFontRecord(OfficeXmlNode.FromSdk(font));
+        internal static XlsbGeneratedRecord CreateFontRecord(OfficeXmlNode font) =>
+            CreateFontRecord(font, forComparison: false);
 
-        private static XlsbGeneratedRecord CreateFontRecord(OfficeXmlNode font) {
+        internal static XlsbGeneratedRecord CreateFontRecord(OfficeXmlNode font, bool forComparison) {
             string name = Child(font, "name").Attribute("val") ?? "Calibri";
             double size = ReadDouble(Child(font, "sz"), "val") ?? 11D;
-            if (string.IsNullOrWhiteSpace(name) || name.Length > 31 || size <= 0D || size > 409.55D) {
+            bool fitsNativeRecord = name.Length <= 31 && size >= 0D && size <= ushort.MaxValue / 20D;
+            if (!fitsNativeRecord || !forComparison && (string.IsNullOrWhiteSpace(name) || size <= 0D || size > 409.55D)) {
                 throw new NotSupportedException("Native XLSB generation found a font with an unsupported name or size.");
             }
 
@@ -229,9 +230,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbGeneratedRecord(BrtFont, payload.ToArray());
         }
 
-        internal static XlsbGeneratedRecord CreateFillRecord(Fill value) {
+        internal static XlsbGeneratedRecord CreateFillRecord(OfficeXmlNode value) {
             using var output = new MemoryStream();
-            WriteFill(output, OfficeXmlNode.FromSdk(value));
+            WriteFill(output, value);
             output.Position = 0;
             var record = XlsbRecordReader.ReadAll(output).Single();
             return new XlsbGeneratedRecord(record.Type, record.Data);
@@ -253,9 +254,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, BrtFill, payload.ToArray());
         }
 
-        internal static XlsbGeneratedRecord CreateBorderRecord(Border value) {
+        internal static XlsbGeneratedRecord CreateBorderRecord(OfficeXmlNode value) {
             using var output = new MemoryStream();
-            WriteBorder(output, OfficeXmlNode.FromSdk(value));
+            WriteBorder(output, value);
             output.Position = 0;
             var record = XlsbRecordReader.ReadAll(output).Single();
             return new XlsbGeneratedRecord(record.Type, record.Data);
@@ -296,10 +297,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, record.Type, record.Payload);
         }
 
-        internal static XlsbGeneratedRecord CreateCellFormatRecord(CellFormat format, bool isStyleFormat = false) =>
-            CreateCellFormatRecord(OfficeXmlNode.FromSdk(format), isStyleFormat);
-
-        private static XlsbGeneratedRecord CreateCellFormatRecord(OfficeXmlNode format, bool isStyleFormat) {
+        internal static XlsbGeneratedRecord CreateCellFormatRecord(OfficeXmlNode format, bool isStyleFormat = false) {
             using var payload = new MemoryStream(16);
             WriteUInt16(payload, isStyleFormat ? ushort.MaxValue : ToUInt16(XlsbWorkbookMarkup.ReadUInt32(format, "xfId") ?? 0U, "parent style"));
             ushort numberFormatId = ToUInt16(XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") ?? 0U, "number format");

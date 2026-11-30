@@ -64,6 +64,14 @@ namespace OfficeIMO.Excel {
             return GetAutoFitText(dataType, styleIndex, cell.ValueText ?? string.Empty, context, dateSystem);
         }
 
+        private string GetCompactAutoFitText(ExcelStoredCell cell, uint styleIndex, AutoFitTextContext context) {
+            if (cell.ValueType == XCellValues.SharedString) {
+                return int.TryParse(cell.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+                    ? FormatAutoFitTextValue(GetCachedSharedStringText(id, context), styleIndex, context) : string.Empty;
+            }
+            return GetAutoFitText(cell.ValueType, styleIndex, cell.Value ?? string.Empty, context, _excelDocument.DateSystem);
+        }
+
         /// <summary>The display text of a cell value that is neither a shared nor an inline string, from the cell's parts.</summary>
         private static string GetAutoFitText(ExcelCellValueType? dataType, uint styleIndex, string raw, AutoFitTextContext context, ExcelDateSystem dateSystem) {
             if (string.IsNullOrEmpty(raw)) {
@@ -155,11 +163,10 @@ namespace OfficeIMO.Excel {
             return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out id);
         }
 
-        private static string GetCachedSharedStringText(ExcelGridCell cell, AutoFitTextContext context) {
-            if (!TryGetSharedStringIndex(cell, out int id)) {
-                return string.Empty;
-            }
+        private static string GetCachedSharedStringText(ExcelGridCell cell, AutoFitTextContext context) =>
+            TryGetSharedStringIndex(cell, out int id) ? GetCachedSharedStringText(id, context) : string.Empty;
 
+        private static string GetCachedSharedStringText(int id, AutoFitTextContext context) {
             if (context.SharedStringTexts.TryGetValue(id, out string? cachedText)) {
                 return cachedText;
             }
@@ -174,13 +181,10 @@ namespace OfficeIMO.Excel {
             return text;
         }
 
-        private static IReadOnlyList<AutoFitTextRun>? GetCellAutoFitRichTextRuns(ExcelGridCell cell, AutoFitTextContext context) {
+        private static IReadOnlyList<AutoFitTextRun>? GetCellAutoFitRichTextRuns(ExcelWorksheetScan.CellValueView cell,
+            uint styleIndex, int? sharedId, AutoFitTextContext context) {
             IReadOnlyList<AutoFitTextRun>? runs;
-            if (cell.ValueType == XCellValues.SharedString) {
-                if (!TryGetSharedStringIndex(cell, out int id)) {
-                    return null;
-                }
-
+            if (sharedId is int id) {
                 if (!context.SharedStringRichTextRuns.TryGetValue(id, out runs)) {
                     var sharedStrings = context.SharedStrings;
                     runs = sharedStrings != null && id >= 0 && id < sharedStrings.Count
@@ -193,7 +197,7 @@ namespace OfficeIMO.Excel {
                 return null;
             }
             if (runs == null || runs.Count == 0) return runs;
-            string? formatCode = GetNumberFormatCode(GetCellNumberFormatId(cell, context), context);
+            string? formatCode = GetNumberFormatCode(GetCellNumberFormatId(styleIndex, context), context);
             if (string.IsNullOrEmpty(formatCode) || string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(formatCode, "@", StringComparison.Ordinal)) return runs;
             string raw = string.Concat(runs.Select(run => run.Text));

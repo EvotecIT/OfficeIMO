@@ -197,7 +197,9 @@ namespace OfficeIMO.Excel {
 
                 foreach (ExcelGridCell cell in row.MarkupCells) {
                     foreach (OfficeXmlNode child in cell.Markup.Children()) {
-                        if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML || child.LocalName is not ("f" or "v" or "is")) {
+                        if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
+                            || child.LocalName is not ("f" or "v" or "is")
+                            || child.LocalName == "v" && child.HasAttributes) {
                             skipReason = "Worksheet contains unknown Open XML elements.";
                             return false;
                         }

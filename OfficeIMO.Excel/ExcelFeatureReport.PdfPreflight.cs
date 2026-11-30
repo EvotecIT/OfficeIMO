@@ -185,11 +185,15 @@ namespace OfficeIMO.Excel {
             lastRow = 0;
             lastColumn = 0;
 
-            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())) {
+            foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(sheet.GetOrCreateSheetData())) {
                 string? reference = cell.Reference;
                 if (!ExcelA1.TryParseCellReferenceFast(reference, out int row, out int column)) {
                     continue;
                 }
+                firstRow = Math.Min(firstRow, row);
+                firstColumn = Math.Min(firstColumn, column);
+                lastRow = Math.Max(lastRow, row);
+                lastColumn = Math.Max(lastColumn, column);
             }
 
             return lastRow > 0 && lastColumn > 0;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -13,7 +14,7 @@ namespace OfficeIMO.Excel {
             if (source.Root.HasAttributes || ExcelGridMarkup.ChildCount(source.Root) != source.Rows.Count) return null;
 
             foreach (ExcelGridRow row in source.Rows) {
-                if (row.RowIndex is not uint rowIndex || rowIndex < 1U || rowIndex > ExcelA1.MaxRows
+                if (!TryReadIndex(row.Markup.Attribute("r"), out uint rowIndex) || rowIndex < 1U || rowIndex > ExcelA1.MaxRows
                     || ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count) return null;
 
                 bool newRow = rows.Add(string.Join("|", row.Markup.Attributes()
@@ -48,9 +49,24 @@ namespace OfficeIMO.Excel {
 
         private static bool TryGetShape(ExcelGridCell cell, out CellShape shape) {
             shape = default;
-            if (cell.ValueType is not (null or ExcelCellValueType.Number or ExcelCellValueType.SharedString or ExcelCellValueType.String)) return false;
+
             foreach (OfficeXmlAttribute attribute in cell.Markup.Attributes()) {
-                if (attribute.NamespaceUri.Length != 0 || attribute.LocalName is not ("r" or "s" or "t" or "cm" or "vm")) return false;
+                if (attribute.NamespaceUri.Length != 0) return false;
+                switch (attribute.LocalName) {
+                    case "r":
+                        if (!ExcelA1.TryParseCellReferenceFast(attribute.Value, out _, out _)) return false;
+                        break;
+                    case "s":
+                    case "cm":
+                    case "vm":
+                        if (!TryReadIndex(attribute.Value, out _)) return false;
+                        break;
+                    case "t":
+                        if (attribute.Value is not ("n" or "s" or "str")) return false;
+                        break;
+                    default:
+                        return false;
+                }
             }
 
             int children = 0;
@@ -59,7 +75,9 @@ namespace OfficeIMO.Excel {
                     foreach (OfficeXmlAttribute attribute in child.Attributes()) {
                         if (attribute.NamespaceUri.Length != 0 || attribute.LocalName != "ca") return false;
                     }
-                    children = child.BooleanAttribute("ca") == true ? 2 : 1;
+                    string? calculate = child.Attribute("ca");
+                    if (calculate is not (null or "0" or "1" or "false" or "true")) return false;
+                    children = calculate is "1" or "true" ? 2 : 1;
                 } else if (child.Is(Spreadsheet, "v") && (children & 4) == 0 && !child.HasAttributes) {
                     children |= 4;
                 } else {
@@ -69,6 +87,9 @@ namespace OfficeIMO.Excel {
             shape = new CellShape(cell.StyleIndex, cell.ValueType, children, cell.CellMetadataIndex, cell.ValueMetadataIndex);
             return true;
         }
+
+        private static bool TryReadIndex(string? value, out uint index) =>
+            uint.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out index);
 
         private readonly record struct CellShape(uint? Style, ExcelCellValueType? Type, int Children, uint? Metadata, uint? ValueMetadata);
     }

@@ -169,21 +169,19 @@ namespace OfficeIMO.Excel {
         private sealed class BatchCellWriter {
             private readonly ExcelSheet _sheet;
             private readonly ExcelWorksheetGrid _sheetData;
-            private readonly Dictionary<int, BatchRowState> _rows;
+            private readonly Dictionary<int, (ExcelGridRow Row, BatchRowState? State)> _rows = new();
             private ExcelGridRow? _lastRow;
             private int _lastRowIndex;
 
             internal BatchCellWriter(ExcelSheet sheet) {
                 _sheet = sheet;
                 _sheetData = sheet.GetOrCreateSheetData();
-                _rows = new Dictionary<int, BatchRowState>();
-
                 foreach (var row in _sheetData.Rows) {
                     if (row.RowIndex == null) {
                         continue;
                     }
 
-                    _rows[(int)row.RowIndex.Value] = new BatchRowState(_sheet, row);
+                    _rows[(int)row.RowIndex.Value] = (row, null);
                     if (row.RowIndex.Value >= _lastRowIndex) {
                         _lastRowIndex = (int)row.RowIndex.Value;
                         _lastRow = row;
@@ -192,13 +190,15 @@ namespace OfficeIMO.Excel {
             }
 
             internal ExcelGridCell GetOrCreateCell(int rowIndex, int columnIndex) {
-                if (!_rows.TryGetValue(rowIndex, out BatchRowState? rowState)) {
-                    var row = GetOrCreateRow(rowIndex);
-                    rowState = new BatchRowState(_sheet, row);
-                    _rows[rowIndex] = rowState;
+                if (!_rows.TryGetValue(rowIndex, out var entry)) {
+                    entry = (GetOrCreateRow(rowIndex), null);
+                }
+                if (entry.State == null) {
+                    entry.State = new BatchRowState(_sheet, entry.Row);
+                    _rows[rowIndex] = entry;
                 }
 
-                return rowState.GetOrCreateCell(columnIndex, rowIndex);
+                return entry.State.GetOrCreateCell(columnIndex, rowIndex);
             }
 
             private ExcelGridRow GetOrCreateRow(int rowIndex) {

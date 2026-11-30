@@ -8,7 +8,7 @@ internal sealed partial class OfficeXmlTree {
     /// Writes the part as UTF-8. Unchanged subtrees, start tags, text, comments and instructions of a parsed part are
     /// copied as written; a part that was not changed is written back byte for byte.
     /// </summary>
-    internal void WriteTo(OfficeXmlUtf8Writer writer) {
+    internal void WriteTo(OfficeXmlUtf8Writer writer, bool spaceBeforeEmptyElementClose = false) {
         ArgumentNullException.ThrowIfNull(writer);
         if (Root == NoNode) throw new InvalidOperationException("The part has no root element.");
         writer.ResetScope();
@@ -22,7 +22,7 @@ internal sealed partial class OfficeXmlTree {
         } else {
             writer.WriteRaw(_source, 0, _prologEnd);
         }
-        WriteNode(writer, Root);
+        WriteNode(writer, Root, spaceBeforeEmptyElementClose);
         if (_source != null) writer.WriteRaw(_source, _epilogStart, _sourceLength - _epilogStart);
     }
 
@@ -41,7 +41,7 @@ internal sealed partial class OfficeXmlTree {
         return true;
     }
 
-    private void WriteNode(OfficeXmlUtf8Writer writer, int node) {
+    private void WriteNode(OfficeXmlUtf8Writer writer, int node, bool spaceBeforeEmptyElementClose = false) {
         ref Node record = ref _nodes[node];
         bool sourced = node < _sourceNodeCount;
         ref Span span = ref sourced ? ref _spans[node] : ref _noSpan;
@@ -80,6 +80,7 @@ internal sealed partial class OfficeXmlTree {
             // An element written with an end tag keeps it, even when it has no content now.
             bool keepsEndTag = sourced && !selfClosing;
             if (!hasChildren && !keepsEndTag) {
+                if (spaceBeforeEmptyElementClose) writer.WriteByte((byte)' ');
                 writer.WriteByte((byte)'/');
                 writer.WriteByte((byte)'>');
                 writer.PopScope(scope);
@@ -96,7 +97,7 @@ internal sealed partial class OfficeXmlTree {
             if (_fragmentLeadingMarkup?.TryGetValue(child, out byte[]? fragmentLead) == true) {
                 writer.WriteRaw(fragmentLead, 0, fragmentLead.Length);
             }
-            WriteNode(writer, child);
+            WriteNode(writer, child, spaceBeforeEmptyElementClose);
         }
 
         if (fragmentTail != null) writer.WriteRaw(fragmentTail, 0, fragmentTail.Length);

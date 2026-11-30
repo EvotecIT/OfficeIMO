@@ -19,44 +19,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void NormalizeStylesheet(WorkbookPart workbookPart) {
-            var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            var stylesheet = stylesPart.Stylesheet ??= CreateDefaultStylesheet();
-
-            EnsureStylesheetPrimitives(stylesheet);
-
-            var fonts = stylesheet.Fonts!.Elements<Font>().ToList();
-            var fills = stylesheet.Fills!.Elements<Fill>().ToList();
-            var borders = stylesheet.Borders!.Elements<Border>().ToList();
-            var cellStyleFormats = stylesheet.CellStyleFormats!.Elements<CellFormat>().ToList();
-            var cellFormats = stylesheet.CellFormats!.Elements<CellFormat>().ToList();
-
-            uint maxFontId = (uint)Math.Max(0, fonts.Count - 1);
-            uint maxFillId = (uint)Math.Max(0, fills.Count - 1);
-            uint maxBorderId = (uint)Math.Max(0, borders.Count - 1);
-            uint maxCellStyleFormatId = (uint)Math.Max(0, cellStyleFormats.Count - 1);
-
-            bool stylesChanged = false;
-
-            foreach (var cellFormat in cellFormats) {
-                if (cellFormat.FontId?.Value > maxFontId) {
-                    cellFormat.FontId = 0U;
-                    stylesChanged = true;
-                }
-                if (cellFormat.FillId?.Value > maxFillId) {
-                    cellFormat.FillId = 0U;
-                    stylesChanged = true;
-                }
-                if (cellFormat.BorderId?.Value > maxBorderId) {
-                    cellFormat.BorderId = 0U;
-                    stylesChanged = true;
-                }
-                if (cellFormat.FormatId?.Value > maxCellStyleFormatId) {
-                    cellFormat.FormatId = 0U;
-                    stylesChanged = true;
-                }
-            }
-
-            int cellFormatCount = cellFormats.Count;
+            int cellFormatCount = EditWorkbookStyles(styles => styles.NormalizeCellFormatReferences(), createDefaults: true, loadForSave: true);
             foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
                 bool worksheetChanged = false;
                 foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
@@ -80,10 +43,6 @@ namespace OfficeIMO.Excel {
                 if (worksheetChanged) {
                     sheet.SaveWorksheetMetadata();
                 }
-            }
-
-            if (stylesChanged) {
-                stylesPart.Stylesheet.Save();
             }
         }
 
@@ -212,7 +171,7 @@ namespace OfficeIMO.Excel {
 
         private static void EnsureStylesheetPrimitives(Stylesheet stylesheet) {
             if (stylesheet.Fonts == null || !stylesheet.Fonts.Elements<Font>().Any()) {
-                stylesheet.Fonts = new Fonts(CreateDefaultFont());
+                stylesheet.Fonts = new Fonts(ExcelSheet.CreateDefaultFont());
             } else {
                 var defaultFont = stylesheet.Fonts.Elements<Font>().First();
                 defaultFont.FontSize ??= new FontSize { Val = OfficeTheme.Default.TypeScale.Body.ToPoints() };

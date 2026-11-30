@@ -10,13 +10,43 @@ public sealed partial class PdfReadPage {
         out IReadOnlyList<IReadOnlyList<double>> inkList,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        quadPoints = TryReadEvenNumberArray(annotation, "QuadPoints", minimumCount: 8, requiredMultiple: 8, cancellationToken) ?? Array.Empty<double>();
+        quadPoints = TryReadAnnotationQuadPoints(annotation, cancellationToken) ?? Array.Empty<double>();
         lineCoordinates = TryReadEvenNumberArray(annotation, "L", minimumCount: 4, requiredMultiple: 4, cancellationToken) ?? Array.Empty<double>();
         vertices = TryReadEvenNumberArray(annotation, "Vertices", minimumCount: 4, requiredMultiple: 2, cancellationToken) ?? Array.Empty<double>();
         System.Collections.ObjectModel.ReadOnlyCollection<IReadOnlyList<double>>? parsedInkList = TryReadInkList(annotation, cancellationToken);
         inkList = parsedInkList != null
             ? parsedInkList
             : Array.Empty<IReadOnlyList<double>>();
+    }
+
+    private double[]? TryReadAnnotationQuadPoints(PdfDictionary annotation, CancellationToken cancellationToken) =>
+        TryReadEvenNumberArray(annotation, "QuadPoints", minimumCount: 8, requiredMultiple: 8, cancellationToken);
+
+    private IReadOnlyList<PdfSelectionQuad>? ReadLinkQuadRegions(PdfDictionary annotation,
+        (double X1, double Y1, double X2, double Y2) rectangle, CancellationToken cancellationToken) {
+        double[]? points = TryReadAnnotationQuadPoints(annotation, cancellationToken);
+        if (points is null) return null;
+
+        // A point outside the normalized annotation rectangle invalidates the entire QuadPoints array.
+        for (int index = 0; index < points.Length; index += 2) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (points[index] < rectangle.X1 || points[index] > rectangle.X2 ||
+                points[index + 1] < rectangle.Y1 || points[index + 1] > rectangle.Y2) return null;
+        }
+
+        var regions = new List<PdfSelectionQuad>(points.Length / 8);
+        var corners = new PdfSelectionPoint[4];
+        for (int offset = 0; offset < points.Length; offset += 8) {
+            cancellationToken.ThrowIfCancellationRequested();
+            for (int corner = 0; corner < corners.Length; corner++) {
+                int index = offset + corner * 2;
+                corners[corner] = new PdfSelectionPoint(points[index], points[index + 1]);
+            }
+            // An unusable enclosed quad can leave part of the link unrepresented. Keep its standalone entry.
+            if (PdfSelectionQuad.FromUnorderedCorners(corners) is not { } quad) return Array.Empty<PdfSelectionQuad>();
+            regions.Add(quad);
+        }
+        return regions.AsReadOnly();
     }
 
     private double[]? TryReadEvenNumberArray(PdfDictionary dictionary, string key, int minimumCount, int requiredMultiple, CancellationToken cancellationToken) {

@@ -87,15 +87,28 @@ namespace OfficeIMO.Excel {
             bool canCancel = ct.CanBeCanceled;
             for (int rowIndex = r1 + 1; rowIndex <= r2; rowIndex++) {
                 if (canCancel && ((rowIndex - r1) & 1023) == 0) ct.ThrowIfCancellationRequested();
+                if (!source.SelectRow(rowIndex, ct, ct)) {
+                    if (!_opt.SkipEmptyMappedRows) yield return new T();
+                    continue;
+                }
+
+                if (_opt.SkipEmptyMappedRows && !HasStoredMappedValue(source, bindings)) continue;
+
                 var target = new T();
-                if (source.SelectRow(rowIndex, ct, ct)) {
-                    for (int columnOffset = 0; columnOffset < bindings.Length; columnOffset++) {
-                        TypedPropertyBinding<T>? binding = bindings[columnOffset];
-                        if (binding != null) ReadUtf8ValueIntoTypedObject(source, columnOffset, binding, target);
-                    }
+                for (int columnOffset = 0; columnOffset < bindings.Length; columnOffset++) {
+                    TypedPropertyBinding<T>? binding = bindings[columnOffset];
+                    if (binding != null) ReadUtf8ValueIntoTypedObject(source, columnOffset, binding, target);
                 }
                 yield return target;
             }
+        }
+
+        private static bool HasStoredMappedValue<T>(ExcelUtf8RangeRowSource source, TypedPropertyBinding<T>?[] bindings) {
+            for (int columnOffset = 0; columnOffset < bindings.Length; columnOffset++) {
+                if (bindings[columnOffset] != null && !source.IsNull(columnOffset)) return true;
+            }
+
+            return false;
         }
 
         private static bool CanUseUtf8TypedBindings<T>(TypedPropertyBinding<T>?[] bindings) {

@@ -73,11 +73,14 @@ namespace OfficeIMO.Excel {
             int compact = 0;
             int nextColumn = 1;
             foreach (ExcelGridCell cell in row.MarkupCells) {
+                int preceding = row.CompactsBefore(cell);
+                while (compact < preceding) {
+                    int compactColumn = row.CompactCellAt(compact++).Column;
+                    nextColumn = compactColumn + 1;
+                    yield return (rowIndex, compactColumn);
+                }
                 int column = ExcelWorksheetCoordinates.GetColumnIndex(cell.Reference, ref nextColumn);
                 if (!ExcelA1.TryParseCellReferenceFast(cell.Reference, out int explicitRow, out _)) explicitRow = rowIndex;
-                while (compact < row.CompactCount && row.CompactCellAt(compact).Column < column) {
-                    yield return (rowIndex, row.CompactCellAt(compact++).Column);
-                }
                 yield return (explicitRow, column);
             }
             while (compact < row.CompactCount) yield return (rowIndex, row.CompactCellAt(compact++).Column);

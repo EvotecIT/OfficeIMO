@@ -48,9 +48,11 @@ namespace OfficeIMO.Excel {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
                 ExcelWorksheetGrid grid = GetOrCreateSheetData();
-                var cleared = new HashSet<uint>();
+                grid.EnsureRowPositions();
+                var cleared = new HashSet<int>();
                 foreach (ExcelGridRow row in grid.Rows.ToArray()) {
-                    if (row.RowIndex is not uint index || index < (uint)startRow || index > (uint)endRow || !cleared.Add(index)) continue;
+                    int index = row.EffectiveIndex;
+                    if (index < startRow || index > endRow || !cleared.Add(index)) continue;
                     row.OutlineLevel = null;
                     row.Collapsed = null;
                     if (unhide) row.Hidden = null;

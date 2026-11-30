@@ -17,34 +17,20 @@ namespace OfficeIMO.Excel {
                 return cachedAddress;
             }
 
-            var ws = WorksheetRoot;
-            var sd = GetOrCreateSheetData();
-            if (sd == null) {
-                SetFindFirstCacheIfAllowed(null);
-                return null;
-            }
-
+            var grid = GetOrCreateSheetData();
             var sharedStringCache = BuildCellTextSharedStringSnapshot();
             var sharedStringMatches = sharedStringCache.FindIndexesContaining(text, StringComparison.OrdinalIgnoreCase);
-            foreach (var row in sd.Rows) {
-                foreach (var cell in row.Cells()) {
-                    if (TryGetSharedStringCellIndex(cell, out int sharedStringIndex)) {
-                        if (sharedStringMatches != null && sharedStringMatches.Contains(sharedStringIndex)) {
-                            string? address = cell.Reference;
-                            SetFindFirstCacheIfAllowed(address);
-                            return address;
-                        }
-
-                        continue;
-                    }
-
-                    var t = GetCellText(cell);
-                    if (!string.IsNullOrEmpty(t) && t.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0) {
-                        string? address = cell.Reference;
-                        SetFindFirstCacheIfAllowed(address);
-                        return address;
-                    }
+            foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(grid)) {
+                if (cell.ValueType == ExcelCellValueType.SharedString
+                    && TryParseCellTextSharedStringIndex(cell.ValueText ?? cell.Cell?.Markup.InnerText, out int sharedStringIndex)) {
+                    if (sharedStringMatches == null || !sharedStringMatches.Contains(sharedStringIndex)) continue;
+                } else if (GetCellText(cell, sharedStringCache).IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0) {
+                    continue;
                 }
+
+                string? address = cell.Reference;
+                SetFindFirstCacheIfAllowed(address);
+                return address;
             }
 
             SetFindFirstCacheIfAllowed(null);

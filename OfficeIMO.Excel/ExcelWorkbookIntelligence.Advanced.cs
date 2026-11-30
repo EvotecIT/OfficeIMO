@@ -464,7 +464,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 return styles;
-            }, includePendingCells: true, readGrid: grid => ExcelWorksheetScan.Cells(grid)
+            }, includePendingCells: true, readGrid: grid => ExcelWorksheetScan.ReadCells(grid)
                 .Where(cell => !string.IsNullOrWhiteSpace(cell.Reference))
                 .Select(cell => new KeyValuePair<string, string>(cell.Reference!, cell.StyleIndex?.ToString(CultureInfo.InvariantCulture) ?? string.Empty))
                 .ToArray());

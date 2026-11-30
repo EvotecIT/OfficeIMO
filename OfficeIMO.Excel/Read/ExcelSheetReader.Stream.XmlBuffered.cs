@@ -5,7 +5,8 @@ namespace OfficeIMO.Excel {
     /// Streaming APIs for large ranges.
     /// </summary>
     internal sealed partial class ExcelSheetReader {
-        private IEnumerable<RangeChunk> ReadRangeStreamXmlFast(int r1, int c1, int r2, int c2, int chunkRows, CancellationToken ct, bool preserveDateSerial = false) {
+        private IEnumerable<RangeChunk> ReadRangeStreamXmlFast(int r1, int c1, int r2, int c2, int chunkRows, CancellationToken ct, bool preserveDateSerial = false,
+            bool trackStoredValues = false) {
             using var stream = OpenReaderWorksheetStream(default);
             RewindWorksheetStream(stream);
             using var reader = OpenWorksheetXmlReader(stream);
@@ -15,6 +16,7 @@ namespace OfficeIMO.Excel {
             int currentWindow = -1;
             int currentStartRow = 0;
             object?[][]? currentRows = null;
+            bool[][]? currentPresence = null;
             int nextRowIndex = 1;
             int requestedRowCount = r2 - r1 + 1;
             var seenRows = CreateCompletedRowTracker(requestedRowCount);
@@ -45,7 +47,7 @@ namespace OfficeIMO.Excel {
 
                 int window = (rowIndex - r1) / chunkRows;
                 if (currentRows != null && window != currentWindow) {
-                    yield return new RangeChunk(currentStartRow, currentRows.Length, c1, width, currentRows);
+                    yield return new RangeChunk(currentStartRow, currentRows.Length, c1, width, currentRows) { CellPresence = currentPresence };
                     currentRows = null;
                 }
 
@@ -54,12 +56,15 @@ namespace OfficeIMO.Excel {
                     currentStartRow = r1 + (window * chunkRows);
                     int rowCount = Math.Min(chunkRows, r2 - currentStartRow + 1);
                     currentRows = new object?[rowCount][];
+                    if (trackStoredValues) currentPresence = new bool[rowCount][];
                     for (int i = 0; i < rowCount; i++) {
                         currentRows[i] = new object?[width];
+                        if (currentPresence != null) currentPresence[i] = new bool[width];
                     }
                 }
 
-                ReadXmlRowIntoChunk(reader, currentRows, rowIndex, currentStartRow, c1, c2, ct, preserveDateSerial);
+                ReadXmlRowIntoChunk(reader, currentRows, rowIndex, currentStartRow, c1, c2, ct, preserveDateSerial,
+                    currentPresence?[rowIndex - currentStartRow]);
                 seenRows.MarkSeen(rowIndex - r1);
                 if (seenRows.AllRowsSeen) {
                     break;
@@ -67,7 +72,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (currentRows != null) {
-                yield return new RangeChunk(currentStartRow, currentRows.Length, c1, width, currentRows);
+                yield return new RangeChunk(currentStartRow, currentRows.Length, c1, width, currentRows) { CellPresence = currentPresence };
             }
         }
 

@@ -124,8 +124,12 @@ namespace OfficeIMO.Excel {
 
         internal void InvalidateRowPositions() => _positionsDirty = true;
 
-        private int FindPosition(int rowIndex) {
+        internal void EnsureRowPositions() {
             if (_positionsDirty) RefreshPositions();
+        }
+
+        private int FindPosition(int rowIndex) {
+            EnsureRowPositions();
             if (_rows.Count == 0) return ~0;
             if (!_ordered) {
                 int insertion = _rows.Count;

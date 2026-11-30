@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal double? Height {
-            get => Markup.Attribute("ht") is string height ? XmlConvert.ToDouble(height) : null;
+            get => Markup.Attribute("ht") is { Length: > 0 } height ? XmlConvert.ToDouble(height) : null;
             set => Markup.SetDoubleAttribute("ht", value);
         }
 
@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal byte? OutlineLevel {
-            get => Markup.Attribute("outlineLevel") is string outline ? XmlConvert.ToByte(outline) : null;
+            get => Markup.Attribute("outlineLevel") is { Length: > 0 } outline ? XmlConvert.ToByte(outline) : null;
             set => Markup.SetUInt32Attribute("outlineLevel", value);
         }
 
@@ -167,7 +167,20 @@ namespace OfficeIMO.Excel {
             return AddMarkupCell(markup);
         }
 
+        internal bool IsAfterLastCell(int column) {
+            if (!HasOrderedCells || CompactCount > 0 && _compact[CompactCount - 1].Column >= column) return false;
+            if (_markupCells is not { Count: > 0 }) return true;
+            int last = ExcelA1.ParseColumnIndexFromCellReferenceFast(_markupCells[_markupCells.Count - 1].Reference);
+            return last > 0 && last < column;
+        }
+
         internal ExcelGridCell? FindMarkupCell(int column) {
+            return FindMarkupCell(column, following: false);
+        }
+
+        internal ExcelGridCell? FindFollowingMarkupCell(int column) => FindMarkupCell(column, following: true);
+
+        private ExcelGridCell? FindMarkupCell(int column, bool following) {
             if (_markupCells == null) return null;
             int nextImplicit = 1;
             int visitedCompact = 0;
@@ -177,16 +190,7 @@ namespace OfficeIMO.Excel {
                     if (visitedCompact != 0) nextImplicit = _compact[visitedCompact - 1].Column + 1;
                 }
                 int current = ExcelWorksheetCoordinates.GetColumnIndex(cell.Reference, ref nextImplicit);
-                if (current == column) return cell;
-            }
-            return null;
-        }
-
-        internal ExcelGridCell? FindFollowingMarkupCell(int column) {
-            if (_markupCells == null) return null;
-            int nextImplicit = 1;
-            foreach (ExcelGridCell cell in _markupCells) {
-                if (ExcelWorksheetCoordinates.GetColumnIndex(cell.Reference, ref nextImplicit) > column) return cell;
+                if (following ? current > column : current == column) return cell;
             }
             return null;
         }
@@ -256,18 +260,31 @@ namespace OfficeIMO.Excel {
         internal bool ShiftCompactColumns(int firstColumn, int count, bool deleting) {
             int limit = checked(firstColumn + count);
             int insertion = 0;
+            int firstDeleted = -1;
+            int deleted = 0;
             bool changed = false;
             for (int index = 0; index < CompactCount; index++) {
                 ExcelStoredCell cell = _compact[index];
                 if (cell.Column >= firstColumn) {
                     changed = true;
-                    if (deleting && cell.Column < limit) continue;
+                    if (deleting && cell.Column < limit) {
+                        if (firstDeleted < 0) firstDeleted = index;
+                        deleted++;
+                        continue;
+                    }
                     cell.Column = checked(cell.Column + (deleting ? -count : count));
                 }
                 _compact[insertion++] = cell;
             }
             Array.Clear(_compact, insertion, CompactCount - insertion);
             CompactCount = insertion;
+            if (!HasOrderedCells && deleted > 0) {
+                foreach (ExcelGridCell markup in MarkupCells) {
+                    if (markup.CompactBefore > firstDeleted) {
+                        markup.CompactBefore -= Math.Min(markup.CompactBefore - firstDeleted, deleted);
+                    }
+                }
+            }
             return changed;
         }
 

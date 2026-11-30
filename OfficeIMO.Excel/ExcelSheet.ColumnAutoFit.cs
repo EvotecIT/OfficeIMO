@@ -208,12 +208,8 @@ namespace OfficeIMO.Excel {
             var columns = worksheet.GetFirstChild<Columns>();
             HashSet<int> columnIndexes = new HashSet<int>();
 
-            foreach (var row in sheetData.Rows) {
-                foreach (var cell in row.Cells()) {
-                    var cellRef = cell.Reference;
-                    if (string.IsNullOrEmpty(cellRef)) continue;
-                    columnIndexes.Add(GetColumnIndex(cellRef!));
-                }
+            foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(sheetData)) {
+                if (cell.Column > 0) columnIndexes.Add(cell.Column);
             }
 
             if (columns != null) {
@@ -256,11 +252,14 @@ namespace OfficeIMO.Excel {
                 var textContext = CreateAutoFitTextContext();
                 foreach (AutoFitHeaderCell header in GetAutoFitHeaderCells(plan.Columns)) {
                     ct.ThrowIfCancellationRequested();
-                    ExcelGridCell? cell = TryGetExistingCell(header.Row, header.Column);
-                    if (cell == null) continue;
-                    string text = GetCellAutoFitText(cell, textContext);
+                    ExcelGridRow? row = TryGetRowElement(header.Row, header.Column);
+                    ExcelGridCell? cell = FindSnapshotCell(row, header.Row, header.Column, out ExcelStoredCell? compact);
+                    if (cell == null && !compact.HasValue) continue;
+                    uint styleIndex = cell != null ? GetCellDisplayStyleIndex(cell)
+                        : ResolveDisplayStyleIndex(compact!.Value.HasStyle ? compact.Value.Style : null, row, header.Column);
+                    string text = cell != null ? GetCellAutoFitText(cell, textContext)
+                        : GetCompactAutoFitText(compact!.Value, styleIndex, textContext);
                     if (string.IsNullOrWhiteSpace(text)) continue;
-                    uint styleIndex = GetCellDisplayStyleIndex(cell);
                     double columnWidth = measurer.MeasureHeader(text, styleIndex, header.Bold, header.FilterButton);
                     if (columnWidth > widths[header.TargetIndex]) widths[header.TargetIndex] = columnWidth;
                 }

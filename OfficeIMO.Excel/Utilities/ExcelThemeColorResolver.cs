@@ -1,13 +1,10 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel.Utilities {
     /// <summary>Resolves SpreadsheetML and DrawingML colors through the shared Office color contracts.</summary>
-    internal static class ExcelThemeColorResolver {
+    internal static partial class ExcelThemeColorResolver {
         private static readonly string?[] IndexedColors = {
             "000000", "FFFFFF", "FF0000", "00FF00", "0000FF", "FFFF00", "FF00FF", "00FFFF",
             "000000", "FFFFFF", "FF0000", "00FF00", "0000FF", "FFFF00", "FF00FF", "00FFFF",
@@ -19,64 +16,34 @@ namespace OfficeIMO.Excel.Utilities {
             "003366", "339966", "003300", "333300", "993300", "993366", "333399", "333333"
         };
 
-        internal static string? Resolve(OpenXmlElement? colorElement, WorkbookPart? workbookPart) =>
-            colorElement is ColorType color ? Resolve(color, workbookPart) : null;
+        internal static string? Resolve(OfficeXmlNode color, Func<OfficeXmlNode> colorScheme, OfficeXmlNode palette) {
+            if (color.IsNone) return null;
+            return Resolve(color.Attribute("rgb"), color.UInt32Attribute("theme"), color.UInt32Attribute("indexed"),
+                color.DoubleAttribute("tint"), colorScheme, index => NormalizeArgb(IndexedColor(palette, index)) ?? ResolveDefaultIndexedColor(index));
+        }
 
-        internal static string? Resolve(
-            ColorType? color,
-            WorkbookPart? workbookPart,
-            IReadOnlyDictionary<uint, string>? indexedColorOverrides = null,
-            IReadOnlyList<RgbColor>? workbookIndexedPalette = null) {
-            if (color == null) {
-                return null;
+        private static string? Resolve(string? rgb, uint? theme, uint? indexed, double? tint, Func<OfficeXmlNode> colorScheme,
+            Func<uint, string?> indexedColor) {
+            string? argb = NormalizeArgb(rgb);
+            if (argb == null && theme is uint themeIndex) argb = ResolveTheme(themeIndex, null, colorScheme());
+            if (argb == null && indexed is uint paletteIndex) {
+                argb = indexedColor(paletteIndex);
             }
-
-            string? argb = NormalizeArgb(color.Rgb?.Value);
-            if (argb == null && color.Theme?.Value is uint themeIndex) {
-                OfficeColor? themed = OfficeOpenXmlThemeColorResolver.ResolveSpreadsheetThemeColor(
-                    GetColorScheme(workbookPart),
-                    themeIndex);
-                argb = themed?.ToArgbHex();
-            }
-
-            if (argb == null && color.Indexed?.Value is uint indexed) {
-                if (indexedColorOverrides != null && indexedColorOverrides.TryGetValue(indexed, out string? custom)) {
-                    argb = NormalizeArgb(custom);
-                } else {
-                    argb = ResolveWorkbookIndexedColor(indexed, workbookPart, workbookIndexedPalette);
-                    argb ??= ResolveDefaultIndexedColor(indexed);
-                }
-            }
-
-            if (argb == null) {
-                return null;
-            }
-
-            return color.Tint?.Value is double tint && Math.Abs(tint) > double.Epsilon
-                ? ApplySpreadsheetTint(argb, tint)
+            return argb != null && tint is double value && Math.Abs(value) > double.Epsilon
+                ? ApplySpreadsheetTint(argb, value)
                 : argb;
         }
 
-        private static string? ResolveWorkbookIndexedColor(uint indexed, WorkbookPart? workbookPart,
-            IReadOnlyList<RgbColor>? indexedPalette) {
-            if (indexedPalette != null)
-                return indexed < indexedPalette.Count ? NormalizeArgb(indexedPalette[(int)indexed].Rgb?.Value) : null;
-            var palette = workbookPart?.WorkbookStylesPart?.Stylesheet?.Colors?.IndexedColors;
-            if (palette == null) return null;
-            uint index = 0;
-            foreach (RgbColor entry in palette.Elements<RgbColor>()) {
-                if (index++ == indexed) return NormalizeArgb(entry.Rgb?.Value);
+        private static string? IndexedColor(OfficeXmlNode palette, uint index) {
+            foreach (OfficeXmlNode entry in ExcelStylesheet.StyleChildren(palette, "rgbColor")) {
+                if (index == 0) return entry.Attribute("rgb");
+                index--;
             }
             return null;
         }
 
-        internal static string? Resolve(A.SolidFill? solidFill, WorkbookPart? workbookPart) {
-            OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(solidFill, GetColorScheme(workbookPart));
-            return color?.ToArgbHex();
-        }
-
-        internal static string? ResolveTheme(uint themeIndex, double? tint, WorkbookPart? workbookPart) =>
-            ResolveTheme(themeIndex, tint, OfficeXmlNode.FromSdk(GetColorScheme(workbookPart)));
+        internal static OfficeXmlNode FindColorScheme(OfficeXmlNode theme) =>
+            theme.Child(OfficeXmlNamespaces.DrawingML, "themeElements").Child(OfficeXmlNamespaces.DrawingML, "clrScheme");
 
         internal static string? ResolveTheme(uint themeIndex, double? tint, OfficeXmlNode colorScheme) {
             OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSpreadsheetThemeColor(colorScheme, themeIndex);
@@ -119,14 +86,6 @@ namespace OfficeIMO.Excel.Utilities {
 
             return hex.All(Uri.IsHexDigit) ? hex.ToUpperInvariant() : null;
         }
-
-        private static A.ColorScheme? GetColorScheme(WorkbookPart? workbookPart) =>
-            workbookPart?
-                .GetPartsOfType<ThemePart>()
-                .FirstOrDefault()?
-                .Theme?
-                .ThemeElements?
-                .ColorScheme;
 
         private static bool TryParseArgb(string value, out OfficeColor color) {
             color = default;

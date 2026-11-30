@@ -158,12 +158,15 @@ namespace OfficeIMO.Excel {
 
             int dataRowCount = rows - 1;
             var result = new List<T>(dataRowCount);
+            bool[]? populatedRows = _opt.SkipEmptyMappedRows
+                ? FindPopulatedTypedRows(rawCells, map, r1, c1, dataRowCount, ct)
+                : null;
             for (int r = 0; r < dataRowCount; r++) {
                 if (canCancel && (r & 1023) == 0) {
                     ct.ThrowIfCancellationRequested();
                 }
 
-                result.Add(new T());
+                result.Add(populatedRows == null || populatedRows[r] ? new T() : default!);
             }
 
             for (int i = 0; i < rawCells.Count; i++) {
@@ -178,7 +181,8 @@ namespace OfficeIMO.Excel {
 
                 int rr = cell.Row - r1 - 1;
                 int cc = cell.Col - c1;
-                if ((uint)rr >= (uint)result.Count || (uint)cc >= (uint)cols) {
+                if ((uint)rr >= (uint)result.Count || (uint)cc >= (uint)cols
+                    || (populatedRows != null && !populatedRows[rr])) {
                     continue;
                 }
 
@@ -202,8 +206,34 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            if (populatedRows != null) {
+                int rowOffset = 0;
+                result.RemoveAll(_ => !populatedRows[rowOffset++]);
+            }
             return result;
         }
+
+        private static bool[] FindPopulatedTypedRows<T>(
+            List<CellRaw> cells, TypedPropertyBinding<T>?[] bindings, int firstRow, int firstColumn,
+            int dataRowCount, CancellationToken ct) {
+            var populatedRows = new bool[dataRowCount];
+            for (int i = 0; i < cells.Count; i++) {
+                if ((i & 1023) == 0) ct.ThrowIfCancellationRequested();
+
+                CellRaw cell = cells[i];
+                int row = cell.Row - firstRow - 1;
+                int column = cell.Col - firstColumn;
+                if ((uint)row < (uint)dataRowCount && (uint)column < (uint)bindings.Length
+                    && bindings[column] != null && HasStoredTypedValue(cell)) {
+                    populatedRows[row] = true;
+                }
+            }
+
+            return populatedRows;
+        }
+
+        private static bool HasStoredTypedValue(CellRaw cell) =>
+            cell.RawText != null || cell.InlineText != null || cell.FormulaText != null;
 
         private bool TryReadObjectsParallelFast<
             [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
@@ -237,14 +267,16 @@ namespace OfficeIMO.Excel {
                 CultureInfo culture = _opt.Culture;
                 bool calendarLimitsCellDates = ExcelCellValueText.CalendarLimitsCellDates(culture);
 
-                result = dbDataReader.RowsAsParallelValues(
-                    values => MapBufferedExcelValues(values, bindings),
-                    new ParallelRowMappingOptions {
-                        MaxDegreeOfParallelism = _opt.Execution.MaxDegreeOfParallelism,
-                        BatchSize = 2048
-                    },
-                    ct,
-                    (source, values) => CaptureBufferedExcelValues(source, values, bindings, culture, calendarLimitsCellDates)).ToList();
+                var mappingOptions = new ParallelRowMappingOptions {
+                    MaxDegreeOfParallelism = _opt.Execution.MaxDegreeOfParallelism,
+                    BatchSize = 2048
+                };
+                void Capture(DbDataReader source, object?[] values) =>
+                    CaptureBufferedExcelValues(source, values, bindings, culture, calendarLimitsCellDates);
+
+                result = dbDataReader.RowsAsParallelValues(values => MapBufferedExcelValues(values, bindings),
+                    mappingOptions, ct, Capture,
+                    _opt.SkipEmptyMappedRows ? source => HasBufferedMappedValue(source, bindings) : null).ToList();
                 return true;
             } catch (NotSupportedException) {
                 result = [];
@@ -252,6 +284,13 @@ namespace OfficeIMO.Excel {
             } finally {
                 dataReader?.Dispose();
             }
+        }
+
+        private static bool HasBufferedMappedValue<T>(DbDataReader reader, TypedPropertyBinding<T>?[] bindings) {
+            for (int ordinal = 0; ordinal < bindings.Length; ordinal++) {
+                if (bindings[ordinal] != null && !reader.IsDBNull(ordinal)) return true;
+            }
+            return false;
         }
 
         private T MapBufferedExcelValues<T>(
@@ -333,8 +372,9 @@ namespace OfficeIMO.Excel {
             }
 
             int dataRowCount = rows - 1;
-            result = new List<T>(dataRowCount);
-            for (int i = 0; i < dataRowCount; i++) {
+            bool skipEmptyRows = _opt.SkipEmptyMappedRows;
+            result = skipEmptyRows ? new List<T>() : new List<T>(dataRowCount);
+            for (int i = 0; !skipEmptyRows && i < dataRowCount; i++) {
                 result.Add(new T());
             }
 
@@ -384,12 +424,16 @@ namespace OfficeIMO.Excel {
                 }
 
                 int resultIndex = rowIndex - r1 - 1;
-                if ((uint)resultIndex >= (uint)result.Count) {
+                if ((uint)resultIndex >= (uint)dataRowCount) {
                     SkipXmlElement(reader, "row");
                     continue;
                 }
 
-                ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings, canTrackMappedColumns, mappedColumns, result[resultIndex], ct);
+                T target = skipEmptyRows ? default! : result[resultIndex];
+                if (TryReadXmlTypedRow(reader, rowIndex, c1, c2, bindings,
+                    canTrackMappedColumns, mappedColumns, skipEmptyRows, ref target, ct) && skipEmptyRows) {
+                    result.Add(target);
+                }
             }
 
             if (!sawRow) {
@@ -432,6 +476,8 @@ namespace OfficeIMO.Excel {
                 if (canCancel && (r & 1023) == 0) {
                     ct.ThrowIfCancellationRequested();
                 }
+
+                if (_opt.SkipEmptyMappedRows && !HasStoredMappedValue(values, r, bindings)) continue;
 
                 var target = new T();
                 for (int c = 0; c < cols; c++) {
@@ -476,5 +522,12 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        private static bool HasStoredMappedValue<T>(object?[,] values, int row, TypedPropertyBinding<T>?[] bindings) {
+            for (int column = 0; column < bindings.Length; column++) {
+                if (bindings[column] != null && values[row, column] != null) return true;
+            }
+
+            return false;
+        }
     }
 }

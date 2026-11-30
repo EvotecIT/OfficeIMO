@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel {
 
         internal void PreflightInCellImages(ExcelDocument.InCellImageCopyContext context) {
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)) return;
-            foreach (ExcelGridCell sourceCell in ExcelWorksheetScan.Cells(GetOrCreateSheetData())) {
+            foreach (ExcelGridCell sourceCell in ExcelWorksheetScan.CellMarkup(GetOrCreateSheetData())) {
                 if (!lookup!.TryResolve(sourceCell, out OpenXmlPart? imagePart, out _)
                     || imagePart == null) {
                     continue;
@@ -234,7 +234,7 @@ namespace OfficeIMO.Excel {
             ExcelDocument.InCellImageCopyContext context) {
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)) return;
             bool copied = false;
-            foreach (ExcelGridCell sourceCell in ExcelWorksheetScan.Cells(GetOrCreateSheetData())) {
+            foreach (ExcelGridCell sourceCell in ExcelWorksheetScan.CellMarkup(GetOrCreateSheetData())) {
                 if (!lookup!.TryResolve(sourceCell, out OpenXmlPart? imagePart, out string altText)
                     || imagePart == null
                     || sourceCell.Reference is not string cellReference) {
@@ -300,7 +300,7 @@ namespace OfficeIMO.Excel {
 
         private IEnumerable<(string Reference, OpenXmlPart Asset, string ContentType, string AltText)> ReadModelInCellImageLocations() {
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)) yield break;
-            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(GetOrCreateSheetData())) {
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.CellMarkup(GetOrCreateSheetData())) {
                 if (lookup!.TryResolve(cell, out OpenXmlPart? image, out string altText) && image != null) {
                     yield return (cell.Reference ?? string.Empty, image, image.ContentType, altText);
                 }

@@ -287,7 +287,7 @@ namespace OfficeIMO.Excel {
             }
             foreach (WorksheetPart worksheetPart in _excelDocument.WorkbookPartRoot.WorksheetParts) {
                 bool changed = false;
-                foreach (ExcelGridCell candidate in ExcelWorksheetScan.Cells(_excelDocument.GetWorksheetForPart(worksheetPart).GetOrCreateSheetData())) {
+                foreach (ExcelGridCell candidate in ExcelWorksheetScan.CellMarkup(_excelDocument.GetWorksheetForPart(worksheetPart).GetOrCreateSheetData())) {
                     if (candidate.ValueMetadataIndex == slot.MetadataIndex) {
                         ClearCellValueMetadataAttribute(candidate);
                         changed = true;
@@ -312,7 +312,7 @@ namespace OfficeIMO.Excel {
 
         private bool IsExclusiveInCellImageSlot(InCellImageLookup lookup, InCellImageSlot slot) {
             int cellReferences = _excelDocument.WorkbookPartRoot.WorksheetParts
-                .SelectMany(part => ExcelWorksheetScan.Cells(_excelDocument.GetWorksheetForPart(part).GetOrCreateSheetData()))
+                .SelectMany(part => ExcelWorksheetScan.CellMarkup(_excelDocument.GetWorksheetForPart(part).GetOrCreateSheetData()))
                 .Count(cell => cell.ValueMetadataIndex == slot.MetadataIndex);
             if (cellReferences != 1) return false;
             int futureReferences = lookup.MetadataBlocks.Count(block =>

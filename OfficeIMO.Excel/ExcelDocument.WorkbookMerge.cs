@@ -253,7 +253,7 @@ namespace OfficeIMO.Excel {
             bool changed = false;
             foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) {
                 string text = formula.Text;
-                string rewritten = ReplaceSheetNameReferences(text, sheetNameMap);
+                string rewritten = RewriteCopiedFormula(text, sheetNameMap);
                 if (!string.Equals(text, rewritten, StringComparison.Ordinal)) {
                     formula.Text = rewritten;
                     changed = true;

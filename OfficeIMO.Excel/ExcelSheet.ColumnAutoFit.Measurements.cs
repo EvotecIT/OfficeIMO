@@ -21,13 +21,9 @@ namespace OfficeIMO.Excel {
             foreach (var row in sheetData.Rows) {
                 ct.ThrowIfCancellationRequested();
 
-                foreach (var cell in row.Cells()) {
-                    string? reference = cell.Reference;
-                    if (string.IsNullOrEmpty(reference)) {
-                        continue;
-                    }
-
-                    int columnIndex = GetColumnIndex(reference!);
+                foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(row, row.EffectiveIndex)) {
+                    int columnIndex = cell.Column;
+                    if (columnIndex <= 0) continue;
                     if (!targetColumns.TryGetValue(columnIndex, out int targetIndex)) {
                         targetIndex = columnsList.Count;
                         targetColumns[columnIndex] = targetIndex;
@@ -74,13 +70,9 @@ namespace OfficeIMO.Excel {
             foreach (var row in sheetData.Rows) {
                 ct.ThrowIfCancellationRequested();
 
-                foreach (var cell in row.Cells()) {
-                    string? reference = cell.Reference;
-                    if (string.IsNullOrEmpty(reference)) {
-                        continue;
-                    }
-
-                    int columnIndex = GetColumnIndex(reference!);
+                foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(row, row.EffectiveIndex)) {
+                    int columnIndex = cell.Column;
+                    if (columnIndex <= 0) continue;
                     if (!targetColumns.TryGetValue(columnIndex, out int targetIndex)) {
                         continue;
                     }
@@ -93,30 +85,31 @@ namespace OfficeIMO.Excel {
         }
 
         private void AddAutoFitMeasurement(
-            ExcelGridCell cell,
+            ExcelWorksheetScan.CellValueView cell,
             int targetIndex,
             AutoFitTextContext textContext,
             HashSet<AutoFitMeasurementKey> uniqueMeasurements,
             HashSet<(int TargetIndex, uint StyleIndex, int SharedStringId)> sharedStringMeasurements,
             Dictionary<(int TargetIndex, uint StyleIndex), int> simpleTextMaxLengths,
             List<AutoFitMeasurement> measurements) {
-            uint styleIndex = GetCellDisplayStyleIndex(cell);
-            var sdkDataType = cell.ValueType;
-            ExcelCellValueType? dataType = sdkDataType == ExcelCellValueType.Number
-                ? ExcelCellValueType.Number : sdkDataType;
-            if (dataType == ExcelCellValueType.SharedString && TryGetSharedStringIndex(cell, out int sharedStringId)
-                && !sharedStringMeasurements.Add((targetIndex, styleIndex, sharedStringId))) {
-                return;
+            uint styleIndex = ResolveDisplayStyleIndex(cell.StyleIndex, cell.Row, cell.Column);
+            ExcelCellValueType? dataType = cell.ValueType;
+            string raw = cell.ValueText ?? string.Empty;
+            int? sharedId = null;
+            if (dataType == ExcelCellValueType.SharedString
+                && int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sharedStringId)) {
+                if (!sharedStringMeasurements.Add((targetIndex, styleIndex, sharedStringId))) return;
+                sharedId = sharedStringId;
             }
 
-            string raw = cell.ValueText ?? string.Empty;
-            string? richText = dataType == ExcelCellValueType.SharedString ? GetCachedSharedStringText(cell, textContext)
+            string? richText = dataType == ExcelCellValueType.SharedString
+                ? sharedId is int id ? GetCachedSharedStringText(id, textContext) : string.Empty
                 : dataType == ExcelCellValueType.InlineString ? ReadInlineCellText(cell.InlineString) : null;
             if (!TryPrepareAutoFitMeasurement(dataType, raw, richText, styleIndex, targetIndex, textContext, simpleTextMaxLengths, out string text)) {
                 return;
             }
 
-            var runs = richText == null ? null : GetCellAutoFitRichTextRuns(cell, textContext);
+            var runs = richText == null ? null : GetCellAutoFitRichTextRuns(cell, styleIndex, sharedId, textContext);
             if (uniqueMeasurements.Add(new AutoFitMeasurementKey(targetIndex, styleIndex, text, runs))) {
                 measurements.Add(new AutoFitMeasurement(targetIndex, styleIndex, text, runs));
             }
