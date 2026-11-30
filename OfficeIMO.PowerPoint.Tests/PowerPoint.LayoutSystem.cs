@@ -451,7 +451,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(120D, height);
             Assert.Empty(reopened.ValidateDocument());
             var defaults = reopened.GetLayoutPlaceholderTextBox(layout.MasterIndex, layout.LayoutIndex, PowerPointPlaceholderType.Title)!
-                .Paragraphs[0].Paragraph.ParagraphProperties!.GetFirstChild<A.DefaultRunProperties>()!;
+                .Paragraphs[0].ReadFixtureParagraph().ParagraphProperties!.GetFirstChild<A.DefaultRunProperties>()!;
             Assert.Equal(A.TextUnderlineValues.Double, defaults.Underline!.Value);
             using var pdf = reopened.ToPdf(null, out var report);
             var drawn = Assert.Single(Pdf.PowerPointPdfTextFormattingTests.GetDrawingTextRuns(

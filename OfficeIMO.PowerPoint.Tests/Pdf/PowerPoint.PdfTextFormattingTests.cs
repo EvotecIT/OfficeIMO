@@ -87,9 +87,9 @@ public sealed class PowerPointPdfTextFormattingTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointTextBox box = presentation.AddSlide().AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         PowerPointParagraph paragraph = box.Paragraphs[0];
-        paragraph.Paragraph.RemoveAllChildren<A.Run>();
+        paragraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
         paragraph.AddField("1", "slidenum", "{33333333-3333-3333-3333-333333333333}");
-        paragraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(new A.DefaultRunProperties { Spacing = 125 });
+        paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties { Spacing = 125 }));
         Assert.Contains(presentation.ConvertToPdfWithEvidence().Report.Diagnostics,
             diagnostic => diagnostic.Code == "powerpoint-character-spacing-approximated");
         paragraph.InlineNodes.Single().Run!.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(0);
@@ -121,7 +121,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointTextBox box = presentation.AddSlide().AddTextBox("Inherited",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         A.DefaultRunProperties defaults = new() { Spacing = 125 };
-        if (owner == "paragraph") box.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(defaults);
+        if (owner == "paragraph") box.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
         else if (owner == "list") box.TextBody!.ListStyle!.PrependChild(new A.Level1ParagraphProperties(defaults));
         else {
             P.OtherStyle style = box.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle!;

@@ -44,10 +44,10 @@ namespace OfficeIMO.Tests {
                 theme.Save();
                 green = new A.BulletColor(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 });
             }
-            if (colorSource is "Direct" or "Theme") paragraph.Paragraph.ParagraphProperties!.PrependChild(green);
+            if (colorSource is "Direct" or "Theme") paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(green));
             if (colorSource is "ListStyle" or "Reset") listStyle.Append(new A.Level1ParagraphProperties(green));
             if (colorSource is "FollowText" or "Reset")
-                paragraph.Paragraph.ParagraphProperties!.PrependChild(new A.BulletColorText());
+                paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(new A.BulletColorText()));
 
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
             Assert.Empty(saved.ValidateDocument());

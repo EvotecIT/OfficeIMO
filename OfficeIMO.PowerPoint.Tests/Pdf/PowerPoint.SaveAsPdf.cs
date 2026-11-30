@@ -1253,12 +1253,13 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.OutlineColor = null;
         textBox.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         textBox.SetParagraphs(new[] { string.Empty });
-        DocumentFormat.OpenXml.Drawing.Paragraph paragraph = textBox.Paragraphs[0].Paragraph;
-        paragraph.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Run>();
-        paragraph.Append(
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("First")),
-            new DocumentFormat.OpenXml.Drawing.Break(),
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Second")));
+        textBox.Paragraphs[0].EditFixtureParagraph(paragraph => {
+            paragraph.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Run>();
+            paragraph.Append(
+                new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("First")),
+                new DocumentFormat.OpenXml.Drawing.Break(),
+                new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Second")));
+        });
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 

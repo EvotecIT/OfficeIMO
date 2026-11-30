@@ -250,7 +250,7 @@ public class PowerPointPdfThemeColorTests {
             Val = A.SchemeColorValues.Text1
         });
         if (source == "run") run.RunProperties!.Append(mappedFill);
-        if (source == "paragraph") paragraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(new A.DefaultRunProperties(mappedFill));
+        if (source == "paragraph") paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties(mappedFill)));
         if (source == "list") native.TextBody!.ListStyle = new A.ListStyle(new A.Level1ParagraphProperties(new A.DefaultRunProperties(mappedFill)));
         if (source == "master") {
             layout.SlideMasterPart.SlideMaster.TextStyles ??= new TextStyles();

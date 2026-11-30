@@ -179,11 +179,11 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointParagraph paragraph = presentation.AddSlide().AddTextBox("Plain").Paragraphs.Single();
             PowerPointTextRun run = paragraph.Runs.Single();
-            paragraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(
+            paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
                     Underline = A.TextUnderlineValues.Single,
                     Strike = A.TextStrikeValues.SingleStrike
-                });
+                }));
 
             run.Underline = false;
             run.Strikethrough = false;
@@ -210,10 +210,10 @@ namespace OfficeIMO.Tests {
                 .OrderBy(pair => pair.Key)
                 .Select(pair => pair.Value));
 
-            textBox.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(
-                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Baseline = 25000 });
-            cell.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(
-                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Baseline = -25000 });
+            textBox.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
+                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Baseline = 25000 }));
+            cell.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
+                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Baseline = -25000 }));
 
             GoogleSlidesSlide compiled = Assert.Single(presentation.BuildGoogleSlidesBatch().Slides);
             GoogleSlidesTextStyleRun textRun = Assert.Single(Assert.Single(compiled.Elements.OfType<GoogleSlidesTextBox>()).TextRuns);
@@ -281,13 +281,13 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox textBox = slide.AddTextBox("textbox",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80));
             PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
             cell.Text = "table";
-            textBox.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(
+            textBox.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
                     Bold = true,
                     Italic = true,
                     Underline = A.TextUnderlineValues.Single,
                     Strike = A.TextStrikeValues.SingleStrike
-                });
+                }));
             PowerPointTextRun explicitOff = textBox.Paragraphs[0].AddText(" off");
             explicitOff.Run.RunProperties = new A.RunProperties {
                 Bold = false,
@@ -295,13 +295,13 @@ namespace OfficeIMO.Tests {
                 Underline = A.TextUnderlineValues.None,
                 Strike = A.TextStrikeValues.NoStrike
             };
-            cell.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(
+            cell.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
                     Bold = true,
                     Italic = true,
                     Underline = A.TextUnderlineValues.Single,
                     Strike = A.TextStrikeValues.SingleStrike
-                });
+                }));
 
             GoogleSlidesSlide compiled = Assert.Single(presentation.BuildGoogleSlidesBatch().Slides);
             IReadOnlyList<GoogleSlidesTextStyleRun> textRuns = Assert.Single(compiled.Elements.OfType<GoogleSlidesTextBox>()).TextRuns;

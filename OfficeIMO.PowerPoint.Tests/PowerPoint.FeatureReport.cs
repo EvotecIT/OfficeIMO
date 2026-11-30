@@ -1064,7 +1064,7 @@ namespace OfficeIMO.Tests {
                     PowerPointParagraph paragraph = cell.AddParagraph("Fresh");
 
                     Assert.Single(cell.Paragraphs);
-                    Assert.Same(paragraph.Paragraph, cell.Paragraphs.Single().Paragraph);
+                    Assert.Equal(paragraph.Element, cell.Paragraphs.Single().Element);
                     presentation.Save();
                 }
 

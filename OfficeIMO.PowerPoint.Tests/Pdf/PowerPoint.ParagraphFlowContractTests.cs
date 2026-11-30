@@ -115,10 +115,10 @@ public sealed class PowerPointParagraphFlowContractTests {
             box.FontFamily = "Helvetica"; box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             if (spacer) {
                 var empty = box.AddParagraph("");
-                empty.Paragraph.Elements<A.Run>().Single().RunProperties = new A.RunProperties();
-                empty.Paragraph.RemoveAllChildren<A.EndParagraphRunProperties>();
-                if (source == "end") empty.Paragraph.Append(new A.EndParagraphRunProperties { FontSize = 3000 });
-                else SetDefaults(box, empty.Paragraph, source, new A.DefaultRunProperties { FontSize = 3000 });
+                empty.EditFixtureParagraph(markup => markup.Elements<A.Run>().Single().RunProperties = new A.RunProperties());
+                empty.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.EndParagraphRunProperties>());
+                if (source == "end") empty.EditFixtureParagraph(markup => markup.Append(new A.EndParagraphRunProperties { FontSize = 3000 }));
+                else SetDefaults(box, empty, source, new A.DefaultRunProperties { FontSize = 3000 });
             }
             var second = box.AddParagraph("SECOND");
             if (differentAlignment) second.Alignment = PowerPointTextAlignment.Right;
@@ -154,11 +154,11 @@ public sealed class PowerPointParagraphFlowContractTests {
             cell.Text = "FIRST"; cell.FontFamily = "Helvetica"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             if (spacer) {
                 var empty = cell.AddParagraph("");
-                empty.Paragraph.RemoveAllChildren<A.Run>();
-                empty.Paragraph.RemoveAllChildren<A.EndParagraphRunProperties>();
+                empty.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
+                empty.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.EndParagraphRunProperties>());
                 var defaults = new A.DefaultRunProperties { FontSize = 3000 };
-                if (source == "end") empty.Paragraph.Append(new A.EndParagraphRunProperties { FontSize = 3000 });
-                else if (source == "paragraph") empty.Paragraph.ParagraphProperties = new A.ParagraphProperties(defaults);
+                if (source == "end") empty.EditFixtureParagraph(markup => markup.Append(new A.EndParagraphRunProperties { FontSize = 3000 }));
+                else if (source == "paragraph") empty.SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
                 else if (source == "list") cell.Cell.TextBody!.ListStyle!.Append(new A.Level1ParagraphProperties(defaults));
                 else {
                     var master = cell.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle!;
@@ -182,7 +182,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         var box = presentation.AddSlide().AddTextBox("mixed case",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(120));
         box.FontFamily = "Helvetica"; box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (flow) box.AddParagraph("SECOND").Alignment = PowerPointTextAlignment.Right;
-        SetDefaults(box, box.Paragraphs[0].Paragraph, source, new A.DefaultRunProperties { Capital = A.TextCapsValues.All });
+        SetDefaults(box, box.Paragraphs[0], source, new A.DefaultRunProperties { Capital = A.TextCapsValues.All });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Contains("MIXED CASE", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.Contains("MIXED CASE", string.Concat(Read(presentation).Pages[0].GetTextSpans().Select(span => span.Text)), StringComparison.Ordinal);
@@ -194,8 +194,8 @@ public sealed class PowerPointParagraphFlowContractTests {
         return page.Height - page.Letters[text.IndexOf(value, StringComparison.Ordinal)].StartBaseLine.Y;
     }
 
-    private static void SetDefaults(PowerPointTextBox box, A.Paragraph paragraph, string source, A.DefaultRunProperties defaults) {
-        if (source == "paragraph") paragraph.ParagraphProperties = new A.ParagraphProperties(defaults);
+    private static void SetDefaults(PowerPointTextBox box, PowerPointParagraph paragraph, string source, A.DefaultRunProperties defaults) {
+        if (source == "paragraph") paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
         else if (source == "list") box.TextBody!.ListStyle!.Append(new A.Level1ParagraphProperties(defaults));
         else {
             var style = Assert.IsType<P.OtherStyle>(box.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);

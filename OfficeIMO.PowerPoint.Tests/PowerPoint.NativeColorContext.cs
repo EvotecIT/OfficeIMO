@@ -114,8 +114,10 @@ public sealed class PowerPointNativeColorContextTests {
                 var fill = new A.SolidFill(new A.SchemeColor { Val = slot });
                 if (source == "run") paragraph.Runs[0].Run.RunProperties!.AddChild(fill, true);
                 else if (source == "paragraph") {
-                    paragraph.Paragraph.ParagraphProperties ??= new A.ParagraphProperties();
-                    paragraph.Paragraph.ParagraphProperties.AddChild(new A.DefaultRunProperties(fill), true);
+                    paragraph.EditFixtureParagraph(markup => {
+                        markup.ParagraphProperties ??= new A.ParagraphProperties();
+                        markup.ParagraphProperties.AddChild(new A.DefaultRunProperties(fill), true);
+                    });
                 } else {
                     ((P.Shape)box.Element).ShapeStyle = new P.ShapeStyle(
                         new A.LineReference { Index = 0U }, new A.FillReference { Index = 0U },

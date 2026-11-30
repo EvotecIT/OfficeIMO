@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox text = presentation.AddSlide().AddTextBox(string.Empty);
             PowerPointParagraph paragraph = text.AddParagraph("Bounded child");
             paragraph.SetBullet();
-            paragraph.Paragraph.ParagraphProperties!.Level = 1_000_000;
+            paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.Level = 1_000_000);
 
             string markdown = presentation.ExtractMarkdownChunks().Single().Markdown;
 
