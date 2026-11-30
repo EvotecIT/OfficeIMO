@@ -65,8 +65,10 @@ namespace OfficeIMO.Excel {
                     }
 
                     writer.BeginRow();
-                    _writeRow(writer, enumerator.Current);
-                    writer.EndRow();
+                    try {
+                        _writeRow(writer, enumerator.Current);
+                        writer.EndRow();
+                    } finally { writer.ReleaseRow(); }
                     writtenCount++;
                     _count = writtenCount;
                 }
@@ -94,8 +96,10 @@ namespace OfficeIMO.Excel {
                 for (int rowIndex = 0; rowIndex < _rows.Count; rowIndex++) {
                     if (canCancel) ct.ThrowIfCancellationRequested();
                     writer.BeginRow();
-                    _writeRow(writer, _rows[rowIndex]);
-                    writer.EndRow();
+                    try {
+                        _writeRow(writer, _rows[rowIndex]);
+                        writer.EndRow();
+                    } finally { writer.ReleaseRow(); }
                 }
             }
         }
