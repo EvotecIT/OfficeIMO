@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Projection;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -21,8 +22,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             ExcelSheet[] sheets = document.Sheets.ToArray();
             ValidateWorkbook(document, sheets);
-            Stylesheet stylesheet = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet ?? ExcelDocument.CreateDefaultStylesheet();
-            byte[] stylesPart = XlsbStylesheetPartWriter.CreateForNewWorkbook(stylesheet, out int cellFormatCount, maximumBytes);
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document), cancellationToken);
+            if (stylesheet.IsNone) stylesheet = ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(ExcelDocument.CreatedStylesXml(null))).Root;
+            byte[] stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out int cellFormatCount, maximumBytes);
             var richText = new XlsbRichTextFontTable(stylesheet,
                 new XlsbCellTextRuns(document.WorkbookPartRoot.SharedStringTablePart?.SharedStringTable));
             long remainingBytes = maximumBytes - stylesPart.Length;
@@ -59,7 +61,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (richText.AddedFonts.Count != 0) {
                 // Rich runs reference fonts appended after the workbook's own collection.
                 remainingBytes += stylesPart.Length;
-                stylesPart = XlsbStylesheetPartWriter.CreateForNewWorkbook(stylesheet, out _, Math.Max(1, remainingBytes), richText.AddedFonts);
+                stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out _, Math.Max(1, remainingBytes), richText.AddedFonts);
                 remainingBytes -= stylesPart.Length;
             }
             ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, Math.Max(1, remainingBytes));
@@ -114,8 +116,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (!XlsbDirectTabularPlan.TryCreate(dateSystem, sheet, source, sharedStrings, cancellationToken, out plan)) return false;
 
                 // Validate temporal styles and shared strings before touching the destination.
-                Stylesheet? stylesheet = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet;
-                byte[] stylesPart = XlsbStylesheetPartWriter.CreateForNewWorkbook(stylesheet, out _);
+                byte[] stylesPart = XlsbStylesheetPartWriter.CreateForNewWorkbook(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)), out _);
                 ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, maximumSharedStringBytes);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
@@ -152,8 +153,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
                 // Dates can add styles and text can populate the shared-string table
                 // while emitting rows. Finalize every dependent part before publication.
-                Stylesheet? stylesheet = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet;
-                byte[] stylesPart = XlsbStylesheetPartWriter.CreateForNewWorkbook(stylesheet, out _);
+                byte[] stylesPart = XlsbStylesheetPartWriter.CreateForNewWorkbook(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)), out _);
                 ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, maximumSharedStringBytes);
                 cancellationToken.ThrowIfCancellationRequested();
                 WriteDirectTabularWorkbookEntries(archive, dateSystem, source.SheetName,

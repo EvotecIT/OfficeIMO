@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
                 conditionalFormatting.Append(rule);
                 InsertConditionalFormatting(conditionalFormatting);
                 createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet, _excelDocument.WorkbookPartRoot);
+                    _excelDocument.WorkbookPartRoot);
 
             });
             return createdRule!;
@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
                 conditionalFormatting.Append(rule);
                 InsertConditionalFormatting(conditionalFormatting);
                 createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet, _excelDocument.WorkbookPartRoot);
+                    _excelDocument.WorkbookPartRoot);
 
             });
             return createdRule!;
@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel {
                 conditionalFormatting.Append(rule);
                 InsertConditionalFormatting(conditionalFormatting);
                 createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet, _excelDocument.WorkbookPartRoot);
+                    _excelDocument.WorkbookPartRoot);
 
             });
             return createdRule!;
@@ -183,7 +183,7 @@ namespace OfficeIMO.Excel {
                 conditionalFormatting.Append(rule);
                 InsertConditionalFormatting(conditionalFormatting);
                 createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet, _excelDocument.WorkbookPartRoot);
+                    _excelDocument.WorkbookPartRoot);
 
             });
             return createdRule!;

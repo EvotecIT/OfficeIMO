@@ -9,8 +9,8 @@ namespace OfficeIMO.Excel {
         internal OfficeColor? ResolveColor(OfficeColor color) {
             uint? index = OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
             return index.HasValue
-                ? ExcelColor.FromSpreadsheetColor(null, ResolveThemeColorArgb(index.Value))
-                : ExcelColor.FromSpreadsheetColor(null, ExcelColor.ToSpreadsheetColor(color, ColorTheme).Rgb?.Value);
+                ? ExcelColor.FromArgb(ResolveThemeColorArgb(index.Value))
+                : ExcelColor.FromArgb(ExcelStyleColor.From(color, ColorTheme).Value);
         }
 
         /// <summary>
@@ -35,8 +35,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static string? ResolveColorFromTheme(uint themeIndex, double? tint, OfficeXmlNode theme) {
-            const int drawing = OfficeXmlNamespaces.DrawingML;
-            OfficeXmlNode scheme = theme.Child(drawing, "themeElements").Child(drawing, "clrScheme");
+            OfficeXmlNode scheme = ExcelThemeColorResolver.FindColorScheme(theme);
             return ExcelThemeColorResolver.ResolveTheme(themeIndex, tint, scheme);
         }
     }

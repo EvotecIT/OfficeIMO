@@ -5,6 +5,36 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private WorkbookPart? _knownStylesOwner;
+        private WorkbookStylesPart? _knownStylesPart;
+
+        /// <summary>Finding a part walks the relationships of the workbook, which is too slow to repeat per cell.</summary>
+        private WorkbookStylesPart? GetKnownStylesPart() {
+            WorkbookPart workbookPart = _excelDocument.WorkbookPartRoot;
+            // Callers holding the native package can replace the styles part behind the cache.
+            if (_excelDocument.IsOpenXmlDocumentExposed) return workbookPart.WorkbookStylesPart;
+            if (_knownStylesPart == null || !ReferenceEquals(_knownStylesOwner, workbookPart)) {
+                _knownStylesOwner = workbookPart;
+                _knownStylesPart = workbookPart.WorkbookStylesPart;
+            }
+            return _knownStylesPart;
+        }
+
+        // Keep the identity of the attached table until all writers and rollbacks use the owned transaction.
+        private object? GetAttachedCellFormatIdentity() => FindCellFormatsElement(GetKnownStylesPart()?.Stylesheet);
+
+        private static OpenXmlCompositeElement? FindCellFormatsElement(Stylesheet? stylesheet) =>
+            ExcelStylesheet.StyleCollection(OfficeXmlNode.FromSdk(stylesheet), "cellXfs").SdkElement as OpenXmlCompositeElement;
+
+        private static IEnumerable<CellFormat> EnumerateCellFormats(OpenXmlCompositeElement formats) {
+            foreach (OfficeXmlNode entry in ExcelStylesheet.StyleChildren(OfficeXmlNode.FromSdk(formats), "xf")) {
+                if (entry.SdkElement is OpenXmlElement sdk) yield return sdk as CellFormat ?? new CellFormat(sdk.OuterXml);
+            }
+        }
+
+        private static void SetCellFormatCount(OpenXmlCompositeElement formats, uint count) =>
+            OfficeXmlNode.FromSdk(formats).SetUInt32Attribute("count", count);
+
         private static CellFormat GetBaseCellFormat(Stylesheet stylesheet, uint styleIndex) =>
             FindCellFormat(stylesheet, styleIndex) is { } baseFormat
                 ? (CellFormat)baseFormat.CloneNode(true)
@@ -19,13 +49,13 @@ namespace OfficeIMO.Excel {
                 return batch.CellFormat(styleIndex);
             }
 
-            CellFormats? cellFormats = stylesheet.CellFormats;
+            OpenXmlCompositeElement? cellFormats = FindCellFormatsElement(stylesheet);
             if (cellFormats == null || styleIndex > int.MaxValue) {
                 return null;
             }
 
             int remaining = (int)styleIndex;
-            foreach (CellFormat format in cellFormats.Elements<CellFormat>()) {
+            foreach (CellFormat format in EnumerateCellFormats(cellFormats)) {
                 if (remaining-- == 0) {
                     return format;
                 }
@@ -280,10 +310,17 @@ namespace OfficeIMO.Excel {
             writer.MarkModified();
         }
 
+        internal static DocumentFormat.OpenXml.Spreadsheet.Font CreateDefaultFont() {
+            OfficeTheme theme = OfficeTheme.Default;
+            return new DocumentFormat.OpenXml.Spreadsheet.Font(
+                new FontSize { Val = theme.TypeScale.Body.ToPoints() },
+                new FontName { Val = theme.Fonts.Body.Family });
+        }
+
         private static void EnsureDefaultStylePrimitivesCore(Stylesheet stylesheet) {
             // Fonts
             if (stylesheet.Fonts == null || !stylesheet.Fonts.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().Any()) {
-                stylesheet.Fonts = new Fonts(ExcelDocument.CreateDefaultFont());
+                stylesheet.Fonts = new Fonts(CreateDefaultFont());
             } else {
                 var defaultFont = stylesheet.Fonts.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().First();
                 defaultFont.FontSize ??= new FontSize { Val = OfficeTheme.Default.TypeScale.Body.ToPoints() };
@@ -324,8 +361,9 @@ namespace OfficeIMO.Excel {
             stylesheet.CellStyleFormats.Count = (uint)stylesheet.CellStyleFormats.Count();
 
             // Cell formats
-            if (stylesheet.CellFormats == null || !stylesheet.CellFormats.Elements<CellFormat>().Any()) {
-                stylesheet.CellFormats = new CellFormats(new CellFormat {
+            OpenXmlCompositeElement cellFormats = FindCellFormatsElement(stylesheet) ?? (stylesheet.CellFormats = new CellFormats());
+            if (!EnumerateCellFormats(cellFormats).Any()) {
+                cellFormats.AppendChild(new CellFormat {
                     NumberFormatId = 0U,
                     FontId = 0U,
                     FillId = 0U,
@@ -333,7 +371,7 @@ namespace OfficeIMO.Excel {
                     FormatId = 0U
                 });
             }
-            stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+            SetCellFormatCount(cellFormats, (uint)EnumerateCellFormats(cellFormats).Count());
 
             if (stylesheet.CellStyles == null || !stylesheet.CellStyles.Elements<CellStyle>().Any()) {
                 stylesheet.CellStyles = new CellStyles(new CellStyle {

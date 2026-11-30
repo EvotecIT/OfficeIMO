@@ -1,6 +1,8 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// A write-then-read spool that stays in memory up to a limit and moves to a temporary file, deleted when the
+    /// A write-then-read spool that stays in memory up to a limit and moves to a private temporary file, deleted when the
     /// stream closes, once it grows past it.
     /// </summary>
     internal sealed class ExcelSpillStream : Stream {
@@ -40,9 +42,7 @@ namespace OfficeIMO.Excel {
         public override void Flush() => Inner.Flush();
 
         private void MoveToFile() {
-            string path = Path.Combine(Path.GetTempPath(), _filePrefix + Guid.NewGuid().ToString("N") + ".xml");
-            var file = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
-                64 * 1024, FileOptions.SequentialScan | FileOptions.DeleteOnClose);
+            var file = OfficeTemporaryFile.Create(_filePrefix, ".xml", FileOptions.SequentialScan, out _);
             try {
                 long position = _memory!.Position;
                 _memory.Position = 0;

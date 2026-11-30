@@ -35,6 +35,12 @@ public interface IDataReaderMappingErrorMetadata {
     DataMappingErrorValuePolicy MappingErrorValuePolicy { get; }
 }
 
+// Opt-in from sources that want automatic typed mapping to omit rows with no mapped values.
+internal interface IDataReaderMappedRowFilter {
+    bool SkipEmptyMappedRows { get; }
+    bool HasMappedCellValue(int ordinal);
+}
+
 internal interface IDataReaderFastMappingValues {
     bool HasOnlyNonNullFastValues { get; }
 }
@@ -187,9 +193,11 @@ public static partial class DataReaderMappingExtensions {
             out bool requireAllColumnsMapped,
             out DataMappingErrorValuePolicy errorValuePolicy);
         AutomaticRowMappingPlan<T> plan = AutomaticRowMappingPlan<T>.Create(GetHeaders(reader), requireAllColumnsMapped);
+        bool skipEmptyRows = reader is IDataReaderMappedRowFilter { SkipEmptyMappedRows: true };
         Func<DbDataReader, T>? fastMap = plan.GetFastReaderMap(reader, typeConverter);
         if (fastMap is not null) {
             while (reader.Read()) {
+                if (skipEmptyRows && !plan.HasMappedValue(reader)) continue;
                 T row;
                 try {
                     row = fastMap(reader);
@@ -210,6 +218,7 @@ public static partial class DataReaderMappingExtensions {
         DbDataReader? qualifiedReader = null;
         AutomaticRowMappingPlan<T>.RowReaderQualification qualification = default;
         while (reader.Read()) {
+            if (skipEmptyRows && !plan.HasMappedValue(reader)) continue;
             DbDataReader rowReader = rowSource?.CurrentRowReader ?? reader;
             if (!ReferenceEquals(rowReader, qualifiedReader)) {
                 qualification = plan.Qualify(rowReader, typeConverter);

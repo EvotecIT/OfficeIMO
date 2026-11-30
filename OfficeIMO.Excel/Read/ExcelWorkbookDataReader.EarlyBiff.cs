@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel {
                 return new ExcelWorkbookDataReader(sheets,
                     (index, cancellationToken) => owner.OpenSheet(sheets[index].WorkbookIndex, options, cancellationToken),
                     owner, options.Culture, options.TypeConverter, options.StrictTypedMapping,
-                    options.MappingErrorValuePolicy, options.CancellationToken);
+                    options.SkipEmptyMappedRows, options.MappingErrorValuePolicy, options.CancellationToken);
             } catch {
                 owner.Dispose();
                 throw;

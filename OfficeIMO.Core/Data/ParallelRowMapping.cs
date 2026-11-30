@@ -87,7 +87,8 @@ public static partial class ParallelRowMappingExtensions {
         Func<object?[], T> map,
         ParallelRowMappingOptions options,
         CancellationToken cancellationToken,
-        Action<DbDataReader, object?[]>? captureValues = null) {
+        Action<DbDataReader, object?[]>? captureValues = null,
+        Func<DbDataReader, bool>? includeRow = null) {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(options);
@@ -99,7 +100,8 @@ public static partial class ParallelRowMappingExtensions {
                      degreeOfParallelism,
                      map,
                      captureValues,
-                     cancellationToken)) {
+                     cancellationToken,
+                     includeRow: includeRow)) {
             yield return row;
         }
     }
@@ -191,6 +193,8 @@ public static partial class ParallelRowMappingExtensions {
             DataReaderMappingExtensions.GetHeaders(reader),
             requireAllColumnsMapped);
         int genericBatchSize = options.GetBatchSize(128);
+        Func<DbDataReader, bool>? includeRow = reader is IDataReaderMappedRowFilter { SkipEmptyMappedRows: true }
+            ? plan.HasMappedValue : null;
 
         if (reader is IDataReaderParallelBatchSource batchSource &&
             (batchSource.CanReadParallelBatches ||
@@ -209,7 +213,8 @@ public static partial class ParallelRowMappingExtensions {
                              values => plan.MapValues(values, culture, dateTimeFormats, typeConverter, errorValuePolicy),
                              typeConverter is null ? plan.CaptureReaderValues : (source, values) => plan.CaptureReaderValues(source, values, preserveConverterInput: true),
                              cancellationToken,
-                             typeConverter is null ? plan.CreateSnapshotColumnsFactory(reader, culture, dateTimeFormats, errorValuePolicy) : null)
+                             typeConverter is null ? plan.CreateSnapshotColumnsFactory(reader, culture, dateTimeFormats, errorValuePolicy) : null,
+                             includeRow)
                              : EnumerateSequential(reader.RowsAs<T>(), cancellationToken),
                          cancellationToken)) {
                 yield return row;
@@ -231,7 +236,8 @@ public static partial class ParallelRowMappingExtensions {
                      values => plan.MapValues(values, culture, dateTimeFormats, typeConverter, errorValuePolicy),
                      typeConverter is null ? plan.CaptureReaderValues : (source, values) => plan.CaptureReaderValues(source, values, preserveConverterInput: true),
                      cancellationToken,
-                     typeConverter is null ? plan.CreateSnapshotColumnsFactory(reader, culture, dateTimeFormats, errorValuePolicy) : null)) {
+                     typeConverter is null ? plan.CreateSnapshotColumnsFactory(reader, culture, dateTimeFormats, errorValuePolicy) : null,
+                     includeRow)) {
             yield return row;
         }
     }
@@ -370,10 +376,12 @@ public static partial class ParallelRowMappingExtensions {
         Func<object?[], T> map,
         Action<DbDataReader, object?[]>? captureValues,
         CancellationToken cancellationToken,
-        Func<int, IRowMappingSnapshotColumns>? columnsFactory = null) {
+        Func<int, IRowMappingSnapshotColumns>? columnsFactory = null,
+        Func<DbDataReader, bool>? includeRow = null) {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var snapshots = new RowSnapshotPool(batchSize, reader.FieldCount, columnsFactory);
         var pending = new Queue<Task<T[]>>(degreeOfParallelism);
+        Task<T[]>? emptyBatchResult = null;
         ExceptionDispatchInfo? sourceError = null;
         try {
             bool reachedEnd = false;
@@ -386,21 +394,25 @@ public static partial class ParallelRowMappingExtensions {
                         snapshots,
                         captureValues,
                         cancellationToken,
-                        out reachedEnd);
+                        out reachedEnd,
+                        includeRow);
                 } catch (Exception exception) when (!cancellationToken.IsCancellationRequested) {
                     sourceError = ExceptionDispatchInfo.Capture(exception);
                     break;
                 }
                 if (batch.Count == 0) {
                     batch.Dispose();
-                    break;
-                }
+                    if (reachedEnd) break;
 
-                pending.Enqueue(Task.Factory.StartNew(
-                    () => MapBatch(batch, map, stop.Token),
-                    CancellationToken.None,
-                    TaskCreationOptions.DenyChildAttach,
-                    TaskScheduler.Default));
+                    // Filtered batches still occupy a source lookahead slot.
+                    pending.Enqueue(emptyBatchResult ??= Task.FromResult(Array.Empty<T>()));
+                } else {
+                    pending.Enqueue(Task.Factory.StartNew(
+                        () => MapBatch(batch, map, stop.Token),
+                        CancellationToken.None,
+                        TaskCreationOptions.DenyChildAttach,
+                        TaskScheduler.Default));
+                }
 
                 if (pending.Count < degreeOfParallelism && !reachedEnd) continue;
                 foreach (T row in AwaitNext(pending, stop, cancellationToken)) yield return row;

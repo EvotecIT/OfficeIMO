@@ -188,6 +188,7 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelPartRef AddNewPart(ExcelPartKind kind, string? id = null) {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
+                ExcelPartKind.Theme => id == null ? _part.AddNewPart<ThemePart>() : _part.AddNewPart<ThemePart>(id),
                 ExcelPartKind.Chartsheet => id == null ? _part.AddNewPart<ChartsheetPart>() : _part.AddNewPart<ChartsheetPart>(id),
                 ExcelPartKind.Drawings => id == null ? _part.AddNewPart<DrawingsPart>() : _part.AddNewPart<DrawingsPart>(id),
                 ExcelPartKind.Chart => id == null ? _part.AddNewPart<ChartPart>() : _part.AddNewPart<ChartPart>(id),
