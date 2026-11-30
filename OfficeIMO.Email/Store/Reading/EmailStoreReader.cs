@@ -90,4 +90,55 @@ public sealed class EmailStoreReader {
             return session.ReadAll(cancellationToken);
         }
     }
+
+    /// <summary>Detects a damaged DBX or OLM file and exports the readable items and their provenance.</summary>
+    /// <param name="sourcePath">Path to the damaged store.</param>
+    /// <param name="destinationDirectory">Directory for recovered items and their manifest.</param>
+    /// <param name="options">Salvage options. When omitted, uses this reader's source bounds.</param>
+    /// <param name="cancellationToken">Cancels recovery.</param>
+    /// <returns>The recovered items, source damage, and export outcomes.</returns>
+    public EmailStoreSalvageReport ExportRecoverableItemsToDirectory(string sourcePath,
+        string destinationDirectory, EmailStoreSalvageOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(sourcePath);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read,
+            64 * 1024, FileOptions.RandomAccess);
+        return ExportRecoverableItemsToDirectory(source, destinationDirectory, options,
+            Path.GetFileName(sourcePath), cancellationToken);
+    }
+
+    /// <summary>Exports readable items from a damaged DBX or OLM stream and restores the stream position.</summary>
+    /// <param name="source">Readable, seekable stream that stays open and must remain unchanged during recovery.</param>
+    /// <param name="destinationDirectory">Directory for recovered items and their manifest.</param>
+    /// <param name="options">Salvage options. When omitted, uses this reader's source bounds.</param>
+    /// <param name="sourceName">Source name. Use a .dbx or .olm extension when the header cannot identify the format.</param>
+    /// <param name="cancellationToken">Cancels recovery.</param>
+    /// <returns>The recovered items, source damage, and export outcomes.</returns>
+    public EmailStoreSalvageReport ExportRecoverableItemsToDirectory(Stream source,
+        string destinationDirectory, EmailStoreSalvageOptions? options = null,
+        string? sourceName = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(destinationDirectory);
+        if (!source.CanRead || !source.CanSeek)
+            throw new ArgumentException("Salvage requires a readable, seekable source stream.", nameof(source));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        sourceName ??= (source as FileStream)?.Name;
+        string extension = Path.GetExtension(sourceName ?? string.Empty);
+        EmailStoreFormat format = DetectFormat(source, sourceName, out bool isDbxCatalog);
+        if (format == EmailStoreFormat.Unknown && !isDbxCatalog) {
+            if (string.Equals(extension, ".dbx", StringComparison.OrdinalIgnoreCase)) format = EmailStoreFormat.Dbx;
+            if (string.Equals(extension, ".olm", StringComparison.OrdinalIgnoreCase)) format = EmailStoreFormat.Olm;
+        }
+
+        var effective = options ?? new EmailStoreSalvageOptions(readerOptions: _options);
+        return format switch {
+            EmailStoreFormat.Dbx => EmailStoreSalvage.RecoverDbxToDirectory(source, sourceName, destinationDirectory,
+                effective, cancellationToken),
+            EmailStoreFormat.Olm => EmailStoreSalvage.RecoverOlmToDirectory(source, sourceName, destinationDirectory,
+                effective, cancellationToken),
+            _ => throw new NotSupportedException("Salvage export supports Outlook Express message DBX and Outlook for Mac OLM stores.")
+        };
+    }
 }
