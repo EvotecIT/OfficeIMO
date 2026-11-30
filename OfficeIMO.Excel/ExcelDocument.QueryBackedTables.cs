@@ -106,10 +106,15 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Lists query-backed worksheet tables that have a resolvable native query-table relationship.</summary>
-        public IReadOnlyList<ExcelQueryBackedTableInfo> GetQueryBackedTables() {
+        public IReadOnlyList<ExcelQueryBackedTableInfo> GetQueryBackedTables() =>
+            ReadQueryBindings().Select(binding => binding.Info).ToArray();
+
+        private readonly record struct QueryBinding(ExcelQueryBackedTableInfo Info, ExcelPartRef Part);
+
+        private QueryBinding[] ReadQueryBindings() {
             return ExecuteReadAfterMaterializing(() => {
                 IReadOnlyDictionary<uint, (string Name, string Command)> connections = ReadNativeQueryConnections();
-                var results = new List<ExcelQueryBackedTableInfo>();
+                var results = new List<QueryBinding>();
                 foreach (ExcelSheet sheet in BuildSheetsWithoutCaching()) {
                     foreach (ExcelPartRef tablePart in ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table)) {
                         OfficeXmlNode table = tablePart.Root;
@@ -118,18 +123,19 @@ namespace OfficeIMO.Excel {
                         if (queryPart.Root.UInt32Attribute("connectionId") is not uint connectionId) continue;
                         if (!connections.TryGetValue(connectionId, out var connection)) continue;
                         string tableName = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
-                        results.Add(new ExcelQueryBackedTableInfo(
+                        var info = new ExcelQueryBackedTableInfo(
                             connectionId,
                             connection.Name ?? string.Empty,
                             connection.Command ?? string.Empty,
                             sheet.Name,
                             tableName,
                             table.Attribute("ref") ?? string.Empty,
-                            imported: !_authoredQueryTableParts.Contains(queryPart)));
+                            imported: !_authoredQueryTableParts.Contains(queryPart));
+                        results.Add(new QueryBinding(info, queryPart));
                     }
                 }
-                return results.OrderBy(item => item.WorksheetName, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(item => item.TableName, StringComparer.OrdinalIgnoreCase)
+                return results.OrderBy(item => item.Info.WorksheetName, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(item => item.Info.TableName, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
             });
         }
@@ -144,9 +150,9 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(host);
             ExcelQueryExecutionPolicy effectivePolicy = SnapshotQueryExecutionPolicy(policy);
             ValidateQueryExecutionPolicy(effectivePolicy);
-            ExcelQueryBackedTableInfo[] matches = GetQueryBackedTables().Where(item =>
-                string.Equals(item.ConnectionName, connectionOrTableName.Trim(), StringComparison.OrdinalIgnoreCase)
-                || string.Equals(item.TableName, connectionOrTableName.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+            QueryBinding[] matches = ReadQueryBindings().Where(item =>
+                string.Equals(item.Info.ConnectionName, connectionOrTableName.Trim(), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(item.Info.TableName, connectionOrTableName.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length == 0) throw new InvalidOperationException($"Query-backed table '{connectionOrTableName}' was not found.");
             if (matches.Length > 1) throw new InvalidOperationException(
                 $"Query-backed table or connection '{connectionOrTableName}' is ambiguous; use a unique table name.");
@@ -154,10 +160,11 @@ namespace OfficeIMO.Excel {
         }
 
         private async Task<ExcelQueryRefreshResult> RefreshQuerySourceAsync(
-            ExcelQueryBackedTableInfo source,
+            QueryBinding binding,
             IExcelQueryExecutionHost host,
             ExcelQueryExecutionPolicy effectivePolicy,
             CancellationToken cancellationToken) {
+            ExcelQueryBackedTableInfo source = binding.Info;
             if (source.IsImported && !effectivePolicy.AllowImportedCommands) {
                 throw new SecurityException("Execution of commands loaded from an imported workbook is disabled by policy.");
             }
@@ -176,19 +183,25 @@ namespace OfficeIMO.Excel {
             MaterializedQueryResult materialized = MaterializeQueryResult(result, effectivePolicy, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
-            ExcelSheet sheet = this[source.WorksheetName];
-            string updatedRange = sheet.ReplaceQueryBackedTableData(
-                source.TableName,
-                source.ConnectionId,
-                materialized.Columns,
-                materialized.Rows,
-                cancellationToken);
-            MarkMetadataPartChanged();
-            ExcelQueryBackedTableInfo refreshed = GetQueryBackedTables().Single(item =>
-                item.ConnectionId == source.ConnectionId
-                && string.Equals(item.WorksheetName, source.WorksheetName, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(item.TableName, source.TableName, StringComparison.OrdinalIgnoreCase));
-            return new ExcelQueryRefreshResult(refreshed, materialized.Rows.Count, materialized.Columns.Length, updatedRange);
+            return Locking.ExecuteWrite(EnsureLock(), () => {
+                if (!ReadNativeQueryConnections().TryGetValue(source.ConnectionId, out var currentConnection)
+                    || currentConnection.Name != source.ConnectionName || currentConnection.Command != source.CommandText) {
+                    throw new InvalidOperationException($"Query-backed table '{source.TableName}' changed while its query was executing.");
+                }
+
+                ExcelSheet sheet = this[source.WorksheetName];
+                string updatedRange = sheet.ReplaceQueryBackedTableData(
+                    source.TableName,
+                    source.ConnectionId,
+                    binding.Part,
+                    materialized.Columns,
+                    materialized.Rows,
+                    cancellationToken);
+                MarkMetadataPartChanged();
+                var refreshed = new ExcelQueryBackedTableInfo(source.ConnectionId, source.ConnectionName,
+                    source.CommandText, source.WorksheetName, source.TableName, updatedRange, source.IsImported);
+                return new ExcelQueryRefreshResult(refreshed, materialized.Rows.Count, materialized.Columns.Length, updatedRange);
+            });
         }
 
         /// <summary>Refreshes all query-backed tables sequentially through one explicit caller host and policy.</summary>
@@ -199,9 +212,9 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(host);
             ExcelQueryExecutionPolicy effectivePolicy = SnapshotQueryExecutionPolicy(policy);
             ValidateQueryExecutionPolicy(effectivePolicy);
-            ExcelQueryBackedTableInfo[] sources = GetQueryBackedTables().ToArray();
+            QueryBinding[] sources = ReadQueryBindings();
             var results = new List<ExcelQueryRefreshResult>(sources.Length);
-            foreach (ExcelQueryBackedTableInfo source in sources) {
+            foreach (QueryBinding source in sources) {
                 cancellationToken.ThrowIfCancellationRequested();
                 results.Add(await RefreshQuerySourceAsync(
                     source,

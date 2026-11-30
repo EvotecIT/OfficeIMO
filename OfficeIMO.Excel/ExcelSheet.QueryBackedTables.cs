@@ -57,13 +57,15 @@ namespace OfficeIMO.Excel {
         internal string ReplaceQueryBackedTableData(
             string tableName,
             uint expectedConnectionId,
+            ExcelPartRef expectedQueryPart,
             IReadOnlyList<string> columnNames,
             IReadOnlyList<object?[]> rows,
             CancellationToken cancellationToken) {
             string? updatedRange = null;
             ApplyTransactionalMutation(_ => {
-                var (tablePart, queryPart) = FindQueryBinding(tableName, expectedConnectionId,
-                    $"Query-backed table '{tableName}' changed while its query was executing.");
+                string changedMessage = $"Query-backed table '{tableName}' changed while its query was executing.";
+                var (tablePart, queryPart) = FindQueryBinding(tableName, expectedConnectionId, changedMessage);
+                if (queryPart != expectedQueryPart) throw new InvalidOperationException(changedMessage);
                 OfficeXmlNode table = tablePart.Root;
                 if (table.IsNone) throw new InvalidDataException("Query-backed table definition is missing.");
                 string reference = table.Attribute("ref")

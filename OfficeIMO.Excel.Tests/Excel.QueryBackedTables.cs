@@ -252,6 +252,39 @@ namespace OfficeIMO.Tests {
             Assert.Empty(document.ValidateOpenXml());
         }
 
+        [Fact]
+        public async Task Test_QueryBackedTable_DiscardsInFlightResultsForAReplacementBinding() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data");
+            var options = new ExcelQueryBackedTableOptions {
+                ConnectionName = "Pending", WorksheetName = "Data", TableName = "Results",
+                CommandText = "same-command", ColumnNames = new[] { "Value" }
+            };
+            ExcelQueryBackedTableInfo original = document.AddQueryBackedTable(options);
+            var host = new DeferredQueryHost();
+            Task<ExcelQueryRefreshResult> refresh = document.RefreshQueryAsync("Results", host,
+                new ExcelQueryExecutionPolicy { AllowExecution = true });
+
+            Assert.True(document.RemoveQueryBackedTable("Results", preserveTable: false));
+            ExcelQueryBackedTableInfo replacement = document.AddQueryBackedTable(options);
+            Assert.Equal(original.ConnectionId, replacement.ConnectionId);
+            host.Result.SetResult(new ExcelQueryExecutionResult(new[] { "Value" },
+                new IReadOnlyList<object?>[] { new object?[] { "Old results" } }));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => refresh);
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
+            Assert.Equal("A1:A1", Assert.Single(reopened.GetQueryBackedTables()).Range);
+            Assert.Null(reopened["Data"].Cell(2, 1).GetValue<string>());
+        }
+
+        private sealed class DeferredQueryHost : IExcelQueryExecutionHost {
+            internal TaskCompletionSource<ExcelQueryExecutionResult> Result { get; } =
+                new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public Task<ExcelQueryExecutionResult> ExecuteAsync(ExcelQueryExecutionRequest request, CancellationToken cancellationToken) =>
+                Result.Task;
+        }
+
         private sealed class StubQueryHost : IExcelQueryExecutionHost {
             private readonly ExcelQueryExecutionResult _result;
 
