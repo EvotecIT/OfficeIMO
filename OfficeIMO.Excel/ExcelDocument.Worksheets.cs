@@ -96,10 +96,9 @@ namespace OfficeIMO.Excel {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 OfficeXmlNode sheets = workbook.Root.Child(spreadsheet, "sheets");
                 OfficeXmlNode target = default;
-                OfficeXmlNode currentEntry = sheet.SheetEntryMarkup;
+                ExcelPartRef currentPart = ExcelPartRef.WorksheetForMetadata(sheet);
                 foreach (OfficeXmlNode entry in sheets.Children(spreadsheet, "sheet")) {
-                    if (entry != currentEntry
-                        && !string.Equals(entry.Attribute("name"), currentName, StringComparison.Ordinal)) continue;
+                    if (currentPart.IsNone || workbook.GetPartById(entry.Attribute(OfficeXmlNamespaces.Relationships, "id")) != currentPart) continue;
                     target = entry;
                     break;
                 }

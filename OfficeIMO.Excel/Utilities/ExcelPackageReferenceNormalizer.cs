@@ -59,12 +59,23 @@ internal static class ExcelPackageReferenceNormalizer {
                 && parent.LocalName is "numRef" or "strRef" or "multiLvlStrRef"
                 && IsKnownChartFormulaLocation(parent);
         return node.Is(ExcelExtension, "f") && (parent.IsNone || parent.NamespaceUri == ExcelExtension
-            || parent.NamespaceUri == Excel2010 && parent.LocalName is "formula1" or "formula2" or "cfRule" or "sparkline");
+            || parent.NamespaceUri == Excel2010 && (parent.LocalName is "formula1" or "formula2" or "cfRule" or "sparkline"
+                || parent.LocalName == "cfvo" && IsKnownConditionalThreshold(parent.Parent)));
     }
+
+    private static bool IsKnownConditionalThreshold(OfficeXmlNode parent) =>
+        parent.NamespaceUri == Excel2010 && parent.LocalName is "dataBar" or "colorScale" or "iconSet"
+        && parent.Parent.Is(Excel2010, "cfRule");
 
     private static bool IsKnownChartFormulaLocation(OfficeXmlNode node) {
         for (OfficeXmlNode ancestor = node.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
-            if (ancestor.NamespaceId != OfficeXmlNamespaces.Chart || ancestor.LocalName is "extLst" or "ext") return false;
+            if (ancestor.NamespaceId == OfficeXmlNamespaces.Chart && ancestor.LocalName is not ("extLst" or "ext")) continue;
+            if (ancestor.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) {
+                if (ancestor.LocalName is "Choice" or "Fallback"
+                    && ancestor.Parent.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) continue;
+                if (ancestor.LocalName == "AlternateContent" && ancestor.Parent.Exists) continue;
+            }
+            return false;
         }
         return true;
     }
