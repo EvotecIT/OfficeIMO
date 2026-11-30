@@ -186,7 +186,7 @@ internal sealed partial class ExcelStylesheet {
             OfficeXmlTree tree = primitive.Tree!;
             primitive = new OfficeXmlNode(tree, tree.ImportFragment(tree, primitive.Node));
         } else {
-            primitive = primitive.Clone();
+            primitive = CloneFontForEdit(primitive);
         }
         edit(primitive);
         return FindOrAppend(table, entry, primitive);

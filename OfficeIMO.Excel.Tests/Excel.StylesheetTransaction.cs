@@ -16,6 +16,35 @@ public sealed class ExcelStylesheetTransactionTests {
     private static readonly XNamespace Unknown = "urn:officeimo:test:unknown-style";
 
     [Fact]
+    public void RemovingBoldKeepsOtherFontPropertiesInInheritedProcessContent() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.SetAttributeValue(XNamespace.Xmlns + "vendor", Unknown.NamespaceName);
+            styles.SetAttributeValue(Compatibility + "Ignorable", "vendor");
+            styles.SetAttributeValue(Compatibility + "ProcessContent", "vendor:fontProperties");
+            XElement font = styles.Element(Spreadsheet + "fonts")!.Element(Spreadsheet + "font")!;
+            font.AddFirst(new XElement(Unknown + "fontProperties",
+                new XElement(Spreadsheet + "b"), new XElement(Spreadsheet + "i")));
+        });
+        var options = new ExcelLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings {
+                MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts
+            }
+        };
+        using ExcelDocument document = ExcelDocument.Load(input, options);
+        ExcelSheet sheet = document.Sheets[0];
+        Assert.True(sheet.Cell(1, 1).GetStyle().Bold);
+        sheet.Cell(1, 2).SetValue(2);
+        sheet.Cell(1, 2).SetBold(false);
+
+        using var saved = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = ExcelDocument.Load(saved, options);
+        Assert.True(reopened.Sheets[0].Cell(1, 1).GetStyle().Bold);
+        ExcelCellStyleInfo edited = reopened.Sheets[0].Cell(1, 2).GetStyle();
+        Assert.False(edited.Bold);
+        Assert.True(edited.Italic);
+    }
+
+    [Fact]
     public void BoldStyleAppendedAfterSelectedCellFormatsSurvivesSave() {
         using MemoryStream input = CreateWorkbook(styles => {
             XElement cellFormats = styles.Element(Spreadsheet + "cellXfs")!;

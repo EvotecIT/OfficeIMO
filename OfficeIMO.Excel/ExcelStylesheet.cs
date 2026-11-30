@@ -105,9 +105,16 @@ namespace OfficeIMO.Excel {
         internal static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name) =>
             StyleChildren(parent, name, CompatibilityVersion(parent));
 
+        private static OfficeXmlNode CloneFontForEdit(OfficeXmlNode font) {
+            OfficeXmlNode clone = font.Clone();
+            CopyCompatibilityContext(font, clone);
+            return clone;
+        }
+
         internal static void CopyCompatibilityContext(OfficeXmlNode source, OfficeXmlNode fragment) {
-            if (source.Tree is { } tree && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)) {
-                CompatibilityTargets.Add(fragment.Tree!, target);
+            if (source.Tree is { } tree && fragment.Tree is { } fragmentTree && tree != fragmentTree
+                && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)) {
+                CompatibilityTargets.Add(fragmentTree, target);
             }
 
             const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
@@ -120,7 +127,7 @@ namespace OfficeIMO.Excel {
                     if (colon <= 0 || colon == name.Length - 1 || name.IndexOf(':', colon + 1) >= 0) continue;
                     string originalPrefix = name.Substring(0, colon);
                     string? uri = ResolvePrefix(ancestor, originalPrefix);
-                    if (string.IsNullOrEmpty(uri) || !NeedsProcessContent(fragment.Tree!, uri!, name.Substring(colon + 1))) continue;
+                    if (string.IsNullOrEmpty(uri) || !NeedsProcessContent(fragment, uri!, name.Substring(colon + 1))) continue;
 
                     string prefix = originalPrefix;
                     for (int suffix = 1; ResolvePrefix(fragment, prefix) is string binding && binding != uri; suffix++) {
@@ -137,13 +144,20 @@ namespace OfficeIMO.Excel {
             fragment.SetAttribute(compatibility, "ProcessContent", string.Join(" ", process));
             fragment.SetAttribute(compatibility, "Ignorable", string.Join(" ", ignorable!));
 
-            // A newly parsed fragment contains only the entry and its descendants.
-            static bool NeedsProcessContent(OfficeXmlTree tree, string uri, string localName) {
-                for (int index = 0; index < tree.NodeCount; index++) {
-                    if (tree.KindOf(index) != OfficeXmlTreeNodeKind.Element) continue;
-                    var child = new OfficeXmlNode(tree, index);
+            static bool NeedsProcessContent(OfficeXmlNode root, string uri, string localName) {
+                OfficeXmlNode child = root;
+                while (child.Exists) {
                     if (child.NamespaceUri == uri && (localName == "*" || child.LocalName == localName)
                         && !ProcessesContent(child)) return true;
+
+                    OfficeXmlNode next = child.FirstChild;
+                    if (next.IsNone) {
+                        for (OfficeXmlNode ancestor = child; ancestor != root; ancestor = ancestor.Parent) {
+                            next = ancestor.NextSibling;
+                            if (next.Exists) break;
+                        }
+                    }
+                    child = next;
                 }
                 return false;
             }
