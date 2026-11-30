@@ -176,7 +176,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (nativeByCell != null && nativeByCell.TryGetValue((row, column), out XlsbComment? source)
                     && comment.Guid == null
                     && string.Equals(native!.Authors[source.AuthorIndex], authors[authorIndex], StringComparison.Ordinal)
-                    && string.Equals(XlsbWorksheetCommentProjector.Create(source, nativeStyles).CommentText?.OuterXml, text.OuterXml, StringComparison.Ordinal)) {
+                    && XlsbProjectionXmlComparer.SameContent(OfficeXmlNode.FromSdk(text),
+                        OfficeXmlNode.FromSdk(XlsbWorksheetCommentProjector.Create(source, nativeStyles).CommentText))) {
                     WriteNativeComment(output, source.Records, authorIndex);
                     continue;
                 }

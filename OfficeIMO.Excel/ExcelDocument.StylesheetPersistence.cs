@@ -56,6 +56,9 @@ namespace OfficeIMO.Excel {
                 if (indexed) {
                     // Equal XML can occur at multiple indices. Reuse a format only at its original slot.
                     if (index < original.Length && SameElementName(original[index], desired)) previous = original[index];
+                } else if (NamedStyleName(desired) is string name) {
+                    previous = original.FirstOrDefault(child => !retained.Contains(child)
+                        && string.Equals(NamedStyleName(child), name, StringComparison.OrdinalIgnoreCase));
                 } else {
                     string markup = desired.OuterXml;
                     previous = original.FirstOrDefault(child => !retained.Contains(child) && SameElementName(child, desired)
@@ -67,6 +70,10 @@ namespace OfficeIMO.Excel {
 
                 OpenXmlElement next = desired;
                 if (previous != null && previous.OuterXml == desired.OuterXml) {
+                    next = previous;
+                } else if (previous != null && NamedStyleName(desired) != null) {
+                    // The name identifies a catalog entry even when a redefinition changes its attributes.
+                    SynchronizeStyleAttributes(previous, desired);
                     next = previous;
                 } else if (previous is OpenXmlCompositeElement composite && desired is OpenXmlCompositeElement updatedComposite
                     && CanSynchronizeStyleChildren(desired)) {
@@ -86,9 +93,23 @@ namespace OfficeIMO.Excel {
             foreach (OpenXmlElement child in current.ChildElements.ToArray()) {
                 if (!retained.Contains(child)) child.Remove();
             }
-            if (current is CellFormats formats && formats.Parent is Stylesheet stylesheet) {
-                ExcelSheet.InvalidateAttachedCellFormats(stylesheet, formats);
+            if (current.LocalName == "cellXfs" && current.NamespaceUri == SpreadsheetXmlContent.SpreadsheetNamespace
+                && current.Ancestors<Stylesheet>().FirstOrDefault() is { } stylesheet) {
+                ExcelSheet.InvalidateAttachedCellFormats(stylesheet, current);
             }
+        }
+
+        private static string? NamedStyleName(OpenXmlElement element) =>
+            element.LocalName == "cellStyle" && element.NamespaceUri == SpreadsheetXmlContent.SpreadsheetNamespace
+                ? OfficeXmlNode.FromSdk(element).Attribute("name") : null;
+
+        private static void SynchronizeStyleAttributes(OpenXmlElement current, OpenXmlElement replacement) {
+            var attributes = replacement.GetAttributes();
+            foreach (OpenXmlAttribute attribute in current.GetAttributes()) {
+                if (!attributes.Any(desired => desired.LocalName == attribute.LocalName && desired.NamespaceUri == attribute.NamespaceUri))
+                    current.RemoveAttribute(attribute.LocalName, attribute.NamespaceUri);
+            }
+            foreach (OpenXmlAttribute attribute in attributes) current.SetAttribute(attribute);
         }
 
         private static bool SameElementName(OpenXmlElement first, OpenXmlElement second) =>

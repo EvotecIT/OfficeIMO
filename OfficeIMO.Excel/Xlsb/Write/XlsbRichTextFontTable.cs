@@ -110,5 +110,7 @@ internal sealed class XlsbRichTextFontTable {
         if (property.Exists) font.Append(property);
     }
 
-    private static string FontKey(OfficeXmlNode font) => Encoding.UTF8.GetString(font.OuterXml());
+    // Font indices are interchangeable if they encode the same BrtFont record.
+    private static string FontKey(OfficeXmlNode font) =>
+        Convert.ToBase64String(XlsbStylesheetPartWriter.CreateFontRecord(font).Payload);
 }

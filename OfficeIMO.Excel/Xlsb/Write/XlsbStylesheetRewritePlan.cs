@@ -65,6 +65,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode[] formats = GetAppendedItems(current, expected, "numFmts", "numFmt", "number formats");
             OfficeXmlNode[] xfs = GetAppendedItems(current, expected, "cellXfs", "xf", "cell formats");
             OfficeXmlNode[] dxfs = GetAppendedItems(current, expected, "dxfs", "dxf", "differential formats");
+            foreach (OfficeXmlNode font in fonts) ValidateAddedFont(font);
             int fontCount = checked(sourceWorkbook.Stylesheet.Fonts.Count + fonts.Length);
             int fillCount = checked(sourceWorkbook.Stylesheet.Fills.Count + fills.Length);
             int borderCount = checked(sourceWorkbook.Stylesheet.Borders.Count + borders.Length);
@@ -133,6 +134,25 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 .OrderBy(attribute => attribute.NamespaceUri, StringComparer.Ordinal)
                 .ThenBy(attribute => attribute.LocalName, StringComparer.Ordinal);
             return SortedAttributes(current, ignoreCount).SequenceEqual(SortedAttributes(expected, ignoreCount));
+        }
+
+        private static void ValidateAddedFont(OfficeXmlNode font) {
+            var properties = new HashSet<string>(StringComparer.Ordinal);
+            if (font.HasAttributes || ExcelBinaryMarkup.HasUnsupportedFormattingContent(font, static name => name == "font"))
+                ThrowUnsupportedFont();
+            foreach (OfficeXmlNode child in font.Children()) {
+                if (child.NamespaceId != Spreadsheet || !properties.Add(child.LocalName)) ThrowUnsupportedFont();
+                string[] attributes = child.LocalName switch {
+                    "color" => new[] { "auto", "indexed", "rgb", "theme", "tint" },
+                    "b" or "i" or "strike" or "outline" or "shadow" or "condense" or "extend" or "vertAlign"
+                        or "u" or "family" or "charset" or "scheme" or "sz" or "name" => new[] { "val" },
+                    _ => Array.Empty<string>()
+                };
+                if (attributes.Length == 0 || XlsbWorkbookMarkup.UnsupportedAttribute(child, attributes) != null) ThrowUnsupportedFont();
+            }
+
+            static void ThrowUnsupportedFont() =>
+                throw new NotSupportedException("Native XLSB rewriting cannot encode opaque content in an appended font. Save style changes as .xlsx.");
         }
 
         private static void ValidateAddedCellFormats(
