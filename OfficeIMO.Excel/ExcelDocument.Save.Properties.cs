@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            public byte[] ApplyTo(byte[] packageBytes, ExcelSaveOptions? options) {
+            public byte[] ApplyTo(byte[] packageBytes, ExcelSaveOptions? options, bool prepareForEncryption) {
                 ArgumentNullException.ThrowIfNull(packageBytes);
                 if (packageBytes.Length == 0) return packageBytes;
 
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel {
                     SetOwnedCoreProperty(core, terms, "modified", FormatDate(_modified ?? DateTime.UtcNow));
                     SetOwnedCoreProperty(core, cp, "lastPrinted", FormatDate(_lastPrinted));
 
-                    using FileStream output = OfficeTemporaryFile.Create("OfficeIMO.Excel-Properties-", ".tmp", FileOptions.None, out _);
+                    using Stream output = CreatePackageSaveScratch("Properties", FileOptions.None, options, prepareForEncryption);
                     package.Save(output);
                     ThrowIfPackageMaterializationExceedsLimit(output.Length, options);
                     output.Position = 0;
@@ -128,17 +128,19 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class SavePayload {
-            public SavePayload(byte[] packageBytes, PackagePropertiesSnapshot properties, bool documentClosed, bool applyPackageProperties) {
+            public SavePayload(byte[] packageBytes, PackagePropertiesSnapshot properties, bool documentClosed, bool applyPackageProperties, bool prepareForEncryption) {
                 PackageBytes = packageBytes;
                 Properties = properties;
                 DocumentClosed = documentClosed;
                 ApplyPackageProperties = applyPackageProperties;
+                PrepareForEncryption = prepareForEncryption;
             }
 
             public byte[] PackageBytes { get; }
             public PackagePropertiesSnapshot Properties { get; }
             public bool DocumentClosed { get; }
             public bool ApplyPackageProperties { get; }
+            public bool PrepareForEncryption { get; }
         }
     }
 }

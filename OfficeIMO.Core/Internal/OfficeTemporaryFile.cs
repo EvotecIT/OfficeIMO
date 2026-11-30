@@ -12,11 +12,32 @@ namespace OfficeIMO.Core.Internal {
             string suffix,
             FileOptions options,
             out string path) {
+            path = GetTemporaryPath(prefix, suffix);
+            return CreateAtPath(path, 81920, options | FileOptions.DeleteOnClose);
+        }
+
+        /// <summary>Creates a private scratch file that is used only through the returned handle.</summary>
+        internal static FileStream CreateHandleOnly(string prefix, string suffix, int bufferSize, FileOptions options) {
+            string path = GetTemporaryPath(prefix, suffix);
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+                return CreateAtPath(path, bufferSize, options | FileOptions.DeleteOnClose);
+            }
+
+            FileStream stream = CreateAtPath(path, bufferSize, options & ~FileOptions.DeleteOnClose);
+            try {
+                // Unix keeps the open inode alive and reclaims it even if the process is killed.
+                File.Delete(path);
+                return stream;
+            } catch {
+                stream.Dispose();
+                throw;
+            }
+        }
+
+        private static string GetTemporaryPath(string prefix, string suffix) {
             ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
             ArgumentNullException.ThrowIfNull(suffix);
-
-            path = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N") + suffix);
-            return CreateAtPath(path, 81920, options | FileOptions.DeleteOnClose);
+            return Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N") + suffix);
         }
 
         internal static FileStream CreateAtPath(

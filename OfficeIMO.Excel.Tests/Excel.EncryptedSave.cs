@@ -5,26 +5,39 @@ namespace OfficeIMO.Tests;
 
 public sealed class ExcelEncryptedSaveTests {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Encrypted_output_is_not_replaced_by_plaintext_on_dispose(bool stream) {
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Encrypted_output_is_not_replaced_by_plaintext_on_dispose(bool stream, bool asyncSave) {
         const string password = "test-password";
+        const string value = "Encrypted\rvalue";
+        const string title = "Protected workbook";
         if (stream) {
             using var destination = new MemoryStream();
             using (var document = ExcelDocument.Create(destination, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Encrypted value"); document.SaveEncrypted(destination, password);
+                document.AddSheet("Data").Cell(1, 1).SetValue(value);
+                document.Properties.Title = title;
+                if (asyncSave) {
+                    await document.SaveAsync(destination, new ExcelSaveOptions { Password = password });
+                } else {
+                    document.SaveEncrypted(destination, password);
+                }
             }
             destination.Position = 0;
             using var saved = ExcelDocument.LoadEncrypted(destination, password);
-            Assert.Equal("Encrypted value", saved.Sheets[0].Cell(1, 1).GetValue<string>());
+            Assert.Equal(value, saved.Sheets[0].Cell(1, 1).GetValue<string>());
+            Assert.Equal(title, saved.Properties.Title);
         } else {
             string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Encrypted-" + Guid.NewGuid().ToString("N") + ".xlsx");
             try {
                 using (var document = ExcelDocument.Create(path, new ExcelCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
-                    document.AddSheet("Data").Cell(1, 1).SetValue("Encrypted value"); document.SaveEncrypted(path, password);
+                    document.AddSheet("Data").Cell(1, 1).SetValue(value);
+                    document.Properties.Title = title;
+                    document.SaveEncrypted(path, password);
                 }
                 using var saved = ExcelDocument.LoadEncrypted(path, password);
-                Assert.Equal("Encrypted value", saved.Sheets[0].Cell(1, 1).GetValue<string>());
+                Assert.Equal(value, saved.Sheets[0].Cell(1, 1).GetValue<string>());
+                Assert.Equal(title, saved.Properties.Title);
             } finally { if (File.Exists(path)) File.Delete(path); }
         }
     }
