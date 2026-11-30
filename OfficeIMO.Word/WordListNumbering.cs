@@ -40,48 +40,27 @@ namespace OfficeIMO.Word {
             get {
                 if (_document.IsDisposed && _abstractNum.IsSdk) return _abstractNum;
                 OfficeXmlNode numbering = _document.GetNumberingNode(create: false);
-                if (numbering == _numbering && _abstractNum.Parent == numbering) return _abstractNum;
-                if (_abstractNum.Tree is { } source && _document.FindSdkWordNodeMap(source) != null) {
-                    OfficeXmlNode mapped = _document.ReadRetainedNode(_abstractNum);
-                    if (!mapped.IsNone && mapped.Parent == numbering) {
-                        _abstractNum = mapped;
-                        _numbering = numbering;
-                        return mapped;
-                    }
-                    throw new InvalidOperationException("Abstract numbering definition is no longer present.");
-                }
-                if (!_document.IsDisposed)
-                    throw new InvalidOperationException("Abstract numbering definition is no longer present.");
-                // The saved copy restored after disposal has the same attached definitions.
-                foreach (OfficeXmlNode definition in numbering.Children(W, "abstractNum")) {
-                    if (definition.Attribute(W, "abstractNumId") != _identity) continue;
-                    _abstractNum = definition;
+                if (!numbering.IsNone && numbering == _numbering && _abstractNum.Parent == numbering) return _abstractNum;
+                OfficeXmlNode mapped = _document.ReadRetainedNode(_abstractNum);
+                if (!numbering.IsNone && !mapped.IsNone && mapped.Parent == numbering) {
+                    _abstractNum = mapped;
                     _numbering = numbering;
-                    return definition;
+                    return mapped;
                 }
                 throw new InvalidOperationException("Abstract numbering definition is no longer present.");
             }
         }
 
-        internal OfficeXmlNode ResolveLevel(ref OfficeXmlNode previous, ref OfficeXmlNode previousDefinition, string? index) {
+        internal OfficeXmlNode ResolveLevel(ref OfficeXmlNode previous, ref OfficeXmlNode previousDefinition) {
             OfficeXmlNode definition = Definition;
-            // An edit in the same tree can remove a level. A retained handle still refers to that detached node.
-            if (previousDefinition == definition || previous.Tree == definition.Tree) return previous;
-            if (previous.Tree is { } source && _document.FindSdkWordNodeMap(source) != null) {
-                OfficeXmlNode mapped = _document.ReadRetainedNode(previous);
-                if (mapped.IsNone)
-                    throw new InvalidOperationException("Numbering level is no longer present.");
-                previousDefinition = definition;
-                previous = mapped;
-                return mapped;
-            }
-            foreach (OfficeXmlNode level in definition.Children(W, "lvl")) {
-                if (level.Attribute(W, "ilvl") != index) continue;
-                previousDefinition = definition;
-                previous = level;
-                return level;
-            }
-            throw new InvalidOperationException("Numbering level is no longer present.");
+            // While the source tree is still alive, a retained handle can still refer to its detached level.
+            if (previousDefinition == definition || previous.Tree != null && previous.Tree == definition.Tree) return previous;
+            OfficeXmlNode mapped = _document.ReadRetainedNode(previous);
+            if (mapped.IsNone || mapped.Parent != definition)
+                throw new InvalidOperationException("Numbering level is no longer present.");
+            previousDefinition = definition;
+            previous = mapped;
+            return mapped;
         }
 
         /// <summary>

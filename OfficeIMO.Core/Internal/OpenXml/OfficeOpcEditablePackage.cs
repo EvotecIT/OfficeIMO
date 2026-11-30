@@ -74,6 +74,14 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(Identity(partName), out Part? part) && !part.Deleted;
 
+    /// <summary>Whether an attached XML part has changed, without parsing any additional parts.</summary>
+    internal bool HasChangedXml(OfficeXmlTree? except = null) {
+        foreach (Part part in _parts) {
+            if (!part.Deleted && part.Tree is { IsChanged: true } tree && !ReferenceEquals(tree, except)) return true;
+        }
+        return false;
+    }
+
     /// <summary>Part names in package order, the content-types catalog included.</summary>
     internal IEnumerable<string> PartNames {
         get {

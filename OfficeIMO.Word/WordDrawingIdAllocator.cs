@@ -14,11 +14,7 @@ namespace OfficeIMO.Word {
     internal static class WordDrawingIdAllocator {
         private static readonly ConditionalWeakTable<WordprocessingDocument, ReservationState> _reservations = new();
 
-        private sealed class OwnedReservation {
-            internal uint Largest { get; set; }
-        }
-
-        private static readonly ConditionalWeakTable<WordPackageModel, OwnedReservation> OwnedReservations = new();
+        private static readonly ConditionalWeakTable<WordPackageModel, ReservationState> OwnedReservations = new();
 
         internal static void ReassignOwned(WordPackageModel model, OfficeXmlNode detachedRoot, bool reassignTypedCompatibilityDrawings = false) {
             OfficeXmlNode[] drawings = WordFieldInventory.EnumerateFieldContent(detachedRoot,
@@ -34,12 +30,12 @@ namespace OfficeIMO.Word {
 
         private static uint ReserveOwned(WordPackageModel model, uint count) {
             if (count == 0U) throw new ArgumentOutOfRangeException(nameof(count));
-            OwnedReservation reservation = OwnedReservations.GetValue(model, Seed);
-            lock (reservation) {
-                if (reservation.Largest > uint.MaxValue - count)
+            ReservationState reservation = OwnedReservations.GetValue(model, Seed);
+            lock (reservation.SyncRoot) {
+                if (reservation.HighestReserved > uint.MaxValue - count)
                     throw new InvalidOperationException("The document has exhausted the available DrawingML identifier range.");
-                uint first = reservation.Largest + 1U;
-                reservation.Largest += count;
+                uint first = reservation.HighestReserved + 1U;
+                reservation.HighestReserved += count;
                 return first;
             }
         }
@@ -52,7 +48,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode drawing in drawings) drawing.SetAttribute("id", OfficeXmlViewValues.Format(next++));
         }
 
-        private static OwnedReservation Seed(WordPackageModel model) {
+        private static ReservationState Seed(WordPackageModel model) {
             uint largest = 0U;
             Accumulate(new OfficeXmlNode(model.Document, model.Document.Root));
             string[] stories = { "header", "footer", "footnotes", "endnotes", "comments" };
@@ -61,7 +57,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlTree tree = model.Package.GetXml(name);
                 Accumulate(new OfficeXmlNode(tree, tree.Root));
             }
-            return new OwnedReservation { Largest = largest };
+            return new ReservationState { HighestReserved = largest };
 
             void Accumulate(OfficeXmlNode root) {
                 foreach (OfficeXmlNode child in WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)) {
@@ -81,6 +77,17 @@ namespace OfficeIMO.Word {
         internal static uint Reserve(WordDocument document, uint count = 1U) {
             ArgumentNullException.ThrowIfNull(document);
             return document._ownedModel is { } model ? ReserveOwned(model, count) : Reserve(document._wordprocessingDocument, count);
+        }
+
+        /// <summary>Keeps reservations for detached drawings when the SDK opens the package.</summary>
+        internal static void BindSdkPackage(WordPackageModel model, WordprocessingDocument document) {
+            if (!OwnedReservations.TryGetValue(model, out ReservationState? owned)) return;
+            ReservationState sdk = _reservations.GetValue(document, _ => owned);
+            if (ReferenceEquals(sdk, owned)) return;
+
+            uint highest;
+            lock (owned.SyncRoot) highest = owned.HighestReserved;
+            lock (sdk.SyncRoot) sdk.HighestReserved = Math.Max(sdk.HighestReserved, highest);
         }
 
         internal static uint Reserve(WordprocessingDocument document, uint count = 1U) {

@@ -210,6 +210,7 @@ namespace OfficeIMO.Word {
                 _sdkDeferredLoad = load;
                 throw;
             }
+            WordDrawingIdAllocator.BindSdkPackage(model, _wordprocessingDocumentValue!);
             _openXmlSdkFallbacks.Add(reason ?? DescribeSdkCaller());
             // Paragraphs handed out earlier resolve through this map, which is built before anything can edit the SDK tree.
             if (model.IsDocumentParsed) {

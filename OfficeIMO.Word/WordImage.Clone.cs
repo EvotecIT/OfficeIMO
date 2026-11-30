@@ -14,7 +14,7 @@ public partial class WordImage {
         string relationshipNamespace = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
         var relationships = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        OfficeXmlNode copy = OccurrenceNode.Clone();
+        OfficeXmlNode copy = OccurrenceNode.Clone(preserveMarkup: true);
         OfficeXmlNode run = target.CreateElement(WordXml.W, "r");
         OfficeXmlNode shapeType = default;
         if (!ImageVmlNode.IsNone) {
@@ -26,19 +26,19 @@ public partial class WordImage {
                 OfficeXmlNode definition = WordFieldInventory.EnumerateFieldContent(source.Root).FirstOrDefault(
                     element => element.Is(WordXml.V, "shapetype") && element.Attribute("id") == definitionId);
                 if (!definition.IsNone) {
-                    shapeType = definition.Clone();
+                    shapeType = definition.Clone(preserveMarkup: true);
                     string id = "image-type-" + Guid.NewGuid().ToString("N");
                     shapeType.SetAttribute("id", id);
                     copy.SetAttribute("type", "#" + id);
                 }
             }
             RemapRelationships(copy, shapeType);
-            if (!shapeType.IsNone) picture.Append(shapeType);
-            copy = picture.Append(copy);
+            if (!shapeType.IsNone) AppendClone(picture, shapeType);
+            copy = AppendClone(picture, copy);
         } else {
             RemapRelationships(copy, shapeType);
             WordDrawingIdAllocator.Reassign(paragraph._document, copy);
-            copy = run.Append(copy);
+            copy = AppendClone(run, copy);
         }
         OfficeXmlNode attached = WordParagraph.InsertBeforeTerminalExtension(target, run);
         if (attached != run) {
@@ -46,6 +46,14 @@ public partial class WordImage {
         }
         paragraph.MarkInlineEdit(target);
         return new WordImage(WordParagraph.Wrap(paragraph._document, target, attached), copy);
+
+        static OfficeXmlNode AppendClone(OfficeXmlNode parent, OfficeXmlNode child) {
+            if (ReferenceEquals(parent.Tree, child.Tree)) return parent.Append(child);
+            byte[] markup = child.OuterXmlPreservingMarkup();
+            var namespaces = parent.Tree?.Namespaces ?? new OfficeXmlNamespaces.Table();
+            OfficeXmlTree fragment = OfficeXmlTree.Parse(markup, markup.Length, namespaces);
+            return parent.InsertFragment(fragment, default, parent.LastChild);
+        }
 
         void RemapRelationships(OfficeXmlNode element, OfficeXmlNode vmlDefinition) {
             if (ReferenceEquals(_document, paragraph._document) &&

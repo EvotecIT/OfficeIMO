@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
         }
 
         private const string PictureNamespace = "http://schemas.openxmlformats.org/drawingml/2006/picture";
-        private const string SvgNamespace = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
+        private const string SvgNamespace = WordAlternateContentResolver.SvgNamespaceUri;
 
         internal static bool ContainsPicture(OfficeXmlNode drawing) => !ReadPicture(drawing).IsNone;
 

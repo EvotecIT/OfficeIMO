@@ -48,6 +48,8 @@ namespace OfficeIMO.Word {
                 IdPartPair pair = part.Parts.FirstOrDefault(candidate => candidate.RelationshipId == id);
                 if (pair.OpenXmlPart is { } child && WordPartView.IsInlineAssetRelationship(child.RelationshipType)) {
                     part.DeletePart(id);
+                } else if (part.HyperlinkRelationships.FirstOrDefault(relationship => relationship.Id == id) is { } hyperlink) {
+                    part.DeleteReferenceRelationship(hyperlink);
                 } else if (part.ExternalRelationships.FirstOrDefault(relationship =>
                     relationship.Id == id && WordPartView.IsInlineAssetRelationship(relationship.RelationshipType)) is { } external) {
                     part.DeleteExternalRelationship(external);

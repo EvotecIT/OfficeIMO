@@ -45,6 +45,12 @@ namespace OfficeIMO.Word {
             OfficeXmlNode control = InlineControl;
             if (!control.IsNone) {
                 _document.RemoveContentWithOwnedParts(control);
+                bool requiredCellParagraph = paragraph.Parent.Is(W, "tc") &&
+                    (paragraph.PreviousSibling.Is(W, "tbl") || !paragraph.Parent.WElements("p").Any(child => child != paragraph));
+                if (!requiredCellParagraph && paragraph.WChild("pPr").WChild("sectPr").IsNone &&
+                    !paragraph.Elements().Any(child => !child.Is(W, "pPr"))) {
+                    _document.RemoveContentWithOwnedParts(paragraph);
+                }
                 return;
             }
             OfficeXmlNode run = InlineRunNode;
@@ -69,7 +75,12 @@ namespace OfficeIMO.Word {
             OfficeXmlNode first = paragraph.WChild("r");
             bool multipleRuns = !first.IsNone && !first.NextSiblingNamed(W, "r").IsNone;
             OfficeXmlNode removal = multipleRuns ? InlineRunNode : paragraph;
-            if (removal.IsNone || (multipleRuns && removal.Parent != paragraph)) return;
+            if (removal.IsNone) return;
+            if (multipleRuns && removal.Parent != paragraph) {
+                // The image can be in an insertion or another inline wrapper with its own sibling content.
+                Image?.Remove();
+                return;
+            }
             _document.RemoveContentWithOwnedParts(removal);
         }
 

@@ -36,6 +36,7 @@ namespace OfficeIMO.Word {
 
                 if (create) model.MarkChanged();
                 OfficeXmlTree tree = model.Package.GetXml(partName);
+                if (!IsDisposed) RegisterRunningStory(partName, tree);
                 return new OfficeXmlNode(tree, tree.Root);
             }
 
@@ -81,6 +82,7 @@ namespace OfficeIMO.Word {
                     relationship.Remove();
                     break;
                 }
+                RetireOwnedRunningStories(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { part });
                 model.Package.DeletePart(part);
                 model.MarkChanged();
                 return;

@@ -102,10 +102,13 @@ namespace OfficeIMO.Word {
 
         private string? GetSvgRelationshipId() => GetSvgRelationshipIds().FirstOrDefault();
 
-        private IEnumerable<string> GetSvgRelationshipIds() {
+        private IEnumerable<string> GetSvgRelationshipIds(bool includeInactiveBranches = false) {
             OfficeXmlNode extensions = ImageBlipNode.Child(WordXml.A, "extLst");
             foreach (OfficeXmlNode entry in extensions.Elements(WordXml.A, "ext")) {
-                foreach (OfficeXmlNode svg in WordStoryContent.Descendants(entry, traverseOpaqueWrappers: true)) {
+                IEnumerable<OfficeXmlNode> content = includeInactiveBranches
+                    ? entry.DescendantElements()
+                    : WordStoryContent.Descendants(entry, traverseOpaqueWrappers: true);
+                foreach (OfficeXmlNode svg in content) {
                     if (!svg.Is(SvgNamespace, "svgBlip") && !svg.Is(WordXml.A14, "svgBlip")) continue;
                     if (svg.Attribute(WordXml.R, "embed") is { Length: > 0 } id) yield return id;
                 }
@@ -130,7 +133,7 @@ namespace OfficeIMO.Word {
             if (image.Parent.IsNone) throw new InvalidOperationException("The image occurrence is no longer attached to the document.");
             WordPartView? owner = GetContainingPart();
             string? relationshipId = _externalRelationshipId ?? RelationshipId;
-            string[] svgRelationshipIds = GetSvgRelationshipIds().Distinct(StringComparer.Ordinal).ToArray();
+            string[] svgRelationshipIds = GetSvgRelationshipIds(includeInactiveBranches: true).Distinct(StringComparer.Ordinal).ToArray();
             image.Remove();
             MarkImageChanged();
             if (owner == null) return;

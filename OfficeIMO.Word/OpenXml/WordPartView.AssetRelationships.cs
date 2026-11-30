@@ -76,8 +76,9 @@ internal sealed partial class WordPartView {
         foreach (OfficeXmlNode link in RelationshipElements(package, relationshipPart).ToList()) {
             string? id = link.Attribute("Id");
             if (id == null || !ids.Contains(id) || link.Attribute("Type") is not { } type ||
-                !IsInlineAssetRelationship(type)) continue;
-            if (InternalTarget(relationshipPart, link) is { } target) targets.Add(target);
+                (type != WordPackageView.HyperlinkRelationshipType && !IsInlineAssetRelationship(type))) continue;
+            if (type != WordPackageView.HyperlinkRelationshipType &&
+                InternalTarget(relationshipPart, link) is { } target) targets.Add(target);
             link.Remove();
             Package.Document?._ownedModel?.MarkChanged();
             Added(id);

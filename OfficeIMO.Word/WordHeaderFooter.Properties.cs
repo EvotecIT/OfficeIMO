@@ -373,7 +373,13 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the watermarks contained in the header or footer.
         /// </summary>
-        public List<WordWatermark> Watermarks => WordSection.ProjectWatermarks(_document, StoryRoot.SelectedChildren());
+        public List<WordWatermark> Watermarks {
+            get {
+                OfficeXmlNode story = StoryRoot;
+                if (story.Tree is { } tree) TrackOwnedParagraphs(tree);
+                return WordSection.ProjectWatermarks(_document, story.SelectedChildren());
+            }
+        }
 
     }
 }

@@ -147,17 +147,30 @@ namespace OfficeIMO.Word {
         /// </param>
         /// <returns>A reference to the added paragraph.</returns>
         public WordParagraph AddParagraph(WordParagraph? paragraph = null, bool removeExistingParagraphs = false) {
-            if (removeExistingParagraphs) {
-                foreach (OfficeXmlNode child in CellNode.ModelChildren("p").ToArray()) child.Remove();
+            if (paragraph == null && CellNode is { Tree: not null } ownedCell) {
+                RemoveExisting(ownedCell);
+                OfficeXmlNode inserted = WordTableXml.AppendContent(ownedCell, "p");
+                inserted.Append(inserted.CreateElement(W, "pPr"));
+                WordParagraph attached = WordParagraph.Wrap(_document, inserted);
+                attached.Parent = this;
+                return attached;
             }
-            if (paragraph == null) {
-                paragraph = new WordParagraph(this._document, newParagraph: true, newRun: false);
-            }
-            WordParagraph.EnsureParagraphCanBeInserted(this._document, (TableCell)CellNode.SdkElement!, paragraph,
+
+            // Moving an existing paragraph uses the SDK's document and section checks and keeps its public handle.
+            if (paragraph != null) _document.OpenSdkPackage("Adding an existing paragraph to a table cell");
+            OfficeXmlNode cell = CellNode;
+            paragraph ??= new WordParagraph(_document, newParagraph: true, newRun: false);
+            WordParagraph.EnsureParagraphCanBeInserted(_document, (TableCell)cell.SdkElement!, paragraph,
                 "append a paragraph to the table cell");
-            CellNode.InsertBefore(paragraph.ParagraphNode, WordTableXml.TerminalExtension(CellNode));
+            RemoveExisting(cell);
+            cell.InsertBefore(paragraph.ParagraphNode, WordTableXml.TerminalExtension(cell));
             paragraph.Parent = this;
             return paragraph;
+
+            void RemoveExisting(OfficeXmlNode owner) {
+                if (!removeExistingParagraphs) return;
+                foreach (OfficeXmlNode child in owner.ModelChildren("p").ToArray()) child.Remove();
+            }
         }
 
         /// <summary>

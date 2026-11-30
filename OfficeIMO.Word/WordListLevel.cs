@@ -146,16 +146,13 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode _node;
         private WordListNumbering? _definition;
         private OfficeXmlNode _definitionNode;
-        private string? _index;
-
-        internal OfficeXmlNode Node => _definition is { } definition ? definition.ResolveLevel(ref _node, ref _definitionNode, _index) : _node;
+        internal OfficeXmlNode Node => _definition is { } definition ? definition.ResolveLevel(ref _node, ref _definitionNode) : _node;
         private WordPackageModel? Model => _definition?.Model;
 
         internal void Attach(WordListNumbering definition, OfficeXmlNode level) {
             _definition = definition;
             _node = level;
             _definitionNode = level.Parent;
-            _index = level.Attribute(W, "ilvl");
         }
 
         /// <summary>Gets the zero-based list level index.</summary>
@@ -165,7 +162,6 @@ namespace OfficeIMO.Word {
         internal void SetLevelIndex(int levelIndex) {
             string index = levelIndex.ToString(CultureInfo.InvariantCulture);
             SetAttribute(Node, "ilvl", index);
-            _index = index;
         }
 
         /// <summary>The level's w:start, added with a value of 1 when missing.</summary>
