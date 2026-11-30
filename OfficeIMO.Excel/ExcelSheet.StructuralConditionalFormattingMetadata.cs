@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private void RemapShiftedConditionalFormatting(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode formatting = WorksheetGridRoot.Child(spreadsheet, "conditionalFormatting");
+            OfficeXmlNode formatting = WorksheetMetadataRoot.Child(spreadsheet, "conditionalFormatting");
             while (formatting.Exists) {
                 OfficeXmlNode next = formatting.NextSiblingNamed(spreadsheet, "conditionalFormatting");
                 RemapShiftedStandardConditionalFormatting(formatting, firstAffectedRow, rowDelta, lastDeletedRow);

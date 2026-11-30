@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel {
                 var impacts = new List<ExcelMutationImpact>();
                 if (cells > 0) impacts.Add(new ExcelMutationImpact("cells", cells, "Worksheet cells will be shifted or removed."));
                 ExcelFormulaAxisShift shift = ExcelFormulaAxisShift.Columns(firstColumn, count, deleting);
-                int formulas = InspectMutationPlanElements(ExcelWorksheetScan.CellFormulas(WorksheetRoot), budget)
+                int formulas = InspectMutationPlanElements(ExcelWorksheetScan.CellFormulas(GetOrCreateSheetData()), budget)
                     .Count(formula => shift.TryInspect(formula.Text ?? string.Empty, out bool hasReference)
                         ? hasReference
                         : ExcelFormulaSyntaxTree.Parse(formula.Text ?? string.Empty)
@@ -207,9 +207,9 @@ namespace OfficeIMO.Excel {
                     throw new InvalidOperationException("Column insertion would move worksheet content or column metadata beyond the Excel column limit.");
                 }
             }
-            foreach (CellFormula formula in InspectMutationPlanElements(ExcelWorksheetScan.CellFormulas(WorksheetRoot), budget).Where(item =>
-                item.FormulaType?.Value == CellFormulaValues.Array || item.FormulaType?.Value == CellFormulaValues.DataTable)) {
-                if (!ExcelReference.TryParse(formula.Reference?.Value, out ExcelReference? range)) continue;
+            foreach (ExcelGridFormula formula in InspectMutationPlanElements(ExcelWorksheetScan.CellFormulas(GetOrCreateSheetData()), budget).Where(item =>
+                item.FormulaType == ExcelFormulaKind.Array || item.FormulaType == ExcelFormulaKind.DataTable)) {
+                if (!ExcelReference.TryParse(formula.Reference, out ExcelReference? range)) continue;
                 range!.GetBounds(out _, out int c1, out _, out int c2);
                 bool conflict = deleting
                     ? c1 <= lastColumn && c2 >= firstColumn
@@ -238,42 +238,31 @@ namespace OfficeIMO.Excel {
             NormalizeImplicitCellReferences(preserveImplicitRowIndexes: true);
             MaterializeWorkbookSharedFormulasForStructuralEdit();
             IReadOnlyList<(int Row, int Column, string Name)> pendingHeaders = AdjustTableSchemasForColumnMutation(firstColumn, lastColumn, count, deleting);
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
             if (sheetData != null) {
-                foreach (Row row in sheetData.Elements<Row>().ToList()) {
+                foreach (ExcelGridRow row in sheetData.Rows.ToList()) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    bool rowChanged = false;
-                    List<Cell> cells;
-                    bool storedCells = row is ExcelStoredRow stored && stored.IsStoreAvailable;
-                    if (storedCells) {
-                        // Stored cells shift by column number; their references are rebuilt when written.
-                        rowChanged = ((ExcelStoredRow)row).ShiftStoredColumns(firstColumn, count, deleting);
-                        cells = GetDomCells(row);
-                    } else {
-                        cells = row.Elements<Cell>().ToList();
-                    }
-                    // Removing a DOM cell of a stored row must not merge its already shifted stored cells with DOM
-                    // cells that still carry their old references.
-                    using (ExcelStoredRow.BeginRawAccessIf(storedCells))
+                    bool rowChanged = row.ShiftCompactColumns(firstColumn, count, deleting);
+                    List<ExcelGridCell> cells = GetDomCells(row);
                     if (deleting) {
-                        foreach (Cell cell in cells) {
-                            string? reference = cell.CellReference?.Value;
+                        foreach (ExcelGridCell cell in cells) {
+                            string? reference = cell.Reference;
                             int column = reference == null ? 0 : GetColumnIndex(reference);
                             if (column >= firstColumn && column <= lastColumn) {
                                 RemoveCellWithValueMetadataCleanup(cell);
                                 rowChanged = true;
                             } else if (column > lastColumn) {
                                 int cellRow = ExcelA1.ParseCellRef(reference!).Row;
-                                cell.CellReference = ExcelA1.CellReference(cellRow, column - count);
+                                cell.Reference = ExcelA1.CellReference(cellRow, column - count);
                                 rowChanged = true;
                             }
                         }
                     } else {
-                        foreach (Cell cell in cells) {
-                            if (cell.CellReference is { Value: { } reference } cellReference
+                        foreach (ExcelGridCell cell in cells) {
+                            if (cell.Reference is string reference
                                 && ExcelA1.TryParseCellReferenceFast(reference, out int cellRow, out int column)
                                 && column >= firstColumn) {
-                                cellReference.Value = GetMovedCellReference(cellRow, checked(column + count));
+                                cell.Reference = GetMovedCellReference(cellRow, checked(column + count));
                                 rowChanged = true;
                             }
                         }

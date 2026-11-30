@@ -25,7 +25,7 @@ public partial class ExcelSheet {
             var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
             EnsureDefaultStylePrimitives(stylesheet);
             ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "border", borderKey, () => {
-                var baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex?.Value ?? 0U);
+                var baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex ?? 0U);
                 uint borderId = GetOrCreateBorderVariant(stylesheet, GetOptionalValue(baseFormat.BorderId), border => {
                     if (borders.HasFlag(ExcelCellBorders.Left)) border.LeftBorder = CreateBorderSide<LeftBorder>(value, nativeColor);
                     if (borders.HasFlag(ExcelCellBorders.Top)) border.TopBorder = CreateBorderSide<TopBorder>(value, nativeColor);

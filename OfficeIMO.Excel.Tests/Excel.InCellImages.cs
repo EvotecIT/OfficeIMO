@@ -77,20 +77,20 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Images");
             sheet.Cell(1, 1).SetValue("Old value");
-            Cell cell = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Cell>());
-            cell.CellValue = null;
-            cell.DataType = CellValues.InlineString;
-            cell.InlineString = new InlineString(new Text("Old value"));
+            ExcelGridCell cell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()));
+            cell.ValueText = null;
+            cell.ValueType = ExcelCellValueType.InlineString;
+            cell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text("Old value")).OuterXml);
 
             sheet.SetInCellImage(1, 1, TinyPng, altText: "Replacement");
 
-            Assert.Null(cell.InlineString);
-            Assert.Equal("#VALUE!", cell.CellValue!.Text);
+            Assert.True(cell.InlineString.IsNone);
+            Assert.Equal("#VALUE!", cell.ValueText!);
             Assert.Single(sheet.GetInCellImages());
 
             Assert.True(sheet.RemoveInCellImage(1, 1));
-            Assert.Null(cell.InlineString);
-            Assert.Null(cell.CellValue);
+            Assert.True(cell.InlineString.IsNone);
+            Assert.Null(cell.ValueText);
             Assert.Empty(document.ValidateOpenXml());
         }
     }

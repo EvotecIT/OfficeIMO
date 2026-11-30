@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
                     Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
-                    Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                    uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                     var generalFormat = (CellFormat)baseFormat.CloneNode(true);
                     generalFormat.Alignment = new Alignment {
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((byte)1, cellFormat.VerticalAlignment);
                 Assert.True(cellFormat.WrapText);
 
-                Cell projectedCell = result.Document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single();
+                ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
                 Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
                 CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.ApplyAlignment!.Value);

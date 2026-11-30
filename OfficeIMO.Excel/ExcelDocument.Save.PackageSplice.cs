@@ -112,11 +112,12 @@ namespace OfficeIMO.Excel {
         private static void SpliceLivePart(ExcelPackageEntrySplicer splicer, string name, OpenXmlPart part, ExcelPartBuffer buffer) {
             bool serialized = part.IsRootElementLoaded && part.RootElement != null;
             buffer.Clear();
-            if (serialized) {
-                if (part.RootElement is not Worksheet worksheet || !ExcelWorksheetGridWriter.TrySave(worksheet, buffer)) {
-                    buffer.Clear();
-                    part.RootElement!.Save(buffer);
-                }
+            WorksheetPart? worksheet = part as WorksheetPart;
+            ExcelWorksheetGrid? grid = null;
+            if (worksheet != null && ExcelSheet.TryGetLoadedGrid(worksheet, out grid)) {
+                ExcelSheet.WriteWorksheet(grid, buffer);
+            } else if (serialized) {
+                part.RootElement!.Save(buffer);
             } else {
                 using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
                 buffer.ReadFrom(stream);
@@ -125,9 +126,10 @@ namespace OfficeIMO.Excel {
             var content = new byte[buffer.ContentLength];
             Buffer.BlockCopy(buffer.Buffer, 0, content, 0, content.Length);
             splicer.Replace(name, content);
-            if (serialized) {
-                using Stream target = part.GetStream(FileMode.Create, FileAccess.Write);
-                target.Write(content, 0, content.Length);
+            if (serialized && grid == null) {
+                using (Stream target = part.GetStream(FileMode.Create, FileAccess.Write)) {
+                    target.Write(content, 0, content.Length);
+                }
             }
         }
 

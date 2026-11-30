@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static IReadOnlyList<byte[]> CreateReferencePayloads(ExcelSheet sheet) {
-            DataConsolidate? dataConsolidate = sheet.WorksheetPart.Worksheet?.Elements<DataConsolidate>().FirstOrDefault();
+            DataConsolidate? dataConsolidate = sheet.WorksheetRoot?.Elements<DataConsolidate>().FirstOrDefault();
             if (dataConsolidate == null) {
                 return Array.Empty<byte[]>();
             }
@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static IReadOnlyList<byte[]> CreateNamePayloads(ExcelSheet sheet) {
-            DataConsolidate? dataConsolidate = sheet.WorksheetPart.Worksheet?.Elements<DataConsolidate>().FirstOrDefault();
+            DataConsolidate? dataConsolidate = sheet.WorksheetRoot?.Elements<DataConsolidate>().FirstOrDefault();
             if (dataConsolidate == null) {
                 return Array.Empty<byte[]>();
             }
@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryCreatePayload(ExcelSheet sheet, out byte[]? payload, out string? reason) {
             payload = null;
             reason = null;
-            DataConsolidate? dataConsolidate = sheet.WorksheetPart.Worksheet?.Elements<DataConsolidate>().FirstOrDefault();
+            DataConsolidate? dataConsolidate = sheet.WorksheetRoot?.Elements<DataConsolidate>().FirstOrDefault();
             if (dataConsolidate == null) {
                 return true;
             }

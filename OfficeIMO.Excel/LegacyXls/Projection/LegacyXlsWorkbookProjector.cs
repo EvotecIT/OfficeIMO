@@ -358,7 +358,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private static SheetView GetOrCreatePrimarySheetView(ExcelSheet sheet) {
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             SheetViews sheetViews = GetOrCreateSheetViews(worksheet);
 
             SheetView? sheetView = sheetViews.Elements<SheetView>().FirstOrDefault();
@@ -388,7 +388,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private static void ProjectWorksheetWindowViews(ExcelSheet sheet, LegacyXlsWorksheet legacySheet) {
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             SheetViews sheetViews = GetOrCreateSheetViews(worksheet);
             SheetView? existingPrimaryView = sheetViews.Elements<SheetView>().FirstOrDefault();
             Pane? primaryPane = existingPrimaryView?.GetFirstChild<Pane>()?.CloneNode(true) as Pane;
@@ -895,7 +895,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             ProtectedRanges protectedRanges = worksheet.GetFirstChild<ProtectedRanges>() ?? worksheet.AppendChild(new ProtectedRanges());
             foreach (LegacyXlsProtectedRange legacyRange in legacySheet.ProtectedRanges) {
                 var protectedRange = new ProtectedRange {
@@ -919,7 +919,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             IgnoredErrors ignoredErrors = worksheet.GetFirstChild<IgnoredErrors>() ?? worksheet.AppendChild(new IgnoredErrors());
             foreach (LegacyXlsIgnoredError legacyError in legacySheet.IgnoredErrors) {
                 var ignoredError = new IgnoredError {
@@ -964,7 +964,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             Scenarios scenarios = worksheet.GetFirstChild<Scenarios>() ?? worksheet.AppendChild(new Scenarios());
             LegacyXlsScenarioManager? manager = legacySheet.ScenarioManager;
             if (manager != null) {
@@ -1008,7 +1008,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             DataConsolidate dataConsolidate = worksheet.GetFirstChild<DataConsolidate>() ?? worksheet.AppendChild(new DataConsolidate());
             dataConsolidate.Function = ToDataConsolidateFunction(legacySettings.Function);
             if (legacySettings.UsesLeftLabels) dataConsolidate.LeftLabels = true;
@@ -1184,7 +1184,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 sortState.SortMethod = SortMethodValues.PinYin;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             worksheet.RemoveAllChildren<SortState>();
             worksheet.AppendChild(sortState);
             sheet.EnsureWorksheetElementOrder();
@@ -1286,7 +1286,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private static void ApplyTabColor(ExcelSheet sheet, string argb) {
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             SheetProperties properties = GetOrCreateSheetProperties(worksheet);
 
             properties.TabColor = new TabColor {
@@ -1301,7 +1301,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             SheetProperties properties = GetOrCreateSheetProperties(worksheet);
             OutlineProperties outlineProperties = GetOrCreateOutlineProperties(properties);
             if (legacySheet.ApplyOutlineStyles.HasValue) {
@@ -1322,7 +1322,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             PrintOptions printOptions = worksheet.GetFirstChild<PrintOptions>() ?? worksheet.AppendChild(new PrintOptions());
             printOptions.GridLinesSet = legacySheet.GridSet.Value;
             sheet.EnsureWorksheetElementOrder();
@@ -1333,7 +1333,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             SheetCalculationProperties properties = worksheet.GetFirstChild<SheetCalculationProperties>() ?? worksheet.AppendChild(new SheetCalculationProperties());
             properties.FullCalculationOnLoad = true;
             sheet.EnsureWorksheetElementOrder();
@@ -1345,7 +1345,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            Worksheet worksheet = sheet.WorksheetRoot;
             worksheet.RemoveAllChildren<PhoneticProperties>();
             worksheet.AppendChild(new PhoneticProperties {
                 FontId = settings.FontId,

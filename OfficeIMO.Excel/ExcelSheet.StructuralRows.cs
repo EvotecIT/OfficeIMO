@@ -117,14 +117,14 @@ namespace OfficeIMO.Excel {
             PreflightRowInsertion(firstRow, count);
             cancellationToken.ThrowIfCancellationRequested();
             MaterializeWorkbookSharedFormulasForStructuralEdit();
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
 
             if (sheetData != null) {
                 NormalizeImplicitRowIndices(sheetData);
-                foreach (Row row in sheetData.Elements<Row>()) {
+                foreach (ExcelGridRow row in sheetData.Rows) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (row.RowIndex!.Value >= (uint)firstRow) {
-                        MoveRow(row, checked((int)(row.RowIndex.Value + (uint)count)));
+                    if (row.RowIndex.GetValueOrDefault() >= (uint)firstRow) {
+                        MoveRow(row, checked((int)(row.RowIndex.GetValueOrDefault() + (uint)count)));
                     }
                 }
             }
@@ -151,18 +151,15 @@ namespace OfficeIMO.Excel {
             PreflightRowDeletion(firstRow, count);
             cancellationToken.ThrowIfCancellationRequested();
             MaterializeWorkbookSharedFormulasForStructuralEdit();
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
             if (sheetData != null) {
                 NormalizeImplicitRowIndices(sheetData);
-                OpenXmlElement? next;
-                for (OpenXmlElement? item = sheetData.FirstChild; item != null; item = next) {
-                    next = item.NextSibling();
-                    if (item is not Row row) continue;
+                foreach (ExcelGridRow row in sheetData.Rows.ToArray()) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int rowIndex = checked((int)row.RowIndex!.Value);
                     if (rowIndex >= firstRow && rowIndex <= lastRemovedRow) {
-                        if (row is ExcelStoredRow stored && stored.IsStoreAvailable) stored.ClearStoredCells();
-                        foreach (Cell cell in row.Elements<Cell>().ToList()) {
+                        row.ClearCompactCells();
+                        foreach (ExcelGridCell cell in GetDomCells(row)) {
                             cancellationToken.ThrowIfCancellationRequested();
                             RemoveCellWithValueMetadataCleanup(cell);
                         }
@@ -171,7 +168,7 @@ namespace OfficeIMO.Excel {
                         MoveRow(row, rowIndex - count);
                     }
                 }
-                formulaScope.Refresh(WorksheetRoot);
+                formulaScope.Refresh(GetOrCreateSheetData());
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -186,15 +183,14 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Renumbers a row and its cells, updating the existing attribute values rather than replacing them.</summary>
-        private void MoveRow(Row row, int newRowIndex) {
+        private void MoveRow(ExcelGridRow row, int newRowIndex) {
             NormalizeReadRuleRow(row);
-            row.RowIndex!.Value = (uint)newRowIndex;
+            row.RowIndex = (uint)newRowIndex;
             // Stored cells take their reference from the row index, so only DOM cells are rewritten.
-            for (OpenXmlElement? item = ExcelWorksheetScan.FirstDomChild(row); item != null; item = ExcelWorksheetScan.NextDomSibling(item)) {
-                if (item is not Cell cell
-                    || cell.CellReference is not { Value: { Length: > 0 } reference } cellReference) continue;
+            foreach (ExcelGridCell cell in row.MarkupCells) {
+                if (cell.Reference is not { Length: > 0 } reference) continue;
                 int column = GetColumnIndex(reference);
-                if (column > 0) cellReference.Value = GetMovedCellReference(newRowIndex, column);
+                if (column > 0) cell.Reference = GetMovedCellReference(newRowIndex, column);
             }
         }
 
@@ -216,7 +212,7 @@ namespace OfficeIMO.Excel {
             ValidateStructuralVmlControlSafety();
             ValidateRowInsertionAgainstArrayFormulas(firstRow);
             ValidateRowInsertionAgainstPivotOutputs(firstRow);
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
             uint maxShiftedRow = GetMaximumEffectiveRowIndex(sheetData, firstRow);
             if (maxShiftedRow > 0U && (long)maxShiftedRow + count > ExcelA1.MaxRows) {
                 throw new InvalidOperationException("Inserting rows would move worksheet content beyond Excel's row limit.");
@@ -234,10 +230,10 @@ namespace OfficeIMO.Excel {
         }
 
         private void ValidateRowInsertionAgainstArrayFormulas(int firstRow) {
-            foreach (CellFormula formula in ExcelWorksheetScan.CellFormulas(WorksheetRoot)
-                .Where(item => item.FormulaType?.Value == CellFormulaValues.Array
-                    || item.FormulaType?.Value == CellFormulaValues.DataTable)) {
-                if (formula.Reference?.Value is not string reference
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(GetOrCreateSheetData())
+                .Where(item => item.FormulaType == ExcelFormulaKind.Array
+                    || item.FormulaType == ExcelFormulaKind.DataTable)) {
+                if (formula.Reference is not string reference
                     || !ExcelA1.TryParseRange(
                         reference.Replace("$", string.Empty),
                         out int arrayFirstRow,
@@ -248,7 +244,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (firstRow > arrayFirstRow && firstRow <= arrayLastRow) {
-                    string formulaKind = formula.FormulaType?.Value == CellFormulaValues.DataTable
+                    string formulaKind = formula.FormulaType == ExcelFormulaKind.DataTable
                         ? "data-table"
                         : "array formula";
                     throw new InvalidOperationException(
@@ -258,10 +254,10 @@ namespace OfficeIMO.Excel {
         }
 
         private void ValidateRowDeletionAgainstOwnedRanges(int firstDeletedRow, int lastDeletedRow) {
-            foreach (CellFormula formula in ExcelWorksheetScan.CellFormulas(WorksheetRoot)
-                .Where(item => item.FormulaType?.Value == CellFormulaValues.Array
-                    || item.FormulaType?.Value == CellFormulaValues.DataTable)) {
-                if (formula.Reference?.Value is not string reference
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(GetOrCreateSheetData())
+                .Where(item => item.FormulaType == ExcelFormulaKind.Array
+                    || item.FormulaType == ExcelFormulaKind.DataTable)) {
+                if (formula.Reference is not string reference
                     || !ExcelA1.TryParseRange(
                         reference.Replace("$", string.Empty),
                         out int ownedFirstRow,
@@ -274,7 +270,7 @@ namespace OfficeIMO.Excel {
                 bool deletesOwner = ownedFirstRow >= firstDeletedRow && ownedFirstRow <= lastDeletedRow;
                 bool deletesWholeRange = firstDeletedRow <= ownedFirstRow && lastDeletedRow >= ownedLastRow;
                 if (deletesOwner && !deletesWholeRange) {
-                    string formulaKind = formula.FormulaType?.Value == CellFormulaValues.DataTable
+                    string formulaKind = formula.FormulaType == ExcelFormulaKind.DataTable
                         ? "data-table"
                         : "array formula";
                     throw new InvalidOperationException(
@@ -434,10 +430,10 @@ namespace OfficeIMO.Excel {
             return rewritten.IndexOf("#REF!", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private static uint GetMaximumEffectiveRowIndex(SheetData? sheetData, int firstRow) {
+        private static uint GetMaximumEffectiveRowIndex(ExcelWorksheetGrid? sheetData, int firstRow) {
             uint maximum = 0U;
             uint previous = 0U;
-            foreach (Row row in sheetData?.Elements<Row>() ?? Enumerable.Empty<Row>()) {
+            foreach (ExcelGridRow row in sheetData?.Rows ?? Enumerable.Empty<ExcelGridRow>()) {
                 uint effective = GetEffectiveRowIndex(row, previous);
                 if (effective >= (uint)firstRow && effective > maximum) {
                     maximum = effective;
@@ -447,22 +443,22 @@ namespace OfficeIMO.Excel {
             return maximum;
         }
 
-        private static void NormalizeImplicitRowIndices(SheetData sheetData) {
+        private static void NormalizeImplicitRowIndices(ExcelWorksheetGrid sheetData) {
             uint previous = 0U;
-            foreach (Row row in sheetData.Elements<Row>()) {
+            foreach (ExcelGridRow row in sheetData.Rows) {
                 uint effective = GetEffectiveRowIndex(row, previous);
-                if (row.RowIndex?.Value != effective) row.RowIndex = effective;
+                if (row.RowIndex != effective) row.RowIndex = effective;
                 previous = effective;
             }
         }
 
-        private static uint GetEffectiveRowIndex(Row row, uint previous) {
-            if (row.RowIndex?.Value is uint explicitIndex && explicitIndex > 0U) {
+        private static uint GetEffectiveRowIndex(ExcelGridRow row, uint previous) {
+            if (row.RowIndex is uint explicitIndex && explicitIndex > 0U) {
                 return explicitIndex;
             }
 
-            foreach (Cell cell in row.Elements<Cell>()) {
-                if (cell.CellReference?.Value is string reference
+            foreach (ExcelGridCell cell in row.MarkupCells) {
+                if (cell.Reference is string reference
                     && TryParseReference(reference, out var bounds)
                     && bounds.r1 > 0) {
                     return (uint)bounds.r1;
@@ -498,8 +494,7 @@ namespace OfficeIMO.Excel {
                 }
                 foreach (OpenXmlLeafTextElement formula in worksheet
                     .Descendants<OpenXmlLeafTextElement>()
-                    .Where(element => element is CellFormula
-                        || element is Formula
+                    .Where(element => element is Formula
                         || element is Formula1
                         || element is Formula2
                         || string.Equals(element.LocalName, "f", StringComparison.Ordinal))) {
@@ -576,10 +571,10 @@ namespace OfficeIMO.Excel {
             }
 
             ValidateReferenceAttributesDoNotOverflow(WorksheetRoot, firstRow, count, checkOwnedWorksheetReferencesSeparately: true);
-            foreach (CellFormula dataTableFormula in WorksheetRoot.Descendants<CellFormula>()
-                .Where(formula => formula.FormulaType?.Value == CellFormulaValues.DataTable)) {
-                ValidateReferenceListDoesNotOverflow(dataTableFormula.R1?.Value, firstRow, count);
-                ValidateReferenceListDoesNotOverflow(dataTableFormula.R2?.Value, firstRow, count);
+            foreach (ExcelGridFormula dataTableFormula in ExcelWorksheetScan.CellFormulas(GetOrCreateSheetData())
+                .Where(formula => formula.FormulaType == ExcelFormulaKind.DataTable)) {
+                ValidateReferenceListDoesNotOverflow(dataTableFormula.R1, firstRow, count);
+                ValidateReferenceListDoesNotOverflow(dataTableFormula.R2, firstRow, count);
             }
             foreach (CellWatch cellWatch in WorksheetRoot.MetadataDescendants<CellWatch>()) {
                 ValidateReferenceListDoesNotOverflow(cellWatch.CellReference?.Value, firstRow, count);
@@ -587,7 +582,7 @@ namespace OfficeIMO.Excel {
             foreach (InputCells input in WorksheetRoot.MetadataDescendants<InputCells>()) {
                 ValidateReferenceListDoesNotOverflow(input.CellReference?.Value, firstRow, count);
             }
-            OfficeXmlNode viewRoot = WorksheetGridRoot;
+            OfficeXmlNode viewRoot = WorksheetMetadataRoot;
             foreach (string? reference in WorksheetViewReferenceNodes(viewRoot).SelectMany(WorksheetViewReferences)) {
                 ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
             }
@@ -604,7 +599,7 @@ namespace OfficeIMO.Excel {
                     ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
                 }
             }
-            foreach (OfficeXmlNode smartTag in SmartTagGroups(WorksheetGridRoot).SelectMany(SmartTagEntries)) {
+            foreach (OfficeXmlNode smartTag in SmartTagGroups(viewRoot).SelectMany(SmartTagEntries)) {
                 ValidateReferenceListDoesNotOverflow(smartTag.Attribute("r"), firstRow, count);
             }
             foreach (WebPublishItem item in WorkbookRoot.Descendants<WebPublishItem>()) {
@@ -916,14 +911,10 @@ namespace OfficeIMO.Excel {
 
         private void InvalidateStructuralFormulaResults() {
             foreach (var worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                Worksheet? worksheet = worksheetPart.Worksheet;
-                if (worksheet == null) {
-                    continue;
-                }
-
+                ExcelSheet owner = ReferenceEquals(worksheetPart, _worksheetPart) ? this : _excelDocument.GetWorksheetForPart(worksheetPart);
                 bool changed = false;
-                foreach (CellFormula formula in ExcelWorksheetScan.CellFormulas(worksheet)) {
-                    if (formula.CalculateCell?.Value != true) {
+                foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(owner.GetOrCreateSheetData())) {
+                    if (formula.CalculateCell != true) {
                         formula.CalculateCell = true;
                         changed = true;
                     }
@@ -931,7 +922,7 @@ namespace OfficeIMO.Excel {
 
                 // Only the edited sheet is prepared at save; the others must carry this themselves.
                 if (changed && !ReferenceEquals(worksheetPart, _worksheetPart)) {
-                    worksheet.Save();
+                    owner.SaveWorksheetMetadata();
                 }
             }
 
@@ -942,7 +933,7 @@ namespace OfficeIMO.Excel {
 
         private void ShiftMergeCellsRows(int firstAffectedRow, int delta, int? lastDeletedRow = null) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode merges = WorksheetGridRoot.Child(spreadsheet, "mergeCells");
+            OfficeXmlNode merges = WorksheetMetadataRoot.Child(spreadsheet, "mergeCells");
             if (merges.IsNone || delta == 0) return;
 
             InvalidateMergeReferenceIndex();

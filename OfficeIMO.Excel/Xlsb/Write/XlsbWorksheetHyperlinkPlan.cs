@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             bool pruneOrphanedRelationships = false,
             IReadOnlyCollection<string>? reservedRelationshipIds = null) {
             ArgumentNullException.ThrowIfNull(sheet);
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
+            Worksheet worksheet = sheet.WorksheetRoot
                 ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
             Hyperlinks[] containers = worksheet.Elements<Hyperlinks>().ToArray();
             if (containers.Length > 1) {

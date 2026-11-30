@@ -16,7 +16,7 @@ The [archive support matrix](../OfficeIMO.Archives/SUPPORT.md) records the
 supported profiles and limits. Formats share passive inventory by source
 ordinal, grouped read planning, verification results, private staging and
 portable extraction paths. CAB/MSI and 7z verify complete selected folders.
-Stored RAR5 verifies split-piece and complete-member checksums while streaming.
+RAR5 verifies stored split pieces and complete members. Version-0 compressed reads verify exact block boundaries and checksums over filtered output.
 Complete in-memory reads retain their documented array limits.
 
 ZIP and gzip use a managed Deflate decoder with 32 KiB of history. CAB and other
@@ -79,25 +79,18 @@ These stay out until the decision is made.
 
 ## Compressed RAR5
 
-The [RARLAB technical note](https://www.rarlab.com/technote.htm) defines the
-container. The [RAR7 decoder notes](https://www.rarlab.com/unrar7notes.htm)
-describe changes relative to the earlier decoder. The baseline compressed
-bitstream grammar remains unspecified in those publications.
+The [RARLAB format note](https://www.rarlab.com/technote.htm) defines the
+container. The [RAR5 wire specification](officeimo.rar5-wire-specification.md)
+defines a managed read profile for unencrypted, non-solid, single-volume RAR5
+algorithm version 0. It covers methods 1–5 and dictionaries through 64 MiB.
+The [interoperability evidence](officeimo.rar5-interoperability.md) ties the
+compressed wire rules to reproducible fixtures and expected output.
 
-The first read profile would cover unencrypted, non-solid, single-volume
-RAR5 algorithm version 0. It needs a reviewed bitstream specification and
-independent producer vectors for block framing, table encodings, history
-transitions, filters and completion. The [original libarchive author](https://github.com/libarchive/libarchive/pull/1061#issuecomment-419696568)
-states that his RAR5 file-block decompressor followed UnRAR structures. The
-[rar-rs source notice](https://dfsg-new-queue.debian.org/reviews/rar-rs)
-traces its RAR5 analysis to that implementation. These sources do not establish
-a specification independent of UnRAR.
-
-An accepted source must document the provenance of the wire rules. Supply the
-specification and producer fixtures to the implementation author independently.
-Keep the first decoder inside the existing RAR5 path and verify output length
-and declared checksums before exposing data. Solid history, compressed volume
-sets and algorithm version 1 require separate grouped-read evidence.
+The decoder belongs inside the existing RAR5 reader. Inspection, verified
+copying and extraction share the same limits and integrity checks. Verify
+declared length and member checksums before publication. Larger dictionaries,
+solid history, compressed volume sets and algorithm version 1 require separate
+evidence.
 
 ## Delivery evidence
 

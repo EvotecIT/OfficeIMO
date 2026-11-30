@@ -15,7 +15,8 @@ namespace OfficeIMO.Excel {
             _excelDocument.CarryDefaultWidthColumns(_excelDocument, WorksheetRoot, worksheet);
             RemoveRelationshipBackedTemplateCopyElements(worksheet);
             target.WorksheetRoot = worksheet;
-            RewriteTemplateWorksheetLocalReferences(OfficeXmlNode.FromSdk(target.WorksheetRoot), Name, target.Name);
+            target.AttachWorksheetGrid(GetOrCreateSheetData().Clone());
+            RewriteTemplateWorksheetLocalReferences(target.WorksheetMetadataRoot, target.GetOrCreateSheetData(), Name, target.Name);
             CopyTemplateWorksheetTableParts(target);
             CopyTemplateWorksheetHyperlinks(target);
             CopyTemplateWorksheetDrawings(target);
@@ -23,7 +24,7 @@ namespace OfficeIMO.Excel {
             CopyTemplateWorksheetScopedDefinedNames(target);
             var workbookDefinedNameMap = CopyTemplateWorksheetWorkbookScopedDefinedNames(target);
             RewriteTemplateWorkbookDefinedNameReferences(target, workbookDefinedNameMap);
-            target.WorksheetRoot.Save();
+            target.SaveWorksheetMetadata();
             target._sheetDataCache = null;
             target._lastAccessedRow = null;
             target._lastAccessedRowIndex = 0;
@@ -35,8 +36,12 @@ namespace OfficeIMO.Excel {
             return target;
         }
 
-        private static void RewriteTemplateWorksheetLocalReferences(OfficeXmlNode worksheet, string sourceSheetName, string targetSheetName) {
+        private static void RewriteTemplateWorksheetLocalReferences(OfficeXmlNode worksheet, ExcelWorksheetGrid grid, string sourceSheetName, string targetSheetName) {
             if (string.Equals(sourceSheetName, targetSheetName, StringComparison.Ordinal)) return;
+
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) {
+                RewriteTemplateFormulaText(formula.Markup, sourceSheetName, targetSheetName);
+            }
 
             foreach (OfficeXmlNode formula in ReadTemplateWorksheetFormulas(worksheet)) {
                 RewriteTemplateFormulaText(formula, sourceSheetName, targetSheetName);
@@ -258,7 +263,10 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            RewriteDefinedNameReferences(OfficeXmlNode.FromSdk(target.WorksheetRoot), definedNameMap);
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(target.GetOrCreateSheetData())) {
+                RewriteDefinedNameFormulaText(formula.Markup, definedNameMap);
+            }
+            RewriteDefinedNameReferences(target.WorksheetMetadataRoot, definedNameMap);
 
             foreach (TableDefinitionPart tablePart in target._worksheetPart.TableDefinitionParts) {
                 if (tablePart.Table != null) {

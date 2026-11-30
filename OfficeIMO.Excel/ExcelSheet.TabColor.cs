@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode properties = WorksheetGridRoot.GetOrPrependChild(spreadsheet, "sheetPr");
+                OfficeXmlNode properties = WorksheetMetadataRoot.GetOrPrependChild(spreadsheet, "sheetPr");
                 OfficeXmlNode current = properties.Child(spreadsheet, "tabColor");
                 OfficeXmlNode replacement = properties.CreateElement(spreadsheet, "tabColor");
                 replacement.SetUInt32Attribute("theme", theme);
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode properties = WorksheetGridRoot.Child(spreadsheet, "sheetPr");
+                OfficeXmlNode properties = WorksheetMetadataRoot.Child(spreadsheet, "sheetPr");
                 if (properties.IsNone) return;
                 properties.Child(spreadsheet, "tabColor").Remove();
                 if (properties.FirstChild.Exists || properties.HasAttributes) return;

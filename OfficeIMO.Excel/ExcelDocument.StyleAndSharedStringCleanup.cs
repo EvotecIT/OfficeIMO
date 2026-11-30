@@ -20,21 +20,20 @@ namespace OfficeIMO.Excel {
 
         private void NormalizeStylesheet(WorkbookPart workbookPart) {
             int cellFormatCount = EditWorkbookStyles(styles => styles.NormalizeCellFormatReferences(), createDefaults: true, loadForSave: true);
-            foreach (var worksheetPart in workbookPart.WorksheetParts) {
-                var worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
+            foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
                 bool worksheetChanged = false;
-                foreach (Row row in ExcelWorksheetScan.Rows(worksheet)) {
-                    if (row is ExcelStoredRow stored && stored.IsStoreAvailable) {
-                        for (int index = 0; index < stored.StoredCount; index++) {
-                            ref ExcelStoredCell storedCell = ref stored.CellAt(index);
+                foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
+                    if (row.CompactCount > 0) {
+                        for (int index = 0; index < row.CompactCount; index++) {
+                            ref ExcelStoredCell storedCell = ref row.CompactCellAt(index);
                             if (storedCell.HasStyle && storedCell.Style >= cellFormatCount) {
                                 storedCell.Style = 0U;
                                 worksheetChanged = true;
                             }
                         }
                     }
-                    foreach (Cell cell in ExcelWorksheetScan.DomCells(row)) {
-                        if (cell.StyleIndex?.Value >= cellFormatCount) {
+                    foreach (ExcelGridCell cell in ExcelWorksheetScan.DomCells(row)) {
+                        if (cell.StyleIndex >= cellFormatCount) {
                             cell.StyleIndex = 0U;
                             worksheetChanged = true;
                         }
@@ -42,7 +41,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (worksheetChanged) {
-                    worksheet.Save();
+                    sheet.SaveWorksheetMetadata();
                 }
             }
         }
@@ -55,8 +54,7 @@ namespace OfficeIMO.Excel {
             int remainingSharedStringRepairItems = MaximumSharedStringRepairItems;
             bool sharedStringTableChanged = false;
 
-            foreach (var worksheetPart in workbookPart.WorksheetParts) {
-                var worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
+            foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
                 bool worksheetChanged = false;
                 // Returns false when the cell must become an inline string; repairs a short table otherwise.
                 bool KeepSharedString(string rawValue) {
@@ -83,27 +81,27 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
 
-                foreach (Row row in ExcelWorksheetScan.Rows(worksheet)) {
-                    if (row is ExcelStoredRow stored && stored.IsStoreAvailable) {
+                foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
+                    if (row.CompactCount > 0) {
                         // A stored cell is read as its DOM form would be; only a cell the cleanup rewrites joins the DOM.
-                        for (int index = 0; index < stored.StoredCount;) {
-                            ExcelStoredCell storedCell = stored.CellAt(index);
+                        for (int index = 0; index < row.CompactCount;) {
+                            ExcelStoredCell storedCell = row.CompactCellAt(index);
                             string rawValue = storedCell.Value ?? string.Empty;
                             if (storedCell.Type != ExcelStoredCellType.SharedString || KeepSharedString(rawValue)) {
                                 index++;
                                 continue;
                             }
-                            ConvertSharedStringCellToInlineString(stored.Promote(index), rawValue);
+                            ConvertSharedStringCellToInlineString(row.PromoteCompactCell(index, checked((int)row.RowIndex.GetValueOrDefault())), rawValue);
                             worksheetChanged = true;
                         }
                     }
 
-                    foreach (Cell cell in ExcelWorksheetScan.DomCells(row)) {
+                    foreach (ExcelGridCell cell in ExcelWorksheetScan.DomCells(row)) {
                         if (!IsSharedStringCell(cell)) {
                             continue;
                         }
 
-                        string rawValue = ExcelWorksheetScan.FindValue(cell)?.Text ?? cell.InnerText ?? string.Empty;
+                        string rawValue = cell.ValueText ?? cell.Markup.InnerText;
                         if (!KeepSharedString(rawValue)) {
                             ConvertSharedStringCellToInlineString(cell, rawValue);
                             worksheetChanged = true;
@@ -112,7 +110,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (worksheetChanged) {
-                    worksheet.Save();
+                    sheet.SaveWorksheetMetadata();
                 }
             }
 
@@ -161,17 +159,14 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool IsSharedStringCell(Cell cell) {
-            var dataType = cell.DataType;
-            return dataType?.Value == CellValues.SharedString
-                || string.Equals(dataType?.InnerText, "s", StringComparison.Ordinal);
-        }
+        private static bool IsSharedStringCell(ExcelGridCell cell) => cell.ValueType == ExcelCellValueType.SharedString;
 
-        private static void ConvertSharedStringCellToInlineString(Cell cell, string rawValue) {
-            cell.DataType = CellValues.InlineString;
-            cell.RemoveAllChildren<CellValue>();
-            cell.RemoveAllChildren<InlineString>();
-            cell.AppendChild(new InlineString(new Text(rawValue)));
+        private static void ConvertSharedStringCellToInlineString(ExcelGridCell cell, string rawValue) {
+            cell.ValueType = ExcelCellValueType.InlineString;
+            cell.ValueText = null;
+            cell.InlineString = default;
+            var inline = cell.GetOrCreateInlineString();
+            inline.Append(inline.CreateElement(inline.NamespaceId, "t")).SetInnerText(rawValue);
         }
 
         private static void EnsureStylesheetPrimitives(Stylesheet stylesheet) {

@@ -6,7 +6,7 @@ using Rich = DocumentFormat.OpenXml.Office2019.Excel.RichData;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private bool TryWriteRichFormulaError(Cell cell, string? error, DynamicArrayPlan? spillPlan = null) {
+        private bool TryWriteRichFormulaError(ExcelGridCell cell, string? error, DynamicArrayPlan? spillPlan = null) {
             if (error is not ("#CALC!" or "#SPILL!")) return false;
             WorkbookPart workbook = _excelDocument.WorkbookPartRoot;
             CellMetadataPart metadataPart = workbook.CellMetadataPart ?? workbook.AddNewPart<CellMetadataPart>();
@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
             RdRichValueStructurePart structurePart = workbook.GetPartsOfType<RdRichValueStructurePart>().FirstOrDefault() ?? workbook.AddNewPart<RdRichValueStructurePart>();
             Rich.RichValueStructures structures = structurePart.RichValueStructures ??= new Rich.RichValueStructures();
 
-            bool emptyArray = error == "#CALC!" && cell.CellFormula?.FormulaType?.Value == CellFormulaValues.Array;
+            bool emptyArray = error == "#CALC!" && cell.CellFormula?.FormulaType == ExcelFormulaKind.Array;
             uint metadataIndex = AddRichFormulaError(OfficeXmlNode.FromSdk(future), OfficeXmlNode.FromSdk(blocks),
                 OfficeXmlNode.FromSdk(values), OfficeXmlNode.FromSdk(structures), typeIndex, error, emptyArray, spillPlan, out bool changed);
             if (changed) {
@@ -28,10 +28,10 @@ namespace OfficeIMO.Excel {
                 metadata.Save();
             }
 
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Error;
-            cell.CellValue = new CellValue("#VALUE!");
-            cell.ValueMetaIndex = metadataIndex;
-            cell.InlineString = null;
+            cell.ValueType = ExcelCellValueType.Error;
+            cell.ValueText = "#VALUE!";
+            cell.ValueMetadataIndex = metadataIndex;
+            cell.InlineString = default;
             return true;
         }
 

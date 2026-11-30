@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, stored RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip and LZ4 as standalone files or TAR wrappers. It creates deterministic ZIP, Copy-method 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard and LZ4 files, including .tar.gz, .tar.zst and .tar.lz4. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip and LZ4 as standalone files or TAR wrappers. It creates deterministic ZIP, Copy-method 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard and LZ4 files, including .tar.gz, .tar.zst and .tar.lz4. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -47,7 +47,7 @@ foreach (var member in batch.Members) {
 
 `Entries` preserves ZIP central-directory order, CAB CFFILE order or MSI File-table row order. ZIP entries retain raw decoded paths, compressed lengths, compression methods, directory flags and DOS timestamps. `RawName` retains the ZIP/CAB member name or MSI File identifier. MSI entries also retain the unmodified `FileName` field, File sequence, Media cabinet reference and assembled authored target path. Aliases and duplicate CAB names stay separate and are selected by ordinal. Inspection preserves names such as traversal paths because it never uses member names to write files. The filesystem safety checks below apply to extraction.
 
-ZIP, plain TAR, CAB, MSI, 7z, stored RAR5, ar and cpio inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
+ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar and cpio inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
 
 `ReadMembers(ordinals, maxSelectedBytes, cancellationToken)` reads selected members together. It decodes each selected cabinet folder once, including its gaps and unselected siblings, and preserves the requested ordinal order. The selected payload byte sum, distinct ordinals, supported sources and remaining expansion allowance are checked before decoding. Duplicate names and aliases retain their separate inventory identities; repeating the same ordinal in a request is an error. A corruption, cancellation or work-limit failure returns no batch or partial member. Each call retains its complete selected payloads in memory under the explicit `maxSelectedBytes` bound. `SelectedBytes`, `DecodedBytes` and `DecompressionWorkBytes` report retained payload, complete folder expansion and charged frame-processing work respectively. These limits bound parser buffers and retained payloads; they do not establish a hard process peak-memory limit.
 
@@ -290,7 +290,7 @@ foreach (var member in verification.Members)
 
 `Verify` returns structured `Verified`, `Unsupported` and `Invalid` outcomes, retaining each entry and stable diagnostic code. CAB, MSI and 7z selections sharing a folder decode that folder once. Verification streams decoded content to a discard sink. A failed folder marks all selected members of that folder invalid; it does not claim which member caused the corruption. Cancellation and quota exhaustion throw instead of returning an incomplete report. Verification checks supported content integrity, not cryptographic authenticity.
 
-`inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. Stored RAR5 verifies the available piece and complete-member checksums while copying. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy (default 256 MiB; zero permits only empty members). The declared member size is checked before staging or read charges. This limit excludes input snapshots, in-memory reads and filesystem extraction. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
+`inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. RAR5 verifies the complete member after decompression and any declared checksums on pieces of a stored split member. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy (default 256 MiB; zero permits only empty members). The declared member size is checked before staging or read charges. This limit excludes input snapshots, in-memory reads and filesystem extraction. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
 
 Pass the same `ArchiveOperationBudget` to related operations and `CreateNested()` to child containers. It tracks cumulative compressed input, physical entries, attempted expanded bytes, selected payload admission, processing work and maximum depth across inspection, reading, verification, copying and extraction. MSI File rows and embedded CAB records both count as physical entries. Repeated and failed attempts keep charges already reserved; disposing results does not refund them. These are logical admission limits, not measurements of live retained memory or process RSS. Existing per-container limits still apply. Without an explicit shared budget, standalone Archives calls retain their existing per-container allowances.
 
@@ -313,7 +313,7 @@ The 7z writer records directories, empty files, UTF-16 names, UTC times
 and CRC-32 for nonempty members. It uses one independent Copy stream per
 nonempty file. Use `TarCompression.Lz4` for .tar.lz4. The Zstandard and LZ4 writers emit bounded, checksummed frames.
 
-## Read and extract stored RAR5 archives
+## Read and extract RAR5 archives
 
 ```csharp
 using var source = File.OpenRead("comic.cbr");
@@ -324,6 +324,8 @@ foreach (Rar5ArchiveEntry entry in archive.Entries) {
 ```
 
 Use `ReadRar5` for verified file bytes or `ArchiveExtractor.Extract` to
-publish a fresh directory. Pass explicit paths in volume order to
-`ArchiveExtractor.ExtractRar5Volumes` for a split archive. See
+publish a fresh directory. Compressed reads support methods 1–5 in unencrypted,
+non-solid, single-volume RAR5 archives using algorithm version 0 and a dictionary
+of at most 64 MiB. Pass explicit paths in volume order to
+`ArchiveExtractor.ExtractRar5Volumes` for stored split members. See
 [RAR5 reading](SUPPORT.md#rar5-reading) for integrity checks, metadata and limits.

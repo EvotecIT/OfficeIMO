@@ -969,7 +969,7 @@ public class HtmlTextFormattingConversionTests {
                 Assert.Equal(OfficeConversionTextFormattingKind.ReconstructedFromFixedLayout, route.TextFormatting);
             }
             if (route.Target == "PDF") {
-                OfficeConversionTextFormattingKind expected = route.Source is "Comic book ZIP" or "Comic book TAR" or "Comic book 7z" or "Comic book RAR 5 (stored)"
+                OfficeConversionTextFormattingKind expected = route.Id is "ebook-cbz-pdf" or "ebook-cbt-pdf" or "ebook-cb7-pdf" or "ebook-cbr-pdf"
                     ? OfficeConversionTextFormattingKind.FlattenedRaster
                     : OfficeConversionTextFormattingKind.FixedLayoutAppearance;
                 Assert.Equal(expected, route.TextFormatting);

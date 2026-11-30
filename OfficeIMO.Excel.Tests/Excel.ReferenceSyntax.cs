@@ -168,10 +168,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.SetArrayFormula("A1:A2", "ROW(A1:A2)");
             sheet.SetArrayFormula("B1:B2", "ROW(B1:B2)");
-            Cell[] formulaCells = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
+            ExcelGridCell[] formulaCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Where(cell => cell.CellFormula != null).ToArray();
-            formulaCells.Single(cell => cell.CellReference?.Value == "A1").SetAttribute(new OpenXmlAttribute("", "cm", "", "1"));
-            formulaCells.Single(cell => cell.CellReference?.Value == "B1").SetAttribute(new OpenXmlAttribute("", "cm", "", "2"));
+            formulaCells.Single(cell => cell.Reference == "A1").CellMetadataIndex = 1U;
+            formulaCells.Single(cell => cell.Reference == "B1").CellMetadataIndex = 2U;
             CellMetadataPart metadataPart = document.WorkbookPartRoot.AddNewPart<CellMetadataPart>();
             metadataPart.Metadata = new Metadata {
                 InnerXml =

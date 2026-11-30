@@ -68,8 +68,8 @@ namespace OfficeIMO.Tests {
             sheet.ApplyNamedStyle("Input", "B2:B2");
 
             Stylesheet stylesheet = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
-            Cell appliedBefore = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B2");
+            ExcelGridCell appliedBefore = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B2");
             uint appliedStyleIndex = appliedBefore.StyleIndex!.Value;
             uint oldFillId = stylesheet.CellFormats!.Elements<CellFormat>()
                 .ElementAt((int)appliedStyleIndex).FillId!.Value;
@@ -79,10 +79,10 @@ namespace OfficeIMO.Tests {
             ExcelNamedStyleInfo redefined = sheet.DefineNamedStyle("Input", 1, 3);
             sheet.ApplyNamedStyle("Input", "C2:C2");
 
-            Cell appliedAfter = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B2");
-            Cell newlyApplied = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "C2");
+            ExcelGridCell appliedAfter = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B2");
+            ExcelGridCell newlyApplied = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "C2");
             CellFormat updatedFormat = stylesheet.CellFormats.Elements<CellFormat>()
                 .ElementAt((int)appliedAfter.StyleIndex!.Value);
 

@@ -2,12 +2,13 @@ namespace OfficeIMO.Archives.Rar5;
 
 internal sealed partial class Rar5Archive {
     private sealed class Member {
-        internal Member(FileFields fields, FileExtras extras, string path, ArchiveEntryKind kind, int ordinal) {
+        internal Member(FileFields fields, FileExtras extras, string path, ArchiveEntryKind kind, int ordinal, bool standaloneNonSolid) {
             Fields = fields;
             Extras = extras;
             Path = path;
             Kind = kind;
             Ordinal = ordinal;
+            StandaloneNonSolid = standaloneNonSolid;
         }
 
         internal FileFields Fields { get; }
@@ -15,18 +16,37 @@ internal sealed partial class Rar5Archive {
         internal string Path { get; }
         internal ArchiveEntryKind Kind { get; }
         internal int Ordinal { get; }
+        private bool StandaloneNonSolid { get; }
         internal List<Part> Parts { get; } = new();
         internal long PackedLength { get; set; }
         internal Member? CopySource { get; set; }
 
+        internal string? CompressionUnsupportedReason {
+            get {
+                if (Fields.Method == 0) return null;
+                if (Kind != ArchiveEntryKind.File || Extras.Redirection != null)
+                    return "Compressed RAR5 links and special files are unsupported.";
+                if (!StandaloneNonSolid || (Fields.Coder & 64) != 0)
+                    return "Compressed RAR5 members in solid archives or volume sets are unsupported.";
+                if ((Fields.Coder & 63) != 0 || (Fields.Coder >> 15) != 0)
+                    return "The RAR5 compression algorithm version or compression flags are unsupported.";
+                if (Fields.Method > 5)
+                    return "Only RAR5 compression methods 1 through 5 are supported.";
+                if (Fields.Dictionary > Rar5Decoder.MaxDictionarySize)
+                    return "The RAR5 compression dictionary exceeds the supported 64 MiB profile.";
+                return null;
+            }
+        }
+
         internal string? UnsupportedReason {
             get {
-                if (Fields.Method != 0) return "The entry uses compression.";
+                if (CompressionUnsupportedReason is { } reason) return reason;
                 if (Parts.Any(part => part.Integrity.UnknownHash)) return "The RAR5 member declares an unsupported file hash.";
                 if (CopySource != null) return CopySource.UnsupportedReason;
                 if (Kind != ArchiveEntryKind.File || Extras.Redirection != null)
                     return "The RAR5 reader cannot materialize this link or special file.";
-                if (Fields.Size != 0 && !Parts[Parts.Count - 1].Integrity.IsVerifiable) return "The RAR5 member is missing a data checksum.";
+                if (Fields.Method == 0 && Fields.Size != 0 && !Parts[Parts.Count - 1].Integrity.IsVerifiable)
+                    return "The stored RAR5 member is missing a data checksum.";
                 return null;
             }
         }
@@ -61,7 +81,7 @@ internal sealed partial class Rar5Archive {
         internal bool IsVerifiable => Crc.HasValue || Hash != null;
     }
 
-    private static Member CreateMember(FileFields fields, FileExtras extras, int ordinal, ArchivePaths paths,
+    private static Member CreateMember(FileFields fields, FileExtras extras, int ordinal, bool standaloneNonSolid, ArchivePaths paths,
         ArchiveLimits limits, ArchiveBlockBudget budget) {
         if (fields.Name.IndexOf('\\') >= 0 || fields.Name.IndexOf('\ufffe') >= 0)
             throw new InvalidDataException("The RAR5 member name is not portable: " + fields.Name);
@@ -75,7 +95,7 @@ internal sealed partial class Rar5Archive {
         limits.CheckEntry(fields.Size);
         ChargePathWork(fields.Name, kind == ArchiveEntryKind.Directory, budget);
         string path = kind == ArchiveEntryKind.Directory ? paths.AddDirectory(fields.Name) : paths.Add(fields.Name);
-        return new Member(fields, extras, path, kind, ordinal);
+        return new Member(fields, extras, path, kind, ordinal, standaloneNonSolid);
     }
 
     private static void ChargePathWork(string name, bool directory, ArchiveBlockBudget budget) {

@@ -302,7 +302,7 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedWorksheetRangeMetadata(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             foreach (OfficeXmlNode filter in WorksheetAutoFilters(worksheet)) {
                 RemapShiftedMetadataReference(filter, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                 if (filter.Parent.Exists) {

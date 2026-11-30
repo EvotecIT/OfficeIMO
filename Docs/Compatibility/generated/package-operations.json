@@ -22209,7 +22209,7 @@
     {
       "id":"conversion:ebook-cbr-cbz",
       "packageId":"OfficeIMO.Workflows",
-      "formatId":"Comic book RAR 5 (stored)",
+      "formatId":"Comic book RAR 5",
       "targetFormatId":"Comic book ZIP",
       "capabilityId":"ebook-cbr-cbz",
       "operation":"Convert",
@@ -22223,7 +22223,7 @@
     {
       "id":"conversion:ebook-cbr-epub",
       "packageId":"OfficeIMO.Workflows",
-      "formatId":"Comic book RAR 5 (stored)",
+      "formatId":"Comic book RAR 5",
       "targetFormatId":"EPUB",
       "capabilityId":"ebook-cbr-epub",
       "operation":"Convert",
@@ -22232,12 +22232,12 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads single-volume, unencrypted RAR 5 comic archives with stored pages. Compressed entries, encrypted archives and RAR 4 are rejected. See OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-html",
       "packageId":"OfficeIMO.Workflows",
-      "formatId":"Comic book RAR 5 (stored)",
+      "formatId":"Comic book RAR 5",
       "targetFormatId":"HTML",
       "capabilityId":"ebook-cbr-html",
       "operation":"Convert",
@@ -22246,12 +22246,12 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads single-volume, unencrypted RAR 5 comic archives with stored pages. Compressed entries, encrypted archives and RAR 4 are rejected. See OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-markdown",
       "packageId":"OfficeIMO.Workflows",
-      "formatId":"Comic book RAR 5 (stored)",
+      "formatId":"Comic book RAR 5",
       "targetFormatId":"Markdown",
       "capabilityId":"ebook-cbr-markdown",
       "operation":"Convert",
@@ -22260,12 +22260,12 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads single-volume, unencrypted RAR 5 comic archives with stored pages. Compressed entries, encrypted archives and RAR 4 are rejected. See OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-pdf",
       "packageId":"OfficeIMO.Workflows",
-      "formatId":"Comic book RAR 5 (stored)",
+      "formatId":"Comic book RAR 5",
       "targetFormatId":"PDF",
       "capabilityId":"ebook-cbr-pdf",
       "operation":"Convert",
@@ -22274,7 +22274,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads single-volume, unencrypted RAR 5 comic archives with stored pages. Compressed entries, encrypted archives and RAR 4 are rejected. See OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbt-cbz",

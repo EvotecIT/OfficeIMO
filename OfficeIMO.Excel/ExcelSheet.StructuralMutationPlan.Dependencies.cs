@@ -7,7 +7,6 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
 using X14 = DocumentFormat.OpenXml.Office2010.Excel;
-using Xm = DocumentFormat.OpenXml.Office.Excel;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -35,14 +34,14 @@ namespace OfficeIMO.Excel {
         }
 
         private static int CountAffectedRowRecords(
-            IReadOnlyList<OpenXmlElement> worksheetElements,
+            IReadOnlyList<object> worksheetElements,
             int firstRow) {
             int count = 0;
             uint previous = 0U;
-            foreach (Row row in worksheetElements.OfType<Row>()) {
+            foreach (ExcelGridRow row in worksheetElements.OfType<ExcelGridRow>()) {
                 uint effective = GetEffectiveRowIndex(row, previous);
                 if (effective >= (uint)firstRow
-                    || row.RowIndex?.Value is not uint explicitIndex
+                    || row.RowIndex is not uint explicitIndex
                     || explicitIndex == 0U) {
                     count++;
                 }
@@ -52,7 +51,7 @@ namespace OfficeIMO.Excel {
         }
 
         private int CountWorksheetRangeMetadataPlanImpacts(
-            OfficeXmlNode worksheet, IReadOnlyList<OpenXmlElement> worksheetElements,
+            OfficeXmlNode worksheet, IReadOnlyList<object> worksheetElements,
             ExcelRowMutationKind kind,
             int firstRow,
             int lastRow,
@@ -65,7 +64,7 @@ namespace OfficeIMO.Excel {
                 lastRow,
                 count);
             ILookup<OpenXmlElement?, OpenXmlElement> directChildren =
-                worksheetElements
+                worksheetElements.OfType<OpenXmlElement>()
                     .Where(element => element is InputCells)
                     .ToLookup(element => element.Parent);
 

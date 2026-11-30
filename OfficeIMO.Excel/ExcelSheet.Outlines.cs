@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
             ValidateDirectOutlineLevel(outlineLevel);
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                OfficeXmlNode row = OfficeXmlNode.FromSdk(GetOrCreateRowElement(GetOrCreateSheetData(), rowIndex));
+                OfficeXmlNode row = GetOrCreateRowElement(GetOrCreateSheetData(), rowIndex).Markup;
                 row.SetUInt32Attribute("outlineLevel", outlineLevel);
                 row.SetBooleanAttribute("collapsed", collapsed ? true : (bool?)null);
                 if (save) {

@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
                     options.Width,
                     options.Height,
                     timeline: false);
-                targetSheet.WorksheetPart.Worksheet!.Save();
+                targetSheet.WorksheetRoot.Save();
                 MarkMetadataPartChanged();
                 created = new ExcelPivotInteractionInfo(
                     ExcelPivotInteractionCacheKind.Slicer,
@@ -153,7 +153,7 @@ namespace OfficeIMO.Excel {
                     options.Width,
                     options.Height,
                     timeline: true);
-                targetSheet.WorksheetPart.Worksheet!.Save();
+                targetSheet.WorksheetRoot.Save();
                 MarkMetadataPartChanged();
                 created = new ExcelPivotInteractionInfo(
                     ExcelPivotInteractionCacheKind.Timeline,

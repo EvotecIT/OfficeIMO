@@ -174,7 +174,7 @@ namespace OfficeIMO.Excel {
 
                 var result = new List<ExcelAutoFilterInfo>();
                 ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
-                AddAutoFilter(WorksheetGridRoot, null, result);
+                AddAutoFilter(WorksheetMetadataRoot, null, result);
                 foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.Table)) {
                     OfficeXmlNode table = part.Root;
                     AddAutoFilter(table, table.Attribute("displayName") ?? table.Attribute("name"), result);

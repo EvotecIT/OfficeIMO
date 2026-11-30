@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel {
 
                     if (valuesExternalReferenceMap.Count > 0) {
                         RewriteCopiedWorksheetExternalReferences(targetSheet.WorksheetPart, valuesExternalReferenceMap);
-                        targetSheet.WorksheetPart.Worksheet!.Save();
+                        targetSheet.WorksheetRoot.Save();
                         externalReferenceMaps[targetSheet.Name] = valuesExternalReferenceMap;
                     }
                 } else if (ReferenceEquals(sourceDocument, this)) {
@@ -249,10 +249,15 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool RewriteWorksheetSheetReferences(Worksheet worksheet, IReadOnlyDictionary<string, string> sheetNameMap) {
+        private static bool RewriteWorksheetSheetReferences(Worksheet worksheet, ExcelWorksheetGrid grid, IReadOnlyDictionary<string, string> sheetNameMap) {
             bool changed = false;
-            foreach (CellFormula formula in worksheet.Descendants<CellFormula>()) {
-                changed |= RewriteFormulaSheetReference(formula, sheetNameMap);
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) {
+                string text = formula.Text;
+                string rewritten = RewriteCopiedFormula(text, sheetNameMap);
+                if (!string.Equals(text, rewritten, StringComparison.Ordinal)) {
+                    formula.Text = rewritten;
+                    changed = true;
+                }
             }
 
             foreach (Formula formula in worksheet.Descendants<Formula>()) {

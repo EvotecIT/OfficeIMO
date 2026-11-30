@@ -100,13 +100,14 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue(value);
                 sheet.Cell(1, 2).SetValue("inline");
                 sheet.Cell(1, 3).SetValue("plain");
-                var cells = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                    .ToDictionary(cell => cell.CellReference!.Value!);
-                cells["B1"].CellValue = null;
-                cells["B1"].DataType = CellValues.InlineString;
-                cells["B1"].InlineString = new InlineString(new Text(value));
-                cells["C1"].DataType = CellValues.String;
-                cells["C1"].CellValue = new CellValue(value);
+                var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .ToDictionary(cell => cell.Reference!);
+                cells["B1"].ValueText = null;
+                cells["B1"].ValueType = ExcelCellValueType.InlineString;
+                var inline = cells["B1"].GetOrCreateInlineString();
+                inline.Append(inline.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "t")).SetInnerText(value);
+                cells["C1"].ValueType = ExcelCellValueType.String;
+                cells["C1"].ValueText = value;
                 sheet.MarkRequiresSavePreparation();
                 created.Save(path, new ExcelSaveOptions { DisableFastPackageWriter = true });
             }

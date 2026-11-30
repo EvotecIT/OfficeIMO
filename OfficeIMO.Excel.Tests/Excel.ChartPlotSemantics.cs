@@ -206,7 +206,7 @@ public sealed class ExcelChartPlotSemanticsTests {
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         S.Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
         // Under a zero-height default a row without a record is hidden; rows with records stay visible.
-        worksheet.Descendants<S.Row>().Single(row => row.RowIndex?.Value == 4U).Remove();
+        sheet.GetOrCreateSheetData().Rows.Single(row => row.RowIndex == 4U).Remove();
         S.SheetFormatProperties format = worksheet.GetFirstChild<S.SheetFormatProperties>() ??
             worksheet.InsertBefore(new S.SheetFormatProperties { DefaultRowHeight = 15D },
                 (DocumentFormat.OpenXml.OpenXmlElement?)worksheet.GetFirstChild<S.Columns>() ?? worksheet.GetFirstChild<S.SheetData>());

@@ -7,13 +7,13 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Comic;
 
-/// <summary>Reads CBZ, CBT, CB7 and stored RAR5 comic archives as ordered raster pages with optional ComicInfo metadata.</summary>
+/// <summary>Reads CBZ, CBT, CB7 and RAR5 comic archives as ordered raster pages with optional ComicInfo metadata.</summary>
 public static partial class ComicReader {
     /// <summary>Maximum compressed comic archive input size.</summary>
     public const long MaximumInputBytes = 128L * 1024 * 1024;
     private const string Component = "OfficeIMO.Comic";
 
-    /// <summary>Projects a CBZ, CBT, CB7 or stored RAR5 CBR stream into a writable fixed-layout EPUB publication with fidelity evidence.</summary>
+    /// <summary>Projects a CBZ, CBT, CB7 or RAR5 CBR stream into a writable fixed-layout EPUB publication with fidelity evidence.</summary>
     /// <param name="source">The readable comic archive stream.</param>
     /// <param name="sourceName">The original filename. A .cbr name accepts ZIP, 7z, or RAR5 content.</param>
     /// <param name="maximumInputBytes">The caller's compressed input limit, capped by <see cref="MaximumInputBytes"/>.</param>

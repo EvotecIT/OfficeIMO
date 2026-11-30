@@ -12,15 +12,15 @@ namespace OfficeIMO.Tests {
             ExcelSheet crossSheet = document.AddSheet("CrossSheet");
             sheet.Cell(2, 1).SetFormula("A1+1");
             crossSheet.Cell(1, 1).SetFormula("Calc!A1+1");
-            Cell dependent = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A2");
-            dependent.CellValue = new CellValue("1");
-            dependent.DataType = CellValues.Number;
+            ExcelGridCell dependent = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A2");
+            dependent.ValueText = "1";
+            dependent.ValueType = ExcelCellValueType.Number;
             dependent.CellFormula!.CalculateCell = false;
-            Cell crossSheetDependent = crossSheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A1");
-            crossSheetDependent.CellValue = new CellValue("1");
-            crossSheetDependent.DataType = CellValues.Number;
+            ExcelGridCell crossSheetDependent = ExcelWorksheetScan.Cells(crossSheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A1");
+            crossSheetDependent.ValueText = "1";
+            crossSheetDependent.ValueType = ExcelCellValueType.Number;
             crossSheetDependent.CellFormula!.CalculateCell = false;
             document.MarkFormulaSheetRecalculated(
                 sheet.WorksheetPart.Uri,
@@ -64,9 +64,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(sheet.GetInCellImages());
             Assert.All(
-                sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                    .Where(cell => cell.CellReference?.Value is "A1" or "B1"),
-                cell => Assert.Null(cell.ValueMetaIndex));
+                ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .Where(cell => cell.Reference is "A1" or "B1"),
+                cell => Assert.Null(cell.ValueMetadataIndex));
             Assert.Empty(document.ValidateOpenXml());
         }
 

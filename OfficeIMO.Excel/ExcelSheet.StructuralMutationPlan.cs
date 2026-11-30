@@ -123,32 +123,24 @@ namespace OfficeIMO.Excel {
 
                 bool rewriteUnqualified = ReferenceEquals(worksheetPart, _worksheetPart)
                     || string.Equals(sheetElement.Name?.Value, Name, StringComparison.OrdinalIgnoreCase);
-                List<OpenXmlElement>? worksheetElements =
-                    LoadWorksheetElementsWithinBudget(worksheetPart, budget);
-                if (worksheetElements == null) {
-                    continue;
-                }
                 ExcelSheet inspectedSheet = ReferenceEquals(worksheetPart, _worksheetPart)
                     ? this
-                    : new ExcelSheet(
-                        _excelDocument,
-                        _spreadSheetDocument,
-                        sheetElement,
-                        registerSheetWrapper: false);
+                    : new ExcelSheet(_excelDocument, _spreadSheetDocument, sheetElement, registerSheetWrapper: false);
+                List<object> worksheetElements = LoadWorksheetElementsWithinBudget(inspectedSheet, worksheetPart, budget);
                 IReadOnlyDictionary<ExcelFormulaCell, (int Row, int Column)> effectiveCoordinates =
                     inspectedSheet.BuildEffectiveCellCoordinates(
-                        worksheetElements.OfType<Row>(),
-                        worksheetElements.OfType<Cell>());
+                        worksheetElements.OfType<ExcelGridRow>(),
+                        worksheetElements.OfType<ExcelGridCell>());
                 IReadOnlyDictionary<uint, SharedFormulaDefinition> sharedFormulaDefinitions =
                     inspectedSheet.BuildSharedFormulaDefinitions(
                         effectiveCoordinates,
-                        worksheetElements.OfType<Cell>().Select(inspectedSheet.WrapFormulaCell));
+                        worksheetElements.OfType<ExcelGridCell>().Select(inspectedSheet.WrapFormulaCell));
                 bool isPendingOwner = pendingCellsByOwner.TryGetValue(worksheetPart, out Dictionary<long, object?>? pendingOwnerCells);
                 if (rewriteUnqualified) {
                     rows += CountAffectedRowRecords(worksheetElements, firstRow);
                 }
-                foreach (OpenXmlElement element in worksheetElements) {
-                    if (element is Cell cell) {
+                foreach (object element in worksheetElements) {
+                    if (element is ExcelGridCell cell) {
                         if (!effectiveCoordinates.TryGetValue(inspectedSheet.WrapFormulaCell(cell), out var effectiveCoordinate)) {
                             continue;
                         }
@@ -164,7 +156,7 @@ namespace OfficeIMO.Excel {
                         }
 
                         if ((!pendingValueIsAuthoritative || pendingValue is not DirectFormulaCellValue)
-                            && cell.CellFormula is CellFormula cellFormula) {
+                            && cell.CellFormula is ExcelGridFormula cellFormula) {
                             bool formulaImpactRecorded =
                                 rewriteUnqualified
                                 && kind == ExcelRowMutationKind.Delete
@@ -181,9 +173,9 @@ namespace OfficeIMO.Excel {
                                 count,
                                 rewriteUnqualified);
                             if (rewriteUnqualified
-                                && cellFormula.FormulaType?.Value != CellFormulaValues.Shared
+                                && cellFormula.FormulaType != ExcelFormulaKind.Shared
                                 && ReferenceListChangesForPlan(
-                                    cellFormula.Reference?.Value,
+                                    cellFormula.Reference,
                                     kind,
                                     firstRow,
                                     lastRow,
@@ -191,26 +183,26 @@ namespace OfficeIMO.Excel {
                                 formulaImpactRecorded = true;
                             }
                             if (rewriteUnqualified
-                                && cellFormula.FormulaType?.Value == CellFormulaValues.DataTable
+                                && cellFormula.FormulaType == ExcelFormulaKind.DataTable
                                 && (ReferenceListChangesForPlan(
-                                        cellFormula.R1?.Value,
+                                        cellFormula.R1,
                                         kind,
                                         firstRow,
                                         lastRow,
                                         count)
                                     || ReferenceListChangesForPlan(
-                                        cellFormula.R2?.Value,
+                                        cellFormula.R2,
                                         kind,
                                         firstRow,
                                         lastRow,
                                         count))) {
                                 formulaImpactRecorded = true;
                             }
-                            if (cellFormula.FormulaType?.Value == CellFormulaValues.Shared) {
+                            if (cellFormula.FormulaType == ExcelFormulaKind.Shared) {
                                 formulaImpactRecorded = true;
                             }
                             if (!formulaImpactRecorded
-                                && cellFormula.CalculateCell?.Value != true) {
+                                && cellFormula.CalculateCell != true) {
                                 formulaImpactRecorded = true;
                             }
                             if (formulaImpactRecorded) {
@@ -218,7 +210,6 @@ namespace OfficeIMO.Excel {
                             }
                         }
                     } else if (element is OpenXmlLeafTextElement formula
-                        && element is not DocumentFormat.OpenXml.Spreadsheet.CellFormula
                         && IsStructuralFormulaElement(formula)
                         && (!rewriteUnqualified || !UsesAnchoredTargetFormulaSemantics(formula))
                         && FormulaChangesForPlan(
@@ -1019,55 +1010,59 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool IsStructuralFormulaElement(OpenXmlLeafTextElement element) =>
-            element is CellFormula
-            || element is Formula
+            element is Formula
             || element is Formula1
             || element is Formula2
             || string.Equals(element.LocalName, "f", StringComparison.Ordinal);
 
-        private static List<OpenXmlElement>? LoadWorksheetElementsWithinBudget(
-            WorksheetPart worksheetPart,
-            MutationPlanScanBudget budget) {
-            if (worksheetPart.IsRootElementLoaded) {
-                Worksheet? loadedWorksheet = worksheetPart.Worksheet;
-                if (loadedWorksheet == null) {
-                    return null;
-                }
-
-                var loadedElements = new List<OpenXmlElement>();
-                foreach (OpenXmlElement element in loadedWorksheet.Descendants()) {
-                    budget.Consume();
-                    loadedElements.Add(element);
-                }
-                return loadedElements;
-            }
-
-            using (Stream stream = worksheetPart.GetStream(FileMode.Open, FileAccess.Read))
-            using (XmlReader reader = XmlReader.Create(
-                stream,
-                new XmlReaderSettings {
+        private static List<object> LoadWorksheetElementsWithinBudget(
+            ExcelSheet sheet, WorksheetPart worksheetPart, MutationPlanScanBudget budget) {
+            if (!ExcelSheet.TryGetLoadedGrid(worksheetPart, out _)) {
+                using (Stream stream = worksheetPart.GetStream(FileMode.Open, FileAccess.Read))
+                using (XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
                     DtdProcessing = DtdProcessing.Prohibit,
                     XmlResolver = null,
-                    IgnoreComments = true,
-                    IgnoreProcessingInstructions = true,
                     MaxCharactersInDocument = budget.MaximumCharacters
                 })) {
-                bool rootSeen = false;
-                while (reader.Read()) {
-                    if (reader.NodeType != XmlNodeType.Element) {
-                        continue;
+                    int elements = 0;
+                    while (reader.Read()) {
+                        if (reader.NodeType == XmlNodeType.Element && reader.Depth > 0) budget.CheckAdditionalElements(++elements);
                     }
-                    if (!rootSeen) {
-                        rootSeen = true;
-                        continue;
-                    }
-
-                    budget.Consume();
                 }
             }
+            return CollectWorksheetElements(sheet, budget);
+        }
 
-            Worksheet? worksheet = worksheetPart.Worksheet;
-            return worksheet?.Descendants().ToList();
+        private static List<object> CollectWorksheetElements(ExcelSheet sheet, MutationPlanScanBudget budget) {
+            var elements = new List<object>();
+            foreach (OpenXmlElement element in sheet.WorksheetRoot.MetadataDescendants<OpenXmlElement>()) {
+                budget.Consume();
+                elements.Add(element);
+            }
+            budget.Consume(); // sheetData
+            foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
+                budget.Consume();
+                for (int index = 0; index < row.CompactCount; index++) {
+                    budget.Consume();
+                    if (row.CompactCellAt(index).HasValue) budget.Consume();
+                }
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    budget.Consume();
+                    OfficeXmlNode boundary = cell.Markup;
+                    for (OfficeXmlNode child = boundary.FirstChild; child.Exists;) {
+                        budget.Consume();
+                        if (child.FirstChild is { Exists: true } first) {
+                            child = first;
+                            continue;
+                        }
+                        while (child != boundary && child.NextSibling.IsNone) child = child.Parent;
+                        child = child == boundary ? default : child.NextSibling;
+                    }
+                }
+                elements.Add(row);
+                foreach (ExcelGridCell cell in row.Cells()) elements.Add(cell);
+            }
+            return elements;
         }
 
         private static int CountBounded<T>(
@@ -1106,13 +1101,17 @@ namespace OfficeIMO.Excel {
             internal long MaximumCharacters { get; }
 
             internal void Consume() {
-                if (Scanned >= _maximum) {
+                CheckAdditionalElements(1);
+                Scanned++;
+            }
+
+            internal void CheckAdditionalElements(int count) {
+                if (count > _maximum - Scanned) {
                     throw new InvalidOperationException(
                         $"Excel mutation impact analysis exceeded its limit of {_maximum} inspected elements. " +
                         "Increase ExcelMutationPlanOptions.MaximumScannedElements explicitly for this workbook.");
                 }
 
-                Scanned++;
             }
 
             internal int GetBudgetedReadSize(int requestedBytes) {

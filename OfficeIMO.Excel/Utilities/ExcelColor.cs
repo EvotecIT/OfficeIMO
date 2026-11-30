@@ -1,6 +1,11 @@
+using OfficeIMO.OpenXml.Internal;
+
 namespace OfficeIMO.Excel {
     internal static partial class ExcelColor {
         /// <summary>Projects rich-run colors, preserving unmodified native roles and interpreting native literals as ARGB.</summary>
+        internal static OfficeColor? FromSpreadsheetColor(OfficeXmlNode color) =>
+            FromSpreadsheetColor(color.UInt32Attribute("theme"), color.DoubleAttribute("tint"), color.Attribute("rgb"), resolvedArgb: null);
+
         internal static OfficeColor? FromSpreadsheetColor(uint? theme, double? tint, string? rgb, string? resolvedArgb) {
             if (theme is uint index && (tint ?? 0D) == 0D) {
                 OfficeColor? role = index switch {

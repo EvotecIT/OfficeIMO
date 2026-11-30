@@ -166,7 +166,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal bool TryGetColorIndex(OfficeXmlNode color, string context, string subject, out ushort colorIndex, out string? reason) {
             colorIndex = AutomaticColorIndex;
             reason = null;
-            if (color.IsNone || color.BooleanAttribute("auto") == true) {
+            if (color.IsNone || color.ReadBooleanAttribute("auto") == true) {
                 return true;
             }
 
@@ -188,15 +188,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string? rgb = color.Attribute("rgb");
             if (!string.IsNullOrWhiteSpace(rgb)) {
                 string? argb = NormalizeArgb(rgb!);
-                if (argb != null && color.DoubleAttribute("tint") is double tint) {
+                if (argb != null && color.ReadDoubleAttribute("tint") is double tint) {
                     argb = Utilities.ExcelThemeColorResolver.ApplySpreadsheetTint(argb, tint);
                 }
 
                 return TryMapArgbColor(argb, out colorIndex, out reason);
             }
 
-            if (color.UInt32Attribute("theme") is uint themeIndex) {
-                if (_themeColors == null || !_themeColors.TryResolve(themeIndex, color.DoubleAttribute("tint"), out string? argb)) {
+            if (color.ReadUInt32Attribute("theme") is uint themeIndex) {
+                if (_themeColors == null || !_themeColors.TryResolve(themeIndex, color.ReadDoubleAttribute("tint"), out string? argb)) {
                     reason = $"unknown theme {context} {subject}";
                     return false;
                 }
@@ -328,7 +328,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool IsFontFlagEnabled(OfficeXmlNode flag) =>
-            flag.Exists && flag.BooleanAttribute("val") != false;
+            flag.Exists && flag.ReadBooleanAttribute("val") != false;
 
         private static bool TryGetFontByteProperty(OfficeXmlNode font, string context, string elementName, string subject,
             byte defaultValue, out byte value, out string? reason) {

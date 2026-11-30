@@ -12,8 +12,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(5, 1).SetFormula("1+1");
-            CellFormula formula = Assert.Single(
-                sheet.WorksheetPart.Worksheet.Descendants<CellFormula>());
+            ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(sheet.GetWorksheetGridIncludingPendingCells()));
             formula.CalculateCell = true;
 
             ExcelRowMutationPlan plan = sheet.PlanDeleteRows(5);
@@ -28,18 +27,18 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanCountsFormulaReplacedByPendingOrdinaryValue() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet summary = document.AddSheet("Summary");
-            SheetData sheetData = summary.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
+            ExcelWorksheetGrid grid = summary.GetOrCreateSheetData();
             for (int column = 1; column < 128; column++) {
                 summary.Cell(1, column).SetValue(column);
             }
-            Row row = Assert.Single(sheetData.Elements<Row>());
-            row.Append(new Cell {
-                CellReference = "DX1",
-                CellFormula = new CellFormula("1+1")
+            ExcelGridRow row = Assert.Single(grid.Rows);
+            row.Append(new ExcelGridCell {
+                Reference = "DX1",
+                CellFormula = new ExcelGridFormula("1+1")
             });
             summary.Cell(1, 128).SetValue(128);
             Assert.True(document.HasPendingDirectCellValues);
-            Assert.Single(summary.WorksheetPart.Worksheet.Descendants<CellFormula>());
+            Assert.Single(ExcelWorksheetScan.CellFormulas(grid));
             ExcelSheet data = AddWorksheetWithoutMaterializingPending(document, "Data");
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(100);
@@ -49,9 +48,8 @@ namespace OfficeIMO.Tests {
                 impact => impact.Category == "formula-references");
             Assert.Equal(1, formulas.ItemCount);
             plan.Apply();
-            CellFormula formula = Assert.Single(
-                summary.WorksheetPart.Worksheet.Descendants<CellFormula>());
-            Assert.True(formula.CalculateCell?.Value);
+            ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(summary.GetWorksheetGridIncludingPendingCells()));
+            Assert.True(formula.CalculateCell);
         }
 
         [Fact]
@@ -276,16 +274,14 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanUsesChargedWorksheetCellSnapshot() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            SheetData sheetData =
-                sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var row = new Row { RowIndex = 1U };
+            var row = sheet.GetOrCreateSheetData().AppendRow();
+            row.RowIndex = 1U;
             for (int column = 1; column <= 64; column++) {
-                row.Append(new Cell {
-                    CellReference = ExcelA1.CellReference(1, column),
-                    CellValue = new CellValue(column)
+                row.Append(new ExcelGridCell {
+                    Reference = ExcelA1.CellReference(1, column),
+                    ValueText = column.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 });
             }
-            sheetData.Append(row);
             _ = document.OpenXmlDocument.WorkbookPart?.ThemePart?.Theme;
             ExcelRowMutationPlan baseline = sheet.PlanInsertRows(2);
 

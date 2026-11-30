@@ -23,8 +23,8 @@ public sealed class ExcelLegacyFormulaGroupEditingTests {
         for (int row = 1; row <= 3; row++) {
             data.Cell(row, 1).SetValue(row * 10D); sheet.Cell(row, 2).SetValue(row * 10D + 5);
             sheet.Cell(row, 2).SetFormula(area ? "SUM(A" + row + ":A" + (row + 1) + ")+5" : "A" + row + "+5");
-            var formula = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B" + row).CellFormula!;
-            formula.FormulaType = CellFormulaValues.Shared; formula.SharedIndex = 0;
+            var formula = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "B" + row).CellFormula!;
+            formula.FormulaType = ExcelFormulaKind.Shared; formula.SharedIndex = 0;
             if (row == 1) formula.Reference = "B1:B3"; else formula.Text = string.Empty;
         }
         byte[] bytes = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
@@ -32,7 +32,7 @@ public sealed class ExcelLegacyFormulaGroupEditingTests {
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out _));
         Assert.Contains(BiffRecordReader.ReadRecords(compound!.Streams["Workbook"], new()), record => record.Type == 0x04bc);
         using var document = ExcelDocument.Load(new MemoryStream(bytes));
-        document.Sheets[crossSheet ? 1 : 0].WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B1").CellFormula = null;
+        document.Sheets[crossSheet ? 1 : 0].TryGetExistingCell(1, 2)!.CellFormula = null;
         document.Sheets[crossSheet ? 1 : 0].Cell(1, 2).SetValue(100D); // Remove the native shared-group owner.
         document.Sheets[crossSheet ? 1 : 0].Cell(3, 2).SetBold();
         using var output = new MemoryStream();
@@ -87,8 +87,8 @@ public sealed class ExcelLegacyFormulaGroupEditingTests {
         for (int row = 1; row <= 2; row++) {
             sheet.Cell(row, 1).SetValue((double)row); sheet.Cell(row, 2).SetValue("snapshot");
             sheet.Cell(row, 2).SetFormula(expression);
-            var formula = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B" + row).CellFormula!;
-            formula.FormulaType = CellFormulaValues.Shared; formula.SharedIndex = 0;
+            var formula = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "B" + row).CellFormula!;
+            formula.FormulaType = ExcelFormulaKind.Shared; formula.SharedIndex = 0;
             if (row == 1) formula.Reference = "B1:B2"; else formula.Text = string.Empty;
         }
         using var output = new MemoryStream();
@@ -120,10 +120,10 @@ public sealed class ExcelLegacyFormulaGroupEditingTests {
             Assert.All(native.Worksheets[0].Cells.Where(cell => cell.Column == 2), cell => Assert.Equal("SUM(A1:A2)", cell.FormulaText));
             using var encrypted = new MemoryStream(); document.SaveEncrypted(encrypted, "test-password", ExcelFileFormat.Xls);
             using var encryptedReadback = ExcelDocument.LoadEncrypted(encrypted, "test-password");
-            Assert.Equal(CellFormulaValues.Array, encryptedReadback.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B1").CellFormula?.FormulaType?.Value);
+            Assert.Equal(ExcelFormulaKind.Array, ExcelWorksheetScan.Cells(encryptedReadback.Sheets[0].GetOrCreateSheetData()).Single(cell => cell.Reference == "B1").CellFormula?.FormulaType);
             using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
-            Assert.All(loaded.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Where(cell => cell.CellReference?.Value?.StartsWith("B", StringComparison.Ordinal) == true),
-                cell => Assert.True(string.IsNullOrEmpty(cell.CellValue?.Text)));
+            Assert.All(ExcelWorksheetScan.Cells(loaded.Sheets[0].GetOrCreateSheetData()).Where(cell => cell.Reference?.StartsWith("B", StringComparison.Ordinal) == true),
+                cell => Assert.True(string.IsNullOrEmpty(cell.ValueText)));
         }
     }
     // Older OfficeIMO writers placed relative 3D operands in ShrFmla. Keep

@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
@@ -92,8 +91,8 @@ namespace OfficeIMO.Excel {
 
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            cell.CellValue = new CellValue(cellValue);
-            cell.DataType = dataType.ToOpenXml();
+            cell.ValueText = cellValue;
+            cell.ValueType = dataType;
             ApplyAutomaticCellFormatting(cell, value, dataType == ExcelCellValueType.Number);
             CompleteCellValueMutation(row, column);
         }
@@ -165,28 +164,28 @@ namespace OfficeIMO.Excel {
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
             ExcelWorksheetScan.SetValueText(cell, string.Empty);
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.String;
+            cell.ValueType = ExcelCellValueType.String;
             ExcelWorksheetScan.RemoveInlineString(cell);
             CompleteCellValueMutation(row, column);
         }
 
-        private void SetExistingCellSharedStringValue(Cell cell, string value, int sharedStringIndex) {
+        private void SetExistingCellSharedStringValue(ExcelGridCell cell, string value, int sharedStringIndex) {
             SetExistingCellSharedStringValue(cell, sharedStringIndex, value.IndexOf('\n') >= 0 || value.IndexOf('\r') >= 0);
         }
 
-        private void SetExistingCellSharedStringValue(Cell cell, int sharedStringIndex, bool containsLineBreak) {
+        private void SetExistingCellSharedStringValue(ExcelGridCell cell, int sharedStringIndex, bool containsLineBreak) {
             ExcelWorksheetScan.SetValueText(cell, SharedStringIndexText.Get(sharedStringIndex));
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString;
+            cell.ValueType = ExcelCellValueType.SharedString;
             ExcelWorksheetScan.RemoveInlineString(cell);
             if (containsLineBreak) {
                 ApplyWrapText(cell);
             }
         }
 
-        private void SetExistingCellPlainStringValue(Cell cell, string value) {
+        private void SetExistingCellPlainStringValue(ExcelGridCell cell, string value) {
             CoerceValueHelper.ValidateSharedStringLength(value, nameof(value));
             ExcelWorksheetScan.SetValueText(cell, Utilities.ExcelSanitizer.EncodeXString(value));
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.String;
+            cell.ValueType = ExcelCellValueType.String;
             ExcelWorksheetScan.RemoveInlineString(cell);
             if (value.IndexOf('\n') >= 0 || value.IndexOf('\r') >= 0) {
                 ApplyWrapText(cell);
@@ -199,7 +198,7 @@ namespace OfficeIMO.Excel {
                 var errorCell = GetWritableValueCell(row, column);
                 ClearCellValueMetadata(errorCell);
                 ExcelWorksheetScan.SetValueText(errorCell, NonFiniteNumberErrorText);
-                errorCell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Error;
+                errorCell.ValueType = ExcelCellValueType.Error;
                 ExcelWorksheetScan.RemoveInlineString(errorCell);
                 CompleteCellValueMutation(row, column);
                 return;
@@ -210,7 +209,7 @@ namespace OfficeIMO.Excel {
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
             ExcelWorksheetScan.SetValueText(cell, text);
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            cell.ValueType = ExcelCellValueType.Number;
             CompleteCellValueMutation(row, column);
         }
 
@@ -226,7 +225,7 @@ namespace OfficeIMO.Excel {
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
             ExcelWorksheetScan.SetValueText(cell, text);
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            cell.ValueType = ExcelCellValueType.Number;
             CompleteCellValueMutation(row, column);
         }
 
@@ -240,7 +239,7 @@ namespace OfficeIMO.Excel {
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
             ExcelWorksheetScan.SetValueText(cell, text);
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            cell.ValueType = ExcelCellValueType.Number;
             CompleteCellValueMutation(row, column);
         }
 
@@ -249,7 +248,7 @@ namespace OfficeIMO.Excel {
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
             ExcelWorksheetScan.SetValueText(cell, value ? "1" : "0");
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Boolean;
+            cell.ValueType = ExcelCellValueType.Boolean;
             CompleteCellValueMutation(row, column);
         }
 
@@ -259,9 +258,9 @@ namespace OfficeIMO.Excel {
             if (TryStoreTemporal(row, column, text, duration: false)) return;
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+            uint baseStyleIndex = cell.StyleIndex ?? 0U;
             ExcelWorksheetScan.SetValueText(cell, text);
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            cell.ValueType = ExcelCellValueType.Number;
             cell.StyleIndex = GetAutomaticNumberFormatStyleIndex(baseStyleIndex, duration: false);
             CompleteCellValueMutation(row, column);
         }
@@ -301,10 +300,10 @@ namespace OfficeIMO.Excel {
             if (numericText != null) {
                 var numericCell = GetWritableValueCell(row, column);
                 ClearCellValueMetadata(numericCell);
-                numericCell.CellValue = new CellValue(numericText);
-                numericCell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+                numericCell.ValueText = numericText;
+                numericCell.ValueType = ExcelCellValueType.Number;
 
-                uint baseStyleIndex = numericCell.StyleIndex?.Value ?? 0U;
+                uint baseStyleIndex = numericCell.StyleIndex ?? 0U;
                 numericCell.StyleIndex = GetAutomaticNumberFormatStyleIndex(baseStyleIndex, duration: false);
 
                 CompleteCellValueMutation(row, column);
@@ -326,9 +325,9 @@ namespace OfficeIMO.Excel {
                 _excelDocument.DateSystem));
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+            uint baseStyleIndex = cell.StyleIndex ?? 0U;
             ExcelWorksheetScan.SetValueText(cell, text);
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            cell.ValueType = ExcelCellValueType.Number;
             cell.StyleIndex = GetAutomaticNumberFormatStyleIndex(baseStyleIndex, duration: false);
             CompleteCellValueMutation(row, column);
         }
@@ -337,9 +336,9 @@ namespace OfficeIMO.Excel {
             string text = InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(value.ToTimeSpan()));
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+            uint baseStyleIndex = cell.StyleIndex ?? 0U;
             ExcelWorksheetScan.SetValueText(cell, text);
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            cell.ValueType = ExcelCellValueType.Number;
             cell.StyleIndex = GetAutomaticNumberFormatStyleIndex(baseStyleIndex, duration: true);
             CompleteCellValueMutation(row, column);
         }
@@ -347,13 +346,12 @@ namespace OfficeIMO.Excel {
 
         private void CellFormulaCore(int row, int column, string formula) {
             var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula);
-            Cell cell = GetWritableValueCell(row, column);
-            bool retainsCachedValue = ExcelWorksheetScan.FindValue(cell) != null;
+            ExcelGridCell cell = GetWritableValueCell(row, column);
+            bool retainsCachedValue = cell.ValueText != null;
             ClearCellValueMetadata(cell);
             // Excel formulas in XML should not start with '=' and must not include illegal control characters
-            var cellFormula = new CellFormula(safe);
-            if (cell.FirstChild == null) cell.AppendChild(cellFormula);
-            else cell.CellFormula = cellFormula;
+            var cellFormula = new ExcelGridFormula(safe);
+            cell.CellFormula = cellFormula;
             if (retainsCachedValue) {
                 cellFormula.CalculateCell = true;
             }
@@ -370,9 +368,9 @@ namespace OfficeIMO.Excel {
             if (TryStoreTemporal(row, column, text, duration: true)) return;
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+            uint baseStyleIndex = cell.StyleIndex ?? 0U;
             ExcelWorksheetScan.SetValueText(cell, text);
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            cell.ValueType = ExcelCellValueType.Number;
             cell.StyleIndex = GetAutomaticNumberFormatStyleIndex(baseStyleIndex, duration: true);
             CompleteCellValueMutation(row, column);
         }
@@ -426,7 +424,7 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 MaterializePendingDirectCellValues();
                 MaterializeDeferredDataSetImportIfNeeded();
-                Cell cell = GetWritableValueCell(row, column);
+                ExcelGridCell cell = GetWritableValueCell(row, column);
                 ClearCellValueMetadata(cell);
                 SetExistingCellPlainStringValue(cell, cachedText);
                 CompleteCellValueMutation(row, column);
@@ -456,8 +454,8 @@ namespace OfficeIMO.Excel {
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(a1Range);
             WriteLock(() => {
                 EnsureTableHeaderFormulaRangeWritable(r1, c1, r2, c2);
-                foreach (var cell in ExcelWorksheetScan.FormulaCells(WorksheetRoot).Where(c => ExcelWorksheetScan.FindFormula(c)?.FormulaType?.Value == CellFormulaValues.Array).ToList()) {
-                    string? reference = ExcelWorksheetScan.FindFormula(cell)?.Reference?.Value;
+                foreach (var cell in ExcelWorksheetScan.FormulaCells(GetOrCreateSheetData()).Where(c => ExcelWorksheetScan.FindFormula(c)?.FormulaType == ExcelFormulaKind.Array).ToList()) {
+                    string? reference = ExcelWorksheetScan.FindFormula(cell)?.Reference;
                     if (!string.IsNullOrWhiteSpace(reference)
                         && TryFixedArrayBounds(reference!, out int existingR1, out int existingC1, out int existingR2, out int existingC2)
                         && RangesOverlapInclusive((r1, c1, r2, c2), (existingR1, existingC1, existingR2, existingC2))) {
@@ -466,11 +464,11 @@ namespace OfficeIMO.Excel {
                 }
 
                 var topLeft = GetCell(r1, c1);
-                bool retainsCachedValue = ExcelWorksheetScan.FindValue(topLeft) != null;
+                bool retainsCachedValue = topLeft.ValueText != null;
                 ClearCellValueMetadata(topLeft);
-                topLeft.CellMetaIndex = dynamic ? EnsureDynamicArrayMetadata() : null;
-                topLeft.CellFormula = new CellFormula(safeFormula) {
-                    FormulaType = CellFormulaValues.Array,
+                topLeft.CellMetadataIndex = dynamic ? EnsureDynamicArrayMetadata() : null;
+                topLeft.CellFormula = new ExcelGridFormula(safeFormula) {
+                    FormulaType = ExcelFormulaKind.Array,
                     Reference = a1Range
                 };
                 if (retainsCachedValue) {
@@ -486,7 +484,7 @@ namespace OfficeIMO.Excel {
                         var cell = GetCell(row, column);
                         ClearCellValueMetadata(cell);
                         cell.CellFormula = null;
-                        cell.CellValue = null;
+                        cell.ValueText = null;
                     }
                 }
 
@@ -518,9 +516,9 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 var topLeft = GetCell(r1, c1);
-                bool retainsCachedValue = ExcelWorksheetScan.FindValue(topLeft) != null;
-                topLeft.CellFormula = new CellFormula(safeFormula) {
-                    FormulaType = CellFormulaValues.Array,
+                bool retainsCachedValue = topLeft.ValueText != null;
+                topLeft.CellFormula = new ExcelGridFormula(safeFormula) {
+                    FormulaType = ExcelFormulaKind.Array,
                     Reference = a1Range
                 };
                 if (retainsCachedValue) {
@@ -542,28 +540,28 @@ namespace OfficeIMO.Excel {
                 : CellAsRange(a1RangeOrCell);
 
             WriteLock(() => {
-                var arrayCells = ExcelWorksheetScan.FormulaCells(WorksheetRoot)
-                    .Where(c => ExcelWorksheetScan.FindFormula(c)?.FormulaType?.Value == CellFormulaValues.Array).ToList();
-                foreach (Cell array in arrayCells) {
-                    if (TryFixedArrayBounds(ExcelWorksheetScan.FindFormula(array)?.Reference?.Value ?? string.Empty,
+                var arrayCells = ExcelWorksheetScan.FormulaCells(GetOrCreateSheetData())
+                    .Where(c => ExcelWorksheetScan.FindFormula(c)?.FormulaType == ExcelFormulaKind.Array).ToList();
+                foreach (ExcelGridCell array in arrayCells) {
+                    if (TryFixedArrayBounds(ExcelWorksheetScan.FindFormula(array)?.Reference ?? string.Empty,
                         out int top, out int left, out int bottom, out int right)
                         && RangesOverlapInclusive(bounds, (top, left, bottom, right)))
                         EnsureTableHeaderValuesNotCleared(top, left, bottom, right);
                 }
                 foreach (var cell in arrayCells) {
-                    string? reference = ExcelWorksheetScan.FindFormula(cell)?.Reference?.Value;
+                    string? reference = ExcelWorksheetScan.FindFormula(cell)?.Reference;
                     if (!string.IsNullOrWhiteSpace(reference)
                         && TryFixedArrayBounds(reference!, out int existingR1, out int existingC1, out int existingR2, out int existingC2)
                         && RangesOverlapInclusive(bounds, (existingR1, existingC1, existingR2, existingC2))) {
-                        foreach (Cell spillCell in ExcelWorksheetScan.Cells(WorksheetRoot).ToList()) {
-                            if (!TryParseCellReference(spillCell.CellReference?.Value ?? "", out int row, out int column)
+                        foreach (ExcelGridCell spillCell in ExcelWorksheetScan.Cells(GetOrCreateSheetData()).ToList()) {
+                            if (!TryParseCellReference(spillCell.Reference ?? "", out int row, out int column)
                                 || row < existingR1 || row > existingR2 || column < existingC1 || column > existingC2)
                                 continue;
                             spillCell.CellFormula = null;
-                            spillCell.CellValue = null;
+                            spillCell.ValueText = null;
                             ClearCellValueMetadataAttribute(spillCell);
-                            spillCell.DataType = null;
-                            if (ReferenceEquals(spillCell, cell)) spillCell.CellMetaIndex = null;
+                            spillCell.ValueType = null;
+                            if (ReferenceEquals(spillCell, cell)) spillCell.CellMetadataIndex = null;
                             DynamicSpillCacheSnapshots.Remove(DynamicCellKey(row, column));
                         }
                         SpillOwnership.WrittenOwners.Remove(DynamicCellKey(existingR1, existingC1));

@@ -150,9 +150,9 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using var document = ExcelDocument.Load(stream);
             var data = document["Data"];
-            var child = Assert.Single(data.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>(),
-                cell => cell.CellReference?.Value == "H2");
-            child.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("99");
+            var child = Assert.Single(ExcelWorksheetScan.Cells(data.GetOrCreateSheetData()),
+                cell => cell.Reference == "H2");
+            child.ValueText = "99";
             data.InsertColumnsTransactional(3);
             data.Cell(1, 1).SetValue(1);
             document.RecalculateSupportedFormulas();

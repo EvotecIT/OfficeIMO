@@ -122,10 +122,10 @@ namespace OfficeIMO.Excel {
             long outputRow = (long)top + location.FirstDataRow.Value + row;
             long outputColumn = (long)left + location.FirstDataColumn.Value + column;
             if (outputRow > bottom || outputColumn > right || outputRow < top || outputColumn < left) return PivotLookupReferenceError();
-            Cell? cell = TryGetExistingCell((int)outputRow, (int)outputColumn);
+            ExcelGridCell? cell = TryGetExistingCell((int)outputRow, (int)outputColumn);
             var value = GetCellValueSnapshot(cell);
             if (value.Kind == ExcelCellDataKind.Blank) return new ExcelCellData(ExcelCellDataKind.Number, 0d);
-            if (cell?.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.Error)
+            if (cell?.ValueType == ExcelCellValueType.Error)
                 return new ExcelCellData(ExcelCellDataKind.Error, value.Value, cachedText: value.CachedText);
             return value;
         }

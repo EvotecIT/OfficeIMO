@@ -75,10 +75,10 @@ namespace OfficeIMO.Tests {
                     Name = "Editable",
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A3" }
                 };
-                SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
+                ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
                 sheet.WorksheetPart.Worksheet.InsertAfter(
                     new ProtectedRanges(protectedRange),
-                    sheetData);
+                    sheet.WorksheetRoot.GetFirstChild<SheetData>());
 
                 sheet.Range("A1:B4").AutoFilter();
                 AutoFilter filter = sheet.WorksheetPart.Worksheet.GetFirstChild<AutoFilter>()!;
@@ -97,11 +97,11 @@ namespace OfficeIMO.Tests {
                     Reference = "D2:E4"
                 });
 
-                Row row = sheetData.Elements<Row>().Single(item => item.RowIndex?.Value == 2U);
-                row.Append(new Cell {
-                    CellReference = "C2",
-                    CellFormula = new CellFormula {
-                        FormulaType = CellFormulaValues.DataTable,
+                ExcelGridRow row = grid.Rows.Single(item => item.RowIndex == 2U);
+                row.Append(new ExcelGridCell {
+                    Reference = "C2",
+                    CellFormula = new ExcelGridFormula {
+                        FormulaType = ExcelFormulaKind.DataTable,
                         Reference = "C2:C3",
                         R1 = "A3",
                         R2 = "B4"
@@ -431,11 +431,11 @@ namespace OfficeIMO.Tests {
                     source.AddSheet("Target").Cell(1, 1).SetValue("Value");
                     ExcelSheet unrelated = source.AddSheet("Unrelated");
                     unrelated.Cell(1, 1).SetValue("placeholder");
-                    Cell cell = Assert.Single(
-                        unrelated.WorksheetPart.Worksheet.Descendants<Cell>());
-                    cell.DataType = CellValues.InlineString;
-                    cell.CellValue = null;
-                    cell.InlineString = new InlineString(new Text(new string('x', 4096)));
+                    ExcelGridCell cell = Assert.Single(
+                        ExcelWorksheetScan.Cells(unrelated.GetOrCreateSheetData()));
+                    cell.ValueType = ExcelCellValueType.InlineString;
+                    cell.ValueText = null;
+                    cell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(new string('x', 4096))).OuterXml);
                     source.Save();
                 }
 
@@ -473,11 +473,11 @@ namespace OfficeIMO.Tests {
                     foreach (string name in new[] { "First", "Second" }) {
                         ExcelSheet unrelated = source.AddSheet(name);
                         unrelated.Cell(1, 1).SetValue("placeholder");
-                        Cell cell = Assert.Single(
-                            unrelated.WorksheetPart.Worksheet.Descendants<Cell>());
-                        cell.DataType = CellValues.InlineString;
-                        cell.CellValue = null;
-                        cell.InlineString = new InlineString(new Text(new string('x', 900)));
+                        ExcelGridCell cell = Assert.Single(
+                            ExcelWorksheetScan.Cells(unrelated.GetOrCreateSheetData()));
+                        cell.ValueType = ExcelCellValueType.InlineString;
+                        cell.ValueText = null;
+                        cell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(new string('x', 900))).OuterXml);
                     }
                     source.Save();
                 }
