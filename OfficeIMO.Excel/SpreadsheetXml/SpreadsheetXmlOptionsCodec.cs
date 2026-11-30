@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
@@ -13,8 +12,7 @@ internal static partial class SpreadsheetXmlOptionsCodec {
     internal static void Read(XElement worksheetSource, ExcelSheet sheet, SpreadsheetXmlContext context) {
         XElement source = worksheetSource.Element(X + "WorksheetOptions") ?? new XElement(X + "WorksheetOptions");
         Inspect(source, context, "Visible", "PageSetup", "Print", "Selected", "ProtectObjects", "ProtectScenarios", "ProtectContents", "DoNotDisplayGridlines", "DoNotDisplayHeadings", "Zoom", "FitToPage", "FreezePanes", "FrozenNoSplit", "SplitHorizontal", "SplitVertical", "TopRowBottomPane", "LeftColumnRightPane", "ActivePane", "Panes", "EnableSelection", "AllowDeleteCols", "AllowDeleteRows", "AllowInsertCols", "AllowInsertRows", "AllowSizeCols", "AllowSizeRows", "AllowFormatCells", "AllowInsertHyperlinks", "AllowFilter", "AllowSort", "AllowUsePivotTables");
-        ExcelPartRef part = ExcelPartRef.Worksheet(sheet);
-        OfficeXmlNode worksheet = part.Root;
+        OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
         OfficeXmlNode views = WorksheetChild(worksheet, "sheetViews");
         OfficeXmlNode view = views.Child(Ns, "sheetView");
         if (view.IsNone) {
@@ -48,7 +46,7 @@ internal static partial class SpreadsheetXmlOptionsCodec {
             pageSetup.SetBooleanAttribute("fitToPage", true);
         }
         ReadProtection(worksheetSource, source, worksheet);
-        sheet.SaveWorksheetMarkupPreservingLineEndings();
+        sheet.SaveWorksheetMarkupPreservingLineEndings(worksheet);
     }
 
     private static void ReadPageSetup(XElement source, OfficeXmlNode worksheet, SpreadsheetXmlContext context) {
@@ -116,7 +114,7 @@ internal static partial class SpreadsheetXmlOptionsCodec {
 
     private static OfficeXmlNode WorksheetChild(OfficeXmlNode worksheet, string name) {
         OfficeXmlNode node = worksheet.Child(Ns, name);
-        return node.Exists ? node : ExcelSheet.InsertWorksheetMarkupInOrder(worksheet, name);
+        return node.Exists ? node : ExcelSheet.InsertWorksheetElement(worksheet, name);
     }
 
     private static OfficeXmlNode AppendChild(OfficeXmlNode parent, string name) => parent.Append(parent.CreateElement(Ns, name));

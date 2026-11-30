@@ -20,9 +20,6 @@ namespace OfficeIMO.Excel {
 
         private OfficeXmlNode SheetEntryMarkup => OfficeXmlNode.FromSdk(SheetElement);
 
-        internal static OfficeXmlNode InsertWorksheetMarkupInOrder(OfficeXmlNode worksheet, string name) =>
-            InsertWorksheetElement(worksheet, name);
-
         /// <summary>Creates a worksheet comments part and installs its XML under the requested relationship id.</summary>
         internal void InstallLegacyComments(string id, OfficeXmlNode comments) {
             var part = WorksheetPart.AddNewPart<WorksheetCommentsPart>(id);
@@ -37,9 +34,10 @@ namespace OfficeIMO.Excel {
             part.FeedData(markup);
         }
 
-        internal void SaveWorksheetMarkupPreservingLineEndings() {
+        internal void SaveWorksheetMarkupPreservingLineEndings(OfficeXmlNode worksheet) {
             WorksheetPart part = WorksheetPart;
-            Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(part.GetStream, part.Worksheet!.WriteTo);
+            Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(part.GetStream,
+                writer => ExcelPartRef.WriteMarkup(worksheet, writer));
         }
 
         /// <summary>Attaches the SDK's sheet element and part to a sheet the load read without the SDK.</summary>
