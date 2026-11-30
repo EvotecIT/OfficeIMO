@@ -1,0 +1,61 @@
+namespace OfficeIMO.Archives.Tests;
+
+public sealed class SevenZipArchiveWriterTests {
+    [Fact]
+    public void CopyWriterPreservesPortableNamesTimesAndBothKindsOfEmptyEntry() {
+        var stamp = new DateTimeOffset(2024, 3, 14, 9, 26, 53, TimeSpan.Zero).AddTicks(1122);
+        byte[] payload = Enumerable.Range(0, 70_001).Select(index => (byte)(index % 251)).ToArray();
+        ArchiveWriteEntry[] entries = {
+            ArchiveWriteEntry.Directory("tree/empty-dir/", stamp),
+            ArchiveWriteEntry.File("tree/empty-file.txt", Array.Empty<byte>(), stamp),
+            ArchiveWriteEntry.File("tree/café.bin", () => new MemoryStream(payload, writable: false), stamp)
+        };
+
+        using var first = new MemoryStream();
+        using var second = new MemoryStream();
+        SevenZipArchiveWriter.Create(first, entries);
+        SevenZipArchiveWriter.Create(second, entries);
+        Assert.Equal(first.ToArray(), second.ToArray());
+        Assert.True(first.CanWrite);
+
+        using var inspection = ArchiveInspector.Open(first);
+        Assert.Equal(ArchiveFormat.SevenZip, inspection.Format);
+        Assert.Collection(inspection.Entries,
+            entry => {
+                Assert.Equal("tree/empty-dir", entry.RawName);
+                Assert.Equal(ArchiveEntryKind.Directory, entry.Kind);
+            },
+            entry => {
+                Assert.Equal("tree/empty-file.txt", entry.RawName);
+                Assert.Equal(ArchiveEntryKind.File, entry.Kind);
+                Assert.Equal(0, entry.Length);
+            },
+            entry => {
+                Assert.Equal("tree/café.bin", entry.RawName);
+                Assert.Equal(ArchiveCompression.Store, entry.Compression);
+            });
+        Assert.All(inspection.Entries, entry => Assert.Equal(stamp, entry.LastWriteTime));
+        Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum,
+            Assert.Single(inspection.Verify(new[] { 2 }).Members).IntegrityChecks);
+        using var actual = new MemoryStream();
+        inspection.CopyTo(2, actual);
+        Assert.Equal(payload, actual.ToArray());
+    }
+
+    [Fact]
+    public void FailedEntrySourceLeavesBothDestinationsUnpublished() {
+        ArchiveWriteEntry[] entries = {
+            ArchiveWriteEntry.File("first.txt", new byte[] { 35 }),
+            ArchiveWriteEntry.File("missing.txt", () => throw new IOException("Source unavailable."))
+        };
+        using var destination = new MemoryStream();
+        destination.WriteByte(42);
+        Assert.Throws<IOException>(() => SevenZipArchiveWriter.Create(destination, entries));
+        Assert.Equal(new byte[] { 42 }, destination.ToArray());
+
+        using var fixtures = new ArchiveFixtures();
+        Assert.Throws<IOException>(() => SevenZipArchiveWriter.Create(fixtures.Destination, entries));
+        Assert.False(File.Exists(fixtures.Destination));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fixtures.Root));
+    }
+}

@@ -53,6 +53,33 @@ public sealed class ArchiveToolInteropTests {
         Assert.Equal("Zstandard and pax.\n", Run("tar", "-xOf", tar, name));
     }
 
+    [SevenZipToolInteropFact]
+    public void SevenZipAcceptsWrittenCopyMembers() {
+        using var fixture = new ArchiveFixtures();
+        string archive = Path.Combine(fixture.Root, "out.7z");
+        const string name = "docs/café.txt";
+        byte[] expected = Encoding.UTF8.GetBytes("7z Copy and UTF-16 names.\n");
+        SevenZipArchiveWriter.Create(archive, new[] {
+            ArchiveWriteEntry.Directory("docs/empty"),
+            ArchiveWriteEntry.File("docs/zero.txt", Array.Empty<byte>()),
+            ArchiveWriteEntry.File(name, expected)
+        });
+
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
+        Run(tool, "t", archive);
+        Run(tool, "x", "-y", "-o" + fixture.Destination, archive);
+        Assert.Equal(expected, File.ReadAllBytes(Path.Combine(fixture.Destination, name)));
+        Assert.Empty(File.ReadAllBytes(Path.Combine(fixture.Destination, "docs/zero.txt")));
+        Assert.True(Directory.Exists(Path.Combine(fixture.Destination, "docs/empty")));
+    }
+
+    private sealed class SevenZipToolInteropFactAttribute : FactAttribute {
+        public SevenZipToolInteropFactAttribute() {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")))
+                Skip = "Set OFFICEIMO_7Z_TOOL to the executable path of an independent 7-Zip reader.";
+        }
+    }
+
     private static string Run(string tool, params string[] arguments) {
         var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             StandardOutputEncoding = Encoding.UTF8 };
