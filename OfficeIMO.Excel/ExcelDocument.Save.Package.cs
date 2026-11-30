@@ -422,7 +422,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ReloadFromBytes(byte[] packageBytes, bool simplePackageContentKnown = false, Stream? reusablePackageStream = null) {
-            var previousSheetParts = _sheetPartsBeforePackageClose ?? CaptureActiveSheetPartsForReload();
+            var previousSheetParts = _sheetPartsBeforePackageClose ?? CaptureActiveSheetPartsForReload(refreshSparklinePositions: true);
             var previousDrawingHandles = _drawingHandlesBeforePackageClose ?? CaptureDrawingHandlesForReload(previousSheetParts);
             var previousDocument = _spreadSheetDocument;
             var previousPackageStream = _packageStream;

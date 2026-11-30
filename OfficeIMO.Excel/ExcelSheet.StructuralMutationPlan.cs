@@ -278,17 +278,6 @@ namespace OfficeIMO.Excel {
                             externalConditionalFormattingImpacts,
                             externalSparklineImpacts);
                     }
-                    if (element is DataReference source
-                        && string.IsNullOrWhiteSpace(source.Id?.Value)
-                        && string.Equals(source.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
-                        && ReferenceListChangesForPlan(
-                            source.Reference?.Value,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count)) {
-                        dataConsolidation++;
-                    }
                     if (!rewriteUnqualified) {
                         continue;
                     }
@@ -334,8 +323,13 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                OfficeXmlNode worksheet = OfficeXmlNode.FromSdk(worksheetPart.Worksheet);
+                dataConsolidation += DataConsolidationCollections(worksheet).SelectMany(LocalDataConsolidationSources)
+                    .Count(source => ReferenceListChangesForPlan(source.Attribute("ref"), kind, firstRow, lastRow, count));
+
                 if (rewriteUnqualified) {
                     worksheetRangeMetadata += CountWorksheetRangeMetadataPlanImpacts(
+                        worksheet,
                         worksheetElements,
                         kind,
                         firstRow,
@@ -355,13 +349,11 @@ namespace OfficeIMO.Excel {
                         firstRow,
                         lastRow,
                         count,
-                        budget,
-                        out IReadOnlyList<OpenXmlElement> tableElements);
+                        budget);
                     formulas += tableFormulaImpacts;
                     if ((rewriteUnqualified
                             && TableMetadataChangesForPlan(
-                                tablePart.Table,
-                                tableElements,
+                                OfficeXmlNode.FromSdk(tablePart.Table),
                                 kind,
                                 firstRow,
                                 lastRow,
@@ -459,14 +451,12 @@ namespace OfficeIMO.Excel {
             var queryConnectionIds = new HashSet<uint>();
             foreach (QueryTablePart queryPart in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {
                 budget.Consume();
-                var queryElements = new List<OpenXmlElement>();
-                foreach (OpenXmlElement element in queryPart.QueryTable?.Descendants()
+                foreach (OpenXmlElement _ in queryPart.QueryTable?.Descendants()
                     ?? Enumerable.Empty<OpenXmlElement>()) {
                     budget.Consume();
-                    queryElements.Add(element);
                 }
                 queryTableSorts += CountQueryTableSortPlanImpacts(
-                    queryElements,
+                    OfficeXmlNode.FromSdk(queryPart.QueryTable),
                     kind,
                     firstRow,
                     lastRow,

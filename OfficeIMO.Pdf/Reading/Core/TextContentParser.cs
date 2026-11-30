@@ -643,8 +643,6 @@ internal static partial class TextContentParser {
         // Operand buffer for the current operator.
         var args = new PdfContentOperands();
         PdfContentOperands? numericTextArray = null;
-        // Kerning state between text runs in TJ arrays (points) and rolling output buffer for gap checks
-        double pendingGapPt = 0;
         int pendingLineBreaks = 0;
         bool emittedTextInTextObject = false;
         // Keys are built on demand: most operations never emit a span or open a scope.
@@ -663,7 +661,6 @@ internal static partial class TextContentParser {
         PersistentGraphicsStateFlags textObjectPersistentState = PersistentGraphicsStateFlags.None;
         bool textObjectHasCollateralVisual = false;
         var pendingPersistentTextStates = new List<PendingPersistentTextState>();
-        var sbOutGlobal = new StringBuilder();
         var markedContentStack = new Stack<MarkedContentState>();
         // Only text runs read the stream that holds the current operation, so it is looked up on demand.
         bool currentContentStreamObjectNumberResolved = true;
@@ -706,8 +703,8 @@ internal static partial class TextContentParser {
                 else if (!inText && IsNonTextVisualConsumer(op)) MarkPendingPersistentStateAsUnsafe();
             }
             switch (op) {
-                case "BT": ApplyPendingTextClippingPath(); inText = true; textMatrix = Matrix2D.Identity; lineMatrix = Matrix2D.Identity; unknownTextPosition = null; pendingGapPt = 0; pendingLineBreaks = 0; emittedTextInTextObject = false; args.Clear(); break;
-                case "ET": ApplyPendingTextClippingPath(); QueueCurrentTextObjectPersistentState(); inText = false; pendingGapPt = 0; pendingLineBreaks = 0; emittedTextInTextObject = false; args.Clear(); break;
+                case "BT": ApplyPendingTextClippingPath(); inText = true; textMatrix = Matrix2D.Identity; lineMatrix = Matrix2D.Identity; unknownTextPosition = null; pendingLineBreaks = 0; emittedTextInTextObject = false; args.Clear(); break;
+                case "ET": ApplyPendingTextClippingPath(); QueueCurrentTextObjectPersistentState(); inText = false; pendingLineBreaks = 0; emittedTextInTextObject = false; args.Clear(); break;
                 case "Tf": if (args.Count >= 2) { size = args.NumberOrZero(args.Count - 1); font = ToName(args[args.Count - 2]); args.Clear(); } break;
                 case "Tm": if (args.Count >= 6) { SetTextMatrix(args); args.Clear(); } break;
                 case "Td": if (args.Count >= 2) { MoveTextLine(args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1)); args.Clear(); } break;
@@ -812,7 +809,7 @@ internal static partial class TextContentParser {
                     clipPathBuilder.Clear();
                     args.Clear();
                     break;
-                case "Tj": if (args.Count >= 1) { ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); pendingGapPt = 0; args.Clear(); } break;
+                case "Tj": if (args.Count >= 1) { ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); args.Clear(); } break;
                 case "TJ": if (args.Count >= 1) { ShowTextArray(args[args.Count - 1], paintOrder); args.Clear(); } break;
                 case "q": SaveGraphicsState(); break;
                 case "Q": RestoreGraphicsState(); break;
@@ -1086,11 +1083,11 @@ internal static partial class TextContentParser {
                     args.Clear();
                     break;
                 case "'": // move to next line and show text
-                    if (args.Count >= 1) { MoveToNextTextLine(); ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); pendingGapPt = 0; }
+                    if (args.Count >= 1) { MoveToNextTextLine(); ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); }
                     args.Clear();
                     break;
                 case "\"": // set spacing and show text
-                    if (args.Count >= 3) { wordSpacing = args.NumberOrZero(args.Count - 3); charSpacing = args.NumberOrZero(args.Count - 2); MoveToNextTextLine(); ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); pendingGapPt = 0; }
+                    if (args.Count >= 3) { wordSpacing = args.NumberOrZero(args.Count - 3); charSpacing = args.NumberOrZero(args.Count - 2); MoveToNextTextLine(); ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); }
                     args.Clear();
                     break;
                 case "Do":
@@ -1195,7 +1192,6 @@ internal static partial class TextContentParser {
                 operands.NumberOrZero(operands.Count - 1));
             textMatrix = lineMatrix;
             unknownTextPosition = null;
-            pendingGapPt = 0;
             pendingLineBreaks = 0;
         }
 
@@ -1203,7 +1199,6 @@ internal static partial class TextContentParser {
             lineMatrix = Matrix2D.Multiply(lineMatrix, Matrix2D.Translation(tx, ty));
             textMatrix = lineMatrix;
             unknownTextPosition = null;
-            pendingGapPt = 0;
             if (emittedTextInTextObject && Math.Abs(ty) > 0.000001D) {
                 pendingLineBreaks++;
             }
@@ -1213,7 +1208,6 @@ internal static partial class TextContentParser {
             lineMatrix = Matrix2D.Multiply(lineMatrix, Matrix2D.Translation(0, -leading));
             textMatrix = lineMatrix;
             unknownTextPosition = null;
-            pendingGapPt = 0;
             if (emittedTextInTextObject) {
                 pendingLineBreaks++;
             }
@@ -1221,19 +1215,6 @@ internal static partial class TextContentParser {
 
         double GetPaintOrder(int operatorIndex) => paintOrderBase + ((operatorIndex + paintOrderOffset) * paintOrderScale);
 
-        void MaybeInsertSpaceBeforeRun() {
-            // Insert a space depending on kerning gap accumulated from TJ array numbers
-            if (pendingGapPt <= 0) return;
-            double prevAvg = Math.Max(1.0, size * 0.5); // fallback if we can't infer
-            double emThreshold = size * 0.24; // about quarter em
-            double glyphThreshold = prevAvg * 0.6;
-            double threshold = Math.Max(emThreshold, glyphThreshold);
-            // Tighten when previous char is wordish
-            bool prevWord = sbOutGlobal.Length > 0 && (char.IsLetterOrDigit(sbOutGlobal[sbOutGlobal.Length - 1]) || sbOutGlobal[sbOutGlobal.Length - 1] == '\'' || sbOutGlobal[sbOutGlobal.Length - 1] == '-' || sbOutGlobal[sbOutGlobal.Length - 1] == '/');
-            if (prevWord) threshold = Math.Min(threshold, 2.0);
-            if (pendingGapPt >= threshold) sbOutGlobal.Append(' ');
-            pendingGapPt = 0;
-        }
         bool ShowTextRun(byte[] bytes, double paintOrder, bool forceCannotRestamp, double[]? kerningAfterByte = null,
             bool retryAsOperands = false) {
             if (!inText || bytes == null || bytes.Length == 0) return true;
@@ -1246,7 +1227,6 @@ internal static partial class TextContentParser {
                 return true;
             }
 
-            int textLength = sbOutGlobal.Length;
             try {
                 return ProcessTextRun(bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands);
             } catch (PdfUnsupportedTextMappingException failure) when (!AddsTextToClippingPath(textRenderingMode)) {
@@ -1254,8 +1234,6 @@ internal static partial class TextContentParser {
                 // A missing painted CID has no advance. The independent line matrix
                 // remains available to the next explicit text position or line move.
                 unknownTextPosition = (failure, CurrentContentStreamObjectNumber());
-                sbOutGlobal.Length = textLength;
-                pendingGapPt = 0;
                 onUnmappableText(failure, CurrentContentStreamObjectNumber());
                 return true;
             }
@@ -1296,7 +1274,6 @@ internal static partial class TextContentParser {
 
         bool ProcessTextRun(byte[] bytes, double paintOrder, bool forceCannotRestamp, double[]? kerningAfterByte,
             bool retryAsOperands) {
-            MaybeInsertSpaceBeforeRun();
             var actualTextState = useLogicalTextFilters && !ignoreActualText ? GetActiveActualTextState() : null;
             bool hasActiveArtifact = initialArtifactContent || HasActiveArtifact();
             bool isArtifact = useLogicalTextFilters && !includeArtifactText && hasActiveArtifact;
@@ -1407,10 +1384,16 @@ internal static partial class TextContentParser {
                 if (remainingGlyphCharacters <= 0) {
                     textOutputBudget.ThrowDecodedTextLimitExceeded();
                 }
-                // A run of exactly one code decodes to the whole run's text under the same budget.
-                string t = idx == 0 && step == bytes.Length
+                // When both results are cached, use one lookup for the glyph's text and width.
+                // An oversized mapping still goes through the decoder's limit check.
+                GlyphMemo memo = default;
+                bool singleGlyphRun = idx == 0 && step == bytes.Length;
+                bool hasCompleteMemo = !singleGlyphRun && unsupportedMapping is null && step <= 2 &&
+                    GetGlyphMemo().TryGetValue(GetGlyphMemoKey(g), out memo) &&
+                    memo is { HasWidth: true, Text: { } memoText } && memoText.Length <= remainingGlyphCharacters;
+                string t = singleGlyphRun
                     ? wholeDecoded
-                    : NormalizeDecodedGlyphText(DecodeRun(g, remainingGlyphCharacters) ?? string.Empty);
+                    : NormalizeDecodedGlyphText((hasCompleteMemo ? memo.Text : DecodeRun(g, remainingGlyphCharacters)) ?? string.Empty);
                 string logicalGlyphText = t;
                 if (!useLogicalTextFilters && visualEncodingForResource != null) {
                     string? encoded = visualEncodingForResource(font, g);
@@ -1432,7 +1415,7 @@ internal static partial class TextContentParser {
                     ch = t[0];
                     decodedGlyphCharacters++;
                 }
-                double w1000 = GetGlyphWidth1000(g);
+                double w1000 = hasCompleteMemo ? memo.Width : GetGlyphWidth1000(g);
                 double advGlyph = ((w1000 / 1000.0) * size + charSpacing + (step == 1 && bytes[idx] == 0x20 ? wordSpacing : 0)
                     + (kerningAfterByte != null ? kerningAfterByte[idx + step - 1] : 0D)) * hScale;
                 if (ch != '\0') {
@@ -1462,12 +1445,10 @@ internal static partial class TextContentParser {
                 textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(advTotal, 0));
                 return true;
             }
+            string textOut = onlyAppendedText ?? sbOut.ToString();
             if (!usedVisualEncoding && ((recoverRun && unsupportedMapping is not null) ||
-                ShouldUseWholeDecodedText(onlyAppendedText ?? sbOut.ToString(), wholeDecoded))) {
-                sbOut.Clear();
-                sbOut.Append(wholeDecoded);
-                onlyAppendedText = wholeDecoded;
-                appendedTexts = 1;
+                ShouldUseWholeDecodedText(textOut, wholeDecoded))) {
+                textOut = wholeDecoded;
                 decodedAdvances.Clear();
                 decodedGlyphCharacterLengths.Clear();
                 decodedGlyphBytes.Clear();
@@ -1479,8 +1460,7 @@ internal static partial class TextContentParser {
             bool usesVisibleFill = UsesFillTextPaint(textRenderingMode) && !fillColorSpace.SuppressesPaint;
             bool usesVisibleStroke = UsesStrokeTextPaint(textRenderingMode) && !strokeColorSpace.SuppressesPaint;
             bool isVisibleText = usesVisibleFill || usesVisibleStroke;
-            if (sbOut.Length == 0 && actualTextState is null && !isArtifact && !isHidden) return true;
-            string textOut = onlyAppendedText ?? sbOut.ToString();
+            if (textOut.Length == 0 && actualTextState is null && !isArtifact && !isHidden) return true;
             string paintedRun = textOut;
             var textOrigin = textMatrix.Transform(0, textRise);
             var (dx, dy) = ctm.Transform(textOrigin.X, textOrigin.Y);
@@ -1541,7 +1521,7 @@ internal static partial class TextContentParser {
                 if (textOut.Length > 0) {
                     AddTextSpan(textOut);
                 }
-            } else if (actualTextState is not null && isVisibleText && sbOut.Length > 0 &&
+            } else if (actualTextState is not null && isVisibleText && paintedRun.Length > 0 &&
                 actualTextState.TryGetInvisibleAnchorText(spans, out string? anchorText)) {
                 // A semantic carrier may precede paint. Retain its replacement once,
                 // but use the real glyph's visibility and bounds for interaction/OCR.
@@ -1696,6 +1676,10 @@ internal static partial class TextContentParser {
                     fontDescriptorFlags: fontDescriptorFlagsForResource?.Invoke(font),
                     embeddedLineBreakCounts: GetEmbeddedLineBreakCounts(rawText, normalizedText.Length),
                     adoptEvidenceArrays: true);
+                if (actualTextState is null && spanCharacterAdvances is null && transformedCharacterAdvances != null) {
+                    span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetLeadingTrimmedBoundaries(
+                        paintedText, spanText, transformedCharacterAdvances, characterAdvanceDirection);
+                }
                 PdfTextDecodingEvidence decodingEvidence = wholeRunMappingFailure is not null
                     ? new PdfTextDecodingEvidence(PdfTextDecodingSource.Unmappable,
                         wholeRunMappingFailure.EncodingName, wholeRunMappingFailure.HasDeclaredToUnicode)
@@ -1743,7 +1727,6 @@ internal static partial class TextContentParser {
                     actualTextState!.ReplaceInvisibleAnchor(spans, span);
                 } else {
                     spans.Add(span);
-                    sbOutGlobal.Append(normalizedText);
                     actualTextState?.RememberLogicalLayoutSpan(spans, spans.Count - 1);
                     if (actualTextState is not null && textRenderingMode == 3 && string.IsNullOrWhiteSpace(paintedText))
                         actualTextState.RememberInvisibleAnchor(spans, spans.Count - 1);
@@ -1897,10 +1880,7 @@ internal static partial class TextContentParser {
             for (int j = 0; j < list.Count; j++) {
                 if (list.IsString(j)) { ShowTextRun((byte[])list[j], paintOrder, hasPositioningAdjustment); }
                 else if (adjustKerningFromTJ && list.TryGetNumber(j, out double num)) {
-                    double delta = -num / 1000.0 * size * hScale;
-                    textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(delta, 0));
-                    // Only positive visual gap should suggest a space
-                    if (delta > 0) pendingGapPt += delta; else pendingGapPt = 0;
+                    MoveByTextArrayAdjustment(num);
                 }
             }
         }
@@ -1908,7 +1888,7 @@ internal static partial class TextContentParser {
         // Producers kern with small TJ adjustments between the strings of one array. Logical
         // extraction keeps such an array as one run, folding each adjustment into the advance
         // of the glyph before it, so words are not split at kerning pairs. Larger moves
-        // (tab-like gaps) keep the per-string runs and space detection.
+        // (tab-like gaps) keep each string positioned separately.
         bool TryShowKernedTextArray(PdfContentOperands list, double paintOrder) {
             const double MaximumKerning1000 = 300D;
             // Producers such as pdfTeX encode word gaps as TJ moves without space glyphs.
@@ -1972,8 +1952,6 @@ internal static partial class TextContentParser {
                 }
             }
             Matrix2D previousTextMatrix = textMatrix;
-            double previousPendingGap = pendingGapPt;
-            int previousTextLength = sbOutGlobal.Length;
             for (int index = 0; index < first; index++) {
                 if (list.TryGetNumber(index, out double number)) MoveByTextArrayAdjustment(number);
             }
@@ -1981,8 +1959,6 @@ internal static partial class TextContentParser {
                 kerningAfterByte: kerning, retryAsOperands: true)) {
                 // The ordinary TJ loop replays the original strings and adjustments.
                 textMatrix = previousTextMatrix;
-                pendingGapPt = previousPendingGap;
-                sbOutGlobal.Length = previousTextLength;
                 return false;
             }
             for (int index = last + 1; index < list.Count; index++) {
@@ -1994,7 +1970,6 @@ internal static partial class TextContentParser {
         void MoveByTextArrayAdjustment(double number) {
             double delta = -number / 1000.0 * size * hScale;
             textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(delta, 0));
-            if (delta > 0) pendingGapPt += delta; else pendingGapPt = 0;
         }
 
         static string ToName(object o) { return o as string ?? string.Empty; }

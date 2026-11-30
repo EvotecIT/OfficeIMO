@@ -402,12 +402,12 @@ namespace OfficeIMO.Excel {
             int targetDataFirstRow = targetBounds.r1 + headerRows;
             int targetDataLastRow = targetBounds.r2 - totalsRows;
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode[] states = ReadCompatibleTableChildren(table)
-                .SelectMany(child => child.Is(spreadsheet, "autoFilter") ? ReadCompatibleTableChildren(child) : new[] { child })
+            OfficeXmlNode[] states = ReadCompatibleMetadataChildren(table)
+                .SelectMany(child => child.Is(spreadsheet, "autoFilter") ? ReadCompatibleMetadataChildren(child) : new[] { child })
                 .Where(child => child.Is(spreadsheet, "sortState") || child.Is(Spreadsheet2010Namespace, "sortState"))
                 .ToArray();
             List<OfficeXmlNode>? emptiedAlternates = null;
-            foreach (OfficeXmlNode element in states.Concat(states.SelectMany(TableSortConditions)).ToArray()) {
+            foreach (OfficeXmlNode element in states.Concat(states.SelectMany(state => SortConditions(state))).ToArray()) {
                 if (!ExcelReference.TryParse(element.Attribute("ref"), out ExcelReference? reference)) continue;
                 reference!.GetBounds(out int r1, out int c1, out int r2, out int c2);
                 if (r1 < currentBounds.r1 || c1 < currentBounds.c1
@@ -452,9 +452,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> TableSortConditions(OfficeXmlNode state) {
+        private static IEnumerable<OfficeXmlNode> SortConditions(OfficeXmlNode state, bool allChoices = false) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            foreach (OfficeXmlNode child in ReadCompatibleTableChildren(state)) {
+            foreach (OfficeXmlNode child in ReadCompatibleMetadataChildren(state, allChoices)) {
                 if (child.Is(spreadsheet, "sortCondition") || child.Is(Spreadsheet2010Namespace, "sortCondition")) yield return child;
             }
         }
@@ -462,7 +462,7 @@ namespace OfficeIMO.Excel {
         internal static IEnumerable<OfficeXmlNode> ReadTableColumnFormulas(OfficeXmlNode table) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             foreach (OfficeXmlNode column in table.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn")) {
-                foreach (OfficeXmlNode formula in ReadCompatibleTableChildren(column)) {
+                foreach (OfficeXmlNode formula in ReadCompatibleMetadataChildren(column)) {
                     if (formula.NamespaceId == spreadsheet && formula.LocalName is ("calculatedColumnFormula" or "totalsRowFormula")) {
                         yield return formula;
                     }
@@ -470,27 +470,32 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> ReadCompatibleTableChildren(OfficeXmlNode owner) {
+        private static IEnumerable<OfficeXmlNode> ReadCompatibleMetadataChildren(
+            OfficeXmlNode owner, bool allChoices = false, Action? inspect = null) {
             const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
             Stack<(OfficeXmlNode Child, int Depth)>? pending = null;
             OfficeXmlNode current = owner.FirstChild;
             int depth = 0;
             while (current.Exists) {
+                inspect?.Invoke();
                 OfficeXmlNode next = current.NextSibling;
                 if (!current.Is(compatibility, "AlternateContent")) {
                     yield return current;
                 } else if (depth < 1024) {
                     if (next.Exists) (pending ??= new Stack<(OfficeXmlNode Child, int Depth)>()).Push((next, depth));
-                    // Update the standard fallback as well as the supported choice, for readers of either representation.
                     next = current.Child(compatibility, "Fallback").FirstChild;
                     depth++;
-                    foreach (OfficeXmlNode choice in current.Children(compatibility, "Choice")) {
-                        if (!IsSupportedTableChoice(choice)) continue;
+                    // Row shifts must keep every branch aligned with the grid.
+                    for (OfficeXmlNode choice = allChoices ? current.LastChild : current.FirstChild;
+                        choice.Exists;
+                        choice = allChoices ? choice.PreviousSibling : choice.NextSibling) {
+                        inspect?.Invoke();
+                        if (!choice.Is(compatibility, "Choice") || (!allChoices && !IsSupportedTableChoice(choice))) continue;
                         if (choice.FirstChild.Exists) {
                             if (next.Exists) (pending ??= new Stack<(OfficeXmlNode Child, int Depth)>()).Push((next, depth));
                             next = choice.FirstChild;
                         }
-                        break;
+                        if (!allChoices) break;
                     }
                 }
                 if (next.IsNone && pending is { Count: > 0 }) (next, depth) = pending.Pop();

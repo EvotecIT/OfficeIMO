@@ -598,6 +598,7 @@ public static partial class PdfHtmlConverterExtensions {
 
     private static List<HtmlItem> BuildSemanticPageItems(PdfCore.PdfLogicalPage page, PdfHtmlExportOptions options) {
         var items = new List<HtmlItem>();
+        SemanticInlineLinks? inlineLinks = SemanticInlineLinks.Create(page, options);
         IReadOnlyList<PdfCore.PdfLogicalReadingOrderItem> projection = PdfCore.PdfLogicalReadingOrderAnalysis.Analyze(
             page, PdfCore.PdfLogicalReadingOrderScope.PageContent);
         var projectedLists = new HashSet<int>(projection.Where(static item => item.Kind == PdfCore.PdfLogicalReadingOrderKind.ListItem)
@@ -613,7 +614,7 @@ public static partial class PdfHtmlConverterExtensions {
             int level = Math.Min(Math.Max(heading.Level, 1), 6);
             string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
                 builder.Append("<h").Append(level).Append('>');
-                AppendHtmlText(builder, heading.Text);
+                AppendSemanticInlineText(builder, heading.Text, heading.Lines, includeEmphasis: false, inlineLinks: inlineLinks);
                 builder.Append("</h").Append(level).Append('>');
             });
             AddHtmlItem(items, new HtmlItem(heading.Line.BaselineY, heading.Line.XStart, sequence++, html, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Heading, i)), options, ref retainedHtmlCharacters);
@@ -627,7 +628,7 @@ public static partial class PdfHtmlConverterExtensions {
 
             string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
                 builder.Append("<p>");
-                AppendSemanticInlineText(builder, paragraph.Text, paragraph.Lines, options.IncludeInlineEmphasis);
+                AppendSemanticInlineText(builder, paragraph.Text, paragraph.Lines, options.IncludeInlineEmphasis, inlineLinks: inlineLinks);
                 builder.Append("</p>");
             });
             AddHtmlItem(items, new HtmlItem(paragraph.YTop, paragraph.XStart, sequence++, html, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Paragraph, i)), options, ref retainedHtmlCharacters);
@@ -638,7 +639,7 @@ public static partial class PdfHtmlConverterExtensions {
             PdfCore.PdfLogicalListItem listItem = page.ListItems[i];
             // Only the item content is rendered here; the page writer nests consecutive items into <ul>/<ol> lists.
             string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
-                AppendSemanticInlineText(builder, listItem.Text, listItem.Lines, options.IncludeInlineEmphasis, listItem.Runs);
+                AppendSemanticInlineText(builder, listItem.Text, listItem.Lines, options.IncludeInlineEmphasis, listItem.Runs, inlineLinks, listItem.Marker);
                 if (listItem.IsContentsEntry && !string.IsNullOrEmpty(listItem.TargetPageLabel)) {
                     AppendHtmlText(builder, " \u2014 " + listItem.TargetPageLabel);
                 }
@@ -669,7 +670,7 @@ public static partial class PdfHtmlConverterExtensions {
             }
         }
 
-        AppendUnmatchedTextBlocks(page, items, readingOrder, listOwnedLines, options, ref sequence, ref retainedHtmlCharacters);
+        AppendUnmatchedTextBlocks(page, items, readingOrder, listOwnedLines, options, inlineLinks, ref sequence, ref retainedHtmlCharacters);
 
         if (options.IncludeImagePlaceholders) {
             for (int i = 0; i < page.Images.Count; i++) {
@@ -683,7 +684,7 @@ public static partial class PdfHtmlConverterExtensions {
         if (options.IncludeLinkAnnotations) {
             for (int i = 0; i < page.Links.Count; i++) {
                 PdfCore.PdfLogicalLinkAnnotation link = page.Links[i];
-                if (!HasHtmlLinkTarget(link)) {
+                if (!HasHtmlLinkTarget(link) || inlineLinks?.IsWritten(link) == true) {
                     continue;
                 }
 
@@ -1090,6 +1091,7 @@ public static partial class PdfHtmlConverterExtensions {
         IReadOnlyDictionary<(PdfCore.PdfLogicalReadingOrderKind Kind, int SourceIndex, int PlacementIndex), int> readingOrder,
         HashSet<PdfCore.PdfLogicalTextBlock> listOwnedLines,
         PdfHtmlExportOptions options,
+        SemanticInlineLinks? inlineLinks,
         ref int sequence,
         ref long retainedHtmlCharacters) {
         for (int i = 0; i < page.TextBlocks.Count; i++) {
@@ -1098,14 +1100,15 @@ public static partial class PdfHtmlConverterExtensions {
                 continue;
             }
 
-            AddHtmlItem(items, new HtmlItem(block.BaselineY, block.XStart, sequence++, RenderSemanticTextBlock(block, options, retainedHtmlCharacters), GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.TextBlock, i)), options, ref retainedHtmlCharacters);
+            AddHtmlItem(items, new HtmlItem(block.BaselineY, block.XStart, sequence++, RenderSemanticTextBlock(block, options, retainedHtmlCharacters, inlineLinks), GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.TextBlock, i)), options, ref retainedHtmlCharacters);
         }
     }
 
     private static string RenderSemanticTextBlock(
         PdfCore.PdfLogicalTextBlock block,
         PdfHtmlExportOptions options,
-        long retainedHtmlCharacters) => RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
+        long retainedHtmlCharacters,
+        SemanticInlineLinks? inlineLinks) => RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
             (string Prefix, string Suffix) = block.Kind switch {
                 PdfCore.PdfLogicalElementKind.Header => ("<header class=\"pdf-header\">", "</header>"),
                 PdfCore.PdfLogicalElementKind.Footer => ("<footer class=\"pdf-footer\">", "</footer>"),
@@ -1114,7 +1117,7 @@ public static partial class PdfHtmlConverterExtensions {
                 _ => ("<p>", "</p>")
             };
             builder.Append(Prefix);
-            AppendSemanticInlineText(builder, block.Text, new[] { block }, options.IncludeInlineEmphasis);
+            AppendSemanticInlineText(builder, block.Text, new[] { block }, options.IncludeInlineEmphasis, inlineLinks: inlineLinks);
             builder.Append(Suffix);
         });
 

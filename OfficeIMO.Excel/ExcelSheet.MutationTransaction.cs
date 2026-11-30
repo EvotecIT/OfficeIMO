@@ -57,7 +57,10 @@ namespace OfficeIMO.Excel {
                         _excelDocument.InvalidateTableLayouts();
                         ResetPendingPartsAfterMutationRollback();
                         ResetMutationCaches(drawingHandles);
-                        foreach (var entry in sparklineHandles) entry.Sheet.PublishSparklineHandlePositions(entry.Positions);
+                        foreach (var entry in sparklineHandles) {
+                            entry.Sheet.PublishSparklineHandlePositions(entry.Positions);
+                            entry.Sheet.BindSparklineHandlesToSdk();
+                        }
                         RestoreDynamicSpillMutationState(dynamicSpillState);
                         _excelDocument.RestoreDefaultWidthColumns(defaultWidthColumns);
                     }

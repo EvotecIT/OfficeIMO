@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -25,7 +24,7 @@ namespace OfficeIMO.Tests {
                         "A1:A3",
                         0,
                         matchAll: false,
-                        new[] { (FilterOperatorValues.Equal, "1e400"), (FilterOperatorValues.Equal, "-0") });
+                        new[] { ("equal", "1e400"), ("equal", "-0") });
                     document.Save(xlsOutputPath);
                 }
 
@@ -54,7 +53,7 @@ namespace OfficeIMO.Tests {
                     "A1:A2",
                     0,
                     matchAll: true,
-                    new[] { (FilterOperatorValues.GreaterThan, "-0") });
+                    new[] { ("greaterThan", "-0") });
                 source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }
 
@@ -78,7 +77,7 @@ namespace OfficeIMO.Tests {
                     "A1:A2",
                     0,
                     matchAll: true,
-                    new[] { (FilterOperatorValues.Equal, "1e400") });
+                    new[] { ("equal", "1e400") });
                 source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }
 
