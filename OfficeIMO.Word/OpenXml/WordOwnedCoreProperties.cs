@@ -24,14 +24,14 @@ internal static class WordOwnedCoreProperties {
 
     private static readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<WordCoreProperty, object>> OwnedCoreProperties = new();
 
-    // A live property keeps the caller's DateTime kind, even though its XML stores the instant in UTC.
-    private static readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<WordCoreProperty, DateTime>> EditedDates = new();
+    // Keep an assigned value in memory. The package encoding normalizes date kinds and ignores whitespace-only text on reopen.
+    private static readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<WordCoreProperty, object>> EditedProperties = new();
 
     internal static object? Read(WordPackageModel model, WordCoreProperty property) {
         OfficeXmlNode root = GetRoot(model, create: false);
         if (root.Tree is not { } tree) return null;
         var values = tree.Version == 0 ? OwnedCoreProperties.GetValue(tree, ReadOwnedCoreProperties) : ReadOwnedCoreProperties(tree);
-        if (EditedDates.TryGetValue(tree, out var dates) && dates.TryGetValue(property, out DateTime edited)) return edited;
+        if (EditedProperties.TryGetValue(tree, out var edits) && edits.TryGetValue(property, out object? edited)) return edited;
         return values.TryGetValue(property, out object? value) ? value : null;
     }
 
@@ -44,7 +44,7 @@ internal static class WordOwnedCoreProperties {
         if (value == null) {
             if (element.IsNone) return;
             element.Remove();
-            if (EditedDates.TryGetValue(tree, out var dates)) dates.Remove(property);
+            if (EditedProperties.TryGetValue(tree, out var edits)) edits.Remove(property);
         } else {
             if (element.IsNone) element = root.Append(root.CreateElement(ns, name));
             if (ns == Terms) {
@@ -53,10 +53,10 @@ internal static class WordOwnedCoreProperties {
             }
             if (value is DateTime date) {
                 element.SetInnerText(date.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture));
-                EditedDates.GetOrCreateValue(tree)[property] = date;
             } else {
                 element.SetInnerText((string)value);
             }
+            EditedProperties.GetOrCreateValue(tree)[property] = value;
         }
         model.MarkChanged();
     }

@@ -75,20 +75,12 @@ public partial class WordTableOfContent {
         return new OfficeXmlNode(tree, tree.Root);
     }
 
-    private static OfficeXmlNode GetOwnedSettingsRoot(WordPackageModel model) {
-        const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings";
-        string? name = WordOwnedSave.RelatedParts(model, relationship).FirstOrDefault();
-        if (name == null) return default;
-        OfficeXmlTree tree = model.Package.GetXml(name);
-        return new OfficeXmlNode(tree, tree.Root);
-    }
-
     internal static bool ReadOwnedUpdateSetting(WordPackageModel model) =>
-        WordFieldInventory.ReadFlag(GetOwnedSettingsRoot(model).Child(TocNamespace, "updateFields"), "val");
+        WordFieldInventory.ReadFlag(model.SettingsRoot(create: false).Child(TocNamespace, "updateFields"), "val");
 
     internal static bool TrySetOwnedUpdateSetting(WordPackageModel model, bool value) {
         const int W = TocNamespace;
-        OfficeXmlNode settings = GetOwnedSettingsRoot(model);
+        OfficeXmlNode settings = model.SettingsRoot(create: true);
         if (settings.IsNone) return false;
         OfficeXmlNode update = settings.Child(W, "updateFields");
         if (update.IsNone) {
@@ -121,24 +113,25 @@ public partial class WordTableOfContent {
     }
 
     private bool TryAppendOwnedTemplate(WordTableOfContentsStyle style) {
-        if (_document._ownedModel is not { } model || !model.HasSettings ||
-            _document.TryUseBuiltInStyleWithoutSdk(model, "TOCHeading") == null) return false;
+        if (_document._ownedModel is not { } model) return false;
         const int W = TocNamespace;
-        OfficeXmlNode styles = GetTocStylesRoot();
-        if (styles.IsNone) return false;
         OfficeXmlNode template = Templates.GetOrAdd(style, value => new Lazy<OfficeXmlNode>(() => {
             byte[] markup = WordEmbeddedMarkup.GetBuildingBlockMarkup(WordEmbeddedMarkup.TablesOfContents, value.ToString(), nameof(style));
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
             return new OfficeXmlNode(tree, tree.Root);
         })).Value;
 
+        OfficeXmlNode styles = model.StylesRoot(create: true);
+        if (styles.IsNone) return false;
         WordOwnedEdits.PrepareBodyEdit(model);
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
         _ownedSdt = new OfficeXmlNode(model.Document, model.Document.ImportElement(template.Tree!, template.Node));
         _document.AssignNewSdtIds(_ownedSdt);
-        LocalizeOwnedTocStyles(_ownedSdt, model);
         body.InsertBefore(_ownedSdt, body.Child(W, "sectPr"));
         if (WordTableOfContentStyles.EnsureDefined(styles, body)) model.InvalidateOwnedStyles();
+        if (model.Styles.FindBuiltInStyleId("TOCHeading") is null or "TOCHeading")
+            WordInlineStyles.Ensure(_document, "TOCHeading");
+        LocalizeOwnedTocStyles(_ownedSdt, model);
         model.ParagraphsHandedOut = true;
         model.NoteBodyFieldAdded();
         model.MarkChanged();

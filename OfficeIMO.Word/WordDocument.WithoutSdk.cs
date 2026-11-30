@@ -236,15 +236,20 @@ namespace OfficeIMO.Word {
         private bool TryCreateBytesWithoutSdk(string? filePath, WordSaveOptions? options, string operation, out byte[] bytes, bool alignCopyType = false) {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
-            if (model == null || ResolveSavePassword(options) != null || options?.SignatureMutationPolicy != null || AutoUpdateToc) return false;
+            if (model == null || ResolveSavePassword(options) != null || options?.SignatureMutationPolicy != null) return false;
             if (model.HasApplicationSignatureMetadata) {
                 var info = new WordSignatureInfo(false, null, null, true, Array.Empty<WordSignaturePartInfo>(),
                     Array.Empty<string>(), new[] { "Extended application properties advertise digital signature metadata." });
                 throw new WordSignatureSavePolicyException(operation, info);
             }
-            // Other extensions change the document type, or the format, which the SDK save handles.
-            if (!string.IsNullOrEmpty(filePath) && !string.Equals(Path.GetExtension(filePath!), ".docx", StringComparison.OrdinalIgnoreCase)) return false;
-            if (alignCopyType && WordOwnedSave.RelatedParts(model, "http://schemas.microsoft.com/office/2006/relationships/vbaProject").Any()) return false;
+            // Binary DOC has its own output path.
+            if (IsLegacyDocPath(filePath)) return false;
+            string? outputContentType = string.IsNullOrEmpty(filePath) ? null : WordOwnedSave.ContentTypeForPath(filePath!);
+            bool changeType = outputContentType != null && !string.Equals(outputContentType,
+                model.Package.GetContentType(model.MainPartName), StringComparison.OrdinalIgnoreCase);
+            bool removeMacros = outputContentType is WordPackageModel.DocumentMainContentType or WordFormatCatalog.TemplateContentType;
+            if ((alignCopyType || removeMacros) && WordOwnedSave.RelatedParts(model,
+                "http://schemas.microsoft.com/office/2006/relationships/vbaProject").Any()) return false;
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
 
@@ -254,7 +259,7 @@ namespace OfficeIMO.Word {
             }
             if (!PrepareOwnedDocumentForSave(model)) return false;
             if (!model.IsChanged) {
-                bytes = model.SourceBytes;
+                bytes = changeType ? WordOwnedSave.CopyWithMainContentType(model.SourceBytes, model.MainPartName, outputContentType!) : model.SourceBytes;
                 return true;
             }
             using var buffer = new MemoryStream(model.SourceBytes.Length + 4096);
@@ -262,6 +267,7 @@ namespace OfficeIMO.Word {
             bytes = buffer.ToArray();
             model.LastSavedBytes = bytes;
             model.LastSavedVersion = model.Document.Version;
+            if (changeType) bytes = WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!);
             return true;
         }
 
@@ -269,6 +275,7 @@ namespace OfficeIMO.Word {
         private bool PrepareOwnedDocumentForSave(WordPackageModel model) {
             NormalizeTablesForOnline(RepairEmptyTableStructure());
             if (!ReferenceEquals(_ownedModel, model)) return false;
+            if (AutoUpdateToc) TableOfContent?.Update();
             RefreshGeneratedTableOfContent();
             if (!ReferenceEquals(_ownedModel, model)) return false;
             if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);

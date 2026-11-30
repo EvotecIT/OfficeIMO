@@ -28,7 +28,7 @@ namespace OfficeIMO.Word {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
             // The owned layer holds only unsigned packages, so the signature policy has nothing to act on.
-            if (model == null || ResolveSavePassword(options) != null || AutoUpdateToc) return false;
+            if (model == null || ResolveSavePassword(options) != null) return false;
             if (WordOwnedSave.DeclaresBibliography(model)) {
                 OpenSdkPackage("Save: bibliography sources");
                 return false;

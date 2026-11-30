@@ -136,6 +136,8 @@ public sealed class WordDocumentSettingsRoundTripTests {
         Assert.Equal(DateTimeKind.Utc, retained.Modified?.Kind);
         Assert.Equal(modified, retained.Modified);
         retained.Keywords = null;
+        retained.Description = " \t ";
+        Assert.Equal(" \t ", retained.Description);
 
         byte[] saved = document.ToBytes();
         Assert.Empty(document.OpenXmlSdkFallbacks);
@@ -143,6 +145,7 @@ public sealed class WordDocumentSettingsRoundTripTests {
         Assert.Equal("Quarterly notes", reopened.Properties.Title);
         Assert.Equal(creation, reopened.Properties.Created);
         Assert.Equal(retained.Modified?.ToUniversalTime(), reopened.Properties.Modified?.ToUniversalTime());
+        Assert.Equal(string.Empty, reopened.Properties.Description);
         Assert.Null(reopened.Properties.Keywords);
         Assert.Contains(reopened.Paragraphs, item => item.Text == "Pending properties edit");
     }
@@ -172,16 +175,19 @@ public sealed class WordDocumentSettingsRoundTripTests {
     }
 
     [Theory]
-    [InlineData("word", false)]
-    [InlineData("custom", true)]
-    public void RelocatedMainPartKeepsItsSettingsRelationshipAndPendingEdits(string directory, bool createSettings) {
+    [InlineData("word", false, false)]
+    [InlineData("custom", true, false)]
+    [InlineData("custom", false, true)]
+    public void RelocatedMainPartKeepsItsSettingsRelationshipAndPendingEdits(string directory, bool createSettings, bool renameSettings) {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         string mainPart = $"{directory}/report.xml";
         string mainRelationships = $"{directory}/_rels/report.xml.rels";
+        string settings = renameSettings ? $"{directory}/vendor:settings.xml" : "word/settings.xml";
         using (var archive = new ZipArchive(fixture, ZipArchiveMode.Update, leaveOpen: true)) {
             Move("word/document.xml", mainPart);
             Move("word/_rels/document.xml.rels", mainRelationships);
             if (createSettings) archive.GetEntry("word/settings.xml")!.Delete();
+            if (renameSettings) Move("word/settings.xml", settings);
 
             void Move(string oldName, string newName) {
                 ZipArchiveEntry entry = archive.GetEntry(oldName)!;
@@ -193,7 +199,9 @@ public sealed class WordDocumentSettingsRoundTripTests {
         EditPart(fixture, "[Content_Types].xml", root => {
             Assert.Single(root.Elements(), item => (string?)item.Attribute("PartName") == "/word/document.xml")
                 .SetAttributeValue("PartName", "/" + mainPart);
-            if (createSettings) Assert.Single(root.Elements(), item => (string?)item.Attribute("PartName") == "/word/settings.xml").Remove();
+            XElement settingsType = Assert.Single(root.Elements(), item => (string?)item.Attribute("PartName") == "/word/settings.xml");
+            if (createSettings) settingsType.Remove();
+            if (renameSettings) settingsType.SetAttributeValue("PartName", "/" + settings);
         });
         EditPart(fixture, "_rels/.rels", root => {
             XElement main = Assert.Single(root.Elements(), item => ((string?)item.Attribute("Type"))?.EndsWith("/officeDocument", StringComparison.Ordinal) == true);
@@ -201,9 +209,15 @@ public sealed class WordDocumentSettingsRoundTripTests {
         });
         if (directory != "word") EditPart(fixture, mainRelationships, root => {
             foreach (XElement relationship in root.Elements().ToArray()) {
-                if (createSettings && ((string?)relationship.Attribute("Type"))?.EndsWith("/settings", StringComparison.Ordinal) == true) {
-                    relationship.Remove();
-                    continue;
+                if (((string?)relationship.Attribute("Type"))?.EndsWith("/settings", StringComparison.Ordinal) == true) {
+                    if (createSettings) {
+                        relationship.Remove();
+                        continue;
+                    }
+                    if (renameSettings) {
+                        relationship.SetAttributeValue("Target", "/" + settings);
+                        continue;
+                    }
                 }
                 if ((string?)relationship.Attribute("TargetMode") == "External") continue;
                 string target = (string)relationship.Attribute("Target")!;
@@ -227,6 +241,7 @@ public sealed class WordDocumentSettingsRoundTripTests {
         using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
         Assert.Equal("/" + mainPart, package.MainDocumentPart!.Uri.ToString());
         Assert.NotNull(package.MainDocumentPart!.DocumentSettingsPart);
+        Assert.Equal("/" + settings, package.MainDocumentPart.DocumentSettingsPart!.Uri.ToString());
         Assert.NotNull(package.MainDocumentPart.FootnotesPart);
     }
 
@@ -260,6 +275,39 @@ public sealed class WordDocumentSettingsRoundTripTests {
         XElement table = Assert.Single(XDocument.Load(notes).Descendants(W + "tbl"));
         Assert.Equal("Unselected row", table.Descendants(mc + "Choice").Single().Value);
         Assert.Equal("Opaque cell", table.Descendants(vendor + "cellWrapper").Single().Value);
+    }
+
+    [Theory]
+    [InlineData(".docm", DocumentFormat.OpenXml.WordprocessingDocumentType.MacroEnabledDocument)]
+    [InlineData(".dotx", DocumentFormat.OpenXml.WordprocessingDocumentType.Template)]
+    [InlineData(".dotm", DocumentFormat.OpenXml.WordprocessingDocumentType.MacroEnabledTemplate)]
+    public async Task SaveCopyQueuesTocAndSetsTheTargetPackageType(string extension, DocumentFormat.OpenXml.WordprocessingDocumentType type) {
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        using var document = WordDocument.Load(fixture);
+        WordParagraph retained = document.AddParagraph("Report heading");
+        document.AddTableOfContent(insertAtTop: true);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        document.AutoUpdateToc = true;
+        document.AddSection();
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        retained.Text = "Updated report heading";
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        string destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + extension);
+        try {
+            await document.SaveCopyAsync(destination);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+            using (var saved = WordprocessingDocument.Open(destination, false)) {
+                Assert.Equal(type, saved.DocumentType);
+                Assert.NotNull(saved.MainDocumentPart!.FootnotesPart);
+                Assert.NotNull(saved.MainDocumentPart.DocumentSettingsPart!.Settings
+                    .GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.UpdateFieldsOnOpen>());
+                Assert.Contains("Updated report heading", saved.MainDocumentPart.Document.InnerText);
+            }
+            using var originalType = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            Assert.Equal(DocumentFormat.OpenXml.WordprocessingDocumentType.Document, originalType.DocumentType);
+        } finally {
+            File.Delete(destination);
+        }
     }
 
     private static MemoryStream CopyFixture(string name) {

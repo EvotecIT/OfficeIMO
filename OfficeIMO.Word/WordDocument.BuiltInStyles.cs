@@ -13,6 +13,7 @@ public partial class WordDocument {
     /// <param name="builtInStyleId">The English built-in identifier, such as <c>Heading1</c> or <c>Quote</c>.</param>
     /// <returns>The document's identifier, or <see langword="null"/> when the document defines neither.</returns>
     internal string? FindBuiltInStyleId(string builtInStyleId) {
+        if (_ownedModel is { } model) return model.Styles.FindBuiltInStyleId(builtInStyleId);
         if (GetUnparsedDefaultPackageStyles() is { } defaults) {
             return defaults.Dependencies.ContainsKey(builtInStyleId) ? builtInStyleId : null;
         }
@@ -60,6 +61,7 @@ public partial class WordDocument {
     /// <returns>The English built-in identifier, or <see langword="null"/> for a custom style.</returns>
     internal string? GetBuiltInStyleId(string? styleId) {
         if (string.IsNullOrEmpty(styleId)) return null;
+        if (_ownedModel is { } model) return model.Styles.GetBuiltInStyleId(styleId);
         if (GetUnparsedDefaultPackageStyles() != null) {
             return WordBuiltInStyleNames.IsBuiltInId(styleId) ? styleId : null;
         }

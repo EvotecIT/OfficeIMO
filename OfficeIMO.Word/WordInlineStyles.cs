@@ -53,8 +53,8 @@ internal static class WordInlineStyles {
             if (definition.IsNone) {
                 definition = ReadLibraryStyle(id);
                 if (definition.IsNone) continue;
-                definition.RemoveAttribute(WordXml.W, "default");
                 definition = WordParagraph.InsertBeforeTerminalExtension(root, definition);
+                definition.RemoveAttribute(WordXml.W, "default");
             }
             foreach (string dependency in new[] { "next", "link", "basedOn" }) {
                 if (definition.WChild(dependency).WVal() is { Length: > 0 } name) pending.Push(name);
@@ -65,6 +65,8 @@ internal static class WordInlineStyles {
     }
 
     private static OfficeXmlNode ReadLibraryStyle(string id) {
+        OfficeXmlNode definition = WordDefaultPackage.FindLibraryStyle(id);
+        if (definition.Exists) return definition;
         byte[] markup;
         try {
             markup = WordEmbeddedMarkup.GetDefaultStyleMarkup(id);

@@ -11,7 +11,22 @@ namespace OfficeIMO.Word.OpenXml;
 /// </summary>
 internal static class WordOwnedSave {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
-    private const string PackageRelationshipsPart = "/_rels/.rels";
+
+    internal static string ContentTypeForPath(string path) => Path.GetExtension(path).ToLowerInvariant() switch {
+        ".docm" => WordFormatCatalog.MacroDocumentContentType,
+        ".dotx" => WordFormatCatalog.TemplateContentType,
+        ".dotm" => WordFormatCatalog.MacroTemplateContentType,
+        _ => WordPackageModel.DocumentMainContentType
+    };
+
+    internal static byte[] CopyWithMainContentType(byte[] bytes, string mainPart, string contentType) {
+        using var source = new MemoryStream(bytes, writable: false);
+        using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
+        package.SetOverride(mainPart, contentType);
+        using var output = new MemoryStream(bytes.Length + 1024);
+        package.Save(output);
+        return output.ToArray();
+    }
 
     private const string BibliographyContentType = "application/bibliography+xml";
 
@@ -49,10 +64,8 @@ internal static class WordOwnedSave {
         EnsureBodySectionProperties(model);
         EnsureSectionRevisionIds(model);
         PlaceFinalSectionProperties(model);
-        NormalizeRelationshipTargets(model, PackageRelationshipsPart, "/");
-        string mainPart = model.MainPartName;
-        string mainDirectory = mainPart.Substring(0, mainPart.LastIndexOf('/') + 1);
-        NormalizeRelationshipTargets(model, OfficeOpcPartNames.GetRelationshipsPartName(mainPart), mainDirectory);
+        NormalizeRelationshipTargets(model, "/");
+        NormalizeRelationshipTargets(model, model.MainPartName);
     }
 
     /// <summary>
@@ -155,8 +168,10 @@ internal static class WordOwnedSave {
         };
     }
 
-    private static void NormalizeRelationshipTargets(WordPackageModel model, string relationshipsPart, string prefix) {
+    private static void NormalizeRelationshipTargets(WordPackageModel model, string sourcePart) {
+        string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(sourcePart);
         if (!model.Package.PartExists(relationshipsPart)) return;
+        string prefix = sourcePart.Substring(0, sourcePart.LastIndexOf('/') + 1);
         OfficeXmlTree relationships = model.Package.GetXml(relationshipsPart);
         int root = relationships.Root;
         for (int child = relationships.FirstChildOf(root); child != OfficeXmlTree.NoNode; child = relationships.NextSiblingOf(child)) {
@@ -167,7 +182,8 @@ internal static class WordOwnedSave {
                 || !target.StartsWith(prefix, StringComparison.Ordinal)) continue;
             if (target.EndsWith(".psmdcp", StringComparison.OrdinalIgnoreCase)
                 && relationships.AttributeEquals(child, OfficeXmlNamespaces.None, "Type", OfficeOpcPackage.CorePropertiesRelationshipType)) continue;
-            relationships.SetAttribute(child, OfficeXmlNamespaces.None, "Target", prefix.Length == 1 ? target.TrimStart('/') : target.Substring(prefix.Length));
+            if (OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, target) == null) continue;
+            relationships.SetAttribute(child, OfficeXmlNamespaces.None, "Target", OfficeOpcPartNames.GetRelativeTarget(sourcePart, target));
             model.MarkChanged();
         }
     }
