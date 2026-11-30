@@ -321,6 +321,16 @@ namespace OfficeIMO.Excel.OpenXml {
         }
 
 
+        internal IEnumerable<(string Id, Uri Target, bool IsExternal)> Hyperlinks() {
+            if (_part == null) yield break;
+            foreach (HyperlinkRelationship relationship in _part.HyperlinkRelationships) {
+                yield return (relationship.Id, relationship.Uri, relationship.IsExternal);
+            }
+        }
+
+        internal string AddExternalHyperlink(Uri target, string id) =>
+            _part!.AddHyperlinkRelationship(target, isExternal: true, id).Id;
+
         /// <summary>Whether the part has a hyperlink relationship with this id.</summary>
         internal bool HasHyperlink(string id) {
             if (_part == null) return false;
