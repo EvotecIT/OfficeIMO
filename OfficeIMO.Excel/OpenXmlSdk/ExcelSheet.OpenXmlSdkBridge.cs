@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.OpenXml;
@@ -5,6 +6,13 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private XDocument? ReadCommentVmlForRangeMutation() =>
+            TryGetCommentVmlPart() is { } part ? LoadOrCreateVmlDocument(part) : null;
+
+        private XDocument ReadStructuralVml(ExcelPartRef part) => LoadOrCreateVmlDocument((VmlDrawingPart)part.SdkPart!);
+
+        private void CommitWorkbookNoteDrawings() => CommitPendingCommentDrawings(WorkbookPartRoot);
+
         /// <summary>A sheet a new workbook added before its SDK opened is a new worksheet to the model, as one it adds is.</summary>
         internal void MarkAsNewWorksheet() {
             _hasWorksheetMutations = true;

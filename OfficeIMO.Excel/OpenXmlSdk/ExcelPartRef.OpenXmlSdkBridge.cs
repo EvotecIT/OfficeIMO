@@ -36,7 +36,13 @@ namespace OfficeIMO.Excel.OpenXml {
         PivotCacheDefinition,
         Extended,
         ApplicationProperties,
-        CustomProperties
+        CustomProperties,
+        DialogSheet,
+        ControlProperties,
+        EmbeddedObject,
+        MacroSheet,
+        InternationalMacroSheet,
+        WorkbookRevisionHeader
     }
 
     /// <summary>
@@ -135,6 +141,12 @@ namespace OfficeIMO.Excel.OpenXml {
             CustomXmlPart => ExcelPartKind.CustomXml,
             SingleCellTablePart => ExcelPartKind.SingleCellTable,
             CustomXmlMappingsPart => ExcelPartKind.CustomXmlMappings,
+            DialogsheetPart => ExcelPartKind.DialogSheet,
+            ControlPropertiesPart => ExcelPartKind.ControlProperties,
+            EmbeddedObjectPart => ExcelPartKind.EmbeddedObject,
+            MacroSheetPart => ExcelPartKind.MacroSheet,
+            InternationalMacroSheetPart => ExcelPartKind.InternationalMacroSheet,
+            WorkbookRevisionHeaderPart => ExcelPartKind.WorkbookRevisionHeader,
             _ => ExcelPartKind.Other
         };
 
