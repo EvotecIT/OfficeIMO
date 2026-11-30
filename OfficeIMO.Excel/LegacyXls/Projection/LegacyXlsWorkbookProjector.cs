@@ -3,6 +3,8 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection {
@@ -46,8 +48,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         LegacyPasswordHash = workbook.Protection?.LegacyPasswordHash
                     });
                 } else if (!string.IsNullOrWhiteSpace(workbook.Protection?.LegacyPasswordHash)) {
-                    WorkbookProtection protection = GetOrCreateWorkbookProtection(document);
-                    protection.WorkbookPassword = workbook.Protection!.LegacyPasswordHash;
+                    OfficeXmlNode protection = GetOrCreateWorkbookProtection(document);
+                    protection.SetAttribute("workbookPassword", workbook.Protection!.LegacyPasswordHash);
                 }
 
                 ProjectWorkbookRevisionProtection(workbook, document);
@@ -186,193 +188,25 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            WorkbookProtection protection = GetOrCreateWorkbookProtection(document);
+            OfficeXmlNode protection = GetOrCreateWorkbookProtection(document);
             if (workbook.RevisionTrackingLocked.HasValue) {
-                protection.LockRevision = workbook.RevisionTrackingLocked.Value;
+                protection.SetBooleanAttribute("lockRevision", workbook.RevisionTrackingLocked);
             }
 
             if (workbook.RevisionTrackingPasswordHash.HasValue) {
-                protection.RevisionsPassword = workbook.RevisionTrackingPasswordHash.Value.ToString("X4", CultureInfo.InvariantCulture);
+                protection.SetAttribute("revisionsPassword", workbook.RevisionTrackingPasswordHash.Value.ToString("X4", CultureInfo.InvariantCulture));
             }
         }
 
-        private static WorkbookProtection GetOrCreateWorkbookProtection(ExcelDocument document) {
-            Workbook workbook = document.WorkbookRoot;
-            WorkbookProtection? protection = workbook.GetFirstChild<WorkbookProtection>();
-            if (protection != null) {
-                return protection;
-            }
-
-            protection = new WorkbookProtection();
-            OpenXmlElement? before = workbook.GetFirstChild<BookViews>();
-            before ??= workbook.GetFirstChild<Sheets>();
-            if (before != null) {
-                workbook.InsertBefore(protection, before);
-            } else if (workbook.GetFirstChild<WorkbookProperties>() is WorkbookProperties workbookProperties) {
-                workbook.InsertAfter(protection, workbookProperties);
-            } else if (workbook.GetFirstChild<FileSharing>() is FileSharing fileSharing) {
-                workbook.InsertAfter(protection, fileSharing);
-            } else if (workbook.GetFirstChild<FileVersion>() is FileVersion fileVersion) {
-                workbook.InsertAfter(protection, fileVersion);
-            } else {
-                workbook.InsertAt(protection, 0);
+        private static OfficeXmlNode GetOrCreateWorkbookProtection(ExcelDocument document) {
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(document).Root;
+            OfficeXmlNode protection = workbook.Child(Main, "workbookProtection");
+            if (protection.IsNone) {
+                protection = workbook.CreateElement(Main, "workbookProtection");
+                OpenXmlWorkbookElementOrder.InsertInOrder(workbook, protection);
             }
 
             return protection;
-        }
-
-        private static void ProjectWorkbookOptions(LegacyXlsWorkbook workbook, ExcelDocument document) {
-            WorkbookProperties? properties = null;
-            if (workbook.SaveBackup.HasValue) {
-                properties ??= GetOrCreateWorkbookProperties(document);
-                properties.BackupFile = workbook.SaveBackup.Value;
-            }
-
-            if (workbook.DoNotSaveExternalLinkValues.HasValue) {
-                properties ??= GetOrCreateWorkbookProperties(document);
-                properties.SaveExternalLinkValues = !workbook.DoNotSaveExternalLinkValues.Value;
-            }
-
-            if (workbook.HiddenObjectsMode.HasValue && TryMapObjectDisplay(workbook.HiddenObjectsMode.Value, out ObjectDisplayValues objectDisplay)) {
-                properties ??= GetOrCreateWorkbookProperties(document);
-                properties.ShowObjects = objectDisplay;
-            }
-
-            if (workbook.HideBordersForInactiveTables.HasValue) {
-                properties ??= GetOrCreateWorkbookProperties(document);
-                properties.ShowBorderUnselectedTables = !workbook.HideBordersForInactiveTables.Value;
-            }
-
-            if (workbook.HasRefreshAllMarker) {
-                properties ??= GetOrCreateWorkbookProperties(document);
-                properties.RefreshAllConnections = true;
-            }
-        }
-
-        private static WorkbookProperties GetOrCreateWorkbookProperties(ExcelDocument document) {
-            WorkbookProperties properties = document.WorkbookRoot.GetFirstChild<WorkbookProperties>() ?? new WorkbookProperties();
-            if (properties.Parent == null) {
-                OpenXmlWorkbookElementOrder.InsertInOrder(document.WorkbookRoot, properties);
-            }
-
-            return properties;
-        }
-
-        private static bool TryMapObjectDisplay(ushort hiddenObjectsMode, out ObjectDisplayValues objectDisplay) {
-            switch (hiddenObjectsMode) {
-                case 0:
-                    objectDisplay = ObjectDisplayValues.All;
-                    return true;
-                case 1:
-                    objectDisplay = ObjectDisplayValues.Placeholders;
-                    return true;
-                case 2:
-                    objectDisplay = ObjectDisplayValues.None;
-                    return true;
-                default:
-                    objectDisplay = ObjectDisplayValues.All;
-                    return false;
-            }
-        }
-
-        private static void ProjectSheetTabIds(
-            LegacyXlsWorkbook workbook,
-            ExcelDocument document,
-            CancellationToken cancellationToken) {
-            IReadOnlyList<ushort>? tabIds = workbook.SheetTabIds?.TabIds;
-            if (tabIds == null || tabIds.Count != workbook.Worksheets.Count) {
-                return;
-            }
-
-            var uniqueTabIds = new HashSet<ushort>();
-            foreach (ushort tabId in tabIds) {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (tabId == 0 || !uniqueTabIds.Add(tabId)) {
-                    return;
-                }
-            }
-
-            Sheet[] sheets = document.WorkbookRoot.Sheets?.Elements<Sheet>().ToArray() ?? Array.Empty<Sheet>();
-            if (sheets.Length != tabIds.Count) {
-                return;
-            }
-
-            for (int i = 0; i < sheets.Length; i++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                sheets[i].SheetId = tabIds[i];
-            }
-        }
-
-        private static void ProjectCalculationSettings(LegacyXlsWorkbook workbook, ExcelDocument document) {
-            LegacyXlsCalculationSettings settings = workbook.CalculationSettings;
-            if (settings.Records.Count == 0) {
-                return;
-            }
-
-            CalculationProperties properties = document.WorkbookRoot.GetFirstChild<CalculationProperties>() ?? new CalculationProperties();
-            if (properties.Parent == null) {
-                OpenXmlWorkbookElementOrder.InsertInOrder(document.WorkbookRoot, properties);
-            }
-
-            if (settings.Mode.HasValue) {
-                properties.CalculationMode = settings.Mode.Value switch {
-                    LegacyXlsCalculationMode.Manual => CalculateModeValues.Manual,
-                    LegacyXlsCalculationMode.AutomaticExceptTables => CalculateModeValues.AutoNoTable,
-                    _ => CalculateModeValues.Auto
-                };
-            }
-
-            if (settings.IterationCount.HasValue && settings.IterationCount.Value >= 0) {
-                properties.IterateCount = checked((uint)settings.IterationCount.Value);
-            }
-
-            if (settings.FullPrecision.HasValue) {
-                properties.FullPrecision = settings.FullPrecision.Value;
-            }
-
-            if (settings.A1ReferenceMode.HasValue) {
-                properties.ReferenceMode = settings.A1ReferenceMode.Value
-                    ? ReferenceModeValues.A1
-                    : ReferenceModeValues.R1C1;
-            }
-
-            if (settings.Delta.HasValue && settings.Delta.Value >= 0d && !double.IsNaN(settings.Delta.Value) && !double.IsInfinity(settings.Delta.Value)) {
-                properties.IterateDelta = settings.Delta.Value;
-            }
-
-            if (settings.IterationEnabled.HasValue) {
-                properties.Iterate = settings.IterationEnabled.Value;
-            }
-
-            if (settings.RecalculateBeforeSave.HasValue) {
-                properties.CalculationOnSave = settings.RecalculateBeforeSave.Value;
-            }
-        }
-
-        private static BookViews GetOrCreateWorkbookViews(ExcelDocument document) {
-            BookViews? workbookViews = document.WorkbookRoot.GetFirstChild<BookViews>();
-            if (workbookViews == null) {
-                workbookViews = new BookViews();
-                Sheets? sheets = document.WorkbookRoot.GetFirstChild<Sheets>();
-                if (sheets != null) {
-                    document.WorkbookRoot.InsertBefore(workbookViews, sheets);
-                } else {
-                    document.WorkbookRoot.Append(workbookViews);
-                }
-            }
-
-            return workbookViews;
-        }
-
-        private static WorkbookView GetOrCreatePrimaryWorkbookView(ExcelDocument document) {
-            BookViews workbookViews = GetOrCreateWorkbookViews(document);
-            WorkbookView? workbookView = workbookViews.Elements<WorkbookView>().FirstOrDefault();
-            if (workbookView == null) {
-                workbookView = new WorkbookView();
-                workbookViews.Append(workbookView);
-            }
-
-            return workbookView;
         }
 
         private static SheetView GetOrCreatePrimarySheetView(ExcelSheet sheet) {
@@ -455,16 +289,6 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             }
 
             return sheetView;
-        }
-
-        private static VisibilityValues ToWorkbookViewVisibility(LegacyXlsWorkbookWindow window) {
-            if (window.VeryHidden) {
-                return VisibilityValues.VeryHidden;
-            }
-
-            return window.Hidden
-                ? VisibilityValues.Hidden
-                : VisibilityValues.Visible;
         }
 
         private static void ProjectDocumentProperties(
@@ -973,12 +797,14 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
-            CellWatches cellWatches = worksheet.GetFirstChild<CellWatches>() ?? worksheet.AppendChild(new CellWatches());
+            OfficeXmlNode worksheet = ExcelPartRef.Worksheet(sheet).Root;
+            OfficeXmlNode cellWatches = worksheet.Child(Main, "cellWatches");
+            if (cellWatches.IsNone) {
+                cellWatches = worksheet.Append(worksheet.CreateElement(Main, "cellWatches"));
+            }
             foreach (LegacyXlsCellWatch legacyCellWatch in legacySheet.CellWatches) {
-                cellWatches.Append(new CellWatch {
-                    CellReference = legacyCellWatch.CellReference
-                });
+                OfficeXmlNode cellWatch = cellWatches.Append(cellWatches.CreateElement(Main, "cellWatch"));
+                cellWatch.SetAttribute("r", legacyCellWatch.CellReference);
             }
 
             sheet.EnsureWorksheetElementOrder();

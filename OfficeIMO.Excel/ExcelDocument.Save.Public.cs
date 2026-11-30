@@ -215,7 +215,7 @@ namespace OfficeIMO.Excel {
             EnsureDestinationFileWritable(path);
             EnsureDirectoryWritable(path);
 
-            var payload = PreparePackageForSave(saveOptions);
+            var payload = PreparePackageForSave(saveOptions, prepareForEncryption: true);
             try {
                 var finalizedBytes = FinalizePackageBytes(payload, saveOptions);
                 ThrowIfOpenXmlValidationFails(finalizedBytes, saveOptions);
@@ -521,7 +521,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            var payload = PreparePackageForSave(saveOptions, closeDocument: false);
+            var payload = PreparePackageForSave(saveOptions, closeDocument: false, prepareForEncryption: true);
             try {
                 var finalizedBytes = FinalizePackageBytes(payload, saveOptions);
                 ThrowIfOpenXmlValidationFails(finalizedBytes, saveOptions);
@@ -555,7 +555,8 @@ namespace OfficeIMO.Excel {
                 EnsureEarlyBiffOutputStream(destination, format);
                 using var staging = new MemoryStream();
                 SaveEncrypted(staging, password, format, options);
-                return OfficeStreamWriter.WriteAllBytesAsync(destination, staging.ToArray(), cancellationToken);
+                return OfficeStreamWriter.WriteAllBytesAsync(destination, staging.ToArray(), cancellationToken,
+                    beforeWrite: () => DisableImplicitPersistenceAfterEncryptedSave(destination));
             }
             return SaveAsync(destination, options?.Format ?? ExcelFileFormat.Xlsx, options, cancellationToken);
         }

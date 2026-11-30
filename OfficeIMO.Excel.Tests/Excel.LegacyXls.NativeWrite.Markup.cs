@@ -1,0 +1,227 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.LegacyXls.Write;
+using System.Xml;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public partial class Excel {
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsProcessingInstructionsInSortState() {
+        AssertNativeXlsSaveNotSupported("sort states", (_, sheet) => {
+            sheet.Cell(1, 1).SetValue("Sort key");
+            sheet.Cell(2, 1).SetValue(1);
+            var sort = new SortState(new SortCondition { Reference = "A2:A2" }) { Reference = "A1:A2" };
+            sort.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?keep sort?>"));
+            sheet.WorksheetPart.Worksheet!.Append(sort);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyXls_NativeSave_RejectsProcessingInstructionsInRichText(bool inFontProperties) {
+        AssertNativeXlsSaveNotSupported(inFontProperties ? "font properties" : "rich-text cell run metadata", (_, sheet) => {
+            sheet.Cell(1, 1).SetValue("Text");
+            Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
+            var properties = new RunProperties(new Bold());
+            var run = new Run(properties, new Text("Text"));
+            OpenXmlElement target = inFontProperties ? properties : run;
+            target.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?keep text?>"));
+            cell.RemoveAllChildren();
+            cell.DataType = CellValues.InlineString;
+            cell.Append(new InlineString(run));
+        });
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsOversizedUnreferencedSharedString() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue("Text");
+        SharedStringTablePart part = document.WorkbookPartRoot.SharedStringTablePart
+            ?? document.WorkbookPartRoot.AddNewPart<SharedStringTablePart>();
+        part.SharedStringTable = new SharedStringTable(new SharedStringItem(new Text("Text")),
+            new SharedStringItem(new Text(new string('x', 32_768))));
+        Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
+        cell.RemoveAllChildren();
+        cell.DataType = CellValues.SharedString;
+        cell.Append(new CellValue("0"));
+
+        using var output = new MemoryStream();
+        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            document.Save(output, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItemCharacters), limit.LimitName);
+        Assert.Equal(0, output.Length);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void LegacyXls_NativeSave_RejectsChildMarkupInCellScalars(bool formula, bool duplicate) {
+        string kind = formula ? "formula" : "value";
+        AssertNativeXlsSaveNotSupported($"cell {kind} at A1", (_, sheet) => {
+            sheet.Cell(1, 1).SetValue(1);
+            SetMalformedLegacyXlsScalar(sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(), formula, duplicate);
+        });
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsChildMarkupWhenPreservingNativeCells() {
+        using var source = ExcelDocument.Create();
+        source.AddSheet("Data").Cell(1, 1).SetValue(1);
+        using var input = new MemoryStream(source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        using var document = ExcelDocument.Load(input);
+        SetMalformedLegacyXlsScalar(document.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>().Single(), formula: false);
+        using var output = new MemoryStream();
+
+        var exception = Assert.Throws<NotSupportedException>(() => document.Save(output, ExcelFileFormat.Xls));
+
+        Assert.Contains("cell value at A1", exception.Message);
+        Assert.Equal(0, output.Length);
+    }
+
+    private static void SetMalformedLegacyXlsScalar(Cell cell, bool formula, bool duplicate = false) {
+        const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const string child = "<v:payload xmlns:v=\"urn:officeimo:cell-scalar-test\">2</v:payload>";
+        string name = formula ? "f" : "v";
+        string scalar = $"<x:{name} xmlns:x=\"{ns}\">1</x:{name}>";
+        string malformed = $"<x:{name} xmlns:x=\"{ns}\">1{child}</x:{name}>";
+        cell.InnerXml = (duplicate ? scalar : string.Empty) + malformed
+            + (formula ? $"<x:v xmlns:x=\"{ns}\">1</x:v>" : string.Empty);
+    }
+
+    [Theory]
+    [InlineData(false, XmlNodeType.ProcessingInstruction)]
+    [InlineData(false, XmlNodeType.Comment)]
+    [InlineData(true, XmlNodeType.ProcessingInstruction)]
+    public void LegacyXls_NativeSave_RejectsOpaqueMarkupInUntypedCellScalars(bool formula, XmlNodeType nodeType) {
+        string kind = formula ? "formula" : "value";
+        AssertNativeXlsSaveNotSupported($"cell {kind} at A1", (_, sheet) => {
+            sheet.Cell(1, 1).SetValue(1);
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            var scalar = new OpenXmlUnknownElement("x", formula ? "f" : "v", cell.NamespaceUri);
+            string markup = nodeType == XmlNodeType.Comment ? "<!--keep scalar-->" : "<?keep scalar?>";
+            scalar.InnerXml = "1" + markup;
+            if (!formula) cell.CellValue = null;
+            cell.PrependChild(scalar);
+        });
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid-size")]
+    public void LegacyXls_NativeSave_RejectsMalformedFontSize(string? sizeValue) {
+        AssertNativeXlsSaveNotSupported("cell font sizes that are not numbers", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue("Font");
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            Font font = styles.Fonts!.Elements<Font>().First();
+            var size = new FontSize();
+            if (sizeValue != null) size.SetAttribute(new OpenXmlAttribute("val", string.Empty, sizeValue));
+            font.FontSize = size;
+        });
+    }
+
+    [Theory]
+    [InlineData("fontId", true)]
+    [InlineData("fillId", true)]
+    [InlineData("borderId", true)]
+    [InlineData("numFmtId", false)]
+    [InlineData("numFmtId", true)]
+    public void LegacyXls_NativeSave_RejectsMalformedStyleReferences(string attribute, bool inherited) {
+        AssertNativeXlsSaveNotSupported($"{attribute} '-1'", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue("Style").SetFontFamily("Arial");
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
+            if (inherited) {
+                if (format.GetAttributes().Any(item => item.LocalName == attribute)) format.RemoveAttribute(attribute, string.Empty);
+                format.FormatId = 0U;
+                format = styles.CellStyleFormats!.Elements<CellFormat>().First();
+            }
+            format.SetAttribute(new OpenXmlAttribute(attribute, string.Empty, "-1"));
+        });
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsMalformedParentFormatOnUntypedStyle() {
+        AssertNativeXlsSaveNotSupported("xfId '-1' for Open XML style index 0", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue(1);
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            var format = new OpenXmlUnknownElement("x", "xf", styles.NamespaceUri);
+            format.SetAttribute(new OpenXmlAttribute("xfId", string.Empty, "-1"));
+            styles.CellFormats!.PrependChild(format);
+        });
+    }
+
+    [Theory]
+    [InlineData("textRotation")]
+    [InlineData("indent")]
+    [InlineData("readingOrder")]
+    public void LegacyXls_NativeSave_RejectsMalformedAlignmentValues(string attribute) {
+        AssertNativeXlsSaveNotSupported($"{attribute} '-1' for Open XML style index", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
+            var alignment = format.Alignment ??= new Alignment();
+            alignment.SetAttribute(new OpenXmlAttribute(attribute, string.Empty, "-1"));
+        });
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsMalformedCellStyleIndex() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue(1);
+        sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single()
+            .SetAttribute(new OpenXmlAttribute("s", string.Empty, "-1"));
+
+        var error = Assert.Throws<NotSupportedException>(() => LegacyXlsWriter.WriteWorkbook(document));
+
+        Assert.Contains("cell style index '-1'", error.Message);
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsMalformedIndexedFontColor() {
+        AssertNativeXlsSaveNotSupported("indexed", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue("Font").SetFontFamily("Arial");
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            uint fontId = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value).FontId!.Value;
+            Font font = styles.Fonts!.Elements<Font>().ElementAt((int)fontId);
+            font.RemoveAllChildren<Color>();
+            var color = new Color();
+            color.SetAttribute(new OpenXmlAttribute("indexed", string.Empty, "-1"));
+            font.Append(color);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyXls_NativeSave_RejectsChildMarkupInTextElements(bool rich) {
+        AssertNativeXlsSaveNotSupported("text element", (_, sheet) => {
+            sheet.Cell(1, 1).SetValue("Text");
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            cell.DataType = CellValues.InlineString;
+            const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            const string text = "<x:t>A<v:payload xmlns:v=\"urn:officeimo:text-test\">B</v:payload></x:t>";
+            cell.InnerXml = $"<x:is xmlns:x=\"{ns}\">{(rich ? "<x:r>" + text + "</x:r>" : text)}</x:is>";
+        });
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsMalformedCalculationIterationCount() {
+        AssertNativeXlsSaveNotSupported("workbook calculation properties", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue(1);
+            var calculation = document.WorkbookRoot.CalculationProperties ??= new CalculationProperties();
+            calculation.SetAttribute(new OpenXmlAttribute("iterateCount", null, "-1"));
+        });
+    }
+}

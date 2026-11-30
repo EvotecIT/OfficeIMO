@@ -1,13 +1,13 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
-using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Text;
-using static OfficeIMO.Excel.ExcelStylesheet;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsFontTable {
+        private const int FontNamespace = OfficeXmlNamespaces.SpreadsheetML;
         private const ushort AutomaticColorIndex = 0x7fff;
         private const string DefaultFontName = "Calibri";
         private const double DefaultFontSize = 11d;
@@ -35,63 +35,59 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document));
         }
 
-        internal bool TryGetFontIndex(OfficeXmlNode font, out ushort fontIndex, out string? reason) {
+        internal bool TryGetRichTextFontIndex(OfficeXmlNode properties, out ushort fontIndex, out string? reason) =>
+            TryGetFontIndex(properties, richText: true, out fontIndex, out reason);
+
+        internal bool TryGetFontIndex(OfficeXmlNode font, out ushort fontIndex, out string? reason) =>
+            TryGetFontIndex(font, richText: false, out fontIndex, out reason);
+
+        private bool TryGetFontIndex(OfficeXmlNode font, bool richText, out ushort fontIndex, out string? reason) {
             reason = null;
             fontIndex = 0;
             if (font.IsNone) {
                 return true;
             }
 
+            string context = richText ? "rich-text" : "cell";
+            if (!SupportsFontPropertyMetadata(font, richText, context, out reason)) {
+                return false;
+            }
+
             if (!font.FirstChild.Exists && !font.HasAttributes) {
                 return true;
             }
 
-            bool richText = font.Is(OfficeXmlNamespaces.SpreadsheetML, "rPr");
-            string context = richText ? "rich-text" : "cell";
-            string subject = richText ? "rich-text comment" : "cell";
-            string nameProperty = richText ? "rFont" : "name";
-            if (!SupportsFontPropertyMetadata(font, context, nameProperty, out reason)
-                || !SupportsSingleFontProperty(font, context, nameProperty, "font name", out reason)
-                || !SupportsSingleFontProperty(font, context, "sz", "font size", out reason)
-                || !SupportsSingleFontProperty(font, context, "color", "font color", out reason)
-                || !SupportsSingleFontProperty(font, context, "b", "bold", out reason)
-                || !SupportsSingleFontProperty(font, context, "i", "italic", out reason)
-                || !SupportsSingleFontProperty(font, context, "u", "underline", out reason)
-                || !SupportsSingleFontProperty(font, context, "strike", "strike", out reason)
-                || !SupportsSingleFontProperty(font, context, "outline", "outline", out reason)
-                || !SupportsSingleFontProperty(font, context, "shadow", "shadow", out reason)
-                || !SupportsSingleFontProperty(font, context, "condense", "condense", out reason)
-                || !SupportsSingleFontProperty(font, context, "extend", "extend", out reason)
-                || !SupportsSingleFontProperty(font, context, "vertAlign", "vertical text alignment", out reason)
-                || !SupportsSingleFontProperty(font, context, "family", "font family", out reason)
-                || !SupportsSingleFontProperty(font, context, "charset", "font character set", out reason)) {
-                return false;
-            }
-
-            string fontName = StyleCollection(font, nameProperty).Attribute("val") ?? DefaultFontName;
+            string fontName = font.Child(FontNamespace, richText ? "rFont" : "name").Attribute("val") ?? DefaultFontName;
             if (string.IsNullOrWhiteSpace(fontName)) {
                 fontName = DefaultFontName;
             }
 
             if (fontName.Length > byte.MaxValue) {
-                reason = $"{subject} font names longer than 255 characters";
+                reason = richText ? "rich-text comment font names longer than 255 characters" : "cell font names longer than 255 characters";
                 return false;
             }
 
-            double fontSize = StyleCollection(font, "sz").ReadDoubleAttribute("val") ?? DefaultFontSize;
+            OfficeXmlNode size = font.Child(FontNamespace, "sz");
+            double? parsedSize = size.DoubleAttribute("val");
+            if (size.Exists && (!parsedSize.HasValue || double.IsNaN(parsedSize.Value))) {
+                reason = $"{context} font sizes that are not numbers";
+                return false;
+            }
+
+            double fontSize = parsedSize ?? DefaultFontSize;
             if (fontSize <= 0 || fontSize * 20d > ushort.MaxValue) {
-                reason = $"{subject} font sizes outside BIFF8 limits";
+                reason = richText ? "rich-text comment font sizes outside BIFF8 limits" : "cell font sizes outside BIFF8 limits";
                 return false;
             }
 
-            if (!TryGetColorIndex(StyleCollection(font, "color"), subject, "font colors", out ushort colorIndex, out reason)) {
+            if (!TryGetColorIndex(font.Child(FontNamespace, "color"), richText ? "rich-text comment" : "cell", "font colors", out ushort colorIndex, out reason)) {
                 return false;
             }
 
-            if (!TryParseFontByteProperty(StyleCollection(font, "family").Attribute("val"), context, "font family", 0, out byte family, out reason)
-                || !TryParseFontByteProperty(StyleCollection(font, "charset").Attribute("val"), context, "font character set", 1, out byte characterSet, out reason)
-                || !TryGetUnderlineStyle(StyleCollection(font, "u"), context, out byte underlineStyle, out reason)
-                || !TryGetFontEscapement(StyleCollection(font, "vertAlign").Attribute("val"), context, out LegacyXlsFontEscapement escapement, out reason)) {
+            if (!TryGetFontByteProperty(font, context, "family", "font family", 0, out byte family, out reason)
+                || !TryGetFontByteProperty(font, context, "charset", "font character set", 1, out byte characterSet, out reason)
+                || !TryGetUnderlineStyle(font.Child(FontNamespace, "u"), context, out byte underlineStyle, out reason)
+                || !TryGetFontEscapement(font.Child(FontNamespace, "vertAlign"), context, out LegacyXlsFontEscapement escapement, out reason)) {
                 return false;
             }
 
@@ -99,14 +95,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 fontName.Trim(),
                 ToTwips(fontSize),
                 colorIndex,
-                IsEnabled(StyleCollection(font, "b")),
-                IsEnabled(StyleCollection(font, "i")),
+                IsFontFlagEnabled(font.Child(FontNamespace, "b")),
+                IsFontFlagEnabled(font.Child(FontNamespace, "i")),
                 underlineStyle,
-                IsEnabled(StyleCollection(font, "strike")),
-                IsEnabled(StyleCollection(font, "outline")),
-                IsEnabled(StyleCollection(font, "shadow")),
-                IsEnabled(StyleCollection(font, "condense")),
-                IsEnabled(StyleCollection(font, "extend")),
+                IsFontFlagEnabled(font.Child(FontNamespace, "strike")),
+                IsFontFlagEnabled(font.Child(FontNamespace, "outline")),
+                IsFontFlagEnabled(font.Child(FontNamespace, "shadow")),
+                IsFontFlagEnabled(font.Child(FontNamespace, "condense")),
+                IsFontFlagEnabled(font.Child(FontNamespace, "extend")),
                 escapement,
                 family,
                 characterSet);
@@ -174,7 +170,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (color.ReadUInt32Attribute("indexed") is uint indexedColor) {
+            if (color.Attribute("indexed") is string indexed) {
+                if (OfficeXmlViewValues.ParseUInt32(indexed) is not uint indexedColor) {
+                    reason = $"{context} indexed {subject} that is not an unsigned integer";
+                    return false;
+                }
+
                 if (indexedColor > ushort.MaxValue) {
                     reason = $"{context} indexed {subject} outside BIFF8 limits";
                     return false;
@@ -291,35 +292,76 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return checked((int)Math.Round(points * 20d, MidpointRounding.AwayFromZero));
         }
 
-        private static bool IsEnabled(OfficeXmlNode property) =>
-            property.Exists && property.ReadBooleanAttribute("val") != false;
-
-        private static bool SupportsFontPropertyMetadata(OfficeXmlNode font, string context, string nameProperty, out string? reason) {
-            reason = $"{context} font properties with unsupported metadata";
-            if (font.HasAttributes) {
+        private static bool SupportsFontPropertyMetadata(OfficeXmlNode font, bool richText, string context, out string? reason) {
+            if (ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(font)) {
+                reason = $"{context} font properties with unsupported metadata";
                 return false;
             }
 
-            foreach (OfficeXmlNode child in font.Children()) {
-                if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
-                    || child.LocalName != nameProperty && child.LocalName is not ("sz" or "color" or "b" or "i" or "u" or "strike" or "outline"
-                        or "shadow" or "condense" or "extend" or "vertAlign" or "family" or "charset")) {
-                    return false;
-                }
+            reason = null;
+            if (font.HasAttributes) {
+                reason = $"{context} font properties with unsupported metadata";
+                return false;
             }
 
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            string? duplicate = null;
+            foreach (OfficeXmlNode child in font.Children()) {
+                string name = child.LocalName;
+                string? description = name switch {
+                    "name" when !richText => "font name", "rFont" when richText => "font name", "sz" => "font size", "color" => "font color",
+                    "b" => "bold", "i" => "italic", "u" => "underline", "strike" => "strike",
+                    "outline" => "outline", "shadow" => "shadow", "condense" => "condense", "extend" => "extend",
+                    "vertAlign" => "vertical text alignment", "family" => "font family", "charset" => "font character set",
+                    _ => null
+                };
+                if (description == null || !child.Is(FontNamespace, name)) {
+                    reason = $"{context} font properties with unsupported metadata";
+                    return false;
+                }
+
+                if (!names.Add(name)) duplicate ??= description;
+            }
+            if (duplicate == null) return true;
+            reason = $"{context} font properties with duplicate {duplicate} elements";
+            return false;
+        }
+
+        private static bool IsFontFlagEnabled(OfficeXmlNode flag) =>
+            flag.Exists && flag.ReadBooleanAttribute("val") != false;
+
+        private static bool TryGetFontByteProperty(OfficeXmlNode font, string context, string elementName, string subject,
+            byte defaultValue, out byte value, out string? reason) {
+            string? text = font.Child(FontNamespace, elementName).Attribute("val");
+            value = defaultValue;
             reason = null;
+            if (string.IsNullOrWhiteSpace(text)) return true;
+            if (!byte.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)) {
+                reason = $"{context} {subject} outside BIFF8 limits";
+                return false;
+            }
             return true;
         }
 
-        private static bool SupportsSingleFontProperty(OfficeXmlNode font, string context, string name, string description, out string? reason) {
-            reason = null;
-            if (StyleChildren(font, name).Take(2).Count() <= 1) {
-                return true;
-            }
+        private static bool TryGetUnderlineStyle(OfficeXmlNode underline, string context, out byte style, out string? reason) {
+            string? value = underline.Exists ? underline.Attribute("val") ?? "single" : null;
+            style = value switch {
+                "single" => 0x01, "double" => 0x02, "singleAccounting" => 0x21, "doubleAccounting" => 0x22, _ => 0
+            };
+            reason = style == 0 && value != null && value != "none" ? $"{context} underline styles outside BIFF8 limits" : null;
+            return reason == null;
+        }
 
-            reason = $"{context} font properties with duplicate {description} elements";
-            return false;
+        private static bool TryGetFontEscapement(OfficeXmlNode alignment, string context, out LegacyXlsFontEscapement escapement, out string? reason) {
+            string? value = alignment.Attribute("val");
+            escapement = value switch {
+                "superscript" => LegacyXlsFontEscapement.Superscript,
+                "subscript" => LegacyXlsFontEscapement.Subscript,
+                _ => LegacyXlsFontEscapement.None
+            };
+            reason = escapement == LegacyXlsFontEscapement.None && value != null && value != "baseline"
+                ? $"{context} font vertical text alignment outside BIFF8 limits" : null;
+            return reason == null;
         }
 
         private static byte[] BuildFontPayload(FontKey key) {
@@ -338,79 +380,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             stream.WriteByte(1);
             stream.Write(nameBytes, 0, nameBytes.Length);
             return stream.ToArray();
-        }
-
-        private static bool TryParseFontByteProperty(
-            string? text,
-            string context,
-            string subject,
-            byte defaultValue,
-            out byte value,
-            out string? reason) {
-            value = defaultValue;
-            reason = null;
-            if (string.IsNullOrWhiteSpace(text)) {
-                return true;
-            }
-
-            if (!uint.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint parsed) || parsed > byte.MaxValue) {
-                reason = $"{context} {subject} outside BIFF8 limits";
-                return false;
-            }
-
-            value = checked((byte)parsed);
-            return true;
-        }
-
-        private static bool TryGetUnderlineStyle(
-            OfficeXmlNode underline,
-            string context,
-            out byte underlineStyle,
-            out string? reason) {
-            underlineStyle = 0;
-            reason = null;
-            if (underline.IsNone) {
-                return true;
-            }
-
-            string token = underline.Attribute("val") ?? "single";
-            if (ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out ExcelUnderlineStyle value)) {
-                underlineStyle = value switch {
-                    ExcelUnderlineStyle.Single => 0x01,
-                    ExcelUnderlineStyle.Double => 0x02,
-                    ExcelUnderlineStyle.SingleAccounting => 0x21,
-                    ExcelUnderlineStyle.DoubleAccounting => 0x22,
-                    _ => 0
-                };
-                return true;
-            }
-
-            reason = $"{context} underline styles outside BIFF8 limits";
-            return false;
-        }
-
-        private static bool TryGetFontEscapement(
-            string? token,
-            string context,
-            out LegacyXlsFontEscapement escapement,
-            out string? reason) {
-            escapement = LegacyXlsFontEscapement.None;
-            reason = null;
-            if (token == null) {
-                return true;
-            }
-
-            if (ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out ExcelVerticalTextAlignment value)) {
-                escapement = value switch {
-                    ExcelVerticalTextAlignment.Superscript => LegacyXlsFontEscapement.Superscript,
-                    ExcelVerticalTextAlignment.Subscript => LegacyXlsFontEscapement.Subscript,
-                    _ => LegacyXlsFontEscapement.None
-                };
-                return true;
-            }
-
-            reason = $"{context} font vertical text alignment outside BIFF8 limits";
-            return false;
         }
 
         private static ushort BuildOptions(FontKey key) {

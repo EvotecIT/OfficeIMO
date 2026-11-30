@@ -161,6 +161,7 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
         foreach (var sheet in document.Sheets)
             foreach (var cell in sheet.WorksheetPart.Worksheet!.Descendants<Cell>()) {
                 cancellationToken.ThrowIfCancellationRequested();
+                LegacyXlsWritePreflight.ValidateCellScalars(sheet, OfficeXmlNode.FromSdk(cell));
                 string address = cell.CellReference?.Value ?? throw new NotSupportedException("Native XLS preservation requires explicit cell addresses.");
                 var type = cell.DataType?.Value;
                 string kind = type == CellValues.SharedString || type == CellValues.InlineString || type == CellValues.String ? "text"
