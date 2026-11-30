@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.Compression;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives.SevenZip;
@@ -8,6 +9,8 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
     private readonly Func<int, Stream?> _openOutput;
     private readonly bool _leaveOutputOpen;
     private readonly CancellationToken _token;
+    private readonly DeltaFilter? _filter;
+    private readonly byte[]? _filtered;
     private int _extentIndex;
     private Stream? _output;
     private bool _extentStarted;
@@ -21,6 +24,10 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
         _openOutput = openOutput;
         _leaveOutputOpen = leaveOutputOpen;
         _token = token;
+        if (folder.DeltaDistance is int distance) {
+            _filter = new DeltaFilter(distance);
+            _filtered = new byte[(int)Math.Min(65536, folder.Size)];
+        }
     }
 
     internal override long MaximumTotal => _folder.Size;
@@ -31,6 +38,23 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
     }
 
     protected override void Consume(byte[] buffer, int offset, int count) {
+        if (_filter == null) {
+            ConsumeFolderBytes(buffer, offset, count);
+            return;
+        }
+
+        // LZMA history must keep the original bytes even after filtering the selected output.
+        while (count > 0) {
+            _token.ThrowIfCancellationRequested();
+            int chunk = Math.Min(_filtered!.Length, count);
+            _filter.Decode(buffer, offset, _filtered, 0, chunk);
+            ConsumeFolderBytes(_filtered, 0, chunk);
+            offset += chunk;
+            count -= chunk;
+        }
+    }
+
+    private void ConsumeFolderBytes(byte[] buffer, int offset, int count) {
         while (count > 0) {
             _token.ThrowIfCancellationRequested();
             if (_extentIndex == _folder.Extents.Length)

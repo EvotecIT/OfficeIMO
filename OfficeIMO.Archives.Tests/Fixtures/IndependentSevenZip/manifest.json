@@ -27,6 +27,11 @@
       "sha256": "af3dec493f835da2f6ab933f900e9515950c858e6fe7df3a5cb68960de122eff"
     },
     {
+      "file": "streaming-solid-delta.7z",
+      "command": "7zz a -t7z -m0=Delta:2 -m1=LZMA2:d=64k -ms=on -mhc=off -mmt=off -mtm=off streaming-solid-delta.7z a-small.bin z-large.bin",
+      "sha256": "d9957c376b21fc76dbe0074779794f636209631c58f7104c7e6fc78d62d8b0b7"
+    },
+    {
       "file": "solid-lzma2.7z",
       "command": "7zz a -t7z -m0=LZMA2 -ms=on -mhc=on -mmt=off -mtm=off solid-lzma2.7z notes multi.txt",
       "sha256": "c31c6681c9e57dec0cad7645ec4ca0c31aa8463fe166dce27c061731b8ac73c6"

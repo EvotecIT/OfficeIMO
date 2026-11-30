@@ -8,9 +8,8 @@ public static partial class ArchiveExtractor {
         long stagedBytes = total;
         SevenZipArchive.Open(source, limits, token).ExtractTo(entry => {
             ArchiveLimits.Add(ref stagedBytes, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
-            FileStream output = OpenStagedArchiveFile(staging, entry.RelativePath);
             files.Add(new ExtractedArchiveFile(entry.RelativePath, entry.Length));
-            return output;
+            return OpenStagedArchiveFile(staging, entry.RelativePath);
         }, token);
         total = stagedBytes;
     }

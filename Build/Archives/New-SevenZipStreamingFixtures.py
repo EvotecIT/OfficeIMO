@@ -11,6 +11,7 @@ import zlib
 PROFILES = {
     "streaming-solid.7z": ("-m0=LZMA2:d=64k",),
     "streaming-solid-lzma.7z": ("-m0=LZMA:d=64k",),
+    "streaming-solid-delta.7z": ("-m0=Delta:2", "-m1=LZMA2:d=64k"),
 }
 
 

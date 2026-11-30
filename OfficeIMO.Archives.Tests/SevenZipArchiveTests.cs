@@ -83,6 +83,7 @@ public sealed class SevenZipArchiveTests {
     [Theory]
     [InlineData("streaming-solid.7z", 36)]
     [InlineData("streaming-solid-lzma.7z", 42)]
+    [InlineData("streaming-solid-delta.7z", 46)]
     public void StagesOnlyTheSelectedMemberAndStillChecksTheLastSolidMember(string name, int secondDigestOffset) {
         const long folderLength = 5243393;
         byte[] archive = ReadFixture(name);
@@ -116,6 +117,32 @@ public sealed class SevenZipArchiveTests {
         Assert.Contains("member checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
+    }
+
+    [Fact]
+    public void RestoresTheDeltaHistoryAcrossSolidMembersWhenReadingByName() {
+        byte[] archive = ReadFixture("streaming-solid-delta.7z");
+        ArchiveEntryData selected = Assert.Single(ArchiveReader.ReadSevenZip(archive,
+            new ArchiveReadOptions { IncludeFile = path => path == "z-large.bin" }));
+
+        Assert.Equal("z-large.bin", selected.RelativePath);
+        Assert.Equal("8bcb1a85c101c35881cf154094467563114839194df0b3137fc63d469974ebaa",
+            ContentHash(selected.Data));
+    }
+
+    [Fact]
+    public void RejectsADeltaCoderBoundToItsOwnOutput() {
+        byte[] archive = ReadFixture("streaming-solid-delta.7z");
+        RewriteNextHeader(archive, (data, start) => {
+            Assert.Equal(1, data[start + 22]);
+            Assert.Equal(0, data[start + 23]);
+            data[start + 23] = 1;
+        });
+        using var stream = new MemoryStream(archive, writable: false);
+
+        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ListSevenZip(stream));
+
+        Assert.Contains("bind pair", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
