@@ -18,6 +18,9 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         if (view.IsNone) {
             view = AppendChild(views, "sheetView");
             view.SetUInt32Attribute("workbookViewId", 0);
+            OfficeXmlNode selection = AppendChild(view, "selection");
+            selection.SetAttribute("activeCell", "A1");
+            selection.SetAttribute("sqref", "A1");
         }
         if (source.Element(X + "DoNotDisplayGridlines") != null) view.SetBooleanAttribute("showGridLines", false);
         if (source.Element(X + "DoNotDisplayHeadings") != null) view.SetBooleanAttribute("showRowColHeaders", false);
