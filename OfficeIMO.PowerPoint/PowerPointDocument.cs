@@ -71,7 +71,6 @@ namespace OfficeIMO.PowerPoint {
             if (_sdkDocument != null) return _sdkDocument;
             if (_disposed) throw new ObjectDisposedException(nameof(PowerPointDocument));
             PresentationDocument document = OpenDeferredSdk();
-            RestoreAssignmentsAfterOpeningSdk();
             return document;
         }
 

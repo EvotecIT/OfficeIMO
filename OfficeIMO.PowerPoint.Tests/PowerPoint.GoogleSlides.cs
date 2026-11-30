@@ -102,8 +102,9 @@ namespace OfficeIMO.Tests {
             run.Color = OfficeColor.Parse("FF0000");
             run.EditFixtureRunProperties(properties => properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "GG0000");
 
+            using var malformed = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
             GoogleSlidesTextBox text = Assert.Single(
-                Assert.Single(presentation.BuildGoogleSlidesBatch().Slides)
+                Assert.Single(malformed.BuildGoogleSlidesBatch().Slides)
                     .Elements.OfType<GoogleSlidesTextBox>());
 
             // The malformed run colour is dropped; the run may still inherit the theme text colour.
@@ -115,8 +116,9 @@ namespace OfficeIMO.Tests {
             presentationPart.SlideMasterParts.Single().SlideMaster!.TextStyles!.OtherStyle!
                 .GetFirstChild<A.Level1ParagraphProperties>()!.GetFirstChild<A.DefaultRunProperties>()!
                 .Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+            using var withTheme = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
             GoogleSlidesTextBox inherited = Assert.Single(
-                Assert.Single(presentation.BuildGoogleSlidesBatch().Slides)
+                Assert.Single(withTheme.BuildGoogleSlidesBatch().Slides)
                     .Elements.OfType<GoogleSlidesTextBox>());
             Assert.Equal("2468AC", inherited.ForegroundColorHex);
             Assert.Equal("2468AC", Assert.Single(inherited.TextRuns).ForegroundColorHex);
@@ -354,8 +356,9 @@ namespace OfficeIMO.Tests {
             table.GetCell(1, 0).Text = "Band";
             table.GetCell(2, 0).Text = "Body";
 
+            using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
             GoogleSlidesTable compiled = Assert.Single(
-                Assert.Single(presentation.BuildGoogleSlidesBatch().Slides)
+                Assert.Single(reopened.BuildGoogleSlidesBatch().Slides)
                     .Elements.OfType<GoogleSlidesTable>());
             GoogleSlidesTextStyleRun corner = Assert.Single(compiled.StyledCells[0][0].TextRuns);
             GoogleSlidesTextStyleRun header = Assert.Single(compiled.StyledCells[0][1].TextRuns);

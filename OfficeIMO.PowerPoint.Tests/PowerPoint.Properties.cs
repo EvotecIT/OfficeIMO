@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void AssignedDatesKeepTheirKindAcrossAnOwnedSaveAndSdkBinding() {
+        public void AssignedDatesKeepTheirKindWhileTheDocumentRemainsOpen() {
             using var presentation = PowerPointDocument.Create();
             DateTime created = new(2024, 3, 14, 10, 11, 12, DateTimeKind.Utc);
             DateTime lastPrinted = new(2024, 4, 15, 10, 11, 12, DateTimeKind.Unspecified);
@@ -61,15 +61,15 @@ namespace OfficeIMO.Tests {
             Assert.Equal(created, presentation.Properties.Created);
             Assert.Equal(DateTimeKind.Utc, presentation.Properties.Created!.Value.Kind);
             Assert.Equal(DateTimeKind.Unspecified, presentation.Properties.LastPrinted!.Value.Kind);
-            _ = presentation.ToBytes();
+            byte[] bytes = presentation.ToBytes();
             Assert.False(presentation.IsSdkLoaded);
             Assert.Equal(DateTimeKind.Utc, presentation.Properties.Modified!.Value.Kind);
+            Assert.Equal(DateTimeKind.Utc, presentation.Properties.Created!.Value.Kind);
+            Assert.Equal(DateTimeKind.Unspecified, presentation.Properties.LastPrinted!.Value.Kind);
 
-            PresentationDocument sdk = presentation.OpenXmlDocument;
-            Assert.Equal(created, sdk.PackageProperties.Created);
-            Assert.Equal(DateTimeKind.Utc, sdk.PackageProperties.Created!.Value.Kind);
-            Assert.Equal(lastPrinted, sdk.PackageProperties.LastPrinted);
-            Assert.Equal(DateTimeKind.Unspecified, sdk.PackageProperties.LastPrinted!.Value.Kind);
+            using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+            Assert.Equal(created, saved.PackageProperties.Created?.ToUniversalTime());
+            Assert.Equal(lastPrinted.ToUniversalTime(), saved.PackageProperties.LastPrinted?.ToUniversalTime());
         }
 
         [Fact]

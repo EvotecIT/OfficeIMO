@@ -479,14 +479,17 @@ public class PowerPointUnchangedSaveTests {
     }
 
     [Fact]
-    public void AnSdkOpenedAfterTheSaveReadsWhatWasSaved() {
+    public void SavingRefreshesPropertiesForBothTheOpenDocumentAndTheSavedPackage() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithStaleProperties()));
-        presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
+        byte[] bytes = presentation.ToBytes();
 
-        Assert.Equal("2", presentation.OpenXmlDocument.ExtendedFilePropertiesPart!.Properties!.Slides!.Text);
+        Assert.False(presentation.IsSdkLoaded);
+        Assert.Equal("2", presentation.ApplicationProperties.Slides);
         Assert.Equal("Standard", presentation.ApplicationProperties.PresentationFormat);
-        Assert.True(presentation.OpenXmlDocument.PackageProperties.Modified > new DateTime(2001, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+        using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+        Assert.Equal("2", saved.ExtendedFilePropertiesPart!.Properties!.Slides!.Text);
+        Assert.Equal("Standard", saved.ExtendedFilePropertiesPart.Properties.PresentationFormat!.Text);
+        Assert.True(saved.PackageProperties.Modified > new DateTime(2001, 1, 2, 0, 0, 0, DateTimeKind.Utc));
     }
 
     [Fact]

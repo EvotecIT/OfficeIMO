@@ -13,35 +13,26 @@ namespace OfficeIMO.PowerPoint {
         private Dictionary<string, DateTime?>? _packageDateOverrides;
 
         internal string? ReadBuiltinProperty(int propertyNamespace, string name) =>
-            TryGetPackagePropertyRoot(core: true, edit: false, create: false, out OfficeXmlNode root)
-                ? ReadDirectPropertyText(root.Child(propertyNamespace, name)) : PowerPointUtils.ReadSdkBuiltinProperty(this, name);
+            ReadDirectPropertyText(GetPackagePropertyRoot(core: true, edit: false, create: false).Child(propertyNamespace, name));
 
         internal void WriteBuiltinProperty(int propertyNamespace, string name, string? value) {
-            if (!TryGetPackagePropertyRoot(core: true, edit: true, create: value != null, out OfficeXmlNode root)) {
-                PowerPointUtils.WriteSdkBuiltinProperty(this, name, value);
-                return;
-            }
-            if (root.Exists) {
-                SetCoreProperty(root, propertyNamespace, name, value);
-                MarkPackageEdited();
-            }
+            OfficeXmlNode root = GetPackagePropertyRoot(core: true, edit: true, create: value != null);
+            if (root.IsNone) return;
+            SetCoreProperty(root, propertyNamespace, name, value);
+            MarkPackageEdited();
         }
 
         internal DateTime? ReadBuiltinDateProperty(int propertyNamespace, string name) {
-            if (TryGetPackagePropertyRoot(core: true, edit: false, create: false, out OfficeXmlNode root)) {
-                if (_packageDateOverrides != null && _packageDateOverrides.TryGetValue(name, out DateTime? assigned)) return assigned;
-                if (ReadDirectPropertyText(root.Child(propertyNamespace, name)) is not { } text) return null;
-                if (TryReadPackageDate(text, out DateTime date)) return date;
-            }
-            return PowerPointUtils.ReadSdkBuiltinDateProperty(this, name);
+            OfficeXmlNode root = GetPackagePropertyRoot(core: true, edit: false, create: false);
+            if (_packageDateOverrides?.TryGetValue(name, out DateTime? assigned) == true) return assigned;
+            if (ReadDirectPropertyText(root.Child(propertyNamespace, name)) is not { } text) return null;
+            DateTime date = XmlConvert.ToDateTime(text, XmlDateTimeSerializationMode.RoundtripKind);
+            return date.Kind == DateTimeKind.Utc ? date.ToLocalTime() : date;
         }
 
         internal void WriteBuiltinDateProperty(int propertyNamespace, string name, DateTime? value) {
-            if (!TryGetPackagePropertyRoot(core: true, edit: true, create: value.HasValue, out OfficeXmlNode root)) {
-                PowerPointUtils.WriteSdkBuiltinDateProperty(this, name, value);
-                return;
-            }
-            if (!root.Exists) return;
+            OfficeXmlNode root = GetPackagePropertyRoot(core: true, edit: true, create: value.HasValue);
+            if (root.IsNone) return;
             SetCoreProperty(root, propertyNamespace, name, value.HasValue ? FormatPackageDate(value.Value) : null);
             RememberAssignedPackageDate(name, value);
             MarkPackageEdited();
@@ -51,21 +42,11 @@ namespace OfficeIMO.PowerPoint {
         private void RememberAssignedPackageDate(string name, DateTime? value) =>
             (_packageDateOverrides ??= new Dictionary<string, DateTime?>(StringComparer.Ordinal))[name] = value;
 
-        private void RestoreAssignmentsAfterOpeningSdk() {
-            Dictionary<string, DateTime?>? assignedDates = _packageDateOverrides;
-            _packageDateOverrides = null;
-            if (assignedDates == null) return;
-            foreach (KeyValuePair<string, DateTime?> assignment in assignedDates) {
-                PowerPointUtils.WriteSdkBuiltinDateProperty(this, assignment.Key, assignment.Value);
-            }
-        }
-
-        private static bool TryReadPackageDate(string text, out DateTime date) {
+        private static bool TryReadPackageDate(string? text, out DateTime date) {
             date = default;
-            if (text.Length < 19 || text[10] != 'T' || text != text.Trim()) return false;
+            if (text == null) return false;
             try {
                 date = XmlConvert.ToDateTime(text, XmlDateTimeSerializationMode.RoundtripKind);
-                if (date.Kind == DateTimeKind.Utc) date = date.ToLocalTime();
                 return true;
             } catch (FormatException) {
                 return false;
@@ -73,17 +54,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal string ReadApplicationProperty(string name) =>
-            TryGetPackagePropertyRoot(core: false, edit: false, create: false, out OfficeXmlNode root)
-                ? ReadDirectPropertyText(root.Child(OfficeXmlNamespaces.ExtendedProperties, name)) ?? string.Empty
-                : PowerPointUtils.ReadSdkApplicationProperty(this, name);
+            ReadDirectPropertyText(GetPackagePropertyRoot(core: false, edit: false, create: false)
+                .Child(OfficeXmlNamespaces.ExtendedProperties, name)) ?? string.Empty;
 
         internal void WriteApplicationProperty(string name, string? value) {
-            if (!TryGetPackagePropertyRoot(core: false, edit: true, create: true, out OfficeXmlNode root)) {
-                PowerPointUtils.WriteSdkApplicationProperty(this, name, value);
-                return;
-            }
+            OfficeXmlNode root = GetPackagePropertyRoot(core: false, edit: true, create: true);
             SetApplicationProperty(root, name, value);
             MarkPackageEdited();
+        }
+
+        private OfficeXmlNode GetPackagePropertyRoot(bool core, bool edit, bool create) {
+            if (GetPackage(edit) == null)
+                throw new InvalidOperationException(edit ? "The presentation cannot be edited." : "The presentation cannot be read.");
+            return TryGetPackagePropertyRoot(core, edit, create, out OfficeXmlNode root)
+                ? root : throw new InvalidDataException("The presentation's package properties could not be read.");
         }
 
         private static string? ReadDirectPropertyText(OfficeXmlNode property) => property.Tree?.GetInnerText(property.Node);
