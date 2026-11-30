@@ -60,6 +60,62 @@ public partial class Word {
     }
 
     [Fact]
+    public void InlineEditing_RetainedContentControlStillEditsAfterAddingTable() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        WordCheckBox checkBox = paragraph.AddCheckBox(tag: "approval");
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Table text";
+        checkBox.IsChecked = true;
+
+        using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.True(reopened.Paragraphs.Select(p => p.CheckBox).Single(c => c?.Tag == "approval")!.IsChecked);
+        Assert.Equal("Table text", Assert.Single(reopened.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
+    }
+
+    [Fact]
+    public void InlineEditing_DeepTextBoxParagraphRemainsEditableAfterSdkHandoff() {
+        using var document = WordDocument.Create();
+        WordTextBox box = document.AddTextBox("Outer");
+        for (int depth = 0; depth < 128; depth++)
+            box = box.Paragraphs[0].AddTextBox("Nested", WordImageTextWrapping.Square);
+        WordParagraph retained = box.Paragraphs[0];
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        WordprocessingDocument package = document.OpenXmlDocument;
+        retained.Text = "Deepest edit";
+
+        Assert.Contains(package.MainDocumentPart!.Document.Descendants<Text>(), t => t.Text == "Deepest edit");
+    }
+
+    [Fact]
+    public void InlineEditing_VisibleRunTextSkipsVendorMarkupAndInactiveBranches() {
+        using var fixture = WordDocument.Create();
+        MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
+        var run = new Run {
+            InnerXml = """
+                <w:t xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">Before</w:t>
+                <vendor:extension xmlns:vendor="urn:officeimo:review" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:t>Hidden</w:t></vendor:extension>
+                <mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                                     xmlns:vendor="urn:officeimo:review"
+                                     xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                  <mc:Choice Requires="vendor"><w:t>Inactive</w:t></mc:Choice>
+                  <mc:Fallback><w:t>Fallback</w:t><vendor:extension><w:t>Also hidden</w:t></vendor:extension></mc:Fallback>
+                </mc:AlternateContent>
+                <w:t xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">After</w:t>
+                """
+        };
+        main.Document.AddNamespaceDeclaration("vendor", "urn:officeimo:review");
+        main.Document.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "vendor" };
+        main.Document.Body!.PrependChild(new Paragraph(run));
+        using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
+
+        Assert.Equal("BeforeFallbackAfter", document.Paragraphs[0].Text);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+    }
+
+    [Fact]
     public void InlineEditing_RetainedEquationAndBreaksStillEditAfterOpeningPackage() {
         using var document = WordDocument.Create();
         WordEquation equation = document.AddParagraph().AddEquation("""
@@ -111,8 +167,10 @@ public partial class Word {
         Assert.Contains(main.Document.Body!.Elements<Paragraph>().First().Elements<Run>(), run => run.InnerText == "Outside");
     }
 
-    [Fact]
-    public void InlineEditing_RemoveSelectedControlKeepsRunsAndTerminalExtension() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InlineEditing_RemoveSelectedControlKeepsRunsAndTerminalExtension(bool openSdk) {
         using var fixture = WordDocument.Create();
         MainDocumentPart main = fixture.OpenXmlDocument.MainDocumentPart!;
         const string w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -129,6 +187,7 @@ public partial class Word {
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordParagraph selected = document.Paragraphs.SelectMany(p => new[] {p}.Concat(p.GetRuns()))
             .First(p => p.StructuredDocumentTag?.Tag == "remove");
+        if (openSdk) _ = document.OpenXmlDocument;
         selected.Remove();
 
         using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);

@@ -162,6 +162,7 @@ namespace OfficeIMO.Word {
         private static void AppendVisibleText(StringBuilder builder, OfficeXmlNode element,
             IDictionary<int, WordBreakType>? nonTextBreaks = null, Action<OfficeXmlNode, int>? observeElement = null, int depth = 0) {
             if (element.IsNone || element.LocalName == "extLst" || !element.IsModelElement()) return;
+            if (element.Tree != null && !WordXml.IsWordStoryMarkup(element)) return;
             if (depth >= MaximumVisibleTextDepth) throw new InvalidDataException("Word inline text exceeds the supported depth.");
             observeElement?.Invoke(element, builder.Length);
             if (element.NamespaceId == W) {
