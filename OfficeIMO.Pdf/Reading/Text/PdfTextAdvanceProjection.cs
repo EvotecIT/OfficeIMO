@@ -65,6 +65,35 @@ internal static class PdfTextAdvanceProjection {
         return true;
     }
 
+    /// <summary>Maps logical characters to measured painted centers while retaining the original glyph movement.</summary>
+    internal static double[]? GetSpacedPaintedGlyphCenters(string painted, string logical,
+        IReadOnlyList<double> advances, IReadOnlyList<int> lengths, IReadOnlyList<double> widths, double direction,
+        bool hasActualText) {
+        if (advances.Count != painted.Length || lengths.Count != widths.Count) return null;
+        if (hasActualText && logical != painted && widths.Count == 1 && IsFinite(widths[0]) && widths[0] > 0D
+            && (logical.Length == 1 || logical.Length == 2 && char.IsSurrogatePair(logical, 0))) {
+            return Enumerable.Repeat(widths[0] / 2D, logical.Length).ToArray();
+        }
+        var centers = new double[logical.Length];
+        double origin = 0D;
+        int source = 0;
+        int target = 0;
+        for (int glyph = 0; glyph < lengths.Count; glyph++) {
+            int length = lengths[glyph];
+            double center = origin + widths[glyph] / 2D;
+            if (length <= 0 || length > painted.Length - source || !IsFinite(center) || widths[glyph] < 0D) return null;
+            for (int i = 0; i < length; i++) {
+                char character = painted[source];
+                origin += advances[source++] * direction;
+                if (char.IsWhiteSpace(character) && (target == logical.Length || !char.IsWhiteSpace(logical[target]))) continue;
+                if (target == logical.Length || character != logical[target] &&
+                    !(char.IsWhiteSpace(character) && char.IsWhiteSpace(logical[target]))) return null;
+                centers[target++] = center;
+            }
+        }
+        return source == painted.Length && target == logical.Length ? centers : null;
+    }
+
     /// <summary>Retains measured offsets when logical text trims leading whitespace from a painted run.</summary>
     internal static double[]? GetLeadingTrimmedBoundaries(string painted, string text,
         IReadOnlyList<double> advances, double direction) {

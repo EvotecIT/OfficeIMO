@@ -1680,6 +1680,12 @@ internal static partial class TextContentParser {
                     span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetLeadingTrimmedBoundaries(
                         paintedText, spanText, transformedCharacterAdvances, characterAdvanceDirection);
                 }
+                if (useLogicalTextFilters && (!span.CanScaleAggregateAdvance || kerningAfterByte != null)
+                    && spanGlyphsCoverPaintedText && spanGlyphPaintedAdvances != null && transformedCharacterAdvances != null) {
+                    span.SpacedPaintedGlyphCenters = PdfTextAdvanceProjection.GetSpacedPaintedGlyphCenters(
+                        paintedText, spanText, transformedCharacterAdvances, spanGlyphCharacterLengths,
+                        spanGlyphPaintedAdvances, characterAdvanceDirection, actualTextState != null);
+                }
                 PdfTextDecodingEvidence decodingEvidence = wholeRunMappingFailure is not null
                     ? new PdfTextDecodingEvidence(PdfTextDecodingSource.Unmappable,
                         wholeRunMappingFailure.EncodingName, wholeRunMappingFailure.HasDeclaredToUnicode)
