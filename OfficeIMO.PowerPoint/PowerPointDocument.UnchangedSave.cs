@@ -127,25 +127,22 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool TryGetSavePropertyRoots(OfficeOpcEditablePackage package, string? corePart, string? applicationPart,
-            bool allowAlternateApplicationName, out OfficeXmlNode core, out OfficeXmlNode application) {
+            bool useGeneratedApplicationRelationshipId, out OfficeXmlNode core, out OfficeXmlNode application) {
             core = default;
             application = default;
             if (applicationPart != null) {
                 OfficeXmlTree tree = package.GetXml(applicationPart);
                 application = new OfficeXmlNode(tree, tree.Root);
                 if (!application.Is(OfficeXmlNamespaces.ExtendedProperties, "Properties")) return false;
-            } else if (!allowAlternateApplicationName && package.PartExists(ApplicationPropertiesPartName)) {
-                // An unrelated part occupies the usual name. Let the SDK choose a new one.
-                return false;
             }
             if (corePart != null) {
-                OfficeXmlTree tree = package.GetXml(corePart);
+                OfficeXmlTree tree = package.GetXml(corePart, enforceCharacterLimit: false);
                 core = new OfficeXmlNode(tree, tree.Root);
                 if (!IsValidCoreProperties(core))
                     throw new System.Xml.XmlException("The presentation contains invalid core properties.");
             }
 
-            if (application.IsNone) application = CreateApplicationPropertiesPart(package, allowAlternateApplicationName);
+            if (application.IsNone) application = CreateApplicationPropertiesPart(package, useGeneratedApplicationRelationshipId);
             if (core.IsNone) core = CreateCorePropertiesPart(package);
             return true;
         }
@@ -196,9 +193,7 @@ namespace OfficeIMO.PowerPoint {
                 ? TryReadPropertyPartNames(parsed, out application, out core, exactType: exactRootPropertyType)
                 : TryReadPropertyPartNames(package, out application, out core);
             if (!validProperties) return false;
-            // A dangling relationship or a part beyond the load's limit belongs to the compatibility path.
-            if (!CanReadSavePropertyPart(package, parsed, application, maximumSlideXmlCharacters)
-                || !CanReadSavePropertyPart(package, parsed, core, maximumSlideXmlCharacters)) return false;
+            if (!HasSavePropertyPart(package, parsed, application) || !HasSavePropertyPart(package, parsed, core)) return false;
 
             // Slides removed or moved without the SDK changed the slide list in the pending package, which is read instead.
             OfficeXmlTree? presentationTree = parsed?.GetParsedXml(main);
@@ -310,11 +305,8 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static bool CanReadSavePropertyPart(OfficeOpcPackage source, OfficeOpcEditablePackage? pending, string? part, long limit) {
-            if (part == null) return true;
-            if (!(pending?.PartExists(part) ?? source.PartExists(part))) return false;
-            return pending?.IsStoredPart(part) == false || source.GetPartLength(part) <= limit;
-        }
+        private static bool HasSavePropertyPart(OfficeOpcPackage source, OfficeOpcEditablePackage? pending, string? part) =>
+            part == null || (pending?.PartExists(part) ?? source.PartExists(part));
 
         private static string? FirstRelatedPart(OfficeOpcEditablePackage package, string? source, string type) {
             string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(source);

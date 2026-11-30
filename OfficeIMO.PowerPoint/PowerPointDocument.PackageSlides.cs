@@ -112,11 +112,11 @@ namespace OfficeIMO.PowerPoint {
         internal void MarkSdkPartEdited(string partName) => (_sdkEditedParts ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(partName);
 
         /// <summary>A part's tree in the package read without the SDK, or null when the package can't be read that way.</summary>
-        internal OfficeXmlTree? GetPackageXml(string partName) {
+        internal OfficeXmlTree? GetPackageXml(string partName, bool enforceCharacterLimit = true) {
             if (GetPackage(edit: false) is not { } package || !package.PartExists(partName)) return null;
             try {
-                return package.GetXml(partName);
-            } catch (System.Xml.XmlException) when (_deferredOpenSettings?.MaxCharactersInPart is not > 0 ||
+                return package.GetXml(partName, enforceCharacterLimit);
+            } catch (System.Xml.XmlException) when (!enforceCharacterLimit || _deferredOpenSettings?.MaxCharactersInPart is not > 0 ||
                 !package.TryGetStoredLength(partName, out long length) || length <= _deferredOpenSettings.MaxCharactersInPart) {
                 return null;
             } catch (InvalidDataException) {

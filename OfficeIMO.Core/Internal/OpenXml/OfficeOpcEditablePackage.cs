@@ -126,7 +126,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>
     /// A pull reader over a part the package has not parsed, edited or replaced, reading its stored bytes without building
-    /// a tree; false for any other part, which <see cref="GetXml"/> reads. The caller disposes <paramref name="content"/>.
+    /// a tree; false for any other part, which <see cref="GetXml(string)"/> reads. The caller disposes <paramref name="content"/>.
     /// </summary>
     internal bool TryReadUnparsed(string partName, out OfficeXmlPullReader reader, out OfficePooledBytes content,
         bool processMarkupCompatibility = true) {
@@ -146,7 +146,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return true;
     }
 
-    internal OfficeXmlTree GetXml(string partName) {
+    internal OfficeXmlTree GetXml(string partName) => GetXml(partName, enforceCharacterLimit: true);
+
+    internal OfficeXmlTree GetXml(string partName, bool enforceCharacterLimit) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
         CaptureForEdit(part, partName);
         if (part.Tree != null) return part.Tree;
@@ -162,7 +164,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             part.StagedContent = null;
             return part.Tree;
         }
-        ValidateStoredXmlLength(part);
+        if (enforceCharacterLimit) ValidateStoredXmlLength(part);
         if (!_zip!.TryRead(part.Member, out OfficePooledBytes content)) throw new InvalidDataException("The package has no part '" + partName + "'.");
         try {
             part.Tree = Parse(part.Name, content.Array, content.Length);

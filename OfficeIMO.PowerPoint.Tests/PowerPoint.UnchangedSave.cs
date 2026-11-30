@@ -486,19 +486,48 @@ public class PowerPointUnchangedSaveTests {
     [Theory]
     [InlineData(ApplicationPart, true)]
     [InlineData(CorePart, false)]
-    public void PropertyPartsOverThePartSizeLimitGoThroughTheSdk(string part, bool atLoad) {
+    public void PackagePropertiesKeepTheirPartCharacterLimitRules(string part, bool atLoad) {
         byte[] source = CreateDeckWithStaleProperties();
         long limit = ReadParts(source)[PresentationPart].Length + 64;
         source = Rewrite(source, part, xml => xml.Replace("?>", "?>" + new string(' ', (int)limit)));
         var options = new PowerPointLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = limit } };
 
-        Exception? failure = Record.Exception(() => {
-            using var presentation = PowerPointDocument.Load(new MemoryStream(source), options);
-            Assert.Equal(atLoad, presentation.IsSdkLoaded);
-            presentation.ToBytes();
-            Assert.True(presentation.IsSdkLoaded);
+        if (atLoad) {
+            Assert.ThrowsAny<System.Xml.XmlException>(() => PowerPointDocument.Load(new MemoryStream(source), options));
+            return;
+        }
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source), options);
+        byte[] saved = presentation.ToBytes();
+        Assert.Equal(ReadXml(source, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value,
+            ReadXml(saved, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value);
+        Assert.False(presentation.IsSdkLoaded);
+    }
+
+    [Fact]
+    public void CreatesExtendedPropertiesBesideAnOpaquePartAtTheUsualName() {
+        byte[] source = Rewrite(CreateDeckWithStaleProperties(), "_rels/.rels", xml => {
+            XElement root = XElement.Parse(xml);
+            root.Elements().Single(edge => ((string?)edge.Attribute("Type"))?.EndsWith("/extended-properties", StringComparison.Ordinal) == true).Remove();
+            return root.ToString(SaveOptions.DisableFormatting);
         });
-        Assert.True(failure is null or not Xunit.Sdk.XunitException, failure?.ToString());
+        source = Rewrite(source, "[Content_Types].xml", xml => {
+            XElement root = XElement.Parse(xml);
+            root.Elements().Single(part => (string?)part.Attribute("PartName") == "/" + ApplicationPart)
+                .SetAttributeValue("ContentType", "application/xml");
+            return root.ToString(SaveOptions.DisableFormatting);
+        });
+        source = Rewrite(source, ApplicationPart, _ => "<metadata xmlns='urn:example:opaque'>Keep this part</metadata>");
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source));
+        byte[] saved = presentation.ToBytes();
+
+        Assert.False(presentation.IsSdkLoaded);
+        Assert.Equal(ReadParts(source)[ApplicationPart], ReadParts(saved)[ApplicationPart]);
+        XElement edge = ReadXml(saved, "_rels/.rels").Root!.Elements().Single(item =>
+            ((string?)item.Attribute("Type"))?.EndsWith("/extended-properties", StringComparison.Ordinal) == true);
+        Assert.Equal("/docProps/app2.xml", (string?)edge.Attribute("Target"));
+        Assert.Equal("2", ReadXml(saved, "docProps/app2.xml").Root!.Elements().Single(item => item.Name.LocalName == "Slides").Value);
     }
 
     // A slide list entry the SDK cannot resolve fails the load, as it did before.

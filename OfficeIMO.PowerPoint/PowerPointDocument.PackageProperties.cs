@@ -93,14 +93,13 @@ namespace OfficeIMO.PowerPoint {
             if (GetPackage(edit) is not { } package) return false;
             if (!TryReadPropertyPartNames(package, out string? applicationPart, out string? corePart, exactType: _strictSource)) return false;
             if ((core ? corePart : applicationPart) is { } name) {
-                if (GetPackageXml(name) is not { } tree) return false;
+                if (GetPackageXml(name, enforceCharacterLimit: !core) is not { } tree) return false;
                 root = new OfficeXmlNode(tree, tree.Root);
                 return core ? IsValidCoreProperties(root) : root.Is(OfficeXmlNamespaces.ExtendedProperties, "Properties");
             }
 
             if (!create) return true;
-            if (!core && !_strictSource && package.PartExists(ApplicationPropertiesPartName)) return false;
-            root = core ? CreateCorePropertiesPart(package) : CreateApplicationPropertiesPart(package, useAlternateName: _strictSource);
+            root = core ? CreateCorePropertiesPart(package) : CreateApplicationPropertiesPart(package, useGeneratedRelationshipId: _strictSource);
             return true;
         }
 
@@ -206,16 +205,17 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static OfficeXmlNode CreateApplicationPropertiesPart(OfficeOpcEditablePackage package, bool useAlternateName = false) {
+        private static OfficeXmlNode CreateApplicationPropertiesPart(OfficeOpcEditablePackage package, bool useGeneratedRelationshipId = false) {
             string name = ApplicationPropertiesPartName;
-            if (useAlternateName && package.PartExists(name)) {
+            bool occupied = package.PartExists(name);
+            if (occupied) {
                 int sequence = 1;
                 name = NextFreePartName(package, "/docProps/app", ".xml", ref sequence);
             }
             OfficeXmlTree application = package.CreateXmlPart(name, PowerPointPackageModel.ExtendedPropertiesContentType,
                 OfficeXmlNamespaces.ExtendedProperties, "Properties");
             package.AddRelationship(null, ExtendedPropertiesRelationshipType, name,
-                id: useAlternateName ? NewRelationshipId() : null);
+                id: useGeneratedRelationshipId || occupied ? NewRelationshipId() : null);
             return new OfficeXmlNode(application, application.Root);
         }
 
