@@ -248,10 +248,11 @@ namespace OfficeIMO.PowerPoint {
             for (int index = 0; index < slides.Count; index++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 PowerPointSlide slide = slides[index];
-                OfficeXmlNode timing = ReadInspectionRoot(slide.PartRef).Child(OfficeXmlNamespaces.PresentationML, "timing");
-                if (timing.IsNone) continue;
+                OfficeXmlNode root = ReadInspectionRoot(slide.PartRef);
+                OfficeXmlNode timing = root.Child(OfficeXmlNamespaces.PresentationML, "timing");
+                if (timing.IsNone && root.Child(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent").IsNone) continue;
                 var slideItems = new List<AnimationInspectionItem>();
-                InspectAnimationTree(timing, options, ref visitedElements, nodes.Count, slideItems);
+                InspectAnimationTree(timing.Exists ? timing : root, timing.Exists, options, ref visitedElements, nodes.Count, slideItems);
                 uint?[] shapeIds = slideItems
                     .Select(item => item.Target.UInt32Attribute("spid"))
                     .ToArray();
@@ -307,19 +308,19 @@ namespace OfficeIMO.PowerPoint {
             throw new InvalidDataException("The presentation part could not be read: " + part.Name);
         }
 
-        private static void InspectAnimationTree(OfficeXmlNode timing, PowerPointAnimationInspectionOptions options,
+        private static void InspectAnimationTree(OfficeXmlNode start, bool startInTiming, PowerPointAnimationInspectionOptions options,
             ref int visitedElements, int existingAnimationCount, IList<AnimationInspectionItem> destination) {
             const int presentation = OfficeXmlNamespaces.PresentationML;
-            var stack = new Stack<(OfficeXmlNode Element, int Depth, AnimationInspectionItem? Owner)>();
+            var stack = new Stack<AnimationInspectionFrame>();
             int scheduledElements = visitedElements;
-            ScheduleAnimationChildren(timing, 1, null, options, stack, ref scheduledElements);
+            ScheduleAnimationChildren(start, 1, null, startInTiming, options, stack, ref scheduledElements);
             while (stack.Count > 0) {
-                (OfficeXmlNode element, int depth, AnimationInspectionItem? owner) = stack.Pop();
+                (OfficeXmlNode element, int depth, AnimationInspectionItem? owner, bool inTiming) = stack.Pop();
                 if ((visitedElements++ & 0xFF) == 0) options.CancellationToken.ThrowIfCancellationRequested();
                 if (depth > options.MaxXmlDepth) throw new InvalidDataException("Animation inspection exceeded MaxXmlDepth.");
 
                 AnimationInspectionItem? childOwner = owner;
-                if (element.NamespaceId == presentation && MapAnimationKind(element.LocalName) != PowerPointAnimationKind.Other) {
+                if (inTiming && element.NamespaceId == presentation && MapAnimationKind(element.LocalName) != PowerPointAnimationKind.Other) {
                     if (existingAnimationCount + destination.Count >= options.MaxAnimationNodes) {
                         throw new InvalidDataException("Animation inspection exceeded MaxAnimationNodes.");
                     }
@@ -331,23 +332,37 @@ namespace OfficeIMO.PowerPoint {
                     else if (owner.Condition.IsNone && element.Is(presentation, "cond")) owner.Condition = element;
                 }
 
-                ScheduleAnimationChildren(element, depth + 1, childOwner, options, stack, ref scheduledElements);
+                ScheduleAnimationChildren(element, depth + 1, childOwner, inTiming || element.Is(presentation, "timing"),
+                    options, stack, ref scheduledElements);
             }
         }
 
         private static void ScheduleAnimationChildren(OfficeXmlNode parent, int depth, AnimationInspectionItem? owner,
-            PowerPointAnimationInspectionOptions options,
-            Stack<(OfficeXmlNode Element, int Depth, AnimationInspectionItem? Owner)> stack, ref int scheduled) {
+            bool inTiming, PowerPointAnimationInspectionOptions options, Stack<AnimationInspectionFrame> stack, ref int scheduled) {
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            if (parent.Is(mc, "AlternateContent")) {
+                OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(parent, OfficeOpenXmlFileFormatVersion.Microsoft365);
+                if (branch.Exists) ScheduleAnimationElement(branch, depth, owner, inTiming, options, stack, ref scheduled);
+                return;
+            }
             for (OfficeXmlNode child = parent.LastChild; child.Exists; child = child.PreviousSibling) {
                 if ((scheduled & 0xFF) == 0) options.CancellationToken.ThrowIfCancellationRequested();
-                if (child.IsExtensionMarkup()) continue;
-                if (scheduled >= options.MaxXmlElements) {
-                    throw new InvalidDataException("Animation inspection exceeded MaxXmlElements.");
-                }
-                stack.Push((child, depth, owner));
-                scheduled++;
+                if (child.LocalName == "extLst" || !inTiming && !child.Is(OfficeXmlNamespaces.PresentationML, "timing") &&
+                    !child.Is(mc, "AlternateContent")) continue;
+                ScheduleAnimationElement(child, depth, owner, inTiming, options, stack, ref scheduled);
             }
         }
+
+        private static void ScheduleAnimationElement(OfficeXmlNode element, int depth, AnimationInspectionItem? owner,
+            bool inTiming, PowerPointAnimationInspectionOptions options, Stack<AnimationInspectionFrame> stack, ref int scheduled) {
+            if (scheduled >= options.MaxXmlElements)
+                throw new InvalidDataException("Animation inspection exceeded MaxXmlElements.");
+            stack.Push(new AnimationInspectionFrame(element, depth, owner, inTiming));
+            scheduled++;
+        }
+
+        private readonly record struct AnimationInspectionFrame(
+            OfficeXmlNode Element, int Depth, AnimationInspectionItem? Owner, bool InTiming);
 
         private sealed class AnimationInspectionItem(string elementName) {
             internal string ElementName { get; } = elementName;

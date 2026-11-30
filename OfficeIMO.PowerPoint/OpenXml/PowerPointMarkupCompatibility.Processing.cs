@@ -29,6 +29,9 @@ internal static partial class PowerPointMarkupCompatibility {
     internal static bool SupportsChoice(OfficeXmlNode choice, OfficeOpenXmlFileFormatVersion target) =>
         SupportsChoice(choice, uri => Understands(uri, target));
 
+    internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternate, OfficeOpenXmlFileFormatVersion target) =>
+        SelectBranch(alternate, uri => Understands(uri, target));
+
     internal static void Process(OfficeXmlTree tree, OfficeOpenXmlFileFormatVersion target) {
         var pending = new Stack<(int Node, Scope? Scope)>();
         pending.Push((tree.Root, null));
@@ -42,7 +45,7 @@ internal static partial class PowerPointMarkupCompatibility {
             Scope? scope = ReadScope(element, inherited);
             if (ns == Mc && local == "AlternateContent") {
                 CheckMustUnderstand(element, target);
-                OfficeXmlNode branch = SelectBranch(element, uri => Understands(uri, target));
+                OfficeXmlNode branch = SelectBranch(element, target);
                 if (branch.IsNone) {
                     tree.RemoveKeepingAdjacentMarkup(node);
                     continue;

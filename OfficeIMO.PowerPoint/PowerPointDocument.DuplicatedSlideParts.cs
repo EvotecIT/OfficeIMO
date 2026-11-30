@@ -181,6 +181,12 @@ namespace OfficeIMO.PowerPoint {
                 case r + "customXml" when contentType == "application/inkml+xml":
                     stem = PartDirectory(directory.TrimEnd('/')) + "ink/ink";
                     return true;
+                case r + "customXml":
+                    stem = "/customXml/item";
+                    return true;
+                case r + "customXmlProps" when contentType == "application/vnd.openxmlformats-officedocument.customXmlProperties+xml":
+                    stem = directory + "itemProps";
+                    return true;
                 case Model3DRelationship when contentType == "model/gltf-binary":
                     stem = "/ppt/media/model3d";
                     extension = ".glb";
