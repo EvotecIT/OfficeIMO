@@ -10,7 +10,7 @@ namespace OfficeIMO.Internal {
             RuntimeInformation.IsOSPlatform(OSPlatform.Create("IOS")) &&
             RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
 
-        private static bool IsDarwinFileSystem =>
+        internal static bool IsDarwinFileSystem =>
             RuntimeInformation.IsOSPlatform(OSPlatform.OSX) || IsIosFileSystem;
 
         internal static bool SupportsPhysicalIdentity =>

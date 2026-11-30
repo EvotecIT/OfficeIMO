@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel {
             truncated = false;
             (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);
             var workbookPart = _excelDocument.WorkbookPartRoot;
-            Stylesheet? stylesheet = workbookPart.WorkbookStylesPart?.Stylesheet;
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart));
             var list = new List<ExcelConditionalFormattingInfo>();
             SortedSet<ConditionalFormattingCandidate>? retained = maximumRules == int.MaxValue
                 ? null
@@ -153,9 +153,21 @@ namespace OfficeIMO.Excel {
         }
 
         private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(
+            OpenXmlElement rule, string range, WorkbookPart workbookPart) {
+            if (rule is ConditionalFormattingRule { FormatId: { Value: uint formatId } } standard
+                && ExcelDocument.TryReadIndexedDifferentialFormat(workbookPart, formatId, out OfficeXmlNode root, out OfficeXmlNode format)) {
+                return ReadConditionalFormattingInfo(standard, range, root, workbookPart, format);
+            }
+            OfficeXmlNode stylesheet = rule is ConditionalFormattingRule { FormatId: not null }
+                ? ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart))
+                : default;
+            return ReadConditionalFormattingInfo(rule, range, stylesheet, workbookPart);
+        }
+
+        private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(
             OpenXmlElement rule,
             string range,
-            Stylesheet? stylesheet,
+            OfficeXmlNode stylesheet,
             WorkbookPart workbookPart) {
             if (rule is ConditionalFormattingRule standardRule) {
                 return ReadConditionalFormattingInfo(standardRule, range, stylesheet, workbookPart);
@@ -167,9 +179,26 @@ namespace OfficeIMO.Excel {
         private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(
             ConditionalFormattingRule rule,
             string range,
-            Stylesheet? stylesheet,
-            WorkbookPart workbookPart) {
-            uint? differentialFormatId = ReadDifferentialFormatId(rule);
+            OfficeXmlNode stylesheet,
+            WorkbookPart workbookPart,
+            OfficeXmlNode? indexedFormat = null) {
+            uint? differentialFormatId = rule.FormatId?.Value;
+            OfficeXmlNode differential = indexedFormat ?? (differentialFormatId.HasValue
+                ? StyleEntry(stylesheet, "dxfs", "dxf", differentialFormatId.Value)
+                : default);
+            OfficeXmlNode font = ExcelStylesheet.StyleCollection(differential, "font");
+            OfficeXmlNode fill = ExcelStylesheet.StyleCollection(differential, "fill");
+            OfficeXmlNode border = ExcelStylesheet.StyleCollection(differential, "border");
+            OfficeXmlNode palette = ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(stylesheet, "colors"), "indexedColors");
+            OfficeXmlNode? scheme = null;
+            OfficeXmlNode ColorScheme() => scheme ??= ExcelThemeColorResolver.FindColorScheme(ExcelPartRef.FromSdk(workbookPart).Theme.Root);
+            string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, ColorScheme, palette);
+            OfficeXmlNode pattern = ExcelStylesheet.StyleCollection(fill, "patternFill");
+            OfficeXmlNode foreground = ExcelStylesheet.StyleCollection(pattern, "fgColor");
+            OfficeXmlNode background = ExcelStylesheet.StyleCollection(pattern, "bgColor");
+            bool solid = pattern.Attribute("patternType") == "solid";
+            string? fontName = ExcelStylesheet.StyleCollection(font, "name").Attribute("val");
+            double? fontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val");
             var info = new ExcelConditionalFormattingInfo {
                 Source = ExcelConditionalFormattingSource.Standard,
                 OwnerSheet = this,
@@ -184,16 +213,16 @@ namespace OfficeIMO.Excel {
                 Priority = (int)(rule.Priority?.Value ?? 0),
                 StopIfTrue = rule.StopIfTrue?.Value ?? false,
                 DifferentialFormatId = differentialFormatId,
-                IsDirectRgbSolidFillOnlyDifferentialStyle = IsDirectRgbSolidFillOnlyDifferentialStyle(stylesheet, differentialFormatId),
-                DifferentialFillColorArgb = ReadDifferentialFillColor(stylesheet, workbookPart, differentialFormatId),
-                DifferentialFontColorArgb = ReadDifferentialFontColor(stylesheet, workbookPart, differentialFormatId),
-                DifferentialFontBold = ReadDifferentialFontBold(stylesheet, differentialFormatId),
-                DifferentialFontItalic = ReadDifferentialFontItalic(stylesheet, differentialFormatId),
-                DifferentialFontStrike = ReadDifferentialFontStrike(stylesheet, differentialFormatId),
-                DifferentialFontUnderline = ReadDifferentialFontUnderline(stylesheet, differentialFormatId),
-                DifferentialFontName = ReadDifferentialFontName(stylesheet, differentialFormatId),
-                DifferentialFontSize = ReadDifferentialFontSize(stylesheet, differentialFormatId),
-                DifferentialBorder = ReadDifferentialBorder(stylesheet, workbookPart, differentialFormatId),
+                IsDirectRgbSolidFillOnlyDifferentialStyle = solid && IsDirectRgbSolidFillOnlyDifferentialStyle(differential, fill, pattern, foreground),
+                DifferentialFillColorArgb = solid ? ResolveColor(foreground) ?? ResolveColor(background) : null,
+                DifferentialFontColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color")),
+                DifferentialFontBold = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "b")),
+                DifferentialFontItalic = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "i")),
+                DifferentialFontStrike = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "strike")),
+                DifferentialFontUnderline = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "u")),
+                DifferentialFontName = string.IsNullOrWhiteSpace(fontName) ? null : fontName,
+                DifferentialFontSize = fontSize is > 0D ? OfficeLength.Points(fontSize.Value) : null,
+                DifferentialBorder = RemoveDifferentialColorOnlyBorderSides(BuildBorderSnapshot(border, ResolveColor)),
                 Formulas = rule.Elements<Formula>().Select(f => f.Text ?? string.Empty).ToArray(),
                 ColorScaleColors = ReadColorScaleColors(rule),
                 ColorScaleThresholds = ReadColorScaleThresholds(rule),
@@ -630,134 +659,42 @@ namespace OfficeIMO.Excel {
                 conditional.Append(rule);
                 InsertConditionalFormatting(conditional);
                 createdRule = ReadConditionalFormattingInfo(rule, range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet, _excelDocument.WorkbookPartRoot);
+                    _excelDocument.WorkbookPartRoot);
             });
             return createdRule!;
         }
 
         private uint GetOrCreateDifferentialFillFormatId(OfficeColor fillColor) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesPart.Stylesheet);
-
-            Color nativeColor = ExcelColor.ToSpreadsheetColor(fillColor, _excelDocument.ColorTheme);
-            var candidate = new DifferentialFormat(
-                new Fill(
-                    new PatternFill {
-                        PatternType = PatternValues.Solid,
-                        ForegroundColor = new ForegroundColor { Rgb = nativeColor.Rgb, Theme = nativeColor.Theme },
-                        BackgroundColor = new BackgroundColor { Rgb = nativeColor.Rgb, Theme = nativeColor.Theme }
-                    }));
-
-            DifferentialFormats differentialFormats = stylesPart.Stylesheet.DifferentialFormats ??= new DifferentialFormats();
-            return GetOrAppendDifferentialFormat(stylesPart, differentialFormats, candidate);
+            ExcelStyleColor value = ExcelStyleColor.From(fillColor, _excelDocument.ColorTheme);
+            return _excelDocument.EditConditionalDifferentialFormat(null, candidate => AddConditionalFill(candidate, value))!.Value;
         }
 
-        private static uint? ReadDifferentialFormatId(ConditionalFormattingRule rule) {
-            return rule.FormatId?.Value;
-        }
-
-        private static bool IsDirectRgbSolidFillOnlyDifferentialStyle(Stylesheet? stylesheet, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            if (format == null || format.ExtendedAttributes.Any() || format.ChildElements.Count != 1
-                || format.Fill == null) return false;
-            Fill fill = format.Fill;
-            PatternFill? pattern = fill.PatternFill;
-            return !fill.ExtendedAttributes.Any() && fill.ChildElements.Count == 1
-                && pattern != null && !pattern.ExtendedAttributes.Any()
-                && pattern.PatternType?.Value == PatternValues.Solid
-                && pattern.ChildElements.Count > 0
-                && pattern.ChildElements.All(child => child is ForegroundColor or BackgroundColor)
-                && pattern.Elements<ForegroundColor>().Count() == 1
-                && pattern.Elements<BackgroundColor>().Count() <= 1
-                && pattern.ForegroundColor?.Rgb?.Value is string rgb && rgb.Length == 8
-                && pattern.ForegroundColor.Indexed == null && pattern.ForegroundColor.Theme == null
-                && pattern.ForegroundColor.Tint == null && pattern.ForegroundColor.Auto == null;
-        }
-
-        private static string? ReadDifferentialFillColor(Stylesheet? stylesheet, DocumentFormat.OpenXml.Packaging.WorkbookPart? workbookPart, uint? differentialFormatId) {
-            if (!differentialFormatId.HasValue || stylesheet?.DifferentialFormats == null) {
-                return null;
-            }
-
-            DifferentialFormat? format = stylesheet.DifferentialFormats.Elements<DifferentialFormat>().ElementAtOrDefault((int)differentialFormatId.Value);
-            PatternFill? pattern = format?.Fill?.PatternFill;
-            if (pattern == null || pattern.PatternType?.Value != PatternValues.Solid) {
-                return null;
-            }
-
-            return ExcelThemeColorResolver.Resolve(pattern.ForegroundColor, workbookPart)
-                ?? ExcelThemeColorResolver.Resolve(pattern.BackgroundColor, workbookPart);
-        }
-
-        private static string? ReadDifferentialFontColor(Stylesheet? stylesheet, DocumentFormat.OpenXml.Packaging.WorkbookPart? workbookPart, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            return ExcelThemeColorResolver.Resolve(format?.Font?.Color, workbookPart);
-        }
-
-        private static bool? ReadDifferentialFontBold(Stylesheet? stylesheet, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            return ReadDifferentialBoolean(format?.Font?.Bold);
-        }
-
-        private static bool? ReadDifferentialFontItalic(Stylesheet? stylesheet, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            return ReadDifferentialBoolean(format?.Font?.Italic);
-        }
-
-        private static bool? ReadDifferentialFontUnderline(Stylesheet? stylesheet, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            return ReadDifferentialBoolean(format?.Font?.Underline);
-        }
-
-        private static bool? ReadDifferentialFontStrike(Stylesheet? stylesheet, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            return ReadDifferentialBoolean(format?.Font?.Strike);
-        }
-
-        private static bool? ReadDifferentialBoolean(OpenXmlElement? element) {
-            if (element == null) {
-                return null;
-            }
-
-            string? value = element.GetAttributes()
-                .FirstOrDefault(attribute => string.Equals(attribute.LocalName, "val", StringComparison.OrdinalIgnoreCase))
-                .Value;
-            if (string.IsNullOrWhiteSpace(value)) {
-                return true;
-            }
-
-            if (string.Equals(value, "0", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "none", StringComparison.OrdinalIgnoreCase)) {
+        private static bool IsDirectRgbSolidFillOnlyDifferentialStyle(
+            OfficeXmlNode differential, OfficeXmlNode fill, OfficeXmlNode pattern, OfficeXmlNode foreground) {
+            if (differential.Attributes().Count != 0 || differential.Children().Count != 1 || fill.IsNone
+                || fill.Attributes().Count != 0 || fill.Children().Count != 1
+                || pattern.Attributes().Any(attribute => attribute.NamespaceUri.Length != 0 || attribute.LocalName != "patternType")) {
                 return false;
             }
 
-            if (string.Equals(value, "1", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)) {
-                return true;
+            foreach (OfficeXmlNode child in pattern.Children()) {
+                if (child.NamespaceId != ConditionalStylesNamespace || (child.LocalName != "fgColor" && child.LocalName != "bgColor")) return false;
             }
-
-            return true;
+            return pattern.Children(ConditionalStylesNamespace, "fgColor").Count == 1
+                && pattern.Children(ConditionalStylesNamespace, "bgColor").Count <= 1
+                && foreground.Attribute("rgb") is string rgb && rgb.Length == 8
+                && foreground.Attribute("indexed") == null && foreground.Attribute("theme") == null
+                && foreground.Attribute("tint") == null && foreground.Attribute("auto") == null;
         }
 
-        private static string? ReadDifferentialFontName(Stylesheet? stylesheet, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            string? fontName = format?.Font?.FontName?.Val?.Value;
-            return string.IsNullOrWhiteSpace(fontName) ? null : fontName;
-        }
-
-        private static OfficeLength? ReadDifferentialFontSize(Stylesheet? stylesheet, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            double? fontSize = format?.Font?.FontSize?.Val?.Value;
-            return fontSize is > 0D ? OfficeLength.Points(fontSize.Value) : null;
-        }
-
-        private static ExcelCellBorderInfo? ReadDifferentialBorder(Stylesheet? stylesheet, WorkbookPart? workbookPart, uint? differentialFormatId) {
-            DifferentialFormat? format = GetDifferentialFormat(stylesheet, differentialFormatId);
-            ExcelCellBorderInfo? border = BuildBorderSnapshot(format?.Border, workbookPart);
-            return RemoveDifferentialColorOnlyBorderSides(border);
+        private static bool? ReadDifferentialBoolean(OfficeXmlNode element) {
+            if (element.IsNone) return null;
+            string? value = element.Attributes()
+                .FirstOrDefault(attribute => string.Equals(attribute.LocalName, "val", StringComparison.OrdinalIgnoreCase))
+                .Value;
+            return !string.Equals(value, "0", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(value, "none", StringComparison.OrdinalIgnoreCase);
         }
 
         private static ExcelCellBorderInfo? RemoveDifferentialColorOnlyBorderSides(ExcelCellBorderInfo? border) {
@@ -793,14 +730,6 @@ namespace OfficeIMO.Excel {
             }
 
             return !string.Equals(side.Style, "none", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static DifferentialFormat? GetDifferentialFormat(Stylesheet? stylesheet, uint? differentialFormatId) {
-            if (!differentialFormatId.HasValue || stylesheet?.DifferentialFormats == null) {
-                return null;
-            }
-
-            return stylesheet.DifferentialFormats.Elements<DifferentialFormat>().ElementAtOrDefault((int)differentialFormatId.Value);
         }
 
         internal uint AppendConditionalDifferentialFormat(DifferentialFormat differentialFormat) {

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -23,21 +24,16 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 OpenXmlElement backing = RequireAttachedConditionalFormattingRule(rule);
                 WorkbookPart workbook = _excelDocument.WorkbookPartRoot;
-                Color? font = color.HasValue ? ExcelColor.ToSpreadsheetColor(color.Value, _excelDocument.ColorTheme) : null;
-                Color? fill = fillColor.HasValue ? ExcelColor.ToSpreadsheetColor(fillColor.Value, _excelDocument.ColorTheme) : null;
+                ExcelStyleColor? font = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
+                ExcelStyleColor? fill = fillColor.HasValue ? ExcelStyleColor.From(fillColor.Value, _excelDocument.ColorTheme) : null;
                 if (backing is ConditionalFormattingRule standard) {
-                    WorkbookStylesPart stylesPart = workbook.WorkbookStylesPart ?? workbook.AddNewPart<WorkbookStylesPart>();
-                    Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                    EnsureDefaultStylePrimitives(stylesheet);
-                    var candidate = GetDifferentialFormat(stylesheet, standard.FormatId?.Value)?.CloneNode(true) as DifferentialFormat
-                        ?? new DifferentialFormat();
-                    ApplyConditionalColors(candidate, font, fill);
-                    standard.FormatId = GetOrAddConditionalDifferentialFormat(stylesPart, stylesheet, candidate);
+                    standard.FormatId = _excelDocument.EditConditionalDifferentialFormat(standard.FormatId?.Value,
+                        candidate => ApplyConditionalColors(candidate, font, fill));
                     string range = (standard.Parent as ConditionalFormatting)?.SequenceOfReferences?.InnerText ?? rule.Range;
-                    updated = ReadConditionalFormattingInfo(standard, range, stylesheet, workbook);
+                    updated = ReadConditionalFormattingInfo(standard, range, workbook);
                 } else if (backing is X14.ConditionalFormattingRule extension) {
                     X14.DifferentialType differential = extension.GetFirstChild<X14.DifferentialType>() ?? new X14.DifferentialType();
-                    ApplyConditionalColors(differential, font, fill);
+                    ApplyConditionalColors(OfficeXmlNode.FromSdk(differential), font, fill);
                     if (differential.Parent == null) InsertBeforeRuleExtension(extension, differential);
                     string range = extension.Parent?.GetFirstChild<Xm.ReferenceSequence>()?.Text ?? rule.Range;
                     updated = ReadOffice2010ConditionalFormattingInfo(extension, range, workbook);
@@ -48,19 +44,20 @@ namespace OfficeIMO.Excel {
             return updated!;
         }
 
-        private static void ApplyConditionalColors(OpenXmlCompositeElement differential, Color? fontColor, Color? fillColor) {
-            if (fontColor != null) {
-                Font font = differential.GetFirstChild<Font>() ?? new Font();
-                SetFontColorElement(font, fontColor);
-                if (font.Parent == null) InsertDifferentialStyleChild(differential, font);
+        private static void ApplyConditionalColors(OfficeXmlNode differential, ExcelStyleColor? fontColor, ExcelStyleColor? fillColor) {
+            if (fontColor is { } text) {
+                OfficeXmlNode font = differential.Child(ConditionalStylesNamespace, "font");
+                if (font.IsNone) font = InsertDifferentialStyleChild(differential, differential.CreateElement(ConditionalStylesNamespace, "font"));
+                font.RemoveChildren(ConditionalStylesNamespace, "color");
+                OfficeXmlNode color = font.CreateElement(ConditionalStylesNamespace, "color");
+                color.SetAttribute(text.Attribute, text.Value);
+                OfficeXmlNode reference = font.Children().ToList().FirstOrDefault(child => child.NamespaceId == ConditionalStylesNamespace
+                    && child.LocalName is "name" or "family" or "charset" or "scheme");
+                font.InsertBefore(color, reference);
             }
-            if (fillColor != null) {
-                differential.GetFirstChild<Fill>()?.Remove();
-                InsertDifferentialStyleChild(differential, new Fill(new PatternFill {
-                    PatternType = PatternValues.Solid,
-                    ForegroundColor = new ForegroundColor { Rgb = fillColor.Rgb, Theme = fillColor.Theme },
-                    BackgroundColor = new BackgroundColor { Rgb = fillColor.Rgb, Theme = fillColor.Theme }
-                }));
+            if (fillColor is { } background) {
+                differential.Child(ConditionalStylesNamespace, "fill").Remove();
+                AddConditionalFill(differential, background);
             }
         }
     }

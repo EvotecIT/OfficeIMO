@@ -49,7 +49,6 @@ namespace OfficeIMO.Excel {
                 result = ReadConditionalFormattingInfo(
                     rule,
                     range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet,
                     _excelDocument.WorkbookPartRoot);
                 result.OwnerContainer = container;
             });
@@ -161,7 +160,6 @@ namespace OfficeIMO.Excel {
                 result = ReadConditionalFormattingInfo(
                     clone,
                     range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet,
                     _excelDocument.WorkbookPartRoot);
                 result.OwnerContainer = container;
             });
@@ -284,7 +282,7 @@ namespace OfficeIMO.Excel {
             SetRuleAttribute(rule, "stdDev", definition.AboveAverageStdDev?.ToString(CultureInfo.InvariantCulture));
             if (replaceFormulas) ReplaceRuleFormulas<Xm.Formula>(rule, definition.Formulas, value => new Xm.Formula(value));
             if (replaceVisual) ReplaceOffice2010ConditionalFormattingVisual(rule, definition);
-            if (replaceStyle) ApplyOffice2010ConditionalDifferentialFormat(rule, definition);
+            if (replaceStyle) ApplyOffice2010ConditionalDifferentialFormat(OfficeXmlNode.FromSdk(rule), definition);
         }
 
         private static void ReplaceRuleFormulas<TFormula>(

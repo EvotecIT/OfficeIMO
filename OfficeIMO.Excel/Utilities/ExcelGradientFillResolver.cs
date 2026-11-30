@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Utilities {
     internal readonly struct ExcelGradientFillStopInfo {
@@ -28,18 +28,19 @@ namespace OfficeIMO.Excel.Utilities {
         internal double Degree { get; }
     }
 
-    internal static class ExcelGradientFillResolver {
+    internal static partial class ExcelGradientFillResolver {
         private const double EndpointTolerance = 0.000001D;
 
-        internal static bool TryResolveSimpleLinearGradient(Fill? fill, WorkbookPart? workbookPart, out ExcelGradientFillInfo gradient) {
+        internal static bool TryResolveSimpleLinearGradient(OfficeXmlNode fill, Func<OfficeXmlNode, string?> resolveColor, out ExcelGradientFillInfo gradient) {
             gradient = default;
-            GradientFill? gradientFill = fill?.GradientFill;
-            if (gradientFill == null || IsPathGradient(gradientFill)) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode gradientFill = ExcelStylesheet.StyleCollection(fill, "gradientFill");
+            if (gradientFill.IsNone || string.Equals(gradientFill.Attribute("type"), "path", StringComparison.OrdinalIgnoreCase)) {
                 return false;
             }
 
-            GradientStop[] stops = gradientFill.Elements<GradientStop>()
-                .OrderBy(stop => stop.Position?.Value ?? 0D)
+            OfficeXmlNode[] stops = ExcelStylesheet.StyleChildren(gradientFill, "stop")
+                .OrderBy(Position)
                 .ToArray();
             if (stops.Length < 2) {
                 return false;
@@ -52,12 +53,12 @@ namespace OfficeIMO.Excel.Utilities {
             var resolvedStops = new List<ExcelGradientFillStopInfo>(stops.Length);
             double previousOffset = -1D;
             for (int i = 0; i < stops.Length; i++) {
-                double offset = NormalizeEndpointOffset(stops[i].Position?.Value ?? 0D, i, stops.Length);
+                double offset = NormalizeEndpointOffset(Position(stops[i]), i, stops.Length);
                 if (offset <= previousOffset) {
                     return false;
                 }
 
-                string? color = ResolveStopColor(stops[i], workbookPart);
+                string? color = resolveColor(stops[i].Child(spreadsheet, "color"));
                 if (color == null) {
                     return false;
                 }
@@ -66,12 +67,14 @@ namespace OfficeIMO.Excel.Utilities {
                 previousOffset = offset;
             }
 
-            gradient = new ExcelGradientFillInfo(resolvedStops, gradientFill.Degree?.Value ?? 0D);
+            gradient = new ExcelGradientFillInfo(resolvedStops, gradientFill.DoubleAttribute("degree") ?? 0D);
             return true;
         }
 
-        private static bool IsEndpoint(GradientStop stop, double expected) =>
-            Math.Abs((stop.Position?.Value ?? 0D) - expected) <= EndpointTolerance;
+        private static double Position(OfficeXmlNode stop) => stop.DoubleAttribute("position") ?? 0D;
+
+        private static bool IsEndpoint(OfficeXmlNode stop, double expected) =>
+            Math.Abs(Position(stop) - expected) <= EndpointTolerance;
 
         private static double NormalizeEndpointOffset(double offset, int index, int stopCount) {
             if (index == 0 && Math.Abs(offset) <= EndpointTolerance) {
@@ -85,12 +88,5 @@ namespace OfficeIMO.Excel.Utilities {
             return offset;
         }
 
-        private static bool IsPathGradient(GradientFill gradientFill) {
-            string? type = gradientFill.Type?.Value.ToString();
-            return string.Equals(type, "path", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static string? ResolveStopColor(GradientStop stop, WorkbookPart? workbookPart) =>
-            ExcelThemeColorResolver.Resolve(stop.GetFirstChild<Color>(), workbookPart);
     }
 }

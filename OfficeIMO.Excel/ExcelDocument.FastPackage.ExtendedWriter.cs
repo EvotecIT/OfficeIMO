@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
 
             internal static OfficeXmlNode GetWorkbookStylesheet(ExtendedWorkbookPackageModel model) {
                 foreach (var part in model.Parts) {
-                    if (part.Part is WorkbookStylesPart stylesPart) return OfficeXmlNode.FromSdk(stylesPart.Stylesheet);
+                    if (part.Part is WorkbookStylesPart stylesPart) return ReadStylesheetMarkup(stylesPart);
                 }
 
                 return default;

@@ -63,7 +63,9 @@ public static class DataReaderAsyncMappingExtensions {
         AutomaticRowMappingPlan<T> plan = AutomaticRowMappingPlan<T>.Create(
             DataReaderMappingExtensions.GetHeaders(reader),
             requireAllColumnsMapped);
+        bool skipEmptyRows = reader is IDataReaderMappedRowFilter { SkipEmptyMappedRows: true };
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) {
+            if (skipEmptyRows && !plan.HasMappedValue(reader)) continue;
             T row = plan.MapReaderRow(
                 reader,
                 culture,

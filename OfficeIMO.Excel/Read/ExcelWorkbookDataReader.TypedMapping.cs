@@ -1,7 +1,15 @@
 using System.Data.Common;
 
 namespace OfficeIMO.Excel {
-    public sealed partial class ExcelWorkbookDataReader : IDataReaderFastMappingValues, IDataReaderTypedMappingCompatibility, IDataReaderMappingRowSource {
+    /// <summary>Provides the current cell's stored-value state independently of its converted value.</summary>
+    internal interface IExcelStoredCellValues {
+        bool HasStoredValue(int ordinal);
+    }
+
+    public sealed partial class ExcelWorkbookDataReader : IDataReaderFastMappingValues, IDataReaderTypedMappingCompatibility, IDataReaderMappingRowSource, IDataReaderMappedRowFilter {
+        bool IDataReaderMappedRowFilter.SkipEmptyMappedRows => _skipEmptyMappedRows;
+        bool IDataReaderMappedRowFilter.HasMappedCellValue(int ordinal) =>
+            CurrentReader is IExcelStoredCellValues stored ? stored.HasStoredValue(ordinal) : !IsDBNull(ordinal);
         // Typed mapping reads the open worksheet reader directly after each successful Read.
         DbDataReader? IDataReaderMappingRowSource.CurrentRowReader => _closed || _isOwnedMappingBatch ? null : _activeReader;
 

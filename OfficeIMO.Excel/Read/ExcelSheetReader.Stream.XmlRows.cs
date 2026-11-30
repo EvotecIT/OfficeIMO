@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
     /// Streaming APIs for large ranges.
     /// </summary>
     internal sealed partial class ExcelSheetReader {
-        private void ReadXmlRowIntoChunk(XmlReader rowReader, object?[][] rows, int rowIndex, int startRow, int c1, int c2, CancellationToken ct, bool preserveDateSerial = false, bool[]? cellPresence = null) {
+        private void ReadXmlRowIntoChunk(XmlReader rowReader, object?[][] rows, int rowIndex, int startRow, int c1, int c2, CancellationToken ct, bool preserveDateSerial = false, bool[]? storedValues = null) {
             CaptureDisplayRowStyle(rowReader);
             if (rowReader.IsEmptyElement) {
                 return;
@@ -17,17 +17,17 @@ namespace OfficeIMO.Excel {
             }
 
             object?[] rowValues = rows[rowOffset];
-            if (rowValues.Length == 8 && cellPresence == null) {
+            if (rowValues.Length == 8 && storedValues == null) {
                 ReadXmlRowIntoChunk8(rowReader, rowValues, c1, c2, ct, preserveDateSerial);
                 return;
             }
 
-            if (rowValues.Length == 3 && cellPresence == null) {
+            if (rowValues.Length == 3 && storedValues == null) {
                 ReadXmlRowIntoChunkKnownWidth(rowReader, rowValues, c1, c2, 3, 0x7UL, ct, preserveDateSerial);
                 return;
             }
 
-            if (rowValues.Length == 10 && cellPresence == null) {
+            if (rowValues.Length == 10 && storedValues == null) {
                 ReadXmlRowIntoChunkKnownWidth(rowReader, rowValues, c1, c2, 10, 0x3FFUL, ct, preserveDateSerial);
                 return;
             }
@@ -89,8 +89,8 @@ namespace OfficeIMO.Excel {
                     seenColumns = orderedSeen <= 0 ? 0UL : CreateAllColumnsSeenMask(orderedSeen);
                 }
 
-                rowValues[columnOffset] = ReadXmlCellValue(rowReader, ReadXmlCellTypeAttribute(rowReader), preserveDateSerial);
-                if (cellPresence != null) cellPresence[columnOffset] = true;
+                rowValues[columnOffset] = ReadXmlCellValue(rowReader, ReadXmlCellTypeAttribute(rowReader), preserveDateSerial,
+                    storedValues: storedValues, ordinal: columnOffset);
                 if (canUseOrderedFullWidthExit) {
                     nextExpectedColumn++;
                 }

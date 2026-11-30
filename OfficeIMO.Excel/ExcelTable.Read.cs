@@ -31,6 +31,7 @@ namespace OfficeIMO.Excel {
             AutomaticRowMappingPlan<T> plan = AutomaticRowMappingPlan<T>.Create(layout.Columns, strict);
             while (reader.Read()) {
                 token.ThrowIfCancellationRequested();
+                if (effective.SkipEmptyMappedRows && !plan.HasMappedValue(reader)) continue;
                 T row = plan.MapReaderRow(reader, culture, dateFormats, converter, errorPolicy);
                 token.ThrowIfCancellationRequested();
                 yield return row;
