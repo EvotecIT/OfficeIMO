@@ -73,9 +73,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
             XlsbRecordWriter.Write(output, 129); // BrtBeginSheet
-            Worksheet worksheet = sheet.WorksheetRoot
-                ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
-            OfficeXmlNode worksheetRoot = OfficeXmlNode.FromSdk(worksheet);
+            OfficeXmlNode worksheetRoot = XlsbWorksheetMarkup.Root(sheet);
             XlsbWorksheetPropertiesWriter.Write(output,
                 XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetPropertiesProjector.ElementName), sheet.Name, codeName);
             XlsbRecordWriter.Write(output, BrtWsDim, geometry.DimensionPayload);

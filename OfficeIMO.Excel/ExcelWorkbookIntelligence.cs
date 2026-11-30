@@ -470,10 +470,10 @@ namespace OfficeIMO.Excel {
                 if (TryReadWorkbookObjectPackage(this, static (package, _) => InspectOwnedDataModel(package), out ExcelDataModelReport report)) return report;
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 var seen = new HashSet<Uri>();
-                if (workbook.Uri is Uri uri) seen.Add(uri);
+                if (workbook.Exists) seen.Add(workbook.Uri);
                 return BuildDataModelReport(EnumerateReportParts(workbook.Parts.Select(relationship => relationship.Part),
-                    part => part.Parts.Select(relationship => relationship.Part), part => part.Uri!, seen)
-                    .Select(part => (part.Uri?.ToString() ?? string.Empty, part.ContentType)));
+                    part => part.Parts.Select(relationship => relationship.Part), part => part.Uri, seen)
+                    .Select(part => (part.Uri.ToString(), part.ContentType)));
             });
 
         private static ExcelDataModelReport InspectOwnedDataModel(OfficeOpcPackage package) {

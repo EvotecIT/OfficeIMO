@@ -24,7 +24,8 @@ namespace OfficeIMO.Excel {
         internal Dictionary<Uri, List<(int Position, uint? Min, uint? Max, double Width)>> CaptureDefaultWidthColumns() {
             var state = new Dictionary<Uri, List<(int Position, uint? Min, uint? Max, double Width)>>();
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(this)) {
-                if (!part.IsRootLoaded || part.Uri is not { } uri) continue;
+                if (!part.IsRootLoaded) continue;
+                Uri uri = part.Uri;
                 List<OfficeXmlNode> columns = GetWorksheetColumns(part.Root);
                 for (int position = 0; position < columns.Count; position++) {
                     OfficeXmlNode column = columns[position];
@@ -41,7 +42,7 @@ namespace OfficeIMO.Excel {
         internal void RestoreDefaultWidthColumns(Dictionary<Uri, List<(int Position, uint? Min, uint? Max, double Width)>> state) {
             if (state.Count == 0) return;
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(this)) {
-                if (part.Uri is not { } uri || !state.TryGetValue(uri, out var entries)) continue;
+                if (!state.TryGetValue(part.Uri, out var entries)) continue;
                 List<OfficeXmlNode> columns = GetWorksheetColumns(part.Root);
                 foreach (var entry in entries) {
                     if (entry.Position >= columns.Count) continue;

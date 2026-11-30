@@ -88,8 +88,8 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The part name, such as <c>/xl/charts/chart1.xml</c>.</summary>
         internal string Name => _part?.Uri.OriginalString ?? string.Empty;
 
-        /// <summary>The part URI, the part's identity across relationships.</summary>
-        internal Uri? Uri => _part?.Uri;
+        /// <summary>The URI of an existing part, which identifies it across relationships.</summary>
+        internal Uri Uri => _part?.Uri ?? throw new InvalidOperationException("There is no part.");
 
         internal string ContentType => _part?.ContentType ?? string.Empty;
         internal string? RelationshipType => _part?.RelationshipType;
