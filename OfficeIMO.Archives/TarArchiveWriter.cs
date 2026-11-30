@@ -11,7 +11,9 @@ public enum TarCompression {
     /// <summary>One gzip member (.tar.gz).</summary>
     GZip = 1,
     /// <summary>One checksummed Zstandard frame (.tar.zst).</summary>
-    Zstandard = 2
+    Zstandard = 2,
+    /// <summary>One LZ4 frame (.tar.lz4) with independent 64 KiB blocks and block and content checksums.</summary>
+    Lz4 = 3
 }
 
 /// <summary>Settings for <see cref="TarArchiveWriter"/>.</summary>
@@ -61,6 +63,7 @@ public sealed class TarArchiveWriter : IDisposable {
             TarCompression.None => destination,
             TarCompression.GZip => new GZipWriteStream(destination, new GZipWriterOptions(), leaveOpen: true),
             TarCompression.Zstandard => ZstandardArchive.CreateWriter(destination, leaveOpen: true),
+            TarCompression.Lz4 => Lz4Archive.CreateWriter(destination, leaveOpen: true),
             _ => throw new ArgumentOutOfRangeException(nameof(options), "The selected TAR wrapper is unsupported.")
         };
     }

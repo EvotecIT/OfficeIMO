@@ -15,6 +15,7 @@ public sealed class TarArchiveTests {
     [InlineData(TarCompression.None, ArchiveFormat.Tar)]
     [InlineData(TarCompression.GZip, ArchiveFormat.TarGZip)]
     [InlineData(TarCompression.Zstandard, ArchiveFormat.TarZstandard)]
+    [InlineData(TarCompression.Lz4, ArchiveFormat.TarLz4)]
     public void WrittenArchivesRoundTripThroughListingReadingAndExtraction(TarCompression compression, ArchiveFormat format) {
         byte[] tar = Write(Entries(), new TarArchiveWriterOptions { Compression = compression });
         if (compression == TarCompression.None) Assert.Equal(0, tar.Length % 10240);
