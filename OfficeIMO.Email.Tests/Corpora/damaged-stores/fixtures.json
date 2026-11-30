@@ -38,6 +38,12 @@
       "damage": "The message record's self-address marker is cleared; the index still lists it and its fragments are intact."
     },
     {
+      "path": "Inbox-lost-body-with-unindexed.dbx",
+      "bytes": 152596,
+      "sha256": "99b47004d72f54c29501ccd0a89eea094a02a029802eb87a70f0dfc1ebe002da",
+      "damage": "The indexed body's first fragment marker is cleared. A distinct complete, unindexed message is appended."
+    },
+    {
       "path": "native-outlook-no-central-directory.olm",
       "bytes": 25036,
       "sha256": "07dfa1705d51e3f70d34e86ff7fe3bd70a4932b74a80b71a8df6d9dee0543610",
@@ -60,6 +66,12 @@
       "bytes": 28490,
       "sha256": "ff6d3049b2445a7519ac2687c5b97b6ef94c2d75855a950e867c3967aa09ff41",
       "damage": "The case of the first character of the contact's display name is flipped; the XML stays well formed but its CRC-32 no longer matches."
+    },
+    {
+      "path": "native-outlook-message-local-crc.olm",
+      "bytes": 28490,
+      "sha256": "d12a98bd6ead9065636aa3003331fed07bb3291e86b8a6404174ccb2fe7f698f",
+      "damage": "Only the mail item's local header checksum is changed; the central directory and item bytes are intact."
     },
     {
       "path": "native-outlook-deflate-no-central-directory.olm",

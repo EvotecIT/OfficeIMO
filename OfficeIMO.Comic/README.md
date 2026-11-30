@@ -1,6 +1,6 @@
 # OfficeIMO.Comic
 
-Read CBZ, CB7 and stored RAR5 CBR comics as sequences of numbered page images. An optional `ComicInfo.xml`
+Read CBZ, CBT, CB7 and stored RAR5 CBR comics as sequences of numbered page images. An optional `ComicInfo.xml`
 provides the title, contributors, cover and page bookmarks.
 A comic named `.cbr` can also contain ZIP or 7z data.
 
@@ -13,8 +13,8 @@ dotnet add package OfficeIMO.Comic
 ```csharp
 using OfficeIMO.Comic;
 
-using var source = File.OpenRead("comic.cbz");
-var imported = ComicReader.Import(source, "comic.cbz");
+using var source = File.OpenRead("comic.cbt");
+var imported = ComicReader.Import(source, "comic.cbt");
 imported.Value.Save("comic.epub");
 ```
 
@@ -22,11 +22,26 @@ The EPUB retains the page dimensions in a fixed-layout spine. Use
 `imported.Report.Diagnostics` to inspect skipped pages or metadata.
 
 `OfficeIMO.Reader.All` exposes the pages and images. Workflows and the CLI can
-convert the comic to EPUB, PDF, HTML or Markdown.
+convert the comic to EPUB, PDF, HTML or Markdown. Exporting CBT, CB7 or supported CBR
+to CBZ retains the image bytes, paths, numeric page order and valid root `ComicInfo.xml`.
 
 ```sh
 officeimo convert comic.cb7 comic.pdf
 officeimo convert comic.cbr comic.epub
+officeimo convert comic.cbt comic.cbz
+```
+
+In .NET, call `ComicWriter.ExportCbz(source, "comic.cbt", destination)`. The report
+identifies omitted files, including files whose names start with `.` and files
+under `__MACOSX/`. Set `failOnLoss: true` to reject reported omissions before writing.
+
+CBT-to-CBZ export stages on disk and validates one image at a time. For larger
+comics, pass `maximumInputBytes` and `maximumOutputBytes` to `ComicWriter.ExportCbz`,
+or set `MaximumInputBytes` and `MaximumOutputBytes` on `OfficeConversionOptions`.
+The CLI uses the same conversion route.
+
+```sh
+officeimo convert collection.cbt collection.cbz --max-input-bytes 220200960 --max-output-bytes 220200960 --require-no-loss
 ```
 
 [Supported features and limits](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Comic/SUPPORT.md)

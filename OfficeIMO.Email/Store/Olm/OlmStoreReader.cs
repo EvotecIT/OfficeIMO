@@ -28,6 +28,9 @@ internal sealed partial class OlmStoreReader {
     private EmailReadWorkspace? _workspace;
     private string? _selectedEntryPath;
     private XDocument? _selectedXml;
+    private XElement? _selectedItem;
+    private int _selectedIndex;
+    private OutlookItemKind _selectedKind;
 
     /// <param name="options">Reader limits.</param>
     /// <param name="isolateItemFailures">
@@ -65,26 +68,47 @@ internal sealed partial class OlmStoreReader {
         _totalAttachmentBytes = 0;
         _decodedArchiveBudget = new OlmDecodedArchiveBudget(_options.MaxArchiveDecodedBytes);
         try {
-            if (!TryNormalizeArchivePath(entryPath, out string normalized) || !_entries.TryGetValue(normalized, out ZipArchiveEntry? entry))
-                throw new InvalidDataException("The indexed OLM entry is no longer available.");
-            if (_selectedEntryPath != normalized || _selectedXml == null) {
+            if (_selectedEntryPath != entryPath || _selectedXml == null) {
+                if (!TryNormalizeArchivePath(entryPath, out string normalized) || !_entries.TryGetValue(normalized, out ZipArchiveEntry? entry))
+                    throw new InvalidDataException("The indexed OLM entry is no longer available.");
                 // One bounded XML entry is retained so multi-record Contacts/Calendar entries are not
                 // decompressed once per selected record. The session requires a stable source.
                 _selectedXml = null;
+                _selectedItem = null;
                 _selectedEntryPath = null;
                 _selectedXml = LoadXml(entry);
-                _selectedEntryPath = normalized;
+                _selectedEntryPath = entryPath;
             }
-            XElement? root = _selectedXml.Root;
-            string elementName = GetItemElementName(kind);
-            XElement? item = root?.Elements().Where(element =>
-                string.Equals(element.Name.LocalName, elementName, StringComparison.OrdinalIgnoreCase)).Skip(index).FirstOrDefault();
-            if (item == null) throw new InvalidDataException("The indexed OLM item is no longer available.");
-            return CreateItem(item, kind, id, folderId, entryPath + "#" + index.ToString(CultureInfo.InvariantCulture));
+            XElement item = FindSelectedItem(index, kind);
+            return CreateItem(item, kind, id, folderId, entryPath, entryPath + "#" + index.ToString(CultureInfo.InvariantCulture));
         } finally {
             _readOptions = null;
             _workspace = null;
         }
+    }
+
+    private XElement FindSelectedItem(int index, OutlookItemKind kind) {
+        string elementName = GetItemElementName(kind);
+        IEnumerable<XElement> candidates;
+        int toSkip = index;
+        // Recovery visits selected records in ascending order. Sessions can seek backwards and start
+        // again at the root of the cached collection.
+        if (_selectedItem != null && kind == _selectedKind && index >= _selectedIndex) {
+            if (index == _selectedIndex) return _selectedItem;
+            candidates = _selectedItem.ElementsAfterSelf();
+            toSkip -= _selectedIndex + 1;
+        } else {
+            candidates = _selectedXml?.Root?.Elements() ?? Enumerable.Empty<XElement>();
+        }
+
+        XElement item = candidates.Where(element =>
+            string.Equals(element.Name.LocalName, elementName, StringComparison.OrdinalIgnoreCase))
+            .Skip(toSkip).FirstOrDefault()
+            ?? throw new InvalidDataException("The indexed OLM item is no longer available.");
+        _selectedItem = item;
+        _selectedKind = kind;
+        _selectedIndex = index;
+        return item;
     }
 
     internal IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
@@ -214,7 +238,7 @@ internal sealed partial class OlmStoreReader {
             EmailStoreItem projected;
             long attachmentBytes = _totalAttachmentBytes;
             try {
-                projected = CreateItem(item, kind, id, folder.Id, location);
+                projected = CreateItem(item, kind, id, folder.Id, entry.FullName, location);
             } catch (Exception exception) when (_isolateItemFailures && (exception is EmailStoreLimitExceededException ||
                                                                          exception is InvalidDataException ||
                                                                          exception is FormatException ||
@@ -232,9 +256,9 @@ internal sealed partial class OlmStoreReader {
         }
     }
 
-    private EmailStoreItem CreateItem(XElement item, OutlookItemKind kind, string id, string folderId, string location) {
+    private EmailStoreItem CreateItem(XElement item, OutlookItemKind kind, string id, string folderId, string entryPath, string location) {
         long decodedPropertyBytes = CountItemPropertyBytes(item);
-        EmailDocument document = ProjectItem(item, kind, id, folderId, location);
+        EmailDocument document = ProjectItem(item, kind, id, folderId, entryPath, location);
         long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,
             _readOptions?.MaxDecodedPropertyBytes ?? long.MaxValue);
         if (document.Properties.TryGetValue("Olm:StructuredProperties", out object? structured) && structured is string[] fragments) {

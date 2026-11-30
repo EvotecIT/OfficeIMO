@@ -35,6 +35,8 @@ namespace OfficeIMO.Excel {
                     : null;
                 ExcelDocument.FormulaMutationState formulaMutationState = _excelDocument.CaptureFormulaMutationState();
                 var drawingHandles = _excelDocument.CaptureDrawingHandlesForReload();
+                var sparklineHandles = _excelDocument.Sheets.Append(this).Distinct()
+                    .Select(sheet => (Sheet: sheet, Positions: sheet.CaptureSparklineHandlePositions())).ToArray();
                 var defaultWidthColumns = _excelDocument.CaptureDefaultWidthColumns();
                 try {
                     int affectedCells = operation(cancellationToken);
@@ -55,6 +57,7 @@ namespace OfficeIMO.Excel {
                         _excelDocument.InvalidateTableLayouts();
                         ResetPendingPartsAfterMutationRollback();
                         ResetMutationCaches(drawingHandles);
+                        foreach (var entry in sparklineHandles) entry.Sheet.PublishSparklineHandlePositions(entry.Positions);
                         RestoreDynamicSpillMutationState(dynamicSpillState);
                         _excelDocument.RestoreDefaultWidthColumns(defaultWidthColumns);
                     }

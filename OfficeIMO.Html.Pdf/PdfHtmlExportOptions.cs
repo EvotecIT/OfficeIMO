@@ -44,6 +44,9 @@ public sealed class PdfHtmlExportOptions {
     /// </summary>
     public PdfHtmlProfile Profile { get; set; } = PdfHtmlProfile.Semantic;
 
+    /// <summary>Preserve bold and italic styling in reflowed semantic text when the PDF style runs match it.</summary>
+    public bool IncludeInlineEmphasis { get; set; }
+
     /// <summary>
     /// Canonical semantic-read settings used when exporting an opened <see cref="PdfCore.PdfDocument"/>.
     /// Null uses <see cref="PdfCore.PdfLoadOptions"/>. <see cref="PageRanges"/> overrides the configured
@@ -170,6 +173,7 @@ public sealed class PdfHtmlExportOptions {
         MaximumOutputCharacters = MaximumOutputCharacters,
         MaximumAnnotationMatchWork = MaximumAnnotationMatchWork,
         IncludeLinkAnnotations = IncludeLinkAnnotations,
+        IncludeInlineEmphasis = IncludeInlineEmphasis,
         IncludeFormWidgets = IncludeFormWidgets,
         IncludeInvisibleTextInAppearanceOverlay = IncludeInvisibleTextInAppearanceOverlay,
     };

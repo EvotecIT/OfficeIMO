@@ -55,6 +55,98 @@ public sealed class PdfRuleLatticeTableTests {
         Assert.Equal(expected, table.Rows.Select(row => row.ToArray()));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CompleteRuledGridWithLongDescriptionsRequiresColumnLabels(bool hasColumnLabels) {
+        string[][] descriptions = {
+            new[] {
+                "Record the supplier name and the date on which the request",
+                "was received. Review the amount on the invoice against the",
+                "amount agreed before confirming that a payment can be made",
+                "and enter the result in the final review notes for the file."
+            },
+            new[] {
+                "Compare the numbers in the two reports for the same period.",
+                "Where the amounts differ, contact the office that supplied",
+                "the original figures and record both the revised value and",
+                "the reason for the change before signing off on the report."
+            },
+            new[] {
+                "Confirm that all required records have been supplied before",
+                "closing the request. Attach the agreed evidence to the file",
+                "and tell the person who opened the request where the result",
+                "can be found and how they can raise any remaining questions."
+            }
+        };
+        string[][] labels = {
+            new[] { "Stage", hasColumnLabels ? "Description" : "Provide the information requested below and sign the form." },
+            new[] { "Acquisition", "" },
+            new[] { "Reconciliation", "" },
+            new[] { "Validation", "" }
+        };
+        double[] x = { 72, 174, 535 };
+        double[] y = Rows(700, 18, 48, descriptions.Length);
+        var content = new StringBuilder();
+        Fill(content, "0.85 g", x[0], y[1], x[2] - x[0], y[0] - y[1]);
+        Text(content, labels, x, y, "0 g");
+        for (int row = 0; row < descriptions.Length; row++) {
+            for (int line = 0; line < descriptions[row].Length; line++) {
+                content.Append("BT /F1 9 Tf 0 g 1 0 0 1 177 ")
+                    .Append(Number(y[row + 1] - 5 - line * 11))
+                    .Append(" Tm (").Append(descriptions[row][line]).Append(") Tj ET\n");
+            }
+            labels[row + 1][1] = string.Join(" ", descriptions[row]);
+        }
+        foreach (double boundary in y) Fill(content, "0 g", x[0], boundary - 0.25, x[2] - x[0], 0.5);
+        foreach (double boundary in x) Fill(content, "0.2 g", boundary - 0.25, y[4], 0.5, y[0] - y[4]);
+
+        IReadOnlyList<PdfLogicalTable> tables = Read(content, "Courier").Tables;
+        if (!hasColumnLabels) {
+            Assert.Empty(tables);
+            return;
+        }
+
+        PdfLogicalTable table = Assert.Single(tables);
+        Assert.Contains(table.Evidence, evidence => evidence.Code == "table-ruling-lattice");
+        Assert.Equal(labels, table.Rows.Select(row => row.ToArray()));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PartialGridKeepsRowsPopulatingOnlyTheUnruledColumns(bool multipleValuesOutsideGrid) {
+        string[][] rows = {
+            new[] { "ID", "Qty", "Rate", "Tax" },
+            new[] { "01", "21", "31", "41" },
+            new[] { "02", "22", "32", "42" },
+            new[] { "", "", "33", "43" },
+            new[] { "", "", "34", "44" },
+            new[] { "05", "25", "35", "45" }
+        };
+        double[] x = { 78, 158, 278, 358 };
+        if (!multipleValuesOutsideGrid) {
+            rows = rows.Select(static row => new[] { row[0], row[1], row[3] }).ToArray();
+            x = new[] { 78D, 158D, 278D };
+        }
+        double[] y = Rows(700, 8, 8, rows.Length - 1);
+        var content = new StringBuilder();
+        for (int row = 0; row < rows.Length; row++) {
+            for (int column = 0; column < x.Length; column++) {
+                if (rows[row][column].Length == 0) continue;
+                content.Append("BT /F1 6 Tf 0 g 1 0 0 1 ").Append(Number(x[column])).Append(' ')
+                    .Append(Number(y[row + 1] + 2)).Append(" Tm (").Append(rows[row][column]).Append(") Tj ET\n");
+            }
+        }
+        foreach (double boundary in y) Fill(content, "0 g", 72, boundary - 0.25, 168, 0.5);
+        foreach (double boundary in new[] { 72D, 150D, 240D })
+            Fill(content, "0.2 g", boundary - 0.25, y[y.Length - 1], 0.5, y[0] - y[y.Length - 1]);
+
+        PdfLogicalTable table = Assert.Single(Read(content, "Courier").Tables);
+
+        Assert.Equal(rows, table.Rows.Select(row => row.ToArray()));
+    }
+
     [Fact]
     public void RunStretchedAcrossADrawnDividerSplitsBetweenItsWords() {
         // One string per row; word spacing stretches the space so the second word starts in the next column.

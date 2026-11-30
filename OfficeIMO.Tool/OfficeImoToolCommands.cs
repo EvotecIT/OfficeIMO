@@ -60,7 +60,7 @@ internal static class OfficeImoToolCommands {
             Id = "convert",
             Title = "Convert",
             Summary = "Convert one file; the input and output extensions select a route from the shared conversion catalog.",
-            Synopsis = "<input> [output.pdf|output.docx|output.xlsx|output.pptx|output.md|output.json] [options]",
+            Synopsis = "<input> [output.pdf|output.docx|output.xlsx|output.pptx|output.md|output.json|output.cbz] [options]",
             Run = static (args, input, output, error, token) => ConvertCommand.RunAsync(args, input, output, error, token),
             Help = [ConvertCommand.Usage],
             KeyOptions = [

@@ -148,17 +148,18 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         }
 
         /// <summary>Writes the canonical form <see cref="Digest"/> hashes.</summary>
-        internal static void AppendCanonical(OfficeXmlNode element, StringBuilder builder) {
+        internal static void AppendCanonical(OfficeXmlNode element, StringBuilder builder, long maximumCharacters = long.MaxValue) {
             if (element.IsNone) return;
             if (element.Tree is not { } tree) throw new InvalidOperationException("Canonical markup is read from Open XML layer trees.");
-            AppendCanonical(tree, element.Node, builder);
+            AppendCanonical(tree, element.Node, builder, maximumCharacters);
         }
 
-        private static void AppendCanonical(OfficeXmlTree tree, int node, StringBuilder builder) {
+        private static void AppendCanonical(OfficeXmlTree tree, int node, StringBuilder builder, long maximumCharacters) {
             if (tree.KindOf(node) == OfficeXmlTreeNodeKind.Text) {
                 builder.Append('"');
                 AppendEscaped(builder, tree.GetText(node));
                 builder.Append('"');
+                EnsureCanonicalLength(builder.Length, maximumCharacters);
                 return;
             }
             builder.Append('<');
@@ -167,6 +168,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             int count = tree.AttributeCountOf(node);
             if (count > 0) {
                 var attributes = new List<(string Name, string Value)>(count);
+                long attributeCharacters = builder.Length;
                 for (int index = 0; index < count; index++) {
                     tree.GetAttributeAt(node, index, out int namespaceId, out string localName, out string value);
                     if (namespaceId == OfficeXmlNamespaces.Xmlns
@@ -174,9 +176,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     var name = new StringBuilder();
                     AppendNamespace(name, tree, namespaceId);
                     name.Append(localName);
+                    attributeCharacters += name.Length + 4L;
                     if (IsCompatibilityPrefixList(tree, node, namespaceId, localName)) {
-                        value = ResolveCompatibilityPrefixes(tree, node, value);
+                        value = ResolveCompatibilityPrefixes(tree, node, value, maximumCharacters - attributeCharacters);
                     }
+                    attributeCharacters += value.Length;
+                    EnsureCanonicalLength(attributeCharacters, maximumCharacters);
                     attributes.Add((name.ToString(), value));
                 }
                 attributes.Sort((left, right) => string.CompareOrdinal(left.Name, right.Name));
@@ -184,9 +189,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     builder.Append(' ').Append(name).Append("=\"");
                     AppendEscaped(builder, value);
                     builder.Append('"');
+                    EnsureCanonicalLength(builder.Length, maximumCharacters);
                 }
             }
             builder.Append('>');
+            EnsureCanonicalLength(builder.Length, maximumCharacters);
             bool hasElements = false;
             for (int child = tree.FirstChildOf(node); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
                 if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Element) {
@@ -198,9 +205,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 // Indentation between elements is formatting, which serializers add or drop.
                 if (hasElements && tree.KindOf(child) == OfficeXmlTreeNodeKind.Text && IsXmlWhitespace(tree.GetText(child))
                     && !PreservesSpace(tree, node)) continue;
-                AppendCanonical(tree, child, builder);
+                AppendCanonical(tree, child, builder, maximumCharacters);
             }
             builder.Append("</>");
+            EnsureCanonicalLength(builder.Length, maximumCharacters);
+        }
+
+        private static void EnsureCanonicalLength(long length, long maximumCharacters) {
+            if (length > maximumCharacters)
+                throw new PowerPointPackageFingerprint.FingerprintLimitExceededException("The normalized presentation XML exceeds the fingerprint limit.");
         }
 
         // Markup-compatibility attributes whose values name namespaces by prefix: mc:Ignorable, mc:MustUnderstand,
@@ -217,7 +230,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         // Replaces each prefix in a compatibility list with the namespace it is bound to where the attribute sits, so a
         // changed binding changes the digest and a renamed prefix with the same binding doesn't.
-        private static string ResolveCompatibilityPrefixes(OfficeXmlTree tree, int node, string value) {
+        private static string ResolveCompatibilityPrefixes(OfficeXmlTree tree, int node, string value, long maximumCharacters) {
             var resolved = new StringBuilder(value.Length);
             foreach (string token in value.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)) {
                 int colon = token.IndexOf(':');
@@ -225,6 +238,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 if (resolved.Length > 0) resolved.Append(' ');
                 resolved.Append('{').Append(LookupNamespace(tree, node, prefix) ?? prefix).Append('}');
                 if (colon >= 0) resolved.Append(token, colon + 1, token.Length - colon - 1);
+                EnsureCanonicalLength(resolved.Length, maximumCharacters);
             }
             return resolved.ToString();
         }

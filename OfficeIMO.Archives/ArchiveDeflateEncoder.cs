@@ -95,6 +95,21 @@ internal sealed class ArchiveDeflateEncoder {
         DrainOutput();
     }
 
+    /// <summary>Starts another independent Deflate stream on the same destination, reusing the encoder buffers.</summary>
+    internal void Restart() {
+        if (!_finished) throw new InvalidOperationException("Finish the Deflate stream before restarting the encoder.");
+        Array.Clear(_head, 0, _head.Length);
+        Array.Clear(_previous, 0, _previous.Length);
+        _start = 1;
+        _lookahead = 0;
+        _matchLength = MinMatch - 1;
+        _matchStart = 0;
+        _previousLength = 0;
+        _previousMatch = 0;
+        _matchAvailable = false;
+        _finished = false;
+    }
+
     private void Process(bool final) {
         while (_lookahead >= MinLookahead || final && _lookahead > 0) {
             if (_start >= WindowSize + MaxDistance) Slide();
