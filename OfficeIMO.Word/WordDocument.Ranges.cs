@@ -1,9 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Internal;
-using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
@@ -158,38 +156,5 @@ namespace OfficeIMO.Word {
             return stories;
         }
 
-        /// <summary>
-        /// Reserves an unused bookmark identifier across the body, headers, footers, notes and comments. The stories
-        /// are scanned once; later calls continue from the highest identifier seen or handed out.
-        /// </summary>
-        internal int GetNextBookmarkId() {
-            if (_lastBookmarkId is not int last) {
-                last = 0;
-                foreach (OpenXmlElement root in EnumerateStoryRoots()) {
-                    foreach (OpenXmlElement element in root.Descendants()) {
-                        string? value = element switch {
-                            BookmarkStart start => start.Id?.Value,
-                            BookmarkEnd end => end.Id?.Value,
-                            _ => null
-                        };
-                        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) && id > last) last = id;
-                    }
-                }
-            }
-            if (last == int.MaxValue) throw new InvalidOperationException("The document has exhausted the available bookmark identifier range.");
-            _lastBookmarkId = ++last;
-            return last;
-        }
-
-        private IEnumerable<OpenXmlElement> EnumerateStoryRoots() {
-            MainDocumentPart? main = _wordprocessingDocument?.MainDocumentPart;
-            if (main == null) yield break;
-            if (main.Document?.Body != null) yield return main.Document.Body;
-            foreach (HeaderPart header in main.HeaderParts) if (header.Header != null) yield return header.Header;
-            foreach (FooterPart footer in main.FooterParts) if (footer.Footer != null) yield return footer.Footer;
-            if (main.FootnotesPart?.Footnotes != null) yield return main.FootnotesPart.Footnotes;
-            if (main.EndnotesPart?.Endnotes != null) yield return main.EndnotesPart.Endnotes;
-            if (main.WordprocessingCommentsPart?.Comments != null) yield return main.WordprocessingCommentsPart.Comments;
-        }
     }
 }

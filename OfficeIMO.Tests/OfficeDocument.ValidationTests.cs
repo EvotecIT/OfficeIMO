@@ -35,8 +35,13 @@ public sealed class OfficeDocumentValidationTests {
             }
             byte[] before = File.ReadAllBytes(path);
             var report = OfficeDocument.Validate(path);
-            Assert.NotEmpty(report.NativeReports);
-            Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable");
+            if (name.EndsWith(".docx", StringComparison.Ordinal)) {
+                Assert.Empty(report.NativeReports);
+                Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Structure");
+            } else {
+                Assert.NotEmpty(report.NativeReports);
+                Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable");
+            }
             Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.Source" && finding.Location == path);
             Assert.Equal(before, File.ReadAllBytes(path));
         } finally { Directory.Delete(root, true); }

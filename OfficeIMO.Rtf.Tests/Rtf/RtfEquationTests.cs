@@ -218,7 +218,7 @@ public sealed class RtfEquationTests {
 
     private static bool IsHyperlinkValidationError(DocumentFormat.OpenXml.Validation.ValidationErrorInfo error) =>
         string.Equals(error.Node?.LocalName, "hyperlink", StringComparison.OrdinalIgnoreCase) ||
-        error.Path?.XPath.Contains("hyperlink", StringComparison.OrdinalIgnoreCase) == true;
+        (error.Path?.XPath.IndexOf("hyperlink", StringComparison.OrdinalIgnoreCase) ?? -1) >= 0;
 
     [Fact]
     public void WordToRtf_CapturesOmmlInsideActiveComplexHyperlinkResult() {

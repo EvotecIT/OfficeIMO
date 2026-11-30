@@ -104,6 +104,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void HtmlToWord_KeepsTheDescriptionRoleWhenTheClassUsesNormal() {
+            var options = new HtmlWordExportOptions();
+            options.ClassStyles["description"] = WordParagraphStyles.Normal;
+            using WordDocument document = OfficeIMO.Html.HtmlConversionDocument
+                .Parse("<dd class=\"description\">Definition text</dd>").ToWord(options);
+            Assert.Contains("<dd>Definition text</dd>", document.ToHtml(), StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void AddHtml_KeepsCharacterStylesOutOfParagraphRoles() {
             using WordDocument document = WordDocument.Create();
             document.Styles.AddCharacterStyle("CodeRun", "Quote");
@@ -149,14 +158,13 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void AddHtml_AfterRawStyleEditsUsesTheCurrentStyles() {
+        public void AddHtml_AfterRemovingAStyleUsesTheCurrentStyles() {
             using WordDocument document = WordDocument.Create();
             document.Styles.AddParagraphStyle("Citation", "Quote");
             document.AddHtml("<blockquote><p>First</p></blockquote>");
             Assert.Equal("Citation", document.Paragraphs.Single(paragraph => paragraph.Text == "First").StyleId);
 
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>()
-                .Single(style => style.StyleId == "Citation").Remove();
+            Assert.True(document.Styles.Remove("Citation"));
             document.AddHtml("<blockquote><p>Second</p></blockquote>");
 
             WordParagraph second = document.Paragraphs.Single(paragraph => paragraph.Text == "Second");

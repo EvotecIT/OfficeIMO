@@ -16,8 +16,11 @@ internal static class WordSchemaChecks {
         new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(document._wordprocessingDocument)
             .Select(error => error.ToOfficeValidationError()).ToList();
 #else
-    internal static List<ValidationErrorInfo> ValidateDocument(this WordDocument document) {
-        using var stream = new MemoryStream(document.ToBytes());
+    internal static List<ValidationErrorInfo> ValidateDocument(this WordDocument document) =>
+        ValidatePackage(document.ToBytes());
+
+    internal static List<ValidationErrorInfo> ValidatePackage(byte[] bytes) {
+        using var stream = new MemoryStream(bytes, writable: false);
         using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
         return new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(package).ToList();
     }
