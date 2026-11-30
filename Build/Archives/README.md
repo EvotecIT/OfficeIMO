@@ -208,8 +208,10 @@ synthetic producer does not establish native CAB compatibility.
 Use the packed consumer's `--member-copy-evidence` mode with an archive path,
 a source ordinal, the SHA-256 of the original member and a JSON report path.
 The run compares the complete payload from `OpenRead` and `CopyTo`, then
-checks destination failure and cancellation. It records selected and decoded
-bytes, work charges, calling-thread allocations and live private spool size.
+checks destination failure and cancellation for nonempty members. An empty
+member has no destination writes, so the report lists both probes in
+`skippedOperations`. The report records selected and decoded bytes, work
+charges, calling-thread allocations and live private spool size.
 The allocation measurement excludes inventory and is separate from peak
 process memory.
 

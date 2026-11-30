@@ -48,6 +48,7 @@ namespace OfficeIMO.Archives.Qualification {
 
         private static int Measure(string inputPath, string reportPath, int? selectedOrdinal, string? expected) {
             var results = new List<object>();
+            var skippedOperations = new List<string>();
             ArchiveFormat format = default;
             int ordinal = 0;
             foreach (string operation in new[] { "OpenRead", "CopyTo", "DestinationFailure", "DestinationCancellation" }) {
@@ -56,6 +57,12 @@ namespace OfficeIMO.Archives.Qualification {
                 using var inspection = ArchiveInspector.Open(source);
                 format = inspection.Format;
                 ordinal = selectedOrdinal ?? inspection.Entries.OrderByDescending(e => e.Length).First().Ordinal;
+                long selectedLength = inspection.Entries[ordinal].Length;
+                bool isDestinationProbe = operation.StartsWith("Destination", StringComparison.Ordinal);
+                if (isDestinationProbe && selectedLength == 0) {
+                    skippedOperations.Add(operation);
+                    continue;
+                }
                 using var cancellation = new CancellationTokenSource();
                 using var sink = new DigestSink(operation, cancellation, before);
                 GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
@@ -65,14 +72,14 @@ namespace OfficeIMO.Archives.Qualification {
                         using var member = inspection.OpenRead(ordinal);
                         member.CopyTo(sink);
                     } else inspection.CopyTo(ordinal, sink, cancellation.Token);
-                    if (operation.StartsWith("Destination", StringComparison.Ordinal)) throw new InvalidDataException("Expected interruption.");
+                    if (isDestinationProbe) throw new InvalidDataException("Expected interruption.");
                 } catch (IOException error) when (operation == "DestinationFailure" && error.Message == "Synthetic destination failure") { }
                 catch (OperationCanceledException) when (operation == "DestinationCancellation") { }
                 long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
                 string digest = sink.Digest();
                 if (operation == "OpenRead") expected ??= digest;
                 if ((operation == "OpenRead" || operation == "CopyTo") &&
-                    (digest != expected || sink.Bytes != inspection.Entries[ordinal].Length))
+                    (digest != expected || sink.Bytes != selectedLength))
                     throw new InvalidDataException("Verified output differs from the expected complete payload.");
                 if (!source.CanRead || source.Position != 13 || !sink.CanWrite) throw new InvalidDataException("Caller stream ownership/position changed.");
                 if (Directory.GetDirectories(Path.GetTempPath(), "officeimo-archive-*").Except(before).Any())
@@ -87,6 +94,7 @@ namespace OfficeIMO.Archives.Qualification {
                 runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
                 assembly = typeof(ArchiveInspector).Assembly.GetName().Version?.ToString(),
                 inputBytes = input.Length, inputSha256 = Convert.ToHexString(SHA256.HashData(input)).ToLowerInvariant(), results,
+                skippedOperations,
                 boundary = "Per-thread managed allocation excludes input inventory. Complete reads are checked by SHA-256. Allocation is distinct from peak process memory."
             }, new JsonSerializerOptions { WriteIndented = true }));
             return 0;
