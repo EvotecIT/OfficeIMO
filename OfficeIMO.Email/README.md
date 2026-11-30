@@ -733,12 +733,13 @@ folder. Temporary files that hold recovered content while it is written can be o
 ```csharp
 using OfficeIMO.Email.Store;
 
-EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory("Inbox.dbx", "Recovered");
+var reader = new EmailStoreReader();
+EmailStoreSalvageReport report = reader.ExportRecoverableItemsToDirectory("Inbox.dbx", "Recovered");
 foreach (EmailStoreSalvageEntry entry in report.Entries) {
     Console.WriteLine($"{entry.ItemId} {entry.Status} {entry.DamageCode}");
 }
 
-EmailStoreSalvageReport archive = EmailStoreSalvage.RecoverOlmToDirectory("Outlook.olm", "Recovered OLM");
+EmailStoreSalvageReport archive = reader.ExportRecoverableItemsToDirectory("Outlook.olm", "Recovered OLM");
 ```
 
 DBX recovery scans for message records and fragments instead of trusting the active index, so it still finds

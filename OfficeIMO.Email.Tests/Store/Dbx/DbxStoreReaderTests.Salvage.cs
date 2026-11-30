@@ -132,6 +132,31 @@ public sealed partial class DbxStoreReaderTests {
     }
 
     [Fact]
+    public void ExportsACompleteUnindexedDbxMessageAfterLosingAnIndexedBody() {
+        WithDestination(destination => {
+            EmailStoreSalvageReport report = new EmailStoreReader().ExportRecoverableItemsToDirectory(
+                DamagedFixture("Inbox-lost-body-with-unindexed.dbx"), destination);
+
+            Assert.Equal(EmailStoreFormat.Dbx, report.SourceFormat);
+            Assert.Collection(report.Entries,
+                indexed => {
+                    Assert.Equal(WelcomeItem, indexed.ItemId);
+                    Assert.Equal(true, indexed.IsInActiveIndex);
+                    Assert.Equal(EmailStoreSalvageStatus.NotRecovered, indexed.Status);
+                    Assert.Null(indexed.DestinationPath);
+                },
+                unindexed => {
+                    Assert.Equal(142036, unindexed.SourceOffset);
+                    Assert.Equal(false, unindexed.IsInActiveIndex);
+                    Assert.Equal(EmailStoreSalvageStatus.Recovered, unindexed.Status);
+                    using EmailReadResult mail = new EmailDocumentReader().ReadDocument(unindexed.DestinationPath!);
+                    Assert.Equal("Recovered! Outlook Express 6", mail.Document.Subject);
+                });
+            AssertOnlyArtifactsInside(destination, report);
+        });
+    }
+
+    [Fact]
     public void SeparatesABrokenMessageFromAnIntactOneInTheSameDbx() {
         byte[] database = CreateDatabase();
         UInt32(database, FirstFragment + 12, 0x4800);
