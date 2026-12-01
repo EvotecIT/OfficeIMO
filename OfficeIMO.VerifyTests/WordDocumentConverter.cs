@@ -123,7 +123,7 @@ public static class WordDocumentConverter {
         xDoc.LoadXml(value);
         xDoc.Normalize();
         xDoc.PreserveWhitespace = true;
-        RemoveRedundantNamespaces(xDoc);
+        RemoveRedundantGalleryNamespaces(xDoc);
 
         var sb = new StringBuilder();
         using var writer = new StringWriter(sb, CultureInfo.InvariantCulture);
@@ -135,14 +135,19 @@ public static class WordDocumentConverter {
         return sb.ToString();
     }
 
-    private static void RemoveRedundantNamespaces(XmlDocument document) {
+    private static void RemoveRedundantGalleryNamespaces(XmlDocument document) {
         const string xmlns = "http://www.w3.org/2000/xmlns/";
-        foreach (XmlElement element in document.GetElementsByTagName("*")) {
-            if (element.ParentNode is not XmlElement parent) continue;
+        const string word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XmlElement? body = document.DocumentElement?["body", word];
+        if (body == null) return;
+        foreach (XmlElement element in body.ChildNodes.OfType<XmlElement>()) {
+            if (element.LocalName != "sdt" || element.NamespaceURI != word) continue;
+            string? gallery = element["sdtPr", word]?["docPartObj", word]?["docPartGallery", word]?.GetAttribute("val", word);
+            if (gallery is not ("Cover Pages" or "Table of Contents")) continue;
             foreach (XmlAttribute declaration in element.Attributes.Cast<XmlAttribute>().ToArray()) {
                 if (declaration.NamespaceURI != xmlns) continue;
                 string prefix = declaration.Prefix == "xmlns" ? declaration.LocalName : string.Empty;
-                if (parent.GetNamespaceOfPrefix(prefix) == declaration.Value) element.RemoveAttributeNode(declaration);
+                if (body.GetNamespaceOfPrefix(prefix) == declaration.Value) element.RemoveAttributeNode(declaration);
             }
         }
     }
