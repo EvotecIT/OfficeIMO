@@ -123,6 +123,7 @@ public static class WordDocumentConverter {
         xDoc.LoadXml(value);
         xDoc.Normalize();
         xDoc.PreserveWhitespace = true;
+        RemoveRedundantNamespaces(xDoc);
 
         var sb = new StringBuilder();
         using var writer = new StringWriter(sb, CultureInfo.InvariantCulture);
@@ -132,6 +133,18 @@ public static class WordDocumentConverter {
         xDoc.WriteContentTo(xTarget);
 
         return sb.ToString();
+    }
+
+    private static void RemoveRedundantNamespaces(XmlDocument document) {
+        const string xmlns = "http://www.w3.org/2000/xmlns/";
+        foreach (XmlElement element in document.GetElementsByTagName("*")) {
+            if (element.ParentNode is not XmlElement parent) continue;
+            foreach (XmlAttribute declaration in element.Attributes.Cast<XmlAttribute>().ToArray()) {
+                if (declaration.NamespaceURI != xmlns) continue;
+                string prefix = declaration.Prefix == "xmlns" ? declaration.LocalName : string.Empty;
+                if (parent.GetNamespaceOfPrefix(prefix) == declaration.Value) element.RemoveAttributeNode(declaration);
+            }
+        }
     }
 
     private static void NormalizePart(OpenXmlPart? part) {
