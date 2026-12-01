@@ -33,17 +33,19 @@ internal sealed class WptRenderer(string root) {
         InspectSource(source, uri);
         if (source.BaseUri is Uri baseUri) LocalPath(baseUri);
         string? blocked = null;
+        var urlPolicy = HtmlUrlPolicy.CreateWebResourceProfile();
+        urlPolicy.AllowDataUrls = true;
+        urlPolicy.AllowedUrlSchemes.Add("data");
         var options = new HtmlRenderOptions {
             ViewportWidth = test.Print ? 480 : 800,
             ViewportHeight = test.Print ? 288 : 600,
             PageSize = new OfficePageSize(OfficeLength.Inches(5), OfficeLength.Inches(3)),
             Margins = HtmlRenderMargins.All(test.Print ? 48 : 0),
             TargetDpi = 96,
-            DefaultFontFamily = "serif",
             Scale = 1,
             BackgroundColor = OfficeColor.White,
             FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss,
-            UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
+            UrlPolicy = urlPolicy,
             ResourceResolver = (request, _) => {
                 try {
                     string local = RequireFile(LocalPath(request.Uri), request.Uri.AbsolutePath);
@@ -62,10 +64,13 @@ internal sealed class WptRenderer(string root) {
                 }
             },
         };
+        options.UseBrowserUserAgentStyles();
         options.AdditionalStylesheets.Add("@font-face{font-family:Ahem;src:url(https://wpt.invalid/fonts/Ahem.ttf)}");
+        var exportOptions = HtmlPdfExportOptions.ForImageExport(options);
+        exportOptions.AutoFitWidePrintContent = false;
         var profile = test.Print ? HtmlRenderIntentProfile.PrintPaged : HtmlRenderIntentProfile.ScreenViewport;
         HtmlRenderResult result = await HtmlRenderEngine.ExecuteAsync(source,
-            HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options)));
+            HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Png, exportOptions));
         if (blocked != null) throw new UnsupportedReftest(blocked);
         HtmlDiagnostic? error = result.Diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
         if (error != null) throw new InvalidDataException($"{error.Code}: {error.Message}");

@@ -37,9 +37,11 @@ The selection includes the `reftest` and `print-reftest` entries under
 `css/css-text`, `css/css-fonts`, `css/css-backgrounds`, `css/css-multicol`
 and `css/selectors`.
 
-Screen tests use an 800 × 600 CSS-pixel viewport at 96 DPI. Print tests
-use print media, a default 5 × 3 inch page with half-inch margins and
-any authored page rules. Print references compare selected pages in order.
+Screen tests use an 800 × 600 CSS-pixel viewport at 96 DPI. Both screen and
+print tests use the renderer's browser user-agent styles and accept embedded
+data URLs within its resource limits. Print tests use print media, a default
+5 × 3 inch page with half-inch margins and any authored page rules. Wide print
+content keeps its original scale. Print references compare selected pages in order.
 A match requires at least one matching reference if the test declares any,
 and every mismatch reference must differ. The comparison uses the maximum
 absolute RGB channel difference and the number of differing pixels per

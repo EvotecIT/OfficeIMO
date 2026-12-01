@@ -554,6 +554,6 @@ Pass rate uses cases that produced a pass or fail. The selected count also inclu
 
 | Workload | WPT revision | Platform | Selected | Print cases | Pass | Fail | Error | Unsupported | Pass rate |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Selected reftest subset](../Build/HtmlWptReftests/README.md) | `d63987ce254c38880525061eb87949f3f56716a8` | macOS 27.2.1 Arm64 | 11222 | 340 | 3526 | 6557 | 18 | 1121 | 34.97 % |
+| [Selected reftest subset](../Build/HtmlWptReftests/README.md) | `d63987ce254c38880525061eb87949f3f56716a8` | macOS 27.2.1 Arm64 | 11222 | 340 | 3422 | 6660 | 19 | 1121 | 33.94 % |
 
 [Per-directory results and run settings](../Build/html-wpt-reftests.json) describe the static OfficeIMO rendering run.
