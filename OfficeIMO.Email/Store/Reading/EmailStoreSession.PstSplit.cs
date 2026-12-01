@@ -295,15 +295,13 @@ public sealed partial class EmailStoreSession {
                     } else {
                         File.Delete(part.Plan.DestinationPath);
                     }
-                } catch (Exception rollbackException) when (
-                    rollbackException is IOException || rollbackException is UnauthorizedAccessException ||
-                    rollbackException is NotSupportedException) {
+                } catch (Exception rollbackException) {
                     string? retainedBackup = part.BackupPath;
                     // Give the caller ownership of the recovery file. The outer cleanup only owns
                     // staging files and backups that can still be discarded safely.
                     part.BackupPath = null;
                     string message = $"Could not roll back split destination '{part.Plan.DestinationPath}'.";
-                    if (retainedBackup != null) message += $" Its backup remains at '{retainedBackup}'.";
+                    if (retainedBackup != null) message += $" The backup was staged at '{retainedBackup}'.";
                     rollbackFailures.Add(new IOException(message, rollbackException));
                 }
             }
