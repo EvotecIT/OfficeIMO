@@ -4,8 +4,8 @@ namespace OfficeIMO.Core.Internal;
 
 internal static partial class OfficeArchiveSafety {
     /// <summary>Supports UTF-8 names and descriptors, plus level hints only for ordinary Deflate.</summary>
-    internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard = false) =>
-        (method == 0 || method == 8 || (allowZstandard && method == 93)) &&
+    internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard = false, bool allowBZip2 = false) =>
+        (method == 0 || method == 8 || (allowZstandard && method == 93) || (allowBZip2 && method == 12)) &&
         (flags & ~(method == 8 ? 0x080e : 0x0808)) == 0;
 
     private readonly struct ZipEntryCoordinates(ulong compressed, ulong expanded, ulong offset, uint disk, bool zip64) {
@@ -72,8 +72,8 @@ internal static partial class OfficeArchiveSafety {
         ValidateEntryPayload(source, record, encrypted, out localExtra, out _, requireZeroLocalCrc);
 
     internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record, bool encrypted, out byte[] localExtra,
-        out long localEnd, bool requireZeroLocalCrc = false, long? nextRecordOffset = null, bool allowZstandard = false) {
-        if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard))
+        out long localEnd, bool requireZeroLocalCrc = false, long? nextRecordOffset = null, bool allowZstandard = false, bool allowBZip2 = false) {
+        if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard, allowBZip2))
             throw new InvalidDataException("ZIP entry uses unsupported compression flags.");
         long offset = record.LocalHeaderOffset;
         long bound = Math.Min(nextRecordOffset ?? record.PayloadUpperBound, record.PayloadUpperBound);
