@@ -4,12 +4,12 @@
 | --- | --- | --- |
 | `ArchiveReader.TraverseZip` | ZIP | Bounded metadata traversal with ingestion warnings; file content is not decoded or checksum-verified. |
 | `ArchiveReader.ReadZip` | ZIP | Strict metadata/path preflight and complete selected-content length, framing and CRC verification; selected arrays belong to the caller. Input streams stay open. No partial result or filesystem output. |
-| `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. |
+| `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 groups share required predecessor work. |
 | `ArchiveInspection.Verify` / `CopyTo` | Same as inspection | Structured verification results include the integrity checks performed on each member. |
 | `ArchiveReader.ListSevenZip` / `ReadSevenZip` | 7z | Validated file table and portable paths. Selected reads verify each complete containing folder and return caller-owned arrays. |
-| RAR5 | Stored members and version-0 compression methods 1–5, CRC-32 and BLAKE2sp, bounded SFX signature discovery and ordered stored volume sets | Compressed members require an unencrypted, non-solid, single-volume archive, a known unpacked size, and a dictionary of at most 64 MiB. RAR4, encryption and writing are unsupported. |
+| RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 64 MiB. RAR4, encryption and writing are unsupported. |
 | `ArchiveReader.InspectRar5` / `ReadRar5` | RAR5 | Stored and supported compressed entries, verified CRC-32 or BLAKE2sp, stored comments and primary file headers in archive order. |
-| `InspectRar5Volumes` / `ReadRar5Volumes` / `ExtractRar5Volumes` | RAR5 volume sets | Join stored members across explicitly supplied volumes. Extraction uses the same staging and path policy. |
+| `InspectRar5Volumes` / `ReadRar5Volumes` / `ExtractRar5Volumes` | RAR5 volume sets | Join stored and supported compressed members across explicitly supplied volumes. Extraction uses the same staging and path policy. |
 | `ArchiveExtractor.Extract` | ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4), single gzip, Zstandard, xz, lzip and LZ4 files | Verified extraction through a sibling staging directory and completed-directory publication. Selecting a TAR or cpio link or device record fails extraction. |
 | `ArchiveReader.ReadTar` / `ListTar` | TAR, plain or compressed with gzip, Zstandard, xz, lzip or LZ4 | Header checksums, numeric fields, extended headers and content bounds are verified; `ReadTar` applies extraction path checks and returns selected regular files, `ListTar` returns every member's metadata including link targets. |
 | `GZipArchive.Decompress` / `Compress` / `CreateWriter` | gzip | Concatenated members, per-member CRC-32 and length, optional header CRC; output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes` and charged as selected bytes; writing uses the deterministic managed Deflate encoder. |
@@ -125,19 +125,27 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
   most 2 MiB, and byte-offset diagnostics. The locator and Quick Open cache
   never select file paths or payload offsets.
 - Copy and filesystem extraction transfer stored and supported compressed
-  payloads in bounded chunks. Compressed reads use the declared dictionary,
-  subject to `MaxWindowBytes` and the 64 MiB profile limit. DELTA, x86 E8,
+  payloads in bounded chunks. `MaxWindowBytes` and the 64 MiB profile ceiling
+  apply to dictionary declarations. DELTA, x86 E8,
   x86 E8/E9 and ARM filters apply before checksum verification and publication.
   The reader requires exact packed and unpacked boundaries and verifies
   each declared checksum. Nonempty stored members require an integrity check.
   Complete in-memory reads return caller-owned payloads.
+- A selected solid continuation decodes and verifies its required compressed
+  predecessors from the group's starter. Predecessors count toward decompression
+  and expansion limits. Grouped reads process each required prefix once and
+  return only selected entries. The starter fixes the dictionary capacity.
+  Continuations can declare smaller dictionaries. Dependencies across a clear-bit
+  stored file or an unsupported compressed record are outside this profile.
 - Supply volumes explicitly in order. At most 256 volumes share the input,
-  entry, metadata, expansion and work limits. Stored split entries verify any
-  checksums on earlier pieces and the final checksum on the complete member.
+  entry, metadata, expansion and work limits. Split files verify declared
+  packed-part checks on earlier volumes and the final check on the whole
+  unpacked member. Solid state can carry across volumes.
 - Listing reports directories, stored and compressed members, comment availability,
   redirection targets, owner fields and file times. Subsecond Unix times retain
   all nine digits. A file copy reads the verified bytes of an earlier regular
-  member. Filesystem links and ownership remain metadata, and extraction
+  member. File copies targeting solid continuations are outside this profile.
+  Filesystem links and ownership remain metadata, and extraction
   never creates junctions or follows redirection targets on disk.
 - Inspection verifies stored UTF-8 comments. Compressed comments and
   compression profiles outside the supported member contract raise
@@ -145,7 +153,9 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
   members raise `Rar5EncryptionNotSupportedException`. RAR5 access is read-only.
 
 See the [compressed wire specification](../Docs/officeimo.rar5-wire-specification.md)
-for block framing, history, filters and completion rules.
+for block framing, history, filters and completion rules, and the
+[solid and split specification](../Docs/officeimo.rar5-solid-split-specification.md)
+for group and volume boundaries.
 
 The [RARLAB technical note](https://www.rarlab.com/technote.htm) defines the
 container, the [BLAKE2 paper](https://www.blake2.net/blake2.pdf) defines the

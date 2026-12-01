@@ -288,9 +288,9 @@ foreach (var member in verification.Members)
 // OpenRead and ReadMembers also work for ZIP, preserving duplicate source ordinals.
 ```
 
-`Verify` returns structured `Verified`, `Unsupported` and `Invalid` outcomes, retaining each entry and stable diagnostic code. CAB, MSI and 7z selections sharing a folder decode that folder once. Verification streams decoded content to a discard sink. A failed folder marks all selected members of that folder invalid; it does not claim which member caused the corruption. Cancellation and quota exhaustion throw instead of returning an incomplete report. Verification checks supported content integrity, not cryptographic authenticity.
+`Verify` returns structured `Verified`, `Unsupported` and `Invalid` outcomes, retaining each entry and stable diagnostic code. Verification decodes each selected CAB, MSI or 7z folder and each required RAR5 solid prefix once, using a discard sink. A RAR5 failure marks the failed member and dependent selections invalid. Earlier verified members retain their outcome. Cancellation and quota exhaustion throw instead of returning an incomplete report. Verification checks the integrity of supported content.
 
-`inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. RAR5 verifies the complete member after decompression and any declared checksums on pieces of a stored split member. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy (default 256 MiB; zero permits only empty members). The declared member size is checked before staging or read charges. This limit excludes input snapshots, in-memory reads and filesystem extraction. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
+`inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. RAR5 also verifies required solid predecessors and declared split-part checksums. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy (default 256 MiB; zero permits only empty members). The declared member size is checked before staging or read charges. This limit excludes input snapshots, in-memory reads and filesystem extraction. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
 
 Pass the same `ArchiveOperationBudget` to related operations and `CreateNested()` to child containers. It tracks cumulative compressed input, physical entries, attempted expanded bytes, selected payload admission, processing work and maximum depth across inspection, reading, verification, copying and extraction. MSI File rows and embedded CAB records both count as physical entries. Repeated and failed attempts keep charges already reserved; disposing results does not refund them. These are logical admission limits, not measurements of live retained memory or process RSS. Existing per-container limits still apply. Without an explicit shared budget, standalone Archives calls retain their existing per-container allowances.
 
@@ -324,8 +324,9 @@ foreach (Rar5ArchiveEntry entry in archive.Entries) {
 ```
 
 Use `ReadRar5` for verified file bytes or `ArchiveExtractor.Extract` to
-publish a fresh directory. Compressed reads support methods 1–5 in unencrypted,
-non-solid, single-volume RAR5 archives using algorithm version 0 and a dictionary
-of at most 64 MiB. Pass explicit paths in volume order to
-`ArchiveExtractor.ExtractRar5Volumes` for stored split members. See
+publish a fresh directory. Compressed reads support methods 1–5 in unencrypted
+RAR5 archives using algorithm version 0 and dictionaries of at most 64 MiB.
+This includes solid groups and compressed members split across volumes. Pass all
+paths in order to `ArchiveExtractor.ExtractRar5Volumes`, or all streams in order
+to `ArchiveReader.ReadRar5Volumes`. See
 [RAR5 reading](SUPPORT.md#rar5-reading) for integrity checks, metadata and limits.

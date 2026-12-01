@@ -16,6 +16,14 @@ namespace OfficeIMO.Access {
                 current.Add(row); occupied += row.Length + 2;
             }
             _pages[page] = DataPage(table.DefinitionPage, current);
+            foreach (Column column in table.Columns) FlushLongValues(column);
+        }
+        private void FlushLongValues(Column column) {
+            if (column.PendingLongPage < 0) return;
+            byte[] page = DataPage(0, column.PendingLongRows);
+            page[4] = (byte)'L'; page[5] = (byte)'V'; page[6] = (byte)'A'; page[7] = (byte)'L';
+            _pages[column.PendingLongPage] = page;
+            column.PendingLongPage = -1; column.PendingLongOccupied = 14; column.PendingLongRows.Clear();
         }
         private byte[] Row(Column[] columns, object?[] values) {
             using MemoryStream data = new MemoryStream(); using BinaryWriter writer = new BinaryWriter(data, Encoding.Unicode, true);
@@ -94,9 +102,21 @@ namespace OfficeIMO.Access {
                 Buffer.BlockCopy(value, 0, inline, 12, value.Length); return inline;
             }
             if (value.Length <= 4076) {
-                int number = Allocate(); column.LongPages.Add(number); byte[] page = DataPage(0, new[] { value });
-                page[4] = (byte)'L'; page[5] = (byte)'V'; page[6] = (byte)'A'; page[7] = (byte)'L'; _pages[number] = page;
-                U32(descriptor, 0, (uint)value.Length | 0x40000000); U32(descriptor, 4, (uint)(number << 8)); return descriptor;
+                if (external) {
+                    int single = Allocate(); column.LongPages.Add(single); byte[] singlePage = DataPage(0, new[] { value });
+                    singlePage[4] = (byte)'L'; singlePage[5] = (byte)'V'; singlePage[6] = (byte)'A'; singlePage[7] = (byte)'L'; _pages[single] = singlePage;
+                    U32(descriptor, 0, (uint)value.Length | 0x40000000); U32(descriptor, 4, (uint)(single << 8)); return descriptor;
+                }
+                // Pack several long values into one LVAL page, the way Jet/ACE packs data rows. Allocating a
+                // full 4096-byte page per value is what makes a created database several times larger than the
+                // same rows after Compact & Repair.
+                if (column.PendingLongPage < 0 || column.PendingLongRows.Count == 255 || column.PendingLongOccupied + value.Length + 2 > PageSize) {
+                    FlushLongValues(column);
+                    column.PendingLongPage = Allocate(); column.LongPages.Add(column.PendingLongPage);
+                }
+                int longRow = column.PendingLongRows.Count;
+                column.PendingLongRows.Add(value); column.PendingLongOccupied += value.Length + 2;
+                U32(descriptor, 0, (uint)value.Length | 0x40000000); U32(descriptor, 4, (uint)((column.PendingLongPage << 8) | longRow)); return descriptor;
             }
             // Microsoft Jet/ACE requires full intermediate chunks of 4072 payload bytes, plus the four-byte next-row pointer.
             const int capacity = 4072;

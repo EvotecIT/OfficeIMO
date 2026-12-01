@@ -18,8 +18,8 @@ public sealed class ArchiveExtractionOptions {
     /// <summary>Maximum history window or dictionary a RAR5, Zstandard, xz, lzip or LZ4 stream may declare. Defaults to 64 MiB, which
     /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and
     /// <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a higher limit. RAR5 supports
-    /// declared dictionaries up to 64 MiB. On opening a compressed member, it allocates history equal to the smaller of
-    /// the declared dictionary and unpacked member size.</summary>
+    /// declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary and the unpacked
+    /// size of the required prefix.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Restores the three archived Unix execute bits on regular files on supported .NET Unix hosts.
     /// Other mode bits retain the filesystem defaults.</summary>

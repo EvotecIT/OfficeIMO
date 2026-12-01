@@ -16,6 +16,7 @@ namespace OfficeIMO.Archives {
                 ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
                 var entry = Entries[ordinal];
+                ThrowIfRar5StructureInvalid(entry);
                 // A missing password is reported by the ZIP read itself as ArchivePasswordException, as OpenRead does.
                 if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
