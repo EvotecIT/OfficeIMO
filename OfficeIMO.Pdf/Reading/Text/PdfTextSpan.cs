@@ -91,7 +91,7 @@ public sealed partial class PdfTextSpan {
     private readonly SharedValue<PdfPageClipPath>? _clipPath;
     internal string? DrawingFontFamily => _font.Value.DrawingFamily;
     // Every span of one font repeats these, so they share one box like paint and clip.
-    private readonly SharedValue<FontIdentity> _font;
+    private SharedValue<FontIdentity> _font;
     internal double PaintOrder { get; }
     internal PdfContentOrderKey? ContentOrderKey { get; }
     // Source-run occurrence within a text-show operator, assigned by encoded-glyph reading.
@@ -288,14 +288,15 @@ public sealed partial class PdfTextSpan {
         int? fontWeight = null,
         int? fontDescriptorFlags = null,
         IReadOnlyList<int>? embeddedLineBreakCounts = null,
-        bool adoptEvidenceArrays = false) {
+        bool adoptEvidenceArrays = false,
+        PdfFontResource? drawingFontSource = null) {
         if (fontWeight.HasValue && (fontWeight.Value < 1 || fontWeight.Value > 1000)) {
             throw new ArgumentOutOfRangeException(nameof(fontWeight));
         }
         if (fontDescriptorFlags < 0) throw new ArgumentOutOfRangeException(nameof(fontDescriptorFlags));
         Text = text;
         _font = SharedValue<FontIdentity>.Get(
-            new FontIdentity(fontResource, baseFont, fontWeight, fontDescriptorFlags, drawingFontFamily), SameFont);
+            new FontIdentity(fontResource, baseFont, fontWeight, fontDescriptorFlags, drawingFontFamily, drawingFontSource), SameFont);
         FontSize = fontSize;
         TextSpaceFontSize = fontSize;
         X = x;
@@ -374,22 +375,30 @@ public sealed partial class PdfTextSpan {
         string.Equals(left.BaseFont, right.BaseFont, StringComparison.Ordinal) &&
         left.Weight == right.Weight &&
         left.DescriptorFlags == right.DescriptorFlags &&
-        string.Equals(left.DrawingFamily, right.DrawingFamily, StringComparison.Ordinal);
+        (left.DrawingFamilySource is not null || right.DrawingFamilySource is not null
+            ? ReferenceEquals(left.DrawingFamilySource, right.DrawingFamilySource)
+            : string.Equals(left.DrawingFamily, right.DrawingFamily, StringComparison.Ordinal));
 
     private readonly struct FontIdentity {
-        internal FontIdentity(string resource, string? baseFont, int? weight, int? descriptorFlags, string? drawingFamily) {
+        private readonly string? _drawingFamily;
+
+        internal FontIdentity(string resource, string? baseFont, int? weight, int? descriptorFlags, string? drawingFamily,
+            PdfFontResource? drawingFamilySource = null) {
             Resource = resource;
             BaseFont = baseFont;
             Weight = weight;
             DescriptorFlags = descriptorFlags;
-            DrawingFamily = drawingFamily;
+            _drawingFamily = drawingFamily;
+            DrawingFamilySource = drawingFamilySource;
         }
 
         internal string Resource { get; }
         internal string? BaseFont { get; }
         internal int? Weight { get; }
         internal int? DescriptorFlags { get; }
-        internal string? DrawingFamily { get; }
+        // The family of an embedded program hashes the program, so a span made from a font reads it only on demand.
+        internal string? DrawingFamily => DrawingFamilySource is PdfFontResource source ? source.DrawingFontFamily : _drawingFamily;
+        internal PdfFontResource? DrawingFamilySource { get; }
     }
 
     /// <summary>
@@ -429,8 +438,8 @@ public sealed partial class PdfTextSpan {
 
     internal PdfTextSpan WithOffset(double deltaX, double deltaY) => new PdfTextSpan(
         Text, FontResource, FontSize, X + deltaX, Y + deltaY, Advance, Color, IsVisible, RotationDegrees, BaseFont, ClipPath,
-        PaintOrder, DrawingFontFamily, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
-        ContentOrderKey, CharacterAdvances, TextRenderingMode, CanRestamp, RestampFontSize, RestampText, CanScaleAggregateAdvance, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, TextToPageTransform, VisualPaintIdentity, GlyphCharacterLengths, GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font, GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, EmbeddedLineBreakCounts, adoptEvidenceArrays: true) { DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize, _completeTextProjectionSuppressed = this._completeTextProjectionSuppressed, StoredLogicalLayoutAdvance = this.StoredLogicalLayoutAdvance, StoredLogicalLayoutBaselineOffset = this.StoredLogicalLayoutBaselineOffset, LogicalDrawingText = LogicalDrawingText, LogicalGlyphTexts = LogicalGlyphTexts, LeadingTrimmedCharacterBoundaries = LeadingTrimmedCharacterBoundaries, SpacedPaintedGlyphCenters = SpacedPaintedGlyphCenters, HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection, SourceActualText = SourceActualText, _hasExactActualTextGlyphMapping = _hasExactActualTextGlyphMapping };
+        PaintOrder, null, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
+        ContentOrderKey, CharacterAdvances, TextRenderingMode, CanRestamp, RestampFontSize, RestampText, CanScaleAggregateAdvance, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, TextToPageTransform, VisualPaintIdentity, GlyphCharacterLengths, GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font, GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, EmbeddedLineBreakCounts, adoptEvidenceArrays: true) { _font = _font, DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize, _completeTextProjectionSuppressed = this._completeTextProjectionSuppressed, StoredLogicalLayoutAdvance = this.StoredLogicalLayoutAdvance, StoredLogicalLayoutBaselineOffset = this.StoredLogicalLayoutBaselineOffset, LogicalDrawingText = LogicalDrawingText, LogicalGlyphTexts = LogicalGlyphTexts, LeadingTrimmedCharacterBoundaries = LeadingTrimmedCharacterBoundaries, SpacedPaintedGlyphCenters = SpacedPaintedGlyphCenters, HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection, SourceActualText = SourceActualText, _hasExactActualTextGlyphMapping = _hasExactActualTextGlyphMapping };
 
     internal PdfTextSpan WithVisualFontSize(double fontSize) {
         PdfTextSpan copy = CloneSharingGlyphEvidence();
@@ -441,8 +450,8 @@ public sealed partial class PdfTextSpan {
     /// <summary>Replaces displayed text with its painted form while retaining editable logical text.</summary>
     internal PdfTextSpan WithVisualText(string text) => new PdfTextSpan(
         text, FontResource, FontSize, X, Y, Advance, Color, IsVisible, RotationDegrees, BaseFont, ClipPath,
-        PaintOrder, DrawingFontFamily, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
-        ContentOrderKey, CharacterAdvances, TextRenderingMode, CanRestamp, RestampFontSize, RestampText, CanScaleAggregateAdvance, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, TextToPageTransform, VisualPaintIdentity, GlyphCharacterLengths, GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font, GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, text.Length == Text.Length ? EmbeddedLineBreakCounts : null, adoptEvidenceArrays: true) { DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize, _completeTextProjectionSuppressed = this._completeTextProjectionSuppressed, StoredLogicalLayoutAdvance = this.StoredLogicalLayoutAdvance, StoredLogicalLayoutBaselineOffset = this.StoredLogicalLayoutBaselineOffset, LogicalDrawingText = LogicalDrawingText ?? Text, LogicalGlyphTexts = text.Length == Text.Length ? LogicalGlyphTexts : null, LeadingTrimmedCharacterBoundaries = text == Text ? LeadingTrimmedCharacterBoundaries : null, SpacedPaintedGlyphCenters = text == Text ? SpacedPaintedGlyphCenters : null, HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection, SourceActualText = SourceActualText, _hasExactActualTextGlyphMapping = _hasExactActualTextGlyphMapping };
+        PaintOrder, null, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
+        ContentOrderKey, CharacterAdvances, TextRenderingMode, CanRestamp, RestampFontSize, RestampText, CanScaleAggregateAdvance, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, TextToPageTransform, VisualPaintIdentity, GlyphCharacterLengths, GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font, GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, text.Length == Text.Length ? EmbeddedLineBreakCounts : null, adoptEvidenceArrays: true) { _font = _font, DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize, _completeTextProjectionSuppressed = this._completeTextProjectionSuppressed, StoredLogicalLayoutAdvance = this.StoredLogicalLayoutAdvance, StoredLogicalLayoutBaselineOffset = this.StoredLogicalLayoutBaselineOffset, LogicalDrawingText = LogicalDrawingText ?? Text, LogicalGlyphTexts = text.Length == Text.Length ? LogicalGlyphTexts : null, LeadingTrimmedCharacterBoundaries = text == Text ? LeadingTrimmedCharacterBoundaries : null, SpacedPaintedGlyphCenters = text == Text ? SpacedPaintedGlyphCenters : null, HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection, SourceActualText = SourceActualText, _hasExactActualTextGlyphMapping = _hasExactActualTextGlyphMapping };
 
     /// <summary>
     /// Returns one painted glyph of this run at its own origin. The glyph advance is its painted
@@ -459,10 +468,10 @@ public sealed partial class PdfTextSpan {
         for (int index = 0; index < characterLength; index++) characterAdvances[index] = CharacterAdvances![characterOffset + index];
         return new PdfTextSpan(
             text, FontResource, FontSize, x, y, paintedAdvance, Color, IsVisible, RotationDegrees, BaseFont, clipPath ?? ClipPath,
-            PaintOrder, DrawingFontFamily, 0, false, false,
+            PaintOrder, null, 0, false, false,
             ContentOrderKey, characterAdvances, TextRenderingMode, false, RestampFontSize, text, true, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, glyphTransform, VisualPaintIdentity,
             new[] { characterLength }, GlyphBytes is null ? null : new[] { GlyphBytes[glyphIndex] }, new[] { paintedAdvance }, CharacterAdvanceDirection, HasActualText, IsType3Font, false, IsArtifactContent, FontWeight, FontDescriptorFlags, adoptEvidenceArrays: true) {
-            DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize, _completeTextProjectionSuppressed = this._completeTextProjectionSuppressed,
+            _font = _font, DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize, _completeTextProjectionSuppressed = this._completeTextProjectionSuppressed,
             LogicalDrawingText = LogicalGlyphTexts is { } logicalGlyphs ? logicalGlyphs[glyphIndex] : LogicalDrawingText?.Length == Text.Length
                 ? LogicalDrawingText.Substring(characterOffset, characterLength)
                 : GlyphCharacterLengths!.Count == 1 ? LogicalDrawingText : null,
@@ -480,8 +489,8 @@ public sealed partial class PdfTextSpan {
             ? new[] { CharacterAdvances.Sum() } : new[] { CharacterAdvances.Sum(), 0D };
         return new PdfTextSpan(
             glyphText, FontResource, FontSize, X, Y, Advance, Color, IsVisible, RotationDegrees, BaseFont, ClipPath,
-            PaintOrder, DrawingFontFamily, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
-            ContentOrderKey, advances, TextRenderingMode, CanRestamp, RestampFontSize, RestampText, CanScaleAggregateAdvance, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, TextToPageTransform, VisualPaintIdentity, new[] { glyphText.Length }, GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font, GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, glyphText.Length == Text.Length ? EmbeddedLineBreakCounts : null, adoptEvidenceArrays: true) { DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize, _completeTextProjectionSuppressed = this._completeTextProjectionSuppressed, StoredLogicalLayoutAdvance = this.StoredLogicalLayoutAdvance, StoredLogicalLayoutBaselineOffset = this.StoredLogicalLayoutBaselineOffset, LogicalDrawingText = LogicalDrawingText ?? Text, LogicalGlyphTexts = LogicalGlyphTexts, HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection, SourceActualText = SourceActualText, _hasExactActualTextGlyphMapping = _hasExactActualTextGlyphMapping };
+            PaintOrder, null, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
+            ContentOrderKey, advances, TextRenderingMode, CanRestamp, RestampFontSize, RestampText, CanScaleAggregateAdvance, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, TextToPageTransform, VisualPaintIdentity, new[] { glyphText.Length }, GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font, GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, glyphText.Length == Text.Length ? EmbeddedLineBreakCounts : null, adoptEvidenceArrays: true) { _font = _font, DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize, _completeTextProjectionSuppressed = this._completeTextProjectionSuppressed, StoredLogicalLayoutAdvance = this.StoredLogicalLayoutAdvance, StoredLogicalLayoutBaselineOffset = this.StoredLogicalLayoutBaselineOffset, LogicalDrawingText = LogicalDrawingText ?? Text, LogicalGlyphTexts = LogicalGlyphTexts, HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection, SourceActualText = SourceActualText, _hasExactActualTextGlyphMapping = _hasExactActualTextGlyphMapping };
     }
 
     // Layout and rendering measure the transformed glyph height. Raw extraction still exposes
@@ -502,14 +511,14 @@ public sealed partial class PdfTextSpan {
 
     internal PdfTextSpan WithLayoutGeometry(double x, double y, double angle, double sourcePageHeight) => new PdfTextSpan(
         Text, FontResource, FontSize, x, y, Advance, Color, IsVisible, angle, BaseFont, null,
-        PaintOrder, DrawingFontFamily, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
+        PaintOrder, null, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
         ContentOrderKey, CharacterAdvances, TextRenderingMode, false, RestampFontSize, RestampText, CanScaleAggregateAdvance,
         MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, null, VisualPaintIdentity, GlyphCharacterLengths,
         GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font,
         GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, EmbeddedLineBreakCounts, adoptEvidenceArrays: true) {
         // The internal layout proxy has no source-space clip. Retain the original eligibility
         // decision so removing that coordinate-dependent clip cannot expose complete cell text.
-        DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize,
+        _font = _font, DecodingEvidence = DecodingEvidence, TextSpaceFontSize = TextSpaceFontSize,
         _completeTextProjectionSuppressed = !CanProjectCompleteText(sourcePageHeight),
         StoredLogicalLayoutAdvance = StoredLogicalLayoutAdvance,
         StoredLogicalLayoutBaselineOffset = StoredLogicalLayoutBaselineOffset,
