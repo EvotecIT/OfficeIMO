@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const string Spreadsheet2010Namespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         private const string ExcelFormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
-        private const string Validation2010Extension = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}";
+        internal const string Validation2010Extension = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}";
 
         private void RemapShiftedDataValidations(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;

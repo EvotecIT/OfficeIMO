@@ -13,6 +13,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet config = document.AddSheet("Config");
             Parameter parameter = AttachCellBackedConnection(document, data, "Config!A2");
+            Assert.DoesNotContain(data.PlanInsertRows(2).Impacts, item => item.Category == "connection-parameters");
+            Assert.Contains(config.PlanInsertRows(2).Impacts, item => item.Category == "connection-parameters" && item.ItemCount == 1);
 
             data.InsertRows(2);
             Assert.Equal("Config!A2", parameter.Cell!.Value);

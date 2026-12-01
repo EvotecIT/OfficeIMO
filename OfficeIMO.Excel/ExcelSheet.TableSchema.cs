@@ -62,17 +62,8 @@ namespace OfficeIMO.Excel {
             return result!;
         }
 
-        private static IEnumerable<ExcelPartRef> QueryParts(ExcelPartRef tablePart) {
-            const string queryRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "queryTable";
-            foreach ((_, ExcelPartRef part) in tablePart.Parts) {
-                if (part.RelationshipType is string type && OfficeXmlNamespaces.NormalizeRelationshipType(type) == queryRelationship) {
-                    yield return part;
-                }
-            }
-        }
-
         private static void SynchronizeQueryTableNames(ExcelPartRef tablePart, string name) {
-            foreach (ExcelPartRef queryPart in QueryParts(tablePart)) {
+            foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.ForOwner(tablePart)) {
                 OfficeXmlNode queryTable = queryPart.Root;
                 if (queryTable.IsNone) continue;
                 queryTable.SetAttribute("name", name);
@@ -364,7 +355,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void SynchronizeQueryTableSchema(ExcelPartRef tablePart, OfficeXmlNode columns, IReadOnlyList<string> names) {
-            foreach (ExcelPartRef queryPart in QueryParts(tablePart)) {
+            foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.ForOwner(tablePart)) {
                 OfficeXmlNode queryTable = queryPart.Root;
                 if (queryTable.IsNone) continue;
                 ExcelDocument.SynchronizeNativeQueryFields(queryTable, columns, names);

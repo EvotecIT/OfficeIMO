@@ -1,11 +1,12 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
-using DocumentFormat.OpenXml;
 using System.Text;
+using System.Xml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsHyperlinkWriter {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int Biff8MaxRow = 65536;
         private const int Biff8MaxColumn = 256;
         private const uint StreamVersion = 2;
@@ -46,10 +47,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             payloads = Array.Empty<LegacyXlsHyperlinkRecord>();
             reason = null;
 
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
-            Worksheet? worksheet = worksheetPart.Worksheet;
-            Hyperlinks? hyperlinks = worksheet?.Elements<Hyperlinks>().FirstOrDefault();
-            if (hyperlinks == null) {
+            OfficeXmlNode hyperlinks = ExcelPartRef.Worksheet(sheet).Root.Child(Spreadsheet, "hyperlinks");
+            if (hyperlinks.IsNone) {
                 return true;
             }
 
@@ -58,36 +57,32 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            Dictionary<string, HyperlinkRelationship> relationships = worksheetPart.HyperlinkRelationships
-                .Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
-                .ToDictionary(relationship => relationship.Id!, relationship => relationship, StringComparer.OrdinalIgnoreCase);
+            IReadOnlyDictionary<string, Uri?> relationships = sheet.ReadLegacyExportHyperlinkTargets();
 
             var records = new List<LegacyXlsHyperlinkRecord>();
-            foreach (Hyperlink hyperlink in hyperlinks.Elements<Hyperlink>()) {
+            foreach (OfficeXmlNode hyperlink in hyperlinks.Children(Spreadsheet, "hyperlink")) {
                 if (!SupportsHyperlinkMetadata(hyperlink)) {
                     reason = "hyperlink metadata";
                     return false;
                 }
 
-                string? reference = hyperlink.Reference?.Value;
+                string? reference = hyperlink.Attribute("ref");
                 if (!TryParseBiff8Reference(reference, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                     reason = "hyperlink references outside the BIFF8 worksheet grid";
                     return false;
                 }
 
-                string? displayName = string.IsNullOrWhiteSpace(hyperlink.Display?.Value) ? null : hyperlink.Display!.Value;
-                string? tooltip = string.IsNullOrWhiteSpace(hyperlink.Tooltip?.Value) ? null : hyperlink.Tooltip!.Value;
-                string? location = string.IsNullOrWhiteSpace(hyperlink.Location?.Value) ? null : hyperlink.Location!.Value;
-                string? relationshipId = hyperlink.Id?.Value;
+                string? displayName = NonblankAttribute(hyperlink, "display");
+                string? tooltip = NonblankAttribute(hyperlink, "tooltip");
+                string? location = NonblankAttribute(hyperlink, "location");
+                string? relationshipId = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 if (!string.IsNullOrWhiteSpace(relationshipId)) {
-                    if (!relationships.TryGetValue(relationshipId!, out HyperlinkRelationship? relationship)
-                        || relationship.Uri == null
-                        || !relationship.IsExternal) {
+                    if (!relationships.TryGetValue(relationshipId!, out Uri? relationship) || relationship == null) {
                         reason = "hyperlink relationship targets";
                         return false;
                     }
 
-                    string target = relationship.Uri.OriginalString;
+                    string target = relationship.OriginalString;
                     if (IsSupportedAbsoluteExternalUri(target)) {
                         if (!TryAddHyperlinkRecords(records, firstRow, firstColumn, lastRow, lastColumn, BuildExternalUrlPayload(firstRow, firstColumn, lastRow, lastColumn, target, displayName, location), tooltip, out reason)) {
                             return false;
@@ -126,12 +121,27 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsHyperlinksCollection(Hyperlinks hyperlinks) {
-            if (hyperlinks.ChildElements.Any(child => child is not Hyperlink)) {
-                return false;
+        private static string? NonblankAttribute(OfficeXmlNode element, string name) {
+            string? value = element.Attribute(name);
+            return string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        private static bool SupportsHyperlinksCollection(OfficeXmlNode hyperlinks) {
+            // The XML-node child iterator skips non-element content. The BIFF writer cannot retain it.
+            using var stream = new MemoryStream(hyperlinks.OuterXmlPreservingMarkup(), writable: false);
+            using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                IgnoreWhitespace = true
+            });
+            while (reader.Read()) {
+                if (reader.NodeType == XmlNodeType.EndElement) continue;
+                if (reader.NodeType != XmlNodeType.Element) return false;
+                if (reader.Depth != 0 && (reader.Depth != 1 || reader.LocalName != "hyperlink"
+                    || reader.NamespaceURI != hyperlinks.NamespaceUri)) return false;
             }
 
-            foreach (OpenXmlAttribute attribute in hyperlinks.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in hyperlinks.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -144,12 +154,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsHyperlinkMetadata(Hyperlink hyperlink) {
-            if (hyperlink.HasChildren) {
+        private static bool SupportsHyperlinkMetadata(OfficeXmlNode hyperlink) {
+            if (hyperlink.FirstChild.Exists) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in hyperlink.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in hyperlink.Attributes()) {
                 if (string.Equals(attribute.LocalName, "id", StringComparison.Ordinal)) {
                     if (!string.Equals(attribute.NamespaceUri, "http://schemas.openxmlformats.org/officeDocument/2006/relationships", StringComparison.Ordinal)) {
                         return false;

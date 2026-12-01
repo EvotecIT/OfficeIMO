@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel.Utilities;
 
@@ -11,7 +11,7 @@ internal static class ExcelLegacyVbaHostEditor {
         IDictionary<string, string> newCodeNames) {
         var removed = originalWorksheetCodeNames.Where(item => !bindings.Any(binding => binding.Original?.Name == item.Key))
             .Where(item => !string.IsNullOrEmpty(item.Value)).ToArray();
-        var added = bindings.Where(binding => binding.Original == null && binding.Part is WorksheetPart).ToArray();
+        var added = bindings.Where(binding => binding.Original == null && binding.Part.Kind == ExcelPartKind.Worksheet).ToArray();
         if (removed.Length == 0 && added.Length == 0) return bytes;
         var project = OfficeVbaProject.Load(bytes);
         foreach (var item in removed) {
@@ -20,8 +20,8 @@ internal static class ExcelLegacyVbaHostEditor {
         }
         var used = new HashSet<string>(project.Modules.Select(module => module.Name), StringComparer.OrdinalIgnoreCase);
         foreach (var binding in added) {
-            string uri = binding.Part.Uri.OriginalString;
-            string? name = ((WorksheetPart)binding.Part).Worksheet?.SheetProperties?.CodeName?.Value;
+            string uri = binding.Part.Name;
+            string? name = binding.CodeName;
             if (string.IsNullOrEmpty(name) && allocatedNames.TryGetValue(uri, out string? allocated)) name = allocated;
             if (string.IsNullOrEmpty(name)) {
                 int index = 1;
