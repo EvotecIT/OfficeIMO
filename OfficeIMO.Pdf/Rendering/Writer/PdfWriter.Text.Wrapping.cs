@@ -80,6 +80,10 @@ internal static partial class PdfWriter {
         PdfTextRun? pendingRelativeTabRun = null;
         int nextExplicitTabStopIndex = 0;
         double lineHeightRatio = fontSize > 0 ? lineHeight / fontSize : 1.2D;
+        // The paragraph font's space between lines beyond its own ascent and descent.
+        double baseLineGap = lineSpacing == null
+            ? lineHeight - GetAscenderForOptions(baseFont, fontSize, options) - GetDescenderForOptions(baseFont, fontSize, options)
+            : 0D;
         bool currentRunContributesDescent = true;
         double completedHeight = 0;
         double currentContentHeight = lineHeight;
@@ -361,7 +365,7 @@ internal static partial class PdfWriter {
                 includeCurrentRun && currentRunIsInline ? currentRunDescent : 0);
             var tab = SourceTabFrameMetrics(sourceTab);
             return ResolveRichContentHeight(contentHeight, lineSpacing, Math.Max(textAscent, tab.Ascent), Math.Max(textDescent, tab.Descent),
-                Math.Max(bodyAscent, tab.BodyAscent), inlineAscent, inlineDescent, hasInline);
+                Math.Max(bodyAscent, tab.BodyAscent), inlineAscent, inlineDescent, hasInline, baseLineGap);
         }
 
         // Exclusions need the line's occupied box; completedHeight still carries

@@ -34,13 +34,18 @@ internal static partial class PdfWriter {
 
     private static double ResolveRichContentHeight(double contentHeight, PdfLineSpacing? spacing,
         double textAscent, double textDescent, double bodyAscent,
-        double inlineAscent, double inlineDescent, bool hasInline) {
+        double inlineAscent, double inlineDescent, bool hasInline, double baseLineGap = 0D) {
         if (spacing?.IsExact == true) return contentHeight;
         double combined = Math.Max(textAscent, inlineAscent) + Math.Max(textDescent, inlineDescent);
-        // Without explicit spacing, the baseline sits below the tallest ascent on the line. The line must
-        // then also hold that face's descent, or a tall script (Arabic, Devanagari) runs into the spacing
-        // below it and touches the next paragraph.
-        if (spacing == null) return Math.Max(contentHeight, combined);
+        if (spacing == null) {
+            // Without explicit spacing, the baseline sits below the tallest ascent on the line. A face taller
+            // than the paragraph font (Arabic, Devanagari) keeps the paragraph font's gap below its ink, so it
+            // does not run into the spacing and touch the next paragraph. Lines in the paragraph font keep
+            // their advance.
+            double text = textAscent + textDescent > 0D ? textAscent + textDescent + baseLineGap : 0D;
+            double height = Math.Max(contentHeight, text);
+            return hasInline ? Math.Max(height, combined) : height;
+        }
         if (spacing.FontLineBoxMultiplier is not double natural)
             return hasInline ? Math.Max(contentHeight, combined) : contentHeight;
         if (spacing.LineGridPitch.HasValue)
