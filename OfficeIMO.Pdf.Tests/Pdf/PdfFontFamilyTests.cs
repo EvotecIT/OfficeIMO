@@ -368,6 +368,29 @@ public partial class PdfFontFamilyTests {
         Assert.Contains("A\u2713B", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PdfOptions_UseTextFallbacksKeepsTheChosenDocumentFamilyInEitherOrder(bool fallbacksFirst) {
+        string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
+        Assert.NotNull(fontPath);
+        var family = new PdfEmbeddedFontFamily("Chosen Family", File.ReadAllBytes(fontPath!));
+        var options = new PdfCreateOptions { CompressContentStreams = false };
+        if (fallbacksFirst) options.UseTextFallbacks();
+        options.UseFontFamily(family);
+        if (!fallbacksFirst) options.UseTextFallbacks();
+
+        byte[] bytes = PdfDocument.Create(options)
+            .Paragraph(paragraph => paragraph.AddText("Latin body text."))
+            .ToBytes();
+
+        string raw = Encoding.ASCII.GetString(bytes);
+        Assert.Matches(PdfTestContentText.BaseFontPattern("ChosenFamily-Regular"), raw);
+        Assert.Single(Regex.Matches(raw, "/BaseFont /(?:[A-Z]{6}\\+)?[^/\\s]+-Regular\\b").Cast<Match>()
+            .Select(static match => PdfTestContentText.WithoutSubsetTag(match.Value.Substring("/BaseFont /".Length)))
+            .Distinct());
+    }
+
     [Fact]
     public void PdfOptions_TryUseDefaultDocumentFontFallbackEmbedsUnicodeCapableGeneratedText() {
         var options = new PdfCreateOptions {

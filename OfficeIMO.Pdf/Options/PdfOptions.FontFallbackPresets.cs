@@ -17,10 +17,18 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     /// <param name="features">Fallback groups to enable. The default enables document, monospace, symbol, and emoji fallbacks.</param>
     /// <returns>The current options for fluent chaining.</returns>
+    /// <remarks>
+    /// A document font family chosen earlier, for example with <see cref="UseFontFamily(PdfEmbeddedFontFamily)"/>,
+    /// stays the document font; fallbacks then only cover the characters it cannot draw. The result does not
+    /// depend on whether this method is called before or after the family is chosen.
+    /// </remarks>
     public PdfCreateOptions UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) {
+        PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
         return UseTextFallbacks(
             features,
-            new[] { PdfStandardFont.TimesRoman },
+            HasEmbeddedStandardFontFamily(documentSlot)
+                ? new[] { PdfStandardFont.TimesRoman, documentSlot }
+                : new[] { PdfStandardFont.TimesRoman },
             allowSystemFontEmbedding: true);
     }
 
