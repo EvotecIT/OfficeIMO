@@ -10,7 +10,8 @@ Use Python 3.12.3 and the pinned binaries. Keep the tools and output in
 a scratch directory on a drive visible to Windows bsdtar. Run the
 replay itself from `Build/Archives/UnixCompress` in the checkout.
 The replay verifies all six executable or library digests before
-creating its output directory.
+creating its output directory. Version checks and replay calls use
+private copies of the verified bytes, including Windows tar.
 
 ## Obtain the native tools
 

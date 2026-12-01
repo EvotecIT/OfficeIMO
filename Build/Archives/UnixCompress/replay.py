@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 
 from oracle_io import RawArchive
 from wire_probe import noise, trace
@@ -61,13 +62,25 @@ def wrap(flags, *parts):
     return Z_MAGIC + bytes([flags]) + b"".join(parts)
 
 
+def snapshot_tools(tool_paths, scratch):
+    tools = {}
+    for name, source in tool_paths.items():
+        binary = source.resolve(strict=True).read_bytes()
+        digest = sha(binary)
+        if digest != PINS[name]:
+            raise RuntimeError(f"{name} binary SHA-256 differs ({digest})")
+        folder = scratch / name
+        folder.mkdir(mode=0o700)
+        target = folder / source.name
+        target.write_bytes(binary)
+        target.chmod(0o400 if name == "libarchive" else 0o500)
+        tools[name] = target
+    return tools
+
+
 class Replay:
-    def __init__(self, tool_paths, target):
-        self.tools = {name: path.resolve(strict=True) for name, path in tool_paths.items()}
-        for name, path in self.tools.items():
-            digest = sha(path.read_bytes())
-            if digest != PINS[name]:
-                raise RuntimeError(f"{name} binary SHA-256 differs ({digest})")
+    def __init__(self, tools, target):
+        self.tools = tools
         self.raw = RawArchive(self.tools["libarchive"])
         self.target = target.resolve()
         self.target.mkdir()
@@ -105,6 +118,8 @@ class Replay:
             child = run([self.tools[reader], "-dc"], cwd=self.fixtures, data=wire)
             outcomes[reader] = (child.returncode, child.stdout)
         child = run([self.tools["seven_zip"], "x", "-so", "-tZ", name], cwd=self.fixtures)
+        if child.returncode not in (0, 2):
+            raise RuntimeError(f"7-Zip could not complete its read of {name}: exit {child.returncode}")
         outcomes["seven_zip"] = (child.returncode, child.stdout)
         status, decoded, _ = self.raw.read(wire)
         outcomes["libarchive"] = (status, decoded)
@@ -297,11 +312,14 @@ def main():
     parser.add_argument("--windows-bsdtar", default=Path("/mnt/c/Windows/System32/tar.exe"), type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = vars(parser.parse_args())
-    replay = Replay({name: args[name] for name in PINS}, args["output"])
-    native_cases(replay)
-    header_controls(replay)
-    dictionary_controls(replay)
-    replay.save()
+    output = args["output"].resolve()
+    with TemporaryDirectory(prefix="unix-compress-oracles-", dir=output.parent) as scratch:
+        tools = snapshot_tools({name: args[name] for name in PINS}, Path(scratch))
+        replay = Replay(tools, output)
+        native_cases(replay)
+        header_controls(replay)
+        dictionary_controls(replay)
+        replay.save()
 
 
 if __name__ == "__main__":
