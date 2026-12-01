@@ -46,7 +46,7 @@ namespace OfficeIMO.Word {
         public WordFootNote? FootNote {
             get {
                 OfficeXmlNode run = SdkInlineRunNode;
-                return !run.IsNone && !run.Child(W, "footnoteReference").IsNone ? SdkFootNote() : null;
+                return !run.IsNone && !run.ModelChild("footnoteReference").IsNone ? SdkFootNote() : null;
             }
         }
 
@@ -56,7 +56,7 @@ namespace OfficeIMO.Word {
         public WordEndNote? EndNote {
             get {
                 OfficeXmlNode run = SdkInlineRunNode;
-                return !run.IsNone && !run.Child(W, "endnoteReference").IsNone ? SdkEndNote() : null;
+                return !run.IsNone && !run.ModelChild("endnoteReference").IsNone ? SdkEndNote() : null;
             }
         }
 

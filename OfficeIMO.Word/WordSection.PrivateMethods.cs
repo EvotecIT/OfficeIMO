@@ -170,7 +170,7 @@ namespace OfficeIMO.Word {
                         return;
                     }
 
-                    string? marker = run.Child(W, "fldChar").Attribute(W, "fldCharType");
+                    string? marker = run.ModelChild("fldChar").Attribute(W, "fldCharType");
                     if (fieldDepth > 0) {
                         runList.Add(run);
                         fieldRunPositions.Add(list.Count);
@@ -200,6 +200,8 @@ namespace OfficeIMO.Word {
 
                 void ProcessElement(OfficeXmlNode element, OfficeXmlNode hyperlinkContext = default) {
                     cancellationToken.ThrowIfCancellationRequested();
+                    // The typed walk this replaces never reached elements the package holds untyped.
+                    if (!element.IsModelElement()) return;
                     if (element.NamespaceId == OfficeXmlNamespaces.Math && element.LocalName is "oMath" or "oMathPara") {
                         list.Add(WordParagraph.WrapEquation(document, paragraph, element));
                         return;
