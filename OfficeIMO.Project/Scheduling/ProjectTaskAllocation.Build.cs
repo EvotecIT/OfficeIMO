@@ -4,10 +4,10 @@ internal sealed partial class ProjectTaskAllocation {
     internal bool HasActuals => _entries.Any(e => e.Actual > 0 || e.Assignment.ActualStart.HasValue || e.Assignment.ActualFinish.HasValue)
         || _task.ActualStart.HasValue || _task.ActualFinish.HasValue || _task.ActualDuration?.Value > 0;
     internal Result Build(DateTime anchor, bool forward, bool costs = false) {
-        if (!forward) return BuildCore(anchor, false, costs);
+        if (!forward) return BuildCore(anchor, false, costs && _calculateCosts);
         using var construction = _intervalBudget.Open(); _intervalScope = construction;
         try {
-            var result = BuildCore(anchor, true, costs);
+            var result = BuildCore(anchor, true, costs && _calculateCosts);
             if (costs) construction.Keep(result.Assignments.Sum(a => (long)a.Intervals.Count + a.Costs.Count) - _preparedActualIntervals);
             return result;
         } finally { _intervalScope = null; }
@@ -191,18 +191,21 @@ internal sealed partial class ProjectTaskAllocation {
             && ((_task.Work.HasValue && Math.Abs(_task.Work.Value.Minutes - totalWork) > .001m)
                 || (_task.RemainingWork.HasValue && Math.Abs(_task.RemainingWork.Value.Minutes - (totalWork - actualWork)) > .001m)))
             throw new InvalidDataException("Fixed task work must agree with assignment work. Supply complete assignments or explicitly redistribute the declared effort.");
-        decimal fixedCost = _task.FixedCost ?? 0m;
-        decimal fraction = result.Duration == 0 ? (_task.ActualFinish.HasValue ? 1m : 0m) : result.ActualDuration / result.Duration;
-        decimal actualFixed = (_task.FixedCostAccrual ?? ProjectCostAccrual.Prorated) switch {
-            ProjectCostAccrual.Start => HasActuals ? fixedCost : 0m,
-            ProjectCostAccrual.End => result.RemainingDuration == 0 && HasActuals ? fixedCost : 0m,
-            _ => fixedCost * fraction
-        };
-        decimal? cost = result.Assignments.All(a => a.Cost.HasValue) ? result.Assignments.Sum(a => a.Cost!.Value) + fixedCost : (decimal?)null;
-        decimal? actualCost = result.Assignments.All(a => a.ActualCost.HasValue) ? result.Assignments.Sum(a => a.ActualCost!.Value) + actualFixed : (decimal?)null;
-        if (!_options.RecalculateActualCosts && _task.ActualCost.HasValue) {
-            if (cost.HasValue && actualCost.HasValue) cost += _task.ActualCost.Value - actualCost.Value;
-            actualCost = _task.ActualCost;
+        decimal? cost = null, actualCost = null;
+        if (_calculateCosts) {
+            decimal fixedCost = _task.FixedCost ?? 0m;
+            decimal fraction = result.Duration == 0 ? (_task.ActualFinish.HasValue ? 1m : 0m) : result.ActualDuration / result.Duration;
+            decimal actualFixed = (_task.FixedCostAccrual ?? ProjectCostAccrual.Prorated) switch {
+                ProjectCostAccrual.Start => HasActuals ? fixedCost : 0m,
+                ProjectCostAccrual.End => result.RemainingDuration == 0 && HasActuals ? fixedCost : 0m,
+                _ => fixedCost * fraction
+            };
+            cost = result.Assignments.All(a => a.Cost.HasValue) ? result.Assignments.Sum(a => a.Cost!.Value) + fixedCost : (decimal?)null;
+            actualCost = result.Assignments.All(a => a.ActualCost.HasValue) ? result.Assignments.Sum(a => a.ActualCost!.Value) + actualFixed : (decimal?)null;
+            if (!_options.RecalculateActualCosts && _task.ActualCost.HasValue) {
+                if (cost.HasValue && actualCost.HasValue) cost += _task.ActualCost.Value - actualCost.Value;
+                actualCost = _task.ActualCost;
+            }
         }
         return new ProjectTaskWorkSchedule(exactWork, exactActual, ProjectWork.Subtract(exactWork, exactActual),
             result.ActualDuration, result.RemainingDuration, cost, actualCost, _task.PhysicalPercentComplete, _task.Duration?.IsElapsed == true, _task.ActualFinish.HasValue, HasActuals);

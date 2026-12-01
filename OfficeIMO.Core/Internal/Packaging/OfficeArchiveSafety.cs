@@ -581,7 +581,7 @@ internal static partial class OfficeArchiveSafety {
         internal long UncompressedSize { get; }
         internal byte[] NameBytes { get; }
         internal long LocalHeaderOffset { get; }
-        internal long PayloadUpperBound { get; }
+        internal long PayloadUpperBound { get; init; }
         internal ushort DosTime { get; }
         internal ushort DosDate { get; }
         internal ushort MadeBy { get; }

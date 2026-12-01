@@ -1,10 +1,7 @@
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Utilities;
-using System.IO.Packaging;
 using System.Xml;
 using System.Diagnostics;
 using System.IO.Compression;
@@ -88,10 +85,10 @@ namespace OfficeIMO.Excel {
             SaveCustomDocumentProperties();
             ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.SaveCustomDocumentProperties");
 
-            if (!fastWritersReadWorksheets) ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
-            WorkbookRoot.Save();
+            if (!fastWritersReadWorksheets) CommitMaterializedPivotXml();
+            ExcelPartRef.Workbook(this).SaveRoot();
             ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.SaveWorkbookRoot");
-            if (!_keepModifiedTimestampOnSave) _spreadSheetDocument.PackageProperties.Modified = DateTime.UtcNow;
+            if (!_keepModifiedTimestampOnSave) StampMaterializedModificationTime();
             ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.UpdatePackageProperties");
         }
 
@@ -121,12 +118,12 @@ namespace OfficeIMO.Excel {
 
         private SavePayload PreparePackageForSave(ExcelSaveOptions? options, bool closeDocument = true, bool prepareForEncryption = false) {
             PrepareWorkbookForSave(options);
-            var carriageReturnParts = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
+            var carriageReturnParts = CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this));
             var worksheetGrids = CollectLoadedWorksheetGrids();
 
             PackagePropertiesSnapshot propertiesSnapshot = PackagePropertiesSnapshot.Capture(this);
             using Stream snapshot = CreatePackageSaveScratch("Save", FileOptions.SequentialScan, options, prepareForEncryption);
-            using (_spreadSheetDocument.Clone(snapshot)) { }
+            CopyMaterializedPackage(snapshot);
             snapshot.Flush();
             ThrowIfPackageMaterializationExceedsLimit(snapshot.Length, options);
 
@@ -149,39 +146,28 @@ namespace OfficeIMO.Excel {
             return new SavePayload(packageBytes, propertiesSnapshot, closeDocument, applyPackageProperties: _packagePropertiesDirty, prepareForEncryption);
         }
 
-        internal static Dictionary<string, OpenXmlElement> CollectLoadedCarriageReturnParts(WorkbookPart workbookPart) {
-            var carriageReturnParts = new Dictionary<string, OpenXmlElement>(StringComparer.Ordinal);
-            foreach (var part in workbookPart.WorksheetParts) {
-                if (!part.IsRootElementLoaded) continue;
-
-                Worksheet? worksheet = part.Worksheet;
-                if (worksheet == null || !ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet)) continue;
-
-                carriageReturnParts.Add(part.Uri.OriginalString.TrimStart('/'), worksheet);
+        private static Dictionary<string, OfficeXmlNode> CollectLoadedCarriageReturnParts(ExcelPartRef workbook) {
+            var affected = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+            foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.Worksheet).Append(workbook.WorkbookSharedStrings)) {
+                if (!part.IsRootLoaded) continue;
+                OfficeXmlNode root = part.Root;
+                if (HasMaterializedCarriageReturnText(root)) affected.Add(part.Name.TrimStart('/'), root);
             }
-
-            SharedStringTablePart? sharedStringsPart = workbookPart.SharedStringTablePart;
-            if (sharedStringsPart?.IsRootElementLoaded == true
-                && sharedStringsPart.SharedStringTable is SharedStringTable sharedStrings
-                && ExcelWorksheetMetadataScan.HasCarriageReturnText(sharedStrings)) {
-                carriageReturnParts.Add(sharedStringsPart.Uri.OriginalString.TrimStart('/'), sharedStrings);
-            }
-
-            return carriageReturnParts;
+            return affected;
         }
 
         private Dictionary<string, ExcelWorksheetGrid> CollectLoadedWorksheetGrids() {
             var worksheets = new Dictionary<string, ExcelWorksheetGrid>(StringComparer.Ordinal);
-            foreach (WorksheetPart part in WorkbookPartRoot.WorksheetParts) {
-                if (ExcelSheet.TryGetLoadedGrid(part, out ExcelWorksheetGrid grid)) {
-                    worksheets.Add(part.Uri.OriginalString.TrimStart('/'), grid);
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(this)) {
+                if (part.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)) {
+                    worksheets.Add(part.Name.TrimStart('/'), grid);
                 }
             }
             return worksheets;
         }
 
         private static void RewritePackageWithOwnedParts(
-            Stream source, Stream destination, IReadOnlyDictionary<string, OpenXmlElement> affected,
+            Stream source, Stream destination, IReadOnlyDictionary<string, OfficeXmlNode> affected,
             IReadOnlyDictionary<string, ExcelWorksheetGrid> worksheetGrids) {
             source.Position = 0;
             int replaced = 0;
@@ -198,8 +184,8 @@ namespace OfficeIMO.Excel {
                     if (worksheetGrids.TryGetValue(entry.FullName, out ExcelWorksheetGrid? grid)) {
                         ExcelSheet.WriteWorksheet(grid, target);
                         writtenGrids++;
-                    } else if (affected.TryGetValue(entry.FullName, out OpenXmlElement? root)) {
-                        ExcelXmlPartWriter.WritePreservingLineEndings(target, root.WriteTo);
+                    } else if (affected.TryGetValue(entry.FullName, out OfficeXmlNode root)) {
+                        ExcelXmlPartWriter.WritePreservingLineEndings(target, writer => ExcelPartRef.WriteMarkup(root, writer));
                         replaced++;
                     } else {
                         using Stream original = entry.Open();
@@ -440,7 +426,8 @@ namespace OfficeIMO.Excel {
         private void ReloadFromBytes(byte[] packageBytes, bool simplePackageContentKnown = false, Stream? reusablePackageStream = null) {
             var previousSheetParts = _sheetPartsBeforePackageClose ?? CaptureActiveSheetPartsForReload(refreshSparklinePositions: true);
             var previousDrawingHandles = _drawingHandlesBeforePackageClose ?? CaptureDrawingHandlesForReload(previousSheetParts);
-            var previousDocument = _spreadSheetDocument;
+            var previousPageBreakHandles = _pageBreakHandlesBeforePackageClose ?? CapturePageBreakHandlesForReload(previousSheetParts);
+            IDisposable previousDocument = GetMaterializedPackageLifetime();
             var previousPackageStream = _packageStream;
             bool keepPackageStream = _copyPackageToSourceOnDispose || _copyPackageToFilePathOnDispose;
             bool previousDocumentDisposed = false;
@@ -481,20 +468,18 @@ namespace OfficeIMO.Excel {
                 mem.Position = 0;
             }
 
-            var reopenSettings = new OpenSettings { AutoSave = false };
-            _spreadSheetDocument = SpreadsheetDocument.Open(mem, true, reopenSettings);
-            _workBookPart = WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            _sharedStringTablePart = null;
+            ReopenMaterializedPackage(mem);
             _sharedStringCache.Clear();
             _sharedStringTableCount = -1;
             _sharedStringTableDirty = false;
             _cachedSheets = null;
             _sheetCacheDirty = true;
             _packageStream = keepPackageStream ? mem : null;
-            RebindSheetWrappersAfterPackageReload(previousSheetParts);
+            RebindSheetWrappersAfterPackageReload(previousSheetParts, pageBreaks: previousPageBreakHandles);
             RebindDrawingHandlesAfterPackageReload(previousDrawingHandles);
             _sheetPartsBeforePackageClose = null;
             _drawingHandlesBeforePackageClose = null;
+            _pageBreakHandlesBeforePackageClose = null;
             ReinitializePackageBoundHelpers();
             MarkPackageClean(reuseOwnedFileBackedStream ? null : packageBytes, simplePackageContentKnown);
 
@@ -502,7 +487,7 @@ namespace OfficeIMO.Excel {
                 DisposeStream(previousPackageStream);
             }
 
-            if (!previousDocumentDisposed && previousDocument != null && !ReferenceEquals(previousDocument, _spreadSheetDocument)) {
+            if (!previousDocumentDisposed && previousDocument != null && !ReferenceEquals(previousDocument, GetMaterializedPackageLifetime())) {
                 try { previousDocument.Dispose(); } catch { }
             }
         }
@@ -632,15 +617,11 @@ namespace OfficeIMO.Excel {
             ExcelSaveOptions? options,
             CancellationToken cancellationToken = default) {
             if (options?.ValidateOpenXml != true) return;
-            cancellationToken.ThrowIfCancellationRequested();
-            using SpreadsheetDocument document = SpreadsheetDocument.Open(packageStream, false);
-            var validator = new OpenXmlValidator();
-            var errors = validator.Validate(document, cancellationToken)
-                .Select(error => $"{error.ErrorType}: {error.Description} at {error.Path}")
-                .ToArray();
-            cancellationToken.ThrowIfCancellationRequested();
-            if (errors.Length > 0) {
-                throw new InvalidOperationException("OpenXML validation failed:\n" + string.Join("\n", errors));
+            IReadOnlyList<ExcelPackageStructureIssue> issues = ExcelPackageStructureValidator.Validate(packageStream,
+                maximumErrors: 100, cancellationToken: cancellationToken);
+            if (issues.Count > 0) {
+                throw new InvalidOperationException("OpenXML validation failed:\n" + string.Join("\n", issues.Select(issue =>
+                    issue.PartName + (issue.Path == null ? string.Empty : " " + issue.Path) + ": " + issue.Message)));
             }
         }
     }

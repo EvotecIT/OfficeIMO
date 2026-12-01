@@ -14,12 +14,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape source = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));
-            Shape shape = Assert.IsType<Shape>(source.Element);
+            Shape shape = PowerPointPackageFixture.ReadShapeMarkup(source);
             ShapeProperties properties = shape.ShapeProperties!;
             properties.RemoveAllChildren<A.SolidFill>();
-            A.FormatScheme format = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.ThemePart!.Theme!.ThemeElements!
-                .FormatScheme!;
+            A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
             format.FillStyleList!.ReplaceChild(new A.SolidFill(
                     new A.SchemeColor { Val = A.SchemeColorValues.PhColor }),
                 format.FillStyleList.ChildElements[0]);
@@ -40,6 +38,8 @@ namespace OfficeIMO.Tests {
                     Index = A.FontCollectionIndexValues.Minor
                 });
 
+            PowerPointPackageFixture.WriteFormatScheme(slide, format);
+            PowerPointPackageFixture.WriteShapeMarkup(source, shape);
             OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
             Assert.Equal(OfficeColor.FromRgb(17, 34, 51), image!.GetPixel(40, 40));

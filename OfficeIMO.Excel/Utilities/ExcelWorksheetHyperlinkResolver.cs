@@ -1,78 +1,63 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Utilities {
-    internal static class ExcelWorksheetHyperlinkResolver {
-        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(WorksheetPart worksheetPart) {
-            return BuildMap(worksheetPart, 1, 1, ExcelA1.MaxRows, ExcelA1.MaxColumns);
-        }
-
-        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(WorksheetPart worksheetPart, string? boundsRangeA1) {
+    internal static partial class ExcelWorksheetHyperlinkResolver {
+        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(object worksheetPart, string? boundsRangeA1) {
             if (!string.IsNullOrWhiteSpace(boundsRangeA1) &&
                 ExcelA1.TryParseRange(boundsRangeA1!, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                 return BuildMap(worksheetPart, firstRow, firstColumn, lastRow, lastColumn);
             }
-
-            return BuildMap(worksheetPart);
+            return BuildMap(worksheetPart, 1, 1, ExcelA1.MaxRows, ExcelA1.MaxColumns);
         }
 
-        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(WorksheetPart worksheetPart, int firstBoundRow, int firstBoundColumn, int lastBoundRow, int lastBoundColumn) {
+        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(object worksheetPart,
+            int firstBoundRow, int firstBoundColumn, int lastBoundRow, int lastBoundColumn) {
             ArgumentNullException.ThrowIfNull(worksheetPart);
+            return BuildMap(ExcelPartRef.FromSdk(worksheetPart), firstBoundRow, firstBoundColumn, lastBoundRow, lastBoundColumn);
+        }
 
-            var worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-            var hyperlinks = worksheet.Elements<Hyperlinks>().FirstOrDefault();
-            if (hyperlinks == null) {
-                return new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
-            }
-
-            var externalRelationships = worksheetPart.HyperlinkRelationships
-                .Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
-                .ToDictionary(relationship => relationship.Id!, relationship => relationship, StringComparer.OrdinalIgnoreCase);
+        private static Dictionary<string, ExcelHyperlinkInfo> BuildMap(ExcelPartRef part,
+            int firstBoundRow, int firstBoundColumn, int lastBoundRow, int lastBoundColumn) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = part.Root;
+            if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
+            OfficeXmlNode hyperlinks = worksheet.Child(spreadsheet, "hyperlinks");
             var map = new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
+            if (hyperlinks.IsNone) return map;
 
-            foreach (Hyperlink hyperlink in hyperlinks.Elements<Hyperlink>()) {
-                string? reference = hyperlink.Reference?.Value;
-                if (string.IsNullOrWhiteSpace(reference)) {
-                    continue;
-                }
-
-                ExcelHyperlinkInfo? snapshot = CreateSnapshot(hyperlink, externalRelationships);
-                if (snapshot == null) {
-                    continue;
-                }
-
-                AddReference(map, reference!, snapshot, firstBoundRow, firstBoundColumn, lastBoundRow, lastBoundColumn);
+            var targets = part.Hyperlinks().Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
+                .ToDictionary(relationship => relationship.Id, relationship => relationship.Target, StringComparer.OrdinalIgnoreCase);
+            Uri? ResolveTarget(string id) => targets.TryGetValue(id, out Uri? uri) ? uri : null;
+            foreach (OfficeXmlNode hyperlink in hyperlinks.Children(spreadsheet, "hyperlink")) {
+                string? reference = hyperlink.Attribute("ref");
+                if (string.IsNullOrWhiteSpace(reference)) continue;
+                ExcelHyperlinkInfo? snapshot = CreateSnapshot(hyperlink, ResolveTarget);
+                if (snapshot != null) AddReference(map, reference!, snapshot, firstBoundRow, firstBoundColumn, lastBoundRow, lastBoundColumn);
             }
-
             return map;
         }
 
         /// <summary>Resolves both the external source and its optional document bookmark for public metadata.</summary>
-        internal static ExcelHyperlinkInfo? CreateSnapshot(Hyperlink hyperlink, IReadOnlyDictionary<string, HyperlinkRelationship> externalRelationships) {
-            string? target = null;
-            bool isExternal = false;
-
-            string? relationshipId = hyperlink.Id?.Value;
-            if (!string.IsNullOrWhiteSpace(relationshipId) && externalRelationships.TryGetValue(relationshipId!, out HyperlinkRelationship? relationship)) {
-                target = ExternalTargetText(relationship.Uri);
-                isExternal = true;
-                if (!string.IsNullOrEmpty(target) && !string.IsNullOrEmpty(hyperlink.Location?.Value)) {
-                    int fragment = target!.IndexOf('#');
-                    if (fragment >= 0) target = target.Substring(0, fragment);
-                    target += "#" + hyperlink.Location!.Value;
-                }
-            } else if (!string.IsNullOrWhiteSpace(hyperlink.Location?.Value)) {
-                target = hyperlink.Location!.Value!;
+        private static ExcelHyperlinkInfo? CreateSnapshot(OfficeXmlNode hyperlink, Func<string, Uri?> resolveTarget) {
+            string? relationshipId = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
+            Uri? resolved = !string.IsNullOrWhiteSpace(relationshipId) ? resolveTarget(relationshipId!) : null;
+            bool isExternal = resolved != null;
+            string? location = hyperlink.Attribute("location");
+            string? target = isExternal ? ExternalTargetText(resolved) : location;
+            if (isExternal && !string.IsNullOrEmpty(target) && !string.IsNullOrEmpty(location)) {
+                int fragment = target!.IndexOf('#');
+                if (fragment >= 0) target = target.Substring(0, fragment);
+                target += "#" + location;
             }
+            if (string.IsNullOrWhiteSpace(target)) return null;
 
-            if (string.IsNullOrWhiteSpace(target)) {
-                return null;
-            }
-
+            string? tooltip = hyperlink.Attribute("tooltip");
             return new ExcelHyperlinkInfo {
                 IsExternal = isExternal,
                 Target = target!,
-                Tooltip = string.IsNullOrWhiteSpace(hyperlink.Tooltip?.Value) ? null : hyperlink.Tooltip!.Value,
+                Tooltip = string.IsNullOrWhiteSpace(tooltip) ? null : tooltip,
             };
         }
 

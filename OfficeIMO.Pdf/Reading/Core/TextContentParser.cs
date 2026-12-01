@@ -65,41 +65,6 @@ internal static partial class TextContentParser {
 
     // A graphics state is several hundred bytes. Restoring reads it in place, where Stack<T>.Pop
     // would copy the whole state out and again into the caller for every Q operator.
-    private const int MaximumGlyphMemosPerFont = 4096;
-    private const int MaximumPooledGlyphMemos = 16;
-    private const int MaximumPooledGlyphMemoEntries = 1024;
-
-    // Each content stream memoizes its fonts' codes; later streams on this thread reuse the cleared tables.
-    [ThreadStatic]
-    private static List<Dictionary<int, GlyphMemo>>? t_glyphMemoPool;
-
-    private static Dictionary<int, GlyphMemo> RentGlyphMemo() {
-        List<Dictionary<int, GlyphMemo>>? pool = t_glyphMemoPool;
-        if (pool is null || pool.Count == 0) return new Dictionary<int, GlyphMemo>();
-        Dictionary<int, GlyphMemo> memo = pool[pool.Count - 1];
-        pool.RemoveAt(pool.Count - 1);
-        return memo;
-    }
-
-    private static void ReturnGlyphMemos(Dictionary<string, Dictionary<int, GlyphMemo>>? memos) {
-        if (memos is null) return;
-        List<Dictionary<int, GlyphMemo>> pool = t_glyphMemoPool ??= new List<Dictionary<int, GlyphMemo>>();
-        foreach (Dictionary<int, GlyphMemo> memo in memos.Values) {
-            if (pool.Count >= MaximumPooledGlyphMemos || memo.Count > MaximumPooledGlyphMemoEntries) continue;
-            memo.Clear();
-            pool.Add(memo);
-        }
-    }
-
-    private static int GetGlyphMemoKey(byte[] code) => code.Length == 1 ? code[0] : 0x10000 | (code[0] << 8) | code[1];
-
-    // Decoded text and advance of one character code of one font resource; either may be unknown yet.
-    private struct GlyphMemo {
-        public string? Text;
-        public double Width;
-        public bool HasWidth;
-    }
-
     private sealed class TextGraphicsStateStack {
         private TextGraphicsState[] _items = new TextGraphicsState[8];
 
@@ -456,6 +421,7 @@ internal static partial class TextContentParser {
         System.Func<string, string?>? baseFontForResource = null,
         System.Func<string, bool>? isType3FontResource = null,
         System.Func<string, string?>? drawingFontFamilyForResource = null,
+        System.Func<string, PdfFontResource?>? drawingFontForResource = null,
         System.Func<string, int?>? fontWeightForResource = null,
         System.Func<string, int?>? fontDescriptorFlagsForResource = null,
         PdfPageOptionalContentVisibility? optionalContentVisibility = null,
@@ -1353,7 +1319,25 @@ internal static partial class TextContentParser {
             decodedGlyphLogicalTexts.Clear();
             bool hasUndecodableGlyph = false;
             double advTotal = 0;
-            string wholeDecoded = NormalizeDecodedGlyphText(DecodeRun(bytes) ?? string.Empty);
+            // A whole fixed-width CID and its glyph use the same memo entry. Resolve both from
+            // that entry only when it already holds a complete decode and fits this run's budget.
+            Dictionary<int, GlyphMemo>? singleCidMemos = null;
+            GlyphMemo singleCidMemo = default;
+            int singleCidKey = 0;
+            string? decodedFromMemo = null;
+            if (bytes.Length == 2 && twoByteFont is { PredefinedCMap: null, Encoding: "Identity-H" or "Identity-V" } &&
+                useLogicalTextFilters && retainGlyphAndPaintEvidence && !isArtifact && !isHidden &&
+                actualTextState is null && !ignoreActualText && !forceCannotRestamp && kerningAfterByte is null) {
+                singleCidMemos = GetGlyphMemo();
+                singleCidKey = GetGlyphMemoKey(bytes);
+                if (singleCidMemos.TryGetValue(singleCidKey, out singleCidMemo) &&
+                    singleCidMemo.HasWidth && singleCidMemo.Text is { } memoText) {
+                    int remaining = textOutputBudget.GetRemainingDecodedTextCharacters();
+                    if (remaining > 0 && memoText.Length <= remaining) decodedFromMemo = memoText;
+                }
+            }
+
+            string wholeDecoded = NormalizeDecodedGlyphText(decodedFromMemo ?? DecodeRun(bytes) ?? string.Empty);
             // A complete run is the mapping contract. Later glyph-width decoding can
             // supply fragments of a composite code and must not change that outcome.
             PdfUnsupportedTextMappingException? wholeRunMappingFailure = unsupportedMapping;
@@ -1418,7 +1402,9 @@ internal static partial class TextContentParser {
                     ch = t[0];
                     decodedGlyphCharacters++;
                 }
-                double w1000 = hasCompleteMemo ? memo.Width : GetGlyphWidth1000(g);
+                double w1000 = hasCompleteMemo ? memo.Width
+                    : singleGlyphRun && decodedFromMemo is not null ? singleCidMemo.Width
+                    : GetGlyphWidth1000(g);
                 double advGlyph = ((w1000 / 1000.0) * size + charSpacing + (step == 1 && bytes[idx] == 0x20 ? wordSpacing : 0)
                     + (kerningAfterByte != null ? kerningAfterByte[idx + step - 1] : 0D)) * hScale;
                 if (ch != '\0') {
@@ -1511,12 +1497,29 @@ internal static partial class TextContentParser {
                 outputIntentColorTransform == null &&
                 !forceCannotRestamp;
             double restampFontSize = size * unitYLength;
-            IReadOnlyList<double>? transformedCharacterAdvances = retainGlyphAndPaintEvidence && !hasUndecodableGlyph && decodedAdvances.Count == textOut.Length
-                ? ScaleAdvances(decodedAdvances, unitXLength)
-                : null;
-            double[]? transformedGlyphPaintedAdvances = retainGlyphAndPaintEvidence && decodedGlyphPaintedAdvances.Count == decodedGlyphCharacterLengths.Count
-                ? ScaleAdvances(decodedGlyphPaintedAdvances, unitXLength)
-                : null;
+            SingleCidSpanEvidence? singleCidEvidence = null;
+            if (singleCidMemos is not null && !hasUndecodableGlyph && !usedWholeDecodedText && textOut.Length == 1 &&
+                decodedAdvances.Count == 1 && decodedGlyphCharacterLengths.Count == 1 &&
+                decodedGlyphPaintedAdvances.Count == 1 && decodedGlyphBytes.Count == 1 &&
+                (decodedFromMemo is not null || singleCidMemos.TryGetValue(singleCidKey, out singleCidMemo))) {
+                double characterAdvance = decodedAdvances[0] * unitXLength;
+                double glyphPaintedAdvance = decodedGlyphPaintedAdvances[0] * unitXLength;
+                singleCidEvidence = singleCidMemo.SingleCidEvidence;
+                if (singleCidEvidence is null || !singleCidEvidence.HasAdvances(characterAdvance, glyphPaintedAdvance)) {
+                    singleCidEvidence = new SingleCidSpanEvidence(decodedGlyphBytes[0], characterAdvance, glyphPaintedAdvance);
+                    singleCidMemo.SingleCidEvidence = singleCidEvidence;
+                    singleCidMemos[singleCidKey] = singleCidMemo;
+                }
+            }
+
+            IReadOnlyList<double>? transformedCharacterAdvances =
+                retainGlyphAndPaintEvidence && !hasUndecodableGlyph && decodedAdvances.Count == textOut.Length
+                    ? singleCidEvidence?.CharacterAdvances ?? ScaleAdvances(decodedAdvances, unitXLength)
+                    : null;
+            double[]? transformedGlyphPaintedAdvances =
+                retainGlyphAndPaintEvidence && decodedGlyphPaintedAdvances.Count == decodedGlyphCharacterLengths.Count
+                    ? singleCidEvidence?.GlyphPaintedAdvances ?? ScaleAdvances(decodedGlyphPaintedAdvances, unitXLength)
+                    : null;
             bool useStrokePaint = !usesVisibleFill && usesVisibleStroke;
             OfficeColor paintColor = useStrokePaint ? strokeColor : fillColor;
             OfficeColor visibleColor = ApplyTextOpacity(paintColor, useStrokePaint);
@@ -1651,7 +1654,7 @@ internal static partial class TextContentParser {
                     baseFontForResource?.Invoke(font),
                     spanClipPath,
                     paintOrder,
-                    drawingFontFamilyForResource?.Invoke(font),
+                    drawingFontForResource is null ? drawingFontFamilyForResource?.Invoke(font) : null,
                     pendingLineBreaks,
                     logicalLeadingSpace,
                     logicalTrailingSpace,
@@ -1669,7 +1672,7 @@ internal static partial class TextContentParser {
                     retainGlyphAndPaintEvidence ? GetVisualPaintIdentity() : null,
                     spanGlyphsCoverPaintedText ? spanGlyphCharacterLengths : null,
                     spanGlyphsCoverPaintedText && spanGlyphBytes.Count == spanGlyphCharacterLengths.Count
-                        ? spanGlyphBytes
+                        ? (IReadOnlyList<byte[]>?)singleCidEvidence?.GlyphCodes ?? spanGlyphBytes
                         : null,
                     spanGlyphPaintedAdvances?.Length == spanGlyphCharacterLengths.Count &&
                         !hasUndecodableGlyph && spanGlyphCharacters == paintedText.Length
@@ -1688,7 +1691,8 @@ internal static partial class TextContentParser {
                     fontWeight: fontWeightForResource?.Invoke(font),
                     fontDescriptorFlags: fontDescriptorFlagsForResource?.Invoke(font),
                     embeddedLineBreakCounts: GetEmbeddedLineBreakCounts(rawText, normalizedText.Length),
-                    adoptEvidenceArrays: true);
+                    adoptEvidenceArrays: true,
+                    drawingFontSource: drawingFontForResource?.Invoke(font));
                 if (actualTextState is null && spanCharacterAdvances is null && transformedCharacterAdvances != null) {
                     span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetLeadingTrimmedBoundaries(
                         paintedText, spanText, transformedCharacterAdvances, characterAdvanceDirection);

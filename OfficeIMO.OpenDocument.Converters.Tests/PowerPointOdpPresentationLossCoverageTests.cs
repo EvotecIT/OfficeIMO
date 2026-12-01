@@ -12,38 +12,64 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class PowerPointOdpPresentationLossCoverageTests {
     [Fact]
+    public void ReportsTimingLossFromSelectedTransitionFallbacks() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "TransitionsThemes.pptx");
+        using PowerPointDocument source = PowerPointDocument.Load(path, new PowerPointLoadOptions {
+            AccessMode = DocumentAccessMode.ReadOnly,
+            OpenSettings = new OfficeOpenXmlLoadSettings {
+                MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
+                MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2007
+            }
+        });
+
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionMapping timing = Assert.Single(conversion.Report.Mappings, mapping => mapping.Feature == "slide-transition-timing");
+        Assert.Equal(OdfConversionMappingStatus.Unsupported, timing.Status);
+        Assert.Equal(9, timing.Count);
+
+        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
+        Assert.Equal(source.Slides.Count, reopened.Slides.Count);
+        Assert.Equal("fade", reopened.Slides[10].TransitionStyle);
+    }
+
+    [Fact]
     public void PicturePlaceholderIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
         source.Slides[0].AddImage(image, OfficeImageFormat.Png);
-        Picture picture = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        Picture picture = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Picture>().Single();
         picture.NonVisualPictureProperties!.ApplicationNonVisualDrawingProperties!
             .Append(new PlaceholderShape { Type = PlaceholderValues.Picture });
 
-        AssertLoss(source, "placeholder-roles");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "placeholder-roles");
     }
 
     [Fact]
     public void NonTextShapePlaceholderIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
-        Shape shape = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        Shape shape = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Shape>().Single();
         shape.TextBody?.Remove();
         shape.NonVisualShapeProperties!.ApplicationNonVisualDrawingProperties!
             .Append(new PlaceholderShape { Type = PlaceholderValues.Object });
 
-        AssertLoss(source, "placeholder-roles");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "placeholder-roles");
     }
 
     [Fact]
     public void TextPlaceholderIndexAndOrientationAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddTextBox("Agenda",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(50));
-        Shape shape = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        Shape shape = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Shape>().Single();
         PlaceholderShape placeholder = shape.NonVisualShapeProperties!
             .ApplicationNonVisualDrawingProperties!.GetFirstChild<PlaceholderShape>()
@@ -56,44 +82,54 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         Assert.Equal(7U, shape.NonVisualShapeProperties.ApplicationNonVisualDrawingProperties
             .GetFirstChild<PlaceholderShape>()?.Index?.Value);
 
-        AssertLoss(source, "placeholder-metadata");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "placeholder-metadata");
     }
 
     [Fact]
     public void ThemeRunColorIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddTextBox("Theme",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(50));
-        A.Run run = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Run run = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<A.Run>().Single();
         run.RunProperties ??= new A.RunProperties();
         run.RunProperties.Append(new A.SolidFill(new A.SchemeColor {
             Val = A.SchemeColorValues.Accent1 }));
 
-        AssertLoss(source, "text-colors");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "text-colors");
     }
 
     [Fact]
     public void AuthoredThemeAndRunTypographyAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddTextBox("Spaced",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(50));
-        A.Run run = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
-            .Descendants<A.Run>().Single();
-        run.RunProperties ??= new A.RunProperties();
-        run.RunProperties.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "spc", "", "120"));
-        AssertLoss(source, "text-typography");
+        using (var fixture = new PowerPointPptxFixture(source)) {
+            A.Run run = fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.Run>().Single();
+            run.RunProperties ??= new A.RunProperties();
+            run.RunProperties.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "spc", "", "120"));
+            using PowerPointDocument loaded = fixture.Load();
+            AssertLoss(loaded, "text-typography");
+        }
 
-        var theme = source.OpenXmlDocument.PresentationPart.SlideMasterParts.First().ThemePart!.Theme!;
-        theme.ThemeElements!.ColorScheme!.Descendants<A.RgbColorModelHex>().First().Val = "123456";
-        AssertLoss(source, "theme");
+        using (var fixture = new PowerPointPptxFixture(source)) {
+            var theme = fixture.Package.PresentationPart!.SlideMasterParts.First().ThemePart!.Theme!;
+            theme.ThemeElements!.ColorScheme!.Descendants<A.RgbColorModelHex>().First().Val = "123456";
+            using PowerPointDocument loaded = fixture.Load();
+            AssertLoss(loaded, "theme");
+        }
     }
 
     [Fact]
     public void SlideThemeAndColorMapOverridesAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        SlidePart slide = source.OpenXmlDocument.PresentationPart!.SlideParts.First();
+        using var fixture = new PowerPointPptxFixture(source);
+        SlidePart slide = fixture.Package.PresentationPart!.SlideParts.First();
         ThemeOverridePart theme = slide.AddNewPart<ThemeOverridePart>();
         theme.ThemeOverride = new A.ThemeOverride(new A.ColorScheme { Name = "Authored" });
-        AssertLoss(source, "theme");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "theme");
     }
 
     [Fact]
@@ -101,11 +137,13 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         using PowerPointDocument source = CreateBlankPowerPoint();
         OdfConversionResult<OdpPresentation> baseline = source.ConvertToOpenDocumentWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "theme");
-        SlidePart slide = source.OpenXmlDocument.PresentationPart!.SlideParts.First();
+        using var fixture = new PowerPointPptxFixture(source);
+        SlidePart slide = fixture.Package.PresentationPart!.SlideParts.First();
         slide.Slide!.ColorMapOverride = new ColorMapOverride(new A.OverrideColorMapping {
             Accent1 = A.ColorSchemeIndexValues.Accent2
         });
-        AssertLoss(source, "theme");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "theme");
     }
 
     [Fact]
@@ -128,87 +166,100 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     [Fact]
     public void EmbeddedPowerPointFontIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        Presentation presentation = source.OpenXmlDocument.PresentationPart!.Presentation!;
+        using var fixture = new PowerPointPptxFixture(source);
+        Presentation presentation = fixture.Package.PresentationPart!.Presentation!;
         presentation.Append(new EmbeddedFontList(new EmbeddedFont()));
 
-        AssertLoss(source, "embedded-fonts");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "embedded-fonts");
     }
 
     [Fact]
     public void TransformedDefaultRunColorIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddTextBox("Alpha",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(50));
-        A.Paragraph paragraph = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Paragraph paragraph = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<A.Paragraph>().Single();
         paragraph.ParagraphProperties ??= new A.ParagraphProperties();
         paragraph.ParagraphProperties.Append(new A.DefaultRunProperties(
             new A.SolidFill(new A.RgbColorModelHex(new A.Alpha { Val = 50000 }) {
                 Val = "336699" })));
 
-        AssertLoss(source, "text-colors");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "text-colors");
     }
 
     [Fact]
     public void PlainRgbParagraphDefaultColorIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddTextBox("Inherited",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(50));
-        A.Paragraph paragraph = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Paragraph paragraph = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<A.Paragraph>().Single();
         paragraph.ParagraphProperties ??= new A.ParagraphProperties();
         paragraph.ParagraphProperties.Append(new A.DefaultRunProperties(
             new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
 
-        AssertLoss(source, "text-colors");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "text-colors");
     }
 
     [Fact]
     public void InheritedDefaultRunFormattingIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddTextBox("Inherited",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(50));
-        A.Paragraph paragraph = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Paragraph paragraph = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<A.Paragraph>().Single();
         paragraph.ParagraphProperties ??= new A.ParagraphProperties();
         paragraph.ParagraphProperties.Append(new A.DefaultRunProperties { Bold = true, FontSize = 1600 });
 
-        AssertLoss(source, "text-typography");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "text-typography");
     }
 
     [Fact]
     public void EmptyParagraphEndRunFormattingIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(50));
-        A.Paragraph paragraph = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Paragraph paragraph = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<A.Paragraph>().Single();
         paragraph.Append(new A.EndParagraphRunProperties { FontSize = 1600 });
 
-        AssertLoss(source, "text-typography");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "text-typography");
     }
 
     [Fact]
     public void ThemeHighlightAndSpeakerNoteColorAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddTextBox("Highlight",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(50));
-        A.Run run = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
-            .Descendants<A.Run>().Single();
-        run.RunProperties ??= new A.RunProperties();
-        run.RunProperties.Append(new A.Highlight(new A.SchemeColor {
-            Val = A.SchemeColorValues.Accent1 }));
-        AssertLoss(source, "text-colors");
+        using (var fixture = new PowerPointPptxFixture(source)) {
+            A.Run run = fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.Run>().Single();
+            run.RunProperties ??= new A.RunProperties();
+            run.RunProperties.Append(new A.Highlight(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+            using PowerPointDocument loaded = fixture.Load();
+            AssertLoss(loaded, "text-colors");
+        }
 
-        run.RunProperties.RemoveAllChildren<A.Highlight>();
         source.Slides[0].Notes.Text = "Speaker note";
-        A.Run noteRun = source.OpenXmlDocument.PresentationPart!.SlideParts.First()
-            .NotesSlidePart!.NotesSlide!.Descendants<A.Run>().Single();
-        noteRun.RunProperties ??= new A.RunProperties();
-        noteRun.RunProperties.Append(new A.SolidFill(new A.SchemeColor {
-            Val = A.SchemeColorValues.Accent1 }));
-        AssertLoss(source, "text-colors");
+        using (var fixture = new PowerPointPptxFixture(source)) {
+            A.Run noteRun = fixture.Package.PresentationPart!.SlideParts.First()
+                .NotesSlidePart!.NotesSlide!.Descendants<A.Run>().Single();
+            noteRun.RunProperties ??= new A.RunProperties();
+            noteRun.RunProperties.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+            using PowerPointDocument loaded = fixture.Load();
+            AssertLoss(loaded, "text-colors");
+        }
     }
 
     [Fact]
     public void AuthoredHandoutMasterIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        PresentationPart presentation = source.OpenXmlDocument.PresentationPart!;
+        using var fixture = new PowerPointPptxFixture(source);
+        PresentationPart presentation = fixture.Package.PresentationPart!;
         HandoutMasterPart handout = presentation.HandoutMasterPart ?? presentation.AddNewPart<HandoutMasterPart>();
         CommonSlideData common = (CommonSlideData)presentation.SlideMasterParts.First()
             .SlideMaster!.CommonSlideData!.CloneNode(true);
@@ -216,96 +267,116 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
         handout.HandoutMaster = new HandoutMaster(common);
 
-        AssertLoss(source, "handout-master");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "handout-master");
     }
 
     [Fact]
     public void AuthoredShowPropertiesAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        PresentationPart presentation = source.OpenXmlDocument.PresentationPart!;
+        using var fixture = new PowerPointPptxFixture(source);
+        PresentationPart presentation = fixture.Package.PresentationPart!;
         PresentationPropertiesPart properties = presentation.PresentationPropertiesPart ??
             presentation.AddNewPart<PresentationPropertiesPart>();
         properties.PresentationProperties = new PresentationProperties(
             new ShowProperties { Loop = true });
 
-        AssertLoss(source, "slide-show-settings");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "slide-show-settings");
     }
 
     [Fact]
     public void PowerPointPrintPropertiesAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        PresentationPart presentation = source.OpenXmlDocument.PresentationPart!;
+        using var fixture = new PowerPointPptxFixture(source);
+        PresentationPart presentation = fixture.Package.PresentationPart!;
         PresentationPropertiesPart properties = presentation.PresentationPropertiesPart ??
             presentation.AddNewPart<PresentationPropertiesPart>();
         properties.PresentationProperties ??= new PresentationProperties();
         properties.PresentationProperties.Append(new DocumentFormat.OpenXml.OpenXmlUnknownElement(
             "p", "prnPr", "http://schemas.openxmlformats.org/presentationml/2006/main"));
 
-        AssertLoss(source, "presentation-properties");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "presentation-properties");
     }
 
     [Fact]
     public void PerSlideNotesBackgroundAndMasterVisibilityAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].Notes.Text = "Speaker note";
-        NotesSlide notes = source.OpenXmlDocument.PresentationPart!.SlideParts.First()
-            .NotesSlidePart!.NotesSlide!;
         OdfConversionResult<OdpPresentation> baseline = source.ConvertToOpenDocumentWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "notes-slide-appearance");
-        notes.CommonSlideData!.Background = new Background(new BackgroundProperties(
-            new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
-        AssertLoss(source, "notes-slide-appearance");
 
-        notes.CommonSlideData.Background = null;
-        notes.ShowMasterShapes = false;
-        AssertLoss(source, "notes-slide-appearance");
+        using (var fixture = new PowerPointPptxFixture(source)) {
+            NotesSlide notes = fixture.Package.PresentationPart!.SlideParts.First().NotesSlidePart!.NotesSlide!;
+            notes.CommonSlideData!.Background = new Background(new BackgroundProperties(
+                new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
+            using PowerPointDocument painted = fixture.Load();
+            AssertLoss(painted, "notes-slide-appearance");
+        }
+
+        using (var fixture = new PowerPointPptxFixture(source)) {
+            fixture.Package.PresentationPart!.SlideParts.First().NotesSlidePart!.NotesSlide!.ShowMasterShapes = false;
+            using PowerPointDocument withoutMaster = fixture.Load();
+            AssertLoss(withoutMaster, "notes-slide-appearance");
+        }
     }
 
     [Fact]
     public void SpeakerNoteParagraphLayoutAndTextBodyGeometryAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].Notes.Text = "Speaker note";
-        NotesSlide notes = source.OpenXmlDocument.PresentationPart!.SlideParts.First()
-            .NotesSlidePart!.NotesSlide!;
-        A.Paragraph paragraph = notes.Descendants<A.Paragraph>()
-            .Single(item => item.InnerText.Contains("Speaker note", StringComparison.Ordinal));
-        paragraph.ParagraphProperties = new A.ParagraphProperties { LeftMargin = 914400 };
-        AssertLoss(source, "paragraph-layout");
+        using (var fixture = new PowerPointPptxFixture(source)) {
+            NotesSlide notes = fixture.Package.PresentationPart!.SlideParts.First().NotesSlidePart!.NotesSlide!;
+            A.Paragraph paragraph = notes.Descendants<A.Paragraph>()
+                .Single(item => item.InnerText.Contains("Speaker note", StringComparison.Ordinal));
+            paragraph.ParagraphProperties = new A.ParagraphProperties { LeftMargin = 914400 };
+            using PowerPointDocument indented = fixture.Load();
+            AssertLoss(indented, "paragraph-layout");
+        }
 
-        paragraph.ParagraphProperties = null;
-        A.BodyProperties body = notes.Descendants<Shape>()
-            .Select(shape => shape.TextBody?.BodyProperties).First(item => item != null)!;
-        body.Rotation = 5400000;
-        AssertLoss(source, "notes-slide-appearance");
+        using (var fixture = new PowerPointPptxFixture(source)) {
+            NotesSlide notes = fixture.Package.PresentationPart!.SlideParts.First().NotesSlidePart!.NotesSlide!;
+            A.BodyProperties body = notes.Descendants<Shape>()
+                .Select(shape => shape.TextBody?.BodyProperties).First(item => item != null)!;
+            body.Rotation = 5400000;
+            using PowerPointDocument rotated = fixture.Load();
+            AssertLoss(rotated, "notes-slide-appearance");
+        }
     }
 
     [Fact]
     public void SpeakerNoteShapeDescriptionIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].Notes.Text = "Speaker note";
-        NotesSlide notes = source.OpenXmlDocument.PresentationPart!.SlideParts.First()
+        using var fixture = new PowerPointPptxFixture(source);
+        NotesSlide notes = fixture.Package.PresentationPart!.SlideParts.First()
             .NotesSlidePart!.NotesSlide!;
         notes.Descendants<Shape>().First().NonVisualShapeProperties!
             .NonVisualDrawingProperties!.Description = "Presenter context";
 
-        AssertLoss(source, "shape-accessibility");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "shape-accessibility");
     }
 
     [Fact]
     public void SolidSlideBackgroundEffectIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!.CommonSlideData!.Background =
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideParts.First().Slide!.CommonSlideData!.Background =
             new Background(new BackgroundProperties(new A.SolidFill(new A.RgbColorModelHex {
                 Val = "336699" })) { ShadeToTitle = true });
 
-        AssertLoss(source, "slide-backgrounds");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "slide-backgrounds");
     }
 
     [Fact]
     public void PowerPointShapeLocksAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
-        Shape shape = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        Shape shape = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Shape>().Single();
         NonVisualShapeDrawingProperties drawing = shape.NonVisualShapeProperties!
             .NonVisualShapeDrawingProperties!;
@@ -313,7 +384,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             drawing.AppendChild(new A.ShapeLocks());
         locks.NoMove = true;
 
-        AssertLoss(source, "shape-locks");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "shape-locks");
     }
 
     [Fact]
@@ -326,12 +398,14 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         OdfConversionResult<OdpPresentation> baseline = source.ConvertToOpenDocumentWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "shape-locks");
 
-        Picture picture = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        Picture picture = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Picture>().Single();
         A.PictureLocks locks = picture.NonVisualPictureProperties!
             .NonVisualPictureDrawingProperties!.GetFirstChild<A.PictureLocks>()!;
         locks.NoResize = true;
-        AssertLoss(source, "shape-locks");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "shape-locks");
     }
 
     [Fact]
@@ -341,11 +415,13 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
         source.Slides[0].AddImage(image, OfficeImageFormat.Png);
-        Picture picture = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        Picture picture = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Picture>().Single();
         picture.BlipFill!.SourceRectangle = new A.SourceRectangle { Left = -1000 };
 
-        AssertLoss(source, "shape-appearance");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "shape-appearance");
     }
 
     [Fact]
@@ -353,30 +429,36 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         using PowerPointDocument source = CreateBlankPowerPoint();
         OdfConversionResult<OdpPresentation> baseline = source.ConvertToOpenDocumentWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "view-settings");
-        source.OpenXmlDocument.PresentationPart!.ViewPropertiesPart!.ViewProperties!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.ViewPropertiesPart!.ViewProperties!
             .SlideViewProperties!.CommonSlideViewProperties!.SnapToGrid = true;
 
-        AssertLoss(source, "view-settings");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "view-settings");
     }
 
     [Fact]
     public void MasterHeaderFooterBehaviorIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.First().SlideMaster!
             .Append(new HeaderFooter { DateTime = true });
 
-        AssertLoss(source, "masters-layouts");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "masters-layouts");
     }
 
     [Fact]
     public void ShapeDescriptionIsExplicitAccessibilityLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
-        Shape shape = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        Shape shape = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Shape>().Single();
         shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Description = "Forecast chart";
 
-        AssertLoss(source, "shape-accessibility");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertLoss(loaded, "shape-accessibility");
     }
 
     [Fact]
@@ -391,12 +473,14 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     public void UnrelatedNonVisualExtensionDoesNotReportAccessibilityLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
-        Shape shape = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        Shape shape = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Shape>().Single();
         shape.NonVisualShapeProperties!.NonVisualDrawingProperties!
             .Append(new A.NonVisualDrawingPropertiesExtensionList());
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature == "shape-accessibility");
     }
@@ -509,15 +593,17 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     [Fact]
-    public void ReadingMissingPowerPointApplicationPropertiesDoesNotCreatePart() {
+    public void ConvertingPowerPointWithMissingApplicationPropertiesKeepsItsApplicationNameEmpty() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        if (source.OpenXmlDocument.ExtendedFilePropertiesPart is { } existingPart)
-            source.OpenXmlDocument.DeletePart(existingPart);
-        Assert.Null(source.OpenXmlDocument.ExtendedFilePropertiesPart);
+        using var fixture = new PowerPointPptxFixture(source);
+        if (fixture.Package.ExtendedFilePropertiesPart is { } existingPart)
+            fixture.Package.DeletePart(existingPart);
+        Assert.Null(fixture.Package.ExtendedFilePropertiesPart);
 
-        _ = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        _ = loaded.ConvertToOpenDocumentWithEvidence();
 
-        Assert.Null(source.OpenXmlDocument.ExtendedFilePropertiesPart);
+        Assert.Empty(loaded.ApplicationProperties.Application);
     }
 
     [Fact]

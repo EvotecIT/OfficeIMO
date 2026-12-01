@@ -1,0 +1,10 @@
+case	bzip2 strict scope	CPython ZIP read	7-Zip ZIP read	7-Zip 7z read
+complete-exact	accept	exact payload	exit=0 output=3020	exit=0 output=3020
+trailing-junk	invalid	exact payload	exit=2 output=3020	exit=2 output=3020
+trailing-zero	invalid	exact payload	exit=2 output=3020	exit=2 output=3020
+valid-second-empty	invalid	exact payload	exit=2 output=3020	exit=2 output=3020
+second-valid-nonempty	invalid	exact payload	exit=2 output=3020	exit=2 output=3020
+truncated-first	invalid	exact payload	exit=2 output=3020	exit=2 output=3020
+empty-property-field	open	-	-	exit=0, exact bytes
+bin/tar bad-footer	error	-	-	exit=2, output=3020
+System32/tar bad-footer	error	-	-	exit=1, output=0

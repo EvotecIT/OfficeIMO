@@ -32,18 +32,8 @@ namespace OfficeIMO.PowerPoint {
                     failureReason = "The SmartArt diagram has no cached drawing from its producer.";
                     return false;
                 }
-                // Admission limits apply while the part streams in, before it is read whole.
-                byte[]? drawingBytes = null;
-                if (drawingPart.Current.IsSdk) {
-                    using Stream stream = drawingPart.OpenRead();
-                    ValidateCachedDrawing(stream);
-                } else {
-                    // The package's bytes for the part, refused unread when they are stored longer than the limits allow.
-                    using var stream = (MemoryStream)drawingPart.OpenRead(MaximumCachedDrawingBytes);
-                    ValidateCachedDrawing(stream);
-                    drawingBytes = stream.ToArray();
-                }
-                OfficeXmlTree drawing = ParseCachedDrawing(ReadCachedDrawingMarkup(drawingPart, drawingBytes));
+                OfficeXmlNode root = ReadValidatedCachedDrawing(drawingPart);
+                OfficeXmlTree drawing = root.Tree ?? ParseCachedDrawing(root.OuterXml());
                 int tree = FindShapeTree(drawing);
                 if (tree == OfficeXmlTree.NoNode) {
                     failureReason = "The SmartArt cached drawing has no shape tree.";
@@ -82,7 +72,8 @@ namespace OfficeIMO.PowerPoint {
                 int count = 0;
                 AppendShapes(output, output.Root, drawing, tree, colors, ref nextId, ref count);
                 RemoveFormattingWhitespace(output, output.Root);
-                group = CreateCachedDrawingGroup(OwnerSlide, output.WriteElement(output.Root), drawingPart);
+                OwnerSlide.RetainDetachedPackageShape(output, output.Root);
+                group = (PowerPointGroupShape)new PowerPointGroupShape(drawingPart, output, output.Root).AttachToPackageSlide(OwnerSlide);
                 return true;
             } catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or
                 FormatException or XmlException) {
@@ -93,6 +84,12 @@ namespace OfficeIMO.PowerPoint {
 
         // The most bytes the character limit allows: four UTF-8 bytes a character, and a byte order mark.
         private const long MaximumCachedDrawingBytes = 4L * PowerPointXmlReader.MaximumPackageXmlCharacters + 4L;
+
+        private static OfficeXmlNode ReadValidatedCachedDrawing(PowerPointPartRef part) {
+            // Check the stored size before reading the XML, then validate its structure before projecting it.
+            using (Stream stream = part.OpenRead(MaximumCachedDrawingBytes)) ValidateCachedDrawing(stream);
+            return part.Root;
+        }
 
         private static void ValidateCachedDrawing(Stream stream) {
             using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
@@ -113,17 +110,6 @@ namespace OfficeIMO.PowerPoint {
             } catch (XmlException exception) {
                 throw new InvalidDataException("The SmartArt cached drawing failed XML admission limits or parsing.", exception);
             }
-        }
-
-        /// <summary>
-        /// The cached drawing's markup: the SDK's element once the SDK holds the part, which is what the model reads and
-        /// writes back, else the part's bytes. Empty when the part has no root element.
-        /// </summary>
-        private static byte[] ReadCachedDrawingMarkup(PowerPointPartRef part, byte[]? partBytes) {
-            PowerPointPartRef current = part.Current;
-            if (!current.IsSdk) return partBytes ?? ReadPartBytes(current);
-            OfficeXmlNode root = current.Root;
-            return root.IsNone ? Array.Empty<byte>() : root.OuterXml();
         }
 
         /// <summary>The cached drawing as a tree of its own; a part without a root element reads as an empty tree.</summary>

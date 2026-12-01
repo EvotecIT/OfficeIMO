@@ -136,7 +136,8 @@ namespace OfficeIMO.PowerPoint {
             string resolvedName = name ?? $"{placeholderType} Placeholder";
             PowerPointLayoutBox resolvedBounds = bounds ?? GetFallbackPlaceholderBounds(placeholderType);
 
-            OfficeXmlNode created = tree.Append(CreateLayoutPlaceholderShape(tree, shapeId, resolvedName, typeToken, resolvedIndex, resolvedBounds));
+            OfficeXmlNode created = tree.InsertBefore(CreateLayoutPlaceholderShape(tree, shapeId, resolvedName, typeToken, resolvedIndex, resolvedBounds),
+                PowerPointSlide.FindTerminalExtension(tree, LayoutPresentationNamespace));
             layout.PartRef.MarkEdited();
             return layout.WrapTextBox(created);
         }
@@ -281,7 +282,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static uint GetNextShapeId(OfficeXmlNode tree) {
             uint maxId = 0U;
-            foreach (OfficeXmlNode drawing in tree.Descendants(LayoutPresentationNamespace, "cNvPr")) maxId = Math.Max(maxId, drawing.UInt32Attribute("id") ?? 0U);
+            foreach (OfficeXmlNode drawing in tree.ContentDescendants(LayoutPresentationNamespace, "cNvPr")) maxId = Math.Max(maxId, drawing.UInt32Attribute("id") ?? 0U);
             return maxId + 1U;
         }
 

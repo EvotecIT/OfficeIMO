@@ -95,11 +95,11 @@ namespace OfficeIMO.PowerPoint {
                 MergeMissing(body.GetOrAddChild(D, "bodyPr", ATextBodyView.Order), templateBody.Child(D, "bodyPr"));
                 MergeMissing(body.GetOrAddChild(D, "lstStyle", ATextBodyView.Order), templateBody.Child(D, "lstStyle"));
                 slide.RemoveShape(generated);
-                slide.AdoptLayoutTextBox(result);
+                slide.AdoptLayoutShape(result);
             }
             OfficeXmlNode textBody = result.XmlElement.Child(P, "txBody");
             textBody.RemoveChildren(D, "p");
-            foreach (var node in nodes) textBody.Append(node);
+            foreach (var node in nodes) slide.MoveLayoutNode(node, textBody);
             root._used = true;
             return result;
         }

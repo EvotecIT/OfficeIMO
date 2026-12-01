@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
 
@@ -15,13 +15,13 @@ internal sealed class XlsbCellTextRuns {
 
     /// <param name="sharedStrings">The workbook shared-string table.</param>
     /// <param name="sourceStylesheet">The loaded XLSB stylesheet that native source runs refer to, when rewriting.</param>
-    internal XlsbCellTextRuns(SharedStringTable? sharedStrings, XlsbStylesheet? sourceStylesheet = null) {
-        _sharedStringTable = OfficeXmlNode.FromSdk(sharedStrings);
+    internal XlsbCellTextRuns(OfficeXmlNode sharedStrings, XlsbStylesheet? sourceStylesheet = null) {
+        _sharedStringTable = sharedStrings;
         _sourceStylesheet = sourceStylesheet;
     }
 
-    internal static XlsbCellTextRuns ForWorkbook(ExcelDocument document) =>
-        new XlsbCellTextRuns(document.WorkbookPartRoot.SharedStringTablePart?.SharedStringTable);
+    internal static XlsbCellTextRuns ForWorkbook(ExcelDocument document, XlsbStylesheet? sourceStylesheet = null) =>
+        new XlsbCellTextRuns(ExcelPartRef.Workbook(document).WorkbookSharedStrings.Root, sourceStylesheet);
 
     /// <summary>Reads the stored SpreadsheetML type, retaining the SDK's error for malformed values on its model.</summary>
     internal static string? ReadCellType(OfficeXmlNode cell) {

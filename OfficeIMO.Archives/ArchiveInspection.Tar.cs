@@ -104,7 +104,7 @@ public sealed partial class ArchiveInspection {
         ArchiveReadPlan plan = PlanRead(ordinals, token);
         ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
         ArchiveLimits.Check(plan.SelectedBytes, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-        ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - (_package?.Work ?? _tarWorkBytes),
+        ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - (_rarLegacy?.Work ?? _package?.Work ?? _tarWorkBytes),
             nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 

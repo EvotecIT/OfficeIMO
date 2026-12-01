@@ -101,6 +101,50 @@ public class YamlDocumentQueryTests {
     }
 
     [Fact]
+    public void RootedQueriesDistinguishDocumentSelectorsFromKeysOnTheFirstDocument() {
+        using YamlDocument document = YamlDocument.Parse("'dotted.key': first\n---\nother: second\n");
+
+        YamlQueryMatch named = Assert.Single(document.Query("$[\"dotted.key\"]"));
+        YamlQueryMatch wildcard = Assert.Single(document.Query("$.*"));
+        Assert.Equal("first", named.Node.AsString());
+        Assert.Same(document.Select("$[\"dotted.key\"]"), named.Node);
+        Assert.Same(named.Node, wildcard.Node);
+        Assert.Same(wildcard.Node, document.Select(wildcard.Path));
+    }
+
+    [Theory]
+    [InlineData(YamlDuplicateKeyPolicy.FirstWins, "first", "middle")]
+    [InlineData(YamlDuplicateKeyPolicy.LastWins, "middle", "last")]
+    public void WildcardsAndRecursiveDescentReturnAddressableDuplicateKeyWinners(
+        YamlDuplicateKeyPolicy policy, string first, string second) {
+        using YamlDocument document = YamlDocument.Parse("a: {leaf: first}\nb: {leaf: middle}\na: {leaf: last}\n",
+            new YamlLoadOptions { DuplicateKeys = policy });
+
+        foreach (string query in new[] { "*.leaf", "..leaf" }) {
+            IReadOnlyList<YamlQueryMatch> matches = document.Query(query);
+            Assert.Equal(new[] { first, second }, matches.Select(match => match.Node.AsString()));
+            Assert.All(matches, match => Assert.Same(match.Node, document.Select(match.Path)));
+        }
+    }
+
+    [Fact]
+    public void WildcardResultPathsRoundTripLiteralAsterisksAndShadowedCollectionKeys() {
+        using YamlDocument document = YamlDocument.Parse("""
+            '*': literal
+            '[a, b]': scalar
+            [a, b]: shadowed
+            [c, d]: collection
+            """);
+
+        IReadOnlyList<YamlQueryMatch> matches = document.Query("*");
+        Assert.Equal(new[] { "literal", "scalar", "collection" }, matches.Select(match => match.Node.AsString()));
+        Assert.All(matches, match => {
+            Assert.Same(match.Node, document.Select(match.Path));
+            Assert.Same(match.Node, Assert.Single(document.Query(match.Path)).Node);
+        });
+    }
+
+    [Fact]
     public void JsonDocumentsAnswerTheSameQueries() {
         YamlDocument document = YamlDocument.Parse("""
             {
@@ -126,6 +170,40 @@ public class YamlDocumentQueryTests {
 
         Assert.Equal("[2].image", match.Path);
         Assert.Same(match.Node, services.Select(match.Path));
+    }
+
+    [Fact]
+    public void NumericFiltersKeepYamlIntegersOutsideInt64Exact() {
+        using YamlDocument document = YamlDocument.Parse("""
+            ids: [10000000000000000000000000000000000000, 10000000000000000000000000000000000001, "10000000000000000000000000000000000001"]
+            """);
+
+        Assert.Equal("ids[1]", Assert.Single(document.Query("ids[?(@ == 10000000000000000000000000000000000001)]")).Path);
+        Assert.Equal("ids[0]", Assert.Single(document.Query("ids[?(@ < 10000000000000000000000000000000000001)]")).Path);
+    }
+
+    [Fact]
+    public void NumericFiltersKeepYamlFractionsAndFiniteExponentsExact() {
+        using YamlDocument document = YamlDocument.Parse("""
+            values: [0.123456789012345678901, 0.123456789012345678902, "0.123456789012345678902", 1.0e+500, .inf]
+            """);
+
+        Assert.Equal("values[1]", Assert.Single(document.Query("values[?(@ == 0.123456789012345678902)]")).Path);
+        Assert.Equal("values[0]", Assert.Single(document.Query("values[?(@ < 0.123456789012345678902)]")).Path);
+        Assert.Equal("values[3]", Assert.Single(document.Query("values[?(@ == 1e500)]")).Path);
+        Assert.Equal("values[4]", Assert.Single(document.Query("values[?(@ > 1e500)]")).Path);
+    }
+
+    [Theory]
+    [InlineData(YamlSchema.Core, "0x8000000000000000", "0x8000000000000001")]
+    [InlineData(YamlSchema.Core, "0o1000000000000000000000", "0o1000000000000000000001")]
+    [InlineData(YamlSchema.Yaml11, "01000000000000000000000", "01000000000000000000001")]
+    [InlineData(YamlSchema.Yaml11, "153722867280912930:8", "153722867280912930:9")]
+    public void NumericFiltersRespectYamlIntegerBases(YamlSchema schema, string lower, string higher) {
+        using YamlDocument document = YamlDocument.Parse($"ids: [{lower}, {higher}]", new YamlLoadOptions { Schema = schema });
+
+        Assert.Equal("ids[1]", Assert.Single(document.Query("ids[?(@ == 9223372036854775809)]")).Path);
+        Assert.Equal("ids[0]", Assert.Single(document.Query("ids[?(@ < 9223372036854775809)]")).Path);
     }
 
     [Theory]

@@ -1,5 +1,7 @@
+using OfficeIMO.Tool.Commands.Access;
 using OfficeIMO.Tool.Commands.Accessibility;
 using OfficeIMO.Tool.Commands.Agent;
+using OfficeIMO.Tool.Commands.Configuration;
 using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Tool.Commands.HiddenData;
 using OfficeIMO.Tool.Commands.Html;
@@ -210,6 +212,31 @@ internal static class OfficeImoToolCommands {
             ResultFormats = ["text"]
         },
         new() {
+            Id = "access",
+            Title = "Access",
+            Summary = "Inspect native Access databases, export selected tables or attachments, and compare database contents.",
+            Synopsis = "<command> [options]",
+            Run = static (args, _, output, error, token) => AccessCommand.RunAsync(args, output, error, token),
+            Help = [AccessCommand.Usage],
+            Subcommands = new Dictionary<string, string> {
+                ["inspect"] = "Inventory a native Access database as JSON.",
+                ["export-table"] = "Export one scalar table to CSV or XLSX.",
+                ["export-attachments"] = "Extract one attachment column to a new directory.",
+                ["compare"] = "Compare two native Access databases, with an optional table-level row comparison."
+            },
+            KeyOptions = [
+                new("--table", "Select one local table for export or a primary-key row comparison."),
+                new("--column", "Select one attachment column for export."),
+                new("--output", "Create a new CSV, XLSX or attachment directory."),
+                new("--max-rows", "Limit each selected table scan."),
+                new("--max-attachment-bytes", "Limit total decoded attachment bytes."),
+                new("--max-input-bytes", "Limit bytes per input database.")
+            ],
+            InputFormats = static () => ["mdb", "accdb"],
+            OutputFormats = static () => ["csv", "xlsx"],
+            ResultFormats = ["json"]
+        },
+        new() {
             Id = "workflow",
             Title = "Workflow",
             Summary = "Batch conversion with checkpoints, saved jobs, page images, assembly, comparison, print plans and printing.",
@@ -382,6 +409,27 @@ internal static class OfficeImoToolCommands {
             ],
             InputFormats = static () => AccessibilityFormats,
             ResultFormats = ["json", "sarif", "text"]
+        },
+        new() {
+            Id = "config",
+            Title = "Configuration",
+            Summary = "Validate YAML and TOML against JSON Schema and preview or apply JSON patches.",
+            Synopsis = "<command> [options]",
+            Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => ConfigurationCommand.RunAsync(args, writer, error, token)),
+            Help = [ConfigurationCommand.Usage],
+            Subcommands = new Dictionary<string, string> {
+                ["validate"] = "Validate a TOML file or every document in a YAML stream.",
+                ["patch"] = "Preview a JSON Patch or JSON Merge Patch as a unified diff."
+            },
+            KeyOptions = [
+                new("--schema", "Read a local JSON Schema and validate every document."),
+                new("--patch", "Read a JSON Patch from a local file."),
+                new("--merge", "Apply the patch using JSON Merge Patch semantics."),
+                new("--write", "Save the patched file after validation succeeds."),
+                new("--format", "Validation report format: text or json.")
+            ],
+            InputFormats = static () => ["yaml", "yml", "toml"],
+            ResultFormats = ["text", "json"]
         },
         new() {
             Id = "yaml",

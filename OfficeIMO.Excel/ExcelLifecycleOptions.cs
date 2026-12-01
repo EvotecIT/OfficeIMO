@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.Xlsb;
@@ -83,15 +82,4 @@ namespace OfficeIMO.Excel {
         public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
     }
 
-    internal static class ExcelDocumentTypeExtensions {
-        internal static SpreadsheetDocumentType ToOpenXml(this ExcelDocumentType documentType) =>
-            documentType switch {
-                ExcelDocumentType.Workbook => SpreadsheetDocumentType.Workbook,
-                ExcelDocumentType.Template => SpreadsheetDocumentType.Template,
-                ExcelDocumentType.MacroEnabledWorkbook => SpreadsheetDocumentType.MacroEnabledWorkbook,
-                ExcelDocumentType.MacroEnabledTemplate => SpreadsheetDocumentType.MacroEnabledTemplate,
-                ExcelDocumentType.AddIn => SpreadsheetDocumentType.AddIn,
-                _ => throw new ArgumentOutOfRangeException(nameof(documentType), documentType, "Unsupported Excel document type.")
-            };
-    }
 }

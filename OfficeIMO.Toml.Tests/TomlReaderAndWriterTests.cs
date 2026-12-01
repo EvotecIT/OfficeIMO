@@ -5,6 +5,19 @@ namespace OfficeIMO.Toml.Tests;
 
 // The pull reader's token contract and the writer's output; toml-test exercises neither API directly.
 public class TomlReaderAndWriterTests {
+
+    [Fact]
+    public void WriterRejectsAnUninitializedDateWithoutConsumingThePendingKey() {
+        var output = new StringWriter();
+        using (var writer = new TomlWriter(output)) {
+            writer.WriteKey("date");
+            Assert.Throws<ArgumentException>(() => writer.WriteDateTime(default));
+            writer.WriteDateTime(TomlDateTime.FromDate(2024, 2, 29));
+        }
+
+        Assert.Equal("date = 2024-02-29\n", output.ToString());
+    }
+
     [Fact]
     public void TheReaderReportsHeadersKeysValuesAndPositions() {
         var reader = new TomlReader("# top\n[a.\"b c\"]\nx.y = [1, { z = 'q' }] # end\n", new TomlReaderOptions { IncludeComments = true });

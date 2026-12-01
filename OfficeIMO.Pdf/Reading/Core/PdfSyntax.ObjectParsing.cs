@@ -887,25 +887,32 @@ internal static partial class PdfSyntax {
         new("/Image", "Image"), new("/Form", "Form"), new("/BBox", "BBox"), new("/Matrix", "Matrix"),
         new("/ColorSpace", "ColorSpace"), new("/DeviceRGB", "DeviceRGB"), new("/DeviceGray", "DeviceGray"),
         new("/DeviceCMYK", "DeviceCMYK"), new("/BitsPerComponent", "BitsPerComponent"), new("/Width", "Width"),
-        new("/Height", "Height"), new("/S", "S"), new("/Fit", "Fit"), new("/XYZ", "XYZ"),
+        new("/Height", "Height"), new("/StructElem", "StructElem"), new("/K", "K"), new("/S", "S"),
+        new("/P", "P"), new("/Pg", "Pg"), new("/Span", "Span"), new("/Table", "Table"),
+        new("/TR", "TR"), new("/TH", "TH"), new("/TD", "TD"), new("/Fit", "Fit"), new("/XYZ", "XYZ"),
         new("/FitH", "FitH"), new("/FitV", "FitV"), new("/FitR", "FitR"), new("/FitB", "FitB"),
         new("/FitBH", "FitBH"), new("/FitBV", "FitBV"), new("/Producer", "Producer"), new("/Creator", "Creator"),
         new("/CreationDate", "CreationDate"), new("/ModDate", "ModDate"), new("/Title", "Title"), new("/Author", "Author"),
         new("/Subject", "Subject"), new("/Keywords", "Keywords"), new("/Trapped", "Trapped")
     };
+    private static readonly string[] DigitTokens = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
     private static readonly string[][] KnownTokenTextsByLength = CreateKnownTokenTextsByLength();
     private static readonly string?[][] KnownDecodedNamesByLength = CreateKnownDecodedNamesByLength();
 
     private static PdfToken MaterializeToken<TText>(TText source, int start, int length,
         System.Threading.CancellationToken cancellationToken) where TText : struct, IPdfContentText {
-        if ((uint)length < (uint)KnownTokenTextsByLength.Length && length > 0) {
+        if (length == 1) {
+            char character = source[start];
+            if (character == 'R') return new PdfToken("R");
+            int digit = character - '0';
+            if ((uint)digit < (uint)DigitTokens.Length) return new PdfToken(DigitTokens[digit]);
+        } else if ((uint)length < (uint)KnownTokenTextsByLength.Length && length > 0) {
             string[] candidates = KnownTokenTextsByLength[length];
             // Known names share their leading slash, so candidates are first told apart by the next character.
-            int keyIndex = length > 1 ? 1 : 0;
-            char key = source[start + keyIndex];
+            char key = source[start + 1];
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++) {
                 string candidate = candidates[candidateIndex];
-                if (candidate[keyIndex] != key) continue;
+                if (candidate[1] != key) continue;
                 bool matches = true;
                 for (int characterIndex = 0; characterIndex < length; characterIndex++) {
                     if (source[start + characterIndex] != candidate[characterIndex]) {
@@ -925,12 +932,12 @@ internal static partial class PdfSyntax {
     private static string DecodeNameToken<TText>(PdfToken token, TText source,
         System.Threading.CancellationToken cancellationToken) where TText : struct, IPdfContentText {
         cancellationToken.ThrowIfCancellationRequested();
-        if ((uint)token.Length < (uint)KnownTokenTextsByLength.Length) {
+        if (token.MaterializedText is string materialized && (uint)token.Length < (uint)KnownTokenTextsByLength.Length) {
             string[] candidates = KnownTokenTextsByLength[token.Length];
             string?[] decodedNames = KnownDecodedNamesByLength[token.Length];
             for (int i = 0; i < candidates.Length; i++) {
                 if (decodedNames[i] is string decoded &&
-                    ReferenceEquals(token.MaterializedText, candidates[i])) {
+                    ReferenceEquals(materialized, candidates[i])) {
                     return decoded;
                 }
             }
@@ -957,7 +964,7 @@ internal static partial class PdfSyntax {
     }
 
     private static string[][] CreateKnownTokenTextsByLength() {
-        string[] syntaxTokens = { "R", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "true", "false", "null" };
+        string[] syntaxTokens = { "true", "false", "null" };
         int maximumLength = 0;
         for (int i = 0; i < syntaxTokens.Length; i++) maximumLength = Math.Max(maximumLength, syntaxTokens[i].Length);
         for (int i = 0; i < KnownNameTokens.Length; i++) maximumLength = Math.Max(maximumLength, KnownNameTokens[i].Key.Length);

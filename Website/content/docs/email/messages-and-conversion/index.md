@@ -15,7 +15,7 @@ cmdlets:
 commands:
   - officeimo convert
   - officeimo agent inspect-email
-limits: "Conversions that would drop signed or encrypted content, recurrence data, or another known semantic are blocked unless the caller sets a conversion-loss policy."
+limits: "The .NET writer blocks known semantic loss by default. The MSG-to-EML CLI route reports omitted Outlook-specific metadata and accepts it unless --require-no-loss is set."
 search_terms:
   - msg to eml
   - eml to msg
@@ -76,7 +76,11 @@ officeimo agent inspect-email message.msg
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.msg");
-message.Save("message.eml");
+var options = new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+EmailWriteResult converted = message.Save("message.eml", options);
+foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
+    Console.WriteLine(diagnostic.Message);
+}
 
 EmailDocument fromEml = EmailDocument.Load("message.eml");
 fromEml.Save("message.bin", EmailFileFormat.OutlookMsg);
@@ -97,16 +101,24 @@ await message.SaveAsync("message.msg", cancellationToken: cancellation.Token);
 ### PowerShell
 
 ```powershell
-Open-OfficeEmail -Path .\message.msg | Save-OfficeEmail -Path .\message.eml
-Open-OfficeEmail -Path .\winmail.dat | Save-OfficeEmail -Path .\message.msg -PassThru
+$options = New-OfficeEmailWriterOptions -AllowLoss
+$converted = Open-OfficeEmail -Path .\message.msg |
+    Save-OfficeEmail -Path .\message.eml -Options $options -PassThru
+$converted.Diagnostics
+Open-OfficeEmail -Path .\winmail.dat | Save-OfficeEmail -Path .\imported.msg -PassThru
 ```
+
+Review the [conversion diagnostics](#check-what-a-conversion-would-lose) before accepting the loss of Outlook metadata or other fields.
 
 ### CLI
 
 ```sh
 officeimo convert message.msg message.eml
-officeimo convert winmail.dat message.msg
+officeimo convert winmail.dat imported.msg
 ```
+
+MSG to EML retains Bcc recipients stored in the original file and reports Outlook-specific metadata that EML cannot carry.
+Use `--require-no-loss` to block that omission. Other reported fidelity losses block both commands and leave the destination unchanged.
 
 ## Check what a conversion would lose
 

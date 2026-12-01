@@ -1,0 +1,59 @@
+file	purpose	bzip2 1.0.8	CPython bz2	expected decoded sha256
+reference-empty.bz2	reference bzip2 -1	ok 0	ok 0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+reference-payload.bz2	reference bzip2 -1	ok 3020	ok 3020	3f1b4ac92166141faeb416f2506b81dacd8f093e721a5ec83aaad9dea89520fe
+reference-level9.bz2	reference bzip2 -9	ok 3020	ok 3020	3f1b4ac92166141faeb416f2506b81dacd8f093e721a5ec83aaad9dea89520fe
+mixed-level-concat.bz2	mixed-level members with empty members	ok 6040	ok 6040	fb7cbb337ee2504c7c9195733287f2b8b666d35ed63ffca43019313a59c1722b
+trailing-junk.bz2	CLI/Python compatibility behavior, reject in strict envelope	ok 3020 (diagnostic)	ok 3020	3f1b4ac92166141faeb416f2506b81dacd8f093e721a5ec83aaad9dea89520fe
+trailing-zero-byte.bz2	separate byte, distinguish from final member pad bits	ok 3020 (diagnostic)	ok 3020	3f1b4ac92166141faeb416f2506b81dacd8f093e721a5ec83aaad9dea89520fe
+trailing-partial-header.bz2	partial next member header	error 2	error	-
+truncated-tail.bz2	truncated footer or CRC	error 2	error	-
+hand-banana.bz2	cyclic BWT L=nnbaaa, origPtr=3	ok 6	ok 6	b493d48364afe44d11c0165cf470a4164d1e2609911ef998be868d46ade3de4e
+nonzero-padding.bz2	nonzero final pad accepted	ok 6	ok 6	b493d48364afe44d11c0165cf470a4164d1e2609911ef998be868d46ade3de4e
+nonzero-padding-concat.bz2	drop final pad bits before next header	ok 3026	ok 3026	ffd5633ed478b0ec0fd223f6d8aa84e76f8b8dbbb9b6abf8869e392b8e2b538e
+bad-block-crc.bz2	block CRC altered, footer updated to match stored block CRC	error 2	error	-
+bad-combined-crc.bz2	valid block CRC, invalid combined CRC	error 2	error	-
+bad-origptr.bz2	primary row equals decoded BWT length	error 2	error	-
+empty-block.bz2	empty Huffman block with EOB and nonempty alphabet	error 2	error	-
+hand-multiblock.bz2	unaligned next block marker, independent combined CRC	ok 86	ok 86	0723f54996483ac22f1e6244c5521af6d25aeeaa6b329f6a622b19791becb053
+rle1-4.bz2	explicit RLE1 count 0	ok 4	ok 4	63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201
+rle1-255.bz2	explicit RLE1 count 251	ok 255	ok 255	ae53ef4fa49739df77cfc1f4074418f77bb99b00713f097514c8b404e458fedf
+rle1-256.bz2	explicit RLE1 count 252	ok 256	ok 256	e075f2f51cad23d0537186cfcd50f911ea954f9c2e32a437f45327f1b7899bbb
+rle1-259.bz2	explicit RLE1 count 255	ok 259	ok 259	bd29f5b5043ba9d48f0cd6fda241bb24d8c274987ed0c1697008dc73c0f37dc2
+rle1-count-equals-literal.bz2	count A is a distinct byte, then restart same-byte run	ok 72	ok 72	6a6d691ac9ba70955046757cd685b6257773ff3ad93f43d4d4812c5b106f4b5b
+rle1-missing-count.bz2	RLE1 needs count byte after a terminal four-byte run	error 2	error	-
+zle-1.bz2	separate RUNA/RUNB sequences with zero-run count 1	ok 2	ok 2	38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153
+zle-2.bz2	separate RUNA/RUNB sequences with zero-run count 2	ok 4	ok 4	741304c81459c3abb2f47b6d46de04f8be0b3dd9319e401fe1c0006e175323b7
+zle-3.bz2	separate RUNA/RUNB sequences with zero-run count 3	ok 6	ok 6	d40442ca542e9c04f957a1fced9e9727391c2d2bf1458228d4d534a031e3c277
+zle-4.bz2	separate RUNA/RUNB sequences with zero-run count 4	ok 8	ok 8	06e39dc6170e54239d73836b0574a2482720539f91ed8ca308b9e3a1a51225d2
+zle-5.bz2	separate RUNA/RUNB sequences with zero-run count 5	ok 10	ok 10	fdb4bb3257417896b8e313eaf4979255e74f141fa2ea76bcbe76fa70d3643c7d
+zle-6.bz2	separate RUNA/RUNB sequences with zero-run count 6	ok 12	ok 12	515c2f31b51a02c3d8558f3f7cc897ecfbca9887d007576dc37d72c7190ff3fa
+zle-8.bz2	separate RUNA/RUNB sequences with zero-run count 8	ok 16	ok 16	a76be11a5fcfa5302de6937a2cc5b16148a9f87530fd826ef497755c3035b37f
+zle-63.bz2	separate RUNA/RUNB sequences with zero-run count 63	ok 126	ok 126	ba535f68382d7f705e7174ad71a7fe33bb5cb97cc5f4333e248a73da2912ec4c
+zle-64.bz2	separate RUNA/RUNB sequences with zero-run count 64	ok 128	ok 128	d0793ecb56ec81e9e8db4bb616ff95b727b4b910e14a61df024356504030e9eb
+bwt-cap-100000.bz2	BZh1 decoded BWT length 100000	ok 100000	ok 100000	d6652f870989d3402e8c6d5a1ac2e224136299dad82d6e55d2045cc8690715fa
+bwt-cap-100002.bz2	BZh1 decoded BWT length 100002	error 2	error	-
+rle1-max-bzh1.bz2	100000 post-RLE1 bytes expand to 5180000 raw bytes	ok 5180000	ok 5180000	a814def8b164daa772195892e48d8bd4cf284f663a35b083a07c2e94adce05fa
+huff-groups-49.bz2	50 Huffman symbols including EOB, use different trees	ok 49	ok 49	7509fe148e2c426ed16c990f22fe8116905c82c561756e723f63223ace0e147e
+huff-groups-50.bz2	51 Huffman symbols including EOB, use different trees	ok 50	ok 50	a622e13829e488422ee72a5fc92cb11d25c3d0f185a1384b8138df5074c983bf
+huff-groups-51.bz2	52 Huffman symbols including EOB, use different trees	ok 51	ok 51	3309847cee454b4f99dcfe8fdc5511a7ba168ce0b6e5684ef73f9030d009b8b5
+huff-groups-256.bz2	257 Huffman symbols including EOB, use different trees	ok 256	ok 256	40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880
+selector-too-few.bz2	selector list exhausted before EOB	error 2	error	-
+selector-bad-unary.bz2	selector index 2 with only 2 tables	error 2	error	-
+selector-extra-2.bz2	valid unused selectors total 2	ok 6	ok 6	b493d48364afe44d11c0165cf470a4164d1e2609911ef998be868d46ade3de4e
+selector-extra-18002.bz2	valid unused selectors total 18002	ok 6	ok 6	b493d48364afe44d11c0165cf470a4164d1e2609911ef998be868d46ade3de4e
+selector-extra-18003.bz2	valid unused selectors total 18003	ok 6	ok 6	b493d48364afe44d11c0165cf470a4164d1e2609911ef998be868d46ade3de4e
+selector-extra-32767.bz2	valid unused selectors total 32767	ok 6	ok 6	b493d48364afe44d11c0165cf470a4164d1e2609911ef998be868d46ade3de4e
+selector-invalid-extra.bz2	invalid unary index above retained selector prefix	error 2	error	-
+huff-width20.bz2	complete tree with longest code 20	ok 19	ok 19	5f9a753613d87b8a17302373c4aee56faa310d3b24b6ae1862d673aa22e1790f
+huff-width21.bz2	invalid running length 21	error 2	error	-
+huff-incomplete.bz2	unused prefix 11, accepted by reference	ok 1	ok 1	559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd
+huff-invalid-delta-initial.bz2	initial length zero with otherwise valid correction	error 2	error	-
+huff-redundant-delta.bz2	redundant increment/decrement preserving running-length range	ok 1	ok 1	559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd
+map-unused-symbol.bz2	unused low and high alphabet entries	ok 1	ok 1	559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd
+legacy-randomized.bz2	valid legacy randomized-flag block, inferred bit flip at post-BWT byte index 617	ok 630	ok 630	e84a65f4a1236de5d93b8c925fb4db81658b189df1e205feb3298372cec1bef8
+hand-profile.bz2	deterministic 80000-byte cuts and two frequency-ranked balanced canonical tables	ok 160064	ok 160064	d279d404c2eda01732701c29fdf2a0cb46c0fa725a463a3b457f04e3b8c7e182
+reference-multiblock.bz2	reference bzip2 -1	ok 160064	ok 160064	d279d404c2eda01732701c29fdf2a0cb46c0fa725a463a3b457f04e3b8c7e182
+hand-profile-noisy.bz2	deterministic SHA256-counter noise, complete 258-symbol alphabet	ok 118400	ok 118400	7de271de622db9e0b32e60489f06facd02c9640548d743564f136076b7c8afb6
+gnu-reference.tar.bz2	GNU tar ustar compressed by bzip2	ok 10240	ok 10240	60829fa5c4f20ed7415d1db65243a6c7254befd20f1ea900a35fa3f754390bd7
+hand-profile.tar.bz2	hand profile containing GNU tar ustar	ok 10240	ok 10240	60829fa5c4f20ed7415d1db65243a6c7254befd20f1ea900a35fa3f754390bd7
+concat-inside-tar.tar.bz2	two bzip2 streams making one tar stream	ok 10240	ok 10240	60829fa5c4f20ed7415d1db65243a6c7254befd20f1ea900a35fa3f754390bd7

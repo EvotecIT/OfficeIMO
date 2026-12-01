@@ -172,6 +172,24 @@ public sealed partial class TomlDocument : IDisposable {
     /// <exception cref="TomlPatchException">The patch is not a valid JSON object or cannot be applied; the document is unchanged.</exception>
     public TomlPatchReport ApplyMergePatch(string patch) => TomlPatch.ApplyMergePatch(this, patch);
 
+    /// <summary>
+    /// Previews an RFC 6902 JSON Patch against the current document, including pending edits. The preview leaves the
+    /// document unchanged.
+    /// </summary>
+    /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
+    /// <exception cref="TomlPatchException">The patch is not valid JSON, is malformed, or an operation fails.</exception>
+    public string PreviewJsonPatch(string patch) => TomlPatch.PreviewJsonPatch(this, patch);
+
+    /// <summary>
+    /// Previews an RFC 7386 JSON Merge Patch against the current document, including pending edits. The preview leaves
+    /// the document unchanged.
+    /// </summary>
+    /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
+    /// <exception cref="TomlPatchException">The patch is not a valid JSON object or cannot be applied.</exception>
+    public string PreviewMergePatch(string patch) => TomlPatch.PreviewMergePatch(this, patch);
+
     /// <summary>Releases nothing; a document holds only managed memory. It exists so <c>using</c> works as for every OfficeIMO document.</summary>
     public void Dispose() {
     }

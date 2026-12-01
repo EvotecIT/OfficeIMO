@@ -1,10 +1,9 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Security.Cryptography;
 using System.Text;
 using System.Globalization;
 using OfficeIMO.GoogleWorkspace;
 using OfficeIMO.PowerPoint;
-using DocumentFormat.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint.GoogleSlides {
     /// <summary>One classified difference between a PowerPoint source and Google presentation.</summary>
@@ -98,14 +97,14 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 PowerPointSlide slide = presentation.Slides[index]; string root = GoogleWorkspaceCheckpointFormat.Format($"slide/{index + 1}");
                 PowerPointSlideBackground background = slide.GetBackground(); result[root] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{slide.Hidden}|{BackgroundFingerprint(background)}"));
                 foreach (PowerPointShape shape in slide.Shapes.OrderBy(shape => shape.DrawingOrder)) {
-                    string text = shape is PowerPointTextBox box ? ProjectedText(box.Paragraphs, box.TextBody?.ListStyle, box.MasterTextStyle)
+                    string text = shape is PowerPointTextBox box ? ProjectedText(box.Paragraphs, box.TextListStyleElement, box.TextMasterStyleElement)
                         : shape is PowerPointTable table ? string.Join("|", table.Rows.SelectMany((row, rowIndex) => row.Cells.Select((cell, columnIndex) =>
-                            ProjectedText(cell.Paragraphs, cell.Cell.TextBody?.ListStyle, ResolveTableMasterTextStyle(cell),
-                                PowerPointSlideImageRenderer.ResolveTableCellTextStylesForExport(table, rowIndex, columnIndex)))))
+                            ProjectedText(cell.Paragraphs, cell.TextListStyleElement, cell.TextMasterStyleElement,
+                                PowerPointSlideImageRenderer.ResolveTableCellTextStyleElements(table, rowIndex, columnIndex)))))
                         : string.Empty;
                     string geometry = shape switch {
-                        PowerPointTextBox textBox when textBox.ShapeType.HasValue => ((DocumentFormat.OpenXml.IEnumValue)textBox.ShapeType.Value.ToOpenXml()).Value,
-                        PowerPointAutoShape autoShape when autoShape.ShapeType.HasValue => ((DocumentFormat.OpenXml.IEnumValue)autoShape.ShapeType.Value.ToOpenXml()).Value,
+                        PowerPointTextBox textBox when textBox.ShapeType.HasValue => textBox.ShapeType.Value.ToOpenXmlToken(),
+                        PowerPointAutoShape autoShape when autoShape.ShapeType.HasValue => autoShape.ShapeType.Value.ToOpenXmlToken(),
                         _ => string.Empty,
                     };
                     string textStyle = TextStyleFingerprint(shape);
@@ -122,7 +121,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         private static string TextStyleFingerprint(PowerPointShape shape) {
             var result = new StringBuilder();
             if (shape is PowerPointTextBox textBox) {
-                AppendParagraphFingerprint(result, textBox.Paragraphs, textBox.TextBody?.ListStyle, textBox.MasterTextStyle);
+                AppendParagraphFingerprint(result, textBox.Paragraphs, textBox.TextListStyleElement, textBox.TextMasterStyleElement);
             } else if (shape is PowerPointTable table) {
                 AppendFingerprintValue(result, table.Rows.Count);
                 for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
@@ -130,8 +129,8 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     AppendFingerprintValue(result, row.Cells.Count);
                     for (int columnIndex = 0; columnIndex < row.Cells.Count; columnIndex++) {
                         PowerPointTableCell cell = row.Cells[columnIndex];
-                        AppendParagraphFingerprint(result, cell.Paragraphs, cell.Cell.TextBody?.ListStyle, ResolveTableMasterTextStyle(cell),
-                            PowerPointSlideImageRenderer.ResolveTableCellTextStylesForExport(table, rowIndex, columnIndex));
+                        AppendParagraphFingerprint(result, cell.Paragraphs, cell.TextListStyleElement, cell.TextMasterStyleElement,
+                            PowerPointSlideImageRenderer.ResolveTableCellTextStyleElements(table, rowIndex, columnIndex));
                     }
                 }
             }
@@ -139,17 +138,17 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         }
         private static string ProjectedText(
             IReadOnlyList<PowerPointParagraph> paragraphs,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle,
-            IReadOnlyList<A.TableCellTextStyle>? tableTextStyles = null) => string.Join(
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle,
+            IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) => string.Join(
                 "\n", paragraphs.Select(paragraph => string.Concat(paragraph.InlineNodes.Select(node =>
                     GoogleSlidesBatchCompiler.GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles)))));
         private static void AppendParagraphFingerprint(
             StringBuilder result,
             IReadOnlyList<PowerPointParagraph> paragraphs,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle,
-            IReadOnlyList<A.TableCellTextStyle>? tableTextStyles = null) {
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle,
+            IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
             AppendFingerprintValue(result, paragraphs.Count);
             foreach (PowerPointParagraph paragraph in paragraphs) {
                 AppendFingerprintValue(result, paragraph.InlineNodes.Count);
@@ -179,8 +178,6 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 }
             }
         }
-        private static OpenXmlCompositeElement? ResolveTableMasterTextStyle(PowerPointTableCell cell) =>
-            cell.SlidePart?.SlideLayoutPart?.SlideMasterPart?.SlideMaster?.TextStyles?.OtherStyle;
         private static void AppendFingerprintValue(StringBuilder target, object? value) {
             string text = GoogleWorkspaceCheckpointFormat.Format($"{value}");
             target.Append(text.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(text).Append('|');

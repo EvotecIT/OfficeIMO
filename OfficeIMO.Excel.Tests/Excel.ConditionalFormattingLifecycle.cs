@@ -509,19 +509,19 @@ namespace OfficeIMO.Tests {
             }) {
                 definition.DifferentialFontSize = invalidSize;
                 string worksheetBefore = sheet.WorksheetPart.Worksheet.OuterXml;
-                string? stylesBefore = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet?.OuterXml;
+                string? stylesBefore = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet?.OuterXml;
                 Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddConditionalFormattingRule(definition));
                 Assert.Equal(worksheetBefore, sheet.WorksheetPart.Worksheet.OuterXml);
-                Assert.Equal(stylesBefore, document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet?.OuterXml);
+                Assert.Equal(stylesBefore, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet?.OuterXml);
             }
             definition.DifferentialFontSize = global::OfficeIMO.OfficeLength.Points(11);
             ExcelConditionalFormattingInfo existing = sheet.AddConditionalFormattingRule(definition);
             existing.DifferentialFontSize = global::OfficeIMO.OfficeLength.Inches(fontSize / 72D);
             string existingWorksheet = sheet.WorksheetPart.Worksheet.OuterXml;
-            string? existingStyles = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet?.OuterXml;
+            string? existingStyles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet?.OuterXml;
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.UpdateConditionalFormattingRule(existing));
             Assert.Equal(existingWorksheet, sheet.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(existingStyles, document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet?.OuterXml);
+            Assert.Equal(existingStyles, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet?.OuterXml);
         }
     }
 }

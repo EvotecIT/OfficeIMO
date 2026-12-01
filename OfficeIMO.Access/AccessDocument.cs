@@ -99,7 +99,12 @@ namespace OfficeIMO.Access {
                     if (operation.Operation == "model.rows.read") enabled &= CatalogStatus != AccessCatalogStatus.NotDecoded;
                     if (operation.Operation == "native.catalog.read" || operation.Operation == "native.rows.read" || operation.Operation == "native.query.records.read") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "native.create") enabled &= CatalogStatus == AccessCatalogStatus.Modeled;
-                    if (operation.Operation == "native.preserve") enabled &= Inspection != null;
+                    if (operation.Operation == "native.rows.edit-copy") enabled &= _path != null && !IsModified
+                        && !HasActiveUpdate && AccessMode == DocumentAccessMode.ReadWrite && CatalogStatus == AccessCatalogStatus.Decoded
+                        && NativeDatabase?.SelectedTables == null
+                        && (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12
+                            || AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection));
+                    if (operation.Operation == "native.preserve") enabled &= Inspection != null && !IsModified && !HasActiveUpdate && AccessMode == DocumentAccessMode.ReadWrite;
                     if (operation.Operation == "application.objects.read") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "application.events.write") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded

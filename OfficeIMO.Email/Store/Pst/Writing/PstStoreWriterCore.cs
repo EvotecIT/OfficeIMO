@@ -136,6 +136,17 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         folder.ContainerClass = containerClass;
     }
 
+    internal bool TryConfigureFolderRole(string folderId, EmailStoreSpecialFolderKind role) {
+        ThrowIfUnavailable();
+        if (!CanAssignUserSpecialFolder(role)) return false;
+        FolderState folder = _folders[ParseFolderId(folderId)];
+        if (folder.SpecialFolderKind == role) return true;
+        if (folder.SpecialFolderKind != EmailStoreSpecialFolderKind.Unknown ||
+            _folders.Values.Any(existing => existing.SpecialFolderKind == role)) return false;
+        folder.SpecialFolderKind = role;
+        return true;
+    }
+
     internal string AddItem(string folderId, EmailDocument document, bool isAssociated,
         CancellationToken cancellationToken) {
         ThrowIfUnavailable();
@@ -178,8 +189,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
                 throw new InvalidDataException("The PST item spool contained an unmapped folder row.");
             }
         }
-        if (_options.FailOnLoss && (_diagnosticsTruncated || _diagnostics.Any(item =>
-            item.Severity != EmailStoreDiagnosticSeverity.Information))) {
+        if (_options.FailOnLoss && (_diagnosticsTruncated || _diagnostics.Any(EmailStoreFidelityProjection.HasLoss))) {
             throw new InvalidOperationException(
                 "PST creation produced fidelity diagnostics and FailOnLoss is enabled.");
         }
@@ -315,7 +325,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         internal string Name { get; set; }
         internal string? ContainerClass { get; set; }
         internal bool IsSearchFolder { get; }
-        internal EmailStoreSpecialFolderKind SpecialFolderKind { get; }
+        internal EmailStoreSpecialFolderKind SpecialFolderKind { get; set; }
         internal int NormalItemCount { get; set; }
         internal int AssociatedItemCount { get; set; }
         internal int UnreadItemCount { get; set; }

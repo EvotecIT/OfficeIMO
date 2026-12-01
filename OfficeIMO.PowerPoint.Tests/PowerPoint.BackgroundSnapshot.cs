@@ -41,10 +41,10 @@ public class PowerPointBackgroundSnapshotTests {
         using var stream = new MemoryStream();
         using var presentation = PowerPointDocument.Create(stream);
         var slide = presentation.AddSlide();
-        slide.SlidePart.SlideLayoutPart!.SlideLayout.CommonSlideData!.Background =
+        PowerPointPackageFixture.SetBackground(PowerPointPackageFixture.LayoutPart(slide),
             new DocumentFormat.OpenXml.Presentation.Background(
                 new DocumentFormat.OpenXml.Presentation.BackgroundProperties(
-                    new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })));
+                    new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }))));
         slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"));
         slide.SetBackgroundNoFill();
         Assert.Equal(PowerPointSlideBackgroundKind.None, slide.GetBackground().Kind);
@@ -52,7 +52,7 @@ public class PowerPointBackgroundSnapshotTests {
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         Assert.Equal(PowerPointSlideBackgroundKind.None, reopened.Slides[0].GetBackground().Kind);
-        Assert.IsType<A.NoFill>(Assert.Single(reopened.Slides[0].SlidePart.Slide.CommonSlideData!.Background!.BackgroundProperties!.ChildElements));
+        Assert.IsType<A.NoFill>(Assert.Single(PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[0]).CommonSlideData!.Background!.BackgroundProperties!.ChildElements));
     }
 
     [Fact]
@@ -62,7 +62,8 @@ public class PowerPointBackgroundSnapshotTests {
         PowerPointSlide slide = presentation.AddSlide();
         string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png");
         slide.SetBackgroundImage(imagePath);
-        A.BlipFill blipFill = slide.SlidePart.Slide.CommonSlideData!.Background!.BackgroundProperties!.GetFirstChild<A.BlipFill>()!;
+        var background = PowerPointPackageFixture.ReadSlideMarkup(slide).CommonSlideData!.Background!;
+        A.BlipFill blipFill = background.BackgroundProperties!.GetFirstChild<A.BlipFill>()!;
         blipFill.SourceRectangle = new A.SourceRectangle {
             Left = 25000,
             Top = 10000,
@@ -70,6 +71,7 @@ public class PowerPointBackgroundSnapshotTests {
             Bottom = 15000
         };
 
+        PowerPointPackageFixture.SetBackground(slide.PartRef, background);
         PowerPointSlideBackground image = slide.GetBackground();
 
         Assert.Equal(PowerPointSlideBackgroundKind.Image, image.Kind);

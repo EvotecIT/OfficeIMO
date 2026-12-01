@@ -1,6 +1,6 @@
 #if NET8_0_OR_GREATER
 using OfficeIMO.SharedSource.Packaging;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
             private readonly ExcelZipWriter _archive;
             private readonly DirectDataSetWorkbookWriter.ExtendedDirectWritePlan _plan;
             private readonly List<(DirectDataSetSheetModel Sheet, string? TableRelationshipId)> _sheets;
-            private readonly Dictionary<WorksheetPart, int> _ordinals;
+            private readonly Dictionary<ExcelPartRef, int> _ordinals;
             private readonly Task<OfficeZipWriter.PreparedEntry>?[] _tasks;
             private readonly CancellationTokenSource _cancellation;
             private readonly int _window;
@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
                 ExcelZipWriter archive,
                 DirectDataSetWorkbookWriter.ExtendedDirectWritePlan plan,
                 List<(DirectDataSetSheetModel Sheet, string? TableRelationshipId)> sheets,
-                Dictionary<WorksheetPart, int> ordinals,
+                Dictionary<ExcelPartRef, int> ordinals,
                 int window,
                 CancellationToken ct) {
                 _archive = archive;
@@ -59,19 +59,17 @@ namespace OfficeIMO.Excel {
                 }
 
                 var sheets = new List<(DirectDataSetSheetModel, string?)>();
-                var ordinals = new Dictionary<WorksheetPart, int>();
-                foreach (var part in model.Parts) {
-                    if (part.Part is not WorksheetPart worksheetPart
-                        || !model.DirectWorksheetModels.TryGetValue(worksheetPart, out DirectDataSetSheetModel? sheet)
+                var ordinals = new Dictionary<ExcelPartRef, int>();
+                foreach (ExcelPartRef worksheetPart in EnumerateMaterializedSaveParts(model)) {
+                    if (worksheetPart.Kind != ExcelPartKind.Worksheet
+                        || !TryGetMaterializedDirectWorksheet(model, worksheetPart, out DirectDataSetSheetModel sheet)
                         || sheet.Table.CellValueBuffer is not { } buffer
                         || buffer.CellCount > MaximumPreparedCells) {
                         continue;
                     }
 
-                    string? tableRelationshipId = null;
-                    if (sheet.HasTable && worksheetPart.TableDefinitionParts.FirstOrDefault() is { } tablePart) {
-                        tableRelationshipId = worksheetPart.GetIdOfPart(tablePart);
-                    }
+                    string? tableRelationshipId = sheet.HasTable
+                        ? worksheetPart.GetIdOfPart(worksheetPart.FirstPartOfKind(ExcelPartKind.Table)) : null;
 
                     ordinals.Add(worksheetPart, sheets.Count);
                     sheets.Add((sheet, tableRelationshipId));
@@ -81,8 +79,8 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Appends the prepared entry for <paramref name="part"/>, or returns false when it was not prepared.</summary>
-            internal bool TryWrite(WorksheetPart part, string path) {
-                if (!_ordinals.TryGetValue(part, out int ordinal) || _tasks[ordinal] is not { } task) {
+            internal bool TryWrite(object part, string path) {
+                if (!_ordinals.TryGetValue(ExcelPartRef.FromSdk(part), out int ordinal) || _tasks[ordinal] is not { } task) {
                     return false;
                 }
 

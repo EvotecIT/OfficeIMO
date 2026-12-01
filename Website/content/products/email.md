@@ -24,9 +24,9 @@ meta.software.price_currency: "USD"
 ```csharp
 using OfficeIMO.Email;
 
-EmailDocument message = EmailDocument.Load("message.msg");
+EmailDocument message = EmailDocument.Load("message.eml");
 Console.WriteLine(message.Subject);
-message.Save("message.eml");
+message.Save("message.msg");
 ```
 
 ## Formats and workflows

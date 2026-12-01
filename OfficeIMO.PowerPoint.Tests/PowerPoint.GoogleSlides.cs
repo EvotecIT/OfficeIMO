@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.GoogleWorkspace;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.GoogleSlides;
@@ -87,22 +89,25 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void BatchCompiler_DropsMalformedRichTextColorsBeforeJsonGeneration() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
 
-            // Exercise malformed direct color without a valid inherited text fill.
-            var presentationPart = presentation.OpenXmlDocument.PresentationPart!;
-            foreach (A.DefaultRunProperties defaults in presentationPart.Presentation.DefaultTextStyle!
-                         .Descendants<A.DefaultRunProperties>().Concat(presentationPart.SlideMasterParts.Single()
-                             .SlideMaster!.TextStyles!.OtherStyle!.Descendants<A.DefaultRunProperties>())) {
-                defaults.RemoveAllChildren<A.SolidFill>();
-            }
-            PowerPointTextRun run = presentation.AddSlide()
+            PowerPointTextRun run = slide
                 .AddTextBox("Unsafe color",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80))
                 .Paragraphs[0].Runs[0];
             run.Color = OfficeColor.Parse("FF0000");
-            run.RunProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "GG0000";
+            run.EditFixtureRunProperties(properties => properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "GG0000");
 
+            // Remove inherited text fills from the malformed-color fixture.
+            using var malformed = PowerPointPackageFixture.LoadEdited(presentation, package => {
+                var part = package.PresentationPart!;
+                foreach (A.DefaultRunProperties defaults in part.Presentation.DefaultTextStyle!
+                             .Descendants<A.DefaultRunProperties>().Concat(part.SlideMasterParts.Single()
+                                 .SlideMaster!.TextStyles!.OtherStyle!.Descendants<A.DefaultRunProperties>())) {
+                    defaults.RemoveAllChildren<A.SolidFill>();
+                }
+            });
             GoogleSlidesTextBox text = Assert.Single(
-                Assert.Single(presentation.BuildGoogleSlidesBatch().Slides)
+                Assert.Single(malformed.BuildGoogleSlidesBatch().Slides)
                     .Elements.OfType<GoogleSlidesTextBox>());
 
             // The malformed run colour is dropped; the run may still inherit the theme text colour.
@@ -110,12 +115,13 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual("GG0000", Assert.Single(text.TextRuns).ForegroundColorHex);
 
             // A malformed direct fill must still allow a valid inherited theme color.
-            presentation.SetThemeColor(PowerPointThemeColor.Accent1, "2468AC");
-            presentationPart.SlideMasterParts.Single().SlideMaster!.TextStyles!.OtherStyle!
-                .GetFirstChild<A.Level1ParagraphProperties>()!.GetFirstChild<A.DefaultRunProperties>()!
-                .Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+            malformed.SetThemeColor(PowerPointThemeColor.Accent1, "2468AC");
+            using var withTheme = PowerPointPackageFixture.LoadEdited(malformed, package =>
+                package.PresentationPart!.SlideMasterParts.Single().SlideMaster!.TextStyles!.OtherStyle!
+                    .GetFirstChild<A.Level1ParagraphProperties>()!.GetFirstChild<A.DefaultRunProperties>()!
+                    .Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 })));
             GoogleSlidesTextBox inherited = Assert.Single(
-                Assert.Single(presentation.BuildGoogleSlidesBatch().Slides)
+                Assert.Single(withTheme.BuildGoogleSlidesBatch().Slides)
                     .Elements.OfType<GoogleSlidesTextBox>());
             Assert.Equal("2468AC", inherited.ForegroundColorHex);
             Assert.Equal("2468AC", Assert.Single(inherited.TextRuns).ForegroundColorHex);
@@ -179,19 +185,20 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointParagraph paragraph = presentation.AddSlide().AddTextBox("Plain").Paragraphs.Single();
             PowerPointTextRun run = paragraph.Runs.Single();
-            paragraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(
+            paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
                     Underline = A.TextUnderlineValues.Single,
                     Strike = A.TextStrikeValues.SingleStrike
-                });
+                }));
 
             run.Underline = false;
             run.Strikethrough = false;
 
             Assert.Equal(PowerPointUnderlineStyle.None, run.UnderlineStyle);
             Assert.Equal(PowerPointStrikeStyle.None, run.StrikeStyle);
-            Assert.Equal(A.TextUnderlineValues.None, run.Run.RunProperties!.Underline!.Value);
-            Assert.Equal(A.TextStrikeValues.NoStrike, run.Run.RunProperties.Strike!.Value);
+            A.RunProperties explicitProperties = run.ReadFixtureRunProperties()!;
+            Assert.Equal(A.TextUnderlineValues.None, explicitProperties.Underline!.Value);
+            Assert.Equal(A.TextStrikeValues.NoStrike, explicitProperties.Strike!.Value);
             GoogleSlidesTextStyleRun projected = Assert.Single(Assert.Single(
                 Assert.Single(presentation.BuildGoogleSlidesBatch().Slides).Elements.OfType<GoogleSlidesTextBox>()).TextRuns);
             Assert.False(projected.Underline);
@@ -210,10 +217,10 @@ namespace OfficeIMO.Tests {
                 .OrderBy(pair => pair.Key)
                 .Select(pair => pair.Value));
 
-            textBox.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(
-                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Baseline = 25000 });
-            cell.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(
-                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Baseline = -25000 });
+            textBox.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
+                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Baseline = 25000 }));
+            cell.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
+                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Baseline = -25000 }));
 
             GoogleSlidesSlide compiled = Assert.Single(presentation.BuildGoogleSlidesBatch().Slides);
             GoogleSlidesTextStyleRun textRun = Assert.Single(Assert.Single(compiled.Elements.OfType<GoogleSlidesTextBox>()).TextRuns);
@@ -242,11 +249,9 @@ namespace OfficeIMO.Tests {
                 minorComplexScript: "Minor Complex Script"));
             PowerPointParagraph paragraph = presentation.AddSlide().AddTextBox("日本語").Paragraphs[0];
             PowerPointTextRun eastAsian = paragraph.Runs[0];
-            eastAsian.Run.RunProperties = new A.RunProperties { Language = "ja-JP" };
-            eastAsian.RunProperties.Append(new A.EastAsianFont { Typeface = "+mj-ea" });
+            eastAsian.SetFixtureRunProperties(new A.RunProperties(new A.EastAsianFont { Typeface = "+mj-ea" }) { Language = "ja-JP" });
             PowerPointTextRun complexScript = paragraph.AddText(" العربية");
-            complexScript.Run.RunProperties = new A.RunProperties { Language = "ar-SA" };
-            complexScript.RunProperties.Append(new A.ComplexScriptFont { Typeface = "+mn-cs" });
+            complexScript.SetFixtureRunProperties(new A.RunProperties(new A.ComplexScriptFont { Typeface = "+mn-cs" }) { Language = "ar-SA" });
 
             IReadOnlyList<GoogleSlidesTextStyleRun> textRuns = Assert.Single(
                 Assert.Single(presentation.BuildGoogleSlidesBatch().Slides).Elements.OfType<GoogleSlidesTextBox>()).TextRuns;
@@ -259,10 +264,10 @@ namespace OfficeIMO.Tests {
         public void BatchCompiler_SplitsMixedScriptRunAcrossFontSlots() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointTextRun run = presentation.AddSlide().AddTextBox("Latin 日本語 العربية").Paragraphs[0].Runs[0];
-            run.Run.RunProperties = new A.RunProperties();
-            run.RunProperties.Append(new A.LatinFont { Typeface = "Latin Face" });
-            run.RunProperties.Append(new A.EastAsianFont { Typeface = "East Asian Face" });
-            run.RunProperties.Append(new A.ComplexScriptFont { Typeface = "Complex Face" });
+            run.SetFixtureRunProperties(new A.RunProperties(
+                new A.LatinFont { Typeface = "Latin Face" },
+                new A.EastAsianFont { Typeface = "East Asian Face" },
+                new A.ComplexScriptFont { Typeface = "Complex Face" }));
 
             GoogleSlidesTextBox textBox = Assert.Single(Assert.Single(
                 presentation.BuildGoogleSlidesBatch().Slides).Elements.OfType<GoogleSlidesTextBox>());
@@ -281,27 +286,27 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox textBox = slide.AddTextBox("textbox",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80));
             PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
             cell.Text = "table";
-            textBox.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(
+            textBox.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
                     Bold = true,
                     Italic = true,
                     Underline = A.TextUnderlineValues.Single,
                     Strike = A.TextStrikeValues.SingleStrike
-                });
+                }));
             PowerPointTextRun explicitOff = textBox.Paragraphs[0].AddText(" off");
-            explicitOff.Run.RunProperties = new A.RunProperties {
+            explicitOff.SetFixtureRunProperties(new A.RunProperties {
                 Bold = false,
                 Italic = false,
                 Underline = A.TextUnderlineValues.None,
                 Strike = A.TextStrikeValues.NoStrike
-            };
-            cell.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(
+            });
+            cell.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
                     Bold = true,
                     Italic = true,
                     Underline = A.TextUnderlineValues.Single,
                     Strike = A.TextStrikeValues.SingleStrike
-                });
+                }));
 
             GoogleSlidesSlide compiled = Assert.Single(presentation.BuildGoogleSlidesBatch().Slides);
             IReadOnlyList<GoogleSlidesTextStyleRun> textRuns = Assert.Single(compiled.Elements.OfType<GoogleSlidesTextBox>()).TextRuns;
@@ -329,20 +334,19 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             const string styleId = "{9A53DA13-207B-4877-931D-000000000239}";
-            DocumentFormat.OpenXml.Packaging.PresentationPart presentationPart = slide.SlidePart
-                .GetParentParts()
-                .OfType<DocumentFormat.OpenXml.Packaging.PresentationPart>()
-                .Single();
-            PowerPointUtils.CreateTableStylesPart(presentationPart);
-            A.TableStyleList styles = presentationPart.TableStylesPart!.TableStyleList!;
-            styles.RemoveAllChildren<A.TableStyleEntry>();
-            styles.Append(new A.TableStyleEntry(
+            var styles = presentation.EnsureTableStylesPart();
+            OfficeXmlNode list = styles.Root;
+            byte[] style = System.Text.Encoding.UTF8.GetBytes(
                 $@"<a:tblStyle xmlns:a=""http://schemas.openxmlformats.org/drawingml/2006/main"" styleId=""{styleId}"" styleName=""Google typography"">
   <a:wholeTbl><a:tcTxStyle i=""on""><a:font><a:latin typeface=""Consolas"" /></a:font><a:srgbClr val=""112233"" /></a:tcTxStyle></a:wholeTbl>
   <a:band1H><a:tcTxStyle i=""on""><a:font><a:latin typeface=""Courier New"" /></a:font><a:srgbClr val=""445566"" /></a:tcTxStyle></a:band1H>
   <a:firstRow><a:tcTxStyle b=""on""><a:font><a:latin typeface=""Arial"" /></a:font><a:srgbClr val=""AABBCC"" /></a:tcTxStyle></a:firstRow>
   <a:nwCell><a:tcTxStyle b=""on"" i=""on""><a:font><a:latin typeface=""Times New Roman"" /></a:font><a:srgbClr val=""FF00FF"" /></a:tcTxStyle></a:nwCell>
-</a:tblStyle>"));
+</a:tblStyle>");
+            OfficeXmlTree markup = OfficeXmlTree.Parse(style, style.Length, list.Tree!.Namespaces);
+            list.RemoveChildren(OfficeXmlNamespaces.DrawingML, "tblStyle");
+            list.Append(new OfficeXmlNode(markup, markup.Root));
+            styles.MarkEdited();
 
             PowerPointTable table = slide.AddTable(3,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120));
             table.StyleId = styleId;

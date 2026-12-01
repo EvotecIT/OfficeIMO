@@ -73,7 +73,8 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var document = PowerPointDocument.Create();
         var slide = document.AddSlide();
         slide.AddTitle("Retained title");
-        int relationships = document.OpenXmlDocument.PresentationPart!.SlideParts.Single().Parts.Count();
+        using var before = PowerPointSavedPackage.Open(document);
+        int relationships = before.PresentationPart!.SlideParts.Single().Parts.Count();
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("slide", slide);
         runspace.SessionStateProxy.SetVariable("source", source);
@@ -83,7 +84,8 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.True(shell.HadErrors);
         Assert.Empty(slide.Images);
         Assert.Equal("Retained title", Assert.Single(slide.TextBoxes).Text);
-        Assert.Equal(relationships, document.OpenXmlDocument.PresentationPart.SlideParts.Single().Parts.Count());
+        using var after = PowerPointSavedPackage.Open(document);
+        Assert.Equal(relationships, after.PresentationPart!.SlideParts.Single().Parts.Count());
         Assert.Empty(document.ValidateDocument());
     }
 }

@@ -4,12 +4,23 @@ namespace OfficeIMO.Pdf;
 internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
     public IReadOnlyList<PdfUnderstandingTableCandidate> DetectTables(
         PdfUnderstandingPageContext context,
-        IReadOnlyList<PdfUnderstandingLine> lines) {
+        IReadOnlyList<PdfUnderstandingLine> lines) =>
+        DetectTables(context, lines, probingOutsideTaggedTables: false);
+
+    internal static bool HasTableOutsideTags(
+        PdfUnderstandingPageContext context,
+        IReadOnlyList<PdfUnderstandingLine> lines) =>
+        DetectTables(context, lines, probingOutsideTaggedTables: true).Count > 0;
+
+    private static IReadOnlyList<PdfUnderstandingTableCandidate> DetectTables(
+        PdfUnderstandingPageContext context,
+        IReadOnlyList<PdfUnderstandingLine> lines,
+        bool probingOutsideTaggedTables) {
         if (lines.Count == 0) return Array.Empty<PdfUnderstandingTableCandidate>();
 
         var result = new List<PdfUnderstandingTableCandidate>();
         List<TextLayoutEngine.TextLine> nativeLines = BuildNativeTableLines(context, lines);
-        if (nativeLines.Count > 0) AddNativeCandidates(context, lines, nativeLines, result);
+        if (nativeLines.Count > 0) AddNativeCandidates(context, lines, nativeLines, result, probingOutsideTaggedTables);
         AddOcrCandidates(context, lines, result);
         return result.Count == 0 ? Array.Empty<PdfUnderstandingTableCandidate>() : result.AsReadOnly();
     }
@@ -18,17 +29,23 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         PdfUnderstandingPageContext context,
         IReadOnlyList<PdfUnderstandingLine> understandingLines,
         List<TextLayoutEngine.TextLine> nativeLines,
-        List<PdfUnderstandingTableCandidate> result) {
-        List<List<TextLayoutEngine.TextLine>> bands = TextLayoutEngine.BandLines(
-            nativeLines,
-            context.LayoutOptions.ToEngineOptions(),
-            context.ConsumeWork,
-            context.ThrowIfCancellationRequested);
-        List<PdfStructuredTable> tables = TableDetector.DetectTablesFromBands(
-            bands,
-            context.Height,
-            context.ConsumeWork,
-            context.ThrowIfCancellationRequested);
+        List<PdfUnderstandingTableCandidate> result,
+        bool probingOutsideTaggedTables) {
+        List<PdfStructuredTable> tables;
+        if (probingOutsideTaggedTables && TableDetector.HasOnlyContiguousBaselines(nativeLines, context)) {
+            tables = new List<PdfStructuredTable>();
+        } else {
+            List<List<TextLayoutEngine.TextLine>> bands = TextLayoutEngine.BandLines(
+                nativeLines,
+                context.LayoutOptions.ToEngineOptions(),
+                context.ConsumeWork,
+                context.ThrowIfCancellationRequested);
+            tables = TableDetector.DetectTablesFromBands(
+                bands,
+                context.Height,
+                context.ConsumeWork,
+                context.ThrowIfCancellationRequested);
+        }
         IReadOnlyList<PdfTableRuling> rulings;
         IReadOnlyList<PdfTableRuling> latticeRulings;
         bool canRefineExistingGeometry;

@@ -2,7 +2,6 @@ using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.Tests.Pdf;
 
@@ -46,7 +45,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.AddParagraph("THIRD");
         box.SetTextAutoFit(PowerPointTextAutoFit.Normal,
             new PowerPointTextAutoFitOptions(lineSpaceReductionPercent: storedReduction ? 20 : null));
-        string source = box.TextBody!.OuterXml;
+        string source = box.ReadFixtureTextBodyXml();
 
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var drawing = Draw(box, 120, 45, diagnostics);
@@ -58,7 +57,7 @@ public sealed class PowerPointTextFittingRegressionTests {
             Assert.True(text.Y + text.Height <= 45.02D);
         });
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
-        Assert.Equal(source, box.TextBody.OuterXml);
+        Assert.Equal(source, box.ReadFixtureTextBodyXml());
     }
 
     [Fact]
@@ -121,14 +120,14 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.AddParagraph("LAST");
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit = PowerPointTextAutoFit.Shape;
-        string source = box.Element.OuterXml;
+        byte[] source = box.XmlElement.OuterXml();
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var drawing = Draw(box, 220, 15, diagnostics);
         Assert.True(drawing.Height >= 87D);
         Assert.Equal(220D, drawing.Width);
         Assert.All(drawing.Elements.Cast<OfficeDrawingText>(), text => Assert.Equal(24D, text.Font.Size));
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
-        Assert.Equal(source, box.Element.OuterXml);
+        Assert.Equal(source, box.XmlElement.OuterXml());
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -151,7 +150,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextMarginLeft = box.TextMarginRight = box.TextMarginTop = box.TextMarginBottom = global::OfficeIMO.OfficeLength.Points(0);
         box.TextAutoFit = PowerPointTextAutoFit.Shape;
-        string source = box.Element.OuterXml;
+        byte[] source = box.XmlElement.OuterXml();
 
         byte[] bytes = presentation.ConvertToPdfWithEvidence().ToBytes();
         var page = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0];
@@ -160,7 +159,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.InRange(frame.Shape.Width, 219.99D, 220.01D);
         Assert.InRange(frame.Shape.Height, 86.99D, 87.01D);
         Assert.Equal("FIRSTSECONDLAST", string.Concat(page.GetTextSpans().Select(span => span.Text)));
-        Assert.Equal(source, box.Element.OuterXml);
+        Assert.Equal(source, box.XmlElement.OuterXml());
 
         var geometryOnly = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { IncludeTextBoxes = false });
         var geometryPage = OfficeIMO.Pdf.PdfReadDocument.Open(geometryOnly.ToBytes()).Pages[0];
@@ -181,8 +180,8 @@ public sealed class PowerPointTextFittingRegressionTests {
         var box = CreateBox(presentation, value, 80, 60);
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit = mode;
-        box.TextBody!.GetFirstChild<A.BodyProperties>()!.Wrap = A.TextWrappingValues.None;
-        string source = box.Element.OuterXml;
+        box.DisableTextWrapping();
+        byte[] source = box.XmlElement.OuterXml();
 
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var drawing = Draw(box, 80, 60, diagnostics);
@@ -210,7 +209,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.InRange(frame.Shape.Height, 59.99D, 60.01D);
         if (mode == PowerPointTextAutoFit.Shape) Assert.True(frame.Shape.Width > 80D);
         else Assert.InRange(frame.Shape.Width, 79.99D, 80.01D);
-        Assert.Equal(source, box.Element.OuterXml);
+        Assert.Equal(source, box.XmlElement.OuterXml());
     }
 
     [Fact]
@@ -220,8 +219,8 @@ public sealed class PowerPointTextFittingRegressionTests {
         var box = CreateBox(presentation, "FIRST LONG LINE\nSECOND LONG LINE", 80, 10);
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit = PowerPointTextAutoFit.Shape;
-        box.TextBody!.GetFirstChild<A.BodyProperties>()!.Wrap = A.TextWrappingValues.None;
-        string source = box.Element.OuterXml;
+        box.DisableTextWrapping();
+        byte[] source = box.XmlElement.OuterXml();
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var drawing = Draw(box, 80, 10, diagnostics);
         Assert.True(drawing.Width > 80D);
@@ -238,7 +237,7 @@ public sealed class PowerPointTextFittingRegressionTests {
             shape => shape.Shape.FillColor == OfficeColor.FromRgb(18, 100, 163));
         Assert.True(frame.Shape.Width > 80D);
         Assert.InRange(frame.Shape.Height, 57.59D, 57.61D);
-        Assert.Equal(source, box.Element.OuterXml);
+        Assert.Equal(source, box.XmlElement.OuterXml());
     }
 
     [Theory]
@@ -248,7 +247,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var box = CreateBox(presentation, "FIRST SECOND THIRD FOURTH FIFTH LAST", 40, 10);
         box.TextAutoFit = PowerPointTextAutoFit.Normal;
-        if (unwrapped) box.TextBody!.GetFirstChild<A.BodyProperties>()!.Wrap = A.TextWrappingValues.None;
+        if (unwrapped) box.DisableTextWrapping();
         using var cancellation = new CancellationTokenSource();
         int measurements = 0;
         Assert.Throws<OperationCanceledException>(() => PowerPointSlideImageRenderer.CreateTextBoxDrawing(
@@ -272,7 +271,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.Color = OfficeColor.Parse("C02020");
         box.TextMarginLeft = box.TextMarginRight = box.TextMarginTop = box.TextMarginBottom = global::OfficeIMO.OfficeLength.Points(0);
         box.TextAutoFit = PowerPointTextAutoFit.None;
-        box.TextBody!.GetFirstChild<A.BodyProperties>()!.Wrap = A.TextWrappingValues.None;
+        box.DisableTextWrapping();
         var fonts = new OfficeFontFaceCollection().Add("OverflowRaster",
             OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont());
         var options = new PowerPointImageExportOptions {

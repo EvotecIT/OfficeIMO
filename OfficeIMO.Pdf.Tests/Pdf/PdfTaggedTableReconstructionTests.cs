@@ -164,6 +164,43 @@ public sealed class PdfTaggedTableReconstructionTests {
     }
 
     [Fact]
+    public void TaggedTableKeepsSeparateGridMarkedAsParagraph() {
+        string[][] taggedRows = {
+            new[] { "Region", "Revenue", "Active" },
+            new[] { "North", "1250", "True" },
+            new[] { "South", "980", "False" },
+            new[] { "West", "1430", "True" }
+        };
+        string[][] compactRows = { new[] { "Phase 2026", "Phase 2027" }, new[] { "10", "20" } };
+        using PdfDocument builder = PdfDocument.Create(
+            new PdfCreateOptions { CompressContentStreams = false, EmbedDefaultFonts = false }.EnableTaggedPdfCatalogMarkers());
+        var borderless = new PdfTableStyle { BorderWidth = OfficeIMO.OfficeLength.Points(0D) };
+        builder.Content.AddTable(taggedRows, style: borderless).Spacer(OfficeIMO.OfficeLength.Points(24D))
+            .AddTable(compactRows, style: borderless);
+
+        // Relabel the second table's structure as paragraphs. Fixed-width replacements preserve the xref,
+        // marked-content identifiers, and the original borderless table geometry.
+        const string structureTag = "/Type /StructElem /S /";
+        string raw = PdfEncoding.Latin1GetString(builder.ToBytes());
+        MatchCollection tableTags = Regex.Matches(raw, structureTag + @"Table\b");
+        Assert.Equal(2, tableTags.Count);
+        int compactTagStart = tableTags[1].Index;
+        string paragraphTags = Regex.Replace(raw.Substring(compactTagStart),
+            structureTag + @"(Table|THead|TBody|TFoot|TR|TH|TD)\b",
+            static match => structureTag + "P" + new string(' ', match.Groups[1].Length - 1));
+        byte[] bytes = PdfEncoding.Latin1GetBytes(raw.Substring(0, compactTagStart) + paragraphTags);
+
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
+        PdfLogicalPage page = Assert.Single(document.Read().Pages);
+        Assert.Equal(2, page.Tables.Count);
+        PdfLogicalTable tagged = Assert.Single(page.Tables, static table => table.DetectionKind == "tagged-structure");
+        PdfLogicalTable grid = Assert.Single(page.Tables, static table => table.DetectionKind != "tagged-structure");
+        Assert.Equal(taggedRows.Select(static row => string.Join("|", row)), tagged.Rows.Select(static row => string.Join("|", row)));
+        Assert.Equal(compactRows.Select(static row => string.Join("|", row)), grid.Rows.Select(static row => string.Join("|", row)));
+        Assert.Equal("PdfAdvancedTableDetectionStage", TableStageProvider(page));
+    }
+
+    [Fact]
     public void LayoutTableWithHeadingSizedCellKeepsGeometricTableDetection() {
         // A title set in a cell, as spreadsheet exports lay out their page headers, makes the table read as layout.
         byte[] bytes = CreateTaggedDocument(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table => table

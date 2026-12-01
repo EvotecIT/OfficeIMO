@@ -1,6 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel;
@@ -12,8 +11,8 @@ public partial class ExcelDocument {
         if (TryReadOwnedVbaPart((package, path) => OfficeVbaProject.Load(ReadOwnedVbaBytes(package, path, options.MaximumProjectBytes), options),
                 out OfficeVbaProject? owned)) return owned;
         return Locking.ExecuteRead(EnsureLock(), () => {
-            VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
-            return part == null ? null : OfficeVbaProject.Load(OfficeVbaProjectPartEditor.Read(part, options.MaximumProjectBytes), options);
+            byte[]? bytes = ReadMaterializedVbaProject(options.MaximumProjectBytes);
+            return bytes == null ? null : OfficeVbaProject.Load(bytes, options);
         });
     }
 
@@ -23,12 +22,16 @@ public partial class ExcelDocument {
         options ??= new OfficeVbaWriteOptions();
         byte[] bytes = project.Write(options).GetBytes();
         Locking.ExecuteWrite(EnsureLock(), () => {
-            WorkbookPart workbookPart = WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is missing.");
-            Workbook workbook = workbookPart.Workbook ?? throw new InvalidOperationException("Workbook root is missing.");
-            var sheetNames = workbookPart.WorksheetParts.Select(part => part.Worksheet?.SheetProperties?.CodeName?.Value)
-                .Concat(workbookPart.ChartsheetParts.Select(part => part.Chartsheet?.ChartSheetProperties?.CodeName?.Value))
-                .Where(name => !string.IsNullOrEmpty(name)).ToArray();
-            string? workbookName = workbook.GetFirstChild<WorkbookProperties>()?.CodeName?.Value;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
+            if (workbook.IsNone) throw new InvalidOperationException("Workbook root is missing.");
+            string?[] worksheetNames = ExcelPartRef.WorksheetParts(this)
+                .Select(part => part.Root.Child(spreadsheet, "sheetPr").Attribute("codeName")).ToArray();
+            string?[] chartsheetNames = ExcelPartRef.ChartsheetParts(this)
+                .Select(part => part.Root.Child(spreadsheet, "sheetPr").Attribute("codeName")).ToArray();
+            string?[] sheetNames = worksheetNames.Concat(chartsheetNames).Where(name => !string.IsNullOrEmpty(name)).ToArray();
+            OfficeXmlNode properties = workbook.Child(spreadsheet, "workbookPr");
+            string? workbookName = properties.Attribute("codeName");
             if (sheetNames.Distinct(StringComparer.OrdinalIgnoreCase).Count() != sheetNames.Length
                 || !string.IsNullOrEmpty(workbookName) && sheetNames.Contains(workbookName, StringComparer.OrdinalIgnoreCase)) {
                 throw new ArgumentException("Excel workbook and sheet code names must be unique.", nameof(project));
@@ -48,11 +51,9 @@ public partial class ExcelDocument {
                 }
                 int matchingSheets;
                 if (string.Equals(identity, "0{00020820-0000-0000-C000-000000000046}", StringComparison.OrdinalIgnoreCase)) {
-                    matchingSheets = workbookPart.WorksheetParts.Count(part => string.Equals(
-                        part.Worksheet?.SheetProperties?.CodeName?.Value, module.Name, StringComparison.OrdinalIgnoreCase));
+                    matchingSheets = worksheetNames.Count(name => string.Equals(name, module.Name, StringComparison.OrdinalIgnoreCase));
                 } else if (string.Equals(identity, "0{00020821-0000-0000-C000-000000000046}", StringComparison.OrdinalIgnoreCase)) {
-                    matchingSheets = workbookPart.ChartsheetParts.Count(part => string.Equals(
-                        part.Chartsheet?.ChartSheetProperties?.CodeName?.Value, module.Name, StringComparison.OrdinalIgnoreCase));
+                    matchingSheets = chartsheetNames.Count(name => string.Equals(name, module.Name, StringComparison.OrdinalIgnoreCase));
                 } else {
                     throw new ArgumentException("The VBA document module has no supported Excel host identity.", nameof(project));
                 }
@@ -62,40 +63,40 @@ public partial class ExcelDocument {
                 && string.Equals(OfficeIMO.Core.Internal.OfficeVbaText.GetBaseIdentity(module.Source),
                     "0{00020819-0000-0000-C000-000000000046}", StringComparison.OrdinalIgnoreCase)).ToArray();
             if (workbookModules.Length > 1) throw new ArgumentException("An Excel project cannot contain multiple workbook document modules.", nameof(project));
-            WorkbookProperties? properties = workbook.GetFirstChild<WorkbookProperties>();
-            string? existingName = properties?.CodeName?.Value;
+            string? existingName = workbookName;
             if (workbookModules.Length == 1 && !string.IsNullOrEmpty(existingName)
                 && !string.Equals(existingName, workbookModules[0].Name, StringComparison.OrdinalIgnoreCase)) {
                 throw new ArgumentException("The VBA workbook module does not match the document's existing code name.", nameof(project));
             }
-            OfficeVbaProjectPartEditor.EnsureCanApply(workbookPart.VbaProjectPart, bytes, options);
-            SpreadsheetDocumentType originalType = _spreadSheetDocument.DocumentType;
-            StringValue? originalCodeName = properties?.CodeName;
+            EnsureCanReplaceMaterializedVbaProject(bytes, options);
+            ExcelDocumentType originalType = ReadOpenDocumentType();
             bool addedCodeName = workbookModules.Length == 1 && string.IsNullOrEmpty(existingName);
-            bool hadProperties = properties != null;
+            bool hadProperties = properties.Exists;
             try {
                 if (workbookModules.Length == 1 && string.IsNullOrEmpty(existingName)) {
-                    if (properties == null) { properties = new WorkbookProperties(); workbook.AddChild(properties, true); }
-                    properties.CodeName = workbookModules[0].Name;
+                    if (properties.IsNone) {
+                        properties = workbook.CreateElement(spreadsheet, "workbookPr");
+                        OpenXmlWorkbookElementOrder.InsertInOrder(workbook, properties);
+                        properties = workbook.Child(spreadsheet, "workbookPr");
+                    }
+                    properties.SetAttribute("codeName", workbookModules[0].Name);
                 }
                 // Convert the carrier before replacing VBA, then use the resulting owner.
                 // ChangeDocumentType can replace WorkbookPart and its attached part objects.
                 EnsureMacroEnabledDocumentType();
-                WorkbookPart current = WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is missing.");
-                bool changed = OfficeVbaProjectPartEditor.Apply(current, current.VbaProjectPart, bytes, options, out _);
-                if (changed || addedCodeName || originalType != _spreadSheetDocument.DocumentType) MarkPackageDirty();
+                bool changed = ReplaceMaterializedVbaProject(bytes, options);
+                if (changed) _macroProjectIdentity = null;
+                if (changed || addedCodeName || originalType != ReadOpenDocumentType()) MarkPackageDirty();
             } catch (Exception failure) {
                 try {
-                    WorkbookPart current = WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is missing during recovery.");
-                    Workbook root = current.Workbook ?? throw new InvalidOperationException("Workbook root is missing during recovery.");
-                    WorkbookProperties? currentProperties = root.GetFirstChild<WorkbookProperties>();
-                    if (addedCodeName && currentProperties != null) {
-                        if (hadProperties) currentProperties.CodeName = originalCodeName;
-                        else root.RemoveChild(currentProperties);
+                    OfficeXmlNode root = ExcelPartRef.Workbook(this).Root;
+                    if (root.IsNone) throw new InvalidOperationException("Workbook root is missing during recovery.");
+                    OfficeXmlNode currentProperties = root.Child(spreadsheet, "workbookPr");
+                    if (addedCodeName && currentProperties.Exists) {
+                        if (hadProperties) currentProperties.SetAttribute("codeName", existingName);
+                        else currentProperties.Remove();
                     }
-                    if (_spreadSheetDocument.DocumentType != originalType) {
-                        ChangeSpreadsheetDocumentType(originalType);
-                    }
+                    RestoreOpenDocumentType(originalType, markDirty: false);
                 } catch (Exception restorationFailure) {
                     throw new AggregateException("The VBA update failed and Excel host metadata could not be restored. Discard this document instance.", failure, restorationFailure);
                 }

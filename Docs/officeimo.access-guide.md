@@ -119,7 +119,7 @@ Ordinary linked-table views and the `MSysObjects.Connect` reader redact credenti
 
 Loading snapshots the bounded file into memory and closes its file handle. Table selection limits user-schema decoding, while required system metadata is still decoded. User rows and large fields are not materialized into the document model. Limits cover input bytes, pages, catalog objects, total metadata bytes, value bytes, rows traversed and chain depth. Cancellation reaches loading, page traversal and payload reads; in-memory reader async methods complete synchronously.
 
-Caller-owned streams stay open. Seekable input is read from the start and its position is restored on success and failure. `ValidateSourceIdentity()` detects changes to a loaded path. Native row and schema editing remain unavailable; VBA uses the explicit workflow below. Keep the document open while using readers, streams, structured values or attachments; disposing it invalidates those views.
+Caller-owned streams stay open. Seekable input is read from the start and its position is restored on success and failure. `ValidateSourceIdentity()` detects changes to a loaded path. Qualified row edits and VBA use the explicit workflows below. Keep the document open while using readers, streams, structured values or attachments; disposing it invalidates those views.
 
 ## Inspect application objects and VBA
 
@@ -193,6 +193,32 @@ using AccessDocument database = AccessDocument.Create(new AccessCreateOptions {
 });
 ```
 
+## Edit rows in an offline copy
+
+```csharp
+using AccessDocument source = AccessDocument.Load("contacts.accdb");
+source.SaveEditedTableCopy("contacts-edited.accdb", "Contacts", new[] {
+    AccessRowEdit.Insert(12, new AccessRowValues { ["Name"] = "New contact" }),
+    AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = "Updated contact" }),
+    AccessRowEdit.Delete(3)
+});
+```
+
+Mixed insert, update, and delete batches like this one require a closed Jet 4 MDB or ACE 12 ACCDB with a single ascending Int32 primary index and qualified Int32 and Short Text fields. Update-only batches can also edit qualified unindexed scalar fields in ACE 12, 14, 16, and 17 ACCDBs with secondary indexes at header subversion 0. Provide the primary key separately from field values. An omitted insert field becomes null where allowed, and an omitted update field keeps its current value. The source and in-memory document are unchanged. The new path must have the same extension and be absent. See the [editing contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) for table and index limits.
+
+## Audit, compare and export
+
+Use the Access command group in OfficeIMO.Tool to inspect an application, extract selected data, or see what changed between two database files.
+
+```sh
+officeimo access inspect application.accdb
+officeimo access export-table application.accdb --table Contacts --output contacts.xlsx
+officeimo access export-attachments application.accdb --table Documents --column Files --output attachment-copy
+officeimo access compare application.accdb application-edited.accdb --table Contacts
+```
+
+The commands write JSON to standard output. Table export accepts a new CSV or XLSX file. Attachment export accepts a new directory and returns a manifest identifying the generated file names, stored names, and source rows. Run the matching inspection and comparison from .NET with `AccessAudit.Inspect` and `AccessAudit.Compare`. See [audit and extraction limits](../OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction).
+
 ## Preserve an unchanged database
 
 
@@ -204,7 +230,7 @@ source.Save("archive.mdb");
 
 Same-profile preservation copies the immutable loaded snapshot byte for byte, including opaque application, compiled, signed and protected content. It does not validate signatures or decode protected content. `ValidateSourceIdentity` runs before saving a loaded path. Path output uses an atomic staged commit and defaults to `FailIfExists`; pass `FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace` to replace a destination. Caller streams remain open; seekable output is rewound and truncated. Unsupported output and pre-cancellation leave the destination untouched; arbitrary stream I/O failures cannot provide file-style rollback.
 
-`AssessSave` returns an immutable report tied to the document identity and revision and checks native output limits before destination I/O. It names known profile losses for complex fields, rich text, calculated fields, Large Number and Date/Time Extended. General native row/schema editing, profile conversion, authored queries/designers/macros and protection/signature operations remain unsupported. Allowing conversion loss does not enable an unavailable codec. Persistence is explicit; `SaveOnDispose` is unavailable.
+`AssessSave` returns an immutable report tied to the document identity and revision and checks native output limits before destination I/O. It names known profile losses for complex fields, rich text, calculated fields, Large Number and Date/Time Extended. General schema editing, profile conversion, authored queries/designers/macros and protection and signature operations remain unsupported. Allowing conversion loss does not enable an unavailable codec. Persistence is explicit; `SaveOnDispose` is unavailable.
 
 See [support and independent evidence](../OfficeIMO.Access/SUPPORT.md), the [generated operation matrix](../OfficeIMO.Access/CAPABILITIES.md), and [remaining VBA host integration](../Docs/ROADMAP.md#vba-host-integration).
 

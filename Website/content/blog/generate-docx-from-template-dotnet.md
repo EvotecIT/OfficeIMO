@@ -116,7 +116,7 @@ For production templates:
 - capture binding counts and missing-value diagnostics in job evidence
 - validate PDF output separately if PDF is part of delivery
 
-The OfficeIMO repository includes an executable proof scenario that writes the template, bound DOCX, binding-result summary, and Open XML validation results:
+The OfficeIMO repository includes an executable proof scenario that writes the template, bound DOCX, and binding-result summary:
 
 ```shell
 dotnet run --project OfficeIMO.Examples -- --word-market-readiness

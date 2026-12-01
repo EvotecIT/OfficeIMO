@@ -58,7 +58,7 @@ public sealed class OneNoteLoadOptions {
     /// <summary>Maximum file-node-list fragments followed while resolving a revision store.</summary>
     public int MaxFileNodeListFragments { get; set; } = DefaultMaxFileNodeListFragments;
 
-    /// <summary>Maximum number of file nodes retained while following file-node lists.</summary>
+    /// <summary>Maximum file nodes retained and maximum expanded global-identification entries in a desktop revision store.</summary>
     public int MaxFileNodes { get; set; } = DefaultMaxFileNodes;
 
     /// <summary>Maximum transaction-log fragments followed while resolving committed file-node counts.</summary>

@@ -1,7 +1,7 @@
+using System.IO.Compression;
 using System.Text;
-using DocumentFormat.OpenXml.ExtendedProperties;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.VariantTypes;
+using System.Xml.Linq;
+using OfficeIMO.Examples.Utils;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Examples.Word {
@@ -25,19 +25,37 @@ namespace OfficeIMO.Examples.Word {
                 "</SignatureProperty></SignatureProperties></Object>" +
                 "</Signature>");
 
-            using WordprocessingDocument package = WordprocessingDocument.Open(filePath, true);
-            package.AddDigitalSignatureOriginPart();
-            XmlSignaturePart signaturePart = package.DigitalSignatureOriginPart!.AddNewPart<XmlSignaturePart>();
-            using (var stream = new MemoryStream(signatureBytes)) {
-                signaturePart.FeedData(stream);
-            }
+            using ZipArchive archive = ZipFile.Open(filePath, ZipArchiveMode.Update);
+            PackageParts.AddPart(archive, null, SignatureRelationshipTypePrefix + "origin", OriginPartName,
+                "application/vnd.openxmlformats-package.digital-signature-origin", Array.Empty<byte>());
+            PackageParts.AddPart(archive, OriginPartName, SignatureRelationshipTypePrefix + "signature", "/_xmlsignatures/sig1.xml",
+                "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml", signatureBytes);
 
-            ExtendedFilePropertiesPart appPart = package.ExtendedFilePropertiesPart ?? package.AddExtendedFilePropertiesPart();
-            appPart.Properties ??= new DocumentFormat.OpenXml.ExtendedProperties.Properties();
-            appPart.Properties.DigitalSignature = new DigitalSignature(
-                new VTBlob(Convert.ToBase64String(signatureBytes)));
-            appPart.Properties.Save();
+            // Application signature metadata: <DigSig><vt:blob/></DigSig> in the extended properties part.
+            if (PackageParts.ReadXml(archive, ExtendedPropertiesPartName) == null) {
+                PackageParts.AddPart(archive, null, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties",
+                    ExtendedPropertiesPartName, "application/vnd.openxmlformats-officedocument.extended-properties+xml",
+                    Encoding.UTF8.GetBytes("<Properties xmlns=\"" + ExtendedProperties.NamespaceName + "\" xmlns:vt=\"" + VariantTypes.NamespaceName + "\" />"));
+            }
+            XDocument app = PackageParts.ReadXml(archive, ExtendedPropertiesPartName)!;
+            XElement properties = app.Root!;
+            properties.Elements(ExtendedProperties + "DigSig").Remove();
+            var digitalSignature = new XElement(ExtendedProperties + "DigSig",
+                new XElement(VariantTypes + "blob", Convert.ToBase64String(signatureBytes)));
+            // DigSig comes before Application, AppVersion and DocSecurity in the schema order.
+            XElement? following = properties.Elements().FirstOrDefault(element =>
+                element.Name == ExtendedProperties + "Application" || element.Name == ExtendedProperties + "AppVersion"
+                || element.Name == ExtendedProperties + "DocSecurity");
+            if (following != null) following.AddBeforeSelf(digitalSignature);
+            else properties.Add(digitalSignature);
+            PackageParts.WriteXml(archive, ExtendedPropertiesPartName, app);
         }
+
+        private const string SignatureRelationshipTypePrefix = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/";
+        private const string OriginPartName = "/_xmlsignatures/origin.sigs";
+        private const string ExtendedPropertiesPartName = "/docProps/app.xml";
+        private static readonly XNamespace ExtendedProperties = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
+        private static readonly XNamespace VariantTypes = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes";
 
         internal static void WriteSignaturePreflightReport(string path, WordSignatureValidationReport validationReport, string savePolicyMessage) {
             WordSignatureInfo signatureInfo = validationReport.SignatureInfo;

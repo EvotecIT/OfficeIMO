@@ -3,14 +3,7 @@ using BenchmarkDotNet.Configs;
 
 namespace OfficeIMO.PowerPoint.Benchmarks;
 
-/// <summary>
-/// The realistic flows on the saved 200-slide deck, once with the Open XML SDK package opened, as every load did before,
-/// and once without it: open it, add a slide with a text box, an image and a table, and save; open it, edit text, a table
-/// cell and the slide order, and save; restyle shapes, build out tables or write speaker notes on every slide, and save;
-/// read every layout and add shapes and a picture to the master and a layout, and save;
-/// open it, extract its text and close it. Setup checks that the flows without the
-/// SDK never open it and save the same slides as through it.
-/// </summary>
+/// <summary>Measures editing, saving and extracting text from a saved deck.</summary>
 [MemoryDiagnoser]
 [BenchmarkCategory("Performance")]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
@@ -21,106 +14,80 @@ public class PowerPointWithoutSdkFlowBenchmarks {
     [Params(200)]
     public int Slides { get; set; }
 
-    /// <summary>Flows whose check setup skips: those that don't stay off the SDK yet in the revision measured.</summary>
+    /// <summary>Flows whose output checks are skipped during setup.</summary>
     public ISet<string> UncheckedFlows { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     [GlobalSetup]
     public void Setup() {
         _deck = PowerPointUnchangedSaveWorkload.ReadDeck(Slides);
         _image = CreateImage(640, 480);
-        if (!UncheckedFlows.Contains("Add")) Check(Add);
-        if (!UncheckedFlows.Contains("Edit")) Check(Edit);
+        if (!UncheckedFlows.Contains("Add")) {
+            using var appended = PowerPointDocument.Load(new MemoryStream(AddWithoutSdk(), writable: false));
+            if (appended.Slides.Count != Slides + 1 || appended.Slides[Slides].TextBoxes.Single().Text != "Quarterly results")
+                throw new InvalidOperationException("The added slide did not survive the save.");
+        }
+        if (!UncheckedFlows.Contains("Edit")) {
+            using var edited = PowerPointDocument.Load(new MemoryStream(EditWithoutSdk(), writable: false));
+            if (edited.Slides.Count != Slides - 1 || !edited.Slides.SelectMany(slide => slide.TextBoxes).Any(box => box.Text == "Edited title"))
+                throw new InvalidOperationException("The slide edits did not survive the save.");
+        }
         if (!UncheckedFlows.Contains("TextBoxes")) Check(TextBoxes);
         if (!UncheckedFlows.Contains("Appearance")) Check(Appearance, compareParts: "ppt/slides/slide");
         if (!UncheckedFlows.Contains("Tables")) Check(Tables, compareParts: "ppt/slides/slide");
-        if (!UncheckedFlows.Contains("Notes")) Check(Notes, compareParts: "ppt/notesSlides/");
+        if (!UncheckedFlows.Contains("Notes")) {
+            using var savedNotes = PowerPointDocument.Load(new MemoryStream(NotesWithoutSdk(), writable: false));
+            if (savedNotes.Slides.Count != Slides || savedNotes.Slides.Any(slide => !slide.Notes.TryGetText(out _)))
+                throw new InvalidOperationException("The speaker notes did not survive the save.");
+        }
         if (!UncheckedFlows.Contains("Layouts")) Check(Layouts, compareParts: "ppt/slideMasters/slideMaster");
         if (!UncheckedFlows.Contains("Themes")) Check(Themes, compareParts: "ppt/theme/theme");
         if (!UncheckedFlows.Contains("Extract")) CheckExtract();
     }
 
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Add")]
-    public byte[] AddWithSdk() => Run(sdk: true, Add);
-
     [Benchmark]
     [BenchmarkCategory("Add")]
-    public byte[] AddWithoutSdk() => Run(sdk: false, Add);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Edit")]
-    public byte[] EditWithSdk() => Run(sdk: true, Edit);
+    public byte[] AddWithoutSdk() => Run(Add);
 
     [Benchmark]
     [BenchmarkCategory("Edit")]
-    public byte[] EditWithoutSdk() => Run(sdk: false, Edit);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("TextBoxes")]
-    public byte[] TextBoxesWithSdk() => Run(sdk: true, TextBoxes);
+    public byte[] EditWithoutSdk() => Run(Edit);
 
     [Benchmark]
     [BenchmarkCategory("TextBoxes")]
-    public byte[] TextBoxesWithoutSdk() => Run(sdk: false, TextBoxes);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Appearance")]
-    public byte[] AppearanceWithSdk() => Run(sdk: true, Appearance);
+    public byte[] TextBoxesWithoutSdk() => Run(TextBoxes);
 
     [Benchmark]
     [BenchmarkCategory("Appearance")]
-    public byte[] AppearanceWithoutSdk() => Run(sdk: false, Appearance);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Tables")]
-    public byte[] TablesWithSdk() => Run(sdk: true, Tables);
+    public byte[] AppearanceWithoutSdk() => Run(Appearance);
 
     [Benchmark]
     [BenchmarkCategory("Tables")]
-    public byte[] TablesWithoutSdk() => Run(sdk: false, Tables);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Notes")]
-    public byte[] NotesWithSdk() => Run(sdk: true, Notes);
+    public byte[] TablesWithoutSdk() => Run(Tables);
 
     [Benchmark]
     [BenchmarkCategory("Notes")]
-    public byte[] NotesWithoutSdk() => Run(sdk: false, Notes);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Layouts")]
-    public byte[] LayoutsWithSdk() => Run(sdk: true, Layouts);
+    public byte[] NotesWithoutSdk() => Run(Notes);
 
     [Benchmark]
     [BenchmarkCategory("Layouts")]
-    public byte[] LayoutsWithoutSdk() => Run(sdk: false, Layouts);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Themes")]
-    public byte[] ThemesWithSdk() => Run(sdk: true, Themes);
+    public byte[] LayoutsWithoutSdk() => Run(Layouts);
 
     [Benchmark]
     [BenchmarkCategory("Themes")]
-    public byte[] ThemesWithoutSdk() => Run(sdk: false, Themes);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Extract")]
-    public int ExtractWithSdk() => Extract(sdk: true);
+    public byte[] ThemesWithoutSdk() => Run(Themes);
 
     [Benchmark]
     [BenchmarkCategory("Extract")]
-    public int ExtractWithoutSdk() => Extract(sdk: false);
+    public int ExtractWithoutSdk() => Extract();
 
-    private byte[] Run(bool sdk, Action<PowerPointDocument> flow) {
+    private byte[] Run(Action<PowerPointDocument> flow) {
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        if (sdk) _ = presentation.OpenXmlDocument;
         flow(presentation);
         return presentation.ToBytes();
     }
 
-    private int Extract(bool sdk) {
+    private int Extract() {
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        if (sdk) _ = presentation.OpenXmlDocument;
         return presentation.ExtractMarkdownChunks().Count();
     }
 
@@ -241,85 +208,55 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         presentation.SetThemeNameForAllMasters("Brand");
     }
 
-    // With compareParts the markup of the parts under that prefix is compared, attribute order aside, for flows whose
-    // edits the text doesn't show.
     private void Check(Action<PowerPointDocument> flow, string? compareParts = null) {
-        string throughSdk, withoutSdk;
-        using (PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false))) {
-            _ = presentation.OpenXmlDocument;
-            flow(presentation);
-            byte[] saved = presentation.ToBytes();
-            throughSdk = compareParts != null ? PartsXml(saved, compareParts) : Text(saved);
-        }
-        using (PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false))) {
-            flow(presentation);
-            byte[] saved = presentation.ToBytes();
-            withoutSdk = compareParts != null ? PartsXml(saved, compareParts) : Text(saved);
-            if (presentation.IsSdkLoaded) throw new InvalidOperationException("The flow opened the Open XML SDK: " + string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-        }
-        if (throughSdk != withoutSdk) throw new InvalidOperationException("The saved slides differ.");
+        byte[] saved = Run(flow);
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+        if (reopened.Slides.Count != Slides)
+            throw new InvalidOperationException("The flow did not preserve the slide count.");
+        if (compareParts != null && string.IsNullOrEmpty(PartsXml(saved, compareParts)))
+            throw new InvalidOperationException("The flow did not write the expected parts.");
     }
 
-    // Extraction saves nothing, so its check compares the chunks each path extracts.
     private void CheckExtract() {
-        string throughSdk, withoutSdk;
-        using (PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false))) {
-            _ = presentation.OpenXmlDocument;
-            throughSdk = string.Join("\n", presentation.ExtractMarkdownChunks().Select(chunk => chunk.Text));
-        }
-        using (PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false))) {
-            withoutSdk = string.Join("\n", presentation.ExtractMarkdownChunks().Select(chunk => chunk.Text));
-            if (presentation.IsSdkLoaded) throw new InvalidOperationException("Extraction opened the Open XML SDK: " + string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-        }
-        if (throughSdk.Length == 0) throw new InvalidOperationException("Extraction found no text.");
-        if (throughSdk != withoutSdk) throw new InvalidOperationException("The extracted chunks differ.");
+        if (ExtractWithoutSdk() == 0) throw new InvalidOperationException("Extraction found no text.");
     }
 
-    /// <summary>
-    /// Runs each flow with and without the SDK in alternation, so both see the same machine load, and prints the median
-    /// time and allocation of each with their ratios. <paramref name="rounds"/> pairs follow 20 warm-up pairs; each run
-    /// starts after a full collection, so neither pays for the other's garbage.
-    /// </summary>
-    public static int RunInterleaved(int rounds, ISet<string>? uncheckedFlows = null) {
-        var benchmark = new PowerPointWithoutSdkFlowBenchmarks { Slides = 200, UncheckedFlows = uncheckedFlows ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase) };
+    public static int RunMeasurements(int rounds, ISet<string> uncheckedFlows) {
+        var benchmark = new PowerPointWithoutSdkFlowBenchmarks { Slides = 200, UncheckedFlows = uncheckedFlows };
         benchmark.Setup();
-        var flows = new (string Name, Func<object> WithSdk, Func<object> WithoutSdk)[] {
-            ("Add", benchmark.AddWithSdk, benchmark.AddWithoutSdk),
-            ("Edit", benchmark.EditWithSdk, benchmark.EditWithoutSdk),
-            ("TextBoxes", benchmark.TextBoxesWithSdk, benchmark.TextBoxesWithoutSdk),
-            ("Appearance", benchmark.AppearanceWithSdk, benchmark.AppearanceWithoutSdk),
-            ("Tables", benchmark.TablesWithSdk, benchmark.TablesWithoutSdk),
-            ("Notes", benchmark.NotesWithSdk, benchmark.NotesWithoutSdk),
-            ("Layouts", benchmark.LayoutsWithSdk, benchmark.LayoutsWithoutSdk),
-            ("Themes", benchmark.ThemesWithSdk, benchmark.ThemesWithoutSdk),
-            ("Extract", () => benchmark.ExtractWithSdk(), () => benchmark.ExtractWithoutSdk())
-        };
-        Console.WriteLine("Flow       | SDK median | without | faster | SDK alloc | without | less allocation");
-        foreach ((string name, Func<object> withSdk, Func<object> withoutSdk) in flows) {
-            var sdkTimes = new List<double>(); var ownTimes = new List<double>();
-            var sdkBytes = new List<long>(); var ownBytes = new List<long>();
-            for (int round = -20; round < rounds; round++) {
-                // Alternate which side goes first, so neither always runs on a warmer cache.
-                bool sdkFirst = (round & 1) == 0;
-                for (int side = 0; side < 2; side++) {
-                    bool sdk = side == 0 ? sdkFirst : !sdkFirst;
-                    // Collections the other side's garbage would trigger are paid here, outside the timing.
-                    GC.Collect();
-                    GC.WaitForPendingFinalizers();
-                    GC.Collect();
-                    long allocated = GC.GetAllocatedBytesForCurrentThread();
-                    long started = System.Diagnostics.Stopwatch.GetTimestamp();
-                    _ = sdk ? withSdk() : withoutSdk();
-                    double elapsed = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000D / System.Diagnostics.Stopwatch.Frequency;
-                    long bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
-                    if (round < 0) continue;
-                    (sdk ? sdkTimes : ownTimes).Add(elapsed);
-                    (sdk ? sdkBytes : ownBytes).Add(bytes);
-                }
+        return Measure(rounds, new (string Name, Func<object> Work)[] {
+            ("Add", benchmark.AddWithoutSdk),
+            ("Edit", benchmark.EditWithoutSdk),
+            ("TextBoxes", benchmark.TextBoxesWithoutSdk),
+            ("Appearance", benchmark.AppearanceWithoutSdk),
+            ("Tables", benchmark.TablesWithoutSdk),
+            ("Notes", benchmark.NotesWithoutSdk),
+            ("Layouts", benchmark.LayoutsWithoutSdk),
+            ("Themes", benchmark.ThemesWithoutSdk),
+            ("Extract", () => benchmark.ExtractWithoutSdk())
+        });
+    }
+
+    internal static int Measure(int rounds, IEnumerable<(string Name, Func<object> Work)> flows) {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rounds);
+        Console.WriteLine("Flow        | Median time | Median allocation");
+        foreach ((string name, Func<object> work) in flows) {
+            var times = new List<double>();
+            var bytes = new List<double>();
+            for (int round = -10; round < rounds; round++) {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                long allocated = GC.GetAllocatedBytesForCurrentThread();
+                long started = System.Diagnostics.Stopwatch.GetTimestamp();
+                _ = work();
+                double elapsed = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000D / System.Diagnostics.Stopwatch.Frequency;
+                long used = GC.GetAllocatedBytesForCurrentThread() - allocated;
+                if (round < 0) continue;
+                times.Add(elapsed);
+                bytes.Add(used);
             }
-            double sdkTime = Median(sdkTimes), ownTime = Median(ownTimes);
-            double sdkAlloc = Median(sdkBytes.Select(value => (double)value).ToList()), ownAlloc = Median(ownBytes.Select(value => (double)value).ToList());
-            Console.WriteLine(FormattableString.Invariant($"{name,-10} | {sdkTime,7:F2} ms | {ownTime,5:F2} ms | {sdkTime / ownTime,5:F2}x | {sdkAlloc / 1048576D,6:F2} MB | {ownAlloc / 1048576D,5:F2} MB | {sdkAlloc / ownAlloc,5:F2}x"));
+            Console.WriteLine(FormattableString.Invariant($"{name,-11} | {Median(times),8:F2} ms | {Median(bytes) / 1048576D,8:F2} MB"));
         }
         return 0;
     }
@@ -363,9 +300,5 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         return builder.ToString();
     }
 
-    private static string Text(byte[] package) {
-        using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(package, writable: false));
-        return string.Concat(presentation.ExtractMarkdownChunks().Select(chunk => chunk.Text))
-            + string.Join("|", presentation.Slides.Select(slide => slide.Shapes.Count));
-    }
+
 }

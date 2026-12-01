@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
             ArraySegment<byte> output = WithDeferredOpenGate(() => {
                 if (_deferredWorkbook is not { Sheets.Count: 1 } workbook || !_deferredCreated
                     || _defaultFontTheme != null || _packagePropertiesDirty || _customDocumentPropertiesDirty
-                    || _requiresSavePreflight || HasCalculationSaveWork(options)
+                    || _ownedWorkbookNeedsPartPreservation || _requiresSavePreflight || HasCalculationSaveWork(options)
                     || workbook.Sheets[0] is not { IsWorksheet: true, IsNewSheet: true } entry) {
                     return default(ArraySegment<byte>);
                 }

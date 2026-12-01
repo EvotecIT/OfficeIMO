@@ -12,11 +12,7 @@ public partial class PowerPointSaveAsPdfTests {
         using var presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextBox text = slide.AddTextBox("Layout footer",global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(24));
-        var source = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.Shape>()
-            .Single(shape => shape.InnerText.Contains("Layout footer", StringComparison.Ordinal));
-        slide.SlidePart.SlideLayoutPart!.SlideLayout.CommonSlideData!.ShapeTree!.Append(source.CloneNode(true));
-        text.Remove();
+        PowerPointPackageFixture.MoveShapeToPart(text, PowerPointPackageFixture.LayoutPart(slide));
 
         byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 

@@ -3,15 +3,31 @@ using OfficeIMO.Archives.SevenZip;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
+    /// <summary>Lists the file table of the supplied 7z parts in order from their current positions, leaving every part open.</summary>
+    public static IReadOnlyList<SevenZipArchiveEntry> ListSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes,
+        ArchiveReadOptions? options = null, CancellationToken cancellationToken = default) {
+        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        return ListSevenZip(source, options, cancellationToken);
+    }
+
+    /// <summary>Reads selected regular files from the supplied 7z parts in order from their current positions and leaves every part open.</summary>
+    public static IReadOnlyList<ArchiveEntryData> ReadSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes,
+        ArchiveReadOptions? options = null, CancellationToken cancellationToken = default) {
+        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        return ReadSevenZip(source, options, cancellationToken);
+    }
+
     /// <summary>Lists the validated file table of a 7z archive. Encoded metadata may be decompressed,
     /// but file payloads are not decoded. The source is read from its current position and left open.</summary>
-    /// <exception cref="NotSupportedException">The archive uses encryption or an unsupported structure.</exception>
+    /// <exception cref="NotSupportedException">The archive uses an unsupported structure, codec or encryption profile.</exception>
+    /// <exception cref="ArchivePasswordException">The encrypted file table requires a password or could not be verified.</exception>
     public static IReadOnlyList<SevenZipArchiveEntry> ListSevenZip(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         ArchiveLimits limits = (options ?? new ArchiveReadOptions()).Limits();
         using Stream snapshot = Snapshot(source, limits, cancellationToken);
-        return SevenZipArchive.Open(snapshot, limits, cancellationToken).List();
+        using SevenZipArchive archive = SevenZipArchive.Open(snapshot, limits, cancellationToken);
+        return archive.List();
     }
 
     /// <summary>Reads selected regular files from 7z bytes, verifying the complete containing solid folders
@@ -38,7 +54,7 @@ public static partial class ArchiveReader {
     }
 
     private static IReadOnlyList<ArchiveEntryData> ReadSevenZip(Stream source, ArchiveLimits limits, CancellationToken token) {
-        SevenZipArchive archive = SevenZipArchive.Open(source, limits, token);
+        using SevenZipArchive archive = SevenZipArchive.Open(source, limits, token);
         var entries = new List<ArchiveEntryData>();
         archive.Read((path, buffer, offset, length) => {
             var owned = new byte[length];

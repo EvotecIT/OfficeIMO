@@ -95,7 +95,6 @@ namespace OfficeIMO.Examples.Word {
                 d15.StrokeWeight = OfficeIMO.OfficeLength.Points(1.5);
                 document.Save();
                 if (openWord) document.OpenInApplication();
-                OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
             }
         }
     }

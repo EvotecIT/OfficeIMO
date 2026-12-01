@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.PowerPoint;
@@ -125,16 +126,21 @@ namespace OfficeIMO.Tests {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
 
                 // Supply system-backed entries explicitly; their resolved values are the contract.
-                A.ColorScheme scheme = presentation.OpenXmlDocument.PresentationPart!
-                    .SlideMasterParts.Single().ThemePart!.Theme!.ThemeElements!.ColorScheme!;
-                scheme.Dark1Color!.RemoveAllChildren();
-                scheme.Dark1Color.Append(new A.SystemColor {
+                const int a = OfficeXmlNamespaces.DrawingML;
+                var theme = PowerPointPackageFixture.MasterPart(presentation.RequireLayoutPartRef(0, 0))
+                    .RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme");
+                var scheme = theme.Root.Child(a, "themeElements").Child(a, "clrScheme");
+                var dark = scheme.Child(a, "dk1");
+                var light = scheme.Child(a, "lt1");
+                dark.FirstChild.Remove();
+                dark.Append(PowerPointPackageFixture.ReadNode(new A.SystemColor {
                     Val = A.SystemColorValues.WindowText, LastColor = "000000"
-                });
-                scheme.Light1Color!.RemoveAllChildren();
-                scheme.Light1Color.Append(new A.SystemColor {
+                }));
+                light.FirstChild.Remove();
+                light.Append(PowerPointPackageFixture.ReadNode(new A.SystemColor {
                     Val = A.SystemColorValues.Window, LastColor = "FFFFFF"
-                });
+                }));
+                theme.MarkEdited();
                 presentation.SetThemeColor(PowerPointThemeColor.Accent1, "156082");
 
                 IReadOnlyDictionary<PowerPointThemeColor, string> colors = presentation.GetThemeColors();

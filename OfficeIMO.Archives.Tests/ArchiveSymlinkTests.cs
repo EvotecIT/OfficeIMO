@@ -33,6 +33,23 @@ public sealed class ArchiveSymlinkTests {
     }
 
     [UnixSymlinkFact]
+    public void SplitSevenZipDiscoveryRejectsLinkedSiblings() {
+        using var fixture = new ArchiveFixtures();
+        byte[] archive = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures",
+            "IndependentSevenZipEnvelope", "lzma2-solid-encoded.7z"));
+        string first = Path.Combine(fixture.Root, "fixture.7z.001");
+        string tail = Path.Combine(fixture.Root, "independent-target");
+        string link = Path.Combine(fixture.Root, "fixture.7z.002");
+        File.WriteAllBytes(first, archive.Take(32).ToArray());
+        File.WriteAllBytes(tail, archive.Skip(32).ToArray());
+        File.CreateSymbolicLink(link, tail);
+
+        Assert.Throws<IOException>(() => ArchiveExtractor.ExtractSevenZipVolumes(first, fixture.Destination));
+        Assert.False(Directory.Exists(fixture.Destination));
+        Assert.Equal(tail, new FileInfo(link).LinkTarget);
+    }
+
+    [UnixSymlinkFact]
     public void DestinationLinkIsRejectedWithoutChangingItsTarget() {
         using var fixture = new ArchiveFixtures();
         string package = fixture.Package(ArchiveFixtures.StoredCab("file.txt", new byte[] { 1 }));
