@@ -1220,6 +1220,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         private double _maximumLineTolerance;
         private readonly List<int> _nearLines = new();
         private readonly List<PdfTextSpan> _lineRuns = new();
+        private readonly List<PdfTextSpan> _cellTextRuns = new();
         // A cell's distinct runs in the order first seen. Cells hold a few runs, compared by reference
         // until there are enough to be worth a set.
         private readonly List<PdfTextSpan> _cellRuns = new();
@@ -1383,6 +1384,14 @@ internal static partial class PdfDocumentSemanticEnricher {
                 _workBudget.ThrowIfCancellationRequested();
                 return text;
             }
+            if (IsSingleHorizontalCellLine(runs)) {
+                _workBudget.Consume(runs.Length);
+                _cellTextRuns.Clear();
+                _cellTextRuns.AddRange(runs);
+                string text = TextLayoutEngine.BuildLineText(_cellTextRuns, SingleColumnLines).Trim();
+                _workBudget.ThrowIfCancellationRequested();
+                return text;
+            }
             List<TextLayoutEngine.TextLine> lines = TextLayoutEngine.BuildLines(
                 runs, SingleColumnLines, _consumeWork, _throwIfCancellationRequested);
             if (lines.Count == 1) return lines[0].Text.Trim();
@@ -1392,6 +1401,23 @@ internal static partial class PdfDocumentSemanticEnricher {
                 builder.Append(lines[index].Text);
             }
             return builder.ToString().Trim();
+        }
+
+        // Exact horizontal baselines with unique X positions produce one layout group in this same
+        // order. No other group can attach inline scripts or trigger line deduplication.
+        private bool IsSingleHorizontalCellLine(PdfTextSpan[] runs) {
+            double baseline = runs[0].Y;
+            if (!IsFinite(baseline)) return false;
+            double previousX = double.NegativeInfinity;
+            for (int index = 0; index < runs.Length; index++) {
+                if ((index & 255) == 0) _workBudget.ThrowIfCancellationRequested();
+                PdfTextSpan run = runs[index];
+                if (run.RotationDegrees != 0D || run.Y != baseline || run.LogicalLayoutY != baseline ||
+                    run.LogicalLayoutX != run.X || run.X <= previousX || !IsFinite(run.X) ||
+                    !IsFinite(run.FontSize) || run.FontSize <= 0D) return false;
+                previousX = run.X;
+            }
+            return true;
         }
 
         private static double LineTolerance(PdfUnderstandingLine line) => Math.Max(2.5D, line.FontSize * 0.35D);

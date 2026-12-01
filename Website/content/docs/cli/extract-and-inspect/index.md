@@ -33,6 +33,18 @@ officeimo reader folder ./archive --output ./archive-json --format json --concur
 
 Each source becomes `<file name>.md` or `<file name>.reader.json` in the output folder, for example `report.docx.md`. Existing files in the output folder are refused unless you add `--force`. Use `--no-recursive`, `--max-files`, `--max-total-bytes` and `--max-input-bytes` to bound the run. Apple `.pages`, `.numbers` and `.key` directory packages are read as single documents.
 
+## Inspect and extract archives
+
+`archive list` prints the archive inventory as JSON, including each member's source ordinal. `archive verify` checks readable members and reports their integrity status. Supply `--ordinal` repeatedly to verify a selection. `archive extract` verifies selected files before publishing them. The destination must be absent or empty. Supply exact, case-sensitive relative names with `--entry`, or omit it to select every file.
+
+```shell
+officeimo archive list documents.tar.bz2
+officeimo archive verify documents.7z --ordinal 0
+officeimo archive extract documents.zip --output ./unpacked --entry reports/summary.pdf
+```
+
+For a supported split RAR5 archive, supply the first volume as the input path and each later volume in order with `--volume`.
+
 ## See which formats are supported
 
 ```shell
@@ -85,6 +97,21 @@ officeimo inspect report.docx --max-output-characters 4000
 ```
 
 `inspect` is a shortcut for `officeimo agent inspect`. The other `agent` commands search and fetch inside documents and mailboxes; see [MCP and agents](/docs/cli/mcp-and-agents/#agent-commands).
+
+## Access databases
+
+`officeimo access` opens MDB and ACCDB databases read-only. Use it to see which tables, forms, reports, macros and modules the file contains, recover one local table or attachment column, or compare the decoded inventories of two copies.
+
+```shell
+officeimo access inspect inventory.accdb
+officeimo access export-table inventory.accdb --table Items --output items.csv
+officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
+officeimo access compare original.accdb edited.accdb --table Items
+```
+
+Each command writes JSON to standard output. With `--table`, comparison includes the keys of added, removed and modified rows for a table with a compatible single-column primary key. The command exits with code 0 when comparison completes, including when it finds differences.
+
+Use a new destination for an export. CSV escapes formula-like fields, and XLSX stores text as literal cells. Attachment filenames in the export directory are generated. Use the JSON result to match each file to its source row, original name and SHA-256 hash. `--max-rows` bounds selected table scans, and `--max-attachment-bytes` bounds the total decoded attachment bytes. `--max-input-bytes` sets the byte limit and adjusts the page allowance for each input database.
 
 ## Workbook sheets and schemas
 

@@ -1,6 +1,8 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class TableDetector {
+    private static readonly TextLayoutEngine.Options StrongTwoRowLayout = new();
+
     // Refine an existing table from compact column evidence without changing
     // ordinary page line grouping or joining unrelated same-baseline regions.
     private static void RecoverCompactColumnRefinements(List<PdfStructuredTable> tables,
@@ -69,7 +71,7 @@ internal static partial class TableDetector {
         if (!TryCollectUnclaimedRecoveryRuns(tables, pageLines, consumeWork, cancellationCheck, out PdfTextSpan[] spans)) return false;
         bool recovered = false;
         List<TextLayoutEngine.TextLine> lines = TextLayoutEngine.BuildLines(spans,
-            new TextLayoutEngine.Options(), consumeWork, cancellationCheck);
+            StrongTwoRowLayout, consumeWork, cancellationCheck);
         for (int index = 0; index + 1 < lines.Count; index++) {
             cancellationCheck?.Invoke();
             TextLayoutEngine.TextLine headerLine = lines[index];

@@ -33,6 +33,70 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void IndexedScalarUpdatesPersistNullTransitionsAndKeepNativeIndexPages() {
+            using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb", indexed: true);
+            byte[] original = File.ReadAllBytes(files.Source);
+            using var document = AccessDocument.Load(files.Source);
+            DateTime date = new DateTime(2026, 12, 1, 13, 15, 17, 125);
+            Guid token = new Guid("e6201394-6ec2-4c12-b21b-9635c34447ac");
+            document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+                AccessRowEdit.Update(1, new AccessRowValues {
+                    ["Name"] = null, ["Amount"] = null, ["Flag"] = true, ["Tiny"] = (byte)230, ["Small"] = (short)-32000,
+                    ["Price"] = -45.1234m, ["Real"] = 1.5f, ["Wide"] = -6.25d, ["Date"] = date, ["Token"] = token
+                }),
+                AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = "Śnieg", ["Amount"] = 250, ["Flag"] = false })
+            });
+
+            Assert.Equal(original, File.ReadAllBytes(files.Source));
+            byte[] result = File.ReadAllBytes(files.Destination);
+            using var edited = AccessDocument.Load(files.Destination);
+            int tablePage = edited.Catalog.Single(entry => entry.Name == "Items" && entry.NativeType == 1).NativeId;
+            const int pageSize = 4096;
+            int[] indexPages = Enumerable.Range(1, original.Length / pageSize - 1).Where(page =>
+                (original[page * pageSize] is 3 or 4) && BitConverter.ToInt32(original, page * pageSize + 4) == tablePage).ToArray();
+            Assert.Equal(2, indexPages.Length);
+            foreach (int page in indexPages)
+                Assert.Equal(original.Skip(page * pageSize).Take(pageSize), result.Skip(page * pageSize).Take(pageSize));
+
+            using var rows = edited.Tables["Items"].OpenDataReader();
+            Assert.True(rows.Read());
+            Assert.Equal(1, rows["Id"]);
+            Assert.Equal("Key1", rows["Code"]);
+            Assert.Equal(DBNull.Value, rows["Name"]);
+            Assert.Equal(DBNull.Value, rows["Amount"]);
+            Assert.Equal(true, rows["Flag"]);
+            Assert.Equal((byte)230, rows["Tiny"]);
+            Assert.Equal((short)-32000, rows["Small"]);
+            Assert.Equal(-45.1234m, rows["Price"]);
+            Assert.Equal(1.5f, rows["Real"]);
+            Assert.Equal(-6.25d, rows["Wide"]);
+            Assert.Equal(date, rows["Date"]);
+            Assert.Equal(token, rows["Token"]);
+            Assert.True(rows.Read());
+            Assert.Equal(2, rows["Id"]);
+            Assert.Equal("Key2", rows["Code"]);
+            Assert.Equal("Śnieg", rows["Name"]);
+            Assert.Equal(250, rows["Amount"]);
+            Assert.Equal(false, rows["Flag"]);
+            Assert.Equal(DBNull.Value, rows["Price"]);
+        }
+
+        [Fact]
+        public void SecondaryIndexFieldAndMixedBatchLeaveNoEditedCopy() {
+            using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb", indexed: true);
+            using var document = AccessDocument.Load(files.Source);
+            Assert.Throws<ArgumentException>(() => document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["Band"] = 2 })
+            }));
+            Assert.False(File.Exists(files.Destination));
+
+            Assert.Throws<NotSupportedException>(() => document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["Amount"] = 99 }), AccessRowEdit.Delete(2)
+            }));
+            Assert.False(File.Exists(files.Destination));
+        }
+
+        [Fact]
         public void InvalidEditBatchLeavesTheDestinationAbsentAndCanBeRetried() {
             using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb");
             using var document = AccessDocument.Load(files.Source);
@@ -106,7 +170,7 @@ namespace OfficeIMO.Access.Tests {
         private sealed class EditFixture : IDisposable {
             private readonly string _directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-Access-Edits-" + Guid.NewGuid().ToString("N"));
 
-            internal EditFixture(AccessFileFormat format, string extension, bool related = false) {
+            internal EditFixture(AccessFileFormat format, string extension, bool related = false, bool indexed = false) {
                 Directory.CreateDirectory(_directory);
                 Source = Path.Combine(_directory, "original" + extension);
                 Destination = Path.Combine(_directory, "edited" + extension);
@@ -116,9 +180,25 @@ namespace OfficeIMO.Access.Tests {
                 table.Columns.Add("Name", AccessDataType.ShortText, 40);
                 table.Columns.Add("Amount", AccessDataType.Int32);
                 table.Indexes.AddPrimaryKey("PrimaryKey", "Id");
-                table.AppendRow(new AccessRowValues { ["Name"] = "Original", ["Amount"] = 100 });
-                table.AppendRow(new AccessRowValues { ["Name"] = "Second", ["Amount"] = 200 });
-                table.AppendRow(new AccessRowValues { ["Name"] = "Delete", ["Amount"] = 300 });
+                if (indexed) {
+                    table.Columns.Add("Code", AccessDataType.ShortText, 40);
+                    table.Columns.Add("Band", AccessDataType.Int32);
+                    table.Columns.Add("Flag", AccessDataType.Boolean);
+                    table.Columns.Add("Tiny", AccessDataType.Byte);
+                    table.Columns.Add("Small", AccessDataType.Int16);
+                    table.Columns.Add("Price", AccessDataType.Currency);
+                    table.Columns.Add("Real", AccessDataType.Single);
+                    table.Columns.Add("Wide", AccessDataType.Double);
+                    table.Columns.Add("Date", AccessDataType.DateTime);
+                    table.Columns.Add("Token", AccessDataType.Guid);
+                    table.Indexes.AddUnique("ByCodeAndBand", "Code", "Band");
+                    table.AppendRow(new AccessRowValues { ["Name"] = "Original", ["Amount"] = 100, ["Code"] = "Key1", ["Band"] = 1 });
+                    table.AppendRow(new AccessRowValues { ["Code"] = "Key2", ["Band"] = 1, ["Flag"] = true });
+                } else {
+                    table.AppendRow(new AccessRowValues { ["Name"] = "Original", ["Amount"] = 100 });
+                    table.AppendRow(new AccessRowValues { ["Name"] = "Second", ["Amount"] = 200 });
+                    table.AppendRow(new AccessRowValues { ["Name"] = "Delete", ["Amount"] = 300 });
+                }
                 if (related) {
                     AccessTable child = document.Tables.Add("Child");
                     document.Relationships.Add("ItemsToChild", table.Columns["Id"], child.Columns.Add("ItemId", AccessDataType.Int32));

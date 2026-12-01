@@ -20332,7 +20332,7 @@
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Kind</maml:name>
           <maml:description>
-            <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw.</maml:para>
+            <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw. The command rejects the Unknown enum value.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">NotebookCellKind</command:parameterValue>
           <command:parameterValueGroup>
@@ -20401,7 +20401,7 @@
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Kind</maml:name>
         <maml:description>
-          <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw.</maml:para>
+          <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw. The command rejects the Unknown enum value.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">NotebookCellKind</command:parameterValue>
         <command:parameterValueGroup>
@@ -75988,7 +75988,7 @@ the returned worksheet's Document with Close-OfficeExcel when finished.</maml:pa
     </command:details>
     <maml:description>
       <maml:para>The archive engine verifies the selected content before publishing the directory. Use WhatIf to preview&#xD;
-the requested publication. Select members by their portable relative names.</maml:para>
+the requested publication. Select members by their portable relative names. The result's Files collection lists the files that were published.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -76020,7 +76020,9 @@ the requested publication. Select members by their portable relative names.</mam
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Entry</maml:name>
           <maml:description>
-            <maml:para>Exact portable member names. Omit to extract all supported members.</maml:para>
+            <maml:para>One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped.&#xD;
+Omit this parameter to select all members. Extraction fails when a selected member has an unsupported type.&#xD;
+For TAR archives containing symbolic links, list the regular files explicitly.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -76071,7 +76073,9 @@ the requested publication. Select members by their portable relative names.</mam
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Entry</maml:name>
         <maml:description>
-          <maml:para>Exact portable member names. Omit to extract all supported members.</maml:para>
+          <maml:para>One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped.&#xD;
+Omit this parameter to select all members. Extraction fails when a selected member has an unsupported type.&#xD;
+For TAR archives containing symbolic links, list the regular files explicitly.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -90637,6 +90641,7 @@ and Set-OfficeYamlNode instead.</maml:para>
     <maml:description>
       <maml:para>Inventory preserves source order and does not extract files. With Verify, the result records the actual integrity&#xD;
 checks and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</maml:para>
+      <maml:para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -90656,7 +90661,7 @@ checks and any unsupported or unreadable members. Supply additional RAR5 volumes
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to the archive or the first volume of a RAR5 set.</maml:para>
+            <maml:para>Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -90680,7 +90685,7 @@ checks and any unsupported or unreadable members. Supply additional RAR5 volumes
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Ordinal</maml:name>
           <maml:description>
-            <maml:para>Source ordinals to verify, in requested order. Omit for all members.</maml:para>
+            <maml:para>Distinct source ordinals from zero through the inventory count minus one, in requested order. Requires -Verify. Omit to verify every member. A repeated or out-of-range ordinal rejects the entire selection.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
           <dev:type>
@@ -90692,7 +90697,7 @@ checks and any unsupported or unreadable members. Supply additional RAR5 volumes
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Verify</maml:name>
           <maml:description>
-            <maml:para>Read and verify selected members rather than listing metadata.</maml:para>
+            <maml:para>Read and verify member payloads. Use -Ordinal to limit the selection.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -90719,7 +90724,7 @@ checks and any unsupported or unreadable members. Supply additional RAR5 volumes
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
-          <maml:para>Literal path to the archive or the first volume of a RAR5 set.</maml:para>
+          <maml:para>Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -90743,7 +90748,7 @@ checks and any unsupported or unreadable members. Supply additional RAR5 volumes
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Ordinal</maml:name>
         <maml:description>
-          <maml:para>Source ordinals to verify, in requested order. Omit for all members.</maml:para>
+          <maml:para>Distinct source ordinals from zero through the inventory count minus one, in requested order. Requires -Verify. Omit to verify every member. A repeated or out-of-range ordinal rejects the entire selection.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
         <dev:type>
@@ -90755,7 +90760,7 @@ checks and any unsupported or unreadable members. Supply additional RAR5 volumes
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Verify</maml:name>
         <maml:description>
-          <maml:para>Read and verify selected members rather than listing metadata.</maml:para>
+          <maml:para>Read and verify member payloads. Use -Ordinal to limit the selection.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -122057,7 +122062,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowLoss</maml:name>
           <maml:description>
-            <maml:para>Accept loss reported when normalizing imported content for the .ipynb output.</maml:para>
+            <maml:para>Accept loss reported when normalizing imported content for the .ipynb output. Requires -OutputPath.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122081,7 +122086,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ContinueOnError</maml:name>
           <maml:description>
-            <maml:para>Continue after PowerShell cell errors. A timeout or lost session stops execution.</maml:para>
+            <maml:para>Continue after PowerShell cell errors. A timeout or lost session ends the notebook session.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122105,7 +122110,10 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Isolation</maml:name>
           <maml:description>
-            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
+            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process.&#xD;
+A timeout ends the notebook session. A cell blocked in a call that PowerShell cannot interrupt may continue running.&#xD;
+Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.&#xD;
+Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
           <command:parameterValueGroup>
@@ -122121,7 +122129,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
-            <maml:para>Refuse to replace an existing output file.</maml:para>
+            <maml:para>Refuse to replace an existing output file. Requires -OutputPath.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122157,7 +122165,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PowerShellPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to the PowerShell executable for a separate process. Implies -Isolation Process. The default uses the installed executable for this host when available.</maml:para>
+            <maml:para>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -122208,7 +122216,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowLoss</maml:name>
           <maml:description>
-            <maml:para>Accept loss reported when normalizing imported content for the .ipynb output.</maml:para>
+            <maml:para>Accept loss reported when normalizing imported content for the .ipynb output. Requires -OutputPath.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122232,7 +122240,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ContinueOnError</maml:name>
           <maml:description>
-            <maml:para>Continue after PowerShell cell errors. A timeout or lost session stops execution.</maml:para>
+            <maml:para>Continue after PowerShell cell errors. A timeout or lost session ends the notebook session.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122256,7 +122264,10 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Isolation</maml:name>
           <maml:description>
-            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
+            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process.&#xD;
+A timeout ends the notebook session. A cell blocked in a call that PowerShell cannot interrupt may continue running.&#xD;
+Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.&#xD;
+Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
           <command:parameterValueGroup>
@@ -122284,7 +122295,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
-            <maml:para>Refuse to replace an existing output file.</maml:para>
+            <maml:para>Refuse to replace an existing output file. Requires -OutputPath.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122308,7 +122319,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PowerShellPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to the PowerShell executable for a separate process. Implies -Isolation Process. The default uses the installed executable for this host when available.</maml:para>
+            <maml:para>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -122359,7 +122370,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowLoss</maml:name>
           <maml:description>
-            <maml:para>Accept loss reported when normalizing imported content for the .ipynb output.</maml:para>
+            <maml:para>Accept loss reported when normalizing imported content for the .ipynb output. Requires -OutputPath.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122383,7 +122394,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ContinueOnError</maml:name>
           <maml:description>
-            <maml:para>Continue after PowerShell cell errors. A timeout or lost session stops execution.</maml:para>
+            <maml:para>Continue after PowerShell cell errors. A timeout or lost session ends the notebook session.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122419,7 +122430,10 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Isolation</maml:name>
           <maml:description>
-            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
+            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process.&#xD;
+A timeout ends the notebook session. A cell blocked in a call that PowerShell cannot interrupt may continue running.&#xD;
+Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.&#xD;
+Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
           <command:parameterValueGroup>
@@ -122435,7 +122449,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
-            <maml:para>Refuse to replace an existing output file.</maml:para>
+            <maml:para>Refuse to replace an existing output file. Requires -OutputPath.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -122459,7 +122473,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PowerShellPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to the PowerShell executable for a separate process. Implies -Isolation Process. The default uses the installed executable for this host when available.</maml:para>
+            <maml:para>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -122510,7 +122524,7 @@ non-terminating error with the engine's code, line and column, and the next file
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AllowLoss</maml:name>
         <maml:description>
-          <maml:para>Accept loss reported when normalizing imported content for the .ipynb output.</maml:para>
+          <maml:para>Accept loss reported when normalizing imported content for the .ipynb output. Requires -OutputPath.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -122534,7 +122548,7 @@ non-terminating error with the engine's code, line and column, and the next file
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ContinueOnError</maml:name>
         <maml:description>
-          <maml:para>Continue after PowerShell cell errors. A timeout or lost session stops execution.</maml:para>
+          <maml:para>Continue after PowerShell cell errors. A timeout or lost session ends the notebook session.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -122570,7 +122584,10 @@ non-terminating error with the engine's code, line and column, and the next file
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Isolation</maml:name>
         <maml:description>
-          <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
+          <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process.&#xD;
+A timeout ends the notebook session. A cell blocked in a call that PowerShell cannot interrupt may continue running.&#xD;
+Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.&#xD;
+Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
         <command:parameterValueGroup>
@@ -122598,7 +122615,7 @@ non-terminating error with the engine's code, line and column, and the next file
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoClobber</maml:name>
         <maml:description>
-          <maml:para>Refuse to replace an existing output file.</maml:para>
+          <maml:para>Refuse to replace an existing output file. Requires -OutputPath.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -122634,7 +122651,7 @@ non-terminating error with the engine's code, line and column, and the next file
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PowerShellPath</maml:name>
         <maml:description>
-          <maml:para>Literal path to the PowerShell executable for a separate process. Implies -Isolation Process. The default uses the installed executable for this host when available.</maml:para>
+          <maml:para>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -193553,7 +193570,7 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Updates cell text or a saved code-cell execution count without running code.</maml:para>
+      <maml:para>Supply -Source, -ExecutionCount, or both. Use -ExecutionCount $null to clear the saved count.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -193679,8 +193696,9 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Replace one cell's source and clear its execution count.</maml:title>
-        <dev:code>$notebook | Get-OfficeNotebookCell -Index 1 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null</dev:code>
+        <maml:title>Replace the first code cell's source and clear its execution count.</maml:title>
+        <dev:code>$notebook | Get-OfficeNotebookCell -Kind Code | Select-Object -First 1 |&#xD;
+    Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

@@ -18,6 +18,8 @@ Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-Verif
 Inventory preserves source order and does not extract files. With Verify, the result records the actual integrity
 checks and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.
 
+Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.
+
 ## EXAMPLES
 
 ### EXAMPLE 1
@@ -46,7 +48,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal path to the archive or the first volume of a RAR5 set.
+Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.
 
 ```yaml
 Type: String
@@ -78,7 +80,7 @@ Accept wildcard characters: False
 ```
 
 ### -Ordinal
-Source ordinals to verify, in requested order. Omit for all members.
+Distinct source ordinals from zero through the inventory count minus one, in requested order. Requires -Verify. Omit to verify every member. A repeated or out-of-range ordinal rejects the entire selection.
 
 ```yaml
 Type: Int32[]
@@ -94,7 +96,7 @@ Accept wildcard characters: False
 ```
 
 ### -Verify
-Read and verify selected members rather than listing metadata.
+Read and verify member payloads. Use -Ordinal to limit the selection.
 
 ```yaml
 Type: SwitchParameter

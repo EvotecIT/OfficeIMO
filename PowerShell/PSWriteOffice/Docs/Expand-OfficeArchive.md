@@ -16,7 +16,7 @@ Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalV
 
 ## DESCRIPTION
 The archive engine verifies the selected content before publishing the directory. Use WhatIf to preview
-the requested publication. Select members by their portable relative names.
+the requested publication. Select members by their portable relative names. The result's Files collection lists the files that were published.
 
 ## EXAMPLES
 
@@ -61,7 +61,9 @@ Accept wildcard characters: False
 ```
 
 ### -Entry
-Exact portable member names. Omit to extract all supported members.
+One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped.
+Omit this parameter to select all members. Extraction fails when a selected member has an unsupported type.
+For TAR archives containing symbolic links, list the regular files explicitly.
 
 ```yaml
 Type: String[]

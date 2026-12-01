@@ -72,7 +72,7 @@ if ($null -ne $report) {
 ## PARAMETERS
 
 ### -AllowLoss
-Accept loss reported when normalizing imported content for the .ipynb output.
+Accept loss reported when normalizing imported content for the .ipynb output. Requires -OutputPath.
 
 ```yaml
 Type: SwitchParameter
@@ -104,7 +104,7 @@ Accept wildcard characters: False
 ```
 
 ### -ContinueOnError
-Continue after PowerShell cell errors. A timeout or lost session stops execution.
+Continue after PowerShell cell errors. A timeout or lost session ends the notebook session.
 
 ```yaml
 Type: SwitchParameter
@@ -152,7 +152,10 @@ Accept wildcard characters: False
 ```
 
 ### -Isolation
-Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.
+Where cells run. Runspace, the default, uses a new runspace in this PowerShell process.
+A timeout ends the notebook session. A cell blocked in a call that PowerShell cannot interrupt may continue running.
+Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.
+Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.
 
 ```yaml
 Type: PowerShellNotebookIsolation
@@ -184,7 +187,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoClobber
-Refuse to replace an existing output file.
+Refuse to replace an existing output file. Requires -OutputPath.
 
 ```yaml
 Type: SwitchParameter
@@ -232,7 +235,7 @@ Accept wildcard characters: True
 ```
 
 ### -PowerShellPath
-Literal path to the PowerShell executable for a separate process. Implies -Isolation Process. The default uses the installed executable for this host when available.
+Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.
 
 ```yaml
 Type: String

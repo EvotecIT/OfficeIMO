@@ -32,7 +32,7 @@ Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0
 Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'reports/monthly.csv'
 ```
 
-`Expand-OfficeArchive` publishes verified content to an absent or empty destination directory. Pass exact, case-sensitive relative file paths to `-Entry`. It skips names with no match. Omit `-Entry` to extract all supported members, or use `-WhatIf` to preview publication.
+`Expand-OfficeArchive` publishes verified content to an absent or empty destination directory. Pass exact, case-sensitive relative file paths to `-Entry`. It skips names with no match. Omit `-Entry` to select all members. Extraction fails if a selected member has an unsupported type. For TAR archives containing symbolic links, pass the regular file paths explicitly. Use `-WhatIf` to preview publication.
 
 ## Treat conversion as a result
 

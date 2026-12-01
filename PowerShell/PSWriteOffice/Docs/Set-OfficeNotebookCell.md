@@ -15,13 +15,14 @@ Set-OfficeNotebookCell -Cell <NotebookCell> [-Source <string>] [-ExecutionCount 
 ```
 
 ## DESCRIPTION
-Updates cell text or a saved code-cell execution count without running code.
+Supply -Source, -ExecutionCount, or both. Use -ExecutionCount $null to clear the saved count.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$notebook | Get-OfficeNotebookCell -Index 1 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
+$notebook | Get-OfficeNotebookCell -Kind Code | Select-Object -First 1 |
+    Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
 ```
 
 

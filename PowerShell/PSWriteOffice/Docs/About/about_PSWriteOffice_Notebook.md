@@ -46,15 +46,20 @@ carry, including saved results and cells in other languages. Notebook
 import and export operate on stored data without executing cells.
 
 Use Invoke-OfficeNotebook to run trusted PowerShell cells. Each notebook
-runs in one child PowerShell session, so later cells can use variables and
-functions defined by earlier cells. Select zero-based indexes with
+runs in one PowerShell session, so later cells can use variables and
+functions defined by earlier cells. By default, the session uses a new
+runspace in the calling PowerShell process. Use -Isolation Process or
+-PowerShellPath to start a separate process. Select zero-based indexes with
 -CellIndex. Use -IncludeUnspecifiedLanguage for cells without a language.
 
 The report includes the updated notebook. Use -OutputPath to write its
 saved outputs and execution counts to .ipynb. -StreamOutput emits live
 records ahead of the report. By default, each cell has 60 seconds to run.
-Use -TimeoutSeconds to change the limit. A timeout ends the session and
-keeps the output captured before it stopped.
+Use -TimeoutSeconds to change the limit. A timeout ends the notebook
+session and preserves output already captured. In Runspace mode, a cell
+blocked in an uninterruptible call may keep running after the timeout is
+reported. In Process mode, interruption requests worker termination and
+attempts to stop processes the worker started.
 
 ## Examples
 

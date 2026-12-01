@@ -19,16 +19,15 @@ public sealed partial class ArchiveInspection {
             return Array.AsReadOnly(new[] { TarEntry(0, memberName, size, ArchiveEntryKind.File, source.GZip?.ModificationTime, null, null, null) });
         }
 
-        List<TarArchiveEntry> listing = TarArchiveContent.ReadDirectory(source.Stream, _limits, token);
+        List<TarArchiveEntry> listing = TarArchiveContent.ReadDirectory(source.Stream, _limits, token,
+            checkEntrySize: !_limits.DeferTarEntrySizeLimitUntilRead);
         var entries = new ArchiveInspectionEntry[listing.Count];
         _tarOffsets = new long[entries.Length];
         long expanded = 0;
         foreach (TarArchiveEntry member in listing) {
             token.ThrowIfCancellationRequested();
-            if (boundDeclaredMembers) {
-                _limits.CheckEntry(member.Length);
+            if (boundDeclaredMembers)
                 ArchiveLimits.Add(ref expanded, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-            }
             entries[member.Ordinal] = TarEntry(member.Ordinal, member.Name, member.Length, member.Kind,
                 member.LastWriteTime, member.LinkTarget, member.Mode, source.Compressed ? null : member.Length);
             _tarOffsets[member.Ordinal] = member.DataOffset;

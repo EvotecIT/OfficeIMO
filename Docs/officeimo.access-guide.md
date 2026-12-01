@@ -204,7 +204,20 @@ source.SaveEditedTableCopy("contacts-edited.accdb", "Contacts", new[] {
 });
 ```
 
-Use a closed Jet 4 MDB or ACE 12 ACCDB with one ascending Int32 primary key and qualified Int32 and Short Text fields in the affected table. Provide the primary key separately from field values. An omitted insert field becomes null where allowed, and an omitted update field keeps its current value. The source and in-memory document are unchanged. The new path must have the same extension and be absent. See the [editing contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) for table and index limits.
+Mixed insert, update, and delete batches like this one require a closed Jet 4 MDB or ACE 12 ACCDB with a single ascending Int32 primary index and qualified Int32 and Short Text fields. Update-only batches can also edit qualified unindexed scalar fields in ACE 12, 14, 16, and 17 ACCDBs with secondary indexes at header subversion 0. Provide the primary key separately from field values. An omitted insert field becomes null where allowed, and an omitted update field keeps its current value. The source and in-memory document are unchanged. The new path must have the same extension and be absent. See the [editing contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) for table and index limits.
+
+## Audit, compare and export
+
+Use the Access command group in OfficeIMO.Tool to inspect an application, extract selected data, or see what changed between two database files.
+
+```sh
+officeimo access inspect application.accdb
+officeimo access export-table application.accdb --table Contacts --output contacts.xlsx
+officeimo access export-attachments application.accdb --table Documents --column Files --output attachment-copy
+officeimo access compare application.accdb application-edited.accdb --table Contacts
+```
+
+The commands write JSON to standard output. Table export accepts a new CSV or XLSX file. Attachment export accepts a new directory and returns a manifest identifying the generated file names, stored names, and source rows. Run the matching inspection and comparison from .NET with `AccessAudit.Inspect` and `AccessAudit.Compare`. See [audit and extraction limits](../OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction).
 
 ## Preserve an unchanged database
 

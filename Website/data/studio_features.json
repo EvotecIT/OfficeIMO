@@ -480,8 +480,8 @@
           "detail": "PDFs, images, Office files, folders and archive bundles in a chosen order",
           "support": { "windows": "available", "linux": "available", "mac": "partial", "ipad": "partial", "iphone": "partial" },
           "notes": {
-            "windows": "Accepts ZIP, 7z, single-volume RAR5 and plain or supported compressed TAR bundles.",
-            "linux": "Accepts ZIP, 7z, single-volume RAR5 and plain or supported compressed TAR bundles.",
+            "windows": "Accepts ZIP, 7z, single-volume RAR5 and plain or supported compressed TAR bundles, including .tar.bz2.",
+            "linux": "Accepts ZIP, 7z, single-volume RAR5 and plain or supported compressed TAR bundles, including .tar.bz2.",
             "mac": "PDFs, images and Office files in a chosen order; no folders or ZIP archives.",
             "ipad": "PDFs, images and Office files in a chosen order; no folders or ZIP archives.",
             "iphone": "PDFs, images and Office files in a chosen order; no folders or ZIP archives."

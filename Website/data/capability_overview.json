@@ -12,7 +12,7 @@
   "summary": {
     "packageCount": 172,
     "commandCount": 535,
-    "cliCount": 17,
+    "cliCount": 18,
     "toolCount": 21,
     "skillCount": 2,
     "studioFeatures": 55,
@@ -249,6 +249,10 @@
             {
               "label": "officeimo reader",
               "url": "/docs/cli/extract-and-inspect/"
+            },
+            {
+              "label": "officeimo access",
+              "url": "/docs/cli/extract-and-inspect/#access-databases"
             },
             {
               "label": "officeimo query",

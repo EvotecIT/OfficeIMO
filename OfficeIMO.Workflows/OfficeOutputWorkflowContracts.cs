@@ -155,7 +155,7 @@ public sealed class PdfAssemblyOptions {
     /// <summary>File suffixes recognized as document bundles by PDF assembly.</summary>
     public static IReadOnlyList<string> ArchiveSuffixes { get; } = Array.AsReadOnly(new[] {
         ".zip", ".7z", ".rar", ".tar", ".tar.gz", ".tgz", ".tar.zst", ".tzst",
-        ".tar.xz", ".txz", ".tar.lz", ".tlz", ".tar.lz4"
+        ".tar.xz", ".txz", ".tar.lz", ".tlz", ".tar.lz4", ".tar.bz2"
     });
 
     /// <summary>Includes nested files when a source is a folder.</summary>

@@ -44,7 +44,7 @@ Accept wildcard characters: False
 ```
 
 ### -Kind
-Kind of cell to append. Choose Markdown, Code, or Raw.
+Kind of cell to append. Choose Markdown, Code, or Raw. The command rejects the Unknown enum value.
 
 ```yaml
 Type: NotebookCellKind
