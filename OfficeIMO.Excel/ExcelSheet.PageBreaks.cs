@@ -269,8 +269,10 @@ namespace OfficeIMO.Excel {
             ReadCompatibleMetadataChildren(worksheet, allChoices: true)
                 .Where(child => child.Is(WorksheetMarkup, PageBreakCollectionName(isRowBreak)));
 
-        private static IEnumerable<OfficeXmlNode> StructuralPageBreakNodes(OfficeXmlNode worksheet, bool isRowBreak) =>
-            StructuralPageBreakCollections(worksheet, isRowBreak).SelectMany(collection => collection.Children(WorksheetMarkup, "brk"));
+        private static IEnumerable<OfficeXmlNode> StructuralPageBreakNodes(OfficeXmlNode worksheet, bool isRowBreak) {
+            foreach (OfficeXmlNode collection in StructuralPageBreakCollections(worksheet, isRowBreak))
+                foreach (OfficeXmlNode pageBreak in collection.Children(WorksheetMarkup, "brk")) yield return pageBreak;
+        }
 
         private static void RemapStructuralPageBreaks(OfficeXmlNode worksheet, bool isRowBreak, int firstAffected,
             int delta, int? lastDeleted) {

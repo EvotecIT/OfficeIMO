@@ -33,7 +33,9 @@ internal sealed class XlsbRelatedPartProjector {
         OfficeXmlNode root = workbook.Root;
         OfficeXmlNode sheets = XlsbWorkbookMarkup.Child(root, "sheets");
         if (sheets.IsNone) sheets = XlsbWorkbookMarkup.Add(root, "sheets");
-        uint nextId = sheets.Children(spreadsheet, "sheet").Select(item => item.UInt32Attribute("sheetId") ?? 0U).DefaultIfEmpty().Max() + 1U;
+        uint maximumId = 0;
+        foreach (OfficeXmlNode sheet in sheets.Children(spreadsheet, "sheet")) maximumId = Math.Max(maximumId, sheet.UInt32Attribute("sheetId") ?? 0U);
+        uint nextId = maximumId + 1U;
         OfficeXmlNode entry = XlsbWorksheetMarkup.Append(sheets, "sheet");
         entry.SetAttribute("name", source.Name);
         entry.SetUInt32Attribute("sheetId", nextId);
