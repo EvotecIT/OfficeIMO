@@ -191,7 +191,7 @@ internal static partial class PdfWriter {
         int?[] bidiParagraphLevels = ResolveRichParagraphBidiLevels(lines);
         var justification = new RichLineJustification[lines.Count];
         for (int index = 0; index < lines.Count; index++) {
-            justification[index] = PlanRichLineJustification(lines[index], ResolveRichLineAlignment(block.Align, lineAlignments, index),
+            justification[index] = PlanRichLineJustification(lines[index], ResolveRichLineAlignment(ResolveParagraphAlignment(block, bidiParagraphLevels[index]), lineAlignments, index),
                 block.Style ?? opts.DefaultParagraphStyleSnapshot,
                 ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, index),
                 index == lines.Count - 1 && !hasFollowingParagraphLines, opts);
@@ -214,7 +214,7 @@ internal static partial class PdfWriter {
             double lineY = AdjustRichLineBaseline(startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, li);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
-            OfficeAlignment lineAlign = ResolveRichLineAlignment(block.Align, lineAlignments, li);
+            OfficeAlignment lineAlign = ResolveRichLineAlignment(ResolveParagraphAlignment(block, bidiParagraphLevels[li]), lineAlignments, li);
             double wordSpacing = justification[li].WordSpacing;
             double lineWForAlign = justification[li].Width;
             double dx = 0;
@@ -307,7 +307,7 @@ internal static partial class PdfWriter {
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, li);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
             var segs = justification[li].Segments;
-            OfficeAlignment lineAlign = ResolveRichLineAlignment(block.Align, lineAlignments, li);
+            OfficeAlignment lineAlign = ResolveRichLineAlignment(ResolveParagraphAlignment(block, bidiParagraphLevels[li]), lineAlignments, li);
             double wordSpacing = justification[li].WordSpacing;
             // Tw applies only to single-byte code 32. Composite-font lines are positioned explicitly.
             double pdfWordSpacing = wordSpacing != 0D && !segs.All(seg => UsesSimpleFontText(seg, opts)) ? 0D : wordSpacing;

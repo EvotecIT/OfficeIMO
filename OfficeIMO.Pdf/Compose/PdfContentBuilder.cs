@@ -103,13 +103,13 @@ public sealed partial class PdfContentBuilder {
     /// <summary>Adds an H3 heading with explicit alignment and color.</summary>
     public PdfContentBuilder H3(string text, OfficeAlignment align, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) { _doc.AddHeading(text, 3, align, color, linkUri, style, linkContents, linkDestinationName); return this; }
     /// <summary>Adds a paragraph with one text run. See <see cref="PdfDocument.AddParagraph(string, OfficeAlignment, OfficeColor?, PdfParagraphStyle?)"/>.</summary>
-    public PdfContentBuilder AddParagraph(string text, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) {
+    public PdfContentBuilder AddParagraph(string text, OfficeAlignment align = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) {
         Guard.NotNull(text, nameof(text));
         _doc.AddParagraph(text, align, color, style);
         return this;
     }
     /// <summary>Adds a paragraph built from styled text runs. See <see cref="PdfDocument.AddParagraph(System.Action{PdfParagraph}, OfficeAlignment, OfficeColor?, PdfParagraphStyle?)"/>.</summary>
-    public PdfContentBuilder AddParagraph(System.Action<PdfParagraph> build, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) { _doc.AddParagraph(build, align, color, style); return this; }
+    public PdfContentBuilder AddParagraph(System.Action<PdfParagraph> build, OfficeAlignment align = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) { _doc.AddParagraph(build, align, color, style); return this; }
     /// <summary>Adds a bulleted list of plain items.</summary>
     public PdfContentBuilder AddList(System.Collections.Generic.IEnumerable<string> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, PdfListStyle? style = null) { _doc.AddList(items, align, color, style); return this; }
     /// <summary>Adds a bulleted list whose items can contain rich inline text runs.</summary>
@@ -184,7 +184,7 @@ public sealed partial class PdfContentBuilder {
     /// <summary>Adds a paragraph inside a styled panel.</summary>
     /// <param name="build">Paragraph content builder.</param>
     /// <param name="style">Panel style (padding, background, border, etc.).</param>
-    /// <param name="align">Paragraph alignment.</param>
+    /// <param name="align">Paragraph alignment. The default, Start, is the right edge for a paragraph whose first strong character is right-to-left.</param>
     /// <param name="color">Optional text colour.</param>
     public PdfContentBuilder AddPanelParagraph(System.Action<PdfParagraph> build, PdfPanelStyle? style = null, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null) { _doc.PanelParagraph(build, style, align, color); return this; }
     /// <summary>Adds a styled element while preserving its paragraphs, tables, links, and semantic structure.</summary>

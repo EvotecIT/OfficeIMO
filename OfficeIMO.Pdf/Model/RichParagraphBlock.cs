@@ -3,6 +3,8 @@ namespace OfficeIMO.Pdf;
 internal sealed class RichParagraphBlock : IPdfBlock {
     public System.Collections.Generic.IReadOnlyList<PdfTextRun> Runs { get; }
     public OfficeAlignment Align { get; }
+    /// <summary>Start or End when alignment follows the resolved paragraph direction; <see cref="Align"/> is its left-to-right form.</summary>
+    internal OfficeAlignment? LogicalAlign { get; }
     public global::OfficeIMO.OfficeColor? DefaultColor { get; }
     public PdfParagraphStyle? Style { get; }
     /// <summary>The live authoring paragraph whose runs this block renders, when it came from one.</summary>
@@ -39,12 +41,12 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     // Shares the paragraph's run list so later AddText/Set* calls on the returned paragraph are rendered.
     internal RichParagraphBlock(PdfParagraph paragraph, PdfParagraphStyle? style) {
         Source = paragraph;
-        Align = paragraph.Alignment; DefaultColor = paragraph.FallbackColor; Style = style?.Clone(); Runs = paragraph.Runs;
+        Align = paragraph.Alignment; LogicalAlign = paragraph.LogicalAlignment; DefaultColor = paragraph.FallbackColor; Style = style?.Clone(); Runs = paragraph.Runs;
     }
 
     private RichParagraphBlock(RichParagraphBlock source, PdfParagraphStyle? style) {
         Source = source.Source;
-        Align = source.Align; DefaultColor = source.DefaultColor; Style = style; Runs = source.Runs;
+        Align = source.Align; LogicalAlign = source.LogicalAlign; DefaultColor = source.DefaultColor; Style = style; Runs = source.Runs;
         StructureType = source.StructureType;
     }
 
