@@ -41,7 +41,8 @@ database.Save("Contacts.accdb");
 
 - **Read tables** with schemas, properties, indexes, relationships and forward-only rows, including binary and structured fields.
 - **Inspect** saved queries, linked tables, forms, reports, macros and modules without running them.
-- **Edit rows** offline in a qualified indexed Jet 4 or ACE 12 table and save the complete batch to a new file.
+- **Audit and compare** catalogs, observed dependencies, application objects and selected keyed rows. Export attachment bytes with a source manifest.
+- **Edit rows** offline in qualified Jet 4 or ACE tables and save the complete batch to a new file.
 - **Edit VBA** projects in qualified Jet 4 and ACE databases.
 - **Create** new `.mdb` and `.accdb` table databases, reproducibly, without a seed file.
 - **Preserve** an unchanged database when you save it again.

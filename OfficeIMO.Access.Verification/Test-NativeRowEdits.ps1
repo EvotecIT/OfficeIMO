@@ -8,9 +8,7 @@ if ($env:OS -ne 'Windows_NT') {
     throw 'Independent row-edit qualification requires Windows DAO and Microsoft Access.'
 }
 
-function Get-Sha256([string] $Path) {
-    (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
-}
+. (Join-Path $PSScriptRoot 'NativeRowEditOracle.Common.ps1')
 
 function Get-NativeRows($Engine, [string] $Path, [object[]] $Expected, [int[]] $AbsentKeys) {
     $database = $Engine.OpenDatabase($Path, $false, $true)
@@ -55,28 +53,6 @@ function Get-NativeRows($Engine, [string] $Path, [object[]] $Expected, [int[]] $
     } finally {
         $database.Close()
         [Runtime.InteropServices.Marshal]::FinalReleaseComObject($database) | Out-Null
-    }
-}
-
-function Get-ApplicationExports($Application, [string] $Path, [string] $OutputPrefix) {
-    $Application.OpenCurrentDatabase($Path, $false)
-    try {
-        # SaveAsText reads the stored definitions without opening forms in runtime view or executing code.
-        $exports = [ordered]@{}
-        foreach ($object in @(
-            @{ Type = 2; Name = 'FixtureForm' },
-            @{ Type = 3; Name = 'FixtureReport' },
-            @{ Type = 4; Name = 'FixtureMacro' },
-            @{ Type = 5; Name = 'FixtureModule' }
-        )) {
-            $output = $OutputPrefix + '.' + $object.Name + '.txt'
-            $Application.SaveAsText($object.Type, $object.Name, $output)
-            $exports[$object.Name] = Get-Sha256 $output
-        }
-
-        $exports
-    } finally {
-        $Application.CloseCurrentDatabase()
     }
 }
 

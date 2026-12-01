@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     /// <summary>
@@ -214,6 +215,21 @@ namespace OfficeIMO.Core.Internal {
 
             string extension = Path.GetExtension(fullTargetPath);
             return Path.Combine(directory, $".officeimo-{Guid.NewGuid():N}{extension}");
+        }
+
+        /// <summary>Atomically publishes a completed staging directory to an absent sibling path.</summary>
+        public static void CommitTemporaryDirectory(string temporaryPath, string targetPath) {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+                Directory.Move(temporaryPath, targetPath);
+                return;
+            }
+
+            bool darwin = OfficePathIdentity.IsDarwinFileSystem;
+            bool? renamed = darwin || RuntimeInformation.IsOSPlatform(OSPlatform.Linux)
+                ? TryRenameExclusiveUnix(temporaryPath, targetPath, darwin)
+                : null;
+            if (renamed == false) throw new IOException($"Destination '{targetPath}' already exists.");
+            if (renamed == null) throw new NotSupportedException("The file system does not support publishing a directory without replacing its destination.");
         }
 
         /// <summary>Commits a completed temporary file to its destination.</summary>

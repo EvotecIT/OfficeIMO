@@ -933,7 +933,7 @@ The delivered A00–A05 baseline is maintained in the [public API examples](../O
 
 ### A06 — Native edits, structural safety and conversion
 
-The [offline row-edit copy contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers the initial unprotected Jet 4 and ACE 12 indexed table subset.
+The [offline row-edit copy contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers the Jet 4 and ACE 12 single-index subset and update-only batches on qualified ACE 12, 14, 16, and 17 tables with retained secondary indexes.
 
 - [ ] Extend row edits beyond the qualified copy subset and implement schema/object rename/add/remove, property/index/relationship edits and edit-scope rollback. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
 - [ ] Preserve untouched objects and rebuild changed storage without dangling references. Native row edits never trigger data macros implicitly; block paths whose required validation/calculation/macro semantics cannot be preserved under the explicit edit policy.
@@ -972,9 +972,11 @@ Acceptance: protection and legacy operations have independent producer/consumer 
 
 ### A10 — Reader, conversion, host and optional database integration
 
+The [audit and extraction contract](../OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction) covers CLI inspection, semantic comparison, scalar table export, and attachment extraction.
+
 - [ ] Add `OfficeIMO.Reader.Access` over the native owner, with bounded selected-table/object extraction, provenance and diagnostics. Wire native capabilities into the existing format/operation/conversion catalogs and command discovery.
-- [ ] Implement thin table-to-CSV/Excel and supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
-- [ ] Integrate qualified inspect/extract/convert/edit operations into Workflows, CLI/MCP and Studio with appropriate file authorization, previews, diagnostics and confirmation for meaningful mutations. Validate runnable UI and error/empty/protected states; qualify browser operations separately from desktop/.NET registration.
+- [ ] Expose qualified table and attachment export in the shared Workflows surfaces and implement supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
+- [ ] Extend the CLI and integrate qualified inspect/extract/convert/edit operations into Workflows, MCP and Studio with appropriate file authorization, previews, diagnostics and confirmation for meaningful mutations. Validate runnable UI and error/empty/protected states; qualify browser operations separately from desktop/.NET registration.
 - [ ] Define the optional DbaClientX Access provider/bridge for a named query or data-movement consumer. Present driver/dependency/license/architecture/host constraints for approval before production integration; reuse provider-neutral reader/transaction contracts and avoid a second native parser. If no provider is approved, native scans and document conversion still ship, and provider execution remains explicitly unavailable.
 - [ ] Prove packed owner/adapter consumers and package ordering independently. Published-package lag holds only dependent consumer steps; no version probes or local compatibility bridges are added to hosts.
 
