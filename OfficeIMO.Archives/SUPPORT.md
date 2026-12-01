@@ -27,7 +27,7 @@
 | `CpioArchiveWriter` | cpio | Regular files and directories with newc, crc or odc headers. UID and GID are fixed for reproducible output. |
 | `TarArchiveWriter` | TAR, .tar.gz, .tar.zst, .tar.lz4, .tar.bz2 | ustar headers with pax records only when needed, fixed owner, modes and times; byte-identical output across platforms and target frameworks. |
 
-In-memory reading defaults to 64 MiB compressed input, 10,000 physical members, 16 MiB per declared member and 64 MiB aggregate selected bytes. These are logical data limits; snapshots, buffering and owned result copies add memory overhead. CAB/MSI complete member reads are available through inspection. Related containers can share `ArchiveOperationBudget`; lazy unverified member streams are not exposed.
+In-memory reading defaults to 64 MiB compressed input, 10,000 members, 16 MiB per declared member and 64 MiB aggregate selected bytes. A split member in RAR5 or legacy RAR counts once across its volume parts. These are logical data limits; snapshots, buffering and owned result copies add memory overhead. CAB/MSI complete member reads are available through inspection. Related containers can share `ArchiveOperationBudget`; lazy unverified member streams are not exposed.
 
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
@@ -131,6 +131,8 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
   `.r00`, `.r01` and later suffixes through `.r99`. Old-style paths preserve the
   complete shared stem, including any `.part1` suffix. The reader uses declared
   split and successor fields and accepts exact EOF in the qualified older end-less sets.
+  Continuation parts share one entry charge for their logical member. Volume count
+  and compressed input have separate limits.
 - Inventory checks headers and preserves raw ASCII names and compression tags. Reads verify
   stored lengths, intermediate packed checksums and the complete logical member CRC-32.
   Represented footer indices are checked during inventory and optional volume CRCs are

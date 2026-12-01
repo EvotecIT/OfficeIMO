@@ -45,6 +45,23 @@ public sealed class RarLegacyArchiveTests {
         Assert.Equal(entry.Length, inspection.PlanRead(new[] { entry.Ordinal }).DecompressionWorkBytes);
     }
 
+    [Fact]
+    public void ReadsAFourPartMemberWithAnEntryLimitOfOne() {
+        using var first = File.OpenRead(Fixture("split", "vol.part1.rar"));
+        using var second = File.OpenRead(Fixture("split", "vol.part2.rar"));
+        using var third = File.OpenRead(Fixture("split", "vol.part3.rar"));
+        using var fourth = File.OpenRead(Fixture("split", "vol.part4.rar"));
+        Stream[] volumes = { first, second, third, fourth };
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 1 });
+        var options = new ArchiveReadOptions { MaxEntryCount = 1, OperationBudget = budget };
+
+        var member = Assert.Single(ArchiveReader.ReadRarLegacyVolumes(volumes, options));
+        Assert.Equal("FULL.BIN", member.RelativePath);
+        Assert.Equal(FullHash, Hash(member.Data));
+        Assert.Equal(1, budget.Usage.EntryCount);
+        Assert.Equal(volumes.Sum(volume => volume.Length), budget.Usage.InputBytes);
+    }
+
     [Theory]
     [InlineData("dos", "VOL.RAR", "VOL.R00", "e11c7e74bc49bfba7de4e4334ce77ef45349d4acdb40c57b736cacdf99d4036a")]
     [InlineData("border", "border.part1.rar", "border.part2.rar", "34c1a80727ae15dffe7561e73507e4e006e6799867fbb66e273b6deeecee2588")]
