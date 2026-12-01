@@ -11,10 +11,7 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Word market readiness proof gallery");
 
             string galleryPath = Path.Combine(folderPath, "WordMarketReadinessProof");
-            // The index and manifest list every file in the scenario folders, so start from an empty gallery
-            // to keep artifacts from an earlier run out of them.
-            if (Directory.Exists(galleryPath)) Directory.Delete(galleryPath, recursive: true);
-            Directory.CreateDirectory(galleryPath);
+            MarketReadinessGalleryFolder.Prepare(galleryPath, GetProofScenarios().Select(scenario => scenario.DirectoryName));
 
             CreateTemplateAssemblyProof(galleryPath);
             CreateReviewDiffProof(galleryPath);
