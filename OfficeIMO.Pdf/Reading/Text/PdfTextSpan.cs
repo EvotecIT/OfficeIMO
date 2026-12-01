@@ -403,20 +403,25 @@ public sealed partial class PdfTextSpan {
 
     /// <summary>
     /// An immutable box shared by spans whose value is identical. Each thread reuses the box it made last,
-    /// which covers runs of spans painted in one state without a lookup table.
+    /// which covers runs of spans painted in one state without a lookup table. The thread holds that box weakly:
+    /// a font identity can reference its document's objects, which must not outlive the spans that use them.
     /// </summary>
     private sealed class SharedValue<T> where T : struct {
-        [ThreadStatic] private static SharedValue<T>? _last;
+        [ThreadStatic] private static WeakReference<SharedValue<T>>? _last;
 
         private SharedValue(T value) => Value = value;
 
         internal T Value { get; }
 
         internal static SharedValue<T> Get(T value, Func<T, T, bool> same, bool retain = true) {
-            SharedValue<T>? last = _last;
-            if (last is not null && same(last.Value, value)) return last;
+            WeakReference<SharedValue<T>>? lastReference = _last;
+            if (lastReference is not null && lastReference.TryGetTarget(out SharedValue<T>? last) && last is not null && same(last.Value, value)) return last;
             var box = new SharedValue<T>(value);
-            if (retain) _last = box;
+            if (retain) {
+                if (lastReference is null) _last = new WeakReference<SharedValue<T>>(box);
+                else lastReference.SetTarget(box);
+            }
+
             return box;
         }
     }
