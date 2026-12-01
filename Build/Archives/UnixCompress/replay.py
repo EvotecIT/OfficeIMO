@@ -71,11 +71,25 @@ def snapshot_tools(tool_paths, scratch):
             raise RuntimeError(f"{name} binary SHA-256 differs ({digest})")
         folder = scratch / name
         folder.mkdir(mode=0o700)
-        target = folder / source.name
+        target = folder / ("compress" if name == "ncompress" else source.name)
         target.write_bytes(binary)
         target.chmod(0o400 if name == "libarchive" else 0o500)
         tools[name] = target
     return tools
+
+
+def check_ncompress_rejection(result, name, wire):
+    if result.returncode == 0:
+        return
+    if len(wire) < 3 or not wire.startswith(Z_MAGIC):
+        expected_status, diagnostic = 1, b"stdin: not in compressed format"
+    elif (width := wire[2] & 31) > 16:
+        expected_status = 4
+        diagnostic = f"stdin: compressed with {width} bits, can only handle 16 bits".encode("ascii")
+    else:
+        expected_status, diagnostic = 1, b"uncompress: corrupt input"
+    if result.returncode != expected_status or result.stderr.splitlines()[-1:] != [diagnostic]:
+        raise RuntimeError(f"ncompress failed to read {name}: exit {result.returncode}, stderr {result.stderr!r}")
 
 
 class Replay:
@@ -116,6 +130,8 @@ class Replay:
         outcomes = {}
         for reader in ("ncompress", "gzip"):
             child = run([self.tools[reader], "-dc"], cwd=self.fixtures, data=wire)
+            if reader == "ncompress":
+                check_ncompress_rejection(child, name, wire)
             outcomes[reader] = (child.returncode, child.stdout)
         child = run([self.tools["seven_zip"], "x", "-so", "-tZ", name], cwd=self.fixtures)
         if child.returncode not in (0, 2):

@@ -6,12 +6,19 @@ and 148 archive/plaintext hashes. The managed suite retains a [curated subset](.
 Only native tools and public documentation were used to determine the
 wire behavior.
 
-Use Python 3.12.3 and the pinned binaries. Keep the tools and output in
-a scratch directory on a drive visible to Windows bsdtar. Run the
-replay itself from `Build/Archives/UnixCompress` in the checkout.
-The replay verifies all six executable or library digests before
-creating its output directory. Version checks and replay calls use
-private copies of the verified bytes, including Windows tar.
+Use Python 3.12.3 and the pinned binaries. Use a Windows-visible scratch
+directory with a Windows ACL that bars untrusted accounts from modifying
+or replacing the directory, its contents, or the path used to reach it.
+A private directory under your Windows user profile is suitable when
+it inherits that protection. Keep both the tool copies and generated
+fixtures there. WSL file modes alone do not provide that protection on
+a default Windows drive mount.
+[File permissions for WSL](https://learn.microsoft.com/en-us/windows/wsl/file-permissions)
+
+Run the replay from `Build/Archives/UnixCompress` in the checkout. The
+replay verifies all six executable or library digests before creating
+its output directory. Version checks and replay calls use private
+copies of the verified bytes, including Windows tar.
 
 ## Obtain the native tools
 
@@ -21,8 +28,7 @@ its SHA-256, and extract it in the scratch directory. This does not
 install the package.
 
 ```bash
-scratch=/mnt/d/Archives-unix-compress-replay
-mkdir -p "$scratch" &&
+# Set scratch to the WSL path of your protected Windows directory.
 cd "$scratch" &&
 apt-get download ncompress=5.0-1 &&
 printf '%s  %s\n' 8e638763214a1a3cb9bb0ccbfeef1f9f2a09e6179b629dc18621cad3320265eb ncompress_5.0-1_amd64.deb |
@@ -79,7 +85,6 @@ controls. Windows bsdtar provides the direct TAR wrapper check.
 From the checkout root, use the same absolute scratch path as above.
 
 ```bash
-scratch=/mnt/d/Archives-unix-compress-replay
 out="$scratch/reviewed-replay"
 
 cd Build/Archives/UnixCompress &&
@@ -99,11 +104,12 @@ Use `--help` for path overrides. The output path must be new.
   plaintext. Their oracle outcomes identify any mismatch.
 - `observations.json` maps every case to source, encoded and plaintext
   hashes, exit status, output length and output hash for each reader.
-  For subprocesses, `exit` records the process exit code. For the
-  in-process libarchive reader, it records the API status, with header
-  EOF normalized to `0` and `-100` reserved for failure to select the
-  compress filter after a successful open. An out-of-memory error stops
-  the replay. `matchesExpected` compares the
+  For subprocesses, `exit` records the process exit code. The ncompress
+  replay requires its native rejection diagnostic for nonzero exits.
+  For the in-process libarchive reader, `exit` records the API status,
+  with header EOF normalized to `0` and `-100` reserved for failure to
+  select the compress filter after a successful open. An out-of-memory
+  error stops the replay. `matchesExpected` compares the
   emitted bytes independently of status and is `null` when no plaintext
   is supplied. Inspect both fields to assess a reader's result.
   In that file, `wireTrace` records absolute file bit positions in
