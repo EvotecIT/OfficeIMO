@@ -32,7 +32,9 @@ public partial class WordDocument {
     /// reads, so saving the copy leaves this document untouched. A document on OfficeIMO's own Open XML layer is copied
     /// from its package without opening the SDK.
     /// </summary>
-    internal WordDocument CreateWritableSnapshot() {
+    internal WordDocument CreateWritableSnapshot() => CreateWritableSnapshot(preserveGeneratedToc: true);
+
+    internal WordDocument CreateWritableSnapshot(bool preserveGeneratedToc) {
         if (_ownedModel is { } model) {
             byte[] bytes;
             if (model.IsChanged) {
@@ -50,7 +52,7 @@ public partial class WordDocument {
                 OpenSettings = _sdkDeferredLoad?.OpenSettings
             }, captureSourcePackageSecurity: false, detectXml: false);
             WordTable.CopyPackageGridNormalizationState(WordPackageView.For(this), WordPackageView.For(copy));
-            copy._generatedTableOfContent = _generatedTableOfContent?.CopyToOwnedSnapshot(copy);
+            if (preserveGeneratedToc) copy._generatedTableOfContent = _generatedTableOfContent?.CopyToOwnedSnapshot(copy);
             _bibliography?.WriteSnapshot(copy);
             return copy;
         }
@@ -60,7 +62,7 @@ public partial class WordDocument {
         cloneStream.Position = 0;
         WordDocument clone = LoadPackageSnapshot(cloneStream, _wordprocessingDocument);
         WordTable.CopyPackageGridNormalizationState(WordPackageView.For(this), WordPackageView.For(clone));
-        if (_generatedTableOfContent != null) {
+        if (preserveGeneratedToc && _generatedTableOfContent != null) {
             var sourceBlocks = _wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<SdtBlock>().ToList();
             int index = sourceBlocks.IndexOf(_generatedTableOfContent.SdtBlock);
             if (index >= 0) {

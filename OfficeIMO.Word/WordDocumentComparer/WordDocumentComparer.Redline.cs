@@ -99,7 +99,8 @@ namespace OfficeIMO.Word {
         }
 
         private static void CreateInPlaceTargetRedlineDocument(WordDocument sourceDocument, WordDocument targetDocument, string outputPath, WordComparisonResult result, WordComparisonRedlineOptions options) {
-            using WordDocument document = targetDocument.CreateWritableSnapshot();
+            // A generated TOC refresh would overwrite redline edits to stored entries.
+            using WordDocument document = targetDocument.CreateWritableSnapshot(preserveGeneratedToc: false);
             if (document._ownedModel is { } model) {
                 WordOwnedEdits.PrepareBodyEdit(model);
                 model.MarkChanged();
@@ -547,7 +548,7 @@ namespace OfficeIMO.Word {
 
         private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
             OfficeXmlNode properties = cell.Child(W, "tcPr");
-            properties = properties.IsNone ? default : properties.Clone();
+            properties = properties.IsNone ? default : properties.Clone(preserveMarkup: true);
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
                 cell.Append(properties);
@@ -562,7 +563,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode deletedCell = row.CreateElement(W, "tc");
             OfficeXmlNode properties = sourceCell.IsNone ? default : sourceCell.Child(W, "tcPr");
             if (!properties.IsNone) {
-                deletedCell.Append(properties.Clone());
+                InsertRedlineCopy(deletedCell, properties.Clone(preserveMarkup: true));
             }
 
             AppendCellTrackedParagraphs(deletedCell, sourceText, null, options);

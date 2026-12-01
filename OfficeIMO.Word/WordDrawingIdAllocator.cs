@@ -67,11 +67,17 @@ namespace OfficeIMO.Word {
         }
 
         private static bool IsDrawingIdentifier(OfficeXmlNode node) {
-            if (node.Is(OfficeXmlNamespaces.WordprocessingDrawing, "docPr")) return true;
-            if (node.LocalName != "cNvPr") return false;
-            return node.NamespaceId == OfficeXmlNamespaces.Picture ||
-                   node.NamespaceUri is WordAlternateContentResolver.WordprocessingShapeNamespaceUri or
-                       "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
+            bool identifier = node.Is(OfficeXmlNamespaces.WordprocessingDrawing, "docPr") || node.LocalName == "cNvPr" &&
+                (node.NamespaceId == OfficeXmlNamespaces.Picture || node.NamespaceUri is WordAlternateContentResolver.WordprocessingShapeNamespaceUri or
+                    "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup");
+            if (!identifier) return false;
+
+            // Both compatibility branches can hold drawings. Markup under a vendor wrapper does not declare drawing IDs.
+            for (OfficeXmlNode parent = node.Parent; parent.Exists; parent = parent.Parent) {
+                if (parent.LocalName == "extLst" ||
+                    parent.NamespaceId != OfficeXmlNamespaces.Picture && !WordXml.IsWordStoryMarkup(parent)) return false;
+            }
+            return true;
         }
 
         internal static uint Reserve(WordDocument document, uint count = 1U) {
