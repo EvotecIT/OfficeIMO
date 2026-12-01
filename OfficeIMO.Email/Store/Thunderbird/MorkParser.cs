@@ -1,0 +1,527 @@
+namespace OfficeIMO.Email.Store;
+
+/// <summary>
+/// Bounded parser for the Mork text database used by Thunderbird summary (<c>.msf</c>) files.
+/// It understands dictionaries (column and value atoms), tables, rows, cells, cuts, and transaction groups,
+/// and keeps only the resulting tables and rows.
+/// </summary>
+internal sealed class MorkParser {
+    private const string MagicPrefix = "// <!-- <mdb:mork:z";
+    private const int MaxNestedMetaDepth = 8;
+
+    private readonly byte[] _data;
+    private readonly ThunderbirdSummaryReaderOptions _options;
+    private readonly List<EmailStoreDiagnostic> _diagnostics;
+    private readonly Dictionary<string, string> _columns = new Dictionary<string, string>(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
+    private readonly Dictionary<MorkKey, MorkRow> _rows = new Dictionary<MorkKey, MorkRow>();
+    private readonly Dictionary<MorkKey, MorkTable> _tables = new Dictionary<MorkKey, MorkTable>();
+    private readonly List<MorkTable> _tableOrder = new List<MorkTable>();
+    private readonly Dictionary<string, string?> _scopeById = new Dictionary<string, string?>(StringComparer.Ordinal);
+    private readonly List<byte> _literal = new List<byte>();
+    private int _position;
+
+    internal MorkParser(byte[] data, ThunderbirdSummaryReaderOptions options, List<EmailStoreDiagnostic> diagnostics) {
+        _data = data;
+        _options = options;
+        _diagnostics = diagnostics;
+    }
+
+    internal IReadOnlyList<MorkTable> Tables => _tableOrder;
+
+    internal IReadOnlyDictionary<MorkKey, MorkRow> Rows => _rows;
+
+    internal void Parse(CancellationToken cancellationToken) {
+        SkipBom();
+        if (!StartsWith(MagicPrefix)) {
+            throw Error("The data does not start with a Mork header; it is not a Thunderbird summary file.");
+        }
+        while (true) {
+            cancellationToken.ThrowIfCancellationRequested();
+            SkipWhitespaceAndComments();
+            if (_position >= _data.Length) return;
+            byte current = _data[_position];
+            switch (current) {
+                case (byte)'<': ParseDictionary(); break;
+                case (byte)'{': ParseTable(); break;
+                case (byte)'[': ParseRow(null, null); break;
+                case (byte)'@':
+                    if (!ParseGroupMarker()) return;
+                    break;
+                default:
+                    throw Error(string.Concat("Unexpected character '", Printable(current), "' at the top level of the Mork data."));
+            }
+        }
+    }
+
+    // --- Groups -----------------------------------------------------------------------------------------------
+
+    /// <summary>Handles <c>@$${id{@</c> starts and <c>@$$}id}@</c> or <c>@$$}~~}@</c> ends. Returns false to stop.</summary>
+    private bool ParseGroupMarker() {
+        if (StartsWith("@$$}")) {
+            int end = IndexOf("}@", _position + 4);
+            if (end < 0) throw Error("A Mork group end marker is not terminated.");
+            _position = end + 2;
+            return true;
+        }
+        if (!StartsWith("@$${")) {
+            if (StartsWith("@[")) {
+                // Alias/meta section introduced in later Mork writers; it carries no table data.
+                int end = IndexOf("]@", _position + 2);
+                if (end < 0) throw Error("A Mork '@[' section is not terminated.");
+                _position = end + 2;
+                return true;
+            }
+            throw Error("Unexpected '@' outside a Mork group marker.");
+        }
+        int idStart = _position + 4;
+        int idEnd = IndexOf("{@", idStart);
+        if (idEnd < 0 || idEnd - idStart > 16) throw Error("A Mork group start marker is malformed.");
+        string groupId = Encoding.ASCII.GetString(_data, idStart, idEnd - idStart);
+        int contentStart = idEnd + 2;
+        int close = IndexOf("@$$}", contentStart);
+        if (close < 0) {
+            _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
+                string.Concat("Mork group ", groupId, " has no end marker; its changes were ignored, as Thunderbird does for an interrupted write."),
+                EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
+            _position = _data.Length;
+            return false;
+        }
+        if (StartsWithAt("@$$}~~}@", close)) {
+            _position = close + 8;
+            return true;
+        }
+        _position = contentStart;
+        return true;
+    }
+
+    // --- Dictionaries -----------------------------------------------------------------------------------------
+
+    private void ParseDictionary() {
+        _position++; // '<'
+        bool columnScope = false;
+        while (true) {
+            SkipWhitespaceAndComments();
+            if (_position >= _data.Length) throw Error("A Mork dictionary is not terminated.");
+            byte current = _data[_position];
+            if (current == (byte)'>') { _position++; return; }
+            if (current == (byte)'<') {
+                // Dictionary meta, e.g. <(a=c)> selects the column atom scope.
+                _position++;
+                while (true) {
+                    SkipWhitespaceAndComments();
+                    if (_position >= _data.Length) throw Error("A Mork dictionary meta block is not terminated.");
+                    if (_data[_position] == (byte)'>') { _position++; break; }
+                    Expect((byte)'(');
+                    string name = ReadName((byte)'=');
+                    Expect((byte)'=');
+                    string value = ReadLiteral();
+                    if (name == "a") columnScope = value == "c";
+                }
+                continue;
+            }
+            if (current != (byte)'(') {
+                throw Error(string.Concat("Unexpected character '", Printable(current), "' in a Mork dictionary."));
+            }
+            _position++;
+            string id = ReadHexId();
+            Expect((byte)'=');
+            string text = ReadLiteral();
+            Dictionary<string, string> target = columnScope ? _columns : _values;
+            if (!target.ContainsKey(id) && _columns.Count + _values.Count >= _options.MaxAtoms) {
+                throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxAtoms), _columns.Count + _values.Count + 1L, _options.MaxAtoms);
+            }
+            target[id] = text;
+        }
+    }
+
+    // --- Tables -----------------------------------------------------------------------------------------------
+
+    private void ParseTable() {
+        _position++; // '{'
+        SkipWhitespaceAndComments();
+        bool cut = TryConsume((byte)'-');
+        MorkKey key = ReadObjectId(null, "table");
+        if (!_tables.TryGetValue(key, out MorkTable? table)) {
+            if (_tables.Count >= _options.MaxTables) {
+                throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxTables), _tables.Count + 1L, _options.MaxTables);
+            }
+            table = new MorkTable(key);
+            _tables.Add(key, table);
+            _tableOrder.Add(table);
+        }
+        if (cut) table.Clear();
+        while (true) {
+            SkipWhitespaceAndComments();
+            if (_position >= _data.Length) throw Error("A Mork table is not terminated.");
+            byte current = _data[_position];
+            if (current == (byte)'}') { _position++; return; }
+            if (current == (byte)'{') { ParseTableMeta(table); continue; }
+            if (current == (byte)'[') {
+                MorkRow row = ParseRow(key.Scope, table);
+                table.Add(row.Key);
+                continue;
+            }
+            if (current == (byte)'-') {
+                _position++;
+                SkipWhitespaceAndComments();
+                if (_position < _data.Length && _data[_position] == (byte)'[') {
+                    MorkRow removed = ParseRow(key.Scope, null);
+                    table.Remove(removed.Key);
+                } else {
+                    table.Remove(ReadObjectId(key.Scope, "row"));
+                }
+                continue;
+            }
+            if (IsHex(current)) {
+                MorkKey rowKey = ReadObjectId(key.Scope, "row");
+                if (!_rows.ContainsKey(rowKey)) AddRow(rowKey);
+                table.Add(rowKey);
+                continue;
+            }
+            throw Error(string.Concat("Unexpected character '", Printable(current), "' in a Mork table."));
+        }
+    }
+
+    private void ParseTableMeta(MorkTable table) {
+        _position++; // '{'
+        while (true) {
+            SkipWhitespaceAndComments();
+            if (_position >= _data.Length) throw Error("A Mork table meta block is not terminated.");
+            byte current = _data[_position];
+            if (current == (byte)'}') { _position++; return; }
+            if (current == (byte)'[') { SkipBracketed((byte)'[', (byte)']'); continue; }
+            if (current != (byte)'(') {
+                throw Error(string.Concat("Unexpected character '", Printable(current), "' in a Mork table meta block."));
+            }
+            _position++;
+            string column = ReadColumn();
+            string value = ReadCellValue();
+            if (column == "k") table.Kind = value;
+        }
+    }
+
+    // --- Rows -------------------------------------------------------------------------------------------------
+
+    private MorkRow ParseRow(string? defaultScope, MorkTable? owner) {
+        _position++; // '['
+        SkipWhitespaceAndComments();
+        bool cut = TryConsume((byte)'-');
+        MorkKey key = ReadObjectId(defaultScope ?? string.Empty, "row");
+        if (key.Scope.Length == 0) key = new MorkKey(key.Id, ResolveUnscopedRow(key.Id));
+        if (!_rows.TryGetValue(key, out MorkRow? row)) row = AddRow(key);
+        if (cut) row.Cells.Clear();
+        while (true) {
+            SkipWhitespaceAndComments();
+            if (_position >= _data.Length) throw Error("A Mork row is not terminated.");
+            byte current = _data[_position];
+            if (current == (byte)']') { _position++; return row; }
+            if (current == (byte)'[') { SkipBracketed((byte)'[', (byte)']'); continue; }
+            bool removeCell = false;
+            if (current == (byte)'-') {
+                removeCell = true;
+                _position++;
+                SkipWhitespaceAndComments();
+            }
+            Expect((byte)'(');
+            string column = ReadColumn();
+            string value = ReadCellValue();
+            if (removeCell) {
+                row.Cells.Remove(column);
+                continue;
+            }
+            if (!row.Cells.ContainsKey(column)) {
+                if (row.Cells.Count >= _options.MaxCellsPerRow) {
+                    throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxCellsPerRow), row.Cells.Count + 1L, _options.MaxCellsPerRow);
+                }
+            }
+            row.Cells[column] = value;
+        }
+    }
+
+    private MorkRow AddRow(MorkKey key) {
+        if (_rows.Count >= _options.MaxRows) {
+            throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxRows), _rows.Count + 1L, _options.MaxRows);
+        }
+        var row = new MorkRow(key);
+        _rows.Add(key, row);
+        if (_scopeById.TryGetValue(key.Id, out string? known)) {
+            if (known != null && !string.Equals(known, key.Scope, StringComparison.Ordinal)) _scopeById[key.Id] = null;
+        } else {
+            _scopeById.Add(key.Id, key.Scope);
+        }
+        return row;
+    }
+
+    /// <summary>
+    /// Top-level rows in transaction groups usually omit their scope. Use the scope of the existing row with that
+    /// identifier when it is unique; otherwise assume the summary's message scope, which is what such updates target.
+    /// </summary>
+    private string ResolveUnscopedRow(string id) {
+        if (_scopeById.TryGetValue(id, out string? known) && known != null) return known;
+        return ThunderbirdSummary.MessageRowScope;
+    }
+
+    // --- Cells ------------------------------------------------------------------------------------------------
+
+    /// <summary>Reads a column after '(' : <c>^hex</c> or a literal name. Leaves the cursor at '^' or '='.</summary>
+    private string ReadColumn() {
+        if (_position < _data.Length && _data[_position] == (byte)'^') {
+            _position++;
+            string id = ReadHexId();
+            if (_columns.TryGetValue(id, out string? name)) return name;
+            AddUnresolved("column", id);
+            return "^" + id;
+        }
+        string literal = ReadName((byte)'=', (byte)'^');
+        if (literal.Length == 0) throw Error("A Mork cell has no column.");
+        return literal;
+    }
+
+    /// <summary>Reads <c>^hex[:scope])</c> or <c>=literal)</c> and consumes the closing parenthesis.</summary>
+    private string ReadCellValue() {
+        if (_position >= _data.Length) throw Error("A Mork cell is not terminated.");
+        if (_data[_position] == (byte)'=') {
+            _position++;
+            return ReadLiteral();
+        }
+        if (_data[_position] != (byte)'^') {
+            throw Error(string.Concat("Unexpected character '", Printable(_data[_position]), "' in a Mork cell."));
+        }
+        _position++;
+        string id = ReadHexId();
+        bool column = false;
+        if (TryConsume((byte)':')) {
+            string scope = ReadName((byte)')');
+            column = scope == "c";
+        }
+        Expect((byte)')');
+        Dictionary<string, string> source = column ? _columns : _values;
+        if (source.TryGetValue(id, out string? value)) return value;
+        AddUnresolved(column ? "column" : "value", id);
+        return string.Empty;
+    }
+
+    /// <summary>Reads literal text up to an unescaped ')' and consumes it.</summary>
+    private string ReadLiteral() {
+        _literal.Clear();
+        while (true) {
+            if (_position >= _data.Length) throw Error("A Mork value is not terminated.");
+            byte current = _data[_position++];
+            if (current == (byte)')') break;
+            if (current == (byte)'\\') {
+                if (_position >= _data.Length) throw Error("A Mork value ends in an escape character.");
+                byte escaped = _data[_position++];
+                if (escaped == (byte)'\r' || escaped == (byte)'\n') {
+                    // Line continuation: drop the line break (CRLF counts as one).
+                    if (_position < _data.Length && escaped == (byte)'\r' && _data[_position] == (byte)'\n') _position++;
+                    continue;
+                }
+                AppendLiteral(escaped);
+                continue;
+            }
+            if (current == (byte)'$') {
+                if (_position + 1 >= _data.Length || !IsHex(_data[_position]) || !IsHex(_data[_position + 1])) {
+                    throw Error("A Mork '$' escape is not followed by two hexadecimal digits.");
+                }
+                AppendLiteral((byte)((HexValue(_data[_position]) << 4) | HexValue(_data[_position + 1])));
+                _position += 2;
+                continue;
+            }
+            if (current == (byte)'\r' || current == (byte)'\n') continue;
+            AppendLiteral(current);
+        }
+        return DecodeUtf8(_literal);
+    }
+
+    private void AppendLiteral(byte value) {
+        if (_literal.Count >= _options.MaxValueBytes) {
+            throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxValueBytes), _literal.Count + 1L, _options.MaxValueBytes);
+        }
+        _literal.Add(value);
+    }
+
+    // --- Identifiers ------------------------------------------------------------------------------------------
+
+    private MorkKey ReadObjectId(string? defaultScope, string kind) {
+        SkipWhitespaceAndComments();
+        string id = ReadHexId();
+        string? scope = defaultScope;
+        if (TryConsume((byte)':')) {
+            if (TryConsume((byte)'^')) {
+                string scopeId = ReadHexId();
+                if (!_columns.TryGetValue(scopeId, out scope)) {
+                    AddUnresolved("scope", scopeId);
+                    scope = "^" + scopeId;
+                }
+            } else {
+                scope = ReadName((byte)'(', (byte)'[', (byte)'{', (byte)']', (byte)'}');
+                if (scope.Length == 0) throw Error(string.Concat("A Mork ", kind, " identifier has an empty scope."));
+            }
+        }
+        if (scope == null) throw Error(string.Concat("A Mork ", kind, " identifier has no scope."));
+        return new MorkKey(id, scope);
+    }
+
+    private string ReadHexId() {
+        int start = _position;
+        while (_position < _data.Length && IsHex(_data[_position])) {
+            if (_position - start >= 16) throw Error("A Mork identifier is longer than 16 hexadecimal digits.");
+            _position++;
+        }
+        if (_position == start) throw Error("A Mork identifier was expected.");
+        return Encoding.ASCII.GetString(_data, start, _position - start).ToUpperInvariant();
+    }
+
+    private string ReadName(params byte[] terminators) {
+        int start = _position;
+        while (_position < _data.Length) {
+            byte current = _data[_position];
+            if (Array.IndexOf(terminators, current) >= 0 || current == (byte)')' || IsWhitespace(current)) break;
+            if (_position - start >= 256) throw Error("A Mork name is longer than 256 bytes.");
+            _position++;
+        }
+        return Encoding.ASCII.GetString(_data, start, _position - start);
+    }
+
+    // --- Lexical helpers --------------------------------------------------------------------------------------
+
+    private void SkipBracketed(byte open, byte close) {
+        int depth = 0;
+        while (_position < _data.Length) {
+            byte current = _data[_position++];
+            if (current == (byte)'\\') { _position++; continue; }
+            if (current == open) {
+                if (++depth > MaxNestedMetaDepth) throw Error("Mork meta blocks are nested too deeply.");
+            } else if (current == close && --depth == 0) {
+                return;
+            }
+        }
+        throw Error("A Mork meta block is not terminated.");
+    }
+
+    private void SkipWhitespaceAndComments() {
+        while (_position < _data.Length) {
+            byte current = _data[_position];
+            if (IsWhitespace(current)) { _position++; continue; }
+            if (current == (byte)'/' && _position + 1 < _data.Length && _data[_position + 1] == (byte)'/') {
+                while (_position < _data.Length && _data[_position] != (byte)'\n' && _data[_position] != (byte)'\r') _position++;
+                continue;
+            }
+            return;
+        }
+    }
+
+    private void SkipBom() {
+        if (_data.Length >= 3 && _data[0] == 0xEF && _data[1] == 0xBB && _data[2] == 0xBF) _position = 3;
+    }
+
+    private void Expect(byte value) {
+        if (_position >= _data.Length) throw Error(string.Concat("Expected '", Printable(value), "' but the data ended."));
+        if (_data[_position] != value) {
+            throw Error(string.Concat("Expected '", Printable(value), "' but found '", Printable(_data[_position]), "'."));
+        }
+        _position++;
+    }
+
+    private bool TryConsume(byte value) {
+        if (_position < _data.Length && _data[_position] == value) { _position++; return true; }
+        return false;
+    }
+
+    private bool StartsWith(string text) => StartsWithAt(text, _position);
+
+    private bool StartsWithAt(string text, int offset) {
+        if (offset + text.Length > _data.Length) return false;
+        for (int index = 0; index < text.Length; index++) {
+            if (_data[offset + index] != (byte)text[index]) return false;
+        }
+        return true;
+    }
+
+    private int IndexOf(string text, int start) {
+        for (int index = start; index <= _data.Length - text.Length; index++) {
+            if (StartsWithAt(text, index)) return index;
+        }
+        return -1;
+    }
+
+    private void AddUnresolved(string kind, string id) {
+        if (_diagnostics.Count >= _options.MaxDiagnostics) return;
+        _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_UNRESOLVED_ATOM",
+            string.Concat("A Mork ", kind, " reference ^", id, " has no dictionary entry."),
+            EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    private ThunderbirdSummaryFormatException Error(string message) {
+        int offset = Math.Min(_position, _data.Length);
+        int line = 1;
+        for (int index = 0; index < offset; index++) {
+            if (_data[index] == (byte)'\n') line++;
+        }
+        return new ThunderbirdSummaryFormatException(message, offset, line);
+    }
+
+    private static EmailStoreLimitExceededException Limit(string name, long actual, long maximum) =>
+        new EmailStoreLimitExceededException(name, actual, maximum);
+
+    private static string DecodeUtf8(List<byte> bytes) {
+        if (bytes.Count == 0) return string.Empty;
+        byte[] buffer = bytes.ToArray();
+        try {
+            return new UTF8Encoding(false, true).GetString(buffer);
+        } catch (DecoderFallbackException) {
+            // Older summaries can carry raw 8-bit header bytes; keep them readable instead of failing.
+            return Encoding.GetEncoding(28591).GetString(buffer);
+        }
+    }
+
+    private static bool IsWhitespace(byte value) =>
+        value == (byte)' ' || value == (byte)'\t' || value == (byte)'\r' || value == (byte)'\n' || value == (byte)'\f';
+
+    private static bool IsHex(byte value) =>
+        value >= (byte)'0' && value <= (byte)'9' || value >= (byte)'a' && value <= (byte)'f' ||
+        value >= (byte)'A' && value <= (byte)'F';
+
+    private static int HexValue(byte value) =>
+        value <= (byte)'9' ? value - '0' : (value | 0x20) - 'a' + 10;
+
+    private static string Printable(byte value) =>
+        value >= 0x20 && value < 0x7F ? ((char)value).ToString() : string.Concat("0x", value.ToString("X2", CultureInfo.InvariantCulture));
+}
+
+internal readonly struct MorkKey : IEquatable<MorkKey> {
+    internal MorkKey(string id, string scope) { Id = id; Scope = scope; }
+    internal string Id { get; }
+    internal string Scope { get; }
+    public bool Equals(MorkKey other) =>
+        string.Equals(Id, other.Id, StringComparison.Ordinal) && string.Equals(Scope, other.Scope, StringComparison.Ordinal);
+    public override bool Equals(object? obj) => obj is MorkKey other && Equals(other);
+    public override int GetHashCode() =>
+        unchecked((Id.GetHashCode() * 397) ^ Scope.GetHashCode());
+}
+
+internal sealed class MorkRow {
+    internal MorkRow(MorkKey key) { Key = key; }
+    internal MorkKey Key { get; }
+    internal Dictionary<string, string> Cells { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+}
+
+internal sealed class MorkTable {
+    private readonly Dictionary<MorkKey, long> _membership = new Dictionary<MorkKey, long>();
+    private long _next;
+
+    internal MorkTable(MorkKey key) { Key = key; }
+    internal MorkKey Key { get; }
+    internal string? Kind { get; set; }
+
+    internal void Add(MorkKey row) {
+        if (!_membership.ContainsKey(row)) _membership.Add(row, _next++);
+    }
+
+    internal void Remove(MorkKey row) => _membership.Remove(row);
+
+    internal void Clear() => _membership.Clear();
+
+    internal IEnumerable<MorkKey> Rows => _membership.OrderBy(static pair => pair.Value).Select(static pair => pair.Key);
+}
