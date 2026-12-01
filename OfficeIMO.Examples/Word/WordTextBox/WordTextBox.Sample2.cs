@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Drawing.Wordprocessing;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Color = OfficeIMO.OfficeColor;
 

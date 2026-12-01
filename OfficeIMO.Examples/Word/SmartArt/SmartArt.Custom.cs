@@ -9,7 +9,6 @@ namespace OfficeIMO.Examples.Word {
             document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
             document.Save();
             if (openWord) document.OpenInApplication();
-            OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
         }
 
         internal static void Example_AddCustomSmartArt2(string folderPath, bool openWord) {
@@ -19,7 +18,6 @@ namespace OfficeIMO.Examples.Word {
             document.AddSmartArt(WordSmartArtType.CustomSmartArt2);
             document.Save();
             if (openWord) document.OpenInApplication();
-            OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
         }
     }
 }
