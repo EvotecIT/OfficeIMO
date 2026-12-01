@@ -7,6 +7,36 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
+        public void ThreadedComments_InvalidXmlLeavesTheBoundCommentAndAuthorConsistent() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Review");
+            WorksheetPart bound = sheet.WorksheetPart;
+
+            Assert.Throws<System.Xml.XmlException>(() => sheet.AddThreadedComment("A1", "invalid\u0001text", "Reviewer"));
+            Assert.Empty(sheet.GetThreadedComments());
+
+            ExcelThreadedCommentResult added = sheet.AddThreadedComment("A1", "Original", "Reviewer");
+            Assert.Throws<System.Xml.XmlException>(() => sheet.UpdateThreadedComment(new ExcelThreadedCommentUpdateOptions {
+                Id = added.Id,
+                Text = "Replacement",
+                Author = "Invalid\u0001Author"
+            }));
+
+            ExcelThreadedCommentInfo current = Assert.Single(sheet.GetThreadedComments());
+            Assert.Equal("Original", current.Text);
+            Assert.Equal("Reviewer", current.Author);
+            var people = Assert.Single(Assert.Single(bound.GetParentParts().OfType<WorkbookPart>()).WorkbookPersonParts);
+            using Stream peopleXml = people.GetStream(FileMode.Open, FileAccess.Read);
+            using Stream commentsXml = Assert.Single(bound.WorksheetThreadedCommentsParts).GetStream(FileMode.Open, FileAccess.Read);
+            XElement person = Assert.Single(XElement.Load(peopleXml).Elements());
+            XElement comment = Assert.Single(XElement.Load(commentsXml).Elements());
+            Assert.Equal("Reviewer", (string?)person.Attribute("displayName"));
+            Assert.Equal(added.PersonId, (string?)person.Attribute("id"));
+            Assert.Equal(added.PersonId, (string?)comment.Attribute("personId"));
+            Assert.Equal("Original", Assert.Single(comment.Elements()).Value);
+        }
+
+        [Fact]
         public void ThreadedComments_CanBeReadUpdatedResolvedAndRemoved() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
             const string rootId = "{10000000-0000-0000-0000-000000000001}";

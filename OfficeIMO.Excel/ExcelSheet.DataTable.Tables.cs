@@ -309,7 +309,7 @@ namespace OfficeIMO.Excel {
                 table.SetAttribute("insertRow", null);
                 OfficeXmlNode filter = table.Child(spreadsheet, "autoFilter");
                 if (filter.Exists) filter.SetAttribute("ref", updatedRange);
-                DeferPartSave(ExcelPartRef.FromSdk(tableDefinitionPart));
+                DeferPartSave(tableDefinitionPart);
             });
 
             return updatedRange;

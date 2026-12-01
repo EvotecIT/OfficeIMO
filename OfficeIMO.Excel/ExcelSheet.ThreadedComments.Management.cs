@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
+using System.Xml;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -83,6 +84,9 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Threaded comment author cannot be empty.", nameof(options));
             }
 
+            if (options.Text != null) XmlConvert.VerifyXmlChars(options.Text);
+            if (options.Author != null) XmlConvert.VerifyXmlChars(options.Author.Trim());
+
             ExcelThreadedCommentResult? result = null;
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
@@ -102,9 +106,10 @@ namespace OfficeIMO.Excel {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
                 var people = ThreadedPartRoots(workbook, PersonRelationship).SelectMany(root => ThreadedChildren(root, "person"));
                 ExcelPartRef peoplePart = ExcelPartRef.None;
-                result = UpdateThreadedCommentMarkup(Name, comment, people, () => (peoplePart = GetOrCreateBoundPersonPart(workbook)).Root, id, options);
+                result = UpdateThreadedCommentMarkup(Name, comment, people,
+                    () => (peoplePart = GetOrCreateBoundPersonPart(workbook)).Root, id, options,
+                    () => peoplePart.SaveRoot());
                 commentsPart.SaveRoot();
-                peoplePart.SaveRoot();
                 _excelDocument.MarkPackageDirty();
             });
 

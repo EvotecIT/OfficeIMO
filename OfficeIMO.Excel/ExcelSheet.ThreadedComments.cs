@@ -1,4 +1,5 @@
 using OfficeIMO.Excel.OpenXml;
+using System.Xml;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -86,8 +87,9 @@ namespace OfficeIMO.Excel {
                 if (item == null) throw new ArgumentException("Comment options cannot contain null.", nameof(options));
                 if (string.IsNullOrWhiteSpace(item.Address)) throw new ArgumentException("Threaded comment address is required.", nameof(options));
                 if (string.IsNullOrWhiteSpace(item.Text)) throw new ArgumentException("Threaded comment text is required.", nameof(options));
-                prepared.Add((NormalizeThreadedCommentAddress(item.Address, nameof(options)), item.Text,
-                    string.IsNullOrWhiteSpace(item.Author) ? "OfficeIMO" : item.Author.Trim(),
+                string author = string.IsNullOrWhiteSpace(item.Author) ? "OfficeIMO" : item.Author.Trim();
+                prepared.Add((NormalizeThreadedCommentAddress(item.Address, nameof(options)), XmlConvert.VerifyXmlChars(item.Text),
+                    XmlConvert.VerifyXmlChars(author),
                     NormalizeThreadedId(item.Id, nameof(item.Id), generateIfMissing: true),
                     string.IsNullOrWhiteSpace(item.ParentId) ? null : NormalizeThreadedId(item.ParentId, nameof(item.ParentId), generateIfMissing: false),
                     NormalizeThreadedTimestamp(item.Date), item.Done));
@@ -104,13 +106,12 @@ namespace OfficeIMO.Excel {
                 var people = ThreadedPartRoots(workbook, PersonRelationship)
                     .SelectMany(root => ThreadedChildren(root, "person"));
                 ExcelPartRef commentsPart = ExcelPartRef.None;
-                ExcelPartRef peoplePart = ExcelPartRef.None;
                 AddThreadedCommentsToRoots(Name, worksheet.Name, roots, people,
                     () => (commentsPart = GetOrCreateBoundThreadedCommentsPart(worksheet)).Root,
-                    () => (peoplePart = GetOrCreateBoundPersonPart(workbook)).Root,
+                    () => GetOrCreateBoundPersonPart(workbook).Root,
                     prepared, results, nameof(options));
                 commentsPart.SaveRoot();
-                peoplePart.SaveRoot();
+                foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.WorkbookPeople)) part.SaveRoot();
                 _excelDocument.MarkPackageDirty();
             });
             return results.AsReadOnly();
