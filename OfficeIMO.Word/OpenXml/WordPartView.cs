@@ -141,6 +141,28 @@ internal sealed partial class WordPackageView {
         return part;
     }
 
+    /// <summary>Walks unique, reachable OPC parts, including package-level parts and shared descendants.</summary>
+    internal IEnumerable<WordPartView> EnumerateParts(int maximum) {
+        IEnumerable<WordPartView> rootParts = SdkDocument != null
+            ? SdkPackageRootParts(SdkDocument).Select(SdkPart)
+            : WordPartView.ReadOwnedRelationships(OwnedPackage, null)
+                .Where(relationship => !relationship.IsExternal && relationship.Target != null && OwnedPackage.PartExists(relationship.Target))
+                .Select(relationship => OwnedPart(relationship.Target!));
+        return EnumerateParts(rootParts, maximum);
+    }
+
+    internal static IEnumerable<WordPartView> EnumerateParts(IEnumerable<WordPartView> roots, int maximum) {
+        var pending = new Stack<WordPartView>(roots);
+        var visited = new HashSet<WordPartView>();
+        while (pending.Count > 0) {
+            WordPartView part = pending.Pop();
+            if (!visited.Add(part)) continue;
+            if (visited.Count > maximum) throw new InvalidDataException("The OPC package contains more than " + maximum + " parts.");
+            yield return part;
+            foreach (WordPartView child in part.ChildParts()) pending.Push(child);
+        }
+    }
+
     internal OfficeOpcEditablePackage OwnedPackage => _owned ?? throw new InvalidOperationException("The package is held by the Open XML SDK.");
 
     /// <summary>The text of a relationship target URI as the package API presents it.</summary>
@@ -210,11 +232,12 @@ internal sealed partial class WordPartView {
     /// <summary>Every relationship of the part, in the order its relationships part lists them.</summary>
     internal IReadOnlyList<WordPartRelationship> Relationships => _relationships ??= ReadRelationships();
 
-    private List<WordPartRelationship> ReadRelationships() {
-        if (SdkPart != null) return WordPackageView.SdkRelationships(SdkPart);
+    private List<WordPartRelationship> ReadRelationships() => SdkPart != null
+        ? WordPackageView.SdkRelationships(SdkPart) : ReadOwnedRelationships(Package.OwnedPackage, PartName);
+
+    internal static List<WordPartRelationship> ReadOwnedRelationships(OfficeOpcEditablePackage package, string? partName) {
         var relationships = new List<WordPartRelationship>();
-        OfficeOpcEditablePackage package = Package.OwnedPackage;
-        string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(PartName);
+        string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(partName);
         if (!package.PartExists(relationshipsPart)) return relationships;
         OfficeXmlTree tree = package.GetXml(relationshipsPart);
         string? sourceDirectory = OfficeOpcPartNames.GetRelationshipSourceDirectory(relationshipsPart);
@@ -492,6 +515,14 @@ internal sealed partial class WordPartView {
     internal string AddImagePart(string contentType, Stream content) {
         if (SdkPart != null) return Added(WordPackageView.SdkAddImagePart(SdkPart, contentType, content));
         OfficeOpcEditablePackage package = Package.OwnedPackage;
+        using var bytes = new MemoryStream();
+        content.CopyTo(bytes);
+        string partName = CreateOwnedImagePart(package, contentType, bytes.ToArray());
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
+    }
+
+    internal static string CreateOwnedImagePart(OfficeOpcEditablePackage package, string contentType, byte[] bytes) {
         string extension = OfficeIMO.Drawing.OfficeImageInfo.GetDefaultExtension(OfficeIMO.Drawing.OfficeImageInfo.FromMimeType(contentType));
         int index = 1;
         string partName;
@@ -499,12 +530,9 @@ internal sealed partial class WordPartView {
             partName = "/media/image" + (index == 1 ? "" : index.ToString(System.Globalization.CultureInfo.InvariantCulture)) + extension;
             index++;
         } while (package.PartExists(partName));
-        using var bytes = new MemoryStream();
-        content.CopyTo(bytes);
         package.AddDefaultContentType(extension.Substring(1), contentType);
-        package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, bytes.ToArray());
-        Package.Document?._ownedModel?.MarkChanged();
-        return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
+        package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, bytes);
+        return partName;
     }
 
     internal string AddExternalRelationship(string type, string uri) => Added(SdkPart == null

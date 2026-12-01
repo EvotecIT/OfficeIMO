@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
@@ -26,19 +26,22 @@ public partial class WordDocument {
         WordImageOptimizationOptions policy = (options ?? new WordImageOptimizationOptions()).Clone();
         if (apply) {
             if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document cannot be optimized.");
-            EnsureSignatureMutationAllowed(policy.SignatureMutationPolicy, "OptimizeImages");
+            // Signed inputs open in the package that implements signature inspection, never in the owned model.
+            if (_ownedModel is not { HasApplicationSignatureMetadata: false })
+                EnsureSignatureMutationAllowed(policy.SignatureMutationPolicy, "OptimizeImages");
         }
-        var inventory = WordImageOptimizationInventory.Build(_wordprocessingDocument, policy, token);
+        WordPackageView package = WordPackageView.For(this);
+        var inventory = WordImageOptimizationInventory.Build(package, policy, token);
         var items = new List<WordImageOptimizationItem>();
         var staged = new List<WordImagePartReplacement>();
         long retainedBytes = 0;
-        foreach (var media in inventory.Images.Values.OrderBy(image => image.Part.Uri.ToString(), StringComparer.Ordinal)) {
+        foreach (var media in inventory.Images.Values.OrderBy(image => image.Part.PartName, StringComparer.Ordinal)) {
             token.ThrowIfCancellationRequested();
-            using Stream stream = media.Part.GetStream(FileMode.Open, FileAccess.Read);
+            using Stream stream = media.Part.OpenRead();
             // Only replacement candidates consume the transaction budget. A preserved
             // image still needs its independent per-image read limit after that budget is full.
             byte[] original = OfficeStreamReader.ReadAllBytes(stream, token, policy.MaxImageBytes);
-            var info = OfficeImageReader.TryIdentify(original, media.Part.Uri.ToString(), out OfficeImageInfo identified)
+            var info = OfficeImageReader.TryIdentify(original, media.Part.PartName, out OfficeImageInfo identified)
                 ? identified : new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
             WordImageOptimizationStatus? preserve = media.References == 0 ? WordImageOptimizationStatus.Unreferenced : null;
             if (!IsWordOptimizationFormat(info.Format)) preserve = WordImageOptimizationStatus.UnsupportedFormat;
@@ -46,7 +49,7 @@ public partial class WordDocument {
             else if (policy.Mode != OfficeImageOptimizationMode.Recompress && media.UnknownPlacement)
                 preserve ??= WordImageOptimizationStatus.UnknownPlacement;
             if (preserve.HasValue) {
-                items.Add(new WordImageOptimizationItem(media.Part.Uri.ToString(), media.References,
+                items.Add(new WordImageOptimizationItem(media.Part.PartName, media.References,
                     preserve.Value, original.LongLength, original.LongLength, info, info));
                 continue;
             }
@@ -67,12 +70,12 @@ public partial class WordDocument {
                     JpegQuality = policy.JpegQuality, KeepOriginalWhenNotSmaller = policy.KeepOriginalWhenNotSmaller,
                     ResamplingMode = policy.ResamplingMode, MetadataPolicy = policy.MetadataPolicy,
                     MetadataSelection = policy.MetadataSelection
-                }, media.Part.Uri.ToString());
+                }, media.Part.PartName);
             token.ThrowIfCancellationRequested();
             bool removesMetadata = candidate.Metadata.HasLoss || candidate.Metadata.Stripped != OfficeImageMetadataKinds.None;
             bool replace = candidate.Changed && (!removesMetadata || policy.AllowMetadataLoss);
             var status = candidate.Changed && !replace ? WordImageOptimizationStatus.MetadataLoss : MapImageOptimizationStatus(candidate.Status);
-            items.Add(new WordImageOptimizationItem(media.Part.Uri.ToString(), media.References, status,
+            items.Add(new WordImageOptimizationItem(media.Part.PartName, media.References, status,
                 original.LongLength, replace ? candidate.FinalEncodedLength : original.LongLength,
                 info, replace ? candidate.Final : info, candidate.Metadata));
             if (replace) {
@@ -84,11 +87,11 @@ public partial class WordDocument {
                 if (!OfficeImageReader.TryValidateContent(bytes, null, out _))
                     throw new InvalidDataException("The optimized image candidate failed content validation.");
                 if (apply) staged.Add(new WordImagePartReplacement(media.Part, original, bytes,
-                    candidate.Final.Format == info.Format ? media.Part.ContentType : candidate.Final.MimeType));
+                    candidate.Final.Format == info.Format ? media.Part.ContentType ?? candidate.Final.MimeType : candidate.Final.MimeType));
             }
         }
         token.ThrowIfCancellationRequested();
-        if (apply) WordImagePartReplacement.Apply(_wordprocessingDocument.MainDocumentPart!, staged, token);
+        if (apply) WordImagePartReplacement.Apply(package, staged, token);
         return new WordImageOptimizationReport(items, inventory.ExternalReferences, apply);
     }
 

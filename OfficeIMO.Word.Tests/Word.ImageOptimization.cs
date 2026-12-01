@@ -2,6 +2,9 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Features;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 
@@ -156,6 +159,52 @@ public class WordImageOptimizationTests {
         _ = reopened._wordprocessingDocument;
         Assert.Equal("image/png", reopened.Images[0].ContentType);
         Assert.Single(reopened.AnalyzeImageOptimization().Images);
+    }
+
+    [Fact]
+    public void OwnedOptimizationKeepsFixtureAndUnknownCompatibilityImageReferences() {
+        string? repository = AppContext.BaseDirectory;
+        while (repository != null && !Directory.Exists(Path.Combine(repository, "OfficeIMO.Examples", "Templates")))
+            repository = Path.GetDirectoryName(repository);
+        Assert.NotNull(repository);
+        using WordDocument word = WordDocument.Load(Path.Combine(repository!, "OfficeIMO.Examples", "Templates", "DocumentWithImagesWraps.docx"));
+        Assert.NotNull(word._ownedModel);
+        WordImage originalFixtureImage = word.Images[0];
+        var pending = word.AddParagraph("Pending image on a Word-authored fixture");
+        using var bmp = new MemoryStream(CreateBmp());
+        var retained = pending.AddImage(bmp, "pending.bmp", OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
+        string id = retained.RelationshipId!;
+
+        OfficeXmlNode run = retained.ImageDrawingNode.Ancestor(WordXml.W, "r");
+        OfficeXmlNode choice = run.Append(run.CreateElement(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent"))
+            .Append(run.CreateElement(OfficeXmlNamespaces.MarkupCompatibility, "Choice"));
+        choice.SetAttribute(OfficeXmlNamespaces.None, "Requires", "w14");
+        choice.Append(choice.CreateElement("urn:fixture:obsolete-media", "preview", "fixture"))
+            .SetAttribute(WordXml.R, "id", id);
+        OfficeXmlNode fallback = choice.Parent.Append(run.CreateElement(OfficeXmlNamespaces.MarkupCompatibility, "Fallback"));
+        fallback.Append(fallback.CreateElement("urn:fixture:obsolete-media", "fallback", "fixture"))
+            .SetAttribute(WordXml.R, "id", id);
+
+        var options = new WordImageOptimizationOptions { Mode = OfficeImageOptimizationMode.Recompress, KeepOriginalWhenNotSmaller = false };
+        var baseline = word.AnalyzeImageOptimization(options);
+        var before = Assert.Single(baseline.Images, item => item.Original.Format == OfficeImageFormat.Bmp);
+        Assert.Equal(3, before.ReferenceCount);
+        Assert.Equal(baseline.BytesSaved, word.OptimizeImages(options).BytesSaved);
+        Assert.NotNull(word._ownedModel);
+        Assert.Equal(id, retained.RelationshipId);
+        Assert.Equal("image/png", retained.ContentType);
+        Assert.NotEmpty(originalFixtureImage.ToBytes());
+        byte[] optimized = retained.ToBytes();
+        Assert.True(choice.Exists && fallback.Exists);
+
+        using var saved = new MemoryStream(word.ToBytes());
+        using WordDocument reopened = WordDocument.Load(saved);
+        Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Pending image on a Word-authored fixture");
+        Assert.Equal(optimized, Assert.Single(reopened.Images, image => image.RelationshipId == id).ToBytes());
+        var after = WordPackageView.For(reopened).Main!.Root.DescendantElements(excludeUnknownContent: false)
+            .Where(node => node.NamespaceUri == "urn:fixture:obsolete-media").ToArray();
+        Assert.Equal(new[] { "preview", "fallback" }, after.Select(node => node.LocalName));
+        Assert.All(after, node => Assert.Equal(id, node.Attribute(WordXml.R, "id")));
     }
 
     [Fact]

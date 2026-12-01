@@ -11,6 +11,9 @@ namespace OfficeIMO.Word.OpenXml;
 internal sealed partial class WordPackageView {
     private static object SdkPackageOf(WordDocument document) => document._wordprocessingDocument;
 
+    private static IEnumerable<object> SdkPackageRootParts(object document) =>
+        ((WordprocessingDocument)document).Parts.Select(pair => (object)pair.OpenXmlPart);
+
     private static object? SdkMainPart(object document) => ((WordprocessingDocument)document).MainDocumentPart;
 
     internal static string SdkPartName(object part) => ((OpenXmlPart)part).Uri.ToString();
