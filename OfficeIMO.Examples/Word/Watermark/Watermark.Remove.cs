@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Examples.Word {
@@ -19,8 +18,8 @@ namespace OfficeIMO.Examples.Word {
 
                 var section0 = document.Sections[0];
                 var defaultHeader = GetRequiredHeader(section0);
-                var firstHeader = GetRequiredHeader(section0, HeaderFooterValues.First);
-                var evenHeader = GetRequiredHeader(section0, HeaderFooterValues.Even);
+                var firstHeader = GetRequiredHeader(section0, WordHeaderFooterType.First);
+                var evenHeader = GetRequiredHeader(section0, WordHeaderFooterType.Even);
 
                 defaultHeader.AddWatermark(WordWatermarkStyle.Text, "Default");
                 firstHeader.AddWatermark(WordWatermarkStyle.Text, "First");
