@@ -1,7 +1,7 @@
 namespace OfficeIMO.Notebook;
 
 /// <summary>A saved output and its presentation alternatives.</summary>
-public sealed class NotebookOutput {
+public sealed partial class NotebookOutput {
     private static readonly IReadOnlyDictionary<string, JsonElement> EmptyMap =
         new ReadOnlyDictionary<string, JsonElement>(new Dictionary<string, JsonElement>(StringComparer.Ordinal));
     private readonly string? _text;
