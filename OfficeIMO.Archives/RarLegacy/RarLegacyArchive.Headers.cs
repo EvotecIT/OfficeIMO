@@ -43,6 +43,10 @@ internal sealed partial class RarLegacyArchive {
         int size = U16(prefix, 5);
         if (size < prefix.Length || size - prefix.Length > source.Length - source.Position)
             throw Invalid("The legacy RAR block header has an invalid or truncated extent.");
+        int flags = U16(prefix, 3);
+        // Historical embedded comments use narrower CRC coverage than this reader's header profile.
+        if (prefix[2] == MainHeader && (flags & 2) != 0 || prefix[2] == FileHeader && (flags & 8) != 0)
+            throw new NotSupportedException("Legacy RAR embedded comments are unsupported.");
         ArchiveLimits.Add(ref _metadata, 96 + 2L * size, _limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         var header = new byte[size];
         Buffer.BlockCopy(prefix, 0, header, 0, prefix.Length);

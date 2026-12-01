@@ -7,13 +7,14 @@ internal sealed partial class RarLegacyArchive {
     internal const int MaxVolumeCount = 1024;
     internal const byte Stored = 0x30;
     private const byte VerifiedStoredVersion = 20;
+    private const string InvalidFooterChecksum = "The legacy RAR whole-volume checksum does not match.";
     private readonly ArchiveLimits _limits;
     private readonly ArchiveBlockBudget _budget;
     private readonly Volume[] _volumes;
     private readonly List<Member> _members = new();
     private ArchivePaths? _paths;
     private long _footerWork;
-    private bool _footerVerified;
+    private FooterCheck _footerCheck;
 
     private RarLegacyArchive(IReadOnlyList<Stream> sources, ArchiveLimits limits, bool validatePaths) {
         _limits = limits;
@@ -35,7 +36,7 @@ internal sealed partial class RarLegacyArchive {
     internal IReadOnlyList<Member> Members => _members;
     internal long Expanded => _budget.Expanded;
     internal long Work => _budget.Work;
-    internal long PendingFooterWork => _footerVerified ? 0 : _footerWork;
+    internal long PendingFooterWork => _footerCheck == FooterCheck.Pending ? _footerWork : 0;
 
     private void Index(CancellationToken token, bool? expectedNewNaming) {
         Member? pending = null;
@@ -55,6 +56,9 @@ internal sealed partial class RarLegacyArchive {
                 index == 0 && newNaming && !first)
                 throw Invalid("The legacy RAR main headers do not describe an ordered volume set.");
             bool needsSuccessor = IndexVolume(volume, index, volumeFlag, ref pending, token);
+            // End-less old sets predate the first-volume flag. The qualified footer-bearing sets use it.
+            if (volumeFlag && volume.Trailer != null && (firstFlags & FirstVolume) == 0)
+                throw Invalid("The legacy RAR set does not begin with a marked first volume.");
             if (volume.Trailer is Footer footer && footer.Crc.HasValue)
                 ArchiveLimits.Add(ref _footerWork, footer.Offset, _limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
             if (volumeFlag && volume.Trailer == null && (newNaming || (firstFlags & FirstVolume) != 0))
@@ -119,13 +123,14 @@ internal sealed partial class RarLegacyArchive {
 
     internal void EnsureFooterChecks(CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (_footerVerified) return;
+        RejectInvalidFooter();
+        if (_footerCheck == FooterCheck.Valid) return;
         _budget.Charge(0, _footerWork);
         CheckFooters(token);
     }
 
     private void CheckFooters(CancellationToken token) {
-        if (_footerVerified) return;
+        if (_footerCheck == FooterCheck.Valid) return;
         byte[]? buffer = null;
         foreach (Volume volume in _volumes) {
             token.ThrowIfCancellationRequested();
@@ -133,10 +138,18 @@ internal sealed partial class RarLegacyArchive {
             uint actual = OfficePngCrc32.Begin();
             buffer ??= new byte[65536];
             ReadPart(volume.Source, 0, footer.Offset, buffer, ref actual, token);
-            if (OfficePngCrc32.Complete(actual) != expected)
-                throw Invalid("The legacy RAR whole-volume checksum does not match.");
+            token.ThrowIfCancellationRequested();
+            if (OfficePngCrc32.Complete(actual) != expected) {
+                _footerCheck = FooterCheck.Invalid;
+                throw Invalid(InvalidFooterChecksum);
+            }
         }
-        _footerVerified = true;
+        token.ThrowIfCancellationRequested();
+        _footerCheck = FooterCheck.Valid;
+    }
+
+    private void RejectInvalidFooter() {
+        if (_footerCheck == FooterCheck.Invalid) throw Invalid(InvalidFooterChecksum);
     }
 
     internal byte[] ReadMember(int ordinal, CancellationToken token) {
@@ -159,6 +172,7 @@ internal sealed partial class RarLegacyArchive {
         token.ThrowIfCancellationRequested();
         if (!member.CanRead)
             throw new NotSupportedException("The legacy RAR member does not contain a supported stored file.");
+        RejectInvalidFooter();
         ArchiveLimits.Check(member.Length, _limits.Expanded - _budget.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
         long work = PendingFooterWork;
         ArchiveLimits.Add(ref work, member.PackedLength, _limits.DecompressionWork.MaximumBytes - _budget.Work,
@@ -239,4 +253,6 @@ internal sealed partial class RarLegacyArchive {
     }
 
     internal readonly record struct Part(int Volume, long Offset, long Length, uint Crc, bool FollowedByPart);
+
+    private enum FooterCheck { Pending, Valid, Invalid }
 }

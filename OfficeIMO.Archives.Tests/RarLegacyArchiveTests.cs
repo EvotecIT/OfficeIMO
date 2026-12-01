@@ -110,6 +110,41 @@ public sealed class RarLegacyArchiveTests {
         Assert.Contains("header checksum", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void VerifyReportsBothMembersWhenTheSharedFooterIsInvalid() {
+        using var first = File.OpenRead(Fixture("border", "border.part1.rar"));
+        using var last = File.OpenRead(Fixture("controls", "bad-border-volume-crc.part2.rar"));
+        const int footerSize = 20;
+        const int firstMemberSize = 32691;
+        long work = first.Length + last.Length - 2 * footerSize + firstMemberSize;
+        using var inspection = ArchiveInspector.OpenRarLegacyVolumes(new[] { first, last },
+            new ArchiveInspectionOptions { MaxDecompressionWorkBytes = work });
+
+        var result = inspection.Verify().Members;
+        Assert.Equal(2, result.Count);
+        Assert.All(result, member => Assert.Equal(ArchiveVerificationStatus.Invalid, member.Status));
+        Assert.Equal(work, inspection.DecompressionWorkBytes);
+    }
+
+    [Fact]
+    public void RejectsAnUnmarkedFooterBearingOldVolumeWithoutAnOrdinal() {
+        using var source = File.OpenRead(Fixture("controls", "unmarked-old-last.r00"));
+        var failure = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(source));
+        Assert.Contains("first volume", failure.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(10, 0x02)]
+    [InlineData(23, 0x08)]
+    public void EmbeddedCommentFlagsReportUnsupportedBeforeOrdinaryHeaderCrc(int flagsOffset, byte flag) {
+        byte[] bytes = File.ReadAllBytes(Fixture("stored-290.rar"));
+        Assert.Equal(0, bytes[flagsOffset] & flag);
+        bytes[flagsOffset] |= flag;
+        using var source = new MemoryStream(bytes, writable: false);
+        var failure = Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(source));
+        Assert.Contains("comment", failure.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData("stored-290.rar")]
     [InlineData("compressed-624.rar")]
