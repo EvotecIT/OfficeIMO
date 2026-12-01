@@ -24,7 +24,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | OpenDocument | 11 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Access | 9 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | RTF | 9 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
-| Email | 9 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
+| Email | 12 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | EPUB | 8 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Reader, extraction, and OCR | 7 | [Reader, extraction, and OCR](/docs/pswriteoffice/reader/) |
 | Confluence Cloud | 7 | [Confluence Cloud publishing](/docs/pswriteoffice/confluence/) |
