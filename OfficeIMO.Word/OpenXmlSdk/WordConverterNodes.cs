@@ -301,6 +301,16 @@ internal static class WordConverterNodes {
     internal static bool HasSdkAnnotations(OfficeXmlNode element) =>
         element.SdkElement is OpenXmlElement sdk && sdk.ChildElements.Any(child => child is OpenXmlMiscNode);
 
+    internal static void UnwrapSdkNode(OfficeXmlNode node) {
+        var element = (OpenXmlElement)node.SdkElement!;
+        OpenXmlElement parent = element.Parent!;
+        foreach (OpenXmlElement child in element.ChildElements.ToArray()) {
+            child.Remove();
+            parent.InsertBefore(child, element);
+        }
+        element.Remove();
+    }
+
     /// <summary>
     /// The <c>w:</c> descendants named <paramref name="localName"/> the model can wrap, in document order: the elements
     /// the model's own typed walks return.

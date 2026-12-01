@@ -1,7 +1,7 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     // Handles revisions within the document.
@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="filter">Filter describing revisions to accept.</param>
         public WordRevisionOperationReport AcceptRevisions(WordRevisionFilter filter) {
-            return ApplyRevisionOperation(WordRevisionOperationKind.Accept, filter, scope: null);
+            return ApplyRevisionOperation(WordRevisionOperationKind.Accept, filter, scope: default);
         }
 
         /// <summary>
@@ -39,7 +39,8 @@ namespace OfficeIMO.Word {
         /// <param name="filter">Optional additional filter.</param>
         public WordRevisionOperationReport AcceptRevisionsInParagraph(WordParagraph paragraph, WordRevisionFilter? filter = null) {
             ArgumentNullException.ThrowIfNull(paragraph);
-            return ApplyRevisionOperation(WordRevisionOperationKind.Accept, filter ?? WordRevisionFilter.All(), paragraph._paragraph);
+            EnsureRevisionEditIsLive();
+            return ApplyRevisionOperation(WordRevisionOperationKind.Accept, filter ?? WordRevisionFilter.All(), paragraph.ParagraphNode);
         }
 
         /// <summary>
@@ -48,38 +49,42 @@ namespace OfficeIMO.Word {
         /// blue, while deleted text is displayed with red strikethrough.
         /// </summary>
         public void ConvertRevisionsToMarkup() {
-            var body = this._document.Body ?? throw new InvalidOperationException("Document body is missing.");
+            EnsureRevisionEditIsLive();
+            OfficeXmlNode body = WordInlineCollections.Body(this);
+            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
+            Convert("ins", deleted: false);
+            Convert("del", deleted: true);
 
-            // Process insertions
-            foreach (var insertion in body.Descendants<InsertedRun>().ToList()) {
-                var parent = insertion.Parent ?? throw new InvalidOperationException("Insertion has no parent.");
-                OpenXmlElement last = insertion;
-                foreach (var run in insertion.Elements<Run>().Select(r => (Run)r.CloneNode(true))) {
-                    var rPr = run.RunProperties ?? new RunProperties();
-                    rPr.Color = new Color() { Val = "0000FF" };
-                    rPr.Underline = new Underline() { Val = UnderlineValues.Single };
-                    run.RunProperties = rPr;
-                    parent.InsertAfter(run, last);
-                    last = run;
+            void Convert(string localName, bool deleted) {
+                foreach (OfficeXmlNode revision in body.DescendantElements(excludeUnknownContent: true)
+                             .Where(node => node.Is(W, localName) && IsRunRevisionContext(node)).ToArray()) {
+                    if (!revision.IsInside(body)) continue;
+                    MarkRevisionMutation();
+                    foreach (OfficeXmlNode run in revision.ModelChildren("r").ToArray()) {
+                        if (deleted) RestoreDeletedText(run);
+                        OfficeXmlNode properties = run.GetOrPrependChild(W, "rPr");
+                        SetRevisionRunProperty(properties, "color").SetAttribute(W, "val", deleted ? "FF0000" : "0000FF");
+                        OfficeXmlNode marker = SetRevisionRunProperty(properties, deleted ? "strike" : "u");
+                        if (!deleted) marker.SetAttribute(W, "val", "single");
+                        MoveReviewNode(run, revision.Parent, revision);
+                    }
+                    revision.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
                 }
-                insertion.Remove();
             }
+        }
 
-            // Process deletions
-            foreach (var deletion in body.Descendants<DeletedRun>().ToList()) {
-                var parent = deletion.Parent ?? throw new InvalidOperationException("Deletion has no parent.");
-                OpenXmlElement last = deletion;
-                foreach (var run in deletion.Elements<Run>().Select(r => (Run)r.CloneNode(true))) {
-                    RestoreDeletedText(run);
-                    var rPr = run.RunProperties ?? new RunProperties();
-                    rPr.Color = new Color() { Val = "FF0000" };
-                    rPr.Strike = new Strike();
-                    run.RunProperties = rPr;
-                    parent.InsertAfter(run, last);
-                    last = run;
-                }
-                deletion.Remove();
-            }
+        private static bool IsRunRevisionContext(OfficeXmlNode node) {
+            OfficeXmlNode parent = node.Parent;
+            while (parent.NamespaceId == Mc) parent = parent.Parent;
+            // Paragraph marks and table properties also use ins/del, but only run revisions can become visible text.
+            return parent.NamespaceId == W && parent.LocalName is "p" or "hyperlink" or "fldSimple" or "sdtContent" or
+                "smartTag" or "customXml" or "dir" or "bdo" or "rubyBase" or "rt" or "ins" or "del" or "moveFrom" or "moveTo";
+        }
+
+        private static OfficeXmlNode SetRevisionRunProperty(OfficeXmlNode properties, string localName) {
+            OfficeXmlNode previous = properties.WChild(localName);
+            if (previous.Exists) previous.RemoveKeepingLeadingMarkup();
+            return properties.GetOrAddChild(W, localName, WRPrView.Order);
         }
 
         /// <summary>
@@ -104,7 +109,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="filter">Filter describing revisions to reject.</param>
         public WordRevisionOperationReport RejectRevisions(WordRevisionFilter filter) {
-            return ApplyRevisionOperation(WordRevisionOperationKind.Reject, filter, scope: null);
+            return ApplyRevisionOperation(WordRevisionOperationKind.Reject, filter, scope: default);
         }
 
         /// <summary>
@@ -114,23 +119,26 @@ namespace OfficeIMO.Word {
         /// <param name="filter">Optional additional filter.</param>
         public WordRevisionOperationReport RejectRevisionsInParagraph(WordParagraph paragraph, WordRevisionFilter? filter = null) {
             ArgumentNullException.ThrowIfNull(paragraph);
-            return ApplyRevisionOperation(WordRevisionOperationKind.Reject, filter ?? WordRevisionFilter.All(), paragraph._paragraph);
+            EnsureRevisionEditIsLive();
+            return ApplyRevisionOperation(WordRevisionOperationKind.Reject, filter ?? WordRevisionFilter.All(), paragraph.ParagraphNode);
         }
 
-        private WordRevisionOperationReport ApplyRevisionOperation(WordRevisionOperationKind operation, WordRevisionFilter filter, OpenXmlElement? scope) {
+        private WordRevisionOperationReport ApplyRevisionOperation(WordRevisionOperationKind operation, WordRevisionFilter filter, OfficeXmlNode scope) {
             ArgumentNullException.ThrowIfNull(filter);
+            EnsureRevisionEditIsLive();
 
             List<RevisionCandidate> matches = CollectRevisionCandidates()
                 .Where(candidate => MatchesFilter(candidate, filter))
-                .Where(candidate => scope == null || IsWithinScope(candidate.Element, scope))
+                .Where(candidate => scope.IsNone || candidate.Element == scope || candidate.Element.IsInside(scope))
                 .ToList();
 
             WordRevisionInfo[] matchedInfo = matches
                 .Select((candidate, index) => candidate.ToInfo(index))
                 .ToArray();
 
+            if (matches.Count != 0) MarkRevisionMutation();
             foreach (RevisionCandidate match in matches) {
-                if (match.Element.Parent != null) {
+                if (match.Element.Parent.Exists && match.Element.IsInside(match.Story)) {
                     ApplyRevisionOperation(operation, match, filter);
                 }
             }
@@ -139,18 +147,18 @@ namespace OfficeIMO.Word {
         }
 
         private List<RevisionCandidate> CollectRevisionCandidates() {
-            MainDocumentPart mainPart = _wordprocessingDocument.MainDocumentPart
+            WordPartView mainPart = WordPackageView.For(this).Main
                 ?? throw new InvalidOperationException("MainDocumentPart is missing.");
             var candidates = new List<RevisionCandidate>();
 
-            foreach (WordFieldInventory.FieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
+            foreach (WordFieldInventory.NodeFieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
                 WordReviewLocationKind locationKind = MapLocationKind(root.LocationKind);
-                foreach (OpenXmlElement element in root.Root.Descendants()) {
-                    if (!TryGetRevisionType(element, out WordReviewRevisionType revisionType)) {
+                foreach (OfficeXmlNode element in root.Root.DescendantElements(excludeUnknownContent: true)) {
+                    if (!TryGetWordRevision(element, out WordReviewRevisionType revisionType)) {
                         continue;
                     }
 
-                    candidates.Add(new RevisionCandidate(element, revisionType, locationKind, root.PartUri));
+                    candidates.Add(new RevisionCandidate(element, revisionType, locationKind, root.PartUri, root.Root));
                 }
             }
 
@@ -204,12 +212,20 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static bool IsWithinScope(OpenXmlElement element, OpenXmlElement scope) {
-            if (ReferenceEquals(element, scope)) {
-                return true;
+        private void MarkRevisionMutation() {
+            if (_ownedModel is { } model) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                model.MarkChanged();
             }
+        }
 
-            return element.Ancestors().Any(ancestor => ReferenceEquals(ancestor, scope));
+        private void EnsureRevisionEditIsLive() {
+            if (IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
+        }
+
+        private static bool TryGetWordRevision(OfficeXmlNode element, out WordReviewRevisionType type) {
+            type = WordReviewRevisionType.Unknown;
+            return element.NamespaceId == W && element.IsModelElement() && TryGetRevisionType(element.LocalName, out type);
         }
 
         private static void ApplyRevisionOperation(WordRevisionOperationKind operation, RevisionCandidate candidate, WordRevisionFilter filter) {
@@ -217,19 +233,13 @@ namespace OfficeIMO.Word {
             switch (candidate.RevisionType) {
                 case WordReviewRevisionType.Insertion:
                 case WordReviewRevisionType.MoveTo:
-                    if (accept) {
-                        PromoteRevisionRuns(candidate.Element, "rsidR", restoreDeletedText: false, operation, candidate, filter);
-                    } else {
-                        candidate.Element.Remove();
-                    }
+                    if (accept) PromoteRevisionRuns(candidate, restoreDeletedText: false, operation, filter);
+                    else candidate.Element.RemoveKeepingLeadingMarkup();
                     break;
                 case WordReviewRevisionType.Deletion:
                 case WordReviewRevisionType.MoveFrom:
-                    if (accept) {
-                        candidate.Element.Remove();
-                    } else {
-                        PromoteRevisionRuns(candidate.Element, "rsidDel", restoreDeletedText: true, operation, candidate, filter);
-                    }
+                    if (accept) candidate.Element.RemoveKeepingLeadingMarkup();
+                    else PromoteRevisionRuns(candidate, restoreDeletedText: true, operation, filter);
                     break;
                 case WordReviewRevisionType.RunFormatting:
                 case WordReviewRevisionType.ParagraphFormatting:
@@ -237,199 +247,110 @@ namespace OfficeIMO.Word {
                 case WordReviewRevisionType.TableRowFormatting:
                 case WordReviewRevisionType.TableCellFormatting:
                 case WordReviewRevisionType.SectionFormatting:
-                    if (accept) {
-                        candidate.Element.Remove();
-                    } else {
-                        RestorePreviousProperties(candidate.Element);
-                    }
+                    if (accept) candidate.Element.RemoveKeepingLeadingMarkup();
+                    else RestorePreviousProperties(candidate.Element);
                     break;
                 default:
-                    candidate.Element.Remove();
+                    candidate.Element.RemoveKeepingLeadingMarkup();
                     break;
             }
         }
 
-        private static void PromoteRevisionRuns(
-            OpenXmlElement revisionElement,
-            string revisionAttributeName,
-            bool restoreDeletedText,
-            WordRevisionOperationKind operation,
-            RevisionCandidate parentCandidate,
-            WordRevisionFilter filter) {
-            OpenXmlElement next = revisionElement;
-            foreach (OpenXmlElement child in revisionElement.ChildElements.ToList()) {
-                OpenXmlElement promoted = child.CloneNode(true);
-                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(child), OfficeXmlNode.FromSdk(promoted));
-                if (restoreDeletedText) {
-                    if (promoted is Run promotedRun) {
-                        RestoreDeletedText(promotedRun);
-                    }
+        private static void PromoteRevisionRuns(RevisionCandidate candidate, bool restoreDeletedText,
+            WordRevisionOperationKind operation, WordRevisionFilter filter) {
+            OfficeXmlNode[] children = candidate.Element.Elements().ToArray();
+            LiftRevision(candidate.Element, restoreDeletedText: false);
+            foreach (OfficeXmlNode promoted in children) {
+                if (restoreDeletedText) RestoreDeletedTextInRuns(promoted);
 
-                    foreach (Run run in promoted.Descendants<Run>()) {
-                        RestoreDeletedText(run);
-                    }
+                // Finish matching nested revisions from the inside out. The original handles stay attached as their
+                // parents are lifted, so the document-level scan can ignore matches that have already been finalized.
+                foreach (OfficeXmlNode nested in promoted.DescendantElements(excludeUnknownContent: true).Reverse().ToArray()) {
+                    FinalizeIfMatching(nested);
                 }
-
-                next.InsertAfterSelf(promoted);
-                FinalizeMatchingNestedRevisions(promoted, operation, parentCandidate, filter);
-                next = FinalizeMatchingPromotedRevision(promoted, operation, parentCandidate, filter, next);
+                FinalizeIfMatching(promoted);
             }
 
-            revisionElement.RemoveAttribute(revisionAttributeName, WordprocessingNamespace);
-            revisionElement.RemoveAttribute("rsidRPr", WordprocessingNamespace);
-            revisionElement.Remove();
-        }
-
-        private static void RestoreDeletedText(Run run) {
-            foreach (DeletedText deletedText in run.Descendants<DeletedText>().ToList()) {
-                var restored = new Text(deletedText.Text);
-                if (deletedText.Space != null) {
-                    restored.Space = deletedText.Space.Value;
-                }
-
-                deletedText.InsertAfterSelf(restored);
-                deletedText.Remove();
+            void FinalizeIfMatching(OfficeXmlNode element) {
+                if (!element.IsInside(candidate.Story) || !TryGetWordRevision(element, out WordReviewRevisionType type)) return;
+                var nested = new RevisionCandidate(element, type, candidate.LocationKind, candidate.PartUri, candidate.Story);
+                if (MatchesFilter(nested, filter)) FinalizeNestedRevision(element, type, operation);
             }
         }
 
-        private static void FinalizeMatchingNestedRevisions(
-            OpenXmlElement element,
-            WordRevisionOperationKind operation,
-            RevisionCandidate parentCandidate,
-            WordRevisionFilter filter) {
-            foreach (OpenXmlElement revision in element.Descendants().Where(item => TryGetRevisionType(item, out _)).Reverse().ToList()) {
-                if (!TryGetRevisionType(revision, out WordReviewRevisionType revisionType)) {
-                    continue;
-                }
-
-                var nestedCandidate = new RevisionCandidate(revision, revisionType, parentCandidate.LocationKind, parentCandidate.PartUri);
-                if (!MatchesFilter(nestedCandidate, filter)) {
-                    continue;
-                }
-
-                FinalizeNestedRevision(revision, revisionType, operation);
+        private static void RestoreDeletedTextInRuns(OfficeXmlNode element) {
+            if (element.Is(W, "r")) RestoreDeletedText(element);
+            foreach (OfficeXmlNode run in element.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "r")).ToArray()) {
+                RestoreDeletedText(run);
             }
         }
 
-        private static OpenXmlElement FinalizeMatchingPromotedRevision(
-            OpenXmlElement element,
-            WordRevisionOperationKind operation,
-            RevisionCandidate parentCandidate,
-            WordRevisionFilter filter,
-            OpenXmlElement fallbackAnchor) {
-            if (!TryGetRevisionType(element, out WordReviewRevisionType revisionType)) {
-                return element;
+        private static void RestoreDeletedText(OfficeXmlNode run) {
+            foreach (OfficeXmlNode deleted in run.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "delText")).ToArray()) {
+                OfficeXmlNode restored = deleted.Parent.CreateElement(W, "t");
+                restored.SetInnerText(deleted.InnerText);
+                if (deleted.Attribute(Xml, "space") is { } space) restored.SetAttribute(Xml, "space", space);
+                deleted.InsertAfterSelf(restored);
+                deleted.RemoveKeepingLeadingMarkup();
             }
-
-            var candidate = new RevisionCandidate(element, revisionType, parentCandidate.LocationKind, parentCandidate.PartUri);
-            if (!MatchesFilter(candidate, filter)) {
-                return element;
-            }
-
-            return FinalizeNestedRevisionAndReturnAnchor(element, revisionType, operation, fallbackAnchor);
         }
 
-        private static void FinalizeNestedRevision(OpenXmlElement revision, WordReviewRevisionType revisionType, WordRevisionOperationKind operation) {
-            FinalizeNestedRevisionAndReturnAnchor(revision, revisionType, operation, revision);
-        }
-
-        private static OpenXmlElement FinalizeNestedRevisionAndReturnAnchor(OpenXmlElement revision, WordReviewRevisionType revisionType, WordRevisionOperationKind operation, OpenXmlElement fallbackAnchor) {
+        private static void FinalizeNestedRevision(OfficeXmlNode revision, WordReviewRevisionType type, WordRevisionOperationKind operation) {
             bool accept = operation == WordRevisionOperationKind.Accept;
-            switch (revisionType) {
+            switch (type) {
                 case WordReviewRevisionType.Insertion:
                 case WordReviewRevisionType.MoveTo:
-                    if (accept) {
-                        return ReplaceRevisionWithChildren(revision, restoreDeletedText: false, fallbackAnchor);
-                    } else {
-                        revision.Remove();
-                        return fallbackAnchor;
-                    }
-
+                    if (accept) LiftRevision(revision, restoreDeletedText: false);
+                    else revision.RemoveKeepingLeadingMarkup();
+                    break;
                 case WordReviewRevisionType.Deletion:
                 case WordReviewRevisionType.MoveFrom:
-                    if (accept) {
-                        revision.Remove();
-                        return fallbackAnchor;
-                    } else {
-                        return ReplaceRevisionWithChildren(revision, restoreDeletedText: true, fallbackAnchor);
-                    }
-
-                case WordReviewRevisionType.RunFormatting:
-                case WordReviewRevisionType.ParagraphFormatting:
-                case WordReviewRevisionType.TableFormatting:
-                case WordReviewRevisionType.TableRowFormatting:
-                case WordReviewRevisionType.TableCellFormatting:
-                case WordReviewRevisionType.SectionFormatting:
-                    if (accept) {
-                        revision.Remove();
-                        return fallbackAnchor;
-                    } else {
-                        RestorePreviousProperties(revision);
-                        return revision.Parent == null ? fallbackAnchor : revision;
-                    }
-
+                    if (accept) revision.RemoveKeepingLeadingMarkup();
+                    else LiftRevision(revision, restoreDeletedText: true);
+                    break;
                 default:
-                    revision.Remove();
-                    return fallbackAnchor;
+                    if (accept) revision.RemoveKeepingLeadingMarkup();
+                    else RestorePreviousProperties(revision);
+                    break;
             }
         }
 
-        private static void ReplaceRevisionWithChildren(OpenXmlElement revision, bool restoreDeletedText) {
-            ReplaceRevisionWithChildren(revision, restoreDeletedText, revision);
+        private static void LiftRevision(OfficeXmlNode revision, bool restoreDeletedText) {
+            if (restoreDeletedText) RestoreDeletedTextInRuns(revision);
+            if (revision.Tree is { } tree) tree.UnwrapElement(revision.Node);
+            else WordConverterNodes.UnwrapSdkNode(revision);
         }
 
-        private static OpenXmlElement ReplaceRevisionWithChildren(OpenXmlElement revision, bool restoreDeletedText, OpenXmlElement fallbackAnchor) {
-            OpenXmlElement next = revision;
-            OpenXmlElement anchor = fallbackAnchor;
-            foreach (OpenXmlElement child in revision.ChildElements.ToList()) {
-                OpenXmlElement promoted = child.CloneNode(true);
-                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(child), OfficeXmlNode.FromSdk(promoted));
-                if (restoreDeletedText) {
-                    if (promoted is Run promotedRun) {
-                        RestoreDeletedText(promotedRun);
-                    }
-
-                    foreach (Run run in promoted.Descendants<Run>()) {
-                        RestoreDeletedText(run);
-                    }
-                }
-
-                next.InsertAfterSelf(promoted);
-                next = promoted;
-                anchor = promoted;
-            }
-
-            revision.Remove();
-            return anchor;
+        private static void RestorePreviousProperties(OfficeXmlNode revision) {
+            OfficeXmlNode container = revision.Parent;
+            if (container.IsNone) return;
+            OfficeXmlNode previous = revision.FirstChild;
+            foreach (OfficeXmlNode child in container.Elements().Where(child => child != revision).ToArray()) child.RemoveKeepingLeadingMarkup();
+            foreach (OfficeXmlNode child in revision.Elements().Where(child => child != previous).ToArray()) child.RemoveKeepingLeadingMarkup();
+            if (previous.Exists) LiftRevision(previous, restoreDeletedText: false);
+            LiftRevision(revision, restoreDeletedText: false);
         }
 
-        private static void RestorePreviousProperties(OpenXmlElement revisionElement) {
-            if (revisionElement.Parent is not OpenXmlCompositeElement propertyContainer) {
-                revisionElement.Remove();
-                return;
-            }
-
-            OpenXmlElement? previousProperties = revisionElement.ChildElements.FirstOrDefault();
-            propertyContainer.RemoveAllChildren();
-
-            if (previousProperties == null) {
-                return;
-            }
-
-            foreach (OpenXmlElement child in previousProperties.ChildElements) {
-                propertyContainer.Append(child.CloneNode(true));
+        private static void MoveReviewNode(OfficeXmlNode node, OfficeXmlNode destination, OfficeXmlNode before = default) {
+            if (node.Tree is { } tree && ReferenceEquals(tree, destination.Tree)) {
+                tree.MoveWithLeadingMarkup(node.Node, destination.Node, before.Node);
+            } else {
+                node.Remove();
+                destination.InsertBefore(node, before);
             }
         }
 
         private sealed class RevisionCandidate {
-            internal RevisionCandidate(OpenXmlElement element, WordReviewRevisionType revisionType, WordReviewLocationKind locationKind, string partUri) {
+            internal RevisionCandidate(OfficeXmlNode element, WordReviewRevisionType revisionType, WordReviewLocationKind locationKind, string partUri, OfficeXmlNode story) {
                 Element = element;
                 RevisionType = revisionType;
                 LocationKind = locationKind;
                 PartUri = partUri;
+                Story = story;
             }
 
-            internal OpenXmlElement Element { get; }
+            internal OfficeXmlNode Element { get; }
+            internal OfficeXmlNode Story { get; }
 
             internal WordReviewRevisionType RevisionType { get; }
 
@@ -459,7 +380,7 @@ namespace OfficeIMO.Word {
                     id: Id,
                     author: Author,
                     dateTime: DateTime,
-                    affectedText: NormalizeText(Element.InnerText),
+                    affectedText: ReadReviewText(Element),
                     locationText: GetLocationText(Element),
                     locationKind: LocationKind,
                     partUri: PartUri,

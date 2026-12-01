@@ -120,7 +120,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordParagraph held = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "FRAGMENT");
         Assert.Equal(1, document.ReplaceTextWithHtmlFragment("FRAGMENT", "<p>Inserted</p>"));
         Assert.Empty(document.OpenXmlSdkFallbacks);
-        _ = document.InspectReview();
+        _ = document._wordprocessingDocument;
         Assert.False(document.IsSdkDeferred);
         held.Text = "Detached edit";
 

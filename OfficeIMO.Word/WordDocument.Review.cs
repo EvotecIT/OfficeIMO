@@ -1,9 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Office2013.Word;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Xml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -23,7 +21,7 @@ namespace OfficeIMO.Word {
         /// <summary>Inspects native review markup with cancellation between source elements, without accepting or rejecting revisions.</summary>
         public WordReviewInfo InspectReview(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            MainDocumentPart mainPart = _wordprocessingDocument.MainDocumentPart
+            WordPartView mainPart = WordPackageView.For(this).Main
                 ?? throw new InvalidOperationException("MainDocumentPart is missing.");
 
             ReviewRoot[] roots = GetReviewRoots(mainPart);
@@ -44,33 +42,34 @@ namespace OfficeIMO.Word {
             return WordReviewReport.From(InspectReview(), actions);
         }
 
-        private static IReadOnlyList<WordCommentInfo> InspectComments(MainDocumentPart mainPart, Dictionary<string, CommentTargetInfo> commentTargets, CancellationToken cancellationToken) {
-            WordprocessingCommentsPart? commentsPart = mainPart.WordprocessingCommentsPart;
-            if (commentsPart?.Comments == null) {
+        private static IReadOnlyList<WordCommentInfo> InspectComments(WordPartView mainPart, Dictionary<string, CommentTargetInfo> commentTargets, CancellationToken cancellationToken) {
+            OfficeXmlNode commentsRoot = mainPart.FirstPart(WordPackageView.CommentsRelationshipType)?.RootNamed(W, "comments") ?? default;
+            if (commentsRoot.IsNone) {
                 return Array.Empty<WordCommentInfo>();
             }
 
-            List<Comment> commentElements = commentsPart.Comments.Elements<Comment>().ToList();
-            IReadOnlyList<OfficeXmlNode> commentExElements = mainPart.WordprocessingCommentsExPart?.CommentsEx?.Elements<CommentEx>()
-                .Select(extension => OfficeXmlNode.FromSdk(extension)).ToList() ?? new List<OfficeXmlNode>();
+            List<OfficeXmlNode> commentElements = commentsRoot.ModelChildren("comment").ToList();
+            OfficeXmlNode extended = mainPart.FirstPart(WordComment.ExtendedRelationship)?.Root ?? default;
+            IReadOnlyList<OfficeXmlNode> commentExElements = extended.Is(WordXml.W15, "commentsEx")
+                ? extended.Elements().Where(child => child.Is(WordXml.W15, "commentEx")).ToArray() : Array.Empty<OfficeXmlNode>();
             var commentExByParagraphId = WordComment.IndexCommentExByParagraphId(commentExElements);
             var comments = new List<WordCommentInfo>();
 
             for (int i = 0; i < commentElements.Count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                Comment comment = commentElements[i];
-                OfficeXmlNode commentEx = WordComment.FindCommentExForComment(OfficeXmlNode.FromSdk(comment), commentExElements,
+                OfficeXmlNode comment = commentElements[i];
+                OfficeXmlNode commentEx = WordComment.FindCommentExForComment(comment, commentExElements,
                     commentExByParagraphId, i);
-                string? id = comment.Id?.Value;
+                string? id = comment.WAttr("id");
                 commentTargets.TryGetValue(id ?? string.Empty, out CommentTargetInfo? target);
 
                 comments.Add(new WordCommentInfo(
                     index: i,
                     id: id,
-                    author: comment.Author?.Value,
-                    initials: comment.Initials?.Value,
-                    dateTime: comment.Date?.Value,
-                    text: NormalizeText(comment.InnerText),
+                    author: comment.WAttr("author"),
+                    initials: comment.WAttr("initials"),
+                    dateTime: comment.WAttr("date") is { } date ? XmlConvert.ToDateTime(date, XmlDateTimeSerializationMode.RoundtripKind) : null,
+                    text: ReadReviewText(comment),
                     paraId: commentEx.Attr(WordXml.W15, "paraId"),
                     parentParaId: commentEx.Attr(WordXml.W15, "paraIdParent"),
                     isResolved: WordXml.ParseOnOff(commentEx.Attr(WordXml.W15, "done")),
@@ -91,12 +90,12 @@ namespace OfficeIMO.Word {
 
             foreach (ReviewRoot root in roots) {
                 int order = root.OrderBase;
-                foreach (OpenXmlElement element in root.Root.Descendants()) {
+                foreach (OfficeXmlNode element in root.Root.DescendantElements(excludeUnknownContent: true)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (element is CommentRangeStart start) {
-                        AddCommentRangeTarget(targets, root, start, order);
-                    } else if (element is CommentReference reference) {
-                        AddCommentReferenceTarget(targets, root, reference, order);
+                    if (element.Is(W, "commentRangeStart") && element.IsModelElement()) {
+                        AddCommentRangeTarget(targets, root, element, order);
+                    } else if (element.Is(W, "commentReference") && element.IsModelElement()) {
+                        AddCommentReferenceTarget(targets, root, element, order);
                     }
 
                     order++;
@@ -106,8 +105,8 @@ namespace OfficeIMO.Word {
             return targets;
         }
 
-        private static void AddCommentRangeTarget(Dictionary<string, CommentTargetInfo> targets, ReviewRoot root, CommentRangeStart start, int documentOrder) {
-            string? id = start.Id?.Value;
+        private static void AddCommentRangeTarget(Dictionary<string, CommentTargetInfo> targets, ReviewRoot root, OfficeXmlNode start, int documentOrder) {
+            string? id = start.WAttr("id");
             string commentId = id ?? string.Empty;
             if (commentId.Length == 0 || targets.ContainsKey(commentId)) {
                 return;
@@ -123,16 +122,16 @@ namespace OfficeIMO.Word {
                 documentOrder);
         }
 
-        private static void AddCommentReferenceTarget(Dictionary<string, CommentTargetInfo> targets, ReviewRoot root, CommentReference reference, int documentOrder) {
-            string? id = reference.Id?.Value;
+        private static void AddCommentReferenceTarget(Dictionary<string, CommentTargetInfo> targets, ReviewRoot root, OfficeXmlNode reference, int documentOrder) {
+            string? id = reference.WAttr("id");
             string commentId = id ?? string.Empty;
             if (commentId.Length == 0 || targets.ContainsKey(commentId)) {
                 return;
             }
 
-            Paragraph? paragraph = reference.Ancestors<Paragraph>().FirstOrDefault();
+            OfficeXmlNode paragraph = reference.Ancestor(W, "p");
             targets[commentId] = new CommentTargetInfo(
-                NormalizeText(paragraph?.InnerText ?? string.Empty),
+                ReadReviewText(paragraph),
                 root.LocationKind,
                 root.PartUri,
                 IsInTable(reference),
@@ -141,59 +140,31 @@ namespace OfficeIMO.Word {
                 documentOrder);
         }
 
-        private static string ReadCommentRangeText(CommentRangeStart start, string id) {
+        private static string ReadCommentRangeText(OfficeXmlNode start, string id) {
             var parts = new List<string>();
-            OpenXmlElement? current = GetNextElementInDocumentOrder(start);
-            Paragraph? previousParagraph = null;
-            TableCell? previousCell = null;
+            OfficeXmlNode previousParagraph = default;
+            OfficeXmlNode previousCell = default;
 
-            while (current != null) {
-                if (current is CommentRangeEnd end && string.Equals(end.Id?.Value, id, StringComparison.Ordinal)) {
-                    break;
-                }
-
-                if (current is Text text) {
-                    AddRangeTextSeparatorIfNeeded(parts, current, ref previousParagraph, ref previousCell);
-                    parts.Add(text.Text);
-                } else if (current is DeletedText deletedText) {
-                    AddRangeTextSeparatorIfNeeded(parts, current, ref previousParagraph, ref previousCell);
-                    parts.Add(deletedText.Text);
-                }
-
-                current = GetNextElementInDocumentOrder(current);
+            for (OfficeXmlNode current = NextReviewElement(start); current.Exists; current = NextReviewElement(current)) {
+                if (!IsWordStoryMarkup(current) || current.LocalName == "extLst") continue;
+                if (current.Is(W, "commentRangeEnd") && current.WAttr("id") == id) break;
+                if (current.NamespaceId != W || current.LocalName is not ("t" or "delText") || !current.IsModelElement()) continue;
+                OfficeXmlNode paragraph = current.Ancestor(W, "p");
+                OfficeXmlNode cell = current.Ancestor(W, "tc");
+                if (parts.Count > 0 && (paragraph != previousParagraph || cell != previousCell)) parts.Add(" ");
+                previousParagraph = paragraph;
+                previousCell = cell;
+                parts.Add(current.InnerText);
             }
-
             return NormalizeText(string.Concat(parts));
         }
 
-        private static void AddRangeTextSeparatorIfNeeded(List<string> parts, OpenXmlElement current, ref Paragraph? previousParagraph, ref TableCell? previousCell) {
-            Paragraph? paragraph = current.Ancestors<Paragraph>().FirstOrDefault();
-            TableCell? cell = current.Ancestors<TableCell>().FirstOrDefault();
-            if (parts.Count > 0 &&
-                (!ReferenceEquals(paragraph, previousParagraph) || !ReferenceEquals(cell, previousCell))) {
-                parts.Add(" ");
+        private static OfficeXmlNode NextReviewElement(OfficeXmlNode element) {
+            if (IsWordStoryMarkup(element) && element.LocalName != "extLst" && element.FirstChild is { Exists: true } first) return first;
+            for (OfficeXmlNode current = element; current.Exists; current = current.Parent) {
+                if (current.NextSibling is { Exists: true } next) return next;
             }
-
-            previousParagraph = paragraph;
-            previousCell = cell;
-        }
-
-        private static OpenXmlElement? GetNextElementInDocumentOrder(OpenXmlElement element) {
-            if (element.FirstChild != null) {
-                return element.FirstChild;
-            }
-
-            OpenXmlElement? current = element;
-            while (current != null) {
-                OpenXmlElement? next = current.NextSibling();
-                if (next != null) {
-                    return next;
-                }
-
-                current = current.Parent;
-            }
-
-            return null;
+            return default;
         }
 
         private static IReadOnlyList<WordRevisionInfo> InspectRevisions(IEnumerable<ReviewRoot> roots, CancellationToken cancellationToken) {
@@ -201,9 +172,9 @@ namespace OfficeIMO.Word {
 
             foreach (ReviewRoot root in roots) {
                 int order = root.OrderBase;
-                foreach (OpenXmlElement element in root.Root.Descendants()) {
+                foreach (OfficeXmlNode element in root.Root.DescendantElements(excludeUnknownContent: true)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (!TryGetRevisionType(element, out WordReviewRevisionType revisionType)) {
+                    if (!TryGetWordRevision(element, out WordReviewRevisionType revisionType)) {
                         order++;
                         continue;
                     }
@@ -215,7 +186,7 @@ namespace OfficeIMO.Word {
                         id: GetWordprocessingAttribute(element, "id"),
                         author: GetWordprocessingAttribute(element, "author"),
                         dateTime: ParseDate(GetWordprocessingAttribute(element, "date")),
-                        affectedText: NormalizeText(element.InnerText),
+                        affectedText: ReadReviewText(element),
                         locationText: GetLocationText(element),
                         locationKind: root.LocationKind,
                         partUri: root.PartUri,
@@ -230,51 +201,33 @@ namespace OfficeIMO.Word {
             return revisions;
         }
 
-        private static IReadOnlyList<string> InspectUnsupportedReviewMetadata(MainDocumentPart mainPart) {
+        private static IReadOnlyList<string> InspectUnsupportedReviewMetadata(WordPartView mainPart) {
             var details = new List<string>();
+            WordPartView? durableIds = mainPart.FirstPart(WordPackageView.CommentsIdsRelationshipType);
+            if (durableIds != null)
+                details.Add($"{durableIds.PartName}: durable comment ids are preserved but not yet mapped to comment readback.");
+            WordPartView? people = mainPart.FirstPart(WordPackageView.PeopleRelationshipType);
+            if (people != null)
+                details.Add($"{people.PartName}: people metadata is preserved but not yet mapped to authors.");
 
-            if (mainPart.WordprocessingCommentsIdsPart != null) {
-                details.Add($"{mainPart.WordprocessingCommentsIdsPart.Uri}: durable comment ids are preserved but not yet mapped to comment readback.");
-            }
-
-            if (mainPart.WordprocessingPeoplePart != null) {
-                details.Add($"{mainPart.WordprocessingPeoplePart.Uri}: people metadata is preserved but not yet mapped to authors.");
-            }
-
-            foreach (OpenXmlPart part in mainPart.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .Where(part => IsModernReviewMetadataPart(part))
-                .OrderBy(part => part.Uri.ToString(), StringComparer.OrdinalIgnoreCase)) {
+            var relatedParts = mainPart.Relationships.Select(relationship => mainPart.GetPartById(relationship.Id))
+                .OfType<WordPartView>().Where(IsModernReviewMetadataPart);
+            foreach (WordPartView part in relatedParts.OrderBy(part => part.PartName, StringComparer.OrdinalIgnoreCase)) {
                 string detail = IsCommentsExtensibleMetadataPart(part)
-                    ? $"{part.Uri}: extensible comment metadata is preserved but not yet parsed. ({part.ContentType})"
-                    : $"{part.Uri} ({part.ContentType})";
-                if (!details.Contains(detail, StringComparer.OrdinalIgnoreCase)) {
-                    details.Add(detail);
-                }
+                    ? $"{part.PartName}: extensible comment metadata is preserved but not yet parsed. ({part.ContentType})"
+                    : $"{part.PartName} ({part.ContentType})";
+                if (!details.Contains(detail, StringComparer.OrdinalIgnoreCase)) details.Add(detail);
             }
-
             return details;
         }
 
-        private static bool IsModernReviewMetadataPart(OpenXmlPart part) {
-            string uri = part.Uri.OriginalString;
-            string contentType = part.ContentType;
-            return IsCommentsExtensibleMetadataPart(part)
-                || ContainsIgnoreCase(uri, "commentsIds")
-                || ContainsIgnoreCase(contentType, "commentsIds")
-                || ContainsIgnoreCase(uri, "people")
-                || ContainsIgnoreCase(contentType, "people");
-        }
+        private static bool IsModernReviewMetadataPart(WordPartView part) =>
+            IsCommentsExtensibleMetadataPart(part) || MatchesPartNameOrType(part, "commentsIds") || MatchesPartNameOrType(part, "people");
 
-        private static bool IsCommentsExtensibleMetadataPart(OpenXmlPart part) {
-            string uri = part.Uri.OriginalString;
-            string contentType = part.ContentType;
-            return ContainsIgnoreCase(uri, "commentsExtensible")
-                || ContainsIgnoreCase(contentType, "commentsExtensible");
-        }
+        private static bool IsCommentsExtensibleMetadataPart(WordPartView part) => MatchesPartNameOrType(part, "commentsExtensible");
 
-        private static bool TryGetRevisionType(OpenXmlElement element, out WordReviewRevisionType revisionType) =>
-            TryGetRevisionType(element.LocalName, out revisionType);
+        private static bool MatchesPartNameOrType(WordPartView part, string text) =>
+            ContainsIgnoreCase(part.PartName, text) || ContainsIgnoreCase(part.ContentType ?? string.Empty, text);
 
         private static bool TryGetRevisionType(string localName, out WordReviewRevisionType revisionType) {
             switch (localName) {
@@ -316,16 +269,8 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static string? GetWordprocessingAttribute(OpenXmlElement element, string localName) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
-                if (string.Equals(attribute.LocalName, localName, StringComparison.Ordinal)
-                    && string.Equals(attribute.NamespaceUri, WordprocessingNamespace, StringComparison.Ordinal)) {
-                    return string.IsNullOrWhiteSpace(attribute.Value) ? null : attribute.Value;
-                }
-            }
-
-            return null;
-        }
+        private static string? GetWordprocessingAttribute(OfficeXmlNode element, string localName) =>
+            element.WAttr(localName) is { } value && !string.IsNullOrWhiteSpace(value) ? value : null;
 
         private static DateTime? ParseDate(string? value) {
             if (string.IsNullOrWhiteSpace(value)) {
@@ -335,46 +280,27 @@ namespace OfficeIMO.Word {
             return DateTime.TryParse(value, out DateTime parsed) ? parsed : null;
         }
 
-        private static string GetLocationText(OpenXmlElement element) {
-            Paragraph? paragraph = element.Ancestors<Paragraph>().FirstOrDefault();
-            if (paragraph != null) {
-                return NormalizeText(paragraph.InnerText);
-            }
+        private static string ReadReviewText(OfficeXmlNode element) => NormalizeText(WordXmlNodes.InnerText(element));
 
-            TableCell? tableCell = element.Ancestors<TableCell>().FirstOrDefault();
-            if (tableCell != null) {
-                return NormalizeText(tableCell.InnerText);
-            }
+        private static string GetLocationText(OfficeXmlNode element) {
+            OfficeXmlNode paragraph = element.Ancestor(W, "p");
+            if (paragraph.Exists) return ReadReviewText(paragraph);
+            OfficeXmlNode cell = element.Ancestor(W, "tc");
+            if (cell.Exists) return ReadReviewText(cell);
+            OfficeXmlNode table = element.Ancestor(W, "tbl");
+            if (table.Exists) return ReadReviewText(table);
 
-            Table? table = element.Ancestors<Table>().FirstOrDefault();
-            if (table != null) {
-                return NormalizeText(table.InnerText);
-            }
-
-            string parentText = NormalizeText(element.Parent?.InnerText ?? element.InnerText);
-            if (!string.IsNullOrWhiteSpace(parentText)) {
-                return parentText;
-            }
-
-            return GetNearestPreviousText(element.Parent ?? element);
+            string text = ReadReviewText(element.Parent.Exists ? element.Parent : element);
+            return string.IsNullOrWhiteSpace(text) ? GetNearestPreviousText(element.Parent.Exists ? element.Parent : element) : text;
         }
 
-        private static string GetNearestPreviousText(OpenXmlElement element) {
-            OpenXmlElement? current = element;
-            while (current != null) {
-                OpenXmlElement? previous = current.PreviousSibling();
-                while (previous != null) {
-                    string text = NormalizeText(previous.InnerText);
-                    if (!string.IsNullOrWhiteSpace(text)) {
-                        return text;
-                    }
-
-                    previous = previous.PreviousSibling();
+        private static string GetNearestPreviousText(OfficeXmlNode element) {
+            for (OfficeXmlNode current = element; current.Exists; current = current.Parent) {
+                for (OfficeXmlNode previous = current.PreviousSibling; previous.Exists; previous = previous.PreviousSibling) {
+                    string text = ReadReviewText(previous);
+                    if (!string.IsNullOrWhiteSpace(text)) return text;
                 }
-
-                current = current.Parent;
             }
-
             return string.Empty;
         }
 
@@ -393,12 +319,12 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static ReviewRoot[] GetReviewRoots(MainDocumentPart mainPart) {
+        private static ReviewRoot[] GetReviewRoots(WordPartView mainPart) {
             var roots = new List<ReviewRoot>();
             int headerIndex = 0;
             int footerIndex = 0;
 
-            foreach (WordFieldInventory.FieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
+            foreach (WordFieldInventory.NodeFieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
                 WordReviewLocationKind locationKind = MapLocationKind(root.LocationKind);
                 int orderBase;
                 switch (locationKind) {
@@ -448,14 +374,12 @@ namespace OfficeIMO.Word {
             return baseOrder + index;
         }
 
-        private static bool IsInTable(OpenXmlElement element) => element.Ancestors<Table>().Any();
+        private static bool IsInTable(OfficeXmlNode element) => element.Ancestor(W, "tbl").Exists;
 
-        private static bool IsInContentControl(OpenXmlElement element) => element.Ancestors<SdtElement>().Any();
+        private static bool IsInContentControl(OfficeXmlNode element) => element.Ancestor(W, "sdt").Exists;
 
-        private static bool IsInTextBox(OpenXmlElement element) =>
-            element.Ancestors().Any(ancestor =>
-                string.Equals(ancestor.LocalName, "txbxContent", StringComparison.Ordinal) ||
-                string.Equals(ancestor.LocalName, "textbox", StringComparison.Ordinal));
+        private static bool IsInTextBox(OfficeXmlNode element) =>
+            element.Ancestors().Any(ancestor => ancestor.LocalName is "txbxContent" or "textbox");
 
         private static bool ContainsIgnoreCase(string value, string search) =>
             value.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
@@ -464,14 +388,14 @@ namespace OfficeIMO.Word {
             string.IsNullOrEmpty(value) ? string.Empty : string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
         private sealed class ReviewRoot {
-            internal ReviewRoot(OpenXmlCompositeElement root, WordReviewLocationKind locationKind, string partUri, int orderBase) {
+            internal ReviewRoot(OfficeXmlNode root, WordReviewLocationKind locationKind, string partUri, int orderBase) {
                 Root = root;
                 LocationKind = locationKind;
                 PartUri = partUri;
                 OrderBase = orderBase;
             }
 
-            internal OpenXmlCompositeElement Root { get; }
+            internal OfficeXmlNode Root { get; }
 
             internal WordReviewLocationKind LocationKind { get; }
 
