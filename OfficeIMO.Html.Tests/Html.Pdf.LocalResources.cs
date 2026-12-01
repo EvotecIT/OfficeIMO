@@ -76,6 +76,7 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
     }
 
+#if NET6_0_OR_GREATER
     [Fact]
     public void LinkInsideTheDocumentDirectoryDoesNotReachFilesOutsideIt() {
         string link = Path.Combine(_root, "report", "images", "linked.png");
@@ -91,6 +92,7 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
 
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
     }
+#endif
 
     [Fact]
     public void DefaultHostPolicyDoesNotReadLocalFiles() {
