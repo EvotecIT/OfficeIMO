@@ -4,6 +4,16 @@ internal sealed partial class OfficeXmlTree {
     private Dictionary<int, byte[]>? _fragmentLeadingMarkup;
     private Dictionary<int, byte[]>? _fragmentTrailingMarkup;
 
+    /// <summary>Creates a standalone fragment with the same namespace table and element namespace preference.</summary>
+    internal OfficeXmlTree CreateFragment(int namespaceId, string localName, int capacity) {
+        OfficeXmlTree fragment = NewFragment(capacity);
+        fragment.Root = fragment.CreateElement(namespaceId, localName);
+        return fragment;
+    }
+
+    private OfficeXmlTree NewFragment(int capacity) =>
+        new(Namespaces, capacity, capacity) { _elementNamespaceName = _elementNamespaceName };
+
     /// <summary>Copies a parsed fragment into a tree that shares its namespaces, including its comments and instructions.</summary>
     internal int ImportFragment(OfficeXmlTree source, int element) {
         if (!ReferenceEquals(source.Namespaces, Namespaces)) throw new ArgumentException("The trees must share their namespace table.", nameof(source));
@@ -15,7 +25,7 @@ internal sealed partial class OfficeXmlTree {
 
     /// <summary>Copies an element into a standalone tree with its comments, instructions and inherited compatibility prefixes.</summary>
     internal OfficeXmlTree CopyFragment(int element) {
-        OfficeXmlTree fragment = new(Namespaces, 32, 32);
+        OfficeXmlTree fragment = NewFragment(32);
         fragment.Root = fragment.ImportFragment(this, element);
         return fragment;
     }

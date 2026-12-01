@@ -24,6 +24,7 @@ namespace OfficeIMO.Excel {
             }
             Root = new OfficeXmlNode(tree, tree.Root);
             if (!Root.Is(Spreadsheet, "styleSheet")) throw new XmlException("Expected an Excel stylesheet.");
+            if (OfficeXmlNamespaces.IsStrictUriId(tree.UriIdOf(tree.Root))) tree.UseRootNamespaceForNewElements();
         }
 
         internal OfficeXmlNode Root { get; }
@@ -105,10 +106,7 @@ namespace OfficeIMO.Excel {
                 : Root.Append(CreateStyleElement(name));
         }
 
-        private OfficeXmlNode CreateStyleElement(string name) =>
-            OfficeXmlNamespaces.IsStrictUriId(_tree.UriIdOf(_tree.Root))
-                ? Root.CreateElement(SpreadsheetXmlContent.StrictSpreadsheetNamespace, name, string.Empty)
-                : Root.CreateElement(Spreadsheet, name);
+        private OfficeXmlNode CreateStyleElement(string name) => Root.CreateElement(Spreadsheet, name);
 
         internal static OfficeXmlNode StyleCollection(OfficeXmlNode root, string name) =>
             StyleChildren(root, name).FirstOrDefault();
@@ -125,7 +123,7 @@ namespace OfficeIMO.Excel {
         }
 
         private OfficeXmlNode CreateStyleCandidate(string name) {
-            OfficeXmlTree fragment = OfficeXmlTree.Create(_tree.Namespaces, Spreadsheet, name, 8);
+            OfficeXmlTree fragment = _tree.CreateFragment(Spreadsheet, name, 8);
             return new OfficeXmlNode(fragment, fragment.Root);
         }
 
@@ -311,11 +309,7 @@ namespace OfficeIMO.Excel {
 
         internal uint? EditDifferentialFormat(uint? index, Action<OfficeXmlNode> edit) {
             OfficeXmlNode current = index.HasValue ? DifferentialFormat(index.Value) : default;
-            OfficeXmlTree fragment = current.Exists
-                ? _tree.CopyFragment(current.Node)
-                : OfficeXmlTree.Create(_tree.Namespaces, Spreadsheet, "dxf", 8);
-            var candidate = new OfficeXmlNode(fragment, fragment.Root);
-            if (current.Exists) CopyCompatibilityContext(current, candidate);
+            OfficeXmlNode candidate = current.Exists ? CloneStyleForEdit(current) : CreateStyleCandidate("dxf");
             edit(candidate);
             EnsureStylePrimitives();
             return candidate.FirstChild.Exists || candidate.Attributes().Count != 0
