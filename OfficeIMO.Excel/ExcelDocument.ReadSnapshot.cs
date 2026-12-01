@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel {
         private ExcelPackageReadSnapshot? _readSnapshot;
         private object? _readSnapshotDeclinedIdentity;
         private object _fileBackedPackageVersion = new();
+        private bool _fileBackedPackageSnapshotIsStale;
         private bool _readSnapshotAllowed;
 
         /// <summary>
@@ -93,7 +94,8 @@ namespace OfficeIMO.Excel {
                 }
                 if (_packageDirty) return null;
                 return _unchangedPackageBytes
-                    ?? (_usesFileBackedPackage && _ownedOpenStream != null ? _fileBackedPackageVersion : null);
+                    ?? (_usesFileBackedPackage && !_fileBackedPackageSnapshotIsStale && _ownedOpenStream != null
+                        ? _fileBackedPackageVersion : null);
             }
         }
 

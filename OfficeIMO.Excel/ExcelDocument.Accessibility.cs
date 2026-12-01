@@ -1,5 +1,6 @@
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
@@ -71,7 +72,7 @@ namespace OfficeIMO.Excel {
         private static void InspectSheetAccessibility(ExcelSheet sheet, int sheetIndex, ExcelAccessibilityContext context, List<ExcelAccessibilityHit> hits) {
             ExcelAccessibilityOptions options = context.Options;
             WorksheetPart part = sheet.WorksheetPart;
-            Worksheet? worksheet = part.Worksheet;
+            Worksheet worksheet = sheet.WorksheetRoot;
             string sheetName = sheet.Name;
 
             void Add(OfficeAccessibilitySeverity severity, string code, string message, string? address,
@@ -91,7 +92,7 @@ namespace OfficeIMO.Excel {
 
             // Labels of the linked cells the scan read, keyed by address.
             var hyperlinkCells = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-            SheetScan scan = ScanCells(worksheet, context, linkRanges, hyperlinkCells);
+            SheetScan scan = ScanCells(sheet.GetOrCreateSheetData(), context, linkRanges, hyperlinkCells);
             // A sheet holding only a chart or picture still has content worth naming and showing.
             bool hasContent = scan.HasContent || HasDrawings(part);
 
@@ -221,26 +222,24 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static SheetScan ScanCells(Worksheet? worksheet, ExcelAccessibilityContext context,
+        private static SheetScan ScanCells(ExcelWorksheetGrid data, ExcelAccessibilityContext context,
             List<LinkRange> linkRanges, Dictionary<string, string?> hyperlinkCells) {
             var scan = new SheetScan();
-            SheetData? data = worksheet?.GetFirstChild<SheetData>();
-            if (data == null) return scan;
             var contrastByFormat = new Dictionary<string, ContrastIssue?>(StringComparer.Ordinal);
             var issues = new Dictionary<string, ContrastIssue>(StringComparer.Ordinal);
             int visited = 0;
             uint previousRow = 0;
-            foreach (Row row in data.Elements<Row>()) {
-                uint rowIndex = row.RowIndex?.Value ?? previousRow + 1;
+            foreach (ExcelGridRow row in data.Rows) {
+                uint rowIndex = row.RowIndex ?? previousRow + 1;
                 previousRow = rowIndex;
                 int previousColumn = 0;
-                foreach (Cell cell in row.Elements<Cell>()) {
+                foreach (ExcelGridCell cell in row.Cells()) {
                     if (++visited > context.Options.MaximumCellCount) {
                         scan.Truncated = true;
                         break;
                     }
                     int column = previousColumn + 1;
-                    string? reference = cell.CellReference?.Value;
+                    string? reference = cell.Reference;
                     if (!string.IsNullOrEmpty(reference)) {
                         string letters = new string(reference!.TakeWhile(char.IsLetter).ToArray());
                         if (letters.Length > 0) column = ExcelA1.ColumnLettersToIndex(letters);
@@ -252,13 +251,13 @@ namespace OfficeIMO.Excel {
                         hyperlinkCells[address] = text;
                     } else if (context.Options.CheckMeaningfulLinks && TryReadHyperlinkFormula(cell, out string? label)) {
                         // HYPERLINK(location, friendly_name) shows the cached result, or the friendly name when there is none.
-                        hyperlinkCells[address] = cell.CellValue?.Text is { Length: > 0 } cached ? cached : label;
+                        hyperlinkCells[address] = cell.ValueText is { Length: > 0 } cached ? cached : label;
                     }
                     if (string.IsNullOrWhiteSpace(text)) continue;
 
                     scan.Add((int)rowIndex, column);
                     if (!context.Options.CheckContrast) continue;
-                    uint style = cell.StyleIndex?.Value ?? 0;
+                    uint style = cell.StyleIndex ?? 0;
                     // Rich-text runs can override the cell font, so each differently formatted run is measured on its own.
                     foreach (RunProperties? run in context.TextRunFormats(cell)) {
                         string key = ExcelAccessibilityContext.FormatKey(style, run);
@@ -288,7 +287,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Reads the visible label of a <c>HYPERLINK("location", "friendly name")</c> formula with literal arguments.</summary>
         /// <remarks>Formulas whose arguments are references or expressions are skipped unless the cell has a cached result.</remarks>
-        private static bool TryReadHyperlinkFormula(Cell cell, out string? label) {
+        private static bool TryReadHyperlinkFormula(ExcelGridCell cell, out string? label) {
             label = null;
             string? formula = cell.CellFormula?.Text;
             if (string.IsNullOrWhiteSpace(formula) || formula!.IndexOf("HYPERLINK", StringComparison.OrdinalIgnoreCase) < 0) return false;
@@ -297,7 +296,7 @@ namespace OfficeIMO.Excel {
                 label = (match.Groups[2].Success ? match.Groups[2].Value : match.Groups[1].Value).Replace("\"\"", "\"");
                 return true;
             }
-            if (cell.CellValue?.Text is not { Length: > 0 }) return false;
+            if (cell.ValueText is not { Length: > 0 }) return false;
             return formula.TrimStart('=', ' ').StartsWith("HYPERLINK", StringComparison.OrdinalIgnoreCase);
         }
 
@@ -441,11 +440,11 @@ namespace OfficeIMO.Excel {
 
             internal ExcelAccessibilityOptions Options { get; }
 
-            internal string? CellText(Cell cell) {
-                CellValues? type = cell.DataType?.Value;
-                if (type == CellValues.InlineString) return cell.InlineString?.InnerText;
-                string? value = cell.CellValue?.Text;
-                if (type == CellValues.SharedString) {
+            internal string? CellText(ExcelGridCell cell) {
+                ExcelCellValueType? type = cell.ValueType;
+                if (type == ExcelCellValueType.InlineString) return cell.InlineString.InnerText;
+                string? value = cell.ValueText;
+                if (type == ExcelCellValueType.SharedString) {
                     return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
                         index >= 0 && index < _sharedStrings.Length ? _sharedStrings[index].InnerText : null;
                 }
@@ -457,19 +456,30 @@ namespace OfficeIMO.Excel {
             /// Returns the formatting of each text run in the cell: one null entry for plain text that uses the cell font,
             /// or the run properties of every non-empty rich-text run.
             /// </summary>
-            internal IEnumerable<RunProperties?> TextRunFormats(Cell cell) {
+            internal IEnumerable<RunProperties?> TextRunFormats(ExcelGridCell cell) {
                 OpenXmlElement? rich = null;
-                CellValues? type = cell.DataType?.Value;
-                if (type == CellValues.InlineString) {
-                    rich = cell.InlineString;
-                } else if (type == CellValues.SharedString &&
-                    int.TryParse(cell.CellValue?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
+                ExcelCellValueType? type = cell.ValueType;
+                if (type == ExcelCellValueType.InlineString) {
+                    return InlineRunFormats(cell.InlineString);
+                } else if (type == ExcelCellValueType.SharedString &&
+                    int.TryParse(cell.ValueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
                     index >= 0 && index < _sharedStrings.Length) {
                     rich = _sharedStrings[index];
                 }
                 List<Run>? runs = rich?.Elements<Run>().Where(run => !string.IsNullOrWhiteSpace(run.Text?.Text)).ToList();
                 if (runs == null || runs.Count == 0) return new RunProperties?[] { null };
                 return runs.Select(run => run.RunProperties);
+            }
+
+            private static IEnumerable<RunProperties?> InlineRunFormats(OfficeXmlNode inline) {
+                var runs = new List<RunProperties?>();
+                foreach (OfficeXmlNode run in inline.Children(inline.NamespaceId, "r")) {
+                    if (string.IsNullOrWhiteSpace(run.Child(inline.NamespaceId, "t").InnerText)) continue;
+                    OfficeXmlNode properties = run.Child(inline.NamespaceId, "rPr");
+                    runs.Add(properties.Exists ? new RunProperties(System.Text.Encoding.UTF8.GetString(properties.OuterXmlPreservingMarkup())) : null);
+                }
+                if (runs.Count == 0) runs.Add(null);
+                return runs;
             }
 
             internal static string FormatKey(uint styleIndex, RunProperties? run) =>

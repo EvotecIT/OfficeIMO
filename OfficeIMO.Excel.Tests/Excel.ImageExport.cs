@@ -5268,8 +5268,7 @@ namespace OfficeIMO.Tests {
             });
             formats.Count = (uint)formats.Elements<CellFormat>().Count();
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-            Cell cell = worksheet.Descendants<Cell>().First(item => item.CellReference?.Value == "A1");
+            ExcelGridCell cell = sheet.TryGetExistingCell(1, 1)!;
             cell.StyleIndex = styleIndex;
             stylesheet.Save();
         }
@@ -5294,8 +5293,8 @@ namespace OfficeIMO.Tests {
             });
             formats.Count = (uint)formats.Elements<CellFormat>().Count();
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-            Cell cell = worksheet.Descendants<Cell>().First(item => item.CellReference?.Value == cellReference);
+            var (row, column) = ExcelA1.ParseCellRef(cellReference);
+            ExcelGridCell cell = sheet.TryGetExistingCell(row, column)!;
             cell.StyleIndex = styleIndex;
             stylesheet.Save();
         }
@@ -5316,8 +5315,8 @@ namespace OfficeIMO.Tests {
             });
             formats.Count = (uint)formats.Elements<CellFormat>().Count();
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-            Cell cell = worksheet.Descendants<Cell>().First(item => item.CellReference?.Value == cellReference);
+            var (row, column) = ExcelA1.ParseCellRef(cellReference);
+            ExcelGridCell cell = sheet.TryGetExistingCell(row, column)!;
             cell.StyleIndex = styleIndex;
             stylesheet.Save();
         }

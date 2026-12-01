@@ -141,21 +141,21 @@ namespace OfficeIMO.Excel {
                         worksheetSnapshot.AddColumn(column);
                     }
 
-                    var sheetData = worksheet.GetFirstChild<SheetData>();
+                    ExcelWorksheetGrid sheetData = sourceSheet.GetOrCreateSheetData();
                     if (sheetData != null) {
-                        foreach (var row in sheetData.Elements<Row>()) {
+                        foreach (var row in sheetData.Rows) {
                             cancellationToken.ThrowIfCancellationRequested();
-                            var rowIndex = checked((int)(row.RowIndex?.Value ?? 0U));
-                            bool customFormat = row.CustomFormat?.Value == true;
-                            uint? styleIndex = row.StyleIndex?.Value;
-                            byte? outlineLevel = row.OutlineLevel?.Value;
-                            bool collapsed = row.Collapsed?.Value == true;
-                            if (rowIndex > 0 && (row.Hidden?.Value == true || row.CustomHeight?.Value == true || row.Height != null || customFormat || styleIndex != null || outlineLevel != null || collapsed)) {
+                            var rowIndex = checked((int)(row.RowIndex ?? 0U));
+                            bool customFormat = row.CustomFormat == true;
+                            uint? styleIndex = row.StyleIndex;
+                            byte? outlineLevel = row.OutlineLevel;
+                            bool collapsed = row.Collapsed == true;
+                            if (rowIndex > 0 && (row.Hidden == true || row.CustomHeight == true || row.Height != null || customFormat || styleIndex != null || outlineLevel != null || collapsed)) {
                                 worksheetSnapshot.AddRow(new ExcelRowInfo {
                                     Index = rowIndex,
-                                    StoredHeight = row.Height?.Value,
-                                    Hidden = row.Hidden?.Value == true,
-                                    CustomHeight = row.CustomHeight?.Value == true,
+                                    StoredHeight = row.Height,
+                                    Hidden = row.Hidden == true,
+                                    CustomHeight = row.CustomHeight == true,
                                     CustomFormat = customFormat,
                                     StyleIndex = styleIndex,
                                     OutlineLevel = outlineLevel,
@@ -163,44 +163,36 @@ namespace OfficeIMO.Excel {
                                 });
                             }
 
-                            foreach (var cell in row.Elements<Cell>()) {
+                            foreach (var cell in row.Cells()) {
                                 cancellationToken.ThrowIfCancellationRequested();
-                                if (string.IsNullOrWhiteSpace(cell.CellReference?.Value)) {
+                                if (string.IsNullOrWhiteSpace(cell.Reference)) {
                                     continue;
                                 }
 
-                                var cellReference = cell.CellReference!.Value!;
+                                var cellReference = cell.Reference!;
                                 var (_, columnIndex) = ExcelA1.ParseCellRef(cellReference);
                                 if (rowIndex <= 0 || columnIndex <= 0) {
                                     continue;
                                 }
 
-                                // One walk over the cell's children; each SDK child property searches them again.
-                                CellFormula? cellFormula = null;
-                                CellValue? cellValue = null;
-                                InlineString? inlineString = null;
-                                for (OpenXmlElement? child = cell.FirstChild; child != null; child = child.NextSibling()) {
-                                    switch (child) {
-                                        case CellFormula formulaChild: cellFormula ??= formulaChild; break;
-                                        case CellValue valueChild: cellValue ??= valueChild; break;
-                                        case InlineString inlineChild: inlineString ??= inlineChild; break;
-                                    }
-                                }
+                                ExcelGridFormula? cellFormula = cell.CellFormula;
+                                string? cellValue = cell.ValueText;
+                                OfficeXmlNode inlineString = cell.InlineString;
                                 string? storedFormula = cellFormula?.Text;
-                                uint? cellStyleIndex = cell.StyleIndex?.Value;
+                                uint? cellStyleIndex = cell.StyleIndex;
                                 worksheetSnapshot.AddCell(new ExcelCellInfo {
                                     Row = rowIndex,
                                     Column = columnIndex,
                                     // The worksheet DOM is already loaded, so values come from its cells instead of another read of the part.
-                                    Value = readerSheet.ConvertLoadedCell(cell),
+                                    Value = readerSheet.ConvertLoadedCell(cell.Markup),
                                     Formula = resolvedFormulaTexts.TryGetValue(cellReference, out string? formulaText)
                                         ? formulaText
                                         : storedFormula,
                                     StoredFormula = storedFormula,
-                                    FormulaKind = cellFormula == null ? null : cellFormula.FormulaType?.InnerText ?? "normal",
+                                    FormulaKind = cellFormula == null ? null : cellFormula.Markup.Attribute("t") ?? "normal",
                                     HasStoredValue = cellValue != null,
-                                    StoredValue = cellValue?.Text,
-                                    StoredValueType = cell.DataType?.InnerText ?? "n",
+                                    StoredValue = cellValue,
+                                    StoredValueType = cell.ValueType?.ToOpenXmlToken() ?? "n",
                                     StyleIndex = cellStyleIndex,
                                     Style = styleContext != null ? BuildCellStyleSnapshot(styleContext, cellStyleIndex) : null,
                                     Hyperlink = hyperlinkMap.TryGetValue(cellReference, out var hyperlink) ? hyperlink : null,
@@ -287,15 +279,15 @@ namespace OfficeIMO.Excel {
         }
 
         private static IReadOnlyList<ExcelRichTextRun> BuildRichTextRuns(
-            Cell cell,
-            CellValue? cellValue,
-            InlineString? inlineString,
+            ExcelGridCell cell,
+            string? cellValue,
+            OfficeXmlNode inlineString,
             IReadOnlyList<SharedStringItem>? sharedStringItems) {
             IEnumerable<Run> runs;
-            if (inlineString != null) {
-                runs = inlineString.Elements<Run>();
-            } else if (cell.DataType?.Value == CellValues.SharedString
-                && int.TryParse(cellValue?.InnerText, out int sharedStringIndex)
+            if (inlineString.Exists) {
+                return ExcelSheet.ReadInlineRichText(inlineString, decode: false);
+            } else if (cell.ValueType == ExcelCellValueType.SharedString
+                && int.TryParse(cellValue, out int sharedStringIndex)
                 && sharedStringIndex >= 0
                 && sharedStringIndex < (sharedStringItems?.Count ?? 0)) {
                 runs = sharedStringItems![sharedStringIndex].Elements<Run>();

@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Collections.Concurrent;
@@ -150,7 +149,7 @@ namespace OfficeIMO.Excel {
                 overrideMode: mode,
                 sequentialCore: () => {
                     var worksheet = WorksheetRoot;
-                    var sheetData = worksheet.GetFirstChild<SheetData>();
+                    var sheetData = GetOrCreateSheetData();
                     if (sheetData == null) return;
 
                     var calculateWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
@@ -203,18 +202,14 @@ namespace OfficeIMO.Excel {
 
         private HashSet<int> GetAllColumnIndices() {
             var worksheet = WorksheetRoot;
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
             if (sheetData == null) return new HashSet<int>();
 
             var columns = worksheet.GetFirstChild<Columns>();
             HashSet<int> columnIndexes = new HashSet<int>();
 
-            foreach (var row in sheetData.Elements<Row>()) {
-                foreach (var cell in row.Elements<Cell>()) {
-                    var cellRef = cell.CellReference?.Value;
-                    if (string.IsNullOrEmpty(cellRef)) continue;
-                    columnIndexes.Add(GetColumnIndex(cellRef!));
-                }
+            foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(sheetData)) {
+                if (cell.Column > 0) columnIndexes.Add(cell.Column);
             }
 
             if (columns != null) {
@@ -257,11 +252,14 @@ namespace OfficeIMO.Excel {
                 var textContext = CreateAutoFitTextContext();
                 foreach (AutoFitHeaderCell header in GetAutoFitHeaderCells(plan.Columns)) {
                     ct.ThrowIfCancellationRequested();
-                    Cell? cell = TryGetExistingCell(header.Row, header.Column);
-                    if (cell == null) continue;
-                    string text = GetCellAutoFitText(cell, textContext);
+                    ExcelGridRow? row = TryGetRowElement(header.Row, header.Column);
+                    ExcelGridCell? cell = FindSnapshotCell(row, header.Row, header.Column, out ExcelStoredCell? compact);
+                    if (cell == null && !compact.HasValue) continue;
+                    uint styleIndex = cell != null ? GetCellDisplayStyleIndex(cell)
+                        : ResolveDisplayStyleIndex(compact!.Value.HasStyle ? compact.Value.Style : null, row, header.Column);
+                    string text = cell != null ? GetCellAutoFitText(cell, textContext)
+                        : GetCompactAutoFitText(compact!.Value, styleIndex, textContext);
                     if (string.IsNullOrWhiteSpace(text)) continue;
-                    uint styleIndex = GetCellDisplayStyleIndex(cell);
                     double columnWidth = measurer.MeasureHeader(text, styleIndex, header.Bold, header.FilterButton);
                     if (columnWidth > widths[header.TargetIndex]) widths[header.TargetIndex] = columnWidth;
                 }

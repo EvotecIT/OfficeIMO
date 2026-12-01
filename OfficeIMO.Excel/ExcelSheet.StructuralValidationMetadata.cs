@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedDataValidations(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             OfficeXmlNode standard = worksheet.Child(spreadsheet, "dataValidations");
             if (standard.Exists) RemapValidationGroup(standard, extended: false, firstAffectedRow, rowDelta, lastDeletedRow);
 
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
 
         private IEnumerable<OfficeXmlNode> ReadWorksheetExtensionGroups(string uri, string groupName) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            foreach (OfficeXmlNode extensions in WorksheetGridRoot.Children(spreadsheet, "extLst")) {
+            foreach (OfficeXmlNode extensions in WorksheetMetadataRoot.Children(spreadsheet, "extLst")) {
                 foreach (OfficeXmlNode extension in extensions.Children(spreadsheet, "ext")) {
                     if (!string.Equals(extension.Attribute("uri"), uri, StringComparison.OrdinalIgnoreCase)) continue;
                     for (OfficeXmlNode group = extension.Child(Spreadsheet2010Namespace, groupName);

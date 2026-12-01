@@ -6,10 +6,12 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const int WorksheetMarkup = OfficeXmlNamespaces.SpreadsheetML;
 
-        internal T ReadWorksheetObject<T>(Func<OfficeXmlNode, T> read, bool includePendingCells = false) {
+        internal T ReadWorksheetObject<T>(Func<OfficeXmlNode, T> read, bool includePendingCells = false,
+            Func<ExcelWorksheetGrid, T>? readGrid = null) {
             if (includePendingCells) MaterializePendingDirectCellValues();
             return _excelDocument.ExecuteReadWithoutMaterializing(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryReadWorksheetObject(entry, read, out T result, includePendingCells)) return result;
+                if (readGrid != null) return readGrid(GetOrCreateSheetData());
                 return read(ViewWorksheetRoot);
             });
         }

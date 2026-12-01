@@ -1,12 +1,10 @@
-using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Projection {
     /// <summary>Reflects native record changes back into the editable worksheet after a committed save.</summary>
     internal static class XlsbWorksheetIdentity {
-        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-
-        internal static void Restore(OfficeXmlNode worksheet, XlsbSheet native) {
+        internal static void Restore(ExcelSheet sheet, XlsbSheet native) {
+            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
             if (native.UsedRange != null) {
                 OfficeXmlNode dimension = XlsbWorksheetMarkup.Child(worksheet, "dimension");
                 if (dimension.IsNone) {
@@ -16,7 +14,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 }
                 dimension.SetAttribute("ref", native.UsedRange.ToA1Reference());
             }
-            RestoreFormulas(worksheet, native.Cells);
+            RestoreFormulas(sheet, native.Cells);
             if (!string.IsNullOrEmpty(native.Properties?.CodeName)) {
                 OfficeXmlNode properties = XlsbWorksheetMarkup.Child(worksheet, "sheetPr");
                 if (properties.IsNone)
@@ -25,30 +23,18 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
         }
 
-        private static void RestoreFormulas(OfficeXmlNode worksheet, IReadOnlyList<XlsbCell> nativeCells) {
-            Dictionary<string, XlsbCell>? changes = null;
-            foreach (XlsbCell cell in nativeCells) {
-                if (cell.FormulaText != null
-                    || cell.FormulaBytes != null && cell.Kind == XlsbCellValueKind.Text && cell.Value is "") {
-                    (changes ??= new(StringComparer.Ordinal)).Add(ExcelA1.CellReference(cell.Row, cell.Column), cell);
-                }
-            }
-            if (changes == null) return;
-
-            OfficeXmlNode sheetData = XlsbWorksheetMarkup.Child(worksheet, "sheetData");
-            foreach (OfficeXmlNode row in sheetData.Children(Spreadsheet, "row")) {
-                foreach (OfficeXmlNode cell in row.Children(Spreadsheet, "c")) {
-                    if (cell.Attribute("r") is not string reference || !changes.TryGetValue(reference, out XlsbCell? native)) continue;
-                    OfficeXmlNode formula = cell.Child(Spreadsheet, "f");
-                    if (formula.Exists) {
-                        if (native.FormulaText != null) formula.SetInnerText(native.FormulaText);
-                    } else if (native.FormulaText == null) {
-                        cell.Child(Spreadsheet, "is").Remove();
-                        cell.SetAttribute("t", "str");
-                        OfficeXmlNode value = cell.Child(Spreadsheet, "v");
-                        if (value.IsNone) value = XlsbWorksheetMarkup.Append(cell, "v");
-                        value.SetInnerText(string.Empty);
-                    }
+        private static void RestoreFormulas(ExcelSheet sheet, IReadOnlyList<XlsbCell> nativeCells) {
+            foreach (XlsbCell native in nativeCells) {
+                if (native.FormulaText == null
+                    && (native.FormulaBytes == null || native.Kind != XlsbCellValueKind.Text || native.Value is not "")) continue;
+                ExcelGridCell? cell = sheet.TryGetExistingCell(native.Row, native.Column);
+                if (cell == null) continue;
+                if (cell.CellFormula is ExcelGridFormula formula) {
+                    if (native.FormulaText != null) formula.Text = native.FormulaText;
+                } else if (native.FormulaText == null) {
+                    cell.InlineString = default;
+                    cell.ValueType = ExcelCellValueType.String;
+                    cell.ValueText = string.Empty;
                 }
             }
         }

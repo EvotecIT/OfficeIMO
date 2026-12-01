@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Text;
 
 namespace OfficeIMO.Excel {
@@ -18,34 +17,20 @@ namespace OfficeIMO.Excel {
                 return cachedAddress;
             }
 
-            var ws = WorksheetRoot;
-            var sd = ws.GetFirstChild<SheetData>();
-            if (sd == null) {
-                SetFindFirstCacheIfAllowed(null);
-                return null;
-            }
-
+            var grid = GetOrCreateSheetData();
             var sharedStringCache = BuildCellTextSharedStringSnapshot();
             var sharedStringMatches = sharedStringCache.FindIndexesContaining(text, StringComparison.OrdinalIgnoreCase);
-            foreach (var row in sd.Elements<Row>()) {
-                foreach (var cell in row.Elements<Cell>()) {
-                    if (TryGetSharedStringCellIndex(cell, out int sharedStringIndex)) {
-                        if (sharedStringMatches != null && sharedStringMatches.Contains(sharedStringIndex)) {
-                            string? address = cell.CellReference?.Value;
-                            SetFindFirstCacheIfAllowed(address);
-                            return address;
-                        }
-
-                        continue;
-                    }
-
-                    var t = GetCellText(cell);
-                    if (!string.IsNullOrEmpty(t) && t.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0) {
-                        string? address = cell.CellReference?.Value;
-                        SetFindFirstCacheIfAllowed(address);
-                        return address;
-                    }
+            foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(grid)) {
+                if (cell.ValueType == ExcelCellValueType.SharedString
+                    && TryParseCellTextSharedStringIndex(cell.ValueText ?? cell.Cell?.Markup.InnerText, out int sharedStringIndex)) {
+                    if (sharedStringMatches == null || !sharedStringMatches.Contains(sharedStringIndex)) continue;
+                } else if (GetCellText(cell, sharedStringCache).IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0) {
+                    continue;
                 }
+
+                string? address = cell.Reference;
+                SetFindFirstCacheIfAllowed(address);
+                return address;
             }
 
             SetFindFirstCacheIfAllowed(null);
@@ -68,15 +53,15 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 MaterializeDeferredDataSetImportIfNeeded();
                 var ws = WorksheetRoot;
-                var sd = ws.GetFirstChild<SheetData>();
+                var sd = GetOrCreateSheetData();
                 if (sd == null) return;
 
                 var sharedStringCache = BuildCellTextSharedStringSnapshot();
                 var sharedStringMatches = sharedStringCache.FindIndexesContaining(oldText, StringComparison.OrdinalIgnoreCase);
                 int replacementCapacity = sharedStringMatches?.Count ?? 0;
                 var replacements = replacementCapacity > 0
-                    ? new List<(Cell Cell, int TextIndex)>(replacementCapacity)
-                    : new List<(Cell Cell, int TextIndex)>();
+                    ? new List<(ExcelGridCell Cell, int TextIndex)>(replacementCapacity)
+                    : new List<(ExcelGridCell Cell, int TextIndex)>();
                 var distinctReplacementTexts = replacementCapacity > 0
                     ? new List<string>(replacementCapacity)
                     : new List<string>();
@@ -102,8 +87,8 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (var row in sd.Elements<Row>()) {
-                    foreach (var cell in row.Elements<Cell>()) {
+                foreach (var row in sd.Rows) {
+                    foreach (var cell in row.Cells()) {
                         string? current;
                         bool currentContainsOldText;
                         if (TryGetSharedStringCellIndex(cell, out int sharedStringIndex)) {
@@ -166,23 +151,23 @@ namespace OfficeIMO.Excel {
             return replacementTextIndex;
         }
 
-        private static bool TryGetSharedStringCellIndex(Cell cell, out int index) {
+        private static bool TryGetSharedStringCellIndex(ExcelGridCell cell, out int index) {
             index = 0;
-            return cell.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString
-                && TryParseCellTextSharedStringIndex(cell.CellValue?.InnerText ?? cell.InnerText, out index);
+            return cell.ValueType == ExcelCellValueType.SharedString
+                && TryParseCellTextSharedStringIndex(cell.ValueText ?? cell.Markup.InnerText, out index);
         }
 
-        private static bool TryGetReplaceableCellText(Cell cell, out string? text) {
-            var dataType = cell.DataType?.Value;
-            if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString
-                || dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.String) {
-                text = cell.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString
+        private static bool TryGetReplaceableCellText(ExcelGridCell cell, out string? text) {
+            var dataType = cell.ValueType;
+            if (dataType == ExcelCellValueType.InlineString
+                || dataType == ExcelCellValueType.String) {
+                text = cell.ValueType == ExcelCellValueType.InlineString
                     ? ExtractReplaceableInlineString(cell)
-                    : Utilities.ExcelSanitizer.DecodeXString(cell.CellValue?.InnerText ?? string.Empty);
+                    : Utilities.ExcelSanitizer.DecodeXString(cell.ValueText ?? string.Empty);
                 return true;
             }
 
-            if (cell.InlineString != null) {
+            if (cell.InlineString.Exists) {
                 text = ExtractReplaceableInlineString(cell);
                 return true;
             }
@@ -191,33 +176,7 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static string ExtractReplaceableInlineString(Cell cell) {
-            var inline = cell.InlineString;
-            if (inline == null) {
-                return string.Empty;
-            }
-
-            if (inline.Text != null) {
-                return Utilities.ExcelSanitizer.DecodeXString(inline.Text.Text ?? string.Empty);
-            }
-
-            string? first = null;
-            StringBuilder? builder = null;
-            foreach (var run in inline.Elements<Run>()) {
-                string value = Utilities.ExcelSanitizer.DecodeXString(run.Text?.Text ?? string.Empty);
-                if (builder != null) {
-                    builder.Append(value);
-                } else if (first == null) {
-                    first = value;
-                } else {
-                    builder = new StringBuilder(first.Length + value.Length);
-                    builder.Append(first);
-                    builder.Append(value);
-                }
-            }
-
-            return builder?.ToString() ?? first ?? string.Empty;
-        }
+        private static string ExtractReplaceableInlineString(ExcelGridCell cell) => ReadInlineCellText(cell.InlineString);
 
         private static string ReplaceIgnoreCase(string input, string oldValue, string newValue) {
             if (string.IsNullOrEmpty(input) || string.IsNullOrEmpty(oldValue)) return input;

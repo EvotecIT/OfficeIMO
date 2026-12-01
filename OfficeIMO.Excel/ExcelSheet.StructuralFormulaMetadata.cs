@@ -26,17 +26,17 @@ namespace OfficeIMO.Excel {
             var rewrittenExternalChartParts = new HashSet<ChartPart>();
             foreach (Sheet sheetElement in WorkbookRoot.Sheets?.Elements<Sheet>() ?? Enumerable.Empty<Sheet>()) {
                 if (sheetElement.Id?.Value is not string relationshipId
-                    || WorkbookPartRoot.GetPartById(relationshipId) is not WorksheetPart worksheetPart
-                    || worksheetPart.Worksheet == null) {
+                    || WorkbookPartRoot.GetPartById(relationshipId) is not WorksheetPart worksheetPart) {
                     continue;
                 }
 
                 bool isMutatedSheet = ReferenceEquals(worksheetPart, _worksheetPart)
                     || string.Equals(sheetElement.Name?.Value, Name, StringComparison.OrdinalIgnoreCase);
+                ExcelSheet owner = isMutatedSheet ? this : _excelDocument.GetWorksheetForPart(worksheetPart);
                 bool changed = false;
-                foreach (CellFormula formula in includeCellFormulas
-                    ? ExcelWorksheetScan.CellFormulas(worksheetPart.Worksheet)
-                    : Enumerable.Empty<CellFormula>()) {
+                foreach (ExcelGridFormula formula in includeCellFormulas
+                    ? ExcelWorksheetScan.CellFormulas(owner.GetOrCreateSheetData())
+                    : Enumerable.Empty<ExcelGridFormula>()) {
                     if (formula.Text is string formulaText && formulaText.Length > 0) {
                         string rewritten = lastDeletedRow.HasValue
                             ? RewriteDeletedFormulaReferences(
@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (isMutatedSheet
-                        && formula.Reference?.Value is string formulaReference
+                        && formula.Reference is string formulaReference
                         && TryRemapShiftedReferenceListRows(
                             formulaReference,
                             firstAffectedRow,
@@ -75,7 +75,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
-                    if (isMutatedSheet && formula.FormulaType?.Value == CellFormulaValues.DataTable) {
+                    if (isMutatedSheet && formula.FormulaType == ExcelFormulaKind.DataTable) {
                         changed |= RemapDataTableInputReference(
                             formula,
                             firstInput: true,
@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (DataValidation validation in worksheetPart.Worksheet.MetadataDescendants<DataValidation>()) {
+                foreach (DataValidation validation in owner.WorksheetRoot.MetadataDescendants<DataValidation>()) {
                     if (!isMutatedSheet) {
                         changed |= RewriteStructuralFormulaText(
                             validation.Formula1,
@@ -109,7 +109,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (!isMutatedSheet) {
-                    foreach (X14.DataValidation validation in worksheetPart.Worksheet.MetadataDescendants<X14.DataValidation>()) {
+                    foreach (X14.DataValidation validation in owner.WorksheetRoot.MetadataDescendants<X14.DataValidation>()) {
                         changed |= RewriteStructuralFormulaText(
                             validation.DataValidationForumla1?.Formula,
                             firstAffectedRow,
@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (!isMutatedSheet) {
-                    foreach (ConditionalFormattingRule rule in worksheetPart.Worksheet.MetadataDescendants<ConditionalFormattingRule>()) {
+                    foreach (ConditionalFormattingRule rule in owner.WorksheetRoot.MetadataDescendants<ConditionalFormattingRule>()) {
                         foreach (Formula formula in rule.Elements<Formula>()) {
                             changed |= RewriteStructuralFormulaText(
                                 formula,
@@ -163,7 +163,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
-                    foreach (Xm.Formula formula in worksheetPart.Worksheet
+                    foreach (Xm.Formula formula in owner.WorksheetRoot
                         .Descendants<X14.ConditionalFormatting>()
                         .SelectMany(formatting => formatting.Descendants<Xm.Formula>())) {
                         changed |= RewriteStructuralFormulaText(
@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (Hyperlink hyperlink in worksheetPart.Worksheet.MetadataDescendants<Hyperlink>()) {
+                foreach (Hyperlink hyperlink in owner.WorksheetRoot.MetadataDescendants<Hyperlink>()) {
                     if (!string.IsNullOrWhiteSpace(hyperlink.Id?.Value)
                         || string.IsNullOrWhiteSpace(hyperlink.Location?.Value)) {
                         continue;
@@ -204,7 +204,7 @@ namespace OfficeIMO.Excel {
 
                 if (!isMutatedSheet) {
                     foreach (DocumentFormat.OpenXml.Office2010.Excel.Sparkline sparkline
-                        in worksheetPart.Worksheet.MetadataDescendants<DocumentFormat.OpenXml.Office2010.Excel.Sparkline>()) {
+                        in owner.WorksheetRoot.MetadataDescendants<DocumentFormat.OpenXml.Office2010.Excel.Sparkline>()) {
                         changed |= RewriteStructuralFormulaText(
                             sparkline.Formula,
                             firstAffectedRow,
@@ -214,7 +214,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 foreach (X14.SparklineGroup group
-                    in worksheetPart.Worksheet.MetadataDescendants<X14.SparklineGroup>()) {
+                    in owner.WorksheetRoot.MetadataDescendants<X14.SparklineGroup>()) {
                     changed |= RewriteStructuralFormulaText(
                         group.Formula,
                         firstAffectedRow,
@@ -225,7 +225,7 @@ namespace OfficeIMO.Excel {
 
                 // The edited sheet is saved with the workbook; repeating that per edit serializes the whole grid.
                 if (changed && !isMutatedSheet) {
-                    worksheetPart.Worksheet.Save();
+                    owner.SaveWorksheetMetadata();
                 }
 
                 foreach (ExcelPartRef tablePart in ExcelPartRef.FromSdk(worksheetPart).PartsOfKind(ExcelPartKind.Table)) {
@@ -352,7 +352,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool RemapDataTableInputReference(
-            CellFormula formula,
+            ExcelGridFormula formula,
             bool firstInput,
             int firstAffectedRow,
             int rowDelta,

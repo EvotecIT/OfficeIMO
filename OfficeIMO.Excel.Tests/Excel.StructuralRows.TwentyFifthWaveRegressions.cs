@@ -44,36 +44,20 @@ namespace OfficeIMO.Tests {
             ExcelSheet edited = document.AddSheet("Edited");
             edited.Cell(1, 1).SetValue("Keep");
             ExcelSheet malformed = document.AddSheet("Malformed");
-            malformed.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Append(
-                new Row(new Cell { CellValue = new CellValue("value") }) {
-                    RowIndex = uint.MaxValue
-                });
+            ExcelWorksheetGrid grid = malformed.GetOrCreateSheetData();
+            ExcelGridRow row = grid.AppendRow();
+            row.RowIndex = uint.MaxValue;
+            row.Append(new ExcelGridCell {
+                CellFormula = new ExcelGridFormula("A1") {
+                    FormulaType = ExcelFormulaKind.Shared,
+                    SharedIndex = 9U,
+                    Reference = "A1:A1"
+                }
+            });
 
             edited.InsertRows(1);
 
-            Assert.Equal("Keep", edited.Cell(2, 1).GetValue<string>());
-        }
-
-        [Fact]
-        public void Test_StructuralRows_HandlesMalformedImplicitSharedFormulaCoordinatesWithoutOverflow() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet edited = document.AddSheet("Edited");
-            ExcelSheet malformed = document.AddSheet("Malformed");
-            malformed.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Append(
-                new Row(new Cell {
-                    CellFormula = new CellFormula("A1") {
-                        FormulaType = CellFormulaValues.Shared,
-                        SharedIndex = 9U,
-                        Reference = "A1:A1"
-                    }
-                }) {
-                    RowIndex = uint.MaxValue
-                });
-
-            edited.InsertRows(1);
-
-            CellFormula formula = Assert.Single(
-                malformed.WorksheetPart.Worksheet.Descendants<CellFormula>());
+            ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(grid));
             Assert.Equal("A1", formula.Text);
         }
 

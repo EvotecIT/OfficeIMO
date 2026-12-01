@@ -23,7 +23,7 @@ public sealed class ExcelLegacyCalculationSaveTests {
         string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
         var sheet = document.Sheets[0]; sheet.Cell(200, 4).SetFormula("1+2");
-        sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "D200").CellValue = new CellValue("99");
+        ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D200").ValueText = "99";
         var options = new ExcelSaveOptions {
             EvaluateFormulasBeforeSave = mode == "evaluate", ClearCachedFormulaResultsBeforeSave = mode == "clear",
             MarkFormulasDirtyBeforeSave = mode == "dirty", ForceFullCalculationOnOpen = mode == "full"
@@ -36,10 +36,10 @@ public sealed class ExcelLegacyCalculationSaveTests {
         var nativeWorkbook = LegacyXlsWorkbook.Load(output.ToArray(), new LegacyXlsImportOptions { Password = encryptedOutput ? "test-password" : null });
         Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(path), out OfficeCompoundFile? before, out _));
         foreach (var stream in before!.Streams.Where(item => item.Key != "Workbook")) Assert.Equal(stream.Value, nativeWorkbook.SourceCompoundFile!.Streams[stream.Key]);
-        var cell = loaded.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single(item => item.CellReference?.Value == "D200");
+        var cell = loaded.Sheets[0].TryGetExistingCell(200, 4)!;
         Assert.Equal("1+2", cell.CellFormula?.Text);
         if (mode == "clear") Assert.Equal(string.Empty, loaded.Sheets[0].GetCellText(cell));
-        else Assert.Equal(mode == "evaluate" ? "3" : "99", cell.CellValue?.Text);
+        else Assert.Equal(mode == "evaluate" ? "3" : "99", cell.ValueText);
         if (mode != "evaluate") {
             Assert.True(loaded.Sheets[0].WorksheetPart.Worksheet!.GetFirstChild<SheetCalculationProperties>()?.FullCalculationOnLoad?.Value);
             var records = BiffRecordReader.ReadRecords(nativeWorkbook.SourceCompoundFile!.Streams["Workbook"], new());
@@ -54,7 +54,7 @@ public sealed class ExcelLegacyCalculationSaveTests {
         sheet.Cell(1, 1).SetFormula("1+2"); sheet.RecalculateSupportedFormulas();
         byte[] cleared = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  ClearCachedFormulaResultsBeforeSave = true });
         using var blank = ExcelDocument.Load(new MemoryStream(cleared));
-        Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single()));
+        Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].TryGetExistingCell(1, 1)!));
         Assert.True(blank.Sheets[0].WorksheetPart.Worksheet!.GetFirstChild<SheetCalculationProperties>()?.FullCalculationOnLoad?.Value);
         blank.Calculation.EvaluateFormulasBeforeSave = true;
         using var calculated = ExcelDocument.Load(new MemoryStream(blank.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));

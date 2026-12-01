@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -164,14 +165,16 @@ namespace OfficeIMO.Excel {
             foreach (Sheet sheetElement in sheets) {
                 if (sheetElement.Id?.Value is not string relationshipId || WorkbookPartRoot.GetPartById(relationshipId) is not WorksheetPart worksheetPart) continue;
                 bool ownerIsEdited = string.Equals(sheetElement.Name?.Value, editedSheet.Name, StringComparison.OrdinalIgnoreCase);
-                RewriteMutationFormulaLeaves(worksheetPart.Worksheet, editedSheet.Name, ownerIsEdited, transform, plainFormulaShift);
+                ExcelSheet owner = ownerIsEdited ? editedSheet : GetWorksheetForPart(worksheetPart);
+                ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
+                RewriteMutationFormulaLeaves(owner.WorksheetRoot, editedSheet.Name, ownerIsEdited, transform, plainFormulaShift, grid);
                 RewriteMutationHyperlinks(worksheetPart.Worksheet, editedSheet.Name, ownerIsEdited, transform);
                 RewriteMutationDataConsolidationReferences(
                     worksheetPart.Worksheet,
                     editedSheet.Name,
                     transform);
                 if (ownerIsEdited) {
-                    RewriteMutationAddressAttributes(worksheetPart.Worksheet, transform);
+                    RewriteMutationAddressAttributes(owner.WorksheetRoot, transform, grid);
                     RewriteMutationCellWatchesAndSmartTags(worksheetPart.Worksheet, transform);
                     RewriteMutationViewReferences(worksheetPart.Worksheet, transform);
                     RewriteMutationScenarioInputs(worksheetPart.Worksheet, transform);
@@ -304,17 +307,17 @@ namespace OfficeIMO.Excel {
             string editedSheetName,
             bool unqualifiedTargetsEdited,
             Func<ExcelReference, ExcelReference?> transform,
-            ExcelFormulaAxisShift? plainFormulaShift = null) {
+            ExcelFormulaAxisShift? plainFormulaShift = null, ExcelWorksheetGrid? grid = null) {
             if (root == null) return;
-            foreach (OpenXmlLeafTextElement leaf in EnumerateMutationFormulaLeaves(root)) {
-                string text = leaf.Text;
+            foreach (OfficeXmlNode leaf in EnumerateMutationFormulaLeaves(root, grid)) {
+                string text = leaf.InnerText;
                 if (plainFormulaShift.HasValue && (unqualifiedTargetsEdited
                     ? plainFormulaShift.Value.TryRewrite(text, out string plain)
                     : (plain = text).IndexOf('!') < 0)) {
-                    if (!ReferenceEquals(plain, text)) leaf.Text = plain;
+                    if (!ReferenceEquals(plain, text)) leaf.SetInnerText(plain);
                     continue;
                 }
-                leaf.Text = RewriteMutationFormula(text, editedSheetName, unqualifiedTargetsEdited, transform);
+                leaf.SetInnerText(RewriteMutationFormula(text, editedSheetName, unqualifiedTargetsEdited, transform));
             }
         }
 
@@ -422,15 +425,22 @@ namespace OfficeIMO.Excel {
         /// <summary>Limits a worksheet to what can carry a ref or sqref: its metadata and array or shared formula ranges.</summary>
         private static IEnumerable<OpenXmlElement> EnumerateAddressedElements(OpenXmlPartRootElement root) {
             if (root is not Worksheet worksheet) return root.Descendants().Prepend(root);
-            return worksheet.MetadataDescendants<OpenXmlElement>()
-                .Prepend(root)
-                .Concat(ExcelWorksheetScan.CellFormulas(worksheet).Where(static formula => formula.Reference != null));
+            return worksheet.MetadataDescendants<OpenXmlElement>().Prepend(root);
         }
 
         private static void RewriteMutationAddressAttributes(
             OpenXmlPartRootElement? root,
-            Func<ExcelReference, ExcelReference?> transform) {
+            Func<ExcelReference, ExcelReference?> transform,
+            ExcelWorksheetGrid? grid = null) {
             if (root == null) return;
+            if (grid != null) {
+                foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) {
+                    if (formula.Reference is not string reference) continue;
+                    string rewritten = RewriteReferenceList(reference, transform);
+                    if (rewritten == reference) continue;
+                    if (rewritten.Length == 0) formula.Remove(); else formula.Reference = rewritten;
+                }
+            }
             foreach (OpenXmlElement element in EnumerateAddressedElements(root).ToList()) {
                 if (element is Selection || element is DataReference) continue;
                 bool removeElement = false;

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>The declared ZIP member or CAB folder compression, without implying that its payload has been decoded.</summary>
+/// <summary>The declared archive member or containing folder compression, without implying that its payload has been decoded.</summary>
 public enum ArchiveCompression {
     /// <summary>No CAB folder compression applies, for example for external MSI source files.</summary>
     None,
@@ -21,7 +21,9 @@ public enum ArchiveCompression {
     /// <summary>7z LZMA2 compression.</summary>
     Lzma2,
     /// <summary>ZIP Zstandard compression (method 93).</summary>
-    Zstandard
+    Zstandard,
+    /// <summary>RAR5 member compression using the supported managed decoder profile.</summary>
+    Rar5
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>
@@ -78,9 +80,9 @@ public sealed class ArchiveInspectionEntry {
     public int? CabinetOrdinal { get; }
     /// <summary>Authored MSI File.Sequence; null for ZIP/CAB.</summary>
     public int? Sequence { get; }
-    /// <summary>Declared folder compression.</summary>
+    /// <summary>Declared member or containing folder compression.</summary>
     public ArchiveCompression Compression { get; }
-    /// <summary>Raw CAB typeCompress field including codec parameters, or ZIP compression method; null when no compressed source exists.</summary>
+    /// <summary>Raw CAB typeCompress field including codec parameters, or ZIP or RAR5 compression method; null when absent.</summary>
     public ushort? RawCompression { get; }
     /// <summary>Zero-based folder ordinal in the source cabinet.</summary>
     public int? FolderOrdinal { get; }

@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Data;
@@ -31,7 +28,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryInsertDataTableByAppendingRowsCore(DataTable table, int startRow, int startColumn, bool includeHeaders, CancellationToken ct) {
             var sheetData = GetOrCreateSheetData();
-            if (!TryGetEarlierTabularBounds(OfficeXmlNode.FromSdk(sheetData), startRow,
+            if (!TryGetEarlierTabularBounds(sheetData, startRow,
                 out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
 
             int columnCount = table.Columns.Count;
@@ -82,10 +79,10 @@ namespace OfficeIMO.Excel {
             Dictionary<string, int>? sharedStringIndexes = null;
             int rowIndex = startRow;
             bool canCancel = ct.CanBeCanceled;
-            List<Row>? pendingRows = canCancel ? new List<Row>(table.Rows.Count + (includeHeaders ? 1 : 0)) : null;
+            List<ExcelGridRow>? pendingRows = canCancel ? new List<ExcelGridRow>(table.Rows.Count + (includeHeaders ? 1 : 0)) : null;
 
             if (includeHeaders) {
-                Row headerRow = CreateDataTableHeaderRow(rowIndex++, columnReferencePrefixes, table, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
+                ExcelGridRow headerRow = CreateDataTableHeaderRow(rowIndex++, columnReferencePrefixes, table, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
                 if (pendingRows != null) {
                     pendingRows.Add(headerRow);
                 } else {
@@ -98,7 +95,7 @@ namespace OfficeIMO.Excel {
                     ct.ThrowIfCancellationRequested();
                 }
 
-                Row valueRow = canCancel
+                ExcelGridRow valueRow = canCancel
                     ? CreateDataTableValueRow(rowIndex++, columnReferencePrefixes, dataRow, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, canCancel, ct)
                     : CreateDataTableValueRow(rowIndex++, columnReferencePrefixes, dataRow, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes);
                 if (pendingRows != null) {
@@ -153,7 +150,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryInsertTabularRowSourceByAppendingRowsCore(IExcelSheetTabularRowSource source, int startRow, int startColumn, bool includeHeaders, CancellationToken ct, bool preserveMissingValues) {
             var sheetData = GetOrCreateSheetData();
-            if (!TryGetEarlierTabularBounds(OfficeXmlNode.FromSdk(sheetData), startRow,
+            if (!TryGetEarlierTabularBounds(sheetData, startRow,
                 out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
 
             int columnCount = source.ColumnCount;
@@ -205,17 +202,17 @@ namespace OfficeIMO.Excel {
             Dictionary<string, int>? sharedStringIndexes = null;
             int rowIndex = startRow;
             bool canCancel = ct.CanBeCanceled;
-            List<Row>? pendingRows = canCancel ? new List<Row>(rowCount + (includeHeaders ? 1 : 0)) : null;
+            List<ExcelGridRow>? pendingRows = canCancel ? new List<ExcelGridRow>(rowCount + (includeHeaders ? 1 : 0)) : null;
             object?[]? flatValues = null;
             bool useFlatValues = source.TryGetFlatValues(out var sourceFlatValues, out int flatColumnCount) && flatColumnCount == columnCount;
             if (useFlatValues) {
                 flatValues = sourceFlatValues;
             }
 
-            Row? firstAppendedRow = null;
+            ExcelGridRow? firstAppendedRow = null;
             try {
                 if (includeHeaders) {
-                    Row headerRow = CreateTabularRowSourceHeaderRow(rowIndex++, columnReferencePrefixes, source, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
+                    ExcelGridRow headerRow = CreateTabularRowSourceHeaderRow(rowIndex++, columnReferencePrefixes, source, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
                     if (pendingRows != null) {
                         pendingRows.Add(headerRow);
                     } else {
@@ -229,7 +226,7 @@ namespace OfficeIMO.Excel {
                         ct.ThrowIfCancellationRequested();
                     }
 
-                    Row valueRow;
+                    ExcelGridRow valueRow;
                     if (flatValues != null && !canCancel) {
                         valueRow = CreateTabularRowSourceValueRow(rowIndex++, columnReferencePrefixes, flatValues, sourceRowIndex * columnCount, columnCount, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
                     } else if (flatValues != null) {
@@ -259,12 +256,7 @@ namespace OfficeIMO.Excel {
                 // The direct path avoids retaining every generated row in a second collection.
                 // If the source fails, remove the appended tail to preserve the existing
                 // all-or-nothing worksheet contract without paying that steady-state cost.
-                OpenXmlElement? current = firstAppendedRow;
-                while (current != null) {
-                    OpenXmlElement? next = current.NextSibling();
-                    current.Remove();
-                    current = next;
-                }
+                if (firstAppendedRow != null) sheetData.RemoveTail(firstAppendedRow);
 
                 throw;
             }
@@ -282,25 +274,17 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool TryGetEarlierTabularBounds(
-            OfficeXmlNode sheetData, int startRow, out int minRow, out int minColumn, out int maxRow, out int maxColumn) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelWorksheetGrid sheetData, int startRow, out int minRow, out int minColumn, out int maxRow, out int maxColumn) {
             minRow = minColumn = int.MaxValue;
             maxRow = maxColumn = 0;
-            foreach (OfficeXmlNode row in sheetData.Children(spreadsheet, "row")) {
-                uint? explicitIndex = ReadLayoutUInt32(row, "r");
-                if (!explicitIndex.HasValue) return false;
-                int index = checked((int)explicitIndex.Value);
-                if (index >= startRow) return false;
+            foreach (ExcelGridRow row in sheetData.Rows) {
+                if (row.RowIndex is not uint explicitIndex || explicitIndex >= startRow) return false;
+                int index = checked((int)explicitIndex);
                 if (index <= 0) continue;
 
-                // Unordered compact rows need the same reference normalization as individual cell reads.
-                if (row.SdkElement is ExcelStoredRow stored) NormalizeReadRuleRow(stored);
-                foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
-                    string? reference = cell.Attribute("r");
-                    if (string.IsNullOrEmpty(reference)) continue;
-                    int column = ExcelA1.ParseColumnIndexFromCellReference(reference!);
+                NormalizeReadRuleRow(row);
+                foreach ((int _, int column) in EnumerateRowCoordinates(row, index)) {
                     if (column <= 0) continue;
-
                     minRow = Math.Min(minRow, index);
                     maxRow = Math.Max(maxRow, index);
                     minColumn = Math.Min(minColumn, column);

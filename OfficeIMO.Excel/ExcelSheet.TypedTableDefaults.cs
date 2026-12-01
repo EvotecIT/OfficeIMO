@@ -11,7 +11,7 @@ public partial class ExcelSheet {
             if ((options as ExcelTableOptions)?.AutoFit != false && table.Range is { } range) {
                 var (_, firstColumn, _, lastColumn) = ExcelA1.ParseRange(range);
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode definitions = WorksheetGridRoot.Child(spreadsheet, "cols");
+                OfficeXmlNode definitions = WorksheetMetadataRoot.Child(spreadsheet, "cols");
                 var explicitlySized = new bool[lastColumn - firstColumn + 1];
                 foreach (OfficeXmlNode definition in definitions.Children(spreadsheet, "col")) {
                     if (ReadLayoutUInt32(definition, "min") is not uint min || ReadLayoutUInt32(definition, "max") is not uint max

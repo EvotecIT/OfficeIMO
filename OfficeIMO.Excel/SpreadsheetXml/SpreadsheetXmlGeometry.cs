@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel.SpreadsheetXml;
 internal static class SpreadsheetXmlGeometry {
     internal static uint?[] ReadColumns(XElement table, ExcelSheet sheet, OfficeXmlNode stylesheet, IReadOnlyDictionary<string, uint> styles, SpreadsheetXmlContext context) {
         var result = new uint?[257];
-        var worksheet = sheet.WorksheetPart.Worksheet!;
+        var worksheet = sheet.WorksheetRoot;
         var format = worksheet.GetFirstChild<SheetFormatProperties>() ?? new SheetFormatProperties { DefaultRowHeight = 15 };
         double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(stylesheet, context) : 7;
         if (table.Attribute(Ss + "DefaultColumnWidth") is XAttribute width) format.DefaultColumnWidth = Width(width.Value, digit);

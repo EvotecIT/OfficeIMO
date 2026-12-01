@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
 
             WriteLock(() => {
                 string text = string.IsNullOrEmpty(display) ? url : display!;
-                Cell? cell = null;
+                ExcelGridCell? cell = null;
                 bool buffered = TrySetPendingHyperlinkCell(row, column, text);
                 if (!buffered) {
                     cell = GetCell(row, column);
@@ -291,8 +291,8 @@ namespace OfficeIMO.Excel {
             SetInternalLink(row, column, loc, display, style, tooltip);
         }
 
-        private void ApplyHyperlinkStyle(Cell cell) {
-            uint baseStyle = cell.StyleIndex?.Value ?? 0U;
+        private void ApplyHyperlinkStyle(ExcelGridCell cell) {
+            uint baseStyle = cell.StyleIndex ?? 0U;
             cell.StyleIndex = _excelDocument.EditCellStyles(styles => styles.DeriveFont(baseStyle, font => {
                 ExcelStylesheet.SetFontColor(font, new ExcelStyleColor("rgb", "FF0563C1"));
                 ExcelStylesheet.SetFontProperty(font, "u", true, "single");

@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
                 return new ExcelCellStyleInfo();
             }
 
-            return GetCellStyleByIndex(cell.StyleIndex?.Value ?? 0U);
+            return GetCellStyleByIndex(cell.StyleIndex ?? 0U);
         }
 
         /// <summary>Reads a cell's style, resolving its style index through a read-pass <paramref name="cache"/>.</summary>
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
                 return new ExcelCellStyleInfo();
             }
 
-            return GetCellStyleByIndex(cell.StyleIndex?.Value ?? 0U, cache);
+            return GetCellStyleByIndex(cell.StyleIndex ?? 0U, cache);
         }
 
         /// <summary>
@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
             return (row, column) => TryGetExistingCell(row, column) is { } cell
-                ? ReadCellStyleSnapshot(cell.StyleIndex?.Value ?? 0U, workbook, stylesheet)
+                ? ReadCellStyleSnapshot(cell.StyleIndex ?? 0U, workbook, stylesheet)
                 : new ExcelCellStyleInfo();
         }
 

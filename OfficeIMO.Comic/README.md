@@ -1,6 +1,7 @@
 # OfficeIMO.Comic
 
-Read CBZ, CBT, CB7 and stored RAR5 CBR comics as sequences of numbered page images. An optional `ComicInfo.xml`
+Read CBZ, CBT, CB7 and CBR comics as sequences of numbered page images.
+CBR supports the [RAR5 read profile](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). An optional `ComicInfo.xml`
 provides the title, contributors, cover and page bookmarks.
 A comic named `.cbr` can also contain ZIP or 7z data.
 

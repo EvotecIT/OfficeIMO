@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
                     stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                     uint childFormatIndex = stylesheet.CellFormats.Count!.Value - 1;
 
-                    Cell openXmlCell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
+                    ExcelGridCell openXmlCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     openXmlCell.StyleIndex = childFormatIndex;
                     stylesheet.Save();
 
@@ -141,13 +141,13 @@ namespace OfficeIMO.Tests {
                     stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                     uint blankStyleIndex = stylesheet.CellFormats.Count!.Value - 1;
 
-                    Cell blankCell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>()
-                        .Single(cell => string.Equals(cell.CellReference?.Value, "B2", StringComparison.OrdinalIgnoreCase));
+                    ExcelGridCell blankCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                        .Single(cell => string.Equals(cell.Reference, "B2", StringComparison.OrdinalIgnoreCase));
                     blankCell.StyleIndex = blankStyleIndex;
-                    blankCell.DataType = null;
-                    blankCell.RemoveAllChildren<CellValue>();
-                    blankCell.RemoveAllChildren<InlineString>();
-                    blankCell.RemoveAllChildren<CellFormula>();
+                    blankCell.ValueType = null;
+                    blankCell.ValueText = null;
+                    blankCell.InlineString = default;
+                    blankCell.CellFormula = null;
                     stylesheet.Save();
 
                     document.Save(xlsOutputPath);
@@ -202,14 +202,14 @@ namespace OfficeIMO.Tests {
                     stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
                     uint blankStyleIndex = stylesheet.CellFormats.Count!.Value - 1;
 
-                    Cell blankCell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>()
-                        .Single(cell => string.Equals(cell.CellReference?.Value, "B2", StringComparison.OrdinalIgnoreCase));
+                    ExcelGridCell blankCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                        .Single(cell => string.Equals(cell.Reference, "B2", StringComparison.OrdinalIgnoreCase));
                     blankCell.StyleIndex = blankStyleIndex;
-                    blankCell.DataType = CellValues.InlineString;
-                    blankCell.RemoveAllChildren<CellValue>();
-                    blankCell.RemoveAllChildren<InlineString>();
-                    blankCell.RemoveAllChildren<CellFormula>();
-                    blankCell.Append(new InlineString(new Text(string.Empty)));
+                    blankCell.ValueType = ExcelCellValueType.InlineString;
+                    blankCell.ValueText = null;
+                    blankCell.InlineString = default;
+                    blankCell.CellFormula = null;
+                    blankCell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(string.Empty)).OuterXml);
                     stylesheet.Save();
 
                     document.Save(xlsOutputPath);

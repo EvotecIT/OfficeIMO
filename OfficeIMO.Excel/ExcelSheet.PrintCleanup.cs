@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Maintains print metadata, normalizing break entries only during an explicit workbook repair.</summary>
         internal void CleanupPrintArtifacts(bool repairPageBreaks = false) {
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             CleanPrintBreaks(worksheet.Child(PrintNamespace, "rowBreaks"), (uint)ExcelA1.MaxRows, MaxExcelColumnIndex, repairPageBreaks);
             CleanPrintBreaks(worksheet.Child(PrintNamespace, "colBreaks"), (uint)ExcelA1.MaxColumns, MaxExcelRowIndex, repairPageBreaks);
 

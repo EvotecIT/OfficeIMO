@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#EEEEEE"));
 
                     Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                    uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                     var gray125Fill = new Fill(new PatternFill {
                         PatternType = PatternValues.Gray125,
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(workbook.TryResolveColor(cellFormat.FillBackgroundColorIndex, out string? backgroundColor));
                 Assert.Equal("FFABCDEF", backgroundColor);
 
-                Cell projectedCell = result.Document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single();
+                ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
                 Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Fill projectedFill = projectedStylesheet.Fills!.Elements<Fill>().ElementAt((int)projectedFormat.FillId!.Value);

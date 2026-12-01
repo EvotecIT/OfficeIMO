@@ -254,51 +254,46 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void EditsThroughTheSdkPackageMixWithEditsThroughTheModel() {
-            byte[] source = CreateWorkbook();
-            byte[] saved;
-            using (var document = ExcelDocument.Load(new MemoryStream(source))) {
-                document.Sheets[0].Cell(2, 1).SetValue("before the package");
-                DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package = document.OpenXmlDocument;
+        public void ModelEditsKeepCellsWrittenByAnIndependentProducer() {
+            using var source = new MemoryStream();
+            byte[] original = CreateWorkbook();
+            source.Write(original, 0, original.Length);
+            source.Position = 0;
+            using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(source, true)) {
                 AppendInlineText(package, "Second", 5, "through the package");
-                document.Sheets[0].Cell(3, 1).SetValue("after the package");
-                document.Sheets[1].Cell(6, 1).SetValue(9.5);
-                Assert.Same(package, document.OpenXmlDocument);
-                using var output = new MemoryStream();
-                document.Save(output);
-                saved = output.ToArray();
             }
 
-            using var reread = ExcelDocument.Load(new MemoryStream(saved));
-            Assert.Equal("before the package", reread.Sheets[0].Cell(2, 1).GetValue().Value);
-            Assert.Equal("after the package", reread.Sheets[0].Cell(3, 1).GetValue().Value);
+            using var document = ExcelDocument.Load(new MemoryStream(source.ToArray()));
+            document.Sheets[0].Cell(2, 1).SetValue("first edit");
+            document.Sheets[0].Cell(3, 1).SetValue("second edit");
+            document.Sheets[1].Cell(6, 1).SetValue(9.5);
+            using var reread = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal("first edit", reread.Sheets[0].Cell(2, 1).GetValue().Value);
+            Assert.Equal("second edit", reread.Sheets[0].Cell(3, 1).GetValue().Value);
             Assert.Equal("through the package", reread.Sheets[1].Cell(5, 1).GetValue().Value);
             Assert.Equal(9.5, reread.Sheets[1].Cell(6, 1).GetValue().Value);
             Assert.Equal("Untouched", reread.Sheets[1].Cell(1, 1).GetValue().Value);
         }
 
         [Fact]
-        public void AWorkbookCreatedAndEditedOnlyThroughTheSdkPackageSaves() {
-            byte[] saved;
-            using (var stream = new MemoryStream()) {
-                using (var document = ExcelDocument.Create(stream)) {
-                    DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package = document.OpenXmlDocument;
-                    var workbookPart = package.WorkbookPart!;
-                    var worksheetPart = workbookPart.AddNewPart<DocumentFormat.OpenXml.Packaging.WorksheetPart>();
-                    worksheetPart.Worksheet = new DocumentFormat.OpenXml.Spreadsheet.Worksheet(new DocumentFormat.OpenXml.Spreadsheet.SheetData());
-                    var sheets = workbookPart.Workbook.Sheets ??= workbookPart.Workbook.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.Sheets());
-                    sheets.Append(new DocumentFormat.OpenXml.Spreadsheet.Sheet {
+        public void AWorkbookAuthoredWithTheSdkCanBeSavedByTheEngine() {
+            using var source = new MemoryStream();
+            using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Create(
+                source, DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook)) {
+                var workbookPart = package.AddWorkbookPart();
+                var worksheetPart = workbookPart.AddNewPart<DocumentFormat.OpenXml.Packaging.WorksheetPart>();
+                worksheetPart.Worksheet = new DocumentFormat.OpenXml.Spreadsheet.Worksheet(new DocumentFormat.OpenXml.Spreadsheet.SheetData());
+                workbookPart.Workbook = new DocumentFormat.OpenXml.Spreadsheet.Workbook(new DocumentFormat.OpenXml.Spreadsheet.Sheets(
+                    new DocumentFormat.OpenXml.Spreadsheet.Sheet {
                         Name = "Raw",
                         SheetId = 1U,
                         Id = workbookPart.GetIdOfPart(worksheetPart)
-                    });
-                    AppendInlineText(package, "Raw", 1, "only the package");
-                    document.Save();
-                }
-                saved = stream.ToArray();
+                    }));
+                AppendInlineText(package, "Raw", 1, "only the package");
             }
 
-            using var reread = ExcelDocument.Load(new MemoryStream(saved));
+            using var document = ExcelDocument.Load(new MemoryStream(source.ToArray()));
+            using var reread = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
             Assert.Equal("Raw", reread.Sheets[0].Name);
             Assert.Equal("only the package", reread.Sheets[0].Cell(1, 1).GetValue().Value);
         }

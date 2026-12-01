@@ -284,9 +284,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal("42", b2);
             Assert.Equal("50", b3);
 
-            Cell formulaCell = Assert.Single(
-                sheet.DeferredMetadataWorksheetPart.Worksheet.Descendants<Cell>(),
-                cell => cell.CellReference?.Value == "B3");
+            ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.FormulaCells(sheet.GetOrCreateSheetData()),
+                cell => cell.Reference == "B3");
             Assert.Equal("SUM(B2,8)", formulaCell.CellFormula?.Text);
             CalculationProperties calculation = Assert.IsType<CalculationProperties>(
                 document.WorkbookRoot.GetFirstChild<CalculationProperties>());
@@ -371,12 +370,12 @@ namespace OfficeIMO.Tests {
             Assert.True(decorated.WrapText);
             Assert.NotNull(decorated.Border);
 
-            Cell formulaCell = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Cell>(),
-                cell => string.Equals(cell.CellReference?.Value, "B2", StringComparison.Ordinal));
+            ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
+                cell => string.Equals(cell.Reference, "B2", StringComparison.Ordinal));
             Assert.Equal("SUM(A3,A4)", formulaCell.CellFormula?.Text);
             Assert.True(sheet.TryGetCellText(2, 2, out string? cachedFormulaValue));
             Assert.Equal("1234.6928", cachedFormulaValue);
-            Assert.Equal(4U, formulaCell.StyleIndex?.Value);
+            Assert.Equal(4U, formulaCell.StyleIndex);
 
             ExcelNativeCellValueInfo boolean = AssertCellValue(sheet, 3, 2);
             Assert.Equal(ExcelCellValueKind.Boolean, boolean.Kind);
@@ -399,8 +398,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new DateTime(2024, 2, 29), AssertCellValue(sheet, 2, 1).DateTimeValue);
             Assert.True(sheet.TryGetCellText(3, 1, out string? percentValue));
             Assert.Equal("0.2", percentValue);
-            Cell formulaCell = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Cell>(),
-                cell => string.Equals(cell.CellReference?.Value, "B2", StringComparison.Ordinal));
+            ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
+                cell => string.Equals(cell.Reference, "B2", StringComparison.Ordinal));
             Assert.Equal("SUM(A3,A4)", formulaCell.CellFormula?.Text);
             AssertFormulaPayloadEqual(original, rewritten, "xl/worksheets/sheet1.bin", (2, 2));
             AssertPackageEntriesEqualExcept(original, rewritten, "xl/worksheets/sheet1.bin");
@@ -636,10 +635,10 @@ namespace OfficeIMO.Tests {
             Assert.True(hyperlink.IsExternal);
             Assert.Equal("../docs/zażółć-rewrite.pdf", hyperlink.Target);
             Assert.Equal("Added after load", hyperlink.Tooltip);
-            Cell styledCell = Assert.Single(
-                reloaded.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>(),
-                cell => cell.CellReference?.Value == "A1");
-            uint styleIndex = Assert.IsType<DocumentFormat.OpenXml.UInt32Value>(styledCell.StyleIndex).Value;
+            ExcelGridCell styledCell = Assert.Single(
+                ExcelWorksheetScan.Cells(reloaded.Sheets[0].GetOrCreateSheetData()),
+                cell => cell.Reference == "A1");
+            uint styleIndex = Assert.IsType<uint>(styledCell.StyleIndex);
             Stylesheet stylesheet = Assert.IsType<Stylesheet>(reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet);
             CellFormat hyperlinkFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt(checked((int)styleIndex));
             DocumentFormat.OpenXml.Spreadsheet.Font hyperlinkFont = stylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>()
@@ -1031,8 +1030,8 @@ namespace OfficeIMO.Tests {
             byte[] original = File.ReadAllBytes(GetExcelGeneratedXlsbFixturePath());
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original, writable: false));
             document.Sheets[0].Cell(3, 2).SetValue(51D);
-            Cell formulaCell = Assert.Single(document.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>(),
-                cell => string.Equals(cell.CellReference?.Value, "B3", StringComparison.Ordinal));
+            ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()),
+                cell => string.Equals(cell.Reference, "B3", StringComparison.Ordinal));
             Assert.NotNull(formulaCell.CellFormula);
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -1040,8 +1039,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(rewritten, writable: false));
             Assert.True(reloaded.Sheets[0].TryGetCellText(3, 2, out string? cachedValue));
             Assert.Equal("51", cachedValue);
-            Cell reloadedFormulaCell = Assert.Single(reloaded.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>(),
-                cell => string.Equals(cell.CellReference?.Value, "B3", StringComparison.Ordinal));
+            ExcelGridCell reloadedFormulaCell = Assert.Single(ExcelWorksheetScan.Cells(reloaded.Sheets[0].GetOrCreateSheetData()),
+                cell => string.Equals(cell.Reference, "B3", StringComparison.Ordinal));
             Assert.Equal("SUM(B2,8)", reloadedFormulaCell.CellFormula?.Text);
             AssertFormulaPayloadEqual(original, rewritten, "xl/worksheets/sheet1.bin", (3, 2));
         }
@@ -1142,9 +1141,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument converted = ExcelDocument.Load(new MemoryStream(xlsx, writable: false));
             Assert.True(converted.Sheets[0].TryGetCellText(2, 2, out string? value));
             Assert.Equal("43", value);
-            Cell formulaCell = Assert.Single(
-                converted.Sheets[0].DeferredMetadataWorksheetPart.Worksheet.Descendants<Cell>(),
-                cell => cell.CellReference?.Value == "B3");
+            ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.FormulaCells(converted.Sheets[0].GetOrCreateSheetData()),
+                cell => cell.Reference == "B3");
             Assert.Equal("SUM(B2,8)", formulaCell.CellFormula?.Text);
         }
 

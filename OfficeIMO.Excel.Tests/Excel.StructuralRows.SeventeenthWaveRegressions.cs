@@ -58,10 +58,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue(1);
             sheet.Cell(2, 2).SetValue(2);
-            Cell owner = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B2");
-            owner.CellFormula = new CellFormula {
-                FormulaType = CellFormulaValues.DataTable,
+            ExcelGridCell owner = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B2");
+            owner.CellFormula = new ExcelGridFormula {
+                FormulaType = ExcelFormulaKind.DataTable,
                 Reference = "B2:B3",
                 R1 = "A1"
             };

@@ -36,18 +36,18 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(5)]
-    public void ReportsTheAuthoredCompressionProfileForASelectedMember(int method) {
-        byte[] data = Fixture($"compressed-{method}.rar");
+    public void ReadsEachSupportedMethodWithTheAuthoredCompressionProfile(int method) {
+        byte[] data = Fixture($"method-{method}.rar");
         using var input = new MemoryStream(data, writable: false);
         Rar5ArchiveEntry entry = Assert.Single(ArchiveReader.ListRar5(input));
         Assert.Equal(method, entry.CompressionMethod);
         Assert.Equal(128 * 1024, entry.DictionarySize);
-        Assert.False(entry.CanRead);
-        var error = Assert.Throws<Rar5CompressionNotSupportedException>(() => ArchiveReader.ReadRar5(data));
-        Assert.Equal(entry.Name, error.EntryName);
-        Assert.Equal(method, error.Method);
-        Assert.Equal(entry.DictionarySize, error.DictionarySize);
-        Assert.Contains(entry.Name, error.Message, StringComparison.Ordinal);
+        Assert.True(entry.CanRead);
+        ArchiveEntryData decoded = Assert.Single(ArchiveReader.ReadRar5(data));
+        Assert.Equal(entry.RelativePath, decoded.RelativePath);
+        Assert.Equal(7, decoded.Length);
+        using var output = new MemoryStream(decoded.Data, writable: false);
+        Assert.Equal("37e32e83c18819175942bb2bdbdd43a16ea9111d4df498307d50489bec4a4f9a", Sha256(output));
     }
 
     [Theory]

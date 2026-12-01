@@ -13,6 +13,7 @@ namespace OfficeIMO.Excel {
             _worksheetPart = part;
             _spillOwnership = null;
             _worksheetPersistence = null;
+            _worksheetGridAttachment = null;
             if (sparklineGroups != null) {
                 Persistence.SparklineGroups = sparklineGroups;
                 if (worksheetPartChanged) BindSparklineHandlesToSdk();

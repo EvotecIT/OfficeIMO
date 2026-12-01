@@ -455,7 +455,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static IReadOnlyList<KeyValuePair<string, string>> ReadCellStyles(ExcelSheet sheet) =>
-            sheet.ReadWorksheetObject(worksheet => {
+            sheet.ReadWorksheetObject<IReadOnlyList<KeyValuePair<string, string>>>(worksheet => {
                 var styles = new List<KeyValuePair<string, string>>();
                 foreach (var cell in worksheet.ContentDescendants(OfficeXmlNamespaces.SpreadsheetML, "c")) {
                     string? address = cell.Attribute("r");
@@ -464,7 +464,10 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 return styles;
-            }, includePendingCells: true);
+            }, includePendingCells: true, readGrid: grid => ExcelWorksheetScan.ReadCells(grid)
+                .Where(cell => !string.IsNullOrWhiteSpace(cell.Reference))
+                .Select(cell => new KeyValuePair<string, string>(cell.Reference!, cell.StyleIndex?.ToString(CultureInfo.InvariantCulture) ?? string.Empty))
+                .ToArray());
 
         private static void CompareSheetSnapshots(ExcelWorkbookInfo leftSnapshot, ExcelWorkbookInfo rightSnapshot, string sheetName, ICollection<ExcelWorkbookDifference> differences, int maxDifferences, ExcelWorkbookDiffOptions options) {
             ExcelWorksheetInfo? left = leftSnapshot.Worksheets.FirstOrDefault(sheet => string.Equals(sheet.Name, sheetName, StringComparison.OrdinalIgnoreCase));

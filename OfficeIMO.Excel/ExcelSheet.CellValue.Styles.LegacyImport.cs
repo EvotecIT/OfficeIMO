@@ -53,9 +53,9 @@ namespace OfficeIMO.Excel {
 
             WriteLockConditional(() => {
                 EnsureCellPayloadWritable(row, column);
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 ExcelWorksheetScan.SetValueText(cell, errorText);
-                cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Error;
+                cell.ValueType = ExcelCellValueType.Error;
                 ExcelWorksheetScan.RemoveInlineString(cell);
                 CompleteCellValueMutation(row, column);
             });
@@ -91,8 +91,8 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                SheetData sheetData = GetOrCreateSheetData();
-                Row row = GetOrCreateRowElement(sheetData, rowIndex);
+                ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
+                ExcelGridRow row = GetOrCreateRowElement(sheetData, rowIndex);
                 row.StyleIndex = styleIndex;
                 row.CustomFormat = true;
                 if (save) {
@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 cell.StyleIndex = styleIndex;
                 ClearHeaderCacheForCellMutation(row, column);
                 if (save) {
@@ -188,8 +188,8 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
-                uint baseStyle = cell.StyleIndex?.Value ?? 0U;
+                ExcelGridCell cell = GetCell(row, column);
+                uint baseStyle = cell.StyleIndex ?? 0U;
                 cell.StyleIndex = _excelDocument.EditCellStyles(styles => derive(styles, baseStyle));
             });
         }

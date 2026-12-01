@@ -12,11 +12,10 @@ namespace OfficeIMO.Tests {
             document.SetNamedRange("Other", "'Data'!C1");
 
             var package = document.OpenXmlDocument;
-            var formula = package.WorkbookPart!.WorksheetParts.Single().Worksheet
-                .Descendants<DocumentFormat.OpenXml.Spreadsheet.CellFormula>().Single();
-            Assert.True(formula.CalculateCell?.Value);
+            var formula = Assert.Single(ExcelWorksheetScan.CellFormulas(sheet.GetOrCreateSheetData()));
+            Assert.True(formula.CalculateCell);
             string workbookXml;
-            using (var reader = new StreamReader(package.WorkbookPart.GetStream(FileMode.Open, FileAccess.Read))) workbookXml = reader.ReadToEnd();
+            using (var reader = new StreamReader(package.WorkbookPart!.GetStream(FileMode.Open, FileAccess.Read))) workbookXml = reader.ReadToEnd();
             Assert.Contains("name=\"Rate\"", workbookXml);
             Assert.Contains("name=\"Other\"", workbookXml);
         }

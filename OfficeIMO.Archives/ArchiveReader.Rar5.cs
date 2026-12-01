@@ -35,7 +35,7 @@ public static partial class ArchiveReader {
         CancellationToken cancellationToken = default) =>
         WithRar5Volumes(volumes, options, cancellationToken, archive => archive.Describe(volumes.Count));
 
-    /// <summary>Returns selected stored RAR5 files in primary header order after verifying their checksums.
+    /// <summary>Returns selected supported RAR5 files in primary header order after verifying their checksums.
     /// The caller must keep source bytes unchanged for the duration of the read.</summary>
     public static IReadOnlyList<ArchiveEntryData> ReadRar5(byte[] data, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -48,7 +48,7 @@ public static partial class ArchiveReader {
         return ReadRar5(Rar5Archive.Open(source, limits, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Reads and verifies selected stored RAR5 entries from the stream's current position to EOF, leaving it open.</summary>
+    /// <summary>Reads and verifies selected supported RAR5 entries from the stream's current position to EOF, leaving it open.</summary>
     public static IReadOnlyList<ArchiveEntryData> ReadRar5(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
@@ -58,7 +58,7 @@ public static partial class ArchiveReader {
         return ReadRar5(Rar5Archive.Open(snapshot, limits, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Returns the verified stored files of a complete RAR5 set supplied in volume order.
+    /// <summary>Returns the verified files of a complete RAR5 set supplied in volume order.
     /// Each stream is read from its current position to EOF and left open.</summary>
     public static IReadOnlyList<ArchiveEntryData> ReadRar5Volumes(IReadOnlyList<Stream> volumes, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) =>

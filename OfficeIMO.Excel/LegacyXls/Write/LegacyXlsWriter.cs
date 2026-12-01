@@ -603,6 +603,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
+        internal static OfficeXmlNode ReadWorksheetGrid(ExcelSheet sheet) {
+            ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
+            foreach (ExcelGridRow row in grid.Rows) {
+                if (row.CompactCount != 0) row.Cells();
+            }
+            return grid.Root;
+        }
+
         private static List<LegacyXlsCell> ExtractCells(
             ExcelSheet sheet,
             SharedStringLookup sharedStrings,
@@ -611,7 +619,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelDateSystem dateSystem,
             LegacyXlsFormulaNameIndex formulaNameIndex,
             LegacyXlsFontTable fontTable) {
-            OfficeXmlNode data = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetData");
+            OfficeXmlNode data = ReadWorksheetGrid(sheet);
             var cells = new List<LegacyXlsCell>();
             if (data.IsNone) {
                 return cells;
@@ -895,10 +903,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return ConvertCachedFormulaCell(cell, sharedStrings, row, column, styleIndex, dateSystem, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload, address);
         }
 
-        // The SDK-backed model still exposes typed scalar slots. Use them without allocating an attribute list
-        // for every omitted cell style or type while the same encoder also accepts owned worksheet nodes.
-        internal static string? ReadCellType(OfficeXmlNode cell) =>
-            cell.Attribute("t");
+        internal static string? ReadCellType(OfficeXmlNode cell) {
+            string? type = cell.Attribute("t");
+            return ExcelGridCell.ParseValueType(type).HasValue ? type : null;
+        }
 
         internal static uint? ReadCellStyleIndex(OfficeXmlNode cell) {
             if (cell.Attribute("s") is not string style) return null;

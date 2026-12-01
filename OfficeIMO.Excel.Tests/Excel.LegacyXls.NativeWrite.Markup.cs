@@ -1,14 +1,29 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.LegacyXls;
+using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Write;
+using System.Text;
 using System.Xml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
 
 public partial class Excel {
+    private const string LegacyXlsMarkupNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+    private static ExcelGridCell GetLegacyXlsMarkupCell(ExcelSheet sheet) =>
+        Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()));
+
+    private static void AppendLegacyXlsCellFragment(ExcelGridCell cell, string xml) {
+        byte[] bytes = Encoding.UTF8.GetBytes(xml);
+        var fragment = OfficeXmlTree.Parse(bytes, bytes.Length, cell.Markup.Tree!.Namespaces);
+        cell.Markup.InsertFragment(fragment, default, cell.Markup.LastChild);
+    }
+
     [Fact]
     public void LegacyXls_NativeSave_RejectsProcessingInstructionsInSortState() {
         AssertNativeXlsSaveNotSupported("sort states", (_, sheet) => {
@@ -26,14 +41,14 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsProcessingInstructionsInRichText(bool inFontProperties) {
         AssertNativeXlsSaveNotSupported(inFontProperties ? "font properties" : "rich-text cell run metadata", (_, sheet) => {
             sheet.Cell(1, 1).SetValue("Text");
-            Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
+            ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
             var properties = new RunProperties(new Bold());
             var run = new Run(properties, new Text("Text"));
             OpenXmlElement target = inFontProperties ? properties : run;
             target.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?keep text?>"));
-            cell.RemoveAllChildren();
-            cell.DataType = CellValues.InlineString;
-            cell.Append(new InlineString(run));
+            ExcelGridMarkup.ClearChildren(cell.Markup);
+            cell.ValueType = ExcelCellValueType.InlineString;
+            AppendLegacyXlsCellFragment(cell, new InlineString(run).OuterXml);
         });
     }
 
@@ -46,10 +61,10 @@ public partial class Excel {
             ?? document.WorkbookPartRoot.AddNewPart<SharedStringTablePart>();
         part.SharedStringTable = new SharedStringTable(new SharedStringItem(new Text("Text")),
             new SharedStringItem(new Text(new string('x', 32_768))));
-        Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-        cell.RemoveAllChildren();
-        cell.DataType = CellValues.SharedString;
-        cell.Append(new CellValue("0"));
+        ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
+        ExcelGridMarkup.ClearChildren(cell.Markup);
+        cell.ValueType = ExcelCellValueType.SharedString;
+        cell.ValueText = "0";
 
         using var output = new MemoryStream();
         var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
@@ -67,7 +82,7 @@ public partial class Excel {
         string kind = formula ? "formula" : "value";
         AssertNativeXlsSaveNotSupported($"cell {kind} at A1", (_, sheet) => {
             sheet.Cell(1, 1).SetValue(1);
-            SetMalformedLegacyXlsScalar(sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(), formula, duplicate);
+            SetMalformedLegacyXlsScalar(GetLegacyXlsMarkupCell(sheet), formula, duplicate);
         });
     }
 
@@ -77,7 +92,7 @@ public partial class Excel {
         source.AddSheet("Data").Cell(1, 1).SetValue(1);
         using var input = new MemoryStream(source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
         using var document = ExcelDocument.Load(input);
-        SetMalformedLegacyXlsScalar(document.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>().Single(), formula: false);
+        SetMalformedLegacyXlsScalar(GetLegacyXlsMarkupCell(document.Sheets[0]), formula: false);
         using var output = new MemoryStream();
 
         var exception = Assert.Throws<NotSupportedException>(() => document.Save(output, ExcelFileFormat.Xls));
@@ -86,14 +101,13 @@ public partial class Excel {
         Assert.Equal(0, output.Length);
     }
 
-    private static void SetMalformedLegacyXlsScalar(Cell cell, bool formula, bool duplicate = false) {
-        const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    private static void SetMalformedLegacyXlsScalar(ExcelGridCell cell, bool formula, bool duplicate = false) {
         const string child = "<v:payload xmlns:v=\"urn:officeimo:cell-scalar-test\">2</v:payload>";
         string name = formula ? "f" : "v";
-        string scalar = $"<x:{name} xmlns:x=\"{ns}\">1</x:{name}>";
-        string malformed = $"<x:{name} xmlns:x=\"{ns}\">1{child}</x:{name}>";
-        cell.InnerXml = (duplicate ? scalar : string.Empty) + malformed
-            + (formula ? $"<x:v xmlns:x=\"{ns}\">1</x:v>" : string.Empty);
+        ExcelGridMarkup.ClearChildren(cell.Markup);
+        if (duplicate) AppendLegacyXlsCellFragment(cell, $"<{name} xmlns=\"{LegacyXlsMarkupNamespace}\">1</{name}>");
+        AppendLegacyXlsCellFragment(cell, $"<{name} xmlns=\"{LegacyXlsMarkupNamespace}\">1{child}</{name}>");
+        if (formula) cell.ValueText = "1";
     }
 
     [Theory]
@@ -104,12 +118,12 @@ public partial class Excel {
         string kind = formula ? "formula" : "value";
         AssertNativeXlsSaveNotSupported($"cell {kind} at A1", (_, sheet) => {
             sheet.Cell(1, 1).SetValue(1);
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
-            var scalar = new OpenXmlUnknownElement("x", formula ? "f" : "v", cell.NamespaceUri);
+            ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
+            string name = formula ? "f" : "v";
             string markup = nodeType == XmlNodeType.Comment ? "<!--keep scalar-->" : "<?keep scalar?>";
-            scalar.InnerXml = "1" + markup;
-            if (!formula) cell.CellValue = null;
-            cell.PrependChild(scalar);
+            ExcelGridMarkup.ClearChildren(cell.Markup);
+            AppendLegacyXlsCellFragment(cell, $"<{name} xmlns=\"{LegacyXlsMarkupNamespace}\">1{markup}</{name}>");
+            if (formula) cell.ValueText = "1";
         });
     }
 
@@ -136,7 +150,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedStyleReferences(string attribute, bool inherited) {
         AssertNativeXlsSaveNotSupported($"{attribute} '-1'", (document, sheet) => {
             sheet.Cell(1, 1).SetValue("Style").SetFontFamily("Arial");
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
             Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
             if (inherited) {
@@ -166,7 +180,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedAlignmentValues(string attribute) {
         AssertNativeXlsSaveNotSupported($"{attribute} '-1' for Open XML style index", (document, sheet) => {
             sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
             Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
             var alignment = format.Alignment ??= new Alignment();
@@ -179,8 +193,8 @@ public partial class Excel {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).SetValue(1);
-        sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single()
-            .SetAttribute(new OpenXmlAttribute("s", string.Empty, "-1"));
+        GetLegacyXlsMarkupCell(sheet)
+            .Markup.SetAttribute("s", "-1");
 
         var error = Assert.Throws<NotSupportedException>(() => LegacyXlsWriter.WriteWorkbook(document));
 
@@ -192,7 +206,7 @@ public partial class Excel {
         AssertNativeXlsSaveNotSupported("indexed", (document, sheet) => {
             sheet.Cell(1, 1).SetValue("Font").SetFontFamily("Arial");
             Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
             uint fontId = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value).FontId!.Value;
             Font font = styles.Fonts!.Elements<Font>().ElementAt((int)fontId);
             font.RemoveAllChildren<Color>();
@@ -208,12 +222,63 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsChildMarkupInTextElements(bool rich) {
         AssertNativeXlsSaveNotSupported("text element", (_, sheet) => {
             sheet.Cell(1, 1).SetValue("Text");
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
-            cell.DataType = CellValues.InlineString;
-            const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
+            cell.ValueType = ExcelCellValueType.InlineString;
+            ExcelGridMarkup.ClearChildren(cell.Markup);
             const string text = "<x:t>A<v:payload xmlns:v=\"urn:officeimo:text-test\">B</v:payload></x:t>";
-            cell.InnerXml = $"<x:is xmlns:x=\"{ns}\">{(rich ? "<x:r>" + text + "</x:r>" : text)}</x:is>";
+            AppendLegacyXlsCellFragment(cell, $"<x:is xmlns:x=\"{LegacyXlsMarkupNamespace}\">{(rich ? "<x:r>" + text + "</x:r>" : text)}</x:is>");
         });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyXls_NativeSave_EmptyCellTypeKeepsNumericValues(bool formula) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue(42d);
+        if (formula) sheet.Cell(1, 1).SetFormula("40+2");
+        ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
+        cell.ValueText = "42";
+        cell.Markup.SetAttribute("t", string.Empty);
+
+        using var stream = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        using var loaded = ExcelDocument.LoadLegacyXlsWithReport(stream);
+        loaded.EnsureNoImportErrors();
+        var worksheet = Assert.Single(loaded.Workbook.Worksheets);
+        if (formula) {
+            AssertNumericFormula(worksheet, 1, 42d, "40+2");
+        } else {
+            var reopenedCell = Assert.Single(worksheet.Cells);
+            Assert.Equal(LegacyXlsCellValueKind.Number, reopenedCell.Kind);
+            Assert.Equal(42d, reopenedCell.Value);
+        }
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsUnrecognizedCellType() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue(42d);
+        GetLegacyXlsMarkupCell(sheet).Markup.SetAttribute("t", "unknown");
+
+        var error = Assert.Throws<FormatException>(() => LegacyXlsWriter.WriteWorkbook(document));
+        Assert.Contains("Unrecognized worksheet cell type 'unknown'", error.Message);
+    }
+
+    [Theory]
+    [InlineData("wrapText")]
+    [InlineData("shrinkToFit")]
+    public void LegacyXls_NativeSave_RejectsMalformedAlignmentFlags(string name) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
+        uint styleIndex = GetLegacyXlsMarkupCell(sheet).StyleIndex!.Value;
+        Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        var format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)styleIndex);
+        (format.Alignment ??= new Alignment()).SetAttribute(new OpenXmlAttribute(name, string.Empty, "bad"));
+
+        Assert.Throws<FormatException>(() => LegacyXlsWriter.WriteWorkbook(document));
     }
 
     [Fact]
@@ -221,7 +286,7 @@ public partial class Excel {
         AssertNativeXlsSaveNotSupported("workbook calculation properties", (document, sheet) => {
             sheet.Cell(1, 1).SetValue(1);
             var calculation = document.WorkbookRoot.CalculationProperties ??= new CalculationProperties();
-            calculation.SetAttribute(new OpenXmlAttribute("iterateCount", null, "-1"));
+            calculation.SetAttribute(new OpenXmlAttribute("iterateCount", string.Empty, "-1"));
         });
     }
 }

@@ -193,16 +193,14 @@ namespace OfficeIMO.Tests {
             Assert.False(sheet.TryGetCellValueSnapshot(2, 1, out _));
             Assert.Equal("shifted", sheet.Cell(3, 1).GetValue<string>());
             Assert.Equal("fixed", sheet.Cell(2, 2).GetValue<string>());
-            S.Cell moved = sheet.WorksheetPart.Worksheet.Descendants<S.Cell>()
-                .Single(cell => cell.CellReference?.Value == "A3");
-            Assert.Equal(3U, Assert.IsType<S.Row>(moved.Parent).RowIndex!.Value);
+            ExcelGridCell moved = sheet.TryGetExistingCell(3, 1)!;
+            Assert.Equal(3U, moved.Row!.RowIndex);
 
             sheet.DeleteCells("A1", ExcelCellShiftDirection.Up);
 
             Assert.Equal("shifted", sheet.Cell(2, 1).GetValue<string>());
-            moved = sheet.WorksheetPart.Worksheet.Descendants<S.Cell>()
-                .Single(cell => cell.CellReference?.Value == "A2");
-            Assert.Equal(2U, Assert.IsType<S.Row>(moved.Parent).RowIndex!.Value);
+            moved = sheet.TryGetExistingCell(2, 1)!;
+            Assert.Equal(2U, moved.Row!.RowIndex);
         }
 
         [Theory]

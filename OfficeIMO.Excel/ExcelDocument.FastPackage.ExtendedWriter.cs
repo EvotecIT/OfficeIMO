@@ -1,6 +1,5 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
@@ -88,28 +87,34 @@ namespace OfficeIMO.Excel {
                         WriteRawPartEntry(archive, part.Path, part.Part);
                         ReportTiming("Save.ExtendedPackage.WriteRawPart");
                     } else if (part.Part is WorksheetPart worksheetPart
-                        && CanWriteSimpleWorksheet(worksheetPart, worksheetPart.Worksheet!, out _, allowDrawings: true, allowPivotTables: true)) {
-                        var tablePartIds = worksheetPart.TableDefinitionParts
-                            .Select(worksheetPart.GetIdOfPart)
-                            .ToDictionary(static id => id, static id => string.Empty, StringComparer.Ordinal);
-                        var hyperlinkRelationships = worksheetPart.HyperlinkRelationships
-                            .Select(static relationship => new FastHyperlinkRelationshipModel(
-                                relationship.Id,
-                                relationship.Uri.OriginalString,
-                                relationship.IsExternal))
-                            .ToList();
-                        var worksheetModel = new FastWorksheetPackageModel(
-                            string.Empty,
-                            0U,
-                            null,
-                            string.Empty,
-                            part.Path,
-                            GetRelationshipsPath(part.Path),
-                            worksheetPart.Worksheet!,
-                            tablePartIds,
-                            hyperlinkRelationships);
-                        WriteWorksheetEntry(archive, worksheetModel);
-                        ReportTiming("Save.ExtendedPackage.WriteSimpleWorksheet");
+                        && ExcelSheet.TryGetLoadedGrid(worksheetPart, out ExcelWorksheetGrid grid)) {
+                        if (!CanWriteSimpleWorksheet(worksheetPart, worksheetPart.Worksheet!, grid, out _, allowDrawings: true, allowPivotTables: true)) {
+                            using Stream worksheetOutput = archive.OpenEntry(part.Path, CompressionLevel.Fastest);
+                            ExcelSheet.WriteWorksheet(grid, worksheetOutput);
+                        } else {
+                            var tablePartIds = worksheetPart.TableDefinitionParts
+                                .Select(worksheetPart.GetIdOfPart)
+                                .ToDictionary(static id => id, static id => string.Empty, StringComparer.Ordinal);
+                            var hyperlinkRelationships = worksheetPart.HyperlinkRelationships
+                                .Select(static relationship => new FastHyperlinkRelationshipModel(
+                                    relationship.Id,
+                                    relationship.Uri.OriginalString,
+                                    relationship.IsExternal))
+                                .ToList();
+                            var worksheetModel = new FastWorksheetPackageModel(
+                                string.Empty,
+                                0U,
+                                null,
+                                string.Empty,
+                                part.Path,
+                                GetRelationshipsPath(part.Path),
+                                worksheetPart.Worksheet!,
+                                grid,
+                                tablePartIds,
+                                hyperlinkRelationships);
+                            WriteWorksheetEntry(archive, worksheetModel);
+                            ReportTiming("Save.ExtendedPackage.WriteSimpleWorksheet");
+                        }
                     } else {
                         WriteOpenXmlElementEntry(archive, part.Path, part.RootElement!,
                             preserveLineEndings: part.Part is SharedStringTablePart || part.Part is WorksheetPart);

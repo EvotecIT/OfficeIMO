@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
@@ -5,7 +7,7 @@ using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Spreadsheet;
-using XCellValues = DocumentFormat.OpenXml.Spreadsheet.CellValues;
+using XCellValues = OfficeIMO.Excel.ExcelCellValueType;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -14,17 +16,17 @@ namespace OfficeIMO.Excel {
         private const double AutoFitTextWidthSafetyFactor = 1.22D;
 
         /// <summary>Resolves display inheritance without changing the cell or treating an explicit XF zero as absent.</summary>
-        private static uint ResolveDisplayStyleIndex(uint? explicitStyle, Row? row, int column) {
+        private static uint ResolveDisplayStyleIndex(uint? explicitStyle, ExcelGridRow? row, int column) {
             if (explicitStyle.HasValue) return explicitStyle.Value;
-            if (row?.Parent is not SheetData sheetData) return 0U;
+            if (row?.Grid is not ExcelWorksheetGrid sheetData) return 0U;
             return ResolveInheritedCellStyle(sheetData, row, column);
         }
 
-        private static uint GetCellDisplayStyleIndex(Cell cell) {
-            if (cell.StyleIndex?.Value is uint style) return style;
-            string? reference = cell.CellReference?.Value;
+        private static uint GetCellDisplayStyleIndex(ExcelGridCell cell) {
+            if (cell.StyleIndex is uint style) return style;
+            string? reference = cell.Reference;
             return string.IsNullOrEmpty(reference) ? 0U
-                : ResolveDisplayStyleIndex(null, cell.Parent as Row, GetColumnIndex(reference!));
+                : ResolveDisplayStyleIndex(null, cell.Row as ExcelGridRow, GetColumnIndex(reference!));
         }
 
         private static bool IsSimpleAutoFitCharacter(char value)
@@ -44,11 +46,11 @@ namespace OfficeIMO.Excel {
                 includeSharedStrings ? _excelDocument.SharedStringTablePart.SharedStringTable?.Elements<SharedStringItem>().ToList() : null);
         }
 
-        private string GetCellAutoFitText(Cell cell, AutoFitTextContext? context = null) =>
-            GetCellAutoFitText(cell, context ?? CreateAutoFitTextContext(cell.DataType?.Value == XCellValues.SharedString), _excelDocument.DateSystem);
+        private string GetCellAutoFitText(ExcelGridCell cell, AutoFitTextContext? context = null) =>
+            GetCellAutoFitText(cell, context ?? CreateAutoFitTextContext(cell.ValueType == XCellValues.SharedString), _excelDocument.DateSystem);
 
-        private static string GetCellAutoFitText(Cell cell, AutoFitTextContext context, ExcelDateSystem dateSystem) {
-            var dataType = cell.DataType?.Value;
+        private static string GetCellAutoFitText(ExcelGridCell cell, AutoFitTextContext context, ExcelDateSystem dateSystem) {
+            var dataType = cell.ValueType;
 
             if (dataType == XCellValues.SharedString) {
                 return FormatAutoFitTextValue(cell, GetCachedSharedStringText(cell, context), context);
@@ -56,10 +58,18 @@ namespace OfficeIMO.Excel {
 
             uint styleIndex = GetCellDisplayStyleIndex(cell);
             if (dataType == XCellValues.InlineString) {
-                return FormatAutoFitTextValue(GetInlineStringText(cell.InlineString), styleIndex, context);
+                return FormatAutoFitTextValue(ReadInlineCellText(cell.InlineString), styleIndex, context);
             }
 
-            return GetAutoFitText(dataType.ToOfficeEnum(), styleIndex, cell.CellValue?.InnerText ?? string.Empty, context, dateSystem);
+            return GetAutoFitText(dataType, styleIndex, cell.ValueText ?? string.Empty, context, dateSystem);
+        }
+
+        private string GetCompactAutoFitText(ExcelStoredCell cell, uint styleIndex, AutoFitTextContext context) {
+            if (cell.ValueType == XCellValues.SharedString) {
+                return int.TryParse(cell.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+                    ? FormatAutoFitTextValue(GetCachedSharedStringText(id, context), styleIndex, context) : string.Empty;
+            }
+            return GetAutoFitText(cell.ValueType, styleIndex, cell.Value ?? string.Empty, context, _excelDocument.DateSystem);
         }
 
         /// <summary>The display text of a cell value that is neither a shared nor an inline string, from the cell's parts.</summary>
@@ -92,7 +102,7 @@ namespace OfficeIMO.Excel {
             return dataType == ExcelCellValueType.String ? FormatAutoFitTextValue(Utilities.ExcelSanitizer.DecodeXString(raw), styleIndex, context) : raw;
         }
 
-        private static string FormatAutoFitTextValue(Cell cell, string text, AutoFitTextContext context) =>
+        private static string FormatAutoFitTextValue(ExcelGridCell cell, string text, AutoFitTextContext context) =>
             FormatAutoFitTextValue(text, GetCellDisplayStyleIndex(cell), context);
 
         private static string FormatAutoFitTextValue(string text, uint styleIndex, AutoFitTextContext context) =>
@@ -113,7 +123,7 @@ namespace OfficeIMO.Excel {
             return ExcelNumberFormatDisplay.FormatNumericText(value, numberFormatId, formatCode, raw, dateSystem);
         }
 
-        private static uint GetCellNumberFormatId(Cell cell, AutoFitTextContext context) {
+        private static uint GetCellNumberFormatId(ExcelGridCell cell, AutoFitTextContext context) {
             return GetCellNumberFormatId(GetCellDisplayStyleIndex(cell), context);
         }
 
@@ -148,16 +158,15 @@ namespace OfficeIMO.Excel {
             return context.Styles.GetCustomNumberFormat(numberFormatId);
         }
 
-        private static bool TryGetSharedStringIndex(Cell cell, out int id) {
-            var raw = cell.CellValue?.InnerText;
+        private static bool TryGetSharedStringIndex(ExcelGridCell cell, out int id) {
+            var raw = cell.ValueText;
             return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out id);
         }
 
-        private static string GetCachedSharedStringText(Cell cell, AutoFitTextContext context) {
-            if (!TryGetSharedStringIndex(cell, out int id)) {
-                return string.Empty;
-            }
+        private static string GetCachedSharedStringText(ExcelGridCell cell, AutoFitTextContext context) =>
+            TryGetSharedStringIndex(cell, out int id) ? GetCachedSharedStringText(id, context) : string.Empty;
 
+        private static string GetCachedSharedStringText(int id, AutoFitTextContext context) {
             if (context.SharedStringTexts.TryGetValue(id, out string? cachedText)) {
                 return cachedText;
             }
@@ -172,26 +181,23 @@ namespace OfficeIMO.Excel {
             return text;
         }
 
-        private static IReadOnlyList<AutoFitTextRun>? GetCellAutoFitRichTextRuns(Cell cell, AutoFitTextContext context) {
+        private static IReadOnlyList<AutoFitTextRun>? GetCellAutoFitRichTextRuns(ExcelWorksheetScan.CellValueView cell,
+            uint styleIndex, int? sharedId, AutoFitTextContext context) {
             IReadOnlyList<AutoFitTextRun>? runs;
-            if (cell.DataType?.Value == XCellValues.SharedString) {
-                if (!TryGetSharedStringIndex(cell, out int id)) {
-                    return null;
-                }
-
+            if (sharedId is int id) {
                 if (!context.SharedStringRichTextRuns.TryGetValue(id, out runs)) {
                     var sharedStrings = context.SharedStrings;
                     runs = sharedStrings != null && id >= 0 && id < sharedStrings.Count
                         ? GetSharedStringRichTextRuns(sharedStrings[id]) : null;
                     context.SharedStringRichTextRuns[id] = runs;
                 }
-            } else if (cell.DataType?.Value == XCellValues.InlineString) {
+            } else if (cell.ValueType == XCellValues.InlineString) {
                 runs = GetInlineStringRichTextRuns(cell.InlineString);
             } else {
                 return null;
             }
             if (runs == null || runs.Count == 0) return runs;
-            string? formatCode = GetNumberFormatCode(GetCellNumberFormatId(cell, context), context);
+            string? formatCode = GetNumberFormatCode(GetCellNumberFormatId(styleIndex, context), context);
             if (string.IsNullOrEmpty(formatCode) || string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(formatCode, "@", StringComparison.Ordinal)) return runs;
             string raw = string.Concat(runs.Select(run => run.Text));
@@ -232,22 +238,28 @@ namespace OfficeIMO.Excel {
             return CreateAutoFitTextRuns(runs);
         }
 
-        private static IReadOnlyList<AutoFitTextRun>? GetInlineStringRichTextRuns(InlineString? inlineString) {
-            if (inlineString == null) {
-                return null;
+        private static IReadOnlyList<AutoFitTextRun>? GetInlineStringRichTextRuns(OfficeXmlNode inlineString) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (inlineString.IsNone || inlineString.Child(spreadsheet, "t").Exists) return null;
+            List<AutoFitTextRun>? runs = null;
+            foreach (OfficeXmlNode run in inlineString.Children(spreadsheet, "r")) {
+                string text = Utilities.ExcelSanitizer.DecodeXString(run.Child(spreadsheet, "t").InnerText);
+                if (text.Length == 0) continue;
+                OfficeXmlNode properties = run.Child(spreadsheet, "rPr");
+                OfficeXmlNode underline = properties.Child(spreadsheet, "u");
+                var value = new AutoFitTextRun(text,
+                    properties.Child(spreadsheet, "rFont").Attribute("val"),
+                    properties.Child(spreadsheet, "sz").DoubleAttribute("val"),
+                    ReadInlineRunFlag(properties.Child(spreadsheet, "b")),
+                    ReadInlineRunFlag(properties.Child(spreadsheet, "i")),
+                    underline.Exists ? underline.Attribute("val") != "none" : null);
+                (runs ??= new List<AutoFitTextRun>()).Add(value);
             }
-
-            if (inlineString.Text != null) {
-                return null;
-            }
-
-            var runs = inlineString.Elements<Run>().ToList();
-            if (runs.Count == 0) {
-                return null;
-            }
-
-            return CreateAutoFitTextRuns(runs);
+            return runs;
         }
+
+        private static bool? ReadInlineRunFlag(OfficeXmlNode property) =>
+            property.Exists ? property.BooleanAttribute("val") ?? true : null;
 
         private static IReadOnlyList<AutoFitTextRun> CreateAutoFitTextRuns(IReadOnlyList<Run> runs) {
             var result = new List<AutoFitTextRun>(runs.Count);
@@ -296,7 +308,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal readonly struct AutoFitTextRun {
-            private AutoFitTextRun(string text, string? familyName, double? size, bool? bold, bool? italic, bool? underline) {
+            internal AutoFitTextRun(string text, string? familyName, double? size, bool? bold, bool? italic, bool? underline) {
                 Text = text;
                 FamilyName = familyName;
                 Size = size;

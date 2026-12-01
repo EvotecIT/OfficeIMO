@@ -47,8 +47,8 @@ namespace OfficeIMO.Tests
                                     int dateRow = columns ? r - 1 : r;
                                     int dateColumn = columns ? c : c - 1;
                                     Assert.IsType<double>(grid[dateRow, dateColumn]);
-                                    var cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == ExcelA1.CellReference(top + dateRow, left + dateColumn));
-                                    Assert.True(cell.StyleIndex?.Value > 0);
+                                    var cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == ExcelA1.CellReference(top + dateRow, left + dateColumn));
+                                    Assert.True(cell.StyleIndex > 0);
                                     ancestors++;
                                 }
                                 Assert.True(ancestors > 0);
@@ -145,8 +145,8 @@ namespace OfficeIMO.Tests
             for (int index = 0; index < dates.Length; index++)
             {
                 Assert.Equal((double)index + 2, sheet.GetPivotData("TypedPivot", "Revenue", new Dictionary<string, object?> { ["Key"] = dates[index] }).Value);
-                var cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "F" + (index + 2));
-                Assert.True(cell.StyleIndex?.Value > 0);
+                var cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "F" + (index + 2));
+                Assert.True(cell.StyleIndex > 0);
             }
 
             Assert.Equal(6d, sheet.GetPivotData("TypedPivot", "Revenue", new Dictionary<string, object?> { ["Key"] = new ExcelCellData(ExcelCellDataKind.Error, "#DIV/0!") }).Value);

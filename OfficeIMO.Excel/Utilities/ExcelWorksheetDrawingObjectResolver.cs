@@ -12,8 +12,9 @@ namespace OfficeIMO.Excel.Utilities {
         private const long DefaultLeftRightTextInsetEmu = 91440L;
         private const long DefaultTopBottomTextInsetEmu = 45720L;
 
-        internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindDrawingObjects(WorksheetPart worksheetPart) {
-            ArgumentNullException.ThrowIfNull(worksheetPart);
+        internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindDrawingObjects(ExcelSheet sheet) {
+            ArgumentNullException.ThrowIfNull(sheet);
+            WorksheetPart worksheetPart = sheet.WorksheetPart;
 
             Xdr.WorksheetDrawing? worksheetDrawing = worksheetPart.DrawingsPart?.WorksheetDrawing;
             if (worksheetDrawing == null) {
@@ -21,7 +22,8 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             WorkbookPart? workbookPart = worksheetPart.GetParentParts().OfType<WorkbookPart>().FirstOrDefault();
-            ExcelWorksheetGeometryIndex geometry = ExcelWorksheetGeometryIndex.Create(OfficeXmlNode.FromSdk(worksheetPart.Worksheet),
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            ExcelWorksheetGeometryIndex geometry = ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root,
                 ExcelColumnGeometry.GetMaximumDigitWidth(worksheetPart));
             var objects = new List<ExcelWorksheetDrawingObjectInfo>();
             for (int order = 0; order < worksheetDrawing.ChildElements.Count; order++) {
@@ -38,11 +40,6 @@ namespace OfficeIMO.Excel.Utilities {
 
             return objects;
         }
-
-        internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindUnsupportedDrawingObjects(WorksheetPart worksheetPart) =>
-            FindDrawingObjects(worksheetPart)
-                .Where(drawing => !drawing.IsRenderable)
-                .ToList();
 
         private static ExcelWorksheetDrawingObjectInfo CreateShapeInfo(Xdr.Shape shape, AnchorPosition position, int order, WorkbookPart? workbookPart) {
             string name = GetDrawingName(shape, "shape");

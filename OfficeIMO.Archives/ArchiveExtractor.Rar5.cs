@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives;
 
 public static partial class ArchiveExtractor {
     /// <summary>Verifies and extracts a complete RAR5 set supplied in volume order. Publishes only after all selected
-    /// stored members pass integrity and path checks. Archive links and ownership are not applied on disk.</summary>
+    /// supported members pass integrity and path checks. Archive links and ownership are not applied on disk.</summary>
     public static ArchiveExtractionResult ExtractRar5Volumes(IReadOnlyList<string> volumePaths, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(volumePaths);

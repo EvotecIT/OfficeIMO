@@ -28,7 +28,7 @@ public sealed class Rar5ArchiveEntry {
     public ArchiveEntryKind Kind { get; }
     /// <summary>Uncompressed member size declared in the header.</summary>
     public long Length { get; }
-    /// <summary>Total stored member data size over all volumes.</summary>
+    /// <summary>Total packed member data size over all volumes.</summary>
     public long PackedLength { get; }
     /// <summary>RAR5 method number. Zero indicates a stored member.</summary>
     public int CompressionMethod { get; }
@@ -141,6 +141,7 @@ public sealed class Rar5ArchiveInfo {
     /// <summary>The verified stored CMT service record as UTF-8 text, if present.</summary>
     /// <exception cref="Rar5CompressionNotSupportedException">The comment is compressed.</exception>
     public string? Comment => _commentCompression is { Method: > 0 } compression
-        ? throw new Rar5CompressionNotSupportedException("CMT", compression.Method, compression.Dictionary)
+        ? throw new Rar5CompressionNotSupportedException("CMT", compression.Method, compression.Dictionary,
+            "Compressed RAR5 archive comments are unsupported.")
         : _comment;
 }

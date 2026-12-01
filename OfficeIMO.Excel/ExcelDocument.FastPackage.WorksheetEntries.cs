@@ -1,5 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.Utilities;
 using System.Diagnostics;
@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
         private static void WriteWorksheetEntry(ExcelPackageArchive archive, FastWorksheetPackageModel model) {
             string partEntryName = model.WorksheetPath;
             var worksheet = model.Worksheet;
-            string dimension = worksheet.SheetDimension?.Reference?.Value ?? ExcelSheet.ComputeSheetDimensionReference(worksheet);
+            string dimension = worksheet.SheetDimension?.Reference?.Value ?? ExcelSheet.ComputeSheetDimensionReference(model.Grid);
             var builder = new System.Text.StringBuilder(4096);
             using var stream = archive.OpenEntry(partEntryName, CompressionLevel.Fastest);
             using var writer = new StreamWriter(stream, Utf8NoBom);
@@ -44,18 +44,20 @@ namespace OfficeIMO.Excel {
 
             writer.Write("<sheetData>");
 
-            var sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData != null) {
-                foreach (var row in sheetData.Elements<Row>()) {
-                    AppendSimpleRowStart(builder, row);
-
-                    foreach (var cell in row.Elements<Cell>()) {
-                        AppendSimpleCell(builder, cell);
+            model.Grid.EnsureRowPositions();
+            foreach (ExcelGridRow row in model.Grid.Rows) {
+                AppendSimpleRowStart(builder, row);
+                int stored = 0;
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    int preceding = row.CompactsBefore(cell);
+                    while (stored < preceding) {
+                        AppendSimpleCompactCell(builder, row.CompactCellAt(stored++), row);
                     }
-
-                    builder.Append("</row>");
-                    WriteBuilderAndClear(writer, builder);
+                    AppendSimpleCell(builder, cell.Reference, cell.StyleIndex, cell.ValueType, cell.ValueText, cell.CellFormula, cell.InlineString);
                 }
+                while (stored < row.CompactCount) AppendSimpleCompactCell(builder, row.CompactCellAt(stored++), row);
+                builder.Append("</row>");
+                WriteBuilderAndClear(writer, builder);
             }
 
             writer.Write("</sheetData>");
@@ -162,7 +164,7 @@ namespace OfficeIMO.Excel {
             builder.Append("</cols>");
         }
 
-        private static void AppendSimpleRowStart(System.Text.StringBuilder builder, Row row) {
+        private static void AppendSimpleRowStart(System.Text.StringBuilder builder, ExcelGridRow row) {
             builder.Append("<row");
             AppendUIntAttribute(builder, "r", row.RowIndex);
             AppendBooleanAttribute(builder, "hidden", row.Hidden);
@@ -178,79 +180,74 @@ namespace OfficeIMO.Excel {
             builder.Append('>');
         }
 
-        private static void AppendSimpleCell(System.Text.StringBuilder builder, Cell cell) {
-            string? text = cell.CellValue?.Text;
-            var dataType = cell.DataType?.Value;
+        private static void AppendSimpleCompactCell(System.Text.StringBuilder builder, in ExcelStoredCell cell, ExcelGridRow row) {
+            string reference = ExcelA1.CellReference(row.EffectiveIndex, cell.Column);
+            AppendSimpleCell(builder, reference, cell.HasStyle ? cell.Style : null, cell.ValueType, cell.Value, null, default);
+        }
 
+        private static void AppendSimpleCell(
+            System.Text.StringBuilder builder, string? reference, uint? style, ExcelCellValueType? type,
+            string? value, ExcelGridFormula? formula, OfficeXmlNode inline) {
             builder.Append("<c");
-            if (cell.CellReference != null) {
+            if (reference != null) {
                 builder.Append(" r=\"");
-                AppendXmlEscaped(builder, cell.CellReference.Value ?? string.Empty);
+                AppendXmlEscaped(builder, reference);
                 builder.Append('"');
             }
-
-            if (cell.StyleIndex != null) {
-                builder.Append(" s=\"");
-                AppendInvariant(builder, cell.StyleIndex.Value);
-                builder.Append('"');
+            if (style is uint index) {
+                builder.Append(" s=\"").Append(InvariantNumberText.Get(index)).Append('"');
             }
-
-            if (dataType == CellValues.Number) {
-                builder.Append(" t=\"n\"");
-            } else if (dataType == CellValues.SharedString) {
-                builder.Append(" t=\"s\"");
-            } else if (dataType == CellValues.InlineString || cell.InlineString != null) {
-                builder.Append(" t=\"inlineStr\"");
-            } else if (dataType == CellValues.String) {
-                builder.Append(" t=\"str\"");
-            } else if (dataType == CellValues.Boolean) {
-                builder.Append(" t=\"b\"");
-            } else if (dataType == CellValues.Error) {
-                builder.Append(" t=\"e\"");
-            } else if (dataType == CellValues.Date) {
-                builder.Append(" t=\"d\"");
+            if (inline.Exists) type = ExcelCellValueType.InlineString;
+            if (type is ExcelCellValueType kind) {
+                builder.Append(" t=\"").Append(kind.ToOpenXmlToken()).Append('"');
             }
-
             builder.Append('>');
-            if (cell.CellFormula != null) {
-                AppendCellFormula(builder, cell.CellFormula);
-            }
-
-            if (cell.InlineString != null) {
-                if (!TryAppendPlainInlineString(builder, cell.InlineString)) {
-                    if (cell.InlineString.InnerText.IndexOf('\r') < 0) {
-                        builder.Append(cell.InlineString.OuterXml);
-                    } else {
-                        builder.Append(ExcelXmlPartWriter.SerializePreservingLineEndings(cell.InlineString.WriteTo));
-                    }
-                }
-                builder.Append("</c>");
-                return;
-            }
-
-            if (cell.CellValue != null) {
-                string valueText = text ?? string.Empty;
-                if (valueText.Length == 0) {
-                    builder.Append("<v/>");
+            if (formula != null) {
+                if (formula.Markup.HasAttributes) {
+                    AppendAttributedFormula(builder, formula);
                 } else {
-                    builder.Append("<v>");
-                    AppendXmlEscaped(builder, valueText);
-                    builder.Append("</v>");
+                    builder.Append("<f>");
+                    AppendXmlEscaped(builder, formula.Text);
+                    builder.Append("</f>");
                 }
             }
-
+            if (inline.Exists) {
+                if (!TryAppendPlainInlineString(builder, inline)) {
+                    builder.Append(Utf8NoBom.GetString(inline.OuterXmlPreservingMarkup()));
+                }
+            } else if (value is { Length: 0 }) {
+                builder.Append("<v/>");
+            } else if (value != null) {
+                builder.Append("<v>");
+                AppendXmlEscaped(builder, value);
+                builder.Append("</v>");
+            }
             builder.Append("</c>");
         }
 
-        private static void AppendCellFormula(System.Text.StringBuilder builder, CellFormula formula) {
-            if (formula.HasAttributes) {
-                builder.Append(formula.OuterXml);
+        private static void AppendAttributedFormula(System.Text.StringBuilder builder, ExcelGridFormula formula) {
+            OfficeXmlNode markup = formula.Markup;
+            foreach (OfficeXmlAttribute attribute in markup.Attributes()) {
+                if (attribute.NamespaceUri.Length == 0 && Array.IndexOf(ExcelWorksheetGridSerializer.FormulaAttributes, attribute.LocalName) >= 0) continue;
+                builder.Append(Utf8NoBom.GetString(markup.OuterXmlPreservingMarkup()));
                 return;
             }
-
-            builder.Append("<f>");
-            AppendXmlEscaped(builder, formula.Text ?? string.Empty);
-            builder.Append("</f>");
+            builder.Append("<x:f");
+            foreach (string name in ExcelWorksheetGridSerializer.FormulaAttributes) {
+                if (markup.Attribute(name) is not string value) continue;
+                builder.Append(' ').Append(name).Append("=\"");
+                AppendXmlEscaped(builder, value);
+                builder.Append('"');
+            }
+            builder.Append(" xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"");
+            string text = formula.Text;
+            if (text.Length == 0) {
+                builder.Append(" />");
+                return;
+            }
+            builder.Append('>');
+            AppendXmlEscaped(builder, text, escapeQuotes: false);
+            builder.Append("</x:f>");
         }
 
         private static void WriteTextEntry(ExcelPackageArchive archive, string path, string text) {
@@ -311,7 +308,7 @@ namespace OfficeIMO.Excel {
                 NewLineHandling = preserveLineEndings ? NewLineHandling.Entitize : NewLineHandling.Replace
             });
 
-        private static void AppendXmlEscaped(System.Text.StringBuilder builder, string text) {
+        private static void AppendXmlEscaped(System.Text.StringBuilder builder, string text, bool escapeQuotes = true) {
             for (int i = 0; i < text.Length; i++) {
                 char ch = text[i];
                 switch (ch) {
@@ -324,10 +321,10 @@ namespace OfficeIMO.Excel {
                     case '>':
                         builder.Append("&gt;");
                         break;
-                    case '"':
+                    case '"' when escapeQuotes:
                         builder.Append("&quot;");
                         break;
-                    case '\'':
+                    case '\'' when escapeQuotes:
                         builder.Append("&apos;");
                         break;
                     case '\r':

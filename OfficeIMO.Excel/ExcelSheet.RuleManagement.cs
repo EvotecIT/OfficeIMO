@@ -593,7 +593,7 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
                 ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
-                OfficeXmlNode validations = WorksheetGridRoot.Child(spreadsheet, "dataValidations");
+                OfficeXmlNode validations = WorksheetMetadataRoot.Child(spreadsheet, "dataValidations");
                 bool changed = false;
                 foreach (OfficeXmlNode validation in validations.Children(spreadsheet, "dataValidation")) {
                     string range = validation.Attribute("sqref") ?? string.Empty;
@@ -797,7 +797,7 @@ namespace OfficeIMO.Excel {
             } else {
                 var filter = ParseReferenceArgument(a1Range!);
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                foreach (OfficeXmlNode conditional in WorksheetGridRoot.Children(spreadsheet, "conditionalFormatting").ToList()) {
+                foreach (OfficeXmlNode conditional in WorksheetMetadataRoot.Children(spreadsheet, "conditionalFormatting").ToList()) {
                     string range = conditional.Attribute("sqref") ?? string.Empty;
                     if (!TryRemoveReferenceOverlap(range, filter, out var remaining)) {
                         continue;
@@ -823,7 +823,7 @@ namespace OfficeIMO.Excel {
         private void RemoveDataValidationsCore(string? a1Range) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
-            OfficeXmlNode validations = WorksheetGridRoot.Child(spreadsheet, "dataValidations");
+            OfficeXmlNode validations = WorksheetMetadataRoot.Child(spreadsheet, "dataValidations");
             if (validations.IsNone) return;
 
             (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);

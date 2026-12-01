@@ -11,8 +11,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
             summary.Cell(1, 1).SetFormula("1+1");
-            CellFormula formula = Assert.Single(
-                summary.WorksheetPart.Worksheet.Descendants<CellFormula>());
+            ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(summary.GetOrCreateSheetData()));
             formula.CalculateCell = null;
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(100);
@@ -24,7 +23,7 @@ namespace OfficeIMO.Tests {
 
             plan.Apply();
 
-            Assert.True(formula.CalculateCell?.Value);
+            Assert.True(formula.CalculateCell);
         }
 
         [Fact]
@@ -49,9 +48,8 @@ namespace OfficeIMO.Tests {
 
             plan.Apply();
 
-            CellFormula formula = Assert.Single(
-                summary.WorksheetPart.Worksheet.Descendants<CellFormula>());
-            Assert.True(formula.CalculateCell?.Value);
+            ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(summary.GetWorksheetGridIncludingPendingCells()));
+            Assert.True(formula.CalculateCell);
         }
 
         [Fact]
@@ -96,8 +94,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Value");
-            Row row = Assert.Single(
-                sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>());
+            ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
             row.RowIndex = null;
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(100);
@@ -107,7 +104,7 @@ namespace OfficeIMO.Tests {
                 impact => impact.Category == "worksheet-rows");
             Assert.Equal(1, rows.ItemCount);
             plan.Apply();
-            Assert.Equal(1U, row.RowIndex?.Value);
+            Assert.Equal(1U, row.RowIndex);
         }
 
         [Fact]

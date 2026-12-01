@@ -410,11 +410,9 @@ namespace OfficeIMO.Tests {
                 return ss.CellFormats.Count - 1;
             }
 
-            static void SetCellStyle(SpreadsheetDocument doc, string cellRef, uint styleIndex) {
-                var wsPart = doc.WorkbookPart!.WorksheetParts.First();
-                var cell = wsPart.Worksheet.Descendants<Cell>().First(c => c.CellReference == cellRef);
-                cell.StyleIndex = styleIndex;
-                wsPart.Worksheet.Save();
+            static void SetCellStyle(ExcelSheet sheet, string cellRef, uint styleIndex) {
+                var (row, column) = ExcelA1.ParseCellRef(cellRef);
+                sheet.TryGetExistingCell(row, column)!.StyleIndex = styleIndex;
             }
 
             const string fontName = "OfficeIMO Test Sans";
@@ -427,8 +425,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 2).SetValue("Tall\nText");
 
                 uint style = AddFontStyle(document.OpenXmlDocument, fontName, 20);
-                SetCellStyle(document.OpenXmlDocument, "A2", style);
-                SetCellStyle(document.OpenXmlDocument, "B3", style);
+                SetCellStyle(sheet, "A2", style);
+                SetCellStyle(sheet, "B3", style);
 
                 sheet.AutoFitColumn(1);
                 sheet.AutoFitRow(3);
@@ -468,11 +466,9 @@ namespace OfficeIMO.Tests {
                 return ss.CellFormats.Count - 1;
             }
 
-            static void SetCellStyle(SpreadsheetDocument doc, string cellRef, uint styleIndex) {
-                var wsPart = doc.WorkbookPart!.WorksheetParts.First();
-                var cell = wsPart.Worksheet.Descendants<Cell>().First(c => c.CellReference == cellRef);
-                cell.StyleIndex = styleIndex;
-                wsPart.Worksheet.Save();
+            static void SetCellStyle(ExcelSheet sheet, string cellRef, uint styleIndex) {
+                var (row, column) = ExcelA1.ParseCellRef(cellRef);
+                sheet.TryGetExistingCell(row, column)!.StyleIndex = styleIndex;
             }
 
             const string fontName = "OfficeIMO Test Sans";
@@ -484,8 +480,8 @@ namespace OfficeIMO.Tests {
                 sheet.MaterializePendingDirectCellValues();
 
                 uint style = AddFontStyle(document.OpenXmlDocument, fontName, 20);
-                SetCellStyle(document.OpenXmlDocument, "A1", style);
-                SetCellStyle(document.OpenXmlDocument, "B1", style);
+                SetCellStyle(sheet, "A1", style);
+                SetCellStyle(sheet, "B1", style);
 
                 sheet.AutoFitColumns();
                 document.Save();
@@ -529,7 +525,7 @@ namespace OfficeIMO.Tests {
                 stylesheet.CellFormats.Append(new CellFormat { NumberFormatId = 164U, ApplyNumberFormat = true });
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.ChildElements.Count;
 
-                var cell = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First().Worksheet.Descendants<Cell>().First(c => c.CellReference == "A1");
+                var cell = sheet.TryGetExistingCell(1, 1)!;
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
                 stylesPart.Stylesheet.Save();
 
@@ -625,18 +621,16 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 2).SetValue("Tiny HugeWideText");
                 sheet.MaterializePendingDirectCellValues();
 
-                WorksheetPart wsPart = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First();
-                var richCell = wsPart.Worksheet.Descendants<Cell>().First(c => c.CellReference == "A1");
-                richCell.CellValue = null;
-                richCell.DataType = CellValues.InlineString;
-                richCell.InlineString = new InlineString(
+                ExcelGridCell richCell = sheet.TryGetExistingCell(1, 1)!;
+                richCell.ValueText = null;
+                richCell.ValueType = ExcelCellValueType.InlineString;
+                richCell.InlineString = ExcelGridMarkup.Parse(new InlineString(
                     new Run(
                         new RunProperties(new RunFont { Val = "Calibri" }, new FontSize { Val = 8D }),
                         new Text("Tiny ") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(
                         new RunProperties(new RunFont { Val = "Calibri" }, new FontSize { Val = 26D }, new Bold()),
-                        new Text("HugeWideText")));
-                wsPart.Worksheet.Save();
+                        new Text("HugeWideText"))).OuterXml);
 
                 sheet.AutoFitColumnsFor(new[] { 1, 2 });
                 document.Save();

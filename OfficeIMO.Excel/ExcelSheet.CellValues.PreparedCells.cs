@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -69,7 +67,7 @@ namespace OfficeIMO.Excel {
             }
 
             var sheetData = GetOrCreateSheetData();
-            foreach (var existingRow in sheetData.Elements<Row>()) {
+            foreach (var existingRow in sheetData.Rows) {
                 if (existingRow.RowIndex == null) {
                     return false;
                 }
@@ -95,7 +93,7 @@ namespace OfficeIMO.Excel {
             var baseStyleIndexes = needsAutomaticFormatting
                 ? GetAppendBaseStyleIndexes(sheetData, firstRow, maxColumn)
                 : null;
-            Row? row = null;
+            ExcelGridRow? row = null;
             int rowIndex = 0;
             string rowReference = string.Empty;
             Dictionary<uint, uint>? appendedDateStyleIndexes = null;
@@ -106,14 +104,14 @@ namespace OfficeIMO.Excel {
                 if (p.Row != rowIndex) {
                     rowIndex = p.Row;
                     rowReference = InvariantNumberText.Get(rowIndex);
-                    row = new Row { RowIndex = (uint)rowIndex };
+                    row = new ExcelGridRow { RowIndex = (uint)rowIndex };
                     sheetData.Append(row);
                 }
 
-                var cell = new Cell {
-                    CellReference = columnNames[p.Col] + rowReference,
-                    CellValue = new CellValue(p.Val),
-                    DataType = GetCachedDataTableCellType(p.Type)
+                var cell = new ExcelGridCell {
+                    Reference = columnNames[p.Col] + rowReference,
+                    ValueText = p.Val,
+                    ValueType = p.Type
                 };
 
                 row!.Append(cell);
@@ -134,11 +132,11 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static uint?[] GetAppendBaseStyleIndexes(SheetData sheetData, int firstRow, int maxColumn) {
+        private static uint?[] GetAppendBaseStyleIndexes(ExcelWorksheetGrid sheetData, int firstRow, int maxColumn) {
             var baseStyleIndexes = new uint?[maxColumn + 1];
             var baseStyleRows = new int[maxColumn + 1];
 
-            foreach (var existingRow in sheetData.Elements<Row>()) {
+            foreach (var existingRow in sheetData.Rows) {
                 if (existingRow.RowIndex == null) {
                     continue;
                 }
@@ -148,12 +146,12 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                foreach (var existingCell in existingRow.Elements<Cell>()) {
-                    if (existingCell.CellReference == null || existingCell.StyleIndex == null) {
+                foreach (var existingCell in existingRow.Cells()) {
+                    if (existingCell.Reference == null || existingCell.StyleIndex == null) {
                         continue;
                     }
 
-                    int columnIndex = ExcelA1.ParseColumnIndexFromCellReference(existingCell.CellReference.Value);
+                    int columnIndex = ExcelA1.ParseColumnIndexFromCellReference(existingCell.Reference);
                     if (columnIndex <= 0 || columnIndex > maxColumn) {
                         continue;
                     }
@@ -170,22 +168,20 @@ namespace OfficeIMO.Excel {
 
         private sealed class BatchCellWriter {
             private readonly ExcelSheet _sheet;
-            private readonly SheetData _sheetData;
-            private readonly Dictionary<int, BatchRowState> _rows;
-            private Row? _lastRow;
+            private readonly ExcelWorksheetGrid _sheetData;
+            private readonly Dictionary<int, (ExcelGridRow Row, BatchRowState? State)> _rows = new();
+            private ExcelGridRow? _lastRow;
             private int _lastRowIndex;
 
             internal BatchCellWriter(ExcelSheet sheet) {
                 _sheet = sheet;
                 _sheetData = sheet.GetOrCreateSheetData();
-                _rows = new Dictionary<int, BatchRowState>();
-
-                foreach (var row in _sheetData.Elements<Row>()) {
+                foreach (var row in _sheetData.Rows) {
                     if (row.RowIndex == null) {
                         continue;
                     }
 
-                    _rows[(int)row.RowIndex.Value] = new BatchRowState(_sheet, row);
+                    _rows[(int)row.RowIndex.Value] = (row, null);
                     if (row.RowIndex.Value >= _lastRowIndex) {
                         _lastRowIndex = (int)row.RowIndex.Value;
                         _lastRow = row;
@@ -193,19 +189,21 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            internal Cell GetOrCreateCell(int rowIndex, int columnIndex) {
-                if (!_rows.TryGetValue(rowIndex, out BatchRowState? rowState)) {
-                    var row = GetOrCreateRow(rowIndex);
-                    rowState = new BatchRowState(_sheet, row);
-                    _rows[rowIndex] = rowState;
+            internal ExcelGridCell GetOrCreateCell(int rowIndex, int columnIndex) {
+                if (!_rows.TryGetValue(rowIndex, out var entry)) {
+                    entry = (GetOrCreateRow(rowIndex), null);
+                }
+                if (entry.State == null) {
+                    entry.State = new BatchRowState(_sheet, entry.Row);
+                    _rows[rowIndex] = entry;
                 }
 
-                return rowState.GetOrCreateCell(columnIndex, rowIndex);
+                return entry.State.GetOrCreateCell(columnIndex, rowIndex);
             }
 
-            private Row GetOrCreateRow(int rowIndex) {
+            private ExcelGridRow GetOrCreateRow(int rowIndex) {
                 if (_lastRow != null && rowIndex > _lastRowIndex) {
-                    var appended = new Row { RowIndex = (uint)rowIndex };
+                    var appended = new ExcelGridRow { RowIndex = (uint)rowIndex };
                     _sheetData.Append(appended);
                     _lastRow = appended;
                     _lastRowIndex = rowIndex;
@@ -223,26 +221,26 @@ namespace OfficeIMO.Excel {
 
             private sealed class BatchRowState {
                 private readonly ExcelSheet _sheet;
-                private readonly Row _row;
-                private readonly Dictionary<int, Cell> _cells;
-                private Cell? _lastCell;
+                private readonly ExcelGridRow _row;
+                private readonly Dictionary<int, ExcelGridCell> _cells;
+                private ExcelGridCell? _lastCell;
                 private int _lastColumnIndex;
                 private bool _hasImplicitColumns;
 
-                internal BatchRowState(ExcelSheet sheet, Row row) {
+                internal BatchRowState(ExcelSheet sheet, ExcelGridRow row) {
                     _sheet = sheet;
                     _row = row;
-                    _cells = new Dictionary<int, Cell>();
+                    _cells = new Dictionary<int, ExcelGridCell>();
 
                     // A row flagged for non-canonical cells is rewritten canonical and in column order first. Any other
                     // row follows the read rule from a cell the letters-only scan cannot resolve.
                     NormalizeReadRuleRow(row);
                     bool tracking = false;
                     int nextImplicitColumn = 1;
-                    foreach (var cell in row.Elements<Cell>()) {
+                    foreach (var cell in row.Cells()) {
                         int columnIndex = 0;
                         if (!tracking) {
-                            var reference = cell.CellReference?.Value;
+                            var reference = cell.Reference;
                             if (!string.IsNullOrEmpty(reference)) {
                                 columnIndex = GetRowQualifiedColumnIndex(reference!);
                             }
@@ -250,10 +248,10 @@ namespace OfficeIMO.Excel {
                                 // The implicit column follows the preceding cell, which the scan resolved, not the
                                 // largest column so far.
                                 tracking = true;
-                                Cell? previous = cell.PreviousSibling<Cell>();
+                                ExcelGridCell? previous = cell.Row?.PreviousMarkupCell(cell);
                                 nextImplicitColumn = previous == null
                                     ? 1
-                                    : GetRowQualifiedColumnIndex(previous.CellReference?.Value ?? string.Empty) + 1;
+                                    : GetRowQualifiedColumnIndex(previous.Reference ?? string.Empty) + 1;
                             }
                         }
                         if (tracking) {
@@ -272,20 +270,20 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                internal Cell GetOrCreateCell(int columnIndex, int rowIndex) {
-                    if (_cells.TryGetValue(columnIndex, out Cell? existing)) {
+                internal ExcelGridCell GetOrCreateCell(int columnIndex, int rowIndex) {
+                    if (_cells.TryGetValue(columnIndex, out ExcelGridCell? existing)) {
                         // A cell placed by the read rule takes its canonical reference when it is written.
-                        if (_hasImplicitColumns && GetRowQualifiedColumnIndex(existing.CellReference?.Value ?? string.Empty) != columnIndex) {
-                            existing.CellReference = _sheet.BuildCellReference(rowIndex, columnIndex);
+                        if (_hasImplicitColumns && GetRowQualifiedColumnIndex(existing.Reference ?? string.Empty) != columnIndex) {
+                            existing.Reference = _sheet.BuildCellReference(rowIndex, columnIndex);
                         }
                         return existing;
                     }
 
                     string cellReference = _sheet.BuildCellReference(rowIndex, columnIndex);
-                    var cell = new Cell { CellReference = cellReference };
+                    var cell = new ExcelGridCell { Reference = cellReference };
 
                     if (_lastCell == null) {
-                        var firstCell = _row.Elements<Cell>().FirstOrDefault();
+                        var firstCell = _row.Cells().FirstOrDefault();
                         if (firstCell != null) {
                             _row.InsertBefore(cell, firstCell);
                         } else {
@@ -294,13 +292,13 @@ namespace OfficeIMO.Excel {
                     } else if (columnIndex > _lastColumnIndex) {
                         _row.InsertAfter(cell, _lastCell);
                     } else {
-                        Cell? insertAfter = null;
+                        ExcelGridCell? insertAfter = null;
                         bool tracking = false;
                         int nextImplicitColumn = 1;
-                        foreach (var existingCell in _row.Elements<Cell>()) {
+                        foreach (var existingCell in _row.Cells()) {
                             int existingColumnIndex = 0;
                             if (!tracking) {
-                                var existingReference = existingCell.CellReference?.Value;
+                                var existingReference = existingCell.Reference;
                                 if (!string.IsNullOrEmpty(existingReference)) {
                                     existingColumnIndex = GetRowQualifiedColumnIndex(existingReference!);
                                 }
@@ -308,7 +306,7 @@ namespace OfficeIMO.Excel {
                                     tracking = true;
                                     nextImplicitColumn = insertAfter == null
                                         ? 1
-                                        : GetRowQualifiedColumnIndex(insertAfter.CellReference?.Value ?? string.Empty) + 1;
+                                        : GetRowQualifiedColumnIndex(insertAfter.Reference ?? string.Empty) + 1;
                                 }
                             }
                             if (tracking) existingColumnIndex = GetWriteColumnIndex(existingCell, ref nextImplicitColumn, out _);

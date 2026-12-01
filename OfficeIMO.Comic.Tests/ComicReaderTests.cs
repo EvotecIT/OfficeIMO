@@ -9,6 +9,7 @@ public sealed class ComicReaderTests {
     [InlineData("harbour.cbt", "harbour.cbt")]
     [InlineData("harbour.cb7", "harbour.cb7")]
     [InlineData("harbour.cbr", "harbour.cbr")]
+    [InlineData("harbour-compressed.cbr", "harbour-compressed.cbr")]
     [InlineData("harbour.cbz", "harbour.cbr")]
     [InlineData("harbour.cb7", "harbour.cbr")]
     public void ImportsProducerComicsInNumericOrderWithBookmarksAndCanvases(string fixture, string name) {
@@ -26,6 +27,30 @@ public sealed class ComicReaderTests {
         Assert.Contains("width=120", book.Chapters[1].Html);
         Assert.Contains("width=144", book.Chapters[2].Html);
         Assert.Contains(book.Resources, item => item.Path.EndsWith("image-1.png", StringComparison.Ordinal) && item.Properties == "cover-image");
+    }
+
+    [Fact]
+    public void ExportsCompressedCbrWithTheOriginalPageAndMetadataBytes() {
+        string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
+        using Stream source = File.OpenRead(Path.Combine(fixtures, "harbour-compressed.cbr"));
+        using var output = new MemoryStream();
+        var report = ComicWriter.ExportCbz(source, "harbour-compressed.cbr", output, failOnLoss: true);
+        Assert.Equal(3, report.ItemsWritten);
+
+        using Stream original = File.OpenRead(Path.Combine(fixtures, "harbour.cbz"));
+        using var expected = new ZipArchive(original, ZipArchiveMode.Read);
+        using var exported = new ZipArchive(output, ZipArchiveMode.Read);
+        Assert.Equal(expected.Entries.Select(entry => entry.FullName).OrderBy(name => name, StringComparer.Ordinal),
+            exported.Entries.Select(entry => entry.FullName).OrderBy(name => name, StringComparer.Ordinal));
+        foreach (ZipArchiveEntry entry in expected.Entries)
+            Assert.Equal(ReadBytes(entry), ReadBytes(exported.GetEntry(entry.FullName)!));
+
+        static byte[] ReadBytes(ZipArchiveEntry entry) {
+            using Stream source = entry.Open();
+            using var bytes = new MemoryStream();
+            source.CopyTo(bytes);
+            return bytes.ToArray();
+        }
     }
 
     [Fact]

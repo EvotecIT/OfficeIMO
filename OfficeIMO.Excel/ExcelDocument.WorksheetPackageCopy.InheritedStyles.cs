@@ -8,28 +8,28 @@ namespace OfficeIMO.Excel {
         private static uint? ReadCopiedStyleIndex(UInt32Value? value) =>
             OfficeXmlViewValues.ParseUInt32(value?.InnerText);
 
-        private static void RemapCopiedWorksheetStyles(Worksheet worksheet, WorksheetStyleCopyMap styleMap) {
+        private static void RemapCopiedWorksheetStyles(Worksheet worksheet, ExcelWorksheetGrid grid, WorksheetStyleCopyMap styleMap) {
             if (ReferenceEquals(styleMap, WorksheetStyleCopyMap.Empty)) {
                 return;
             }
 
             IReadOnlyDictionary<uint, uint> cellFormatMap = styleMap.CellFormats;
             bool needsDefaultStyle = cellFormatMap.TryGetValue(0U, out uint defaultStyle) && defaultStyle != 0U;
-            Dictionary<int, uint>? rowStyles = needsDefaultStyle ? BuildRowStyleIndexMap(worksheet) : null;
+            Dictionary<int, uint>? rowStyles = needsDefaultStyle ? BuildRowStyleIndexMap(grid) : null;
             var columnStyles = needsDefaultStyle ? ReadColumnStyleIndexRanges(worksheet).ToArray() : Array.Empty<(int Min, int Max, uint StyleIndex)>();
 
-            foreach (Cell cell in worksheet.Descendants<Cell>()) {
-                uint? oldStyleIndex = ReadCopiedStyleIndex(cell.StyleIndex);
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
+                uint? oldStyleIndex = cell.StyleIndex;
                 if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
                     cell.StyleIndex = newStyleIndex;
-                } else if (cell.StyleIndex == null && rowStyles != null
+                } else if (!cell.Markup.HasAttribute("s") && rowStyles != null
                     && !GetEffectiveStyleIndex(cell, rowStyles, columnStyles).HasValue) {
                     cell.StyleIndex = defaultStyle;
                 }
             }
 
-            foreach (Row row in worksheet.Descendants<Row>()) {
-                uint? oldStyleIndex = ReadCopiedStyleIndex(row.StyleIndex);
+            foreach (ExcelGridRow row in grid.Rows) {
+                uint? oldStyleIndex = row.StyleIndex;
                 if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
                     row.StyleIndex = newStyleIndex;
                 }
@@ -43,12 +43,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static Dictionary<int, uint> BuildRowStyleIndexMap(Worksheet worksheet) {
+        private static Dictionary<int, uint> BuildRowStyleIndexMap(ExcelWorksheetGrid grid) {
             var rowStyles = new Dictionary<int, uint>();
-            foreach (Row row in worksheet.Descendants<Row>()) {
-                if (OfficeXmlViewValues.ParseBoolean(row.CustomFormat?.InnerText) != false
-                    && ReadCopiedStyleIndex(row.StyleIndex) is uint style
-                    && ReadCopiedStyleIndex(row.RowIndex) is uint index && index >= 1U && index <= 1048576U
+            foreach (ExcelGridRow row in grid.Rows) {
+                if (row.Markup.BooleanAttribute("customFormat") != false
+                    && row.StyleIndex is uint style
+                    && row.RowIndex is uint index && index >= 1U && index <= 1048576U
                     && !rowStyles.ContainsKey((int)index)) {
                     rowStyles.Add((int)index, style);
                 }
@@ -68,14 +68,14 @@ namespace OfficeIMO.Excel {
         }
 
         private static uint? GetEffectiveStyleIndex(
-            Cell cell,
+            ExcelGridCell cell,
             IReadOnlyDictionary<int, uint> rowStyleIndexes,
             IReadOnlyList<(int Min, int Max, uint StyleIndex)> columnStyleIndexes) {
-            if (cell.StyleIndex != null) {
-                return ReadCopiedStyleIndex(cell.StyleIndex);
+            if (cell.Markup.HasAttribute("s")) {
+                return cell.StyleIndex;
             }
 
-            if (!ExcelA1.TryParseCellReferenceFast(cell.CellReference?.Value, out int row, out int column)) {
+            if (!ExcelA1.TryParseCellReferenceFast(cell.Reference, out int row, out int column)) {
                 return null;
             }
 

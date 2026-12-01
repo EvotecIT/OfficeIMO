@@ -1,5 +1,6 @@
 using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 
@@ -8,7 +9,11 @@ namespace OfficeIMO.Excel {
         // Sheet wrappers can be recreated when caching is disabled or a sheet is added.
         // Pending serialization belongs to the package part and must outlive any one wrapper.
         private static readonly ConditionalWeakTable<object, WorksheetPersistenceState> WorksheetPersistenceStates = new();
+        private static readonly ConditionalWeakTable<WorksheetPart, WorksheetGridAttachment> WorksheetGridAttachments = new();
         private WorksheetPersistenceState? _worksheetPersistence;
+        private WorksheetGridAttachment? _worksheetGridAttachment;
+        private WorksheetGridAttachment GridAttachment => _worksheetGridAttachment ??=
+            WorksheetGridAttachments.GetValue(BoundWorksheetPart, static _ => new WorksheetGridAttachment());
         private WorksheetPersistenceState Persistence => _worksheetPersistence ??= _worksheetPartValue == null && _deferredEntry != null
             ? WorksheetPersistenceStates.GetValue(_deferredEntry, static _ => new WorksheetPersistenceState())
             : WorksheetPersistenceStates.GetValue(_worksheetPart, static _ => new WorksheetPersistenceState());
@@ -27,8 +32,6 @@ namespace OfficeIMO.Excel {
             internal bool RequiresSavePreparation;
             /// <summary>Print settings on this sheet were chosen by the table defaults, not by the caller.</summary>
             internal bool OwnsTablePrintDefaults;
-            /// <summary>The grid was loaded into stored rows, so rows this sheet adds keep their plain cells stored too.</summary>
-            internal bool UsesCellStore;
             internal MergeReferenceIndex? MergeReferences;
             internal TableHeaderIndex? TableHeaders;
             internal Dictionary<int, ExcelSparklineGroup>? SparklineGroups;
@@ -36,16 +39,47 @@ namespace OfficeIMO.Excel {
             internal int NextTableRelationshipNumber;
         }
 
+        private sealed class WorksheetGridAttachment {
+            internal ExcelWorksheetGrid? Grid;
+        }
+
         /// <summary>
         /// Persists pending changes on this worksheet to its underlying OpenXml part.
         /// </summary>
         internal void Commit() {
             CommitPendingPartChanges();
-            _worksheetPart.Worksheet?.Save();
+            SaveWorksheetMetadata();
             _requiresSavePreparation = false;
         }
 
         internal void CommitPendingParts() => CommitPendingPartChanges();
+
+        internal static bool TryGetLoadedGrid(WorksheetPart part, out ExcelWorksheetGrid grid) {
+            grid = null!;
+            if (!WorksheetGridAttachments.TryGetValue(part, out WorksheetGridAttachment? attachment)
+                || attachment.Grid == null) return false;
+            grid = attachment.Grid;
+            return true;
+        }
+
+        internal static void WriteWorksheet(ExcelWorksheetGrid grid, System.IO.Stream destination) {
+            Worksheet worksheet = (Worksheet)grid.Metadata.SdkElement!;
+            var metadata = new ExcelPartBuffer();
+            try {
+                if (ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet)) {
+                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo);
+                } else {
+                    worksheet.Save(metadata);
+                }
+                ExcelWorksheetGridSerializer.Write(destination, grid, metadata.Buffer, metadata.ContentLength);
+            } finally {
+                metadata.Release();
+            }
+        }
+
+        internal void SaveWorksheetMetadata() {
+            WorksheetRoot.Save();
+        }
 
         private void CommitPendingPartChanges() {
             if (PendingPartSaves.Count != 0) {

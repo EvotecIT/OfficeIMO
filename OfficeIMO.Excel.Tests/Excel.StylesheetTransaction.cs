@@ -377,7 +377,7 @@ public sealed class ExcelStylesheetTransactionTests {
         });
         using ExcelDocument document = OpenUnprocessed(input);
         var workbook = document.OpenXmlDocument.WorkbookPart!;
-        workbook.WorksheetParts.Single().Worksheet!.Descendants<Cell>().Single().StyleIndex = 3U;
+        document.Sheets[0].SetCellStyleIndex(1, 1, 3U, save: false);
         CellFormats formats = workbook.WorkbookStylesPart!.Stylesheet!.CellFormats!;
         CellFormat held = formats.Elements<CellFormat>().ElementAt(2);
         document.Sheets[0].DefineNamedStyle("Accent", 1, 1);

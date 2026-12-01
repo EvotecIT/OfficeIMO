@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             AuthoredColumnWidths? authored = _authoredColumnWidths;
             if (authored == null || !CanReuseWorksheetMetadataSnapshots
                 || authored.Worksheet != ExcelPartRef.WorksheetForMetadata(sheet)
-                || authored.Columns != sheet.WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "cols")
+                || authored.Columns != sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "cols")
                 || !ReferenceEquals(authored, _authoredColumnWidths)) return null;
 
             var result = new List<ExcelColumnInfo>(authored.Indexes.Length);

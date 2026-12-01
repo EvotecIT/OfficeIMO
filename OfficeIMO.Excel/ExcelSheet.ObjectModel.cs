@@ -4,9 +4,7 @@ using System.Globalization;
 using OfficeIMO.Spreadsheet;
 using System.Text;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -48,27 +46,27 @@ namespace OfficeIMO.Excel {
 
         internal ExcelCellData GetCellValueSnapshot(int row, int column) {
             MaterializeDeferredDataSetImportIfNeeded();
-            Cell? cell = ProbeCell(row, column, out ExcelStoredRow? storedRow, out int storedIndex);
-            return storedRow != null ? GetStoredCellValueSnapshot(storedRow.CellAt(storedIndex)) : GetCellValueSnapshot(cell);
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
+            return storedRow != null ? GetStoredCellValueSnapshot(storedRow.CompactCellAt(storedIndex)) : GetCellValueSnapshot(cell);
         }
 
-        private ExcelCellData GetCellValueSnapshot(Cell? cell) {
+        private ExcelCellData GetCellValueSnapshot(ExcelGridCell? cell) {
             if (cell == null) {
                 return new ExcelCellData(ExcelCellDataKind.Blank, null);
             }
 
-            string? cached = ResolveRichValueError(cell.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.Error, cell.ValueMetaIndex?.Value, ExcelWorksheetScan.FindValue(cell)?.Text);
-            var type = cell.DataType?.Value;
+            string? cached = ResolveRichValueError(cell, cell.ValueText);
+            var type = cell.ValueType;
             if (ExcelWorksheetScan.FindFormula(cell) != null) {
                 object? formulaValue = cached;
                 if (cached != null) {
-                    if (type == DocumentFormat.OpenXml.Spreadsheet.CellValues.Boolean) {
+                    if (type == ExcelCellValueType.Boolean) {
                         formulaValue = cached == "1" || string.Equals(cached, "true", StringComparison.OrdinalIgnoreCase);
-                    } else if (type == DocumentFormat.OpenXml.Spreadsheet.CellValues.String
-                        || type == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString
-                        || type == DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString) {
+                    } else if (type == ExcelCellValueType.String
+                        || type == ExcelCellValueType.SharedString
+                        || type == ExcelCellValueType.InlineString) {
                         formulaValue = GetCellText(cell);
-                    } else if (type != DocumentFormat.OpenXml.Spreadsheet.CellValues.Error
+                    } else if (type != ExcelCellValueType.Error
                         && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(cached, NumberStyles.Float, CultureInfo.InvariantCulture, out double cachedNumber)) {
                         formulaValue = cachedNumber;
                     }
@@ -76,22 +74,22 @@ namespace OfficeIMO.Excel {
                 return new ExcelCellData(ExcelCellDataKind.Formula, formulaValue, ExcelWorksheetScan.FindFormula(cell)!.Text, cached);
             }
 
-            if (ExcelWorksheetScan.FindValue(cell) == null && ExcelWorksheetScan.FindInlineString(cell) == null) {
+            if (cell.ValueText == null && cell.InlineString.IsNone) {
                 return new ExcelCellData(ExcelCellDataKind.Blank, null);
             }
 
-            if (type == DocumentFormat.OpenXml.Spreadsheet.CellValues.Boolean) {
+            if (type == ExcelCellValueType.Boolean) {
                 return new ExcelCellData(ExcelCellDataKind.Boolean, cached == "1" || string.Equals(cached, "true", StringComparison.OrdinalIgnoreCase), cachedText: cached);
             }
 
-            if (type == DocumentFormat.OpenXml.Spreadsheet.CellValues.Error) {
+            if (type == ExcelCellValueType.Error) {
                 return new ExcelCellData(ExcelCellDataKind.Error, cached, cachedText: cached);
             }
 
             string text = GetCellText(cell);
-            if (type == DocumentFormat.OpenXml.Spreadsheet.CellValues.String
-                || type == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString
-                || type == DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString) {
+            if (type == ExcelCellValueType.String
+                || type == ExcelCellValueType.SharedString
+                || type == ExcelCellValueType.InlineString) {
                 return new ExcelCellData(ExcelCellDataKind.Text, text, cachedText: text);
             }
 
@@ -107,22 +105,22 @@ namespace OfficeIMO.Excel {
         internal string GetCellFormattedText(int row, int column, IFormatProvider? provider) {
             var value = GetCellValueSnapshot(row, column);
             provider ??= CultureInfo.CurrentCulture;
-            Cell? cell = ProbeCell(row, column, out ExcelStoredRow? storedRow, out int storedIndex);
-            uint? explicitStyle = cell?.StyleIndex?.Value;
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
+            uint? explicitStyle = cell?.StyleIndex;
             if (storedRow != null) {
-                var stored = storedRow.CellAt(storedIndex);
+                var stored = storedRow.CompactCellAt(storedIndex);
                 explicitStyle = stored.HasStyle ? stored.Style : (uint?)null;
             }
-            uint styleIndex = ResolveDisplayStyleIndex(explicitStyle, storedRow ?? cell?.Parent as Row ?? TryGetRowElement(row, column), column);
+            uint styleIndex = ResolveDisplayStyleIndex(explicitStyle, storedRow ?? cell?.Row ?? TryGetRowElement(row, column), column);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument));
             OfficeXmlNode format = ExcelStylesheet.StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
             uint numberFormatId = format.UInt32Attribute("numFmtId") ?? 0U;
             string? formatCode = stylesheet.Exists ? ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId) : null;
-            if (cell?.DataType?.Value == CellValues.Date
+            if (cell?.ValueType == ExcelCellValueType.Date
                 && !string.IsNullOrWhiteSpace(formatCode) && !string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase)
-                && ExcelIsoDateText.TryParseForDisplay(cell.CellValue?.Text, _excelDocument.DateSystem, out DateTime date, out double serial)) {
+                && ExcelIsoDateText.TryParseForDisplay(cell.ValueText, _excelDocument.DateSystem, out DateTime date, out double serial)) {
                 return ExcelNumberFormatDisplay.FormatDateTimeText(date, numberFormatId, formatCode!, serial, provider)
-                    ?? cell.CellValue!.Text;
+                    ?? cell.ValueText!;
             }
             if (value.Value is double number) {
                 string fallback = SpreadsheetNumberFormatDisplay.FormatGeneralValue(number, provider);
@@ -130,7 +128,7 @@ namespace OfficeIMO.Excel {
                     formatCode, fallback, _excelDocument.DateSystem, provider);
             }
             if (value.Value is string text && value.Kind != ExcelCellDataKind.Error
-                && cell?.DataType?.Value != CellValues.Error) {
+                && cell?.ValueType != ExcelCellValueType.Error) {
                 return SpreadsheetNumberFormatDisplay.FormatTextValue(text, formatCode);
             }
             if (value.Value is IFormattable formattable) {
@@ -228,7 +226,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool ClearExistingCellFieldsInRange((int r1, int c1, int r2, int c2) bounds, ExcelClearOptions options) {
-            var sheetData = WorksheetRoot.GetFirstChild<SheetData>();
+            var sheetData = GetOrCreateSheetData();
             if (sheetData == null) {
                 return false;
             }
@@ -249,7 +247,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach ((Cell cell, int rowIndex, int columnIndex) in EnumerateCellsWithEffectiveCoordinates()) {
+            foreach ((ExcelGridCell cell, int rowIndex, int columnIndex) in EnumerateCellsWithEffectiveCoordinates()) {
                 if (rowIndex < bounds.r1
                     || rowIndex > bounds.r2
                     || columnIndex < bounds.c1
@@ -260,13 +258,13 @@ namespace OfficeIMO.Excel {
                 // Table labels belong to the retained schema, even when the selected data is cleared.
                 bool keepTableLabel = tableHeaderRows?.Contains(rowIndex) == true
                     && TryGetTableHeader(rowIndex, columnIndex, out _, out _);
-                if (clearValues && !keepTableLabel && (ExcelWorksheetScan.FindValue(cell) != null
-                    || cell.DataType != null
-                    || cell.InlineString != null
+                if (clearValues && !keepTableLabel && (cell.ValueText != null
+                    || cell.ValueType != null
+                    || cell.InlineString.Exists
                     || HasCellValueMetadata(cell))) {
-                    cell.CellValue = null;
-                    cell.DataType = null;
-                    cell.InlineString = null;
+                    cell.ValueText = null;
+                    cell.ValueType = null;
+                    cell.InlineString = default;
                     ClearCellValueMetadata(cell);
                     changed = true;
                 }

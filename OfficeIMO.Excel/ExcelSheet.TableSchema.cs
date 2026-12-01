@@ -212,11 +212,11 @@ namespace OfficeIMO.Excel {
                     try {
                         for (int index = 0; index < names.Length; index++) {
                             int columnIndex = targetBounds.c1 + index;
-                            Cell? header = TryGetExistingCell(targetBounds.r1, columnIndex);
+                            ExcelGridCell? header = TryGetExistingCell(targetBounds.r1, columnIndex);
                             if (header != null && ExcelWorksheetScan.FindFormula(header) == null
-                                && (header.DataType?.Value == CellValues.SharedString
-                                    || header.DataType?.Value == CellValues.InlineString
-                                    || header.DataType?.Value == CellValues.String)
+                                && (header.ValueType == ExcelCellValueType.SharedString
+                                    || header.ValueType == ExcelCellValueType.InlineString
+                                    || header.ValueType == ExcelCellValueType.String)
                                 && string.Equals(GetCellText(header), names[index], StringComparison.Ordinal)) continue;
                             if (header != null && ExcelWorksheetScan.FindFormula(header) != null) {
                                 header.CellFormula = null;
@@ -296,11 +296,11 @@ namespace OfficeIMO.Excel {
             var sourceCells = allSourceCells
                 .Where(item => item.Column <= survivingLastColumn)
                 .ToList();
-            var sourceElements = new HashSet<Cell>(sourceCells.Select(item => item.Cell));
-            var discardedElements = new HashSet<Cell>(allSourceCells
+            var sourceElements = new HashSet<ExcelGridCell>(sourceCells.Select(item => item.Cell));
+            var discardedElements = new HashSet<ExcelGridCell>(allSourceCells
                 .Where(item => !sourceElements.Contains(item.Cell))
                 .Select(item => item.Cell));
-            foreach (Cell destination in EnumerateCellsWithEffectiveCoordinates()
+            foreach (ExcelGridCell destination in EnumerateCellsWithEffectiveCoordinates()
                 .Where(item => item.Row >= targetFirstRow
                     && item.Row <= targetBounds.r2
                     && item.Column >= targetBounds.c1
@@ -309,7 +309,7 @@ namespace OfficeIMO.Excel {
                 .Select(item => item.Cell)) {
                 discardedElements.Add(destination);
             }
-            foreach (Cell discarded in discardedElements) {
+            foreach (ExcelGridCell discarded in discardedElements) {
                 ClearCellValueMetadata(discarded);
                 discarded.Remove();
             }
@@ -319,7 +319,7 @@ namespace OfficeIMO.Excel {
                 SourceColumn: item.Column,
                 TargetRow: targetFirstRow + item.Row - sourceFirstRow,
                 TargetColumn: targetBounds.c1 + item.Column - currentBounds.c1,
-                Cell: (Cell)item.Cell.CloneNode(true))).ToList();
+                Cell: (ExcelGridCell)item.Cell.Clone())).ToList();
             var totalsSource = ExcelReference.Parse(
                 ExcelA1.CellReference(sourceFirstRow, currentBounds.c1) + ":" +
                 ExcelA1.CellReference(currentBounds.r2, survivingLastColumn));
@@ -344,7 +344,7 @@ namespace OfficeIMO.Excel {
                 transpose: false);
             foreach (var source in sourceCells) source.Cell.Remove();
             foreach (var item in relocated) {
-                item.Cell.CellReference = ExcelA1.CellReference(item.TargetRow, item.TargetColumn);
+                item.Cell.Reference = ExcelA1.CellReference(item.TargetRow, item.TargetColumn);
                 if (item.Cell.CellFormula != null && item.TargetRow != item.SourceRow) {
                     item.Cell.CellFormula.Text = TranslateCopiedFormula(
                         item.Cell.CellFormula.Text,
@@ -354,11 +354,11 @@ namespace OfficeIMO.Excel {
                         item.TargetColumn,
                         transpose: false);
                     item.Cell.CellFormula.CalculateCell = true;
-                    item.Cell.CellValue = null;
+                    item.Cell.ValueText = null;
                 }
                 PutClonedCell(item.TargetRow, item.TargetColumn, item.Cell);
             }
-            foreach (Row row in WorksheetRoot.Descendants<Row>().Where(row => !row.Elements<Cell>().Any()).ToList()) {
+            foreach (ExcelGridRow row in GetOrCreateSheetData().Rows.Where(row => !RowHasCells(row)).ToList()) {
                 row.Remove();
             }
         }
@@ -608,7 +608,7 @@ namespace OfficeIMO.Excel {
         private static void RewriteOwnerWorksheetTableFormulas(ExcelSheet worksheet, OfficeXmlNode table, Func<string, string> rewrite) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             if (!ExcelReference.TryParse(table.Attribute("ref"), out ExcelReference? range)) return;
-            OfficeXmlNode grid = worksheet.WorksheetGridRoot.Child(spreadsheet, "sheetData");
+            OfficeXmlNode grid = worksheet.WorksheetGridRoot;
             foreach (OfficeXmlNode row in grid.Children(spreadsheet, "row")) {
                 foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
                     OfficeXmlNode formula = cell.Child(spreadsheet, "f");
@@ -636,7 +636,14 @@ namespace OfficeIMO.Excel {
             RewriteFormulaLeaves(WorkbookPartRoot.Workbook, rewrite);
             var rewrittenChartParts = new HashSet<OpenXmlPart>();
             foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                RewriteFormulaLeaves(worksheetPart.Worksheet, rewrite);
+                ExcelSheet owner = GetWorksheetForPart(worksheetPart);
+                foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(owner.GetOrCreateSheetData())) {
+                    string text = formula.Text;
+                    if (text.Length == 0) continue;
+                    string updated = rewrite(text);
+                    if (text != updated) formula.Text = updated;
+                }
+                RewriteFormulaLeaves(owner.WorksheetRoot, rewrite);
                 foreach (ExcelPartRef tablePart in ExcelPartRef.FromSdk(worksheetPart).PartsOfKind(ExcelPartKind.Table)) {
                     if (RewriteTableFormulaMarkup(tablePart.Root, rewrite)) tablePart.SaveRoot();
                 }

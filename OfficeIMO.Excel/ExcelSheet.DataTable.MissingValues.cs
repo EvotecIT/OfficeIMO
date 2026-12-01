@@ -6,10 +6,10 @@ namespace OfficeIMO.Excel {
         /// Removes the previous value, formula and inline text before assigning
         /// tabular replacement data, without changing the cell's style.
         /// </summary>
-        private void SetPreparedTabularCellValue(Cell cell, string value, ExcelCellValueType type) {
+        private void SetPreparedTabularCellValue(ExcelGridCell cell, string value, ExcelCellValueType type) {
             ClearTabularReplacementValueMetadata(cell);
-            cell.CellValue = new CellValue(value);
-            cell.DataType = GetCachedDataTableCellType(type);
+            cell.ValueText = value;
+            cell.ValueType = type;
         }
 
         internal void SetImportedBlank(int row, int column) =>
@@ -27,10 +27,10 @@ namespace OfficeIMO.Excel {
             ClearTabularReplacementValueMetadata(GetCell(row, column));
         }
 
-        private void SetMissingTabularCellValue(Cell cell) {
+        private void SetMissingTabularCellValue(ExcelGridCell cell) {
             ClearTabularReplacementValueMetadata(cell);
-            cell.CellValue = null;
-            cell.DataType = null;
+            cell.ValueText = null;
+            cell.ValueType = null;
             // An imported missing value still occupies its tabular coordinate.
             // The explicit default format keeps native blank-cell writers from
             // treating it as an incidental unstyled stub left by ClearRange.
@@ -48,10 +48,10 @@ namespace OfficeIMO.Excel {
         /// Removes stale formula and inline text metadata while retaining an
         /// already validated replacement value and the existing style.
         /// </summary>
-        private void ClearTabularReplacementValueMetadata(Cell cell) {
+        private void ClearTabularReplacementValueMetadata(ExcelGridCell cell) {
             ClearCellValueMetadata(cell);
             cell.CellFormula = null;
-            cell.InlineString = null;
+            cell.InlineString = default;
         }
     }
 }
