@@ -35,8 +35,12 @@ namespace OfficeIMO.Word {
         /// <summary>The paragraph element held by the SDK package, opening it for a paragraph read without it.</summary>
         internal OfficeIMO.OpenXml.Internal.OfficeXmlNode SdkParagraphNode => OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(_paragraph);
 
-        /// <summary>The run <see cref="VerifyRun()"/> returns, as an element handle.</summary>
-        internal OfficeIMO.OpenXml.Internal.OfficeXmlNode VerifyRunNode() => OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(VerifyRun());
+        /// <summary>Returns the current run, creating one on the paragraph's tree when needed.</summary>
+        internal OfficeIMO.OpenXml.Internal.OfficeXmlNode VerifyRunNode() {
+            if (OwnedModel == null) return OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(VerifyRun());
+            EnsureInlineRun();
+            return InlineRunNode;
+        }
 
         internal Run VerifyRun() {
             if (this._run == null) {

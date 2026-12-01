@@ -1,7 +1,9 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -75,6 +77,41 @@ namespace OfficeIMO.Tests {
             entry.Delete();
             using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
             writer.Write(updated);
+        }
+    }
+
+    public sealed partial class WordDocumentSettingsRoundTripTests {
+        [Fact]
+        public void SmartArtRetainsBodyAndHeaderHandlesOnAnAuthoredFixture() {
+            using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+            EditPart(fixture, "word/document.xml", root => {
+                XElement paragraph = root.Element(W + "body")!.Elements(W + "p").First();
+                paragraph.Add(new XElement(Mc + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "w14", W14),
+                    new XElement(Mc + "Choice", new XAttribute("Requires", "w14"), new XElement(Custom + "choice", "kept")),
+                    new XElement(Mc + "Fallback", new XElement(Custom + "fallback", "kept"))));
+            });
+            using WordDocument document = WordDocument.Load(fixture);
+            WordSmartArt body = document.AddSmartArt(WordSmartArtType.BasicProcess);
+            WordSmartArt header = document.PageSetup.Header.AddParagraph().AddSmartArt(WordSmartArtType.CustomSmartArt1);
+            document.AddSection();
+            body.AddNode("Pending body node");
+            header.SetNodeText(0, "Pending header node");
+            Assert.Contains(header.GetPersistedLayoutShapes(), shape => shape.Text == "Pending header node");
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+
+            using var saved = new MemoryStream(document.ToBytes());
+            using WordDocument reopened = WordDocument.Load(saved);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+            WordSmartArt imported = Assert.Single(reopened.SmartArts);
+            Assert.Equal("Pending body node", imported.GetNodeText(imported.NodeCount - 1));
+            WordSmartArt importedHeader = Assert.Single(reopened.PageSetup.Header.SmartArts);
+            Assert.Equal("Pending header node", importedHeader.GetNodeText(0));
+            imported.SetNodeText(0, "Edited after reopening");
+            Assert.Equal("Edited after reopening", imported.GetNodeText(0));
+            Assert.Empty(reopened.OpenXmlSdkFallbacks);
+            Assert.Equal(new[] { "choice", "fallback" }, WordPackageView.For(reopened).Main!.Root.DescendantElements(excludeUnknownContent: false)
+                .Where(node => node.NamespaceUri == Custom.NamespaceName).Select(node => node.LocalName));
         }
     }
 }

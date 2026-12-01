@@ -382,7 +382,7 @@ namespace OfficeIMO.Word {
             var smartArtDataDetails = DescribePartsByRelationship(partsByRelationship, "diagramData");
             var smartArtDetails = DescribeDiagramParts(partsByRelationship);
             Add(features, "Visualization", "SmartArt", OfficeFeatureSupportLevel.Preserved,
-                Math.Max(Paragraphs.Count(paragraph => paragraph.HasSmartArtDrawing()), smartArtDataDetails.Count), null,
+                Math.Max(Paragraphs.Count(paragraph => paragraph.IsSmartArt), smartArtDataDetails.Count), null,
                 "SmartArt diagrams are detected with related diagram package parts and should be treated as preserve-only advanced drawing content.",
                 smartArtDetails);
             var equationDetails = DescribeElementsByLocalName(allParts, "oMath");
@@ -530,11 +530,11 @@ namespace OfficeIMO.Word {
             DescribeParts(parts[OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + name]);
 
         private static List<string> DescribeDiagramParts(ILookup<string, WordPartView> parts) => DescribeParts(
-            parts[OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "diagramData"]
-                .Concat(parts[OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "diagramLayout"])
-                .Concat(parts[OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "diagramColors"])
-                .Concat(parts[OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "diagramQuickStyle"])
-                .Concat(parts["http://schemas.microsoft.com/office/2007/relationships/diagramDrawing"]));
+            parts[WordPartView.DiagramRelationship(WordDiagramPartKind.Data)]
+                .Concat(parts[WordPartView.DiagramRelationship(WordDiagramPartKind.Layout)])
+                .Concat(parts[WordPartView.DiagramRelationship(WordDiagramPartKind.Colors)])
+                .Concat(parts[WordPartView.DiagramRelationship(WordDiagramPartKind.Style)])
+                .Concat(parts[WordPartView.DiagramRelationship(WordDiagramPartKind.PersistLayout)]));
 
         private static List<string> DescribeParts(IEnumerable<WordPartView> parts) => parts.Select(DescribePart)
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase).ToList();

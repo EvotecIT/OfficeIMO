@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using System.Xml.Linq;
 
 namespace OfficeIMO.Word.OpenXml;
 
@@ -21,6 +22,22 @@ internal sealed partial class WordPackageView {
     internal static string? SdkContentType(object part) => ((OpenXmlPart)part).ContentType;
 
     internal static bool SdkIsImagePart(object part) => part is ImagePart;
+
+    internal static string SdkAddDiagramPart(object owner, WordDiagramPartKind kind, byte[] content) {
+        var part = (OpenXmlPart)owner;
+        OpenXmlPart added = kind switch {
+            WordDiagramPartKind.Layout => part.AddNewPart<DiagramLayoutDefinitionPart>(),
+            WordDiagramPartKind.Colors => part.AddNewPart<DiagramColorsPart>(),
+            WordDiagramPartKind.Style => part.AddNewPart<DiagramStylePart>(),
+            WordDiagramPartKind.Data => part.AddNewPart<DiagramDataPart>(),
+            _ => part.AddNewPart<DiagramPersistLayoutPart>()
+        };
+        using (var stream = new MemoryStream(content, writable: false)) added.FeedData(stream);
+        return part.GetIdOfPart(added);
+    }
+
+    internal static XDocument SdkReadEmptyDiagramData(object dataPart) => ((DiagramDataPart)dataPart).DataModelRoot is { } root
+        ? XDocument.Parse(root.OuterXml) : throw new InvalidOperationException("SmartArt data part is empty.");
 
     internal static object? SdkRootElement(object part, bool onlyIfLoaded = false) {
         var openXmlPart = (OpenXmlPart)part;

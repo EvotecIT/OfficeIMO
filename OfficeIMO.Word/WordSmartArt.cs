@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -14,7 +15,9 @@ namespace OfficeIMO.Word {
         private const int R = OfficeXmlNamespaces.Relationships;
         internal const string DiagramGraphicDataUri = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 
-        internal OfficeXmlNode _drawing;
+        private OfficeXmlNode _drawing;
+        internal OfficeXmlNode DrawingNode => _document.ReadRetainedNode(_drawing);
+        internal WordDocument Document => _document;
         private readonly WordDocument _document;
         private readonly WordParagraph _paragraph;
         private readonly WordSmartArtType? _type;
@@ -30,12 +33,14 @@ namespace OfficeIMO.Word {
         internal WordSmartArt(WordDocument document, WordParagraph paragraph, OfficeXmlNode drawing) {
             _document = document;
             _paragraph = paragraph;
-            _drawing = drawing;
+            _drawing = document.TrackRetainedNode(drawing);
             _type = TryDetectType();
         }
 
         private void InsertSmartArt(WordSmartArtType type) {
-            object owner = WordPartOwnership.ResolveOwner(_document, _paragraph.SdkParagraphNode);
+            EnsureDiagramWritable();
+            WordPartView owner = WordPackageView.PartContaining(_document, _paragraph.ParagraphNode)
+                ?? throw new InvalidOperationException("The SmartArt story could not be found.");
 
             // Relationships belong to the story containing the drawing.
             var (relLayout, relColors, relStyle, relData) = SmartArtBuiltIn.AddParts(owner, type);
@@ -73,7 +78,7 @@ namespace OfficeIMO.Word {
             ids.SetAttribute(R, "qs", relStyle);
             ids.SetAttribute(R, "cs", relColors);
 
-            _drawing = run.Append(drawing);
+            _drawing = _document.TrackRetainedNode(run.Append(drawing));
         }
 
         // All SmartArt parts are created in SmartArtBuiltIn.
@@ -449,7 +454,7 @@ namespace OfficeIMO.Word {
             return (xdoc, (dgm, a), paras);
         }
 
-        private (XDocument xdoc, (XNamespace dgm, XNamespace a) ns, List<XElement> paras, object dataPart) LoadNodeParagraphsWithPart() {
+        private (XDocument xdoc, (XNamespace dgm, XNamespace a) ns, List<XElement> paras, WordPartView dataPart) LoadNodeParagraphsWithPart() {
             var dataPart = GetDiagramDataPart();
             var xdoc = LoadDiagramXDocument(dataPart);
             var dgm = (XNamespace)"http://schemas.openxmlformats.org/drawingml/2006/diagram";
@@ -604,10 +609,9 @@ namespace OfficeIMO.Word {
         private WordSmartArtType? TryDetectType() {
             try {
                 OfficeXmlNode rel = RelationshipIdsNode();
-                object owner = WordPartOwnership.ResolveOwner(_document, _drawing);
                 string? layoutIdOpt = rel.IsNone ? null : rel.Attribute(R, "lo");
                 if (layoutIdOpt is not { Length: > 0 } layoutId) return null;
-                string? uid = WordPartOwnership.GetDiagramLayoutUniqueId(owner, layoutId);
+                string? uid = GetDiagramOwner()?.GetDiagramPart(layoutId, WordDiagramPartKind.Layout)?.Root.Attribute("uniqueId");
                 if (uid == null) return null;
                 if (uid.EndsWith("/layout/cycle2")) return WordSmartArtType.Cycle;
                 if (uid.EndsWith("/layout/default")) return WordSmartArtType.BasicProcess;
@@ -623,23 +627,35 @@ namespace OfficeIMO.Word {
         /// markup in extension lists or alternate content is never taken for the diagram's relationships.
         /// </summary>
         private OfficeXmlNode RelationshipIdsNode() {
-            OfficeXmlNode frame = _drawing.Child(Wp, "inline");
-            if (frame.IsNone) frame = _drawing.Child(Wp, "anchor");
+            OfficeXmlNode drawing = DrawingNode;
+            OfficeXmlNode frame = drawing.Child(Wp, "inline");
+            if (frame.IsNone) frame = drawing.Child(Wp, "anchor");
             OfficeXmlNode graphic = frame.IsNone ? default : frame.Child(A, "graphic");
             OfficeXmlNode data = graphic.IsNone ? default : graphic.Child(A, "graphicData");
             return data.IsNone ? default : data.Child(Dgm, "relIds");
         }
 
-        private static void SaveDiagramData(object dataPart, XDocument xdoc) => WordPartOwnership.WriteDiagramData(dataPart, xdoc);
+        private void SaveDiagramData(WordPartView dataPart, XDocument xdoc) {
+            EnsureDiagramWritable();
+            using var output = new MemoryStream();
+            xdoc.Save(output);
+            dataPart.ReplaceContent(output.ToArray());
+        }
 
-        private static XDocument LoadDiagramXDocument(object dataPart) => WordPartOwnership.ReadDiagramData(dataPart);
+        private void EnsureDiagramWritable() {
+            if (_document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
+            if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("The document is read-only.");
+        }
 
-        private object GetDiagramDataPart() {
+        private static XDocument LoadDiagramXDocument(WordPartView dataPart) => dataPart.ReadDiagramData();
+
+        private WordPartView? GetDiagramOwner() => WordPackageView.PartContaining(_document, DrawingNode);
+
+        private WordPartView GetDiagramDataPart() {
             OfficeXmlNode rel = RelationshipIdsNode();
             string? dataIdOpt = rel.IsNone ? null : rel.Attribute(R, "dm");
             if (dataIdOpt is not { Length: > 0 } dataId) throw new InvalidOperationException("SmartArt data relationship not found.");
-            object owner = WordPartOwnership.ResolveOwner(_document, _drawing);
-            return WordPartOwnership.GetDiagramDataPart(owner, dataId)
+            return GetDiagramOwner()?.GetDiagramPart(dataId, WordDiagramPartKind.Data)
                 ?? throw new InvalidOperationException("DiagramDataPart not found for SmartArt.");
         }
     }

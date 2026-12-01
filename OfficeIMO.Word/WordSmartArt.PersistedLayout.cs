@@ -2,6 +2,7 @@ using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordSmartArt {
@@ -9,15 +10,15 @@ namespace OfficeIMO.Word {
 
         internal IReadOnlyList<WordSmartArtPersistedShape> GetPersistedLayoutShapes() {
             try {
-                object dataPart = GetDiagramDataPart();
+                WordPartView dataPart = GetDiagramDataPart();
                 XDocument data = LoadDiagramXDocument(dataPart);
                 string? persistRelationshipId = GetPersistedLayoutRelationshipId(data);
                 if (string.IsNullOrWhiteSpace(persistRelationshipId)) {
                     return Array.Empty<WordSmartArtPersistedShape>();
                 }
 
-                object owner = WordPartOwnership.ResolveOwner(_document, _drawing);
-                OfficeXmlNode drawing = WordPartOwnership.GetDiagramPersistedLayout(owner, persistRelationshipId!);
+                OfficeXmlNode drawing = GetDiagramOwner()?.GetDiagramPart(persistRelationshipId!, WordDiagramPartKind.PersistLayout)?.Root
+                    ?? default;
                 if (drawing.IsNone) {
                     return Array.Empty<WordSmartArtPersistedShape>();
                 }

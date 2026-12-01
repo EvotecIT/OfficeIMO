@@ -188,7 +188,7 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode ChartSpaceNode(this WordChart chart) => Wrap(chart.ChartPart?.ChartSpace);
 
     /// <summary>The SmartArt's <c>w:drawing</c>.</summary>
-    internal static OfficeXmlNode DrawingNode(this WordSmartArt smartArt) => smartArt._drawing;
+    internal static OfficeXmlNode DrawingNode(this WordSmartArt smartArt) => smartArt.DrawingNode;
 
     /// <summary>The text box's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode DrawingNode(this WordTextBox textBox) => textBox.DrawingNode;

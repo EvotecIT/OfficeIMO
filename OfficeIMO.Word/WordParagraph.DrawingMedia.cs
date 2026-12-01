@@ -136,12 +136,12 @@ namespace OfficeIMO.Word {
             drawing.Descendants<DocumentFormat.OpenXml.Drawing.Charts.ChartReference>().Any(reference =>
                 ReferenceEquals(reference.Ancestors<WordDrawing>().FirstOrDefault(), drawing));
 
-        internal bool HasSmartArtDrawing() {
+        private OfficeXmlNode FindSmartArtDrawing() {
             OfficeXmlNode run = InlineRunNode;
-            if (run.IsNone) return false;
+            if (run.IsNone) return default;
             OfficeXmlNode drawing = DirectGraphicContent(run).FirstOrDefault(child => child.IsW("drawing"));
             OfficeXmlNode data = drawing.DescendantElements(WordXml.A, "graphicData").FirstOrDefault();
-            return data.Attribute("uri") == WordSmartArt.DiagramGraphicDataUri;
+            return data.Attribute("uri") == WordSmartArt.DiagramGraphicDataUri ? drawing : default;
         }
 
         /// <summary>
@@ -149,16 +149,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordSmartArt? SmartArt {
             get {
-                if (_run is not null) {
-                    var drawing = VisibleSourceRunChildren().OfType<WordDrawing>().FirstOrDefault();
-                    if (drawing is not null) {
-                        var data = drawing.Descendants<GraphicData>().FirstOrDefault();
-                        if (data is not null && data.Uri == "http://schemas.openxmlformats.org/drawingml/2006/diagram") {
-                            return new WordSmartArt(_document, this, OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(drawing));
-                        }
-                    }
-                }
-                return null;
+                OfficeXmlNode drawing = FindSmartArtDrawing();
+                return drawing.IsNone ? null : new WordSmartArt(_document, this, drawing);
             }
         }
         /// <summary>
@@ -178,7 +170,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets a value indicating whether SmartArt is present in the paragraph.
         /// </summary>
-        public bool IsSmartArt => SmartArt is not null;
+        public bool IsSmartArt => FindSmartArtDrawing().Exists;
         /// <summary>
         /// Gets the <see cref="WordTextBox"/> contained within the paragraph, if any.
         /// </summary>
