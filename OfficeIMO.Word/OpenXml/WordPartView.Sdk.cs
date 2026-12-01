@@ -89,6 +89,13 @@ internal sealed partial class WordPackageView {
 
     internal static void SdkDeletePart(object part, string id) => ((OpenXmlPart)part).DeletePart(id);
 
+    internal static void SdkDeleteHyperlinks(object part, HashSet<string> ids) {
+        var owner = (OpenXmlPart)part;
+        foreach (HyperlinkRelationship link in owner.HyperlinkRelationships.ToArray()) {
+            if (ids.Contains(link.Id)) owner.DeleteReferenceRelationship(link);
+        }
+    }
+
     internal static string SdkAddImagePart(object part, string contentType, Stream content) {
         var owner = (OpenXmlPart)part;
         ImagePart imagePart = owner switch {

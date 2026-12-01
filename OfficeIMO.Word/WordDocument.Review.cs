@@ -273,8 +273,11 @@ namespace OfficeIMO.Word {
                 || ContainsIgnoreCase(contentType, "commentsExtensible");
         }
 
-        private static bool TryGetRevisionType(OpenXmlElement element, out WordReviewRevisionType revisionType) {
-            switch (element.LocalName) {
+        private static bool TryGetRevisionType(OpenXmlElement element, out WordReviewRevisionType revisionType) =>
+            TryGetRevisionType(element.LocalName, out revisionType);
+
+        private static bool TryGetRevisionType(string localName, out WordReviewRevisionType revisionType) {
+            switch (localName) {
                 case "ins":
                     revisionType = WordReviewRevisionType.Insertion;
                     return true;

@@ -412,6 +412,16 @@ internal sealed partial class WordPartView {
         }
     }
 
+    internal void DiscardHyperlinkRelationships(HashSet<string> ids) {
+        if (SdkPart != null) {
+            WordPackageView.SdkDeleteHyperlinks(SdkPart, ids);
+            _relationships = null;
+            _relationshipIndexes = null;
+        } else {
+            RemoveOwnedInlineAssetRelationships(ids);
+        }
+    }
+
     internal string AddImagePart(string contentType, Stream content) {
         if (SdkPart != null) return Added(WordPackageView.SdkAddImagePart(SdkPart, contentType, content));
         OfficeOpcEditablePackage package = Package.OwnedPackage;
