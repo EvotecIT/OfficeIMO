@@ -410,7 +410,7 @@ namespace OfficeIMO.Word {
 
                 bool applyOverrideStyles = resolved.OverrideStyles && !readOnly;
                 if (applyOverrideStyles) {
-                    InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                    InitialiseStyleDefinitions(wordDocument, readOnly);
                 }
 
                 word.FilePath = filePath;
@@ -427,7 +427,7 @@ namespace OfficeIMO.Word {
                 word.LoadDocument();
                 if (applyOverrideStyles) {
                     // Ensure overrides are applied after any document initialization that may touch styles
-                    InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                    InitialiseStyleDefinitions(wordDocument, readOnly);
                 }
                 WordChart.InitializeAxisIdSeed(wordDocument);
 
@@ -567,11 +567,11 @@ namespace OfficeIMO.Word {
 
             bool applyOverrideStyles = resolved.OverrideStyles && !readOnly;
             if (applyOverrideStyles) {
-                InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                InitialiseStyleDefinitions(wordDocument, readOnly);
             }
             word.LoadDocument();
             if (applyOverrideStyles) {
-                InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                InitialiseStyleDefinitions(wordDocument, readOnly);
             }
             WordChart.InitializeAxisIdSeed(wordDocument);
             return WithSourcePackageInspection(word, sourceBytes, resolved);
@@ -755,11 +755,11 @@ namespace OfficeIMO.Word {
                 document._wordprocessingDocument = wordDocument;
                 document._document = wordDocument.MainDocumentPart?.Document ?? throw new InvalidOperationException("Document is missing.");
                 if (applyOverrideStyles) {
-                    InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                    InitialiseStyleDefinitions(wordDocument, readOnly);
                 }
                 document.LoadDocument();
                 if (applyOverrideStyles) {
-                    InitialiseStyleDefinitions(wordDocument, readOnly, overrideStyles: true);
+                    InitialiseStyleDefinitions(wordDocument, readOnly);
                 }
 
                 WordChart.InitializeAxisIdSeed(wordDocument);

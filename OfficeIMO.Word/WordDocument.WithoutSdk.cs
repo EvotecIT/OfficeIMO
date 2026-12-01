@@ -116,20 +116,26 @@ namespace OfficeIMO.Word {
         /// for the SDK load to handle exactly as before.
         /// </summary>
         private static WordDocument? TryLoadWithoutSdk(byte[] sourceBytes, WordLoadOptions options, string? filePath, Stream? originalStream) {
-            if (DisableOwnedOpenXmlForTesting.Value || options.OverrideStyles && options.AccessMode != DocumentAccessMode.ReadOnly
-                || options.FailOnLoss || !IsPlainOpenSettings(options.OpenSettings)) {
+            if (DisableOwnedOpenXmlForTesting.Value || options.FailOnLoss || !IsPlainOpenSettings(options.OpenSettings)) {
                 return null;
             }
             WordPackageModel? model = WordPackageModel.TryOpen(sourceBytes, options.OpenSettings?.MaxCharactersInPart ?? 0);
             if (model == null) return null;
             bool readOnly = options.AccessMode == DocumentAccessMode.ReadOnly;
-            return new WordDocument {
+            var document = new WordDocument {
                 FilePath = filePath,
                 OriginalStream = originalStream,
                 _persistenceMode = options.PersistenceMode,
                 _ownedModel = model,
                 _sdkDeferredLoad = new WordSdkDeferredLoad(readOnly, options.OpenSettings),
             };
+            try {
+                if (options.OverrideStyles && !readOnly) document.ApplyOwnedLoadStyleOverrides(model);
+                return document;
+            } catch {
+                model.Dispose();
+                throw;
+            }
         }
 
         /// <summary>
