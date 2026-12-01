@@ -54,7 +54,7 @@ public sealed class LzipReadResult {
 public static class XzArchive {
     /// <summary>Decompresses every stream from the current position of <paramref name="source"/> into
     /// <paramref name="destination"/>, verifying block checks (CRC-32, CRC-64 or SHA-256), declared sizes, the index and
-    /// the stream footer. LZMA2 and the delta filter are supported.</summary>
+    /// the stream footer. Blocks can use Delta, x86, ARM and ARM64 filters before LZMA2.</summary>
     /// <remarks>Input is bounded by <see cref="ArchiveReadOptions.MaxInputBytes"/>; output by the smaller of
     /// <see cref="ArchiveReadOptions.MaxEntryBytes"/> and <see cref="ArchiveReadOptions.MaxExpandedBytes"/>, and it is
     /// charged to the operation budget as selected bytes. LZMA2 dictionaries are bounded by
@@ -64,7 +64,7 @@ public static class XzArchive {
     /// Output is written as it is decoded, so a failure can leave a partial result in the destination.
     /// <paramref name="destination"/> must be a different stream from <paramref name="source"/>.</remarks>
     /// <exception cref="ArchiveCorruptionException">The input is not xz, is truncated, or fails a check.</exception>
-    /// <exception cref="NotSupportedException">The input uses a branch/call/jump filter or an unsupported check type, or a
+    /// <exception cref="NotSupportedException">The input uses an unsupported filter or check type, or a
     /// block with a dictionary of 2 GiB or more needs more history than one buffer holds.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
     public static XzReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,

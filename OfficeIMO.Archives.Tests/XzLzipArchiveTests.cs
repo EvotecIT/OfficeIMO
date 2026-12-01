@@ -16,6 +16,7 @@ public sealed class XzLzipArchiveTests {
     [InlineData("mixed-threads.xz", "mixed.bin", XzCheck.Crc64, 3)]
     [InlineData("samples-delta.xz", "samples.bin", XzCheck.Crc64, 1)]
     [InlineData("samples-delta2.xz", "samples.bin", XzCheck.Crc64, 1)]
+    [InlineData("text-x86.xz", "text.txt", XzCheck.Crc64, 1)]
     [InlineData("text-dict4k.xz", "text.txt", XzCheck.Crc64, 1)]
     [InlineData("empty.xz", "empty.bin", XzCheck.Crc64, 0)]
     public void DecodesXzFilesWrittenByXzUtils(string fixture, string input, XzCheck check, int blocks) {
@@ -49,12 +50,6 @@ public sealed class XzLzipArchiveTests {
         var output = new MemoryStream();
         XzArchive.Decompress(Open("text-dict128m.xz"), output, new ArchiveReadOptions { MaxWindowBytes = 128L * 1024 * 1024 });
         Assert.Equal(ReadInput("text.txt"), output.ToArray());
-    }
-
-    [Fact]
-    public void BranchFiltersAreReportedAsUnsupported() {
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => XzArchive.Decompress(Open("text-x86.xz"), new MemoryStream()));
-        Assert.Contains("0x04", error.Message);
     }
 
     [Theory]
