@@ -97,9 +97,9 @@ OneNoteNotebook reopened = OneNotePackageReader.Read("Offline notebook.onepkg");
 
 Check `IsContentComplete` before saving a loaded notebook or section. Metadata-only reads, unread sections, unvisited section groups, and a source recycle bin excluded from the read make the model incomplete. Native notebook and package writers reject incomplete models. Re-open with all section content and groups included before saving. A standalone TOC stream can still be rewritten with `OneNoteTableOfContentsWriter` when its direct entries are complete.
 
-Path saves stage the complete section, TOC, or package before replacing the destination. Notebook-directory writes publish the completed directory to a new or empty destination.
+Path saves stage the complete section, TOC, or package before replacing the destination. When a notebook directory is new, the writer publishes the completed directory in one move.
 
-When writing into an existing empty Unix directory, the writer keeps the directory's identity, owner, group, and permissions. Entries inherit permissions and group ownership from that directory according to filesystem rules. The writer needs permission to create directories and rename the existing directory in its parent. The destination path can be temporarily absent during the write. If another process claims the path first, the writer leaves that path intact and reports where the original directory was retained.
+An existing empty notebook directory stays in place, keeping its identity, ownership, permissions, and inheritance rules. The writer serializes the whole notebook before creating files inside the directory, so an unwritable parent or an empty Unix mount point can still be used. The writer publishes the root TOC after closing every referenced file, without replacing any existing file. On Windows and on Unix filesystems that explicitly report that exclusive rename and hard links are unavailable, it creates the root TOC directly as the last file. Entries may become visible during the write. Open the notebook after the write returns. If publication fails, the writer removes the entries it can identify as its own and reports incomplete cleanup.
 
 ## Author ink and editable math
 

@@ -75,10 +75,10 @@ namespace OfficeIMO.Core.Internal {
         // A move that replaces an existing file must keep that file's permissions, as File.Replace
         // does, so a restricted document is never widened to the folder's permissions. When they
         // cannot be read or applied the staging file stays owner-only and the commit fails.
-        internal static void CopyWindowsPermissions(string sourcePath, string destinationPath, bool requireExistingSource = false) {
+        internal static void CopyWindowsPermissions(string sourcePath, string destinationPath) {
             int error = ReadWindowsDacl(sourcePath, out IntPtr descriptor, out IntPtr dacl, out bool isProtected);
             try {
-                if (error == FileNotFoundError && !requireExistingSource) {
+                if (error == FileNotFoundError) {
                     ApplyInheritedWindowsPermissions(destinationPath);
                     return;
                 }
@@ -88,7 +88,7 @@ namespace OfficeIMO.Core.Internal {
                 error = SetNamedSecurityInfo(ToExtendedPath(destinationPath), FileObject,
                     DaclInformation | (isProtected ? ProtectedDaclInformation : UnprotectedDaclInformation),
                     IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
-                if (error != 0 && (requireExistingSource || !IsWithoutAclSupport(error)))
+                if (error != 0 && !IsWithoutAclSupport(error))
                     throw new IOException("Unable to keep the permissions of '" + sourcePath + "' (OS error " + error + ").");
             } finally {
                 LocalFree(descriptor);

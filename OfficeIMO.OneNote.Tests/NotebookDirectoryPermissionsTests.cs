@@ -70,6 +70,13 @@ public sealed class NotebookDirectoryPermissionsTests {
                 return;
             }
 
+            var parentInfo = new DirectoryInfo(parent);
+            DirectorySecurity parentPermissions = parentInfo.GetAccessControl();
+            parentPermissions.AddAccessRule(new FileSystemAccessRule(identity.User!,
+                FileSystemRights.CreateFiles | FileSystemRights.CreateDirectories, AccessControlType.Deny));
+            parentInfo.SetAccessControl(parentPermissions);
+            Assert.Throws<UnauthorizedAccessException>(() => Directory.CreateDirectory(Path.Combine(parent, "DeniedSibling")));
+
             string control = Path.Combine(destination, "AccessControlProbe.tmp");
             File.WriteAllBytes(control, Array.Empty<byte>());
             string expectedFile = new FileInfo(control).GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access);
