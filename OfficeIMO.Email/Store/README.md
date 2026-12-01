@@ -449,9 +449,10 @@ items beyond the selected budget from being published. The plan reports folder n
 Thunderbird's filename rules and checks whether the selected policy accepts that change. Use `Warn` to publish a
 verified output with explicit loss diagnostics. Ordinary folder entries are the selection. Virtual Outlook search folders, folder-associated
 configuration, and orphan discovery are separate workflows. Native message metadata that has no portable
-representation is reported. If an unresolved Exchange recipient prevents the writer from producing an EML,
-the report identifies the failed item and the manifest records the reason. The export can retain Bcc and is
-intended for private archives.
+representation is reported. With `Warn` or `Allow`, the migration keeps the message and attachments when a
+native address has no resolved SMTP mailbox. It reports the omitted envelope field and records the loss in
+the manifest. An archived message can therefore have incomplete originator information. The export can
+retain Bcc and is intended for private archives.
 
 Cancellation or an interrupted process leaves the last durable checkpoint in the sibling directory shown by the
 plan. Resume explicitly with the same source, destination, loss policy and item budget.

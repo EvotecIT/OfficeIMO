@@ -238,9 +238,10 @@ public sealed class EmailMailboxWriter {
         return true;
     }
 
-    private static byte[] CreateEnvelopeLine(EmailMailboxEntry entry, int index,
+    private byte[] CreateEnvelopeLine(EmailMailboxEntry entry, int index,
         ICollection<EmailDiagnostic> diagnostics) {
-        if (entry.RawFromLine != null) {
+        bool requirePortableAddress = _options.MessageOptions.RequirePortableMailboxAddresses;
+        if (!requirePortableAddress && entry.RawFromLine != null) {
             if (IsSafeEnvelopeLine(entry.RawFromLine)) {
                 return Encoding.ASCII.GetBytes(string.Concat(entry.RawFromLine, "\n"));
             }
@@ -250,11 +251,23 @@ public sealed class EmailMailboxWriter {
                 string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]/envelope")));
         }
 
-        string sender = entry.EnvelopeSender ?? entry.Document.From?.Address ?? "MAILER-DAEMON";
+        string? sender = entry.EnvelopeSender ?? entry.Document.From?.Address;
+        if (requirePortableAddress) {
+            sender = NormalizePortableEnvelopeSender(entry.EnvelopeSender)
+                ?? NormalizePortableEnvelopeSender(EmailSmtpAddress.SelectPortableEnvelopeAddress(
+                    entry.Document.From, entry.Document.Headers, "From")?.Address)
+                ?? NormalizePortableEnvelopeSender(EmailSmtpAddress.SelectPortableEnvelopeAddress(
+                    entry.Document.Sender, entry.Document.Headers, "Sender")?.Address);
+        }
         DateTimeOffset date = entry.EnvelopeDate ?? entry.Document.Date ??
             new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        return Encoding.ASCII.GetBytes(string.Concat("From ", SanitizeSender(sender), " ",
+        return Encoding.ASCII.GetBytes(string.Concat("From ", SanitizeSender(sender ?? "MAILER-DAEMON"), " ",
             date.UtcDateTime.ToString("ddd MMM dd HH:mm:ss yyyy", CultureInfo.InvariantCulture), "\n"));
+    }
+
+    private static string? NormalizePortableEnvelopeSender(string? value) {
+        string? address = EmailSmtpAddress.NormalizeValue(value);
+        return address != null && address.All(character => character > ' ' && character < 0x7F) ? address : null;
     }
 
     private static bool IsSafeEnvelopeLine(string value) {

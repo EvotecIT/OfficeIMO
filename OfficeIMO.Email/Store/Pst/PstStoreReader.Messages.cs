@@ -309,6 +309,7 @@ internal sealed partial class PstStoreReader {
                 includeAttachmentContent: false,
                 maxDecodedPropertyBytes: maximumDecodedBytes),
             cancellationToken: _cancellationToken);
+        document.Subject = PstPropertyContextReader.DecodeMarkedSubject(properties) ?? document.Subject;
         foreach (EmailDiagnostic diagnostic in projection.Diagnostics) {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 diagnostic.Code,

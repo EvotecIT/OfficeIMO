@@ -110,8 +110,39 @@ fresh process with `--loss-policy warn`. It published all 380 visible messages
 across six mailbox files and left the source hash unchanged. Python's standard
 `mailbox` reader reopened the result and matched the producer's per-month counts
 across 118 months. All 380 messages carried Thunderbird's read flag. This ANSI
-fixture contains no attachments. The Unicode fixture above exercises attachment
-payloads and mixed flags.
+fixture contains no attachments. The Windows producer above creates a Unicode
+fixture with attachment payloads and mixed flags.
+
+### Public classic Outlook attachment reference
+
+The [Digital Corpora M57-Jean scenario](https://digitalcorpora.org/corpora/scenarios/m57-jean/)
+includes a classic Outlook profile with an ANSI PST. The
+[pinned extraction](https://github.com/Amar-DR/2009-M57-Jean/blob/5056bec606a200254ac43322c97e640e84d4848f/Evidance/File%20Evidance/outlook.pst)
+is 2,326,528 bytes and has SHA-256
+`e17b8c393fc3478c9a6bd59628d551798c4bf35d2a68ac891341dc611bbf1119`.
+The case is a simulation. Digital Corpora releases its original scenario data
+under [CC0 with exceptions for third-party material](https://digitalcorpora.org/about-digitalcorpora/terms-of-use/).
+Keep the archive and migrated bundles in a local scratch directory.
+
+Run the CLI with `--loss-policy warn --checkpoint-interval 8` against the pinned
+PST. After a durable checkpoint, interrupt the CLI and resume with the same
+source, destination, and policy using `--resume`. Run the migration again into
+a separate destination without interrupting it. Compare each published bundle
+with the native archive using Python 3.10 or later and the opt-in
+`libpff-python==20261030` verifier dependency.
+
+```text
+officeimo mailbox verify <bundle>
+python Build/Email/verify_classic_outlook_migration.py <outlook.pst> <bundle>
+```
+
+In the recorded run, interruption returned exit code 130 after eight committed
+messages. Both runs published the same 258 items in 16 folders, including 12
+empty folders, with zero skipped items. Libpff and Python's standard-library
+mbox and MIME readers independently matched folder membership, subjects,
+Message-IDs, the read/replied/forwarded flags, and all nine attachment SHA-256
+digests. The source hash remained unchanged. Warn reported unrepresentable
+native envelope addresses while retaining the affected message and attachments.
 
 ## Migration scale evidence
 

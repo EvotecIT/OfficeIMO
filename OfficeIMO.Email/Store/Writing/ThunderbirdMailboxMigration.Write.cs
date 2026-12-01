@@ -14,7 +14,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
             _options.LossPolicy == EmailConversionLossPolicy.Block
                 ? OfficeSignatureMutationPolicy.BlockSave
                 : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
-            _options.LossPolicy, includeBccHeader: true, maxOutputBytes: EmailReaderOptions.Default.MaxInputBytes);
+            _options.LossPolicy, includeBccHeader: true, maxOutputBytes: EmailReaderOptions.Default.MaxInputBytes) {
+            RequirePortableMailboxAddresses = true
+        };
         var writer = new EmailMailboxWriter(new EmailMailboxWriterOptions(messageOptions));
         string manifest = Path.Combine(StagedBundle, ThunderbirdMigrationJournal.FileName);
         using var journal = new ThunderbirdMigrationJournal(manifest, true, state.JournalHash);
@@ -122,7 +124,10 @@ internal sealed partial class ThunderbirdMailboxMigration {
         foreach (EmailDiagnostic diagnostic in write.Diagnostics) {
             EmailStoreDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? LossSeverity : EmailStoreDiagnosticSeverity.Warning;
             if (diagnostic.Severity == EmailDiagnosticSeverity.Information) severity = EmailStoreDiagnosticSeverity.Information;
-            Add(diagnostic.Code, diagnostic.Message, severity, "item/" + reference.Id);
+            string location = "item/" + reference.Id;
+            if (diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml && diagnostic.Location != null)
+                location += "/" + diagnostic.Location;
+            Add(diagnostic.Code, diagnostic.Message, severity, location);
         }
         if (write.HasErrors || write.BytesWritten == 0) {
             if (output.Position != start) {

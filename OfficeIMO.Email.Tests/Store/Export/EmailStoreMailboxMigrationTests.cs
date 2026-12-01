@@ -171,19 +171,64 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED");
     }
 
-    [Fact]
-    public void PermissiveMigrationReportsWhyAnUnresolvedNativeRecipientPreventedOneMessageFromWriting() {
-        using var fixture = new MailboxFixture(unresolvedRecipient: true);
+    [Theory]
+    [InlineData(EmailConversionLossPolicy.Warn, EmailStoreDiagnosticSeverity.Warning)]
+    [InlineData(EmailConversionLossPolicy.Allow, EmailStoreDiagnosticSeverity.Information)]
+    public void PermissiveMigrationKeepsTheMessageAndReportsUnresolvedNativeAddresses(
+        EmailConversionLossPolicy policy, EmailStoreDiagnosticSeverity severity) {
+        using var fixture = new MailboxFixture(unresolvedAddresses: true);
 
-        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
-
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination,
+            new EmailStoreMailboxMigrationOptions(policy));
         Assert.True(report.IsCommitted);
         Assert.True(report.HasLoss);
         Assert.Equal(2, report.InspectedItems);
-        Assert.Equal(1, report.SkippedItems);
+        Assert.Equal(2, report.WrittenItems);
+        Assert.Equal(0, report.SkippedItems);
         var verification = Assert.IsType<EmailStoreMailboxMigrationVerification>(report.Verification);
         Assert.True(verification.IsSuccessful);
-        Assert.Equal(1, verification.ItemCount);
+        Assert.Equal(2, verification.ItemCount);
+        Assert.Equal(2, verification.AttachmentCount);
+        EmailStoreDiagnostic[] omissions = report.Diagnostics
+            .Where(diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml).ToArray();
+        Assert.True(omissions.Length == 6, string.Join("\n", omissions.Select(omission => omission.Location)));
+        Assert.All(omissions, omission => Assert.Equal(severity, omission.Severity));
+        Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/from", StringComparison.Ordinal) == true);
+        Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/sender", StringComparison.Ordinal) == true);
+        Assert.Contains(omissions, omission => omission.Location?.Contains("/recipients/", StringComparison.Ordinal) == true);
+        Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/disposition-notification-to", StringComparison.Ordinal) == true);
+        Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/return-receipt-to", StringComparison.Ordinal) == true);
+        Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/cc", StringComparison.Ordinal) == true);
+        string mailbox = FindMailbox(fixture.Destination);
+        EmailMailboxEntry second = Assert.Single(new EmailMailboxReader().ReadEntries(mailbox),
+            entry => entry.Entry.Document.Subject == "Re: Second").Entry;
+        Assert.Equal("recovered@example.test", second.Document.From?.Address);
+        Assert.Null(second.Document.Sender);
+        Assert.Null(second.Document.MessageMetadata.ReadReceiptDestination);
+        Assert.Contains("Doe, John", second.Document.MessageMetadata.DeliveryReceiptDestination);
+        Assert.Contains("receipt@example.test", second.Document.MessageMetadata.DeliveryReceiptDestination);
+        Assert.Equal("recovered@example.test", second.EnvelopeSender);
+        Assert.Equal(new[] { "recipient@example.test", "secondary@example.test" }, second.Document.Recipients
+            .Where(recipient => recipient.Kind == EmailRecipientKind.To).Select(recipient => recipient.Address.Address));
+        Assert.Equal("copy@example.test", Assert.Single(second.Document.Recipients,
+            recipient => recipient.Kind == EmailRecipientKind.Cc).Address.Address);
+        Assert.Contains("Second body", second.Document.Body.Text, StringComparison.Ordinal);
+        EmailAttachment attachment = Assert.Single(second.Document.Attachments);
+        Assert.Equal("kept.bin", attachment.FileName);
+        Assert.Equal(AttachmentBytes, attachment.Content);
+        Assert.DoesNotContain("/o=Example", File.ReadAllText(mailbox), StringComparison.Ordinal);
+        Assert.Contains(EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
+            File.ReadAllText(Path.Combine(fixture.Destination, ManifestName)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StrictMigrationRejectsUnresolvedNativeAddressesAndLeavesTheDestinationAbsent() {
+        using var fixture = new MailboxFixture(unresolvedAddresses: true);
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination);
+
+        Assert.False(report.IsCommitted);
+        Assert.True(report.HasLoss);
+        Assert.False(Directory.Exists(fixture.Destination));
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml);
     }
 
@@ -324,12 +369,12 @@ public sealed class EmailStoreMailboxMigrationTests {
     private sealed class MailboxFixture : IDisposable {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "officeimo-verified-mailbox-" + Guid.NewGuid().ToString("N"));
 
-        internal MailboxFixture(bool partialMessage = false, IReadOnlyList<string>? additionalFolders = null, bool unresolvedRecipient = false) {
+        internal MailboxFixture(bool partialMessage = false, IReadOnlyList<string>? additionalFolders = null, bool unresolvedAddresses = false) {
             Directory.CreateDirectory(_root);
             Source = Path.Combine(_root, "source.pst");
             Destination = Path.Combine(_root, "destination");
             try {
-                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>(), unresolvedRecipient);
+                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>(), unresolvedAddresses);
             } catch {
                 Dispose();
                 throw;
@@ -341,7 +386,7 @@ public sealed class EmailStoreMailboxMigrationTests {
 
         public void Dispose() => Directory.Delete(_root, recursive: true);
 
-        private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders, bool unresolvedRecipient) {
+        private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders, bool unresolvedAddresses) {
             using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
             string folder = writer.AddFolder(MailboxName);
             writer.AddFolder(EmptyFolderName, folder);
@@ -361,9 +406,21 @@ public sealed class EmailStoreMailboxMigrationTests {
             EmailDocument second = CreateMessage("Second");
             second.MessageMetadata.IsRead = false;
             second.MapiProperties.Add(new MapiProperty(0x1081, MapiPropertyType.Integer32, 104));
-            if (unresolvedRecipient) {
-                var legacyAddress = new EmailAddress("/o=Example/ou=Recipients/cn=Employee") { AddressType = "EX" };
-                second.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, legacyAddress));
+            if (unresolvedAddresses) {
+                second.MapiWritePatch.Set(MapiKnownProperties.PidTag.Subject, "\u0001\u0005Re: Second");
+                second.From = new EmailAddress("/o=Example/ou=Recipients/cn=Sender") { AddressType = "EX" };
+                second.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+                    new EmailAddress("/o=Example/ou=Recipients/cn=Employee") { AddressType = "SMTP" }));
+                second.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("recipient@example.test")));
+                second.MessageMetadata.ReadReceiptRequested = true;
+                second.MapiWritePatch.Set(MapiKnownProperties.PidTag.TransportMessageHeaders,
+                    "From: recovered@example.test\r\nTo: recipient@example.test, secondary@example.test\r\n" +
+                    "Cc: copy@example.test, Broken <\r\n" +
+                    "Return-Receipt-To: =?UTF-8?B?RG9lLCBKb2hu?= <receipt@example.test>, Broken <");
+                second.Attachments.Add(new EmailAttachment {
+                    FileName = "kept.bin", ContentType = "application/octet-stream",
+                    Content = AttachmentBytes, Length = AttachmentBytes.Length
+                });
             }
             writer.AddItem(folder, second);
             writer.Complete();

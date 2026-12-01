@@ -73,6 +73,27 @@ public sealed class PstReaderTests {
         Assert.Equal("Body from the PST property context", message.Document.Body.Text);
     }
 
+    [Theory]
+    [InlineData(932, 65001)]
+    [InlineData(null, 932)]
+    public void ReadsAnsiSubjectAfterTheBinaryPrefixLengthUsingTheMessageCodePageWhenPresent(
+        int? messageCodePage, int internetCodePage) {
+        string prefix = new string('A', 126) + ": ";
+        // CP932 decodes the length byte 0x81 and the first 'A' (0x41) together if given the whole property.
+        byte[] storedSubject = new byte[] { 0x01, 0x81 }.Concat(Encoding.ASCII.GetBytes(prefix))
+            .Concat(new byte[] { 0x93, 0xFA, 0x96, 0x7B, 0x00 }).ToArray();
+        using var stream = new MemoryStream(PstTestFileBuilder.Create(
+            ansi: true, ansiSubject: (storedSubject, internetCodePage, messageCodePage)));
+        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst");
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+
+        string expected = prefix + "日本";
+        Assert.Equal(expected, session.ReadSummary(reference).Subject);
+        EmailDocument document = session.ReadItem(reference).Document;
+        Assert.Equal(expected, document.Subject);
+        Assert.Equal(storedSubject, document.MapiProperties.GetMapiProperty(MapiKnownProperties.PidTag.Subject)?.RawData);
+    }
+
     [Fact]
     public void ReadsCyclicEncodedPstDataBlocks() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(cryptMethod: 2));
