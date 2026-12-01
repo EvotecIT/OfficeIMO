@@ -26,10 +26,10 @@ namespace OfficeIMO.Tests {
                 XElement worksheet;
                 using (Stream input = entry.Open()) worksheet = XElement.Load(input);
                 XNamespace main = worksheet.Name.Namespace;
+                worksheet.SetAttributeValue(XNamespace.Xmlns + "x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
                 XElement Rule(string formula) => new XElement(main + "cfRule", new XAttribute("type", "expression"),
                     new XAttribute("priority", 1), new XElement(main + "formula", formula));
                 XElement Alternate(XElement chosen, XElement fallback) => new XElement(mc + "AlternateContent",
-                    new XAttribute(XNamespace.Xmlns + "x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"),
                     new XElement(mc + "Choice", new XAttribute("Requires", "x14"), chosen),
                     new XElement(mc + "Fallback", fallback));
                 worksheet.Add(Alternate(
@@ -63,13 +63,16 @@ namespace OfficeIMO.Tests {
             using Stream part = savedPackage.GetEntry(partName)!.Open();
             XElement saved = XElement.Load(part);
             XNamespace schema = saved.Name.Namespace;
-            Assert.Equal("C5", (string?)Assert.Single(saved.Elements(schema + "conditionalFormatting")).Attribute("sqref"));
             XElement wrapper = Assert.Single(saved.Elements(mc + "AlternateContent"));
             XElement inactive = Assert.Single(wrapper.Element(mc + "Fallback")!.Elements(schema + "conditionalFormatting"));
             Assert.Equal("D2", (string?)inactive.Attribute("sqref"));
             Assert.Equal("3=3", Assert.Single(inactive.Descendants(schema + "formula")).Value);
-            XElement selected = Assert.Single(wrapper.Element(mc + "Choice")!.Elements(schema + "conditionalFormatting"));
-            Assert.Equal("2=2", Assert.Single(selected.Descendants(schema + "formula")).Value);
+            XElement[] selected = wrapper.Element(mc + "Choice")!.Elements(schema + "conditionalFormatting").ToArray();
+            Assert.Equal(new[] { "B3", "C5" }, selected.Select(owner => (string?)owner.Attribute("sqref")).ToArray());
+            Assert.Equal("2=2", Assert.Single(selected[0].Descendants(schema + "formula")).Value);
+            XElement cloned = Assert.Single(selected[1].Element(mc + "AlternateContent")!.Element(mc + "Choice")!.Elements(schema + "cfRule"));
+            Assert.Equal("2", (string?)cloned.Attribute("priority"));
+            Assert.Equal("1=1", Assert.Single(cloned.Elements(schema + "formula")).Value);
         }
 
         [Fact]
