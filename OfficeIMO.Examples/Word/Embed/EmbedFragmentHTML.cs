@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Examples.Word {

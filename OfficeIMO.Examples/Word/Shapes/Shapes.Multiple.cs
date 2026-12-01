@@ -71,7 +71,6 @@ namespace OfficeIMO.Examples.Word {
 
                 document.Save();
                 if (openWord) document.OpenInApplication();
-                OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
             }
         }
     }

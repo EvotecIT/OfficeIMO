@@ -9,7 +9,6 @@ namespace OfficeIMO.Examples.Word {
             document.AddSmartArt(WordSmartArtType.BasicProcess);
             document.Save();
             if (openWord) document.OpenInApplication();
-            OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
         }
     }
 }

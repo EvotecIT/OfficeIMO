@@ -1,8 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Data;
 using OfficeIMO.PowerPoint;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Examples.PowerPoint {
     /// <summary>
