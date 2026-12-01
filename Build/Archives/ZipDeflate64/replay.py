@@ -141,6 +141,8 @@ def make_native(root, seven, filename, plain, level):
     filename = filename + ".zip"
     member = root / "payload.bin"
     member.write_bytes(plain)
+    # The recorded ZIP central directory stores regular-file mode 0777.
+    member.chmod(0o777)
     os.utime(member, (1577836800, 1577836800))
     result = run([seven, "a", "-tzip", "-mm=Deflate64", f"-mx={level}", "-mmt=1",
                   "-mtm=off", "-mta=off", "-mtc=off", filename, member.name], root)
@@ -214,7 +216,7 @@ def main():
     prior = args.prior.resolve()
     seven = args.seven.resolve()
     root = args.out.resolve()
-    root.mkdir()
+    root.mkdir(mode=0o700)
 
     len3 = (prior / "deflate64-length-3.raw").read_bytes()
     small = b"Z" * 4

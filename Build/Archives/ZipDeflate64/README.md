@@ -7,7 +7,7 @@ This packet covers read-only, unencrypted, single-disk ZIP entries using method 
 - The local and central method is 9. Read a raw Deflate64 stream within the compressed extent established by ZIP metadata. ZIP identity and CRC checks apply around the raw stream. Version needed is 21 for this feature alone, or at least 45 where ZIP64 member sizing requires it. This packet tests native version 21 and synthetic version 45 variants. [PKWARE APPNOTE §§4.3.7–4.3.9, 4.4.3, 4.4.5, 5.6](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT)
 - General-purpose bits 1 and 2 have **the same meaning for methods 8 and 9**. The values masked by 0x0006 are 0x0000 normal, 0x0002 maximum, 0x0004 fast, and 0x0006 super-fast. They declare compression choices and do not change the decoder's mode. Both oracles decoded the same bytes under all four hint values for both methods. ZIP's bit 3 selects the data descriptor. Bit 11 selects UTF-8 filenames and comments. The unencrypted, ordinary-entry profile therefore admits mask 0x080E. The fixture with flags 0x080E combines both hint bits, bit 3, and a UTF-8 filename. Bit 4 is reserved for use with method 8 in the note, and is outside this method-9 profile. Patched data, encryption, masking, reserved flags and additional declared features stay outside the profile. The tools accepted several unsupported-flag samples without checking the declared extra feature. [PKWARE APPNOTE §4.4.4 and Appendix D](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT)
 - ZIP CRC is reflected CRC-32/ISO-HDLC over the entire decoded member. The local and central identity and sizes, checked against any descriptor, bind the raw stream to that member. Require matching decoded size, CRC, and logical consumption of the compressed extent. A forward read window ending at its length cannot by itself prove consumption if the raw decoder prefetches. Preserve logical completion through BFINAL and EOB, including a zero-output stream, and verify before returning or publishing bytes. [PKWARE APPNOTE §§4.3.7–4.3.9, 4.3.12 and 4.4.7–4.4.9](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT) · [Raw completion evidence](../SevenZipDeflate/README.md#raw-deflate-grammar-and-completion)
-- Both tools accept nonzero remaining bits of the final byte in the complete common-subset raw witness 73 04 FC. A whole appended byte or a second raw stream instead lies after the first stream's logical end. The six appended-byte controls include a zero, junk, or a second complete stream, each with and without a ZIP descriptor. 7-Zip fails all six. Info-ZIP produces the expected decoded bytes in each and reports success, which leaves it unsuitable as the sole exact-packed-extent oracle. It also reports success on the trimmed final-byte control that 7-Zip rejects. An encoded empty method-9 stream is accepted with and without a descriptor. Both readers reject the same method declaration with physically absent packed bytes, or when it declares zero expansion and actually encodes a literal. For a native empty input, 7zz emits method 0 with no packed payload. [Exactness and empty fixture results](fixtures/oracles.tsv)
+- Both tools accept nonzero remaining bits of the final byte in the complete common-subset raw witness 73 04 FC. A whole appended byte or a second raw stream instead lies after the first stream's logical end. The six appended-byte controls include a zero, junk, or a second complete stream, each with and without a ZIP descriptor. 7-Zip fails all six. Info-ZIP produces the expected decoded bytes in each and reports success, which leaves it unsuitable as the sole exact-packed-extent oracle. It also reports success on the trimmed final-byte control that 7-Zip rejects. An encoded empty method-9 stream is accepted with and without a descriptor. Both readers reject the same method declaration with physically absent packed bytes, or when it declares zero expansion and actually encodes a literal. For a native empty input, 7zz emits method 0 with no packed payload. [Exactness and empty fixture results](oracles.tsv)
 
 ## Data descriptors
 
@@ -53,10 +53,14 @@ No Windows Explorer, password/encryption, SFX, split ZIP, multi-disk ZIP, larger
 
 The packet contains 60 ZIPs, 31 positive cases, 249 command observations and
 71 fixture hashes. First reproduce the raw witnesses with the [7z Deflate
-replay](../SevenZipDeflate/README.md). With Python, 7-Zip and Info-ZIP under
-Linux or WSL, set `raw_fixtures` to that replay's `fixtures/` directory and
-`seven_zip` to the 7-Zip executable. Copy `replay.py`, `verify.py` and
-`SHA256SUMS` to a new scratch directory and run from there.
+replay](../SevenZipDeflate/README.md). On a native Linux filesystem such as
+WSL ext4, set `raw_fixtures` to that replay's `fixtures/` directory and
+`seven_zip` to the Linux x64 build of 7-Zip 26.06. The replay uses Info-ZIP
+`unzip` 6.00 with `USE_DEFLATE64`. Copy `replay.py`, `verify.py` and
+`SHA256SUMS` to a new scratch directory, keeping the manifest's LF line
+endings. The replay sets mode `0777` on the temporary producer input inside
+its private output directory to match the recorded ZIP attributes under
+`umask 022` and `umask 077`.
 
 ```sh
 python3 -B replay.py regenerated --prior "$raw_fixtures" --seven "$seven_zip"
