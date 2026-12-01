@@ -56,6 +56,36 @@ public sealed class WordUntypedMarkupWalks {
         Assert.Equal(expected, Blocks(document));
     }
 
+    [Fact]
+    public void AnInlineContentControlInTheBodyIsNotReadAsACoverPage() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("Body");
+        var gallery = new W.SdtContentDocPartObject(new W.DocPartGallery { Val = "Cover Pages" });
+        paragraph._paragraph.Parent!.AppendChild(new W.SdtRun(new W.SdtProperties(gallery), new W.SdtContentRun()));
+
+        WordElement element = Assert.Single(document.Sections[0].Elements);
+        Assert.Equal("Body", Assert.IsType<WordParagraph>(element).Text);
+    }
+
+    [Theory]
+    [InlineData("rPr")]
+    [InlineData("pPr")]
+    public void AStyleEditsTheFormattingContainerItReads(string container) {
+        using var document = WordDocument.Create();
+        WordStyle style = document.Styles.AddParagraphStyle("Edited");
+        style.Bold = false;
+        style.KeepWithNext = false;
+        Assert.NotNull(document.AddParagraph("Body")._paragraph);
+        ((W.Style)document.Styles["Edited"].Node.SdkElement!).InsertAt(Untyped($"<w:{container}/>"), 0);
+
+        WordStyle reread = document.Styles["Edited"];
+        reread.Bold = true;
+        reread.KeepWithNext = true;
+
+        Assert.True(reread.Bold);
+        Assert.True(reread.KeepWithNext);
+    }
+
     private static string Blocks(WordDocument document) {
         WordHeader header = document.PageSetup.Header;
         return $"{document.Tables.Count} {document.Sections[0].Tables.Count} {header.Tables.Count} {header.Elements.Count} " +

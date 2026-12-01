@@ -554,7 +554,7 @@ public sealed partial class WordStyle {
     private OfficeXmlNode EnsureRun() {
         if (Type == WordStyleType.Numbering) throw new InvalidOperationException($"Numbering style '{StyleId}' has no text formatting.");
         EnsureEditable();
-        return Node.GetOrAddChild(W, "rPr", StyleOrder);
+        return ReadRun() is { Exists: true } run ? run : Node.GetOrAddChild(W, "rPr", StyleOrder);
     }
 
     private void PruneRun() {
@@ -581,7 +581,7 @@ public sealed partial class WordStyle {
     private OfficeXmlNode EnsureParagraph() {
         RequireParagraphFormatting();
         EnsureEditable();
-        return Node.GetOrAddChild(W, "pPr", StyleOrder);
+        return ReadParagraph() is { Exists: true } paragraph ? paragraph : Node.GetOrAddChild(W, "pPr", StyleOrder);
     }
 
     private void PruneParagraph() {

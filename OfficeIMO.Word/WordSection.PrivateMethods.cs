@@ -778,7 +778,7 @@ namespace OfficeIMO.Word {
                 } else if (element.IsModel("altChunk")) {
                     var embeddedDocument = WrapSdkEmbeddedDocument(_document, element);
                     target?.Add(embeddedDocument);
-                } else if (element.IsModel("sdt")) {
+                } else if (WordConverterNodes.IsBlockContentControl(element)) {
                     WordElement structuredElement = ConvertStdBlockToWordElements(_document, element);
                     target?.Add(structuredElement);
                 } else if (element.IsModel("tbl")) {

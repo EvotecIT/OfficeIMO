@@ -285,8 +285,9 @@ namespace OfficeIMO.Word {
                 _startParagraph = _endParagraph = _document.TrackRetainedNode(paragraph.ParagraphNode);
                 _paragraphView = null;
             }
-            Resolve();
 
+            // Edits compare the paragraphs they recorded, so a paragraph an edit removed keeps its identity even after
+            // the SDK package opened; the range reads where its paragraphs stand now once every edit is applied.
             List<WordRangeEdit> edits = _document.RangeEdits;
             for (; _version < edits.Count; _version++) {
                 WordRangeEdit edit = edits[_version];
@@ -295,6 +296,7 @@ namespace OfficeIMO.Word {
                     throw new InvalidOperationException("The range no longer exists: another edit replaced its text.");
                 }
             }
+            Resolve();
             if (_startParagraph.Parent.IsNone || _endParagraph.Parent.IsNone ||
                 _end > WordTextMap.Build(_endParagraph).Text.Length || _start > WordTextMap.Build(_startParagraph).Text.Length ||
                 (_startParagraph == _endParagraph && _start > _end)) {
@@ -883,25 +885,32 @@ namespace OfficeIMO.Word {
 
         /// <summary>Moves a position recorded before this edit. Returns <c>false</c> when the edit removed it.</summary>
         internal bool TryMap(ref OfficeXmlNode paragraph, ref int offset) {
-            // The edit and the range may have read their paragraphs before and after the SDK package was opened.
-            OfficeXmlNode startParagraph = _document.ReadRetainedNode(_startParagraph);
-            OfficeXmlNode endParagraph = _document.ReadRetainedNode(_endParagraph);
-            if (paragraph == startParagraph) {
+            if (Same(paragraph, _startParagraph)) {
                 if (offset <= _start) return true;
-                if (startParagraph != endParagraph || offset < _end) return false;
+                if (_startParagraph != _endParagraph || offset < _end) return false;
                 offset = offset - _end + _start + _insertedLength;
                 return true;
             }
-            if (paragraph == endParagraph) {
+            if (Same(paragraph, _endParagraph)) {
                 if (offset < _end) return false;
-                paragraph = startParagraph;
+                paragraph = _startParagraph;
                 offset = offset - _end + _start + _insertedLength;
                 return true;
             }
             foreach (OfficeXmlNode removed in _removedParagraphs) {
-                if (paragraph == _document.ReadRetainedNode(removed)) return false;
+                if (Same(paragraph, removed)) return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// Whether two recorded paragraphs are the same one. The edit and the range may have read them before and after
+        /// the SDK package opened; a paragraph that no longer has an SDK element matches only itself.
+        /// </summary>
+        private bool Same(OfficeXmlNode first, OfficeXmlNode second) {
+            if (first == second) return first.Exists;
+            OfficeXmlNode resolved = _document.ReadRetainedNode(first);
+            return resolved.Exists && resolved == _document.ReadRetainedNode(second);
         }
     }
 }

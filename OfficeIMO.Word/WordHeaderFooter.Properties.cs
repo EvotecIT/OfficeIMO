@@ -186,7 +186,7 @@ namespace OfficeIMO.Word {
                     elements.AddRange(WordSection.ConvertParagraphToWordParagraphs(_document, element));
                 } else if (element.Is(W, "altChunk")) {
                     elements.Add(WordSection.WrapSdkEmbeddedDocument(_document, element));
-                } else if (element.Is(W, "sdt")) {
+                } else if (WordConverterNodes.IsBlockContentControl(element)) {
                     elements.Add(WordSection.ConvertStdBlockToWordElements(_document, element));
                 } else if (element.Is(W, "tbl")) {
                     elements.Add(new WordTable(_document, element));

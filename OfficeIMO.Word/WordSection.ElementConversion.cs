@@ -24,7 +24,7 @@ public partial class WordSection {
                 }
             } else if (block.Is(SectionNamespace, "tbl")) {
                 elements.Add(new WordTable(document, block));
-            } else if (block.Is(SectionNamespace, "sdt")) {
+            } else if (WordConverterNodes.IsBlockContentControl(block)) {
                 // Suppress conversion-time field updates; the returned model remains editable.
                 elements.Add(ConvertStdBlockToWordElements(document, block));
             }
