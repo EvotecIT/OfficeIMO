@@ -58,7 +58,24 @@ Use `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions`, o
 
 The Email commands load and save messages and mailbox files through OfficeIMO.Email, and their option builders expose the safety and fidelity policies. The underlying engine covers multiple message, personal-information, store, and address-book families; exact support and diagnostics belong to the generated command/API reference.
 
-The module boundary is deliberate. PSWriteOffice treats email as document content: it reads or writes supported artifacts and lets OfficeIMO.Reader normalize mail sources for mixed-format search and reporting. [Mailozaurr](https://github.com/EvotecIT/Mailozaurr) owns transport, authentication, mailbox/store lifecycle, PST/OST import and conversion, querying, export, and delivery. Workflows can use Mailozaurr to acquire or deliver content and pass ordinary paths or attachments to PSWriteOffice without either module duplicating the other's operational responsibilities. The [PDF delivery recipe](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Integrations/Recipe-Mailozaurr-PdfDelivery.ps1) is a runnable handoff: PSWriteOffice creates the attachment and Mailozaurr saves a local EML review package. Delivery occurs only when `-Send` and SMTP settings are explicitly supplied.
+For an offline Outlook PST, plan the migration to Thunderbird Local Folders, publish the verified
+bundle, and reopen it to check folder, message, and attachment evidence.
+
+```powershell
+Get-OfficeEmailMigrationPlan -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Warn
+Convert-OfficeEmailStore -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Warn
+Test-OfficeEmailMigration -LiteralPath ./ImportedMail
+```
+
+The default loss policy blocks publication when conversion would lose information. Choose
+`-LossPolicy Warn` to accept the reported losses. To continue after interruption, repeat
+`Convert-OfficeEmailStore` with the same source, destination and policy and add `-Resume`.
+
+[Mailozaurr](https://github.com/EvotecIT/Mailozaurr) handles transport, authentication, connected
+mailbox operations, and delivery. The
+[PDF delivery recipe](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Integrations/Recipe-Mailozaurr-PdfDelivery.ps1)
+shows the handoff. PSWriteOffice creates the attachment and Mailozaurr saves a local EML review
+package. Delivery requires `-Send` and SMTP settings.
 
 Advanced safety and fidelity controls are also PowerShell-native. Use `New-OfficeEmailReaderOptions`, `New-OfficeEmailWriterOptions`, `New-OfficeEmailStoreReaderOptions`, `New-OfficeEmailMailboxReaderOptions`, and `New-OfficeEmailMailboxWriterOptions`; their output binds directly to the matching `-Options` or `-StoreOptions` parameter. You do not need a hashtable, `New-Object`, or an OfficeIMO constructor.
 

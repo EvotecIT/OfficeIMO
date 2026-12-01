@@ -105,8 +105,9 @@ under their [MIT license](https://github.com/oblomsky42-dev/email-date-range/blo
 The 2,302,976-byte fixture has SHA-256
 `4ac7a1fc793c4a3ea2775e58e7f0da1dc83026b1b04b37dd3ad09e30faacde77`.
 
-The CLI migrated all 380 visible messages across six mailbox files with
-`--loss-policy warn` and left the source hash unchanged. Python's standard
+The CLI stopped with Ctrl+C after persisting eight messages and resumed in a
+fresh process with `--loss-policy warn`. It published all 380 visible messages
+across six mailbox files and left the source hash unchanged. Python's standard
 `mailbox` reader reopened the result and matched the producer's per-month counts
 across 118 months. All 380 messages carried Thunderbird's read flag. This ANSI
 fixture contains no attachments. The Unicode fixture above exercises attachment

@@ -52,7 +52,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 journal.Append("note", ThunderbirdMigrationJournal.Number(folderIndex), "EMAIL_STORE_MAILBOX_MIGRATION_ITEM_LIMIT", "1");
                 Add("EMAIL_STORE_MAILBOX_MIGRATION_ITEM_LIMIT",
                     "The selected source contains additional items beyond the migration budget.",
-                    EmailStoreDiagnosticSeverity.Warning);
+                    LossSeverity);
                 return true;
             }
             if (WriteItem(session, reference, folderIndex, state, writer, output, journal, cancellationToken))
@@ -69,7 +69,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             journal.Append("note", ThunderbirdMigrationJournal.Number(folderIndex), "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT", "1");
             Add("EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT",
                 "The source folder's declared count does not match the discovered normal items.",
-                EmailStoreDiagnosticSeverity.Warning, "folder/" + folder.Info.Id);
+                LossSeverity, "folder/" + folder.Info.Id);
         }
         return false;
     }
@@ -103,7 +103,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             }
             Add("EMAIL_STORE_MAILBOX_MIGRATION_SOURCE_ITEM_LOSS",
                 "The output preserves the readable message and records source content or state loss in the manifest.",
-                EmailStoreDiagnosticSeverity.Warning, "item/" + reference.Id);
+                LossSeverity, "item/" + reference.Id);
         }
         ThunderbirdMboxStatus.RemoveHeaders(document);
         long start = output.Position;
@@ -117,8 +117,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 exception.Message);
         }
         string[] lossCodes = write.Diagnostics
-            .Where(static diagnostic => diagnostic.DataLossRisk != EmailDataLossRisk.None ||
-                diagnostic.LossKind != OfficeConversionLossKind.None || diagnostic.Severity == EmailDiagnosticSeverity.Error)
+            .Where(IsWriteLoss)
             .Select(static diagnostic => diagnostic.Code).Concat(sourceLoss).Distinct(StringComparer.Ordinal).ToArray();
         if (write.HasErrors || write.BytesWritten == 0) {
             if (output.Position != start) {
@@ -130,7 +129,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
         state.HasLoss |= lossCodes.Length > 0;
         foreach (EmailDiagnostic diagnostic in write.Diagnostics) {
-            Add(diagnostic.Code, diagnostic.Message, EmailStoreDiagnosticSeverity.Warning, "item/" + reference.Id);
+            EmailStoreDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? LossSeverity : EmailStoreDiagnosticSeverity.Warning;
+            if (diagnostic.Severity == EmailDiagnosticSeverity.Information) severity = EmailStoreDiagnosticSeverity.Information;
+            Add(diagnostic.Code, diagnostic.Message, severity, "item/" + reference.Id);
         }
         journal.Append("item", ThunderbirdMigrationJournal.Number(folderIndex),
             ThunderbirdMigrationJournal.Encode(reference.Id), ThunderbirdMigrationJournal.Number(write.BytesWritten),
@@ -140,10 +141,13 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return true;
     }
 
+    private static bool IsWriteLoss(EmailDiagnostic diagnostic) => diagnostic.DataLossRisk != EmailDataLossRisk.None ||
+        diagnostic.LossKind != OfficeConversionLossKind.None || diagnostic.Severity == EmailDiagnosticSeverity.Error;
+
     private bool SkipItem(EmailStoreItemReference reference, int folderIndex, ThunderbirdMigrationCheckpoint state,
         ThunderbirdMigrationJournal journal, string code, string message, string[]? details = null) {
         state.HasLoss = true;
-        Add(code, message, EmailStoreDiagnosticSeverity.Warning, "item/" + reference.Id);
+        Add(code, message, LossSeverity, "item/" + reference.Id);
         string codes = details == null || details.Length == 0 ? code : code + "," + string.Join(",", details);
         journal.Append("skip", ThunderbirdMigrationJournal.Number(folderIndex),
             ThunderbirdMigrationJournal.Encode(reference.Id), codes);

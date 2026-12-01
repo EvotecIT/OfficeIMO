@@ -29,6 +29,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
     }
 
     private string StagedBundle => Path.Combine(_workspace, ThunderbirdMigrationPaths.BundleName);
+    private EmailStoreDiagnosticSeverity LossSeverity => _options.LossPolicy == EmailConversionLossPolicy.Allow
+        ? EmailStoreDiagnosticSeverity.Information
+        : EmailStoreDiagnosticSeverity.Warning;
 
     internal EmailStoreMailboxMigrationPlan Plan(CancellationToken cancellationToken) {
         using EmailStoreSession session = EmailStoreSession.Open(_source, cancellationToken: cancellationToken);
@@ -72,7 +75,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             retained.TrimUncommittedTail(state);
             if (state.HasLoss) Add("EMAIL_STORE_MAILBOX_MIGRATION_PRIOR_LOSS",
                 "The resumed checkpoint includes reported loss. Earlier item diagnostic codes are in its manifest.",
-                EmailStoreDiagnosticSeverity.Warning);
+                LossSeverity);
         } else {
             Initialize(folders, sourceFingerprint, initialCatalogLoss, state, cancellationToken);
         }
@@ -131,7 +134,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             if (!folder.IsRenamed) continue;
             hasRenames = true;
             Add(FolderRenamed, "A folder needs a distinct portable name. The manifest retains its original name and destination path.",
-                EmailStoreDiagnosticSeverity.Warning, "folder/" + folder.Info.Id);
+                LossSeverity, "folder/" + folder.Info.Id);
         }
         if (hasRenames && _options.LossPolicy == EmailConversionLossPolicy.Block) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED",

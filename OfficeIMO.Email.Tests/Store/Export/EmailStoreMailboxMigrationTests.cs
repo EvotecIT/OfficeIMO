@@ -171,8 +171,11 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED");
     }
 
-    [Fact]
-    public void PlanReportsThunderbirdFolderRenamesBeforeWritingAndExportKeepsDistinctPortableFolders() {
+    [Theory]
+    [InlineData(EmailConversionLossPolicy.Warn, EmailStoreDiagnosticSeverity.Warning)]
+    [InlineData(EmailConversionLossPolicy.Allow, EmailStoreDiagnosticSeverity.Information)]
+    public void PlanReportsThunderbirdFolderRenamesBeforeWritingAndExportKeepsDistinctPortableFolders(
+        EmailConversionLossPolicy policy, EmailStoreDiagnosticSeverity severity) {
         string prefix = new string('A', 55);
         using var fixture = new MailboxFixture(additionalFolders: new[] { prefix + " east", prefix + " west" });
 
@@ -186,8 +189,13 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.False(Directory.Exists(blocked.CheckpointDirectory));
         Assert.False(Directory.Exists(fixture.Destination));
 
-        Assert.True(EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination, Options()).CanMigrate);
-        EmailStoreMailboxMigrationReport accepted = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
+        var options = new EmailStoreMailboxMigrationOptions(policy);
+        EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination, options);
+        Assert.True(plan.CanMigrate);
+        Assert.Equal(new[] { severity, severity }, plan.Diagnostics
+            .Where(diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_RENAMED")
+            .Select(diagnostic => diagnostic.Severity));
+        EmailStoreMailboxMigrationReport accepted = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, options);
         AssertCommittedAndVerified(accepted);
         Assert.True(accepted.HasLoss);
         string[] names = Directory.EnumerateFiles(Path.Combine(fixture.Destination, "Local Folders"), "A*", SearchOption.AllDirectories)
