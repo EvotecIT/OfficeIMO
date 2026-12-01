@@ -76,20 +76,8 @@ internal static class PdfVisualCoordinateMapper {
         double right,
         double bottom,
         double userUnit = 1D) {
-        Matrix2D transform = CreateTransform(pageBox, rotationDegrees, userUnit);
-        double determinant = (transform.A * transform.D) - (transform.B * transform.C);
-        if (Math.Abs(determinant) <= 0.000000001D) {
-            throw new InvalidOperationException("The page visual transform is not invertible.");
-        }
-
+        Matrix2D inverse = InvertVisualTransform(CreateTransform(pageBox, rotationDegrees, userUnit));
         (double Width, double Height) size = GetVisualSize(pageBox, rotationDegrees, userUnit);
-        Matrix2D inverse = new Matrix2D(
-            transform.D / determinant,
-            -transform.B / determinant,
-            -transform.C / determinant,
-            transform.A / determinant,
-            ((transform.C * transform.F) - (transform.D * transform.E)) / determinant,
-            ((transform.B * transform.E) - (transform.A * transform.F)) / determinant);
         (double X, double Y) topLeft = inverse.Transform(left, size.Height - top);
         (double X, double Y) topRight = inverse.Transform(right, size.Height - top);
         (double X, double Y) bottomLeft = inverse.Transform(left, size.Height - bottom);
@@ -107,21 +95,25 @@ internal static class PdfVisualCoordinateMapper {
         double x,
         double y,
         double userUnit = 1D) {
-        Matrix2D transform = CreateTransform(pageBox, rotationDegrees, userUnit);
+        Matrix2D inverse = InvertVisualTransform(CreateTransform(pageBox, rotationDegrees, userUnit));
+        (double Width, double Height) size = GetVisualSize(pageBox, rotationDegrees, userUnit);
+        return inverse.Transform(x, size.Height - y);
+    }
+
+    /// <summary>Inverts the page transform in bottom-left coordinates before the caller flips the visual Y axis.</summary>
+    internal static Matrix2D InvertVisualTransform(Matrix2D transform) {
         double determinant = (transform.A * transform.D) - (transform.B * transform.C);
         if (Math.Abs(determinant) <= 0.000000001D) {
             throw new InvalidOperationException("The page visual transform is not invertible.");
         }
 
-        (double Width, double Height) size = GetVisualSize(pageBox, rotationDegrees, userUnit);
-        Matrix2D inverse = new Matrix2D(
+        return new Matrix2D(
             transform.D / determinant,
             -transform.B / determinant,
             -transform.C / determinant,
             transform.A / determinant,
             ((transform.C * transform.F) - (transform.D * transform.E)) / determinant,
             ((transform.B * transform.E) - (transform.A * transform.F)) / determinant);
-        return inverse.Transform(x, size.Height - y);
     }
 
     private static double NormalizeUserUnit(double userUnit) =>

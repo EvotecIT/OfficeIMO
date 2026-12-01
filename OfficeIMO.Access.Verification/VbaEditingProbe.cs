@@ -36,6 +36,7 @@ namespace OfficeIMO.Access.Verification {
                 database.Save(output);
                 File.WriteAllText(output + ".expected-module.txt", project.GetModule(name).Source);
                 File.WriteAllText(output + ".expected-added.txt", project.GetModule("AddedModule").Source);
+                File.WriteAllText(output + ".expected-class.txt", project.GetModule("AddedClass").Source);
                 using AccessDocument saved = AccessDocument.Load(output);
                 foreach (OfficeVbaModule module in project.Modules) {
                     if (saved.GetVbaProject().GetModule(module.Name).Source.TrimEnd('\r', '\n') != module.Source.TrimEnd('\r', '\n'))

@@ -22,7 +22,7 @@ public sealed class ArchiveReadOptions {
     /// <summary>Maximum expanded data, including a selected solid folder's siblings and required RAR5 predecessors.
     /// Defaults to 64 MiB.</summary>
     public long MaxExpandedBytes { get; set; } = 64L * 1024 * 1024;
-    /// <summary>Maximum decompression work for 7z, RAR5, Zstandard, xz, lzip and LZ4. RAR5 charges packed and decoded bytes,
+    /// <summary>Maximum decompression work for 7z, RAR5, Zstandard, xz, lzip, LZ4 and bzip2. RAR5 charges packed and decoded bytes,
     /// retained history, verification, table setup and filter processing. Zstandard charges each block before decoding it: its input
     /// plus its largest possible output (the block maximum for a compressed block), at least 4 KiB per block. It also
     /// charges at least 4 KiB per skippable frame or its full size when larger, the dictionary copied into every frame that uses one, and the history copied
@@ -38,6 +38,7 @@ public sealed class ArchiveReadOptions {
     /// and two blocks. For xz and lzip it applies to each block's LZMA2 dictionary and each member's LZMA dictionary; the
     /// presets up to <c>xz -9</c> (64 MiB) and <c>lzip -9</c> (32 MiB) fit the default. History grows towards the
     /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.
+    /// bzip2 checks the level's declared block capacity of 100,000 to 900,000 bytes.
     /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
     /// and the unpacked size of the required prefix.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;

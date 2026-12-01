@@ -1,0 +1,78 @@
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Email;
+
+namespace OfficeIMO;
+
+public static partial class OfficeConverter {
+    private static async Task<OfficeConversionReport> ConvertEmailArtifactAsync(Stream input, Stream output,
+        OfficeConversionOptions settings, string routeId, CancellationToken token) {
+        (EmailFileFormat expectedSource, EmailFileFormat target) = routeId switch {
+            "email-msg-eml" => (EmailFileFormat.OutlookMsg, EmailFileFormat.Eml),
+            "email-tnef-msg" => (EmailFileFormat.Tnef, EmailFileFormat.OutlookMsg),
+            _ => throw new ArgumentOutOfRangeException(nameof(routeId))
+        };
+        var reader = new EmailDocumentReader(new EmailReaderOptions(maxInputBytes: settings.MaximumInputBytes));
+        using EmailReadResult read = await reader.ReadDocumentAsync(input, settings.SourceName, token).ConfigureAwait(false);
+        var diagnostics = read.Diagnostics.Select(ToOfficeEmailDiagnostic).ToList();
+        if (read.Document.Format != expectedSource || read.HasErrors) {
+            string message = read.Document.Format == expectedSource
+                ? $"The {expectedSource} email artifact could not be read."
+                : $"The conversion requires a {expectedSource} email artifact. Detected {read.Document.Format}.";
+            diagnostics.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ConversionInputUnsupported,
+                OfficeDiagnosticSeverity.Error, message, format: "OfficeIMO.Email", lossKind: OfficeConversionLossKind.Failure));
+            throw new OfficeConversionException(message,
+                new OfficeConversionReport(settings.SourceName!, target.ToString(), diagnostics: diagnostics));
+        }
+
+        var readReport = new OfficeConversionReport(settings.SourceName!, target.ToString(), diagnostics: diagnostics);
+        readReport.ThrowIfLoss();
+
+        bool intoEml = target == EmailFileFormat.Eml;
+        var writer = new EmailDocumentWriter(new EmailWriterOptions(
+            includeBccHeader: intoEml, maxOutputBytes: settings.MaximumOutputBytes));
+        bool acceptsSourceMetadataLoss = false;
+        EmailWriteResult write;
+        try {
+            // EML preserves portable message content. Outlook-specific metadata remains in the source MSG.
+            if (intoEml && !settings.FailOnLoss && HasOnlySourceMetadataLoss(
+                writer.AnalyzeConversion(read.Document, target).NativeDiagnostics)) {
+                acceptsSourceMetadataLoss = true;
+                writer = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn,
+                    includeBccHeader: true, maxOutputBytes: settings.MaximumOutputBytes));
+            }
+            write = await writer.WriteAsync(read.Document, output, target, token).ConfigureAwait(false);
+        } catch (EmailLimitExceededException error) {
+            throw OfficeConversionFailures.Output(readReport, error);
+        }
+        diagnostics.AddRange(write.Diagnostics.Select(ToOfficeEmailDiagnostic));
+        bool hasLoss = write.LossDisposition != EmailConversionLossDisposition.None || write.Diagnostics.Any(IsEmailLoss);
+        bool completed = write.SourceSelection != EmailArtifactSourceSelection.None && !write.HasErrors &&
+            (!hasLoss || acceptsSourceMetadataLoss && HasOnlySourceMetadataLoss(write.Diagnostics));
+        var report = new OfficeConversionReport(settings.SourceName!, target.ToString(),
+            itemsWritten: completed ? 1 : 0, diagnostics: diagnostics);
+        if (!completed)
+            throw new OfficeConversionException("The email artifact could not be written without semantic loss.", report);
+        return report;
+    }
+
+    private static bool HasOnlySourceMetadataLoss(IReadOnlyList<EmailDiagnostic> diagnostics) {
+        EmailDiagnostic[] losses = diagnostics.Where(IsEmailLoss).ToArray();
+        return losses.Length != 0 && losses.All(diagnostic =>
+            diagnostic.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml);
+    }
+
+    private static bool IsEmailLoss(EmailDiagnostic diagnostic) => ProjectEmailLoss(diagnostic) != OfficeConversionLossKind.None;
+
+    private static OfficeConversionLossKind ProjectEmailLoss(EmailDiagnostic diagnostic) =>
+        diagnostic.LossKind == OfficeConversionLossKind.None && diagnostic.DataLossRisk != EmailDataLossRisk.None
+            ? OfficeConversionLossKind.Unassessed : diagnostic.LossKind;
+
+    private static OfficeDiagnostic ToOfficeEmailDiagnostic(EmailDiagnostic diagnostic) => new(diagnostic.Code,
+        diagnostic.Severity switch {
+            EmailDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            EmailDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+            _ => OfficeDiagnosticSeverity.Information
+        },
+        string.IsNullOrWhiteSpace(diagnostic.Message) ? diagnostic.Code : diagnostic.Message,
+        diagnostic.Location, "OfficeIMO.Email", ProjectEmailLoss(diagnostic));
+}

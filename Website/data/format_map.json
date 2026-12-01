@@ -1715,6 +1715,8 @@
       "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.Eml)",
       "surfaces": [
         "dotnet",
+        "cli",
+        "studio",
         "powershell"
       ],
       "cmdlet": "Save-OfficeEmail",
@@ -1870,6 +1872,8 @@
       "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.OutlookMsg)",
       "surfaces": [
         "dotnet",
+        "cli",
+        "studio",
         "powershell"
       ],
       "cmdlet": "Save-OfficeEmail",

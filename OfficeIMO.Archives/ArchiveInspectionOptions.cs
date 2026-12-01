@@ -18,7 +18,7 @@ public sealed class ArchiveInspectionOptions {
     /// The complete containing folder still counts towards expansion and decompression work limits.</summary>
     public bool DeferSevenZipEntrySizeLimitUntilRead { get; set; }
 
-    /// <summary>Maximum decoder history for RAR5, Zstandard, xz, lzip and LZ4. Defaults to 64 MiB.
+    /// <summary>Maximum decoder history or block capacity for RAR5, Zstandard, xz, lzip, LZ4 and bzip2. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
     /// Listing and planning read metadata only. RAR5 supports declared dictionaries up to 64 MiB.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;

@@ -170,11 +170,27 @@ internal static partial class MimeWriter {
         };
     }
 
+    /// <summary>Checks whether the ordinary EML body plan can retain the original text and related HTML nesting.</summary>
+    internal static bool CanPreserveRelatedHtmlAlternative(EmailDocument document) =>
+        document.MimeRelatedHtmlAlternativeLocation != null && document.OutlookItemKind == OutlookItemKind.Message &&
+        document.Body.IsHtmlRelatedRoot && document.Body.Text != null && document.Body.Html != null && document.Body.Rtf == null;
+
     private static void WriteRelatedBodyEntity(Stream output, EmailDocument document, MimeContentPlan plan, MimeWriterState state,
         int depth, bool hasAlternative, bool includeTextBody, byte[]? calendarContent,
         EmailAttachment? calendarAttachment,
         EmailAttachment? contactBodyPart,
         IReadOnlyList<EmailAttachment> attachments) {
+        string? alternativeBoundary = null;
+        if (CanPreserveRelatedHtmlAlternative(document)) {
+            alternativeBoundary = CreateBoundary(document, plan, state, depth, "alternative");
+            WriteLine(output, string.Concat("Content-Type: multipart/alternative; boundary=\"", alternativeBoundary, "\""));
+            WriteLine(output, string.Empty);
+            WriteLine(output, string.Concat("--", alternativeBoundary));
+            WriteTextPart(output, "text/plain", document.Body.Text!, state.Options.Base64LineLength, plan);
+            WriteLine(output, string.Concat("--", alternativeBoundary));
+            hasAlternative = false;
+            includeTextBody = false;
+        }
         string boundary = CreateBoundary(document, plan, state, depth, "related");
         string rootType = hasAlternative ? "multipart/alternative" : document.Body.Html != null
             ? "text/html"
@@ -198,6 +214,7 @@ internal static partial class MimeWriter {
             WriteAttachment(output, attachments[i], state, depth + 1, i);
         }
         WriteLine(output, string.Concat("--", boundary, "--"));
+        if (alternativeBoundary != null) WriteLine(output, string.Concat("--", alternativeBoundary, "--"));
     }
 
     private static bool IsRelatedResource(EmailDocument document, EmailAttachment attachment) {

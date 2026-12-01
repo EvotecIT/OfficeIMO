@@ -713,6 +713,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 PdfUnderstandingTableCandidate candidate = source[tableIndex];
                 if (candidate.SourceKind != PdfLogicalContentSourceKind.Native ||
                     candidate.Rows.Count < 2 ||
+                    candidate.TaggedSegment is { HeaderRowCount: > 0 } ||
                     !HasTaggedHeaderRow(candidate, pageNumber, readPage, taggedRoles, workBudget)) continue;
                 updated ??= source.ToArray();
                 updated[tableIndex] = candidate.WithAdditionalEvidence(

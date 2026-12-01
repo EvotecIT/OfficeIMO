@@ -45,6 +45,7 @@ public sealed partial class EmailStoreSession {
                 state = PstConversionCheckpointState.Deserialize(applicationState ??
                     throw new InvalidDataException("The PST writer checkpoint has no migration state."));
                 ValidateResumedMigration(state, sourceIdentity, optionsFingerprint, destination, effective);
+                ValidateResumedBuiltInFolderMappings(writer, state.FolderMap);
                 diagnostics.AddRange(state.Diagnostics);
                 stagingPath = effective.VerifyAfterWrite ? state.WriterDestination : null;
                 if (effective.VerifyAfterWrite) {
@@ -95,15 +96,26 @@ public sealed partial class EmailStoreSession {
                 stateReady = true;
             }
 
+            IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> expectedFolderRoles =
+                ConfigurePstMigrationFolderRoles(writer, state.FolderMap, diagnostics);
+            int probeLimit = effective.MaxItems == int.MaxValue ? int.MaxValue : effective.MaxItems + 1;
             var enumeration = new EmailStoreEnumerationOptions(
                 includeAssociatedItems: effective.IncludeAssociatedItems,
                 includeOrphanedItems: effective.IncludeOrphanedItems,
-                maxItems: effective.MaxItems);
+                maxItems: probeLimit);
             var readOptions = new EmailStoreItemReadOptions(
                 EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
             int sourceOrdinal = 0;
+            bool truncated = false;
             foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (sourceOrdinal == effective.MaxItems) {
+                    truncated = true;
+                    diagnostics.Add(EmailStoreDiagnostic.FromLimit(
+                        new EmailStoreLimitExceededException(nameof(effective.MaxItems), probeLimit, effective.MaxItems),
+                        "PST conversion", code: "EMAIL_STORE_PST_CONVERT_ITEM_LIMIT"));
+                    break;
+                }
                 sourceOrdinal++;
                 if (sourceOrdinal <= state.InspectedItems) continue;
                 EmailStoreFolderInfo? sourceFolder = Folders.FirstOrDefault(item => item.Id == reference.FolderId);
@@ -169,48 +181,51 @@ public sealed partial class EmailStoreSession {
                 CheckpointMigrationInterval(writer, mappings, state, diagnostics, effective);
             }
 
-            EnsureMigrationSourceUnchanged(sourceIdentity, cancellationToken);
-            if (effective.FailOnLoss && diagnostics.Any(item =>
-                item.Severity != EmailStoreDiagnosticSeverity.Information)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            IncludeMigrationSourceDiagnostics(diagnostics);
+            if (!effective.VerifyAfterWrite) EnsureMigrationSourceUnchanged(sourceIdentity, cancellationToken);
+            if (effective.FailOnLoss && diagnostics.Any(EmailStoreFidelityProjection.HasLoss)) {
                 throw new InvalidOperationException(
                     "Store conversion produced fidelity diagnostics and FailOnLoss is enabled.");
             }
-            string completedWriterDestination = state.WriterDestination;
+            cancellationToken.ThrowIfCancellationRequested();
+            using FileStream? directPublication = stagingPath == null
+                ? AcquirePstPublicationLock(destination, cancellationToken) : null;
             completionStarted = true;
             EmailStorePstWriteReport writeReport = writer.Complete(cancellationToken);
             writerCompleted = true;
             diagnostics.AddRange(writeReport.NativeDiagnostics);
             EmailStorePstVerificationReport? verification = effective.VerifyAfterWrite
-                ? VerifyPstConversion(completedWriterDestination, mappings!, effective, diagnostics,
-                    manifestStagingPath, cancellationToken)
+                ? VerifyPstConversion(writeReport, mappings!, effective, diagnostics,
+                    manifestStagingPath, cancellationToken, expectedFolderRoles)
                 : null;
-            if (effective.FailOnLoss && verification?.IsSuccessful == false) {
+            if (effective.VerifyAfterWrite) {
+                IncludeMigrationSourceDiagnostics(diagnostics);
+                EnsureMigrationSourceUnchanged(sourceIdentity, cancellationToken);
+            }
+            if (effective.FailOnLoss && (verification?.IsSuccessful == false ||
+                writeReport.HasLoss || diagnostics.Any(EmailStoreFidelityProjection.HasLoss))) {
                 throw new InvalidOperationException(
-                    "PST conversion semantic verification reported data loss; the destination was not changed.");
+                    "PST conversion verification reported fidelity loss; the destination was not changed.");
             }
             if (stagingPath != null) {
-                OfficeFileCommit.CommitTemporaryFile(stagingPath, destination,
-                    effective.OverwriteExisting
-                        ? OfficeFileCommit.ConflictPolicy.Replace
-                        : OfficeFileCommit.ConflictPolicy.FailIfExists);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (manifestStagingPath == null) {
+                    PublishStagedPst(stagingPath, destination, effective.OverwriteExisting, cancellationToken);
+                } else {
+                    string manifestDestination = Path.GetFullPath(effective.VerificationManifestPath!);
+                    PublishPstWithManifest(stagingPath, destination, manifestStagingPath, manifestDestination,
+                        effective.OverwriteExisting, diagnostics, cancellationToken);
+                    manifestStagingPath = null;
+                    verification = verification!.WithManifestPath(manifestDestination);
+                }
                 stagingPath = null;
-                writeReport = new EmailStorePstWriteReport(destination, writeReport.FolderCount,
-                    writeReport.ItemCount, new FileInfo(destination).Length,
-                    writeReport.NativeDiagnostics, writeReport.DiagnosticsTruncated);
-            }
-            if (manifestStagingPath != null) {
-                string manifestDestination = Path.GetFullPath(effective.VerificationManifestPath!);
-                OfficeFileCommit.CommitTemporaryFile(manifestStagingPath, manifestDestination,
-                    effective.OverwriteExisting
-                        ? OfficeFileCommit.ConflictPolicy.Replace
-                        : OfficeFileCommit.ConflictPolicy.FailIfExists);
-                manifestStagingPath = null;
-                verification = verification!.WithManifestPath(manifestDestination);
+                writeReport = writeReport.WithDestination(destination);
             }
             mappings?.DeleteOnDispose();
             return new EmailStorePstConversionReport(Format, writeReport,
                 Folders.Count, state.ConvertedItems, state.SkippedItems, verification,
-                diagnostics.ToArray(), sourceIdentity, wasResumed);
+                diagnostics.ToArray(), sourceIdentity, wasResumed, state.InspectedItems, truncated);
         } catch {
             if (destinationMutationUncertain && !writerCompleted && writer != null) {
                 writer.Abandon();
@@ -241,6 +256,18 @@ public sealed partial class EmailStoreSession {
             OfficeFileCommit.DeleteIfExists(manifestStagingPath);
         }
     }
+
+    private void IncludeMigrationSourceDiagnostics(List<EmailStoreDiagnostic> diagnostics) {
+        var seen = new HashSet<(string, string, string?, EmailStoreDiagnosticSeverity, EmailDiagnosticDisposition, EmailDataLossRisk)>(
+            diagnostics.Select(MigrationDiagnosticKey));
+        foreach (EmailStoreDiagnostic diagnostic in Diagnostics) {
+            if (seen.Add(MigrationDiagnosticKey(diagnostic))) diagnostics.Add(diagnostic);
+        }
+    }
+
+    private static (string, string, string?, EmailStoreDiagnosticSeverity, EmailDiagnosticDisposition, EmailDataLossRisk)
+        MigrationDiagnosticKey(EmailStoreDiagnostic diagnostic) =>
+            (diagnostic.Code, diagnostic.Message, diagnostic.Location, diagnostic.Severity, diagnostic.Disposition, diagnostic.DataLossRisk);
 
     private static void CheckpointMigrationInterval(EmailStorePstWriter writer,
         PstConversionMappingJournal? mappings, PstConversionCheckpointState state,
@@ -351,14 +378,8 @@ public sealed partial class EmailStoreSession {
         EmailStorePstConversionOptions options, IList<EmailStoreDiagnostic> diagnostics) {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (EmailStoreFolderInfo folder in Folders) {
-            if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Root ||
-                folder.SpecialFolderKind == EmailStoreSpecialFolderKind.IpmSubtree) {
-                map[folder.Id] = writer.RootFolderId;
-            } else if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.DeletedItems) {
-                map[folder.Id] = writer.DeletedItemsFolderId;
-            } else if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.SearchRoot) {
-                map[folder.Id] = writer.SearchRootFolderId;
-            }
+            string? builtIn = GetBuiltInDestinationFolder(writer, folder);
+            if (builtIn != null) map[folder.Id] = builtIn;
         }
 
         var pending = Folders.Where(item => !map.ContainsKey(item.Id)).ToList();
@@ -388,13 +409,61 @@ public sealed partial class EmailStoreSession {
         } while (progress && pending.Count > 0);
 
         foreach (EmailStoreFolderInfo folder in pending) {
-            map[folder.Id] = writer.AddFolder(folder.Name, writer.RootFolderId,
-                folder.ContainerClass);
+            map[folder.Id] = writer.AddFolder(folder.Name, writer.RootFolderId, folder.ContainerClass);
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_CONVERT_FOLDER_PARENT_RECOVERED",
                 "A folder with an unavailable or cyclic parent was attached to the destination root.",
                 EmailStoreDiagnosticSeverity.Warning, folder.Id));
         }
         return map;
+    }
+
+    private void ValidateResumedBuiltInFolderMappings(EmailStorePstWriter writer,
+        IReadOnlyDictionary<string, string> folderMap) {
+        string root = writer.RootFolderId;
+        string deleted = writer.DeletedItemsFolderId;
+        string search = writer.SearchRootFolderId;
+        foreach (EmailStoreFolderInfo folder in Folders) {
+            if (!folderMap.TryGetValue(folder.Id, out string? mapped) ||
+                (mapped != root && mapped != deleted && mapped != search) ||
+                mapped == GetBuiltInDestinationFolder(writer, folder)) continue;
+            throw new InvalidDataException(
+                "The checkpoint maps an ordinary source folder to a built-in PST folder. " +
+                "Discard it with EmailStoreConverter.DeletePstConversionCheckpoint and restart the migration.");
+        }
+    }
+
+    private static string? GetBuiltInDestinationFolder(EmailStorePstWriter writer, EmailStoreFolderInfo folder) =>
+        folder.ClassificationSource != EmailStoreFolderClassificationSource.SourceIdentifier ? null :
+        folder.SpecialFolderKind switch {
+            EmailStoreSpecialFolderKind.Root or EmailStoreSpecialFolderKind.IpmSubtree => writer.RootFolderId,
+            EmailStoreSpecialFolderKind.DeletedItems => writer.DeletedItemsFolderId,
+            EmailStoreSpecialFolderKind.SearchRoot => writer.SearchRootFolderId,
+            _ => null
+        };
+
+    private IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> ConfigurePstMigrationFolderRoles(
+        EmailStorePstWriter writer, IReadOnlyDictionary<string, string> folderMap, List<EmailStoreDiagnostic> diagnostics) {
+        var roles = new Dictionary<EmailStoreSpecialFolderKind, string>();
+        foreach (EmailStoreFolderInfo folder in Folders) {
+            EmailStoreSpecialFolderKind role = folder.SpecialFolderKind;
+            if (folder.ClassificationSource != EmailStoreFolderClassificationSource.SourceIdentifier ||
+                role == EmailStoreSpecialFolderKind.Unknown || folder.IsSearchFolder ||
+                !folderMap.TryGetValue(folder.Id, out string? destination)) continue;
+            if (role == EmailStoreSpecialFolderKind.Root || role == EmailStoreSpecialFolderKind.IpmSubtree ||
+                role == EmailStoreSpecialFolderKind.DeletedItems || role == EmailStoreSpecialFolderKind.SearchRoot) continue;
+
+            // Existing checkpoints store roles in the writer journal. Replaying also upgrades
+            // older checkpoints whose destination folders were created without provider roles.
+            if (writer.TryConfigureFolderRole(destination, role)) {
+                roles[role] = destination;
+            } else if (!diagnostics.Any(diagnostic =>
+                diagnostic.Code == "EMAIL_STORE_PST_CONVERT_FOLDER_ROLE_UNREPRESENTED" && diagnostic.Location == folder.Id)) {
+                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_PST_CONVERT_FOLDER_ROLE_UNREPRESENTED",
+                    "A native default-folder role could not be assigned in the destination PST.",
+                    EmailStoreDiagnosticSeverity.Warning, folder.Id));
+            }
+        }
+        return roles;
     }
 }
