@@ -1,0 +1,162 @@
+using System.Security.Cryptography;
+
+namespace OfficeIMO.Archives.Tests;
+
+public sealed class SevenZipBcj2Tests {
+    [Theory]
+    [InlineData("terminal-permuted-packed-crcs.7z", "isolated-call-vendor.bin")]
+    [InlineData("terminal-properties-empty.7z", "isolated-call-vendor.bin")]
+    [InlineData("graph-all-copy.7z", "graph-all-lzma.bin")]
+    [InlineData("graph-all-lzma.7z", "graph-all-lzma.bin")]
+    [InlineData("graph-main-only-lzma2.7z", "graph-all-lzma.bin")]
+    [InlineData("graph-service-only-lzma2.7z", "graph-all-lzma.bin")]
+    [InlineData("all-call-contexts.7z", "all-call-contexts.bin")]
+    [InlineData("independent-decoder-context-wrap.7z", "decoder-context-wrap.bin")]
+    [InlineData("tail-last-main-converted-vendor.7z", "tail-last-main-converted-vendor.bin")]
+    [InlineData("tail-jcc-vendor.7z", "tail-jcc-vendor.bin")]
+    public void ReadsDeclaredLanesAndReconstructsOriginalBytes(string archive, string source) {
+        byte[] wire = Fixture(archive);
+        byte[] expected = Fixture(source);
+        var options = new ArchiveReadOptions { MaxEntryCount = 1 };
+        using var stream = new MemoryStream(wire, writable: false);
+
+        var entry = Assert.Single(ArchiveReader.ListSevenZip(stream, options));
+        Assert.Equal(ArchiveCompression.Bcj2, entry.Compression);
+        Assert.Equal(expected, Assert.Single(ArchiveReader.ReadSevenZip(wire, options)).Data);
+    }
+
+    [Fact]
+    public void SelectedSolidMemberContinuesAnOperandFromItsUnselectedSibling() {
+        byte[] expected = Fixture("graph-all-lzma.bin");
+        using var stream = new MemoryStream(Fixture("solid-split-3.7z"), writable: false);
+        using var inspection = ArchiveInspector.Open(stream);
+        var selected = Assert.Single(inspection.Entries, entry => entry.RawName == "b.bin");
+        using var destination = new MemoryStream();
+
+        inspection.CopyTo(selected.Ordinal, destination);
+
+        Assert.Equal(expected.Skip(3).ToArray(), destination.ToArray());
+        Assert.Equal(expected.Length, inspection.ResourceUsage.ExpandedBytes);
+        Assert.Equal(expected.Length - 3, inspection.ResourceUsage.SelectedBytes);
+    }
+
+    [Fact]
+    public void StartsFreshAtTheNextFolderAndConsumesItsOwnPhysicalLanes() {
+        byte[] expected = {
+            0xe8, 0, 0, 0, 0, 0, 0xe8, 0x51, 0x51, 0x51, 0x51, 0,
+            0xe8, 0, 0, 0, 0, 0, 0xe8, 0x51, 0x51, 0x51, 0x51, 0x90
+        };
+
+        var members = ArchiveReader.ReadSevenZip(Fixture("separate-folder-reset.7z"));
+
+        Assert.Equal(2, members.Count);
+        Assert.All(members, member => Assert.Equal(expected, member.Data));
+    }
+
+    [Fact]
+    public void UnselectedSiblingChecksumFailureLeavesCallerDestinationUntouched() {
+        using var stream = new MemoryStream(Fixture("solid-split-3-bad-second-crc.7z"), writable: false);
+        using var inspection = ArchiveInspector.Open(stream);
+        var selected = Assert.Single(inspection.Entries, entry => entry.RawName == "a.bin");
+        using var destination = new MemoryStream();
+        destination.WriteByte(0x71);
+
+        var error = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(selected.Ordinal, destination));
+
+        Assert.Contains("member checksum", error.Message);
+        Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
+    }
+
+    [Theory]
+    [InlineData("terminal-duplicate-index.7z", "packed input index")]
+    [InlineData("terminal-call-side-length-five.7z", "complete operands")]
+    [InlineData("terminal-call-side-wrong-lane.7z", "four-byte word")]
+    [InlineData("terminal-declared-size-inside-target.7z", "declared folder size")]
+    [InlineData("terminal-code-all-ones.7z", "initial service code")]
+    [InlineData("tail-jcc-omit-terminal-symbol.7z", "lane 3 ended early")]
+    [InlineData("independent-nonzero-terminal.7z", "terminal service code")]
+    [InlineData("independent-extra-service.7z", "lane 3 has unused bytes")]
+    [InlineData("terminal-permuted-bad-packed-crc.7z", "packed stream checksum")]
+    public void RejectsCorruptionAtTheDeclaredLaneBoundary(string archive, string diagnostic) {
+        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadSevenZip(Fixture(archive)));
+
+        Assert.Contains(diagnostic, error.Message);
+    }
+
+    [Fact]
+    public void DeclinesNonemptyBcj2PropertiesDuringInventory() {
+        using var stream = new MemoryStream(Fixture("terminal-properties-four-zero.7z"), writable: false);
+
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.ListSevenZip(stream));
+    }
+
+    [Fact]
+    public void BoundsTheUpstreamHistoryBeforeChargingFolderExpansion() {
+        using var stream = new MemoryStream(Fixture("graph-all-lzma.7z"), writable: false);
+        using var inspection = ArchiveInspector.Open(stream, new ArchiveInspectionOptions { MaxWindowBytes = 10 });
+        var entry = Assert.Single(inspection.Entries);
+
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(entry.Ordinal));
+
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxWindowBytes), error.LimitName);
+        Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);
+    }
+
+    [Fact]
+    public void AdmitsLaneAndMemberSpillsTogetherBeforeCopyTo() {
+        using var stream = new MemoryStream(Fixture("native-main-lzma2-spill.7z"), writable: false);
+        using var inspection = ArchiveInspector.Open(stream,
+            new ArchiveInspectionOptions { MaxTemporaryBytes = 12L * 1024 * 1024 });
+        var entry = Assert.Single(inspection.Entries);
+        Assert.Equal(9L * 1024 * 1024, entry.Length);
+        using var destination = new MemoryStream();
+
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(entry.Ordinal, destination));
+
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxTemporaryBytes), error.LimitName);
+        Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);
+        Assert.Equal(0, destination.Length);
+    }
+
+    [Fact]
+    public void ReconstructsBothSolidFilesWithinOneFolderExpansion() {
+        byte[] expected = Fixture("graph-all-lzma.bin");
+        using var output = new ArchiveFixtures();
+        var options = new ArchiveExtractionOptions { MaxExpandedBytes = expected.Length };
+
+        var extraction = ArchiveExtractor.Extract(output.Package(Fixture("solid-split-3.7z")), output.Destination, options);
+
+        Assert.Equal(2, extraction.Files.Count);
+        Assert.Equal(expected.Take(3).ToArray(), File.ReadAllBytes(Path.Combine(output.Destination, "a.bin")));
+        Assert.Equal(expected.Skip(3).ToArray(), File.ReadAllBytes(Path.Combine(output.Destination, "b.bin")));
+        Assert.Equal(expected.Length, extraction.ResourceUsage.ExpandedBytes);
+        Assert.Equal(expected.Length, extraction.ResourceUsage.SelectedBytes);
+    }
+
+    [Fact]
+    public void ReadsAStandaloneSpillWithinTheExactTemporaryLimit() {
+        const long size = 9L * 1024 * 1024;
+        using var stream = new MemoryStream(Fixture("native-main-lzma2-spill.7z"), writable: false);
+        using var inspection = ArchiveInspector.Open(stream,
+            new ArchiveInspectionOptions { MaxTemporaryBytes = size, MaxExpandedBytes = size });
+        using Stream decoded = inspection.OpenRead(Assert.Single(inspection.Entries).Ordinal);
+        using SHA256 sha256 = SHA256.Create();
+
+        Assert.Equal(size, decoded.Length);
+        Assert.Equal(Convert.FromBase64String("Zrck8nfMQtSKx7IQ4IKM0KB9P63Wb+ykO9KLeGQ6S8M="), sha256.ComputeHash(decoded));
+        Assert.Equal(size, inspection.ResourceUsage.ExpandedBytes);
+    }
+
+    [Fact]
+    public void ChargesUpstreamDecoderWorkBeyondTheBcj2Scan() {
+        var options = new ArchiveReadOptions { MaxDecompressionWorkBytes = 32 * 1024 };
+
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveReader.ReadSevenZip(Fixture("graph-main-only-lzma2.7z"), options));
+
+        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+    }
+
+    private static byte[] Fixture(string name) =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZipBcj2", name));
+}

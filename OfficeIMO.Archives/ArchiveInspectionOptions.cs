@@ -23,10 +23,12 @@ public sealed class ArchiveInspectionOptions {
     public int MaxCabinetCount { get; set; } = 256;
     /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read.</summary>
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
-    /// <summary>Maximum decoded bytes staged privately by one CopyTo operation.
-    /// Defaults to 256 MiB; zero permits only empty members. Checked before creating a spool or charging reads.
-    /// Excludes input snapshots and filesystem extraction. This is a disk bound, not a process-memory bound.</summary>
-    public long MaxTemporaryBytes { get; set; } = 256L * 1024 * 1024;
+    /// <summary>Maximum private decoded data on disk during one operation. Includes the selected member file
+    /// in CopyTo and any BCJ2 intermediate files. Defaults to 256 MiB. The declared temporary size is checked
+    /// before creating these files. Input snapshots and filesystem extraction destinations have separate limits.</summary>
+    public long MaxTemporaryBytes { get; set; } = DefaultMaxTemporaryBytes;
+
+    internal const long DefaultMaxTemporaryBytes = 256L * 1024 * 1024;
     /// <summary>Maximum declared aggregate CAB folder/file expansion at inventory time, and cumulative
     /// decoded folder, RAR5 predecessor or raw storage-stream bytes across subsequent reads. A grouped read charges
     /// each selected folder or required RAR5 prefix once. Separate calls charge for their own decoding.</summary>

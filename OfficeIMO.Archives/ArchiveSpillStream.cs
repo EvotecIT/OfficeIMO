@@ -2,7 +2,7 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Seekable staging buffer that keeps small content in memory and moves to a private temporary file above 8 MiB.</summary>
 internal sealed class ArchiveSpillStream : Stream {
-    private const int MemoryLimit = 8 * 1024 * 1024;
+    internal const int MemoryLimit = 8 * 1024 * 1024;
     private Stream _inner = new MemoryStream();
 
     public override bool CanRead => true;

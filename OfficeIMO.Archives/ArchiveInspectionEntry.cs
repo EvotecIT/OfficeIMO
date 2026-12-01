@@ -25,7 +25,9 @@ public enum ArchiveCompression {
     /// <summary>RAR5 member compression using the supported managed decoder profile.</summary>
     Rar5,
     /// <summary>bzip2 compression, including ZIP method 12 and 7z BZip2.</summary>
-    BZip2
+    BZip2,
+    /// <summary>A 7z BCJ2 folder combines four lanes with optional upstream compression.</summary>
+    Bcj2
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>

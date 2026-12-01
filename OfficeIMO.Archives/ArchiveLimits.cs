@@ -42,7 +42,7 @@ internal sealed partial class ArchiveLimits {
     internal int Entries { get; }
     internal int Cabinets { get; }
     internal long Entry { get; }
-    internal long TemporaryBytes { get; set; }
+    internal long TemporaryBytes { get; set; } = ArchiveInspectionOptions.DefaultMaxTemporaryBytes;
     internal long Expanded { get; }
     internal OfficeCabinetWorkBudget DecompressionWork { get; }
     internal long Metadata { get; }

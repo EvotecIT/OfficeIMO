@@ -31,7 +31,7 @@ In-memory reading defaults to 64 MiB compressed input, 10,000 physical members, 
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
 | ZIP | Single-disk archives with stored, Deflate, or unencrypted bzip2 (method 12) or Zstandard (method 93) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `ZipPassword` is set | Prepended self-extracting stubs, PKWARE strong encryption and central-directory encryption, patched data sets, enhanced Deflate and reserved flag profiles, compression-level flags on stored members, other compression methods, multi-disk archives, ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts), unflagged non-ASCII names require an explicit `ZipLegacyCodePage`, and flagged invalid UTF-8 names are rejected; central-directory member count, ZIP64 coordinates, matching local names/flags/methods, exact Deflate framing, actual decoded EOF, declared lengths, CRC-32 (the authentication code for AE-2 members, which store no CRC) and expansion bounds are enforced; directory members must have verified empty payloads |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders | Encryption, external metadata, anti-items, BCJ2 and other filter chains, BZip2-coded or branch-filtered headers, split and self-extracting archives are unsupported. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers and UTF-16 names. | Encryption, external metadata, anti-items, other filter graphs, BZip2-coded or branch-filtered headers, split and self-extracting archives are unsupported. |
 | ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
 | cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum | Links and special files remain metadata. Binary headers and chained archives are unsupported. |
 | CAB | Single cabinets with Store, MSZIP and the shared LZX decoder; passive CFFILE/folder inventory, complete member reads and grouped ordinal reads | Cabinet sets and continuation/spanning are rejected; unsupported compression is visible in inventory and rejected for reads/extraction; finite entry/folder/output bounds and available checksums are enforced during reads |
@@ -87,7 +87,7 @@ Resource exhaustion is a public `OfficeIMO.OfficeInspectionResourceLimitExceptio
 
 Raw MSI stream read admission checks local bounds and reserves shared selected, expanded and work charges together before opening the source. A preflight refusal consumes no read bytes; failures after admission retain their charges.
 
-Shared operation limits and resource reports follow the [public budget contract](README.md#verify-copy-and-budget-related-containers). Copying uses bounded transfer buffers and a complete private decoded spool under the per-copy MaxTemporaryBytes allowance (default 256 MiB). The member size is admitted before staging or read charges. CAB, MSI and 7z verify their complete containing folder. In-memory read APIs and input snapshots retain their documented array bounds. ZIP input spills above 64 MiB. Folder decoding uses bounded frame/history state. `CopyTo` protects a destination from integrity failures, while final-copy cancellation or I/O failure requires caller rollback. No hard peak-memory, unlimited-size or lazy-stream claim follows from these APIs.
+Shared operation limits and resource reports follow the [public budget contract](README.md#verify-copy-and-budget-related-containers). Copying uses bounded transfer buffers and a complete private decoded file. MaxTemporaryBytes (default 256 MiB) covers both that file and any BCJ2 intermediate files. Their declared sizes are admitted before staging. CAB, MSI and 7z verify their complete containing folder. In-memory read APIs and input snapshots retain their documented array bounds. ZIP input spills above 64 MiB. Folder decoding uses bounded frame/history state. `CopyTo` protects a destination from integrity failures, while final-copy cancellation or I/O failure requires caller rollback. No hard peak-memory, unlimited-size or lazy-stream claim follows from these APIs.
 
 The checked-in independent ZIP corpus includes 7-Zip 26.04 UTF-8 and unflagged UTF-8 names, CPython CP1250 names, and CPython streaming classic and ZIP64 descriptors with original public-domain payloads. The producer manifest records hashes and encoding policies. Native Windows Explorer production of Polish filenames remains a separate acceptance check; a synthetic CP1250 regression or macOS 7-Zip run does not establish it. The opt-in package consumer also supports comparing ordinary MSI member bytes with an independent extracted payload directory and makecab LZX members with their original files.
 
@@ -111,6 +111,11 @@ at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work
 LZMA and LZMA2 probability-table initialization and resets. The reader rejects encrypted headers and payloads. A folder can apply Delta
 after Copy, LZMA or LZMA2. A data folder can instead apply x86 BCJ, ARM or ARM64.
 The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
+BCJ2 follows the folder's packed input indices and bind pairs. It requires exact
+consumption of all four inputs and a zero terminal range code. LZMA and LZMA2
+inputs observe MaxWindowBytes and spill to private temporary files above 8 MiB.
+Intermediate I/O and reconstruction count toward decompression work. The
+expanded byte count covers the final folder once.
 The writer emits plain headers and one Copy stream per nonempty file.
 Extraction preserves authored modification times and unfiltered empty directories.
 Unix execute bits can be restored on supported Unix runtimes.
@@ -119,6 +124,8 @@ The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSe
 cover plain and encoded headers, solid LZMA and LZMA2, Delta, Copy and encryption refusal.
 The [branch-filter fixture replay](../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
 ARM64 start offsets and instructions crossing member and compression chunk boundaries.
+The [BCJ2 wire specification and replay](../Build/Archives/SevenZipBcj2/README.md)
+cover the four input lanes, terminal checks and verified native folder layouts.
 Set `OFFICEIMO_7Z_TOOL` to an independent 7-Zip executable to run the opt-in writer check.
 The [7z format description](https://github.com/ip7z/7zip/blob/main/DOC/7zFormat.txt)
 and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document the container and LZMA2 dictionary properties.

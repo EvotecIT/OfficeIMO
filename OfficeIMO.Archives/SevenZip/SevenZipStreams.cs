@@ -13,6 +13,8 @@ internal sealed class SevenZipFolder {
     internal const int Lzma = 0x030101;
     internal const int Lzma2 = 0x21;
     internal const int BZip2 = 0x040202;
+    private const int Bcj2 = 0x0303011b;
+    private readonly SevenZipBcj2Folder? _bcj2;
     private const int Aes = 0x06f10701;
     private const long MaximumFolderBytes = 256L * 1024 * 1024;
     private const string DeclaredFolderLength = "SevenZipBZip2DeclaredLength";
@@ -28,6 +30,12 @@ internal sealed class SevenZipFolder {
         PackedCrc = packedCrc;
     }
 
+    internal SevenZipFolder(SevenZipBcj2Folder bcj2)
+        : this(Bcj2, Array.Empty<byte>(), null, null, bcj2.Offset, bcj2.PackedSize, null) {
+        _bcj2 = bcj2;
+        Size = bcj2.Size;
+    }
+
     internal int Method { get; }
     private byte[] Properties { get; }
     internal int? DeltaDistance { get; }
@@ -37,7 +45,9 @@ internal sealed class SevenZipFolder {
     private uint? PackedCrc { get; }
     internal long Size { get; set; }
     internal uint? Crc { get; set; }
-    internal bool HasFolderChecksum => Method == BZip2 || Crc.HasValue || PackedCrc.HasValue;
+    internal bool HasFolderChecksum => Method == BZip2 || Crc.HasValue || PackedCrc.HasValue ||
+        _bcj2?.HasPackedChecksums == true;
+    internal long TemporaryBytes => _bcj2?.TemporaryBytes ?? 0;
     internal SevenZipExtent[] Extents { get; set; } = Array.Empty<SevenZipExtent>();
 
     internal ArchiveCompression Compression => Method switch {
@@ -45,18 +55,21 @@ internal sealed class SevenZipFolder {
         Lzma => ArchiveCompression.Lzma,
         Lzma2 => ArchiveCompression.Lzma2,
         BZip2 => ArchiveCompression.BZip2,
+        Bcj2 => ArchiveCompression.Bcj2,
         _ => ArchiveCompression.Unknown
     };
 
-    internal void ValidateLayout() {
-        switch (Method) {
-            case Copy when PackedSize != Size || Properties.Length != 0:
+    internal void ValidateLayout() => ValidateCoderLayout(Method, Properties, PackedSize, Size);
+
+    internal static void ValidateCoderLayout(int method, byte[] properties, long packedSize, long size) {
+        switch (method) {
+            case Copy when packedSize != size || properties.Length != 0:
                 throw SevenZipInput.Invalid("The 7z Copy coder has inconsistent sizes or properties.");
-            case Lzma when PackedSize < 5 || Properties.Length != 5 || Properties[0] >= 225:
+            case Lzma when packedSize < 5 || properties.Length != 5 || properties[0] >= 225:
                 throw SevenZipInput.Invalid("The 7z LZMA coder has an invalid packed size or properties.");
-            case Lzma2 when PackedSize == 0 || Properties.Length != 1 || Properties[0] > 40:
+            case Lzma2 when packedSize == 0 || properties.Length != 1 || properties[0] > 40:
                 throw SevenZipInput.Invalid("The 7z LZMA2 coder has an invalid packed size or dictionary property.");
-            case BZip2 when PackedSize < 14 || Properties.Length != 0:
+            case BZip2 when packedSize < 14 || properties.Length != 0:
                 throw SevenZipInput.Invalid("The 7z BZip2 coder needs one complete member and empty properties.");
         }
     }
@@ -64,6 +77,8 @@ internal sealed class SevenZipFolder {
     internal long MinimumWork {
         get {
             long work = Math.Max(8192, Math.Max(PackedSize, Size));
+            if (_bcj2 is { } bcj2)
+                return SevenZipBcj2Folder.SaturatingAdd(SevenZipBcj2Folder.SaturatingAdd(work, bcj2.FilterWork), bcj2.PackedChecksumWork);
             if (PackedCrc.HasValue) work += Math.Min(PackedSize, long.MaxValue - work);
             if (DeltaDistance.HasValue || BranchFilter.HasValue) work += Math.Min(Size, long.MaxValue - work);
             return work;
@@ -75,8 +90,17 @@ internal sealed class SevenZipFolder {
         ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), limitName);
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
+        _bcj2?.CheckResources(budget, token);
         budget.Charge(Size, MinimumWork);
         var output = new byte[(int)Size];
+        if (_bcj2 is { } bcj2) {
+            using var destination = new MemoryStream(output, writable: true);
+            using var sink = new SevenZipFolderSink(this, _ => destination, leaveOutputOpen: true, token);
+            bcj2.Decode(source, sink, budget, token);
+            sink.Complete();
+            return output;
+        }
+
         using var slice = new SeekableReadWindowStream(source, Offset, PackedSize, preserveSourcePosition: false);
         using var packed = new BufferedStream(slice, 8192);
         if (PackedCrc is { } checksum) VerifyPackedChecksum(packed, checksum, token);
@@ -136,12 +160,19 @@ internal sealed class SevenZipFolder {
         ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), nameof(ArchiveInspectionOptions.MaxExpandedBytes));
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
+        _bcj2?.CheckResources(budget, token);
         budget.Charge(Size, MinimumWork);
+
+        using var sink = new SevenZipFolderSink(this, openOutput, leaveOutputOpen, token);
+        if (_bcj2 is { } bcj2) {
+            bcj2.Decode(source, sink, budget, token);
+            sink.Complete();
+            return;
+        }
 
         using var slice = new SeekableReadWindowStream(source, Offset, PackedSize, preserveSourcePosition: false);
         using var packed = new BufferedStream(slice, 8192);
         if (PackedCrc is { } checksum) VerifyPackedChecksum(packed, checksum, token);
-        using var sink = new SevenZipFolderSink(this, openOutput, leaveOutputOpen, token);
         if (Method == Copy) {
             var buffer = new byte[(int)Math.Min(Size, 65536)];
             while (sink.Written < Size) {
@@ -176,10 +207,12 @@ internal sealed class SevenZipFolder {
         }
     }
 
-    internal static (int Method, byte[] Properties, int? DeltaDistance, SevenZipBranchFilter? BranchFilter) ReadCoder(SevenZipInput input) {
+    internal static (int Method, byte[] Properties, int? DeltaDistance, SevenZipBranchFilter? BranchFilter, SevenZipBcj2Layout? Bcj2)
+        ReadCoder(SevenZipInput input, bool allowBcj2) {
         int count = input.Count(16, "MaxSevenZipCodersPerFolder");
         if (count == 0) throw SevenZipInput.Invalid("A 7z folder declares no coders.");
-        var coders = new (int Method, byte[] Properties)[count];
+        var coders = new SevenZipCoder[count];
+        int bcj = -1;
         bool simple = true;
         for (int i = 0; i < count; i++) {
             int flags = input.Byte();
@@ -190,19 +223,25 @@ internal sealed class SevenZipFolder {
             for (int j = 0; j < length; j++) id = (id << 8) | input.Byte();
             int method = length > 4 || id > int.MaxValue ? -1 : (int)id;
             // Coder IDs are byte strings, so a leading zero is not an alias for a branch method.
-            if ((method is X86 or Arm or Arm64) && length != (method == Arm64 ? 1 : 4)) method = -1;
+            if ((method is X86 or Arm or Arm64 or Bcj2) && length != (method == Arm64 ? 1 : 4)) method = -1;
             if (method == Aes) throw new NotSupportedException("Encrypted 7z archives are unsupported.");
-            if ((flags & 0x10) != 0) {
-                long inputs = input.Size();
-                long outputs = input.Size();
-                simple &= inputs == 1 && outputs == 1;
-            }
+            bool explicitArity = (flags & 0x10) != 0;
+            long inputs = explicitArity ? input.Size() : 1;
+            long outputs = explicitArity ? input.Size() : 1;
+            simple &= inputs == 1 && outputs == 1;
             byte[] properties = (flags & 0x20) == 0 ? Array.Empty<byte>() : input.Bytes(input.Count(64, "MaxSevenZipCoderProperties"));
-            coders[i] = (method, properties);
+            coders[i] = new SevenZipCoder(method, properties, inputs, outputs);
+            if (method == Bcj2) {
+                if (!allowBcj2) throw new NotSupportedException("BCJ2-coded 7z headers are unsupported.");
+                if (bcj >= 0) throw new NotSupportedException("A 7z folder with multiple BCJ2 coders is unsupported.");
+                bcj = i;
+            }
         }
+        if (bcj >= 0)
+            return (Bcj2, Array.Empty<byte>(), null, null, SevenZipBcj2Layout.Read(input, coders, bcj));
         if (!simple || count > 2)
             throw new NotSupportedException("The 7z coder chain or multiple packed streams are unsupported.");
-        if (count == 1) return (coders[0].Method, coders[0].Properties, null, null);
+        if (count == 1) return (coders[0].Method, coders[0].Properties, null, null, null);
 
         // Two single-input, single-output coders have one bind pair. The bound input belongs to the final filter.
         long boundInput = input.Size();
@@ -216,10 +255,10 @@ internal sealed class SevenZipFolder {
         if (filter.Method == Delta) {
             if (filter.Properties.Length != 1)
                 throw SevenZipInput.Invalid("The 7z Delta filter needs exactly one distance byte.");
-            return (compression.Method, compression.Properties, filter.Properties[0] + 1, null);
+            return (compression.Method, compression.Properties, filter.Properties[0] + 1, null, null);
         }
         var branch = ReadBranchFilter(filter.Method, filter.Properties);
-        return (compression.Method, compression.Properties, null, branch);
+        return (compression.Method, compression.Properties, null, branch, null);
     }
 
     private static SevenZipBranchFilter ReadBranchFilter(int method, byte[] properties) {
@@ -240,7 +279,7 @@ internal sealed class SevenZipFolder {
         return new SevenZipBranchFilter(kind, start);
     }
 
-    private static void VerifyPackedChecksum(Stream source, uint expected, CancellationToken token) {
+    internal static void VerifyPackedChecksum(Stream source, uint expected, CancellationToken token) {
         var buffer = new byte[65536];
         uint crc = OfficePngCrc32.Begin();
         int read;
