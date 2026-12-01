@@ -12,7 +12,7 @@ namespace OfficeIMO.Archives {
         /// <exception cref="ArgumentException">The selection repeats an ordinal or exceeds the inventory count.</exception>
         /// <exception cref="ArgumentOutOfRangeException">An ordinal is outside the inventory.</exception>
         /// <exception cref="NotSupportedException">A selected source or compression is unsupported.</exception>
-        /// <exception cref="ArchivePasswordException">A selected encrypted ZIP member has no password.</exception>
+        /// <exception cref="ArchivePasswordException">A selected encrypted ZIP or 7z member has no password.</exception>
         public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) =>
             PlanRead(ordinals, cancellationToken, out _);
 

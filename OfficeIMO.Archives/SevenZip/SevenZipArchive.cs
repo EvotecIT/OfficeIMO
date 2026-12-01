@@ -172,7 +172,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
         }
         _folders[folder].DecodeTo(_source, maximum, _budget,
             extent => extents.TryGetValue(extent, out int ordinal) ? destination(ordinal) : null,
-            leaveOutputOpen: true, token);
+            leaveOutputOpen: true, token, entries[0].RawName);
     }
 
     /// <summary>Extracts selected members into private file streams. Each selected folder is decoded once.</summary>
