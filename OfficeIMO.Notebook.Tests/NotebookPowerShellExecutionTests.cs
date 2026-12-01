@@ -10,7 +10,7 @@ public sealed class NotebookPowerShellExecutionTests {
     [MemberData(nameof(Isolations))]
     public async Task SelectedCellsRetainStateAcrossRunsAndSaveOnlyAttemptedOutputs(PowerShellNotebookIsolation isolation) {
         using var notebook = NotebookDocument.Create();
-        notebook.SetMetadata("kernelspec", JsonSerializer.SerializeToElement(new { name = "powershell" }));
+        notebook.SetMetadata("kernelspec", JsonSerializer.SerializeToElement(new { name = "powershell", display_name = "PowerShell" }));
         notebook.AddMarkdownCell("# Lab");
         NotebookCell setup = notebook.AddCodeCell("$n = 41; function Next-Number { (++$script:n) }");
         NotebookCell foreign = notebook.AddCodeCell("throw 'must never run'", "python");

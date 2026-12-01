@@ -121,7 +121,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native resource limits or a hashtable of limit properties, applied to input and companion files.
+Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.
 
 ```yaml
 Type: NotebookLoadOptions

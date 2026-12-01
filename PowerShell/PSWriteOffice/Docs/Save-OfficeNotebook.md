@@ -11,7 +11,7 @@ Atomically saves a live notebook as .ipynb and leaves it open for further editin
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Save-OfficeNotebook [[-Path] <string>] -Document <NotebookDocument> [-AllowLoss] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeNotebook [[-Path] <string>] -Document <NotebookDocument> [-AllowLoss] [-PreserveMalformedSource] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -25,10 +25,16 @@ $notebook | Save-OfficeNotebook -Path ./updated.ipynb -NoClobber -PassThru
 ```
 
 
+### EXAMPLE 2
+```powershell
+$notebook | Save-OfficeNotebook -Path ./archive.ipynb -NoClobber -PreserveMalformedSource
+```
+
+
 ## PARAMETERS
 
 ### -AllowLoss
-Accept loss reported when normalizing the source to Jupyter notebook format.
+Accept loss reported when normalizing the source to Jupyter notebook format. Structure validation still applies. Repair invalid fields such as malformed root metadata before saving, or use -PreserveMalformedSource to keep them in an archival copy.
 
 ```yaml
 Type: SwitchParameter
@@ -102,6 +108,22 @@ Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PreserveMalformedSource
+Keep malformed source fields. For a separate archival copy, supply a new -Path and use -NoClobber. External Jupyter tools may reject the output.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

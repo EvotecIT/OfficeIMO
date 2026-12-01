@@ -47,7 +47,7 @@ namespace OfficeIMO.Odbc {
                     ("DECIMAL_DIGITS", typeof(short)), ("NUM_PREC_RADIX", typeof(short)), ("NULLABLE", typeof(short)), ("REMARKS", typeof(string)),
                     ("COLUMN_DEF", typeof(string)), ("SQL_DATA_TYPE", typeof(short)), ("SQL_DATETIME_SUB", typeof(short)),
                     ("CHAR_OCTET_LENGTH", typeof(int)), ("ORDINAL_POSITION", typeof(int)), ("IS_NULLABLE", typeof(string))]);
-                if (Matches(snapshot.CatalogName, cat) && Matches("", owner)) foreach (SnapshotTable item in snapshot.Tables.Where(item => Matches(item.Name, name)).OrderBy(item => item.Name, StringComparer.Ordinal)) {
+                if ((cat is null || string.Equals(snapshot.CatalogName, cat, StringComparison.OrdinalIgnoreCase)) && Matches("", owner)) foreach (SnapshotTable item in snapshot.Tables.Where(item => Matches(item.Name, name)).OrderBy(item => item.Name, StringComparer.Ordinal)) {
                     for (int i = 0; i < item.Columns.Length; i++) {
                         SnapshotColumn definition = item.Columns[i];
                         if (!Matches(definition.Name, field)) continue;

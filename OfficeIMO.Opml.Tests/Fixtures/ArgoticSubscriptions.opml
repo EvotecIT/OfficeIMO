@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<opml version="2.0">
+  <head>
+    <title>Independent subscription list</title>
+    <dateCreated>Tue, 02 Jan 2024 03:04:05 GMT</dateCreated>
+    <docs>https://opml.org/spec2.opml</docs>
+  </head>
+  <body>
+    <outline text="Engineering">
+      <outline text="Build Toolkit" type="rss" xmlUrl="https://example.test/engineering/rss.xml" />
+    </outline>
+    <outline text="Policy Notes" type="rss" xmlUrl="https://example.test/policy/atom.xml" />
+  </body>
+</opml>

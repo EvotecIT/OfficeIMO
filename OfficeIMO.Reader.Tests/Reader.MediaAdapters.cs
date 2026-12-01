@@ -504,9 +504,10 @@ public sealed partial class ReaderMediaAdapterTests {
     }
 
     [Fact]
-    public void NotebookAdapter_BoundsFenceLanguageMetadataBeforeReusingIt() {
+    public void NotebookAdapter_UsesPolyglotCellLanguageAndBoundsTheNotebookFallback() {
         string oversizedLanguage = new string('p', 1000);
-        string notebook = "{\"cells\":[{\"cell_type\":\"code\",\"source\":\"one\"}," +
+        string notebook = "{\"cells\":[{\"cell_type\":\"code\",\"source\":\"let one = 1\"," +
+            "\"metadata\":{\"polyglot_notebook\":{\"kernelName\":\"F#\"}}}," +
             "{\"cell_type\":\"code\",\"source\":\"two\"}],\"metadata\":{\"kernelspec\":{\"language\":\"" +
             oversizedLanguage + "\"}},\"nbformat\":4,\"nbformat_minor\":5}";
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
@@ -515,10 +516,57 @@ public sealed partial class ReaderMediaAdapterTests {
 
         string expectedLanguage = new string('p', 64);
         Assert.Equal(expectedLanguage, Assert.Single(result.Metadata, item => item.Name == "Language").Value);
-        Assert.All(result.Chunks, chunk => {
-            Assert.Contains("```" + expectedLanguage, chunk.Markdown, StringComparison.Ordinal);
-            Assert.DoesNotContain(new string('p', 65), chunk.Markdown, StringComparison.Ordinal);
-        });
+        Assert.Collection(result.Chunks,
+            cell => Assert.Contains("```F#", cell.Markdown, StringComparison.Ordinal),
+            cell => {
+                Assert.Contains("```" + expectedLanguage, cell.Markdown, StringComparison.Ordinal);
+                Assert.DoesNotContain(new string('p', 65), cell.Markdown, StringComparison.Ordinal);
+            });
+    }
+
+    [Theory]
+    [InlineData("""{"nbformat":3,"nbformat_minor":0,"metadata":{},"worksheets":[{"cells":[{"cell_type":"markdown","source":"retained","metadata":{}}]}]}""",
+        "notebook-v3-normalized", "Approximation", null)]
+    [InlineData("""{"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[null,{"cell_type":"markdown","id":"readable","source":"retained","metadata":{}}]}""",
+        "notebook-invalid-cell", "Omission", "cell[0]")]
+    public void NotebookAdapter_ForwardsNativeReadDiagnostics(string notebook, string code, string lossKind, string? sourceLocation) {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "read-findings.ipynb");
+
+        Assert.Equal("retained", Assert.Single(result.Chunks).Text);
+        OfficeDocumentDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == code);
+        Assert.Equal(OfficeDocumentDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(OfficeDocumentDiagnosticCategory.Parsing, diagnostic.Category);
+        Assert.Equal("read-findings.ipynb", diagnostic.Location?.Path);
+        Assert.Equal(lossKind, diagnostic.Attributes["lossKind"]);
+        diagnostic.Attributes.TryGetValue("sourceLocation", out string? actualSourceLocation);
+        Assert.Equal(sourceLocation, actualSourceLocation);
+    }
+
+    [Fact]
+    public void NotebookAdapter_ReportsAValidExtensionCellThatItCannotProject() {
+        const string notebook = """
+            {
+              "nbformat": 4,
+              "nbformat_minor": 99,
+              "metadata": {},
+              "cells": [
+                { "cell_type": "future-cell", "id": "future", "metadata": {}, "payload": "extension payload" },
+                { "cell_type": "markdown", "id": "readable", "metadata": {}, "source": "retained" }
+              ]
+            }
+            """;
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "extension.ipynb");
+
+        Assert.Equal("retained", Assert.Single(result.Chunks).Text);
+        OfficeDocumentDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == "notebook-cell-type");
+        Assert.Equal(OfficeDocumentDiagnosticCategory.Content, diagnostic.Category);
+        Assert.Equal("Omission", diagnostic.Attributes["lossKind"]);
+        Assert.Equal(0, diagnostic.Location?.SourceBlockIndex);
+        Assert.Equal("notebook-cell-0000", diagnostic.Location?.BlockAnchor);
     }
 
     [Fact]
@@ -623,16 +671,18 @@ public sealed partial class ReaderMediaAdapterTests {
         Assert.Contains(chunk.Warnings!, warning => warning.Contains("MaxOutputCharactersPerCell", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void NotebookAdapter_TruncatesSourceAndOutputAtCompleteUnicodeScalars() {
-        const string notebook = """
+    [Theory]
+    [InlineData("""{ "output_type": "stream", "name": "stdout", "text": "😀output" }""")]
+    [InlineData("""{ "output_type": "error", "ename": "HiddenError", "evalue": "hidden", "traceback": ["😀output", "omitted"] }""")]
+    public void NotebookAdapter_TruncatesSourceAndOutputAtCompleteUnicodeScalars(string output) {
+        string notebook = $$"""
             {
               "cells": [
                 { "cell_type": "markdown", "source": "😀source" },
                 {
                   "cell_type": "code",
                   "source": "",
-                  "outputs": [ { "output_type": "stream", "text": "😀output" } ]
+                  "outputs": [ {{output}} ]
                 }
               ],
               "metadata": {},
@@ -657,6 +707,8 @@ public sealed partial class ReaderMediaAdapterTests {
             Assert.DoesNotContain("source", chunk.Text, StringComparison.Ordinal);
             Assert.DoesNotContain("output", chunk.Text, StringComparison.Ordinal);
         });
+        Assert.Equal("😀", result.Chunks[1].Text);
+        Assert.Contains(result.Chunks[1].Warnings!, warning => warning.Contains("MaxOutputCharactersPerCell", StringComparison.Ordinal));
     }
 
     [Fact]

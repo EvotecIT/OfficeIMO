@@ -21,11 +21,8 @@ internal sealed partial class NotebookMarkdownProjection {
                 }
                 break;
             case NotebookOutputKind.Error:
-                string error = string.Join(": ", new[] { output.ErrorName, output.ErrorValue }.Where(part => !string.IsNullOrEmpty(part)));
-                if (output.Traceback.Count > 0) {
-                    if (error.Length > 0) error += "\n";
-                    error += string.Join("\n", output.Traceback);
-                }
+                string error = output.GetErrorText(MaxCellTextCharacters, out bool errorTruncated, _cancellationToken);
+                if (errorTruncated) AddUnsupported("notebook-output-text-limit", location, "Error output text was truncated to the conversion limit.");
                 AddLiteralOutput(error, "Error");
                 break;
             case NotebookOutputKind.ExecuteResult:
