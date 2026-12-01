@@ -1,49 +1,186 @@
-using System.Text.Json;
-using System.Xml.Linq;
 using System.Globalization;
+using System.Text.Json;
+using System.Xml;
+using System.Xml.Linq;
 using OfficeIMO.Project;
 
 internal static class ScheduleCorpus {
+    private static readonly string[] InputFormats = [".xml", ".mpp"];
+    private static readonly string[] RequiredTaskFields = [
+        "Start", "Finish", "Duration", "DurationFormat", "EarlyStart", "EarlyFinish",
+        "LateStart", "LateFinish", "TotalSlack", "FreeSlack", "Critical"
+    ];
+    private static readonly IReadOnlyDictionary<string, string[]> CheckedInScenarios =
+        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) {
+            ["Project2024"] = ["delivery", "relationships", "calendars"],
+            ["Project2024Semantics"] = ["constraints", "backward", "work-cost", "rich-fields"],
+            ["Project2024WorkWeeks"] = ["working-weeks"]
+        };
+
     internal static int Run(string source, string output) {
         if (Directory.Exists(output)) throw new IOException("Choose a new output directory.");
         Directory.CreateDirectory(output);
-        var comparisons = new List<object>(); var differences = new List<object>();
-        foreach (string name in new[] { "delivery", "relationships", "calendars", "constraints", "backward", "work-cost", "rich-fields", "working-weeks" }.Where(n => File.Exists(Path.Combine(source, n + ".xml")))) {
-          foreach (var format in new[] { ".xml", ".mpp" }.Where(ext => File.Exists(Path.Combine(source, name + ext)))) {
-            using var document = ProjectDocument.Load(Path.Combine(source, name + format));
-            using var expectedDocument = ProjectDocument.Load(Path.Combine(source, name + ".xml"));
-            var reference = XDocument.Load(Path.Combine(source, name + ".xml"));
-            var ns = reference.Root!.Name.Namespace;
-            var referenceTasks = reference.Root.Element(ns + "Tasks")!.Elements(ns + "Task").ToDictionary(t => (int)t.Element(ns + "UID")!);
+
+        var comparisons = new List<object>();
+        var differences = new List<object>();
+        string[] scenarios;
+        try {
+            scenarios = FindScenarios(source, differences);
+        } catch (Exception exception) when (exception is IOException or InvalidDataException or JsonException) {
+            differences.Add(new { fixture = "manifest.json", code = "PROJECT_SCHEDULE_CORPUS_MANIFEST", message = exception.Message });
+            scenarios = [];
+        }
+
+        foreach (string scenario in scenarios) {
+            try {
+                CompareScenario(source, scenario, comparisons, differences);
+            } catch (Exception exception) when (exception is IOException or InvalidDataException or XmlException or FormatException) {
+                differences.Add(new { fixture = scenario, code = "PROJECT_SCHEDULE_CORPUS_INPUT", message = exception.Message });
+            }
+        }
+
+        if (comparisons.Count == 0 && differences.Count == 0)
+            differences.Add(new { fixture = source, code = "PROJECT_SCHEDULE_CORPUS_EMPTY", message = "No qualified schedule cases were declared. Supply a fixture directory with a manifest and paired XML and MPP files." });
+
+        File.WriteAllText(Path.Combine(output, "schedule-comparison.json"),
+            JsonSerializer.Serialize(new { comparisons, differences }, new JsonSerializerOptions { WriteIndented = true }));
+        Console.WriteLine(JsonSerializer.Serialize(new { fixtures = comparisons.Count, differences = differences.Count, details = differences }));
+        return differences.Count == 0 ? 0 : 1;
+    }
+
+    private static string[] FindScenarios(string source, List<object> differences) {
+        string manifestPath = Path.Combine(source, "manifest.json");
+        using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+        if (manifest.RootElement.ValueKind != JsonValueKind.Object
+            || !manifest.RootElement.TryGetProperty("files", out var files)
+            || files.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("manifest.json must contain a files array.");
+
+        var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in files.EnumerateArray()) {
+            if (file.ValueKind != JsonValueKind.Object || !file.TryGetProperty("file", out var entry)
+                || entry.ValueKind != JsonValueKind.String || entry.GetString() is not { Length: > 0 } fileName)
+                throw new InvalidDataException("Every manifest.json files entry must have a file name.");
+            if (!declared.Add(fileName))
+                throw new InvalidDataException($"manifest.json declares '{fileName}' more than once.");
+        }
+
+        // Named repository suites retain their required schedule cases even if a pair disappears from the manifest and disk.
+        string corpus = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(source)));
+        string[] required = CheckedInScenarios.TryGetValue(corpus, out var suite) ? suite : [];
+        var complete = new List<string>();
+        foreach (string scenario in CheckedInScenarios.Values.SelectMany(static names => names)) {
+            var inputs = InputFormats.Select(format => (Format: format, Name: scenario + format))
+                .Select(file => (file.Format, file.Name, Declared: declared.Contains(file.Name), Exists: File.Exists(Path.Combine(source, file.Name))))
+                .ToArray();
+            if (!required.Contains(scenario) && !inputs.Any(file => file.Declared || file.Exists)) continue;
+            foreach (var input in inputs.Where(file => !file.Declared || !file.Exists)) {
+                string message = !input.Declared
+                    ? $"Declare '{input.Name}' in manifest.json for this schedule case."
+                    : $"Restore the declared fixture '{input.Name}' to the corpus.";
+                differences.Add(new { fixture = scenario, format = input.Format, code = "PROJECT_SCHEDULE_CORPUS_MISSING_INPUT", message });
+            }
+            if (inputs.All(file => file.Declared && file.Exists)) complete.Add(scenario);
+        }
+        return complete.ToArray();
+    }
+
+    private static void CompareScenario(string source, string fixture, List<object> comparisons, List<object> differences) {
+        string referencePath = Path.Combine(source, fixture + ".xml");
+        using var reader = XmlReader.Create(referencePath, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+        XElement root = XDocument.Load(reader).Root ?? throw new InvalidDataException($"The producer reference '{fixture}.xml' has no root.");
+        XNamespace ns = root.Name.Namespace;
+        var referenceTasks = ReadExpectedTasks(root, fixture);
+        using var expectedDocument = ProjectDocument.Load(referencePath);
+        var expectedTasks = expectedDocument.AllTasks.ToDictionary(task => task.Uid);
+
+        foreach (string format in InputFormats) {
+            using var nativeDocument = format == ".mpp" ? ProjectDocument.Load(Path.Combine(source, fixture + format)) : null;
+            if (nativeDocument != null && nativeDocument.NativeInfo is not { IsTemplate: false }) {
+                differences.Add(new {
+                    fixture, format, code = "PROJECT_SCHEDULE_CORPUS_FORMAT",
+                    message = "The .mpp input must contain a native project file."
+                });
+                continue;
+            }
+            var document = nativeDocument ?? expectedDocument;
             long revision = document.Revision;
             var result = document.CalculateSchedule();
             foreach (var diagnostic in result.Report.NativeDiagnostics.Where(d => d.Severity == ProjectDiagnosticSeverity.Error))
-                differences.Add(new { fixture = name, code = diagnostic.Code, location = diagnostic.Location, message = diagnostic.Message });
+                differences.Add(new { fixture, format, code = diagnostic.Code, location = diagnostic.Location, message = diagnostic.Message });
+
+            var seen = new HashSet<int>();
             foreach (var actual in result.Tasks) {
-                var expected = expectedDocument.AllTasks.Single(t => t.Uid == actual.TaskUid);
-                if (expected.Start != actual.Start || expected.Finish != actual.Finish)
-                    differences.Add(new { fixture = name, task = expected.Name, expectedStart = expected.Start, expectedFinish = expected.Finish, actual.Start, actual.Finish });
-                if (expected.Duration is ProjectDuration duration && (duration.Value != actual.Duration.Value || duration.Unit != actual.Duration.Unit || duration.IsElapsed != actual.Duration.IsElapsed))
-                    differences.Add(new { fixture = name, format, task = expected.Name, field = "Duration", expected = duration, actual = actual.Duration });
-                var raw = referenceTasks[actual.TaskUid];
-                foreach (var property in new[] { "EarlyStart", "EarlyFinish", "LateStart", "LateFinish" }) {
-                    if (raw.Element(ns + property) is not XElement field) continue;
-                    var expectedDate = DateTime.Parse(field.Value, CultureInfo.InvariantCulture);
-                    var actualDate = (DateTime)typeof(ProjectTaskSchedule).GetProperty(property)!.GetValue(actual)!;
-                    if (expectedDate != actualDate) differences.Add(new { fixture = name, task = expected.Name, field = property, expected = expectedDate, actual = actualDate });
+                int taskUid = actual.TaskUid;
+                if (!seen.Add(taskUid)) {
+                    differences.Add(new { fixture, format, taskUid, code = "PROJECT_SCHEDULE_CORPUS_DUPLICATE_TASK", message = "The calculation returned this task UID more than once." });
+                    continue;
                 }
-                foreach (var pair in new[] { ("TotalSlack", actual.TotalSlackMinutes), ("FreeSlack", actual.FreeSlackMinutes) })
-                    if (raw.Element(ns + pair.Item1) is XElement field && decimal.Parse(field.Value, CultureInfo.InvariantCulture) / 10m != pair.Item2)
-                        differences.Add(new { fixture = name, task = expected.Name, field = pair.Item1, expected = decimal.Parse(field.Value, CultureInfo.InvariantCulture) / 10m, actual = pair.Item2 });
-                if (expected.IsCritical.HasValue && expected.IsCritical != actual.IsCritical)
-                    differences.Add(new { fixture = name, task = expected.Name, field = "Critical", expected = expected.IsCritical, actual = actual.IsCritical });
+                if (!referenceTasks.TryGetValue(taskUid, out var raw)) {
+                    differences.Add(new { fixture, format, taskUid, code = "PROJECT_SCHEDULE_CORPUS_UNEXPECTED_TASK", message = "This result task UID is absent from the expected producer schedule." });
+                    continue;
+                }
+                if (!expectedTasks.TryGetValue(taskUid, out var expected)) {
+                    differences.Add(new { fixture, format, taskUid, code = "PROJECT_SCHEDULE_CORPUS_REFERENCE_TASK", message = "The XML reader omitted this producer task UID." });
+                    continue;
+                }
+
+                void CompareField(string field, object? expectedValue, object actualValue) {
+                    if (!Equals(expectedValue, actualValue))
+                        differences.Add(new { fixture, format, taskUid, task = expected.Name, field, expected = expectedValue, actual = actualValue });
+                }
+
+                CompareField("Start", (DateTime)raw.Element(ns + "Start")!, actual.Start);
+                CompareField("Finish", (DateTime)raw.Element(ns + "Finish")!, actual.Finish);
+                var duration = expected.Duration ?? throw new InvalidDataException($"The producer reference '{fixture}.xml' has an unreadable Duration for task UID {taskUid}.");
+                if (duration.Value != actual.Duration.Value || duration.Unit != actual.Duration.Unit || duration.IsElapsed != actual.Duration.IsElapsed)
+                    differences.Add(new { fixture, format, taskUid, task = expected.Name, field = "Duration", expected = duration, actual = actual.Duration });
+                foreach (var (property, actualDate) in new[] {
+                    ("EarlyStart", actual.EarlyStart), ("EarlyFinish", actual.EarlyFinish),
+                    ("LateStart", actual.LateStart), ("LateFinish", actual.LateFinish)
+                }) {
+                    CompareField(property, (DateTime)raw.Element(ns + property)!, actualDate);
+                }
+                foreach (var (property, actualMinutes) in new[] { ("TotalSlack", actual.TotalSlackMinutes), ("FreeSlack", actual.FreeSlackMinutes) }) {
+                    CompareField(property, (decimal)raw.Element(ns + property)! / 10m, actualMinutes);
+                }
+                CompareField("Critical", (bool)raw.Element(ns + "Critical")!, actual.IsCritical);
             }
+
+            foreach (int taskUid in referenceTasks.Keys.Where(uid => !seen.Contains(uid))) {
+                string? task = (string?)referenceTasks[taskUid].Element(ns + "Name");
+                differences.Add(new { fixture, format, taskUid, task, code = "PROJECT_SCHEDULE_CORPUS_MISSING_TASK", message = "The calculation returned no result for this expected producer task UID." });
+            }
+
             if (document.Revision != revision) throw new InvalidOperationException("Calculation mutated the document.");
-            comparisons.Add(new { fixture = name, format, revision, results = result.Tasks, diagnostics = result.Report.Diagnostics });
-          }
+            comparisons.Add(new { fixture, format, revision, results = result.Tasks, diagnostics = result.Report.Diagnostics });
         }
-        File.WriteAllText(Path.Combine(output, "schedule-comparison.json"), JsonSerializer.Serialize(new { comparisons, differences }, new JsonSerializerOptions { WriteIndented = true }));
-        Console.WriteLine(JsonSerializer.Serialize(new { fixtures = comparisons.Count, differences = differences.Count, details = differences }));
-        return differences.Count == 0 ? 0 : 1;
+    }
+
+    private static Dictionary<int, XElement> ReadExpectedTasks(XElement root, string fixture) {
+        XNamespace ns = root.Name.Namespace;
+        var rows = root.Element(ns + "Tasks") ?? throw new InvalidDataException($"The producer reference '{fixture}.xml' has no Tasks collection.");
+        var seen = new HashSet<int>();
+        var expected = new Dictionary<int, XElement>();
+        foreach (var row in rows.Elements(ns + "Task")) {
+            if (!int.TryParse((string?)row.Element(ns + "UID"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int uid))
+                throw new InvalidDataException($"The producer reference '{fixture}.xml' contains a task with a missing or invalid UID.");
+            if (!seen.Add(uid))
+                throw new InvalidDataException($"The producer reference '{fixture}.xml' repeats task UID {uid}.");
+
+            // This corpus compares active task rows, including the project summary, with an independent producer export.
+            var placeholder = (bool?)row.Element(ns + "IsNull");
+            var active = (bool?)row.Element(ns + "Active");
+            if (placeholder == true || active == false) continue;
+            foreach (string field in RequiredTaskFields) {
+                if (row.Element(ns + field) == null)
+                    throw new InvalidDataException($"The producer reference '{fixture}.xml' has no {field} for task UID {uid}.");
+            }
+            expected.Add(uid, row);
+        }
+
+        if (expected.Count == 0)
+            throw new InvalidDataException($"The producer reference '{fixture}.xml' has no active, non-placeholder task rows to compare.");
+        return expected;
     }
 }

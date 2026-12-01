@@ -1,0 +1,78 @@
+namespace OfficeIMO.Project;
+
+/// <summary>Recognizes native records that fall outside the qualified MPP14 date-only calculation profile.</summary>
+internal static class ProjectNativeSchedulingProfile {
+    private const uint CriticalSlackLimit = 0x02400014;
+    private const uint MultipleCriticalPaths = 0x02400039;
+    private const uint SubprojectCount = 0x02400084;
+    private const uint SubprojectData = 0x024000a2;
+    private const uint SubprojectTaskCount = 0x024000a4;
+    private const uint TaskLevelingDelay = 0x0b400014;
+    private const uint RecurringTaskData = 0x0b4000cb;
+    private const uint AssignmentDelay = 0x0f400019;
+    private const uint AssignmentContourFlag = 0x0f400028;
+    private const uint RemainingWorkCurve = 0x0f400031;
+    private const uint ActualWorkCurve = 0x0f400032;
+    private const uint AssignmentLevelingDelay = 0x0f400091;
+
+    internal static ProjectDiagnostic? CheckProperties(Dictionary<uint, ProjectNativeValue> properties) {
+        if (IsNonDefault(Get(CriticalSlackLimit), 4) || IsNonDefault(Get(MultipleCriticalPaths), 2))
+            return Issue("PROJECT_NATIVE_CRITICAL_PATH_PROFILE", "Native critical-path settings fall outside the default profile.", "/Project/Settings");
+        if (IsNonDefault(Get(SubprojectCount), 4) || IsNonDefault(Get(SubprojectTaskCount), 4)
+            || Get(SubprojectData) is ProjectNativeValue subprojects && !IsEmptySubprojectCatalog(subprojects))
+            return Issue("PROJECT_NATIVE_SUBPROJECT_PROFILE", "The native subproject catalog is outside the empty profile.", "/Project/Subprojects");
+        return null;
+
+        ProjectNativeValue? Get(uint key) => properties.TryGetValue(key, out var value) ? value : null;
+    }
+
+    internal static ProjectDiagnostic? CheckTask(ProjectNativeRecord task) {
+        try {
+            if (IsNonDefault(task.Value(TaskLevelingDelay), 4))
+                return Issue("PROJECT_NATIVE_LEVELING_PROFILE", "The task has a non-default native leveling delay.", TaskLocation(task) + "/LevelingDelay");
+            if (task.Value(RecurringTaskData) is ProjectNativeValue recurrence && recurrence.Length != 0)
+                return Issue("PROJECT_NATIVE_RECURRENCE_PROFILE", "The task has a native recurrence record.", TaskLocation(task) + "/Recurrence");
+            return null;
+        } catch (InvalidDataException) {
+            return Issue("PROJECT_NATIVE_SCHEDULE_PROFILE", "Optional native task scheduling metadata could not be assessed.", TaskLocation(task));
+        }
+    }
+
+    internal static ProjectDiagnostic? CheckAssignment(ProjectNativeRecord assignment) {
+        try {
+            if (IsNonDefault(assignment.Value(AssignmentDelay), 4) || IsNonDefault(assignment.Value(AssignmentLevelingDelay), 4))
+                return Issue("PROJECT_NATIVE_ASSIGNMENT_DELAY_PROFILE", "The assignment has a non-default native delay or leveling delay.", AssignmentLocation(assignment) + "/Delay");
+            if (assignment.Boolean(AssignmentContourFlag) == true)
+                return Issue("PROJECT_NATIVE_WORK_CURVE_PROFILE", "The assignment has a native custom work contour.", AssignmentLocation(assignment) + "/TimephasedData");
+            if (assignment.Value(ActualWorkCurve).HasValue)
+                return Issue("PROJECT_NATIVE_WORK_CURVE_PROFILE", "The assignment has a native actual-work curve.", AssignmentLocation(assignment) + "/TimephasedData");
+            if (assignment.Value(RemainingWorkCurve) is ProjectNativeValue work && !IsDefaultRemainingWorkRecord(work))
+                return Issue("PROJECT_NATIVE_WORK_CURVE_PROFILE", "The native remaining-work record is outside the qualified default layout.", AssignmentLocation(assignment) + "/TimephasedData");
+            return null;
+        } catch (InvalidDataException) {
+            return Issue("PROJECT_NATIVE_SCHEDULE_PROFILE", "Optional native assignment scheduling metadata could not be assessed.", AssignmentLocation(assignment));
+        }
+    }
+
+    private static string TaskLocation(ProjectNativeRecord task) => "/Task[UID=" + task.Uid + "]";
+    private static string AssignmentLocation(ProjectNativeRecord assignment) => "/Assignment[UID=" + assignment.Uid + "]";
+
+    // The Project 2024 producer fixtures store a four-word empty catalog even when there are no subprojects.
+    private static bool IsEmptySubprojectCatalog(ProjectNativeValue value) =>
+        value.Length == 16 && value.UInt32(0) == 16 && value.UInt32(4) == 1 && value.UInt32(8) == 12 && value.UInt32(12) == 0;
+
+    // The 2024 flat-work controls store a 72-byte summary-only record. A zero segment
+    // count alone is insufficient because the summary can still encode a non-flat contour.
+    private static bool IsDefaultRemainingWorkRecord(ProjectNativeValue value) =>
+        value.Length == 72 && value.UInt16(0) == 0 && value.UInt16(2) == 32 && value.UInt32(4) == 44 && value.UInt16(28) == 0;
+
+    private static bool IsNonDefault(ProjectNativeValue? value, int expectedWidth) {
+        if (!value.HasValue) return false;
+        var field = value.Value;
+        if (field.Length != expectedWidth) return true;
+        return expectedWidth == 2 ? field.UInt16() != 0 : field.UInt32() != 0;
+    }
+
+    private static ProjectDiagnostic Issue(string code, string message, string location) =>
+        new ProjectDiagnostic(code, ProjectDiagnosticSeverity.Error, message + " Export MSPDI XML or explicitly select native projection.", location);
+}
