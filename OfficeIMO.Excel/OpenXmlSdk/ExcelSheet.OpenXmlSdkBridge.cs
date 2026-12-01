@@ -56,6 +56,7 @@ namespace OfficeIMO.Excel {
             _sheetValue = sheet;
             _idValue = sheet.SheetId!;
             _worksheetPartValue = part;
+            BindDeferredPageBreakHandles(ExcelPartRef.FromSdk(part));
             if (_worksheetPersistence != null) {
                 // State gathered before binding belongs to the part from now on, as it would have from the start.
                 WorksheetPersistenceStates.Remove(part);

@@ -65,6 +65,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             int depthAc = 0, depthFrt = 0;
             List<XlsbRecord>? pendingRevision = null;
             IReadOnlyList<XlsbRecord>? tableRevision = null;
+            IReadOnlyList<XlsbRecord>? autoFilterRevision = null;
             Dictionary<uint, IReadOnlyList<XlsbRecord>>? columnRevisions = null;
             OfficeXmlNode columns = default;
             OfficeXmlNode column = default;
@@ -76,7 +77,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             foreach (XlsbRecord record in records) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (ended) throw Invalid("contains records after BrtEndList");
-                // ACUID is attached to the immediately following table or column record.
+                // ACUID is attached to the immediately following table, filter or column record.
                 if (record.Type == BrtACBegin) {
                     if (depthAc++ == 0) {
                         if (pendingRevision != null) partial = true;
@@ -94,7 +95,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     pendingRevision!.Add(record);
                     continue;
                 }
-                if (pendingRevision != null && record.Type is not (XlsbWorksheetTableWriter.BrtBeginList or XlsbWorksheetTableWriter.BrtBeginListCol)) {
+                if (pendingRevision != null
+                    && record.Type is not (XlsbWorksheetTableWriter.BrtBeginList or BrtBeginAFilter or XlsbWorksheetTableWriter.BrtBeginListCol)) {
                     partial = true;
                     pendingRevision = null;
                 }
@@ -189,6 +191,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     }
                     case BrtBeginAFilter when table.Exists && columns.IsNone && autoFilter == null:
                         if (record.Data.Length != 16) throw Invalid("contains an invalid BrtBeginAFilter");
+                        autoFilterRevision = pendingRevision;
+                        pendingRevision = null;
                         int filterOffset = 0;
                         autoFilter = new XlsbAutoFilter(XlsbWorksheetFeatureReader.ReadRfX(record.Data, ref filterOffset, partName));
                         break;
@@ -283,7 +287,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             }
             if (captions.Count != range!.LastColumn - range.FirstColumn + 1) throw Invalid("does not define one column per range column");
 
-            var result = new XlsbTable(relationshipId, partName, table, id, displayName!, range, headerRows, totalsRows, captions, partial, tableRevision, columnRevisions);
+            var result = new XlsbTable(relationshipId, partName, table, id, displayName!, range, headerRows, totalsRows,
+                captions, partial, tableRevision, autoFilterRevision, columnRevisions);
             foreach (var formula in columnFormulas) {
                 pending.Add(new PendingFormula(result, formula.Column, formula.Totals, formula.Array, formula.Tokens, formula.Extra, sheetIndex));
             }

@@ -76,6 +76,26 @@ public partial class Excel {
     }
 
     [Fact]
+    public void DeferredPageBreakHandleRemovesTheShiftedBreakAfterAnUncachedWorksheetEdit() {
+        using var document = ExcelDocument.Create();
+        document.SheetCachingEnabled = false;
+        ExcelSheet sheet = document.AddSheet("Data");
+        ExcelPageBreak original = sheet.AddManualRowPageBreak(10);
+        Assert.True(document.IsSdkDeferred);
+
+        sheet.SetComment(1, 1, "Note");
+        Assert.False(document.IsSdkDeferred);
+        ExcelSheet alias = document["Data"];
+        Assert.NotSame(sheet, alias);
+        alias.InsertRows(2);
+        alias.AddManualRowPageBreak(10);
+        original.Remove();
+
+        using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(new[] { 10 }, reopened["Data"].GetManualRowPageBreaks());
+    }
+
+    [Fact]
     public void PageBreakHandlesStayOwnedDuringPendingCellEditsAndRejectReusedIndices() {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "BasicExcel.xlsx");
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));

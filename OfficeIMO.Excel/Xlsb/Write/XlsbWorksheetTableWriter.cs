@@ -211,6 +211,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode autoFilter = table.Child(Spreadsheet, "autoFilter");
             if (autoFilter.Exists) {
                 if (headerRows == 0U) throw Refuse("a table without a header row cannot carry an AutoFilter");
+                AppendRevision(records, original?.AutoFilterRevision);
                 records.AddRange(XlsbWorksheetAutoFilterWriter.CreateRecords(autoFilter, sheetName));
             }
 

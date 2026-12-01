@@ -295,17 +295,9 @@ public sealed class ExcelXlsbTableTests {
         document["Data"].SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9);
         byte[] edited = document.ToBytes(ExcelFileFormat.Xlsb);
 
-        using var outputPart = new MemoryStream(ReadEntry(edited, part), writable: false);
-        IReadOnlyList<XlsbRecord> outputRecords = XlsbRecordReader.ReadAll(outputPart);
-        using var sourcePart = new MemoryStream(ReadEntry(revised.ToArray(), part), writable: false);
-        IReadOnlyList<XlsbRecord> sourceRecords = XlsbRecordReader.ReadAll(sourcePart);
-        Assert.Equal(IdentitySequences(sourceRecords), IdentitySequences(outputRecords));
+        Assert.Equal(ReadTableRevisionIdentities(revised.ToArray(), part), ReadTableRevisionIdentities(edited, part));
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(edited));
         Assert.Equal("TableStyleLight9", Assert.Single(reopened["Data"].GetTables()).StyleName);
-
-        static string[] IdentitySequences(IReadOnlyList<XlsbRecord> records) =>
-            records.Select((record, index) => (record, index)).Where(item => item.record.Type == 3072)
-                .Select(item => Convert.ToBase64String(item.record.Data) + "|" + records[item.index + 2].Type).ToArray();
     }
 
     [Fact]
@@ -357,6 +349,33 @@ public sealed class ExcelXlsbTableTests {
         Assert.Equal(ExcelAuthoredFormulas, ReadFormulas(sheet));
         Assert.Equal("SUM(Sales[[#Totals],[Amount]])+COUNTA(Sales[[#Headers],[Region]])", sheet.Cell(8, 1).GetValue().Formula);
         Assert.Equal("A1:C5", Assert.Single(sheet.GetTables()).Range);
+    }
+
+    [Fact]
+    public void Restyling_an_excel_authored_xlsb_table_preserves_its_filter_and_formulas() {
+        const string part = "xl/tables/table1.bin";
+        byte[] source = File.ReadAllBytes(ExcelFixture("tables.xlsb"));
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(source));
+        document["Data"].SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9);
+        byte[] edited = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        Assert.Equal(ReadTableRevisionIdentities(source, part), ReadTableRevisionIdentities(edited, part));
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(edited));
+        ExcelSheet sheet = reopened["Data"];
+        ExcelTableInfo table = Assert.Single(sheet.GetTables());
+        Assert.Equal("Sales", table.Name);
+        Assert.Equal("A1:C5", table.Range);
+        Assert.Equal("TableStyleLight9", table.StyleName);
+        Assert.True(table.HasAutoFilter);
+        Assert.Equal("SUBTOTAL(109,Sales[Amount])", sheet.Cell(5, 3).GetValue().Formula);
+        Assert.Equal(ExcelAuthoredFormulas, ReadFormulas(sheet));
+    }
+
+    private static string[] ReadTableRevisionIdentities(byte[] package, string part) {
+        using var stream = new MemoryStream(ReadEntry(package, part), writable: false);
+        IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(stream);
+        return records.Select((record, index) => (record, index)).Where(item => item.record.Type == 3072)
+            .Select(item => Convert.ToBase64String(item.record.Data) + "|" + records[item.index + 2].Type).ToArray();
     }
 
     // Formulas Excel wrote in A7:E7 of the fixture, one per PtgList column and row shape.

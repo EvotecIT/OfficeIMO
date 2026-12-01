@@ -94,7 +94,6 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<PageBreakHandlePosition> CapturePageBreakHandlePositions() {
             if (_pageBreakHandles == null) return Array.Empty<PageBreakHandlePosition>();
             OfficeXmlNode worksheet = ViewWorksheetRoot;
-            BindMaterializedPageBreakHandles(worksheet);
             var positions = new List<PageBreakHandlePosition>();
             for (int index = _pageBreakHandles.Count - 1; index >= 0; index--) {
                 var (row, reference) = _pageBreakHandles[index];
@@ -119,14 +118,11 @@ namespace OfficeIMO.Excel {
         }
 
         internal int ReadPageBreakIndex(ExcelPageBreak.Attachment attachment, bool isRowBreak) {
-            // A previously deferred sheet can bind under a shared document read lock. Use its original
-            // entry so the package gate also covers the transition to the part-backed attachment.
+            // Use the original entry so the package gate also covers the transition to the part-backed attachment.
             if (_excelDocument.TryReadOwnedWorksheet(_deferredEntry, worksheet =>
                 RequirePageBreak(worksheet, attachment, isRowBreak).UInt32Attribute("id")!.Value, out uint index))
                 return checked((int)index);
-            OfficeXmlNode materialized = ViewWorksheetRoot;
-            BindMaterializedPageBreakHandles(materialized);
-            return checked((int)RequirePageBreak(materialized, attachment, isRowBreak).UInt32Attribute("id")!.Value);
+            return checked((int)RequirePageBreak(ViewWorksheetRoot, attachment, isRowBreak).UInt32Attribute("id")!.Value);
         }
 
         private OfficeXmlNode RequirePageBreak(OfficeXmlNode worksheet, ExcelPageBreak.Attachment attachment, bool isRowBreak) {
@@ -191,7 +187,6 @@ namespace OfficeIMO.Excel {
 
             if (_excelDocument.HasDeferredDirectDataSetImport) _excelDocument.MaterializeDeferredDataSetImport();
             OfficeXmlNode worksheet = ViewWorksheetRoot;
-            BindMaterializedPageBreakHandles(worksheet);
             if (edit(worksheet)) {
                 MarkRequiresSavePreparation();
                 if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
@@ -199,10 +194,11 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
-        // Resolve existing handles when the live worksheet markup is first needed by a page-break operation.
-        private void BindMaterializedPageBreakHandles(OfficeXmlNode worksheet) {
+        // Bind before a structural edit through any worksheet wrapper can change the deferred indices.
+        private void BindDeferredPageBreakHandles(ExcelPartRef part) {
             ExcelDeferredSheet? entry = _deferredEntry;
             if (entry == null || !DeferredPageBreaks.TryGetValue(entry, out var handles)) return;
+            OfficeXmlNode worksheet = part.Root;
             foreach (var pair in handles) {
                 OfficeXmlNode collection = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(pair.Key.Row));
                 pair.Value.MaterializedNode = FindPageBreak(collection, pair.Key.Index, manualOnly: false);
@@ -293,7 +289,6 @@ namespace OfficeIMO.Excel {
 
         private void RemapStructuralPageBreaks(OfficeXmlNode worksheet, bool isRowBreak, int firstAffected,
             int delta, int? lastDeleted) {
-            BindMaterializedPageBreakHandles(worksheet);
             int maximum = isRowBreak ? ExcelA1.MaxRows : ExcelA1.MaxColumns;
             foreach (OfficeXmlNode collection in StructuralPageBreakCollections(worksheet, isRowBreak).ToList()) {
                 bool changed = false;
