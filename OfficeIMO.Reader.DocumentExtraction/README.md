@@ -138,4 +138,6 @@ property are rejected with `NotSupportedException`, as the abstraction requires 
   carry polygons.
 - Word images have no position in the read result, so they are placed in a trailing section.
 - Links are attached to text for formats whose reader ties a link to its paragraph (Word, PowerPoint, OpenDocument,
-  HTML). PDF links and spreadsheet cell links appear in `officeimo.links` only.
+  HTML). PDF links and spreadsheet cell links appear in `officeimo.links` only. Readers report a link's text but
+  not its position, so a link whose text also appears unlinked in the same paragraph is left in `officeimo.links`
+  rather than attached to the wrong words.

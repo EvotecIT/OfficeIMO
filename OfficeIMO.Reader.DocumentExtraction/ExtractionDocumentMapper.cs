@@ -26,6 +26,7 @@ internal sealed class ExtractionDocumentMapper {
     private readonly List<ExtractionDocumentSection> _lists = new();
     private readonly Dictionary<(string Path, int SourceBlock), List<OfficeDocumentLink>> _linksByBlock = new();
     private readonly HashSet<OfficeDocumentLink> _attachedLinks = new();
+    private readonly HashSet<string> _blockAnchors = new(StringComparer.Ordinal);
     private int _listBaseLevel;
     private ExtractionDocumentSection? _preamble;
 
@@ -127,6 +128,7 @@ internal sealed class ExtractionDocumentMapper {
         Dictionary<string, List<string?>> anchoredContainers = new(StringComparer.Ordinal);
         foreach (OfficeDocumentContentItem item in content) {
             ReaderLocation? location = ItemLocation(item);
+            if (item.Block != null && location?.BlockAnchor is { Length: > 0 } blockAnchor) _blockAnchors.Add(blockAnchor);
             if (item.Table != null && location?.BlockAnchor is { Length: > 0 } anchor) {
                 _tableAnchors.Add(anchor);
                 string signature = TableSignature(item.Table);
@@ -212,7 +214,7 @@ internal sealed class ExtractionDocumentMapper {
         string? role = MapRole(kind);
         bool isListItem = role == ListItemRole;
         // The marker is part of the item text so numbering stays visible to consumers that read text only.
-        string text = isListItem && !string.IsNullOrEmpty(block.Marker) && !block.Text.StartsWith(block.Marker!, StringComparison.Ordinal)
+        string text = isListItem && !string.IsNullOrEmpty(block.Marker) && !StartsWithMarker(block.Text, block.Marker!)
             ? block.Marker + " " + block.Text
             : block.Text;
         var payload = new TextContent(text) { RawRepresentation = block };
@@ -241,6 +243,10 @@ internal sealed class ExtractionDocumentMapper {
         CurrentSection().Elements.Add(element);
     }
 
+    // "1. Run" already carries the marker "1."; "1.5 liters" does not, so the marker must be followed by whitespace.
+    private static bool StartsWithMarker(string text, string marker) =>
+        text.StartsWith(marker, StringComparison.Ordinal) && (text.Length == marker.Length || char.IsWhiteSpace(text[marker.Length]));
+
     /// <summary>
     /// Consecutive list items form one list section inside the current section. A deeper level opens a child section
     /// after the items before it, so the nesting is visible to consumers that only know sections.
@@ -254,7 +260,9 @@ internal sealed class ExtractionDocumentMapper {
             // Readers count list levels from zero or one; the first item of a list sets the base.
             _listBaseLevel = level ?? 0;
         }
-        int depth = Math.Max(0, (level ?? _listBaseLevel) - _listBaseLevel);
+        // A list that starts deeper than a later item is rebased, so the items after the shallower one still nest.
+        if (level is int shallower && shallower < _listBaseLevel) _listBaseLevel = shallower;
+        int depth = (level ?? _listBaseLevel) - _listBaseLevel;
         while (_lists.Count - 1 > depth) _lists.RemoveAt(_lists.Count - 1);
         while (_lists.Count - 1 < depth) {
             var child = new ExtractionDocumentSection(null);
@@ -266,19 +274,40 @@ internal sealed class ExtractionDocumentMapper {
 
     /// <summary>
     /// Attaches the hyperlinks a reader reported for this block to the matching text, as annotations with a text span.
-    /// A link belongs to a block when both come from the same source block, and it is attached once, to the first block
-    /// that contains its text. Links whose text cannot be found stay in the document-level list only.
+    /// A link belongs to a block when both come from the same source block and, where the reader names the owning
+    /// paragraph in the link's anchor, the same paragraph. Readers report link text but not its offset, so a link is
+    /// attached only when its text identifies the span: the links with that text and its occurrences (outside longer
+    /// links already placed) must match one to one. Other links stay in the document-level list only.
     /// </summary>
     private void AddLinkAnnotations(TextContent payload, ReaderLocation location) {
         if (location.SourceBlockIndex is not int sourceBlock) return;
         if (!_linksByBlock.TryGetValue((location.Path ?? string.Empty, sourceBlock), out List<OfficeDocumentLink>? links)) return;
+        List<OfficeDocumentLink> candidates = links
+            .Where(link => !_attachedLinks.Contains(link) && SameContainer(location, link.Location) && OwnedBy(link, location))
+            .ToList();
+        if (candidates.Count == 0) return;
+
         string text = payload.Text;
-        int searchFrom = 0;
-        foreach (OfficeDocumentLink link in links) {
-            if (_attachedLinks.Contains(link) || !SameContainer(location, link.Location)) continue;
-            int start = text.IndexOf(link.Text!, searchFrom, StringComparison.Ordinal);
-            if (start < 0) start = text.IndexOf(link.Text!, StringComparison.Ordinal);
-            if (start < 0) continue;
+        var claimed = new List<(int Start, int End)>();
+        var starts = new Dictionary<OfficeDocumentLink, int>();
+        foreach (IGrouping<string, OfficeDocumentLink> group in candidates.GroupBy(link => link.Text!, StringComparer.Ordinal)
+                     .OrderByDescending(group => group.Key.Length)) {
+            List<int> occurrences = new();
+            for (int index = text.IndexOf(group.Key, StringComparison.Ordinal); index >= 0;
+                 index = text.IndexOf(group.Key, index + group.Key.Length, StringComparison.Ordinal)) {
+                int end = index + group.Key.Length;
+                if (!claimed.Any(span => index < span.End && span.Start < end)) occurrences.Add(index);
+            }
+            List<OfficeDocumentLink> sameText = group.ToList();
+            if (occurrences.Count != sameText.Count) continue;
+            for (int i = 0; i < sameText.Count; i++) {
+                starts[sameText[i]] = occurrences[i];
+                claimed.Add((occurrences[i], occurrences[i] + group.Key.Length));
+            }
+        }
+
+        foreach (OfficeDocumentLink link in candidates) {
+            if (!starts.TryGetValue(link, out int start)) continue;
             var annotation = new AIAnnotation {
                 AnnotatedRegions = new List<AnnotatedRegion> { new TextSpanAnnotatedRegion { StartIndex = start, EndIndex = start + link.Text!.Length } },
                 AdditionalProperties = new AdditionalPropertiesDictionary { ["kind"] = "link" },
@@ -289,8 +318,17 @@ internal sealed class ExtractionDocumentMapper {
             if (link.DestinationPageNumber is int destinationPage) annotation.AdditionalProperties[OfficeIMOExtractionPropertyNames.LinkDestinationPage] = destinationPage;
             (payload.Annotations ??= new List<AIAnnotation>()).Add(annotation);
             _attachedLinks.Add(link);
-            searchFrom = start + link.Text.Length;
         }
+    }
+
+    // Word and PowerPoint name a link "<paragraph anchor>-link-<run>". When that paragraph is another block (one of
+    // several paragraphs in a PowerPoint text box share the shape's source block), the link is not this block's.
+    private bool OwnedBy(OfficeDocumentLink link, ReaderLocation location) {
+        string? anchor = link.Location.BlockAnchor;
+        int separator = anchor?.LastIndexOf("-link-", StringComparison.Ordinal) ?? -1;
+        if (separator <= 0) return true;
+        string owner = anchor!.Substring(0, separator);
+        return !_blockAnchors.Contains(owner) || string.Equals(owner, location.BlockAnchor, StringComparison.Ordinal);
     }
 
     private void AddTable(ReaderTable table, ReaderLocation? location) {

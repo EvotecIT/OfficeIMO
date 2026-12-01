@@ -80,6 +80,36 @@ public sealed class ExtractionMappingTests {
         Assert.Equal("- Other list", Text(Assert.Single(Assert.IsType<ExtractionDocumentSection>(steps.Elements[3]).Elements)));
     }
 
+    [Fact]
+    public void ListMarkersAreAddedUnlessTheTextAlreadyStartsWithThem() {
+        OfficeDocumentBlock numbered = Block("list-item", "1.5 liters", level: 0);
+        numbered.Marker = "1.";
+        OfficeDocumentBlock bullet = Block("list-item", "-5 degrees", level: 0);
+        bullet.Marker = "-";
+        OfficeDocumentBlock marked = Block("list-item", "2. Run", level: 0);
+        marked.Marker = "2.";
+
+        ExtractionDocument document = Result(ReaderInputKind.Html, numbered, bullet, marked).ToExtractionDocument("doc");
+
+        Assert.Equal(new[] { "1. 1.5 liters", "- -5 degrees", "2. Run" }, document.EnumerateContent().Select(Text).ToArray());
+    }
+
+    [Fact]
+    public void ListThatStartsDeeperIsRebasedOnAShallowerItem() {
+        OfficeDocumentBlock Item(string text, int level) {
+            OfficeDocumentBlock block = Block("list-item", text, level);
+            block.Marker = "-";
+            return block;
+        }
+
+        ExtractionDocument document = Result(ReaderInputKind.Word, Item("Deep", 2), Item("Shallow", 1), Item("Child", 2)).ToExtractionDocument("doc");
+
+        var list = Assert.IsType<ExtractionDocumentSection>(Assert.Single(Assert.Single(document.Sections).Elements));
+        Assert.Equal(new[] { "- Deep", "- Shallow" }, list.Elements.Take(2).Select(Text).ToArray());
+        var child = Assert.IsType<ExtractionDocumentSection>(list.Elements[2]);
+        Assert.Equal("- Child", Text(Assert.Single(child.Elements)));
+    }
+
     [Theory]
     [InlineData("paragraph", null)]
     [InlineData("title", "title")]
@@ -130,6 +160,43 @@ public sealed class ExtractionMappingTests {
         Assert.Equal("index", annotations[1].AdditionalProperties![OfficeIMOExtractionPropertyNames.LinkDestinationName]);
         Assert.Null(content[1].Content!.Annotations);
         Assert.Equal(3, Assert.IsType<List<Dictionary<string, object?>>>(document.Metadata[OfficeIMOExtractionPropertyNames.Links]).Count);
+    }
+
+    [Fact]
+    public void LinkTextThatAppearsMoreOftenThanItsLinksIsNotAttached() {
+        OfficeDocumentBlock paragraph = Block("paragraph", "Read the guide, then open the guide.");
+        paragraph.Location.SourceBlockIndex = 1;
+        OfficeDocumentReadResult result = Result(ReaderInputKind.Html, paragraph);
+        result.Links = new[] {
+            new OfficeDocumentLink { Kind = "uri", Text = "guide", Uri = "https://example.test/", Location = new ReaderLocation { SourceBlockIndex = 1 } }
+        };
+
+        ExtractionDocument document = result.ToExtractionDocument("doc");
+
+        Assert.Null(Assert.Single(document.EnumerateContent()).Content!.Annotations);
+        Assert.Single(Assert.IsType<List<Dictionary<string, object?>>>(document.Metadata[OfficeIMOExtractionPropertyNames.Links]));
+    }
+
+    [Fact]
+    public void LinksGoToTheParagraphNamedInTheirAnchor() {
+        OfficeDocumentBlock Paragraph(string anchor) {
+            OfficeDocumentBlock block = Block("paragraph", "Docs");
+            block.Location.SourceBlockIndex = 0;
+            block.Location.BlockAnchor = anchor;
+            return block;
+        }
+        OfficeDocumentReadResult result = Result(ReaderInputKind.PowerPoint, Paragraph("shape-1-paragraph-0000"), Paragraph("shape-1-paragraph-0001"));
+        result.Links = new[] {
+            new OfficeDocumentLink {
+                Kind = "uri", Text = "Docs", Uri = "https://example.test/docs",
+                Location = new ReaderLocation { SourceBlockIndex = 0, BlockAnchor = "shape-1-paragraph-0001-link-0000" }
+            }
+        };
+
+        ExtractionDocumentElement[] content = result.ToExtractionDocument("doc").EnumerateContent().ToArray();
+
+        Assert.Null(content[0].Content!.Annotations);
+        Assert.Equal("https://example.test/docs", Assert.Single(content[1].Content!.Annotations!).AdditionalProperties!["uri"]);
     }
 
     [Fact]
