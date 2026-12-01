@@ -2100,8 +2100,8 @@
       "synopsis": "Streams native or modeled table rows as PowerShell objects.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Access/GetOfficeAccessRowCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/GetOfficeAccessRowCommand.cs#L15"
+      "sourceLine": 13,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/GetOfficeAccessRowCommand.cs#L13"
     },
     {
       "name": "Get-OfficeAccessTable",
@@ -4663,8 +4663,8 @@
       "synopsis": "Updates cell text or a saved code-cell execution count without running code.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs",
-      "sourceLine": 13,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs#L13"
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs#L14"
     },
     {
       "name": "Set-OfficeOpenDocumentCell",

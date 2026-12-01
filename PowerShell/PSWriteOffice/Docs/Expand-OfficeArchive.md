@@ -61,7 +61,9 @@ Accept wildcard characters: False
 ```
 
 ### -Entry
-One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped. Omit to extract all supported members.
+One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped.
+Omit this parameter to select all members. Extraction fails when a selected member has an unsupported type.
+For TAR archives containing symbolic links, list the regular files explicitly.
 
 ```yaml
 Type: String[]
