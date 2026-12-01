@@ -18,6 +18,9 @@ namespace OfficeIMO.Access {
             internal bool IsSystemSid;
             internal byte Precision, Scale;
             internal readonly List<int> LongPages = new List<int>();
+            internal int PendingLongPage = -1;
+            internal int PendingLongOccupied = 14;
+            internal readonly List<byte[]> PendingLongRows = new List<byte[]>();
         }
         private sealed class Index {
             internal Index(string name, int[] columns, byte flags, byte type = 0) { Name = name; Columns = columns; Flags = flags; Type = type; }

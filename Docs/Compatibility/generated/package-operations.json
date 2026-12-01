@@ -22232,7 +22232,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-html",
@@ -22246,7 +22246,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-markdown",
@@ -22260,7 +22260,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-pdf",
@@ -22274,7 +22274,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbt-cbz",

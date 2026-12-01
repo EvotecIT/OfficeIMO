@@ -4,8 +4,8 @@ namespace OfficeIMO.Reader.Archives;
 
 internal static partial class ArchiveReaderAdapter {
     /// <summary>Reads an indexed container through <see cref="ArchiveInspector"/>, which
-    /// verifies every member it returns. Wanted members are read in one grouped batch, so each cabinet folder is decoded
-    /// once however many of its members are documents. Members the inventory cannot read become warnings.</summary>
+    /// verifies every member it returns. Wanted members of a shared folder or solid group are read together.
+    /// Members the inventory cannot read become warnings.</summary>
     private static IEnumerable<ReaderChunk> ReadInspected(Stream source, ArchiveFormat format, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         source.Position = 0;
@@ -14,7 +14,7 @@ internal static partial class ArchiveReaderAdapter {
         var failures = new Dictionary<int, Exception>();
         ArchiveInspectionEntry[] members;
         var warnings = new SelectionWarnings();
-        bool grouped = format is ArchiveFormat.Cab or ArchiveFormat.Msi or ArchiveFormat.SevenZip;
+        bool groupedFolders = format is ArchiveFormat.Cab or ArchiveFormat.Msi or ArchiveFormat.SevenZip;
         try {
             // Solid archives enforce declared sizes during inventory. TAR also checks the selected total before emission.
             ArchiveInspectionOptions options = InspectionOptions(context.Traversal, budget);
@@ -26,17 +26,25 @@ internal static partial class ArchiveReaderAdapter {
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw LimitExceeded(error, nestedDepth);
         }
+        int? SolidGroup(ArchiveInspectionEntry entry) => inspection.Rar5SolidGroup(entry.Ordinal);
+        bool Grouped(ArchiveInspectionEntry entry) => groupedFolders || SolidGroup(entry).HasValue;
+
         using (inspection) {
             try {
                 members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory), entry => MemberName(entry, inspection.Format), warnings, context);
                 inspection.ReserveTarSelection(members.Where(entry =>
                     CanReadMember(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context)), context.Token);
-                // Folders are read one at a time, so a damaged folder costs only its own members.
-                var folders = members.Where(entry => grouped && entry.Diagnostic == null
+                // Read one shared group at a time so damage remains local to that group.
+                var folders = members.Where(entry => Grouped(entry) && entry.Diagnostic == null
                         && Admit(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context))
-                    .GroupBy(entry => (entry.CabinetName, entry.FolderOrdinal ?? -entry.Ordinal - 1)).Select(group => group.Select(entry => entry.Ordinal).ToArray()).ToArray();
+                    .GroupBy(entry => (entry.CabinetName, SolidGroup(entry) ?? entry.FolderOrdinal ?? -entry.Ordinal - 1))
+                    .Select(group => group.Select(entry => entry.Ordinal).ToArray()).ToArray();
                 foreach (int[] folder in folders) {
                     try {
+                        if (inspection.Format == ArchiveFormat.Rar5) {
+                            inspection.ReadRar5MembersForIngestion(folder, data.Add, context.Token);
+                            continue;
+                        }
                         using ArchiveReadBatch batch = inspection.ReadMembers(folder, long.MaxValue, context.Token);
                         foreach (ArchiveReadMember member in batch.Members) {
                             var bytes = new byte[member.Entry.Length];
@@ -45,7 +53,9 @@ internal static partial class ArchiveReaderAdapter {
                             data[member.Entry.Ordinal] = bytes;
                         }
                     } catch (InvalidDataException error) {
-                        foreach (int ordinal in folder) failures[ordinal] = error;
+                        foreach (int ordinal in folder) {
+                            if (!data.ContainsKey(ordinal)) failures[ordinal] = error;
+                        }
                     }
                 }
             } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
@@ -68,7 +78,7 @@ internal static partial class ArchiveReaderAdapter {
                 }
                 int ordinal = entry.Ordinal;
                 foreach (var chunk in EmitMember(name, entryArchivePath, entry.Length, entry.LastWriteTime,
-                             () => !grouped ? ReadAllBytes(inspection, entry, context.Token, nestedDepth)
+                             () => !Grouped(entry) ? ReadAllBytes(inspection, entry, context.Token, nestedDepth)
                                  : failures.TryGetValue(ordinal, out Exception? failure) ? throw failure
                                  : Admitted(data.TryGetValue(ordinal, out byte[]? bytes) ? bytes : null, name), nestedDepth, inspection.OperationBudget, context))
                     yield return chunk;

@@ -4,6 +4,8 @@ This specification describes the byte and bit contracts for an independent manag
 
 The implementation boundary is the packed data area of one unencrypted, non-solid, size-known, regular member in a single-volume RAR5 archive. Methods 1 through 5 select this codec when the compression algorithm version is 0. Method 0 remains a stored member. See [the evidence matrix](officeimo.rar5-interoperability.md) for artifacts, provenance, and unresolved edges.
 
+The [solid and split specification](officeimo.rar5-solid-split-specification.md) extends these codec rules to solid groups and volume sets.
+
 ## 1. Container prerequisites
 
 Use the authoritative file header. The RAR5 signature and outer header, CRC, packed length, optional data integrity fields, and flags are specified by RARLAB. File names, paths, links, service records, archive comments, encryption and extraction publication remain the container's responsibility. The codec consumes exactly the file header's packed data area and receives the declared unpacked size and dictionary requirement. A file block's data ends before the next container header. [RARLAB format note](https://www.rarlab.com/technote.htm)

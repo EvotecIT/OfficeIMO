@@ -12,8 +12,8 @@ public sealed class ArchiveInspectionOptions {
     public string? ZipPassword { get; set; }
 
     /// <summary>Maximum decoder history for RAR5, Zstandard, xz, lzip and LZ4. Defaults to 64 MiB.
-    /// RAR5 checks the declared dictionary against this limit when a compressed member is opened.
-    /// Listing and planning can inspect metadata without opening the member. RAR5 supports declared dictionaries up to 64 MiB.</summary>
+    /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
+    /// Listing and planning read metadata only. RAR5 supports declared dictionaries up to 64 MiB.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum input snapshot size. Defaults to 512 MiB. ZIP snapshots spill above 64 MiB; CAB/MSI arrays also require an Int32 length.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
@@ -28,8 +28,8 @@ public sealed class ArchiveInspectionOptions {
     /// Excludes input snapshots and filesystem extraction. This is a disk bound, not a process-memory bound.</summary>
     public long MaxTemporaryBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum declared aggregate CAB folder/file expansion at inventory time, and cumulative
-    /// decoded folder or raw storage-stream bytes across subsequent reads. A grouped read charges each selected folder once;
-    /// reading it in another call consumes this budget again.</summary>
+    /// decoded folder, RAR5 predecessor or raw storage-stream bytes across subsequent reads. A grouped read charges
+    /// each selected folder or required RAR5 prefix once. Separate calls charge for their own decoding.</summary>
     public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum cumulative decompression and verification work. Defaults to 2 GiB and uses the same decoder charges as extraction.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;

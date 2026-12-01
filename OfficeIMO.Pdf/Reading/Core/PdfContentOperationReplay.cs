@@ -7,13 +7,11 @@ internal sealed class PdfContentOperationReplay {
     private const int MaximumOperations = 8192;
     private const int MaximumOperands = 16384;
     private readonly int _sourceLength;
-    private readonly bool _endsWithLineBreak;
     private Program? _program;
     private int _started;
 
     private PdfContentOperationReplay(PdfContentSource source) {
         _sourceLength = source.Length;
-        _endsWithLineBreak = source.Bytes![source.Length - 1] is (byte)'\r' or (byte)'\n';
     }
 
     /// <summary>Allows a bounded, decoded page stream to offer its operations for reuse.</summary>
@@ -25,14 +23,14 @@ internal sealed class PdfContentOperationReplay {
     internal readonly record struct Limits(int Operations, int Operands, int NestingDepth, int GraphicsStateDepth);
     internal readonly record struct Entry(string Name, int Offset, int OperandStart, int OperandCount);
     internal sealed record Program(Limits Limits, List<Entry> Entries, PdfContentOperands Operands,
-        int SourceLength, int OperationCount, int OperandCount, int PeakGraphicsDepth);
+        int SourceLength, int OperationCount, int OperandCount, int PeakGraphicsDepth, bool HasOpenTrailingComment);
 
     internal Program? GetProgram(Limits limits, bool wrapped) {
         Program? program = Volatile.Read(ref _program);
         if (program is null || program.Limits != limits) return null;
         // A visual visitor wraps the source in q/cm/Q. Only replay where the wrapper has room
         // under the same limits and its final Q cannot be swallowed by a trailing comment.
-        return !wrapped || (_endsWithLineBreak && program.OperationCount <= limits.Operations - 3 &&
+        return !wrapped || (!program.HasOpenTrailingComment && program.OperationCount <= limits.Operations - 3 &&
             program.OperandCount <= limits.Operands - 6 && program.PeakGraphicsDepth < limits.GraphicsStateDepth)
             ? program
             : null;
@@ -71,11 +69,13 @@ internal sealed class PdfContentOperationReplay {
             _peakGraphicsDepth = Math.Max(_peakGraphicsDepth, graphicsDepth);
         }
 
-        internal void Complete(int operationCount, int operandCount, int graphicsDepth, int trailingOperands, bool invalidOperand) {
+        internal void Complete(int operationCount, int operandCount, int graphicsDepth, int trailingOperands,
+            bool invalidOperand, bool hasOpenTrailingComment) {
             if (_entries is null || _operands is null || graphicsDepth != 0 || trailingOperands != 0 ||
                 invalidOperand) return;
             Volatile.Write(ref _owner._program,
-                new Program(_limits, _entries, _operands, _owner._sourceLength, operationCount, operandCount, _peakGraphicsDepth));
+                new Program(_limits, _entries, _operands, _owner._sourceLength, operationCount, operandCount,
+                    _peakGraphicsDepth, hasOpenTrailingComment));
         }
 
         // The visual primitive and graphics-effect visitors do not inspect text state or text runs.
