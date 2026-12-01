@@ -106,6 +106,21 @@ public class PdfRewritePreservationTests {
         Assert.True(report.IsPreserved, report.Summary);
     }
 
+    [Theory]
+    // Markup-like text must not pass for an attribute boundary.
+    [InlineData("<rdf:li xml:lang=\"x-default&gt;a\"/>", "<rdf:li xml:lang=\"x-default\">a&gt;</rdf:li>")]
+    // Leading and trailing spaces are part of the value.
+    [InlineData("<rdf:li> Evotec </rdf:li>", "<rdf:li>Evotec</rdf:li>")]
+    public void XmpPropertyValuesThatDifferDoNotCompareEqual(string before, string after) {
+        static string Packet(string item) =>
+            "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+            "<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:rights><rdf:Alt>" + item +
+            "</rdf:Alt></dc:rights></rdf:Description></rdf:RDF></x:xmpmeta>";
+        const string rights = "{http://purl.org/dc/elements/1.1/}rights";
+
+        Assert.NotEqual(PdfReadDocument.GetXmpProperties(Packet(before))![rights], PdfReadDocument.GetXmpProperties(Packet(after))![rights]);
+    }
+
     private static byte[] BuildXmpPdf(string title, string rights, params string[] creators) {
         string xmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
             "<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">" +

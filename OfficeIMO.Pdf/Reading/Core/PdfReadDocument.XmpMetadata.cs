@@ -135,43 +135,49 @@ internal sealed partial class PdfReadDocument {
     /// elements or shorthand attributes; null when the packet is missing or not well formed.
     /// </summary>
     // Maps each property under rdf:Description, by expanded name, to a canonical form of its value:
-    // prefixes, attribute order and whitespace between elements do not change it.
+    // prefixes, attribute order and whitespace between elements do not change it, while text keeps
+    // every character. Each name and value is length-prefixed, so no content can mimic the structure.
     internal static Dictionary<string, string>? GetXmpProperties(string? rawXml) {
         XDocument? document = TryParseXml(rawXml, CancellationToken.None);
         if (document is null) return null;
         XName description = XName.Get("Description", RdfNamespaceUri);
-        var properties = new Dictionary<string, string>(StringComparer.Ordinal);
-        void Add(string name, string value) =>
-            properties[name] = properties.TryGetValue(name, out string? existing) ? existing + "\u0001" + value : value;
+        var properties = new Dictionary<string, StringBuilder>(StringComparer.Ordinal);
+        StringBuilder ValueOf(string name) {
+            if (!properties.TryGetValue(name, out StringBuilder? builder)) {
+                builder = new StringBuilder();
+                properties[name] = builder;
+            }
+            return builder;
+        }
         foreach (XElement element in document.Descendants(description)) {
-            foreach (XElement property in element.Elements()) Add(property.Name.ToString(), CanonicalXmpValue(property));
+            foreach (XElement property in element.Elements()) AppendCanonicalXmpElement(ValueOf(property.Name.ToString()), property);
             foreach (XAttribute attribute in element.Attributes()) {
                 if (attribute.IsNamespaceDeclaration || attribute.Name.NamespaceName.Length == 0 ||
                     attribute.Name.NamespaceName == RdfNamespaceUri) continue;
-                Add(attribute.Name.ToString(), attribute.Value);
+                AppendCanonicalXmpToken(ValueOf(attribute.Name.ToString()).Append('A'), attribute.Value);
             }
         }
-        return properties;
+        return properties.ToDictionary(static pair => pair.Key, static pair => pair.Value.ToString(), StringComparer.Ordinal);
     }
 
-    private static string CanonicalXmpValue(XElement element) {
-        var builder = new StringBuilder();
-        void Append(XElement current) {
-            builder.Append('<').Append(current.Name.ToString());
-            foreach (XAttribute attribute in current.Attributes().Where(static attribute => !attribute.IsNamespaceDeclaration)
-                .OrderBy(static attribute => attribute.Name.ToString(), StringComparer.Ordinal)) {
-                builder.Append(' ').Append(attribute.Name.ToString()).Append('=').Append(attribute.Value);
-            }
-            builder.Append('>');
-            foreach (XNode node in current.Nodes()) {
-                if (node is XElement child) Append(child);
-                else if (node is XText text && !string.IsNullOrWhiteSpace(text.Value)) builder.Append(text.Value.Trim());
-            }
-            builder.Append("</>");
+    private static void AppendCanonicalXmpElement(StringBuilder builder, XElement element) {
+        AppendCanonicalXmpToken(builder.Append('E'), element.Name.ToString());
+        foreach (XAttribute attribute in element.Attributes().Where(static attribute => !attribute.IsNamespaceDeclaration)
+            .OrderBy(static attribute => attribute.Name.ToString(), StringComparer.Ordinal)) {
+            AppendCanonicalXmpToken(builder.Append('A'), attribute.Name.ToString());
+            AppendCanonicalXmpToken(builder, attribute.Value);
         }
-        Append(element);
-        return builder.ToString();
+        bool hasElements = element.HasElements;
+        foreach (XNode node in element.Nodes()) {
+            if (node is XElement child) AppendCanonicalXmpElement(builder, child);
+            // Whitespace between child elements is layout; any other text is the value, kept exactly.
+            else if (node is XText text && !(hasElements && string.IsNullOrWhiteSpace(text.Value))) AppendCanonicalXmpToken(builder.Append('T'), text.Value);
+        }
+        builder.Append('e');
     }
+
+    private static void AppendCanonicalXmpToken(StringBuilder builder, string value) =>
+        builder.Append(value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(':').Append(value);
 
     private static XDocument? TryParseXml(string? rawXml, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
