@@ -20332,7 +20332,7 @@
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Kind</maml:name>
           <maml:description>
-            <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw.</maml:para>
+            <maml:para>Kind of cell to append. The cmdlet accepts only Markdown, Code, and Raw. Unknown identifies unsupported kinds read from a notebook.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">NotebookCellKind</command:parameterValue>
           <command:parameterValueGroup>
@@ -20401,7 +20401,7 @@
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Kind</maml:name>
         <maml:description>
-          <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw.</maml:para>
+          <maml:para>Kind of cell to append. The cmdlet accepts only Markdown, Code, and Raw. Unknown identifies unsupported kinds read from a notebook.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">NotebookCellKind</command:parameterValue>
         <command:parameterValueGroup>
@@ -85141,8 +85141,11 @@ the returned worksheet's Document with Close-OfficeExcel when finished.</maml:pa
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Export the first saved structured output from one code cell.</maml:title>
-        <dev:code>$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput -Index 0 | Export-OfficeNotebook -Path ./results.xlsx</dev:code>
+        <maml:title>Export the first saved inline table from the third cell, even if other outputs come first.</maml:title>
+        <dev:code>$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |&#xD;
+    Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |&#xD;
+    Select-Object -First 1 |&#xD;
+    Export-OfficeNotebook -Path ./results.xlsx</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -121811,7 +121814,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
-            <maml:para>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation.</maml:para>
+            <maml:para>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation. Cells execute before the save. Malformed fields such as invalid root metadata can make the save fail even with -AllowLoss, after any cell side effects. A failed save prevents the final report. For path inputs, omit -OutputPath to get the live notebook and its results in the report, then repair invalid fields before saving.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -121974,7 +121977,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
-            <maml:para>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation.</maml:para>
+            <maml:para>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation. Cells execute before the save. Malformed fields such as invalid root metadata can make the save fail even with -AllowLoss, after any cell side effects. A failed save prevents the final report. For path inputs, omit -OutputPath to get the live notebook and its results in the report, then repair invalid fields before saving.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -122125,7 +122128,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
-            <maml:para>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation.</maml:para>
+            <maml:para>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation. Cells execute before the save. Malformed fields such as invalid root metadata can make the save fail even with -AllowLoss, after any cell side effects. A failed save prevents the final report. For path inputs, omit -OutputPath to get the live notebook and its results in the report, then repair invalid fields before saving.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -122288,7 +122291,7 @@ non-terminating error with the engine's code, line and column, and the next file
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OutputPath</maml:name>
         <maml:description>
-          <maml:para>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation.</maml:para>
+          <maml:para>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation. Cells execute before the save. Malformed fields such as invalid root metadata can make the save fail even with -AllowLoss, after any cell side effects. A failed save prevents the final report. For path inputs, omit -OutputPath to get the live notebook and its results in the report, then repair invalid fields before saving.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -161329,7 +161332,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LoadOptions</maml:name>
           <maml:description>
-            <maml:para>Native resource and structure validation options, applied to input and companion files. Accepts a hashtable.</maml:para>
+            <maml:para>Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">NotebookLoadOptions</command:parameterValue>
           <dev:type>
@@ -161439,7 +161442,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LoadOptions</maml:name>
           <maml:description>
-            <maml:para>Native resource and structure validation options, applied to input and companion files. Accepts a hashtable.</maml:para>
+            <maml:para>Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">NotebookLoadOptions</command:parameterValue>
           <dev:type>
@@ -161537,7 +161540,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LoadOptions</maml:name>
         <maml:description>
-          <maml:para>Native resource and structure validation options, applied to input and companion files. Accepts a hashtable.</maml:para>
+          <maml:para>Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">NotebookLoadOptions</command:parameterValue>
         <dev:type>
@@ -178031,7 +178034,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowLoss</maml:name>
           <maml:description>
-            <maml:para>Accept loss reported when normalizing the source to Jupyter notebook format.</maml:para>
+            <maml:para>Accept loss reported when normalizing the source to Jupyter notebook format. Structure validation still applies. Repair invalid fields such as malformed root metadata before saving, or use -PreserveMalformedSource to keep them in an archival copy.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -178091,7 +178094,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PreserveMalformedSource</maml:name>
           <maml:description>
-            <maml:para>Keep malformed source fields in an archival copy. External Jupyter tools may reject the output.</maml:para>
+            <maml:para>Keep malformed source fields. For a separate archival copy, supply a new -Path and use -NoClobber. External Jupyter tools may reject the output.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -178106,7 +178109,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AllowLoss</maml:name>
         <maml:description>
-          <maml:para>Accept loss reported when normalizing the source to Jupyter notebook format.</maml:para>
+          <maml:para>Accept loss reported when normalizing the source to Jupyter notebook format. Structure validation still applies. Repair invalid fields such as malformed root metadata before saving, or use -PreserveMalformedSource to keep them in an archival copy.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -178166,7 +178169,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PreserveMalformedSource</maml:name>
         <maml:description>
-          <maml:para>Keep malformed source fields in an archival copy. External Jupyter tools may reject the output.</maml:para>
+          <maml:para>Keep malformed source fields. For a separate archival copy, supply a new -Path and use -NoClobber. External Jupyter tools may reject the output.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -178199,6 +178202,13 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
       <command:example>
         <maml:title>Save a new notebook or imported source to a new destination.</maml:title>
         <dev:code>$notebook | Save-OfficeNotebook -Path ./updated.ipynb -NoClobber -PassThru</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Preserve malformed source fields in a separate archive.</maml:title>
+        <dev:code>$notebook | Save-OfficeNotebook -Path ./archive.ipynb -NoClobber -PreserveMalformedSource</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -193381,10 +193391,10 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Replace one cell's source and clear its execution count.</maml:title>
+        <maml:title>Replace the second cell's source and clear its execution count.</maml:title>
         <dev:code>$notebook | Get-OfficeNotebookCell -Index 1 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>The second cell must be a code cell.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

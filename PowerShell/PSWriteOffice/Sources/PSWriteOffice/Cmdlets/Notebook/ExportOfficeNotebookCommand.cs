@@ -17,8 +17,11 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// <example><summary>Export a PDF without showing code.</summary><code>
 /// $notebook | Export-OfficeNotebook -Path ./lab.pdf -IncludeCode:$false -Title 'Lab report'
 /// </code></example>
-/// <example><summary>Export the first saved structured output from one code cell.</summary><code>
-/// $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput -Index 0 | Export-OfficeNotebook -Path ./results.xlsx
+/// <example><summary>Export the first saved inline table from the third cell, even if other outputs come first.</summary><code>
+/// $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
+///     Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |
+///     Select-Object -First 1 |
+///     Export-OfficeNotebook -Path ./results.xlsx
 /// </code></example>
 /// <example><summary>Extract PowerShell source without running the notebook.</summary><code>
 /// $notebook | Export-OfficeNotebook -Path ./lab.ps1 -FailOnLoss

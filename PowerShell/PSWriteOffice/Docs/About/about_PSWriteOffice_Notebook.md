@@ -26,9 +26,12 @@ Open-OfficeNotebook recognizes .ipynb, .qmd, .rmd, .nb.html, .deepnote, and
 Markdown, PowerShell scripts and Zeppelin JSON. Supply -CompanionPath for
 Jupytext if saved results should be retained from a verified .ipynb.
 Supply -DeepnoteNotebookId to select a notebook in a multi-notebook file.
+Resource limits apply when opening native notebooks and companions.
 Use -LoadOptions @{ RequireValidStructure = $true } to reject malformed
-Jupyter structure on open. The default save rejects malformed fields.
-To retain those fields in an archival copy, use -PreserveMalformedSource.
+nbformat 4 structure on open. The default save rejects malformed fields
+even with -AllowLoss. Repair invalid fields before saving, or use
+-PreserveMalformedSource with a separate -Path and -NoClobber to retain
+those fields in an archival copy.
 
 For Markdown export, -PreserveMarkdownSource keeps the spelling,
 whitespace, HTML and links in Markdown cells. This mode reports omitted
@@ -98,7 +101,9 @@ $notebook | Close-OfficeNotebook
 $notebook = Open-OfficeNotebook -Path ./lab.ipynb
 try {
 $notebook | Get-OfficeNotebookCell -Index 2 |
-Get-OfficeNotebookOutput -Index 0 |
+Get-OfficeNotebookOutput |
+Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |
+Select-Object -First 1 |
 Export-OfficeNotebook -Path ./results.xlsx
 }
 finally {
@@ -106,8 +111,8 @@ $notebook | Close-OfficeNotebook
 }
 ```
 
-That last example exports a selected saved output containing an inline
-structured data resource. Use a .csv or .xlsx destination.
+That last example exports the first saved inline table in the third cell.
+Use a .csv or .xlsx destination.
 
 ## See Also
 

@@ -25,10 +25,16 @@ $notebook | Save-OfficeNotebook -Path ./updated.ipynb -NoClobber -PassThru
 ```
 
 
+### EXAMPLE 2
+```powershell
+$notebook | Save-OfficeNotebook -Path ./archive.ipynb -NoClobber -PreserveMalformedSource
+```
+
+
 ## PARAMETERS
 
 ### -AllowLoss
-Accept loss reported when normalizing the source to Jupyter notebook format.
+Accept loss reported when normalizing the source to Jupyter notebook format. Structure validation still applies. Repair invalid fields such as malformed root metadata before saving, or use -PreserveMalformedSource to keep them in an archival copy.
 
 ```yaml
 Type: SwitchParameter
@@ -108,7 +114,7 @@ Accept wildcard characters: False
 ```
 
 ### -PreserveMalformedSource
-Keep malformed source fields in an archival copy. External Jupyter tools may reject the output.
+Keep malformed source fields. For a separate archival copy, supply a new -Path and use -NoClobber. External Jupyter tools may reject the output.
 
 ```yaml
 Type: SwitchParameter

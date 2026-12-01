@@ -121,7 +121,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native resource and structure validation options, applied to input and companion files. Accepts a hashtable.
+Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.
 
 ```yaml
 Type: NotebookLoadOptions

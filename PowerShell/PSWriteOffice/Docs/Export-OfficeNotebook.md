@@ -32,7 +32,10 @@ $notebook | Export-OfficeNotebook -Path ./lab.pdf -IncludeCode:$false -Title 'La
 
 ### EXAMPLE 2
 ```powershell
-$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput -Index 0 | Export-OfficeNotebook -Path ./results.xlsx
+$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
+    Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |
+    Select-Object -First 1 |
+    Export-OfficeNotebook -Path ./results.xlsx
 ```
 
 

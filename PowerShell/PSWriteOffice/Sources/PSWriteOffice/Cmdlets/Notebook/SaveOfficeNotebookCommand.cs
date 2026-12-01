@@ -9,6 +9,9 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// <example><summary>Save a new notebook or imported source to a new destination.</summary><code>
 /// $notebook | Save-OfficeNotebook -Path ./updated.ipynb -NoClobber -PassThru
 /// </code></example>
+/// <example><summary>Preserve malformed source fields in a separate archive.</summary><code>
+/// $notebook | Save-OfficeNotebook -Path ./archive.ipynb -NoClobber -PreserveMalformedSource
+/// </code></example>
 [Cmdlet(VerbsData.Save, "OfficeNotebook", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
@@ -20,11 +23,11 @@ public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter(Position = 0), ValidateNotNullOrEmpty]
     public string? Path { get; set; }
 
-    /// <summary>Accept loss reported when normalizing the source to Jupyter notebook format.</summary>
+    /// <summary>Accept loss reported when normalizing the source to Jupyter notebook format. Structure validation still applies. Repair invalid fields such as malformed root metadata before saving, or use -PreserveMalformedSource to keep them in an archival copy.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
 
-    /// <summary>Keep malformed source fields in an archival copy. External Jupyter tools may reject the output.</summary>
+    /// <summary>Keep malformed source fields. For a separate archival copy, supply a new -Path and use -NoClobber. External Jupyter tools may reject the output.</summary>
     [Parameter]
     public SwitchParameter PreserveMalformedSource { get; set; }
 
