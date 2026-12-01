@@ -154,8 +154,32 @@ internal static partial class PdfWriter {
                 .Count(element => element.StructureType == "Formula" && string.IsNullOrWhiteSpace(element.AlternativeText)),
             EffectiveFileVersion = RequireStructureAssociatedFileVersion(layout, options),
             StructureAssociatedFiles = layout.Pages.SelectMany(page => page.StructElements)
-                .SelectMany(element => element.AssociatedFiles).ToArray()
+                .SelectMany(element => element.AssociatedFiles).ToArray(),
+            UnmappedGlyphs = CollectUnmappedGlyphs(fontUsages)
         };
+    }
+
+    // Layout has recorded every painted glyph by now, so this sees exactly what ToUnicode will be built from.
+    private static (string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)[] CollectUnmappedGlyphs(
+        System.Collections.Generic.IEnumerable<PdfGeneratedFontComplianceEvidence> fontUsages) {
+        var unmapped = new System.Collections.Generic.List<(string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)>();
+        var seen = new System.Collections.Generic.HashSet<object>(ReferenceEqualityComparer.Instance);
+        foreach (PdfGeneratedFontComplianceEvidence usage in fontUsages) {
+            PdfTrueTypeFontProgram? trueType = null;
+            PdfOpenTypeCffFontProgram? cff = null;
+            if (usage.NamedFont is PdfNamedFontFace face) {
+                if (!usage.Options.TryGetNamedFontProgramForGeneration(face, out trueType))
+                    usage.Options.TryGetNamedOpenTypeCffFontProgramForGeneration(face, out cff);
+            } else if (usage.StandardFont is PdfStandardFont font) {
+                if (!usage.Options.TryGetEmbeddedStandardFontProgramForGeneration(font, out _, out trueType))
+                    usage.Options.TryGetEmbeddedStandardOpenTypeCffFontProgramForGeneration(font, out _, out cff);
+            }
+            object? program = (object?)trueType ?? cff;
+            if (program == null || !seen.Add(program)) continue;
+            System.Collections.Generic.IReadOnlyList<int> glyphIds = trueType?.GetUnmappedUsedGlyphIds() ?? cff!.GetUnmappedUsedGlyphIds();
+            if (glyphIds.Count > 0) unmapped.Add((trueType?.FontName ?? cff!.FontName, glyphIds));
+        }
+        return unmapped.ToArray();
     }
 
     private static bool UsesLayoutFontResource(LayoutResult layout, LayoutResult.Page page, byte[] pageContent, string resourceName) {

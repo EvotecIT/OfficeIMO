@@ -13,11 +13,15 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
     /// <summary>A glyph-usage call recorded while shaping, replayed in order into the program's usage tables.</summary>
     private readonly struct GlyphUsageRecord {
-        internal GlyphUsageRecord(int glyphId, int scalar, string? text) {
+        internal GlyphUsageRecord(int glyphId, int scalar, string? text, bool isClusterText = false) {
             GlyphId = glyphId;
             Scalar = scalar;
             Text = text;
+            IsClusterText = isClusterText;
         }
+
+        /// <summary>True when <see cref="Text"/> is cluster text for a glyph without text of its own.</summary>
+        internal bool IsClusterText { get; }
 
         internal int GlyphId { get; }
         internal int Scalar { get; }
@@ -60,12 +64,20 @@ internal sealed partial class PdfTrueTypeFontProgram {
         return true;
     }
 
+    private bool TryCaptureClusterGlyphText(int glyphId, string clusterText) {
+        GlyphUsageCapture? capture = _glyphUsageCapture;
+        if (capture == null || !ReferenceEquals(capture.Program, this)) return false;
+        capture.Records.Add(new GlyphUsageRecord(glyphId, 0, clusterText, isClusterText: true));
+        return true;
+    }
+
     private void ApplyGlyphUsage(IReadOnlyList<GlyphUsageRecord> records) {
         if (records.Count == 0) return;
         lock (_usageLock) {
             for (int index = 0; index < records.Count; index++) {
                 GlyphUsageRecord record = records[index];
-                if (record.Text != null) RecordNormalizedGlyphUsage(record.GlyphId, record.Text);
+                if (record.IsClusterText) RecordClusterGlyphTextHoldingLock(record.GlyphId, record.Text!);
+                else if (record.Text != null) RecordNormalizedGlyphUsage(record.GlyphId, record.Text);
                 else RecordGlyphUsageHoldingLock(record.GlyphId, record.Scalar);
             }
         }

@@ -60,7 +60,7 @@ internal static partial class PdfExternalTextShaper {
             if (fallback != null) {
                 glyphRun = BuildGlyphRun(text, fallback, font.GlyphCount, font.UnitsPerEm, font.GetGlyphWidth1000,
                     options.RecordGlyphUsage ? font.RecordGlyphUsage : null, includeActualText: true,
-                    preserveSourceShapingResult: false);
+                    preserveSourceShapingResult: false, options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
                 return true;
             }
         }
@@ -83,7 +83,8 @@ internal static partial class PdfExternalTextShaper {
         }
 
         glyphRun = BuildGlyphRun(text, result, font.GlyphCount, font.UnitsPerEm, font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null,
-            includeActualText: !automaticLatin || result.Direction is not (OfficeTextDirection.LeftToRight or OfficeTextDirection.Auto) || OfficeManagedTextShaper.RequiresComplexLayout(text) || RequiresCompleteDefaultLatinShaping(text));
+            includeActualText: !automaticLatin || result.Direction is not (OfficeTextDirection.LeftToRight or OfficeTextDirection.Auto) || OfficeManagedTextShaper.RequiresComplexLayout(text) || RequiresCompleteDefaultLatinShaping(text),
+            recordClusterText: options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
         options.ProviderShapedTextRecorder?.Invoke(text, font.FontName, false, automaticLatin && !RequiresCompleteDefaultLatinShaping(text));
         return true;
     }
@@ -145,7 +146,7 @@ internal static partial class PdfExternalTextShaper {
             if (fallback != null) {
                 glyphRun = BuildGlyphRun(text, fallback, font.GlyphCount, font.UnitsPerEm, font.GetGlyphWidth1000,
                     options.RecordGlyphUsage ? font.RecordGlyphUsage : null, includeActualText: true,
-                    preserveSourceShapingResult: false);
+                    preserveSourceShapingResult: false, options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
                 return true;
             }
         }
@@ -168,7 +169,8 @@ internal static partial class PdfExternalTextShaper {
         }
 
         glyphRun = BuildGlyphRun(text, result, font.GlyphCount, font.UnitsPerEm, font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null,
-            includeActualText: !automaticLatin || result.Direction is not (OfficeTextDirection.LeftToRight or OfficeTextDirection.Auto) || OfficeManagedTextShaper.RequiresComplexLayout(text) || RequiresCompleteDefaultLatinShaping(text));
+            includeActualText: !automaticLatin || result.Direction is not (OfficeTextDirection.LeftToRight or OfficeTextDirection.Auto) || OfficeManagedTextShaper.RequiresComplexLayout(text) || RequiresCompleteDefaultLatinShaping(text),
+            recordClusterText: options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
         options.ProviderShapedTextRecorder?.Invoke(text, font.FontName, true, automaticLatin && !RequiresCompleteDefaultLatinShaping(text));
         return true;
     }
@@ -267,7 +269,8 @@ internal static partial class PdfExternalTextShaper {
         Func<int, int> getGlyphWidth1000,
         Action<int, string>? recordGlyphUsage,
         bool includeActualText,
-        bool preserveSourceShapingResult = true) {
+        bool preserveSourceShapingResult = true,
+        Action<int, string>? recordClusterText = null) {
         if (result.Glyphs.Count == 0) {
             throw new ArgumentException("PDF text shaping provider returned no glyphs for non-null text.", nameof(result));
         }
@@ -305,6 +308,7 @@ internal static partial class PdfExternalTextShaper {
                 offsetX1000,
                 offsetY1000, result.GetLogicalClusterStart(glyphs.Count)));
         }
+        if (recordClusterText != null) PdfGlyphClusters.ReportClusterText(glyphs, recordClusterText);
 
         // Automatic Latin runs retain logical clusters in ToUnicode. Avoid broad ActualText
         // scopes so partial redaction can preserve neighboring scalar and ligature glyphs.
