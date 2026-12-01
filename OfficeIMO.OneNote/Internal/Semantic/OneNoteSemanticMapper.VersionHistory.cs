@@ -15,6 +15,8 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteLoadOptions options,
         PageMappingState pageMapping) {
         OneNotePropertyValue? historyReference = FindProperty(manifest.PropertySet, VersionHistoryGraphSpaceContextNodes);
+        // Removing version history can leave HasVersionPages set in preserved metadata.
+        // A missing link alone does not distinguish an omission from that existing output.
         if (historyReference == null) return;
         if (historyReference.ReferencedIds.Count == 0) pageMapping.MarkUnavailable();
         foreach (OneNoteExtendedGuid historyContextId in historyReference.ReferencedIds) {

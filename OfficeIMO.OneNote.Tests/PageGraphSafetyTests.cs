@@ -72,6 +72,24 @@ public sealed class PageGraphSafetyTests {
         Assert.Equal("Earlier", Assert.Single(reopened.VersionHistory).Title);
     }
 
+    [Fact]
+    public void StaleVersionFlagWithoutHistoryLinkKeepsSectionWritable() {
+        var source = new OneNoteSection { Name = "Removed history" };
+        var current = new OneNotePage { Title = "Current" };
+        source.Pages.Add(current);
+        OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(source);
+        AdvertiseVersionPages(graph, current);
+        using var native = new MemoryStream(OneNoteRevisionStoreWriter.Write(graph));
+
+        using OneNoteSection loaded = OneNoteSection.Load(native);
+
+        Assert.True(loaded.IsContentComplete);
+        Assert.Empty(Assert.Single(loaded.Pages).VersionHistory);
+        using var rewritten = new MemoryStream(loaded.ToBytes());
+        using OneNoteSection reopened = OneNoteSection.Load(rewritten);
+        Assert.Equal("Current", Assert.Single(reopened.Pages).Title);
+    }
+
     [Theory]
     [InlineData("conflict page")]
     [InlineData("history container")]
@@ -254,12 +272,11 @@ public sealed class PageGraphSafetyTests {
     }
 
     private static void AdvertiseVersionPages(OneNoteWriteGraph graph, OneNotePage page) {
-        const uint hasVersionPagesProperty = 0x08003462;
         OneNoteWriteObjectSpace space = graph.ObjectSpaces.Single(item => item.Id.Equals(page.Id) && item.ContextId == null);
         int index = space.Objects.ToList().FindIndex(item => item.Id.Equals(space.Roots[2]));
         OneNoteWriteObject metadata = space.Objects[index];
         space.Objects[index] = new OneNoteWriteObject(metadata.Id, metadata.Jcid, metadata.Properties
-            .Concat(new[] { new OneNoteWriteProperty(hasVersionPagesProperty, boolean: true) }));
+            .Concat(new[] { new OneNoteWriteProperty(OneNoteSchema.HasVersionPages, boolean: true) }));
     }
 
     private static OneNoteWriteObjectSpace HistoryContainer(OneNoteWriteGraph graph) => graph.ObjectSpaces.Single(space =>
