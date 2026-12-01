@@ -1,0 +1,5 @@
+file	CPython bz2	7-Zip standalone exit	bytes emitted
+symmap-empty-group.bz2	exact payload	0	1
+bwt-cap-first-overflow.bz2	error	2	0
+zle-over-selector-change.bz2	exact payload	0	160
+selector-six-trees.bz2	exact payload	0	256

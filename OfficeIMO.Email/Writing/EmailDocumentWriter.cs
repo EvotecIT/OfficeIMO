@@ -56,7 +56,7 @@ public sealed class EmailDocumentWriter {
         cancellationToken.ThrowIfCancellationRequested();
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
-        using (EmailAttachmentStaging staging = preparation.PreservedSource != null
+        using (EmailAttachmentStaging staging = preparation.UsesSourceBytes
                    ? EmailAttachmentStaging.CreateEmpty()
                    : await EmailAttachmentStaging.CreateAsync(
                        document, _options.MaxOutputBytes, cancellationToken, maxDepth: _options.MaxNestedMessageDepth,
@@ -79,7 +79,7 @@ public sealed class EmailDocumentWriter {
         cancellationToken.ThrowIfCancellationRequested();
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
-        using (EmailAttachmentStaging staging = preparation.PreservedSource != null
+        using (EmailAttachmentStaging staging = preparation.UsesSourceBytes
                    ? EmailAttachmentStaging.CreateEmpty()
                    : await EmailAttachmentStaging.CreateAsync(
                        document, _options.MaxOutputBytes, cancellationToken, maxDepth: _options.MaxNestedMessageDepth,
@@ -131,6 +131,12 @@ public sealed class EmailDocumentWriter {
                 EnsureOutputLimit(document.RawSource.LongLength);
                 return new WritePreparation(document, format, diagnostics, document.RawSource);
             }
+            MimeSubjectEditSource? subjectSource = MimeSubjectEditSource.FindEligible(document, format, _options);
+            if (subjectSource != null) {
+                MimeSubjectEdit subjectEdit = subjectSource.CreateEdit(document);
+                EnsureOutputLimit(subjectEdit.Length);
+                return new WritePreparation(document, format, diagnostics, preservedSource: null, subjectEdit: subjectEdit);
+            }
             diagnostics.Add(new EmailDiagnostic(EmailArtifactDiagnosticCodes.PreservedSourceModelChanged,
                 "The preserved source was not reused because the email model changed after reading or could not be verified as unchanged.",
                 EmailDiagnosticSeverity.Warning));
@@ -152,13 +158,8 @@ public sealed class EmailDocumentWriter {
         using (var bounded = new EmailBoundedWriteStream(output, _options.MaxOutputBytes)) {
             if (preparation.PreservedSource != null) {
                 bounded.Write(preparation.PreservedSource, 0, preparation.PreservedSource.Length);
-            } else if (preparation.Format == EmailFileFormat.Eml) {
-                MimeWriter.Write(bounded, preparation.Document, _options, preparation.Diagnostics);
-            } else if (preparation.Format == EmailFileFormat.Tnef) {
-                TnefWriter.Write(bounded, preparation.Document, _options, preparation.Diagnostics);
             } else {
-                MsgWriter.Write(bounded, preparation.Document, _options, preparation.Diagnostics,
-                    preparation.Format == EmailFileFormat.OutlookTemplate);
+                SerializeGenerated(preparation, bounded);
             }
             return preparation.CreateCompletedResult(bounded.BytesWritten);
         }
@@ -180,6 +181,10 @@ public sealed class EmailDocumentWriter {
     }
 
     private void SerializeGenerated(WritePreparation preparation, Stream output) {
+        if (preparation.SubjectEdit != null) {
+            preparation.SubjectEdit.WriteTo(output);
+            return;
+        }
         if (preparation.Format == EmailFileFormat.Eml) {
             MimeWriter.Write(output, preparation.Document, _options, preparation.Diagnostics);
             return;
@@ -223,11 +228,12 @@ public sealed class EmailDocumentWriter {
     private sealed class WritePreparation {
         internal WritePreparation(EmailDocument document, EmailFileFormat format,
             List<EmailDiagnostic> diagnostics, byte[]? preservedSource,
-            bool hasPotentialDataLoss = false, bool canWrite = true) {
+            bool hasPotentialDataLoss = false, bool canWrite = true, MimeSubjectEdit? subjectEdit = null) {
             Document = document;
             Format = format;
             Diagnostics = diagnostics;
             PreservedSource = preservedSource;
+            SubjectEdit = subjectEdit;
             HasPotentialDataLoss = hasPotentialDataLoss;
             CanWrite = canWrite;
         }
@@ -236,6 +242,8 @@ public sealed class EmailDocumentWriter {
         internal EmailFileFormat Format { get; }
         internal List<EmailDiagnostic> Diagnostics { get; }
         internal byte[]? PreservedSource { get; }
+        internal MimeSubjectEdit? SubjectEdit { get; }
+        internal bool UsesSourceBytes => PreservedSource != null || SubjectEdit != null;
         internal bool HasPotentialDataLoss { get; }
         internal bool CanWrite { get; }
 
@@ -248,15 +256,16 @@ public sealed class EmailDocumentWriter {
             bool hasCompletedDataLoss = HasPotentialDataLoss || Diagnostics.Any(item =>
                 item.DataLossRisk != EmailDataLossRisk.None ||
                 item.Severity == EmailDiagnosticSeverity.Error);
+            EmailArtifactSourceSelection sourceSelection = EmailArtifactSourceSelection.Regenerated;
+            if (PreservedSource != null) sourceSelection = EmailArtifactSourceSelection.PreservedSource;
+            else if (SubjectEdit != null) sourceSelection = EmailArtifactSourceSelection.PreservedSourceWithSubjectEdit;
             return new EmailWriteResult(
                 bytesWritten, Document.Format, Format, Diagnostics.AsReadOnly(),
-                PreservedSource != null
-                    ? EmailArtifactSourceSelection.PreservedSource
-                    : EmailArtifactSourceSelection.Regenerated,
+                sourceSelection,
                 hasCompletedDataLoss
                     ? EmailConversionLossDisposition.Accepted
                     : EmailConversionLossDisposition.None,
-                PreservedSource != null
+                UsesSourceBytes
                     ? EmailAttachmentContentLifetime.NotAccessed
                     : EmailAttachmentContentLifetime.OperationScoped);
         }

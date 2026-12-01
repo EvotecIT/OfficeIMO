@@ -4,12 +4,26 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStoreSession {
-    private EmailStorePstVerificationReport VerifyPstConversion(string destinationPath,
+    private EmailStorePstVerificationReport VerifyPstConversion(EmailStorePstWriteReport writeReport,
         PstConversionMappingJournal mappings, EmailStorePstConversionOptions options,
         IList<EmailStoreDiagnostic> diagnostics, string? manifestStagingPath,
-        CancellationToken cancellationToken) {
-        EmailSemanticComparisonOptions semanticOptions = options.VerificationOptions ??
-            CreatePrivateVerificationOptions(options.MaxNestedMessageDepth);
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<EmailStoreSpecialFolderKind, string>? expectedFolderRoles = null) =>
+        VerifyStagedPst(writeReport, mappings,
+            options.VerificationOptions ?? CreatePrivateVerificationOptions(options.MaxNestedMessageDepth),
+            options.MaxVerificationIssues, diagnostics, cancellationToken, ReadItem, manifestStagingPath,
+            expectedFolderRoles, new[] { _options });
+
+    /// <summary>Reopens a staged PST and verifies each mapping against source items or captured fingerprints.</summary>
+    internal static EmailStorePstVerificationReport VerifyStagedPst(EmailStorePstWriteReport writeReport,
+        PstConversionMappingJournal mappings, EmailSemanticComparisonOptions semanticOptions,
+        int maxVerificationIssues, IList<EmailStoreDiagnostic> diagnostics,
+        CancellationToken cancellationToken,
+        Func<EmailStoreItemReference, EmailStoreItemReadOptions, CancellationToken, EmailStoreItem>? readSourceItem = null,
+        string? manifestStagingPath = null,
+        IReadOnlyDictionary<EmailStoreSpecialFolderKind, string>? expectedFolderRoles = null,
+        IEnumerable<EmailStoreReaderOptions>? sourceReadBounds = null) {
+        string destinationPath = writeReport.DestinationPath;
         var issues = new List<EmailStorePstVerificationIssue>();
         bool issuesTruncated = false;
         int matched = 0;
@@ -17,33 +31,47 @@ public sealed partial class EmailStoreSession {
         int failed = 0;
         string? manifestPath = null;
         using VerificationManifestWriter? manifest = VerificationManifestWriter.TryCreate(
-            manifestStagingPath ?? options.VerificationManifestPath,
-            manifestStagingPath == null && options.OverwriteExisting, semanticOptions);
+            manifestStagingPath, overwrite: false, semanticOptions);
         int destinationEnumerationLimit = mappings.Count == int.MaxValue
             ? int.MaxValue
             : Math.Max(1, mappings.Count + 1);
+        var readBounds = new[] { EmailStoreReaderOptions.Default }
+            .Concat(sourceReadBounds ?? Enumerable.Empty<EmailStoreReaderOptions>()).ToArray();
+        int nestedDepth = Math.Max(EmailStoreReaderOptions.Default.MaxNestedMessageDepth,
+            semanticOptions.MaxEmbeddedMessageDepth);
+        // Each stored payload is hashed once. The reader can also charge embedded
+        // projections to each ancestor, so allow that bounded repeat accounting.
+        long depthAllowance = nestedDepth + 1L;
+        long stagedAttachmentAllowance =
+            Math.Min(writeReport.BytesWritten, long.MaxValue / depthAllowance) * depthAllowance;
         using EmailStoreSession destination = EmailStoreSession.Open(destinationPath,
             new EmailStoreReaderOptions(
+                maxInputBytes: writeReport.BytesWritten,
+                maxFolderCount: (int)Math.Min(int.MaxValue - 1L,
+                    Math.Max(EmailStoreReaderOptions.Default.MaxFolderCount, writeReport.FolderCount + 8L)),
                 maxItemCount: destinationEnumerationLimit,
+                maxPropertiesPerItem: readBounds.Max(bound => bound.MaxPropertiesPerItem),
+                maxDecodedPropertyBytesPerItem: readBounds.Max(bound => bound.MaxDecodedPropertyBytesPerItem),
+                maxAttachmentsPerItem: readBounds.Max(bound => bound.MaxAttachmentsPerItem),
+                maxAttachmentBytes: readBounds.Max(bound => bound.MaxAttachmentBytes),
+                maxTotalAttachmentBytes: Math.Max(stagedAttachmentAllowance, EmailStoreReaderOptions.Default.MaxTotalAttachmentBytes),
                 retainAttachmentContent: false,
                 includeAssociatedItems: true,
-                includeOrphanedItems: true), cancellationToken);
-        int destinationItemCount = destination.EnumerateItems(new EmailStoreEnumerationOptions(
-            includeAssociatedItems: true, includeOrphanedItems: true,
-            maxItems: destinationEnumerationLimit), cancellationToken).Count();
-        int unmappedDestinationItems = Math.Max(0, destinationItemCount - mappings.Count);
-        if (unmappedDestinationItems > 0) {
-            failed = unmappedDestinationItems;
-            diagnostics.Add(new EmailStoreDiagnostic(
-                "EMAIL_STORE_PST_VERIFY_UNMAPPED_DESTINATION",
-                string.Concat(unmappedDestinationItems.ToString(CultureInfo.InvariantCulture),
-                    " destination item(s) had no source-provenance mapping."),
-                EmailStoreDiagnosticSeverity.Error, destinationPath));
-            AddVerificationIssue(issues, ref issuesTruncated, options.MaxVerificationIssues,
-                new EmailStorePstVerificationIssue(string.Empty, string.Empty, isAssociated: false,
-                    "EMAIL_STORE_PST_VERIFY_UNMAPPED_DESTINATION",
-                    Array.Empty<EmailSemanticDifference>()));
+                includeOrphanedItems: true,
+                maxNestedMessageDepth: nestedDepth), cancellationToken);
+        int failedFolderRoles = 0;
+        if (expectedFolderRoles != null) {
+            foreach (KeyValuePair<EmailStoreSpecialFolderKind, string> expected in expectedFolderRoles) {
+                if (destination.FolderCatalog.TryGet(new EmailStoreFolderId(expected.Value), out EmailStoreFolderInfo? folder) &&
+                    folder != null && folder.SpecialFolderKind == expected.Key &&
+                    folder.ClassificationSource == EmailStoreFolderClassificationSource.SourceIdentifier) continue;
+                failedFolderRoles++;
+                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_PST_VERIFY_FOLDER_ROLE",
+                    "The staged destination did not reproduce the planned native " + expected.Key + " default-folder role.",
+                    EmailStoreDiagnosticSeverity.Error, expected.Value));
+            }
         }
+        VerifyStagedCatalog(destination, mappings.Count, destinationEnumerationLimit, cancellationToken);
         var readOptions = new EmailStoreItemReadOptions(
             EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
 
@@ -53,22 +81,32 @@ public sealed partial class EmailStoreSession {
             IReadOnlyList<EmailSemanticDifference> differences = Array.Empty<EmailSemanticDifference>();
             EmailSemanticComparisonReport? comparison = null;
             try {
-                EmailStoreItem sourceItem = ReadItem(mapping.Source, readOptions, cancellationToken);
                 var destinationReference = new EmailStoreItemReference(
                     mapping.DestinationItemId, mapping.DestinationFolderId,
                     mapping.Source.IsAssociated, isOrphaned: false);
                 EmailStoreItem destinationItem = destination.ReadItem(
                     destinationReference, readOptions, cancellationToken);
-                comparison = EmailSemanticComparer.Compare(
-                    sourceItem.Document, destinationItem.Document, semanticOptions, cancellationToken);
-                if (comparison.IsMatch) {
+                bool isMatch;
+                if (readSourceItem != null) {
+                    EmailStoreItem sourceItem = readSourceItem(mapping.Source, readOptions, cancellationToken);
+                    comparison = EmailSemanticComparer.Compare(
+                        sourceItem.Document, destinationItem.Document, semanticOptions, cancellationToken);
+                    isMatch = comparison.IsMatch;
+                } else {
+                    byte[] expected = mapping.SourceFingerprint ??
+                        throw new InvalidDataException("The PST verification mapping has no source fingerprint.");
+                    byte[] actual = EmailSemanticComparer.CreateFingerprint(
+                        destinationItem.Document, semanticOptions, cancellationToken).Digest;
+                    isMatch = actual.SequenceEqual(expected);
+                }
+                if (isMatch) {
                     matched++;
                     status = "MATCH";
                 } else {
                     mismatched++;
                     status = "MISMATCH";
-                    differences = comparison.Differences;
-                    AddVerificationIssue(issues, ref issuesTruncated, options.MaxVerificationIssues,
+                    if (comparison != null) differences = comparison.Differences;
+                    AddVerificationIssue(issues, ref issuesTruncated, maxVerificationIssues,
                         new EmailStorePstVerificationIssue(mapping.Source.Id,
                             mapping.DestinationItemId, mapping.Source.IsAssociated,
                             "EMAIL_STORE_PST_VERIFY_MISMATCH", differences));
@@ -79,7 +117,7 @@ public sealed partial class EmailStoreSession {
                 exception is EmailStoreLimitExceededException || exception is EmailLimitExceededException) {
                 failed++;
                 status = "FAILED";
-                AddVerificationIssue(issues, ref issuesTruncated, options.MaxVerificationIssues,
+                AddVerificationIssue(issues, ref issuesTruncated, maxVerificationIssues,
                     new EmailStorePstVerificationIssue(mapping.Source.Id,
                         mapping.DestinationItemId, mapping.Source.IsAssociated,
                         "EMAIL_STORE_PST_VERIFY_ITEM_FAILED", Array.Empty<EmailSemanticDifference>()));
@@ -88,6 +126,7 @@ public sealed partial class EmailStoreSession {
                 mapping.Source.IsOrphaned, status, comparison, differences);
         }
 
+        ThrowIfStagedCatalogIncomplete(destination);
         if (manifest != null) manifestPath = manifest.Complete(
             mappings.Count, matched, mismatched, failed);
         if (mismatched > 0) {
@@ -105,11 +144,35 @@ public sealed partial class EmailStoreSession {
                 EmailStoreDiagnosticSeverity.Error, destinationPath));
         }
         return new EmailStorePstVerificationReport(
-            checked(mappings.Count + unmappedDestinationItems), matched, mismatched, failed,
-            issues.AsReadOnly(), issuesTruncated, manifestPath);
+            mappings.Count, matched, mismatched, failed,
+            issues.AsReadOnly(), issuesTruncated, manifestPath, failedFolderRoles);
     }
 
-    private static EmailSemanticComparisonOptions CreatePrivateVerificationOptions(int maximumDepth) {
+    private static void VerifyStagedCatalog(EmailStoreSession destination, int expectedCount,
+        int enumerationLimit, CancellationToken cancellationToken) {
+        if (destination._backend is not PstStoreSessionBackend pst)
+            throw new InvalidDataException("The staged destination is not a PST store.");
+        int count = 0;
+        var options = new EmailStoreEnumerationOptions(includeAssociatedItems: true,
+            includeOrphanedItems: true, maxItems: enumerationLimit);
+        foreach (EmailStoreItemReference reference in pst.EnumerateVerificationItems(options, cancellationToken)) {
+            if (reference.IsOrphaned)
+                throw new InvalidDataException("A staged PST item is missing from its folder's contents table.");
+            count++;
+        }
+        ThrowIfStagedCatalogIncomplete(destination);
+        if (count != expectedCount)
+            throw new InvalidDataException("The staged PST catalog does not contain exactly the written item count.");
+    }
+
+    private static void ThrowIfStagedCatalogIncomplete(EmailStoreSession destination) {
+        EmailStoreDiagnostic? incomplete =
+            destination.Diagnostics.FirstOrDefault(diagnostic => diagnostic.IndicatesIncompleteCatalog);
+        if (incomplete != null)
+            throw new InvalidDataException("The staged PST reported an incomplete catalog or read failure (" + incomplete.Code + ").");
+    }
+
+    internal static EmailSemanticComparisonOptions CreatePrivateVerificationOptions(int maximumDepth) {
         byte[] key = new byte[32];
         using (RandomNumberGenerator generator = RandomNumberGenerator.Create()) generator.GetBytes(key);
         try {

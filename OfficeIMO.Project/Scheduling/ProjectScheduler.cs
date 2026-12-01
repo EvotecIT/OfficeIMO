@@ -3,6 +3,7 @@ namespace OfficeIMO.Project;
 internal sealed partial class ProjectScheduler {
     private readonly ProjectDocument _document;
     private readonly ProjectScheduleOptions _options;
+    private readonly decimal _criticalSlackMinutes;
     private readonly CancellationToken _token;
     private readonly long _revision;
     private readonly IReadOnlyDictionary<int, DateTime>? _notBefore;
@@ -29,10 +30,10 @@ internal sealed partial class ProjectScheduler {
         IReadOnlyDictionary<int, IReadOnlyList<ProjectWorkingRange>>? splits = null) {
         _notBefore = notBefore;
         _splits = splits;
-        _document = document; _options = new ProjectScheduleOptions { MaxCalendarDays = options.MaxCalendarDays, CriticalSlackMinutes = options.CriticalSlackMinutes,
-            CalculateAssignments = options.CalculateAssignments, RedistributeEffortDrivenWork = options.RedistributeEffortDrivenWork,
-            RescheduleRemainingAfterStatusDate = options.RescheduleRemainingAfterStatusDate, RecalculateActualCosts = options.RecalculateActualCosts, MaxIntervals = options.MaxIntervals,
-            ExternalProjectResolver = options.ExternalProjectResolver, MaxExternalProjects = options.MaxExternalProjects, MaxExternalDepth = options.MaxExternalDepth, MaxExternalTasks = options.MaxExternalTasks };
+        _document = document;
+        _options = options.Snapshot();
+        _criticalSlackMinutes = _options.CriticalSlackMinutesOverride ?? (document.Settings.CriticalSlackLimitDays ?? 0) *
+            ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Day, false, document.Settings);
         _token = token; _revision = document.Revision;
         _externalContext = externalContext ?? new ProjectExternalProjectContext(_options, token);
     }
@@ -98,8 +99,10 @@ internal sealed partial class ProjectScheduler {
         foreach (var task in all) {
             _token.ThrowIfCancellationRequested();
             if (task.IsSummary) {
-                if (task.ConstraintDate.HasValue || task.Deadline.HasValue ||
-                    task.ConstraintType is not null and not ProjectConstraintType.AsSoonAsPossible)
+                // Project can store the backward scheduling preference on a summary without adding a date bound.
+                bool hasSupportedPreference = task.ConstraintType is null or ProjectConstraintType.AsSoonAsPossible ||
+                    (_document.Settings.ScheduleFromStart == false && task.ConstraintType == ProjectConstraintType.AsLateAsPossible);
+                if (task.ConstraintDate.HasValue || task.Deadline.HasValue || !hasSupportedPreference)
                     Error("PROJECT_SUMMARY_BOUND_PROFILE", "Summary task constraints and deadlines are not supported by the scheduling profile.", task);
                 continue;
             }

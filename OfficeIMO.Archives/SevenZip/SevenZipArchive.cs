@@ -65,6 +65,8 @@ internal sealed partial class SevenZipArchive {
             record.Finish();
             if (encoded.Length != 1)
                 throw SevenZipInput.Invalid("The 7z encoded header must have one folder.");
+            if (encoded[0].Method == SevenZipFolder.BZip2)
+                throw new NotSupportedException("BZip2-coded 7z headers are unsupported.");
             payloadEnd = encoded[0].Offset;
             record = new SevenZipInput(encoded[0].Decode(source, maximumMetadata - size, nameof(ArchiveExtractionOptions.MaxMetadataBytes), budget, token));
             type = record.Byte();

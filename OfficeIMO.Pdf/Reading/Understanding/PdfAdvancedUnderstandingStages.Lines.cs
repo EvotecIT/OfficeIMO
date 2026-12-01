@@ -44,6 +44,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
             var lines = new List<PdfUnderstandingLine>(groups.Count);
             foreach (BaselineGroup group in groups) {
                 double radians = group.Angle * Math.PI / 180D;
+                double normalX = -Math.Sin(radians);
+                double normalY = Math.Cos(radians);
                 PdfUnderstandingWord[] sourceOrdered = CopyAndSort(
                     context,
                     group.Words,
@@ -72,12 +74,18 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 foreach (List<PdfUnderstandingWord> run in runs) {
                     PdfUnderstandingWord[] runWords = OrderLogicalWords(context, run, direction);
                     string lineText = ComposeLineText(context, runWords, group.Angle, direction);
-                    double normalSpread = runWords.Select(word => (-Math.Sin(radians) * WordAnchorX(word)) + (Math.Cos(radians) * word.BaselineY)).DefaultIfEmpty().Max() -
-                        runWords.Select(word => (-Math.Sin(radians) * WordAnchorX(word)) + (Math.Cos(radians) * word.BaselineY)).DefaultIfEmpty().Min();
-                    int? lineSourceSequence = runWords.Any(static word => word.SourceSequence.HasValue)
-                        ? runWords.Where(static word => word.SourceSequence.HasValue).Min(static word => word.SourceSequence!.Value)
-                        : null;
-                    lines.Add(new PdfUnderstandingLine(runWords, lineText, PdfInference.Clamp(runWords.Average(static word => word.Confidence) - Math.Min(0.25D, normalSpread / 20D)), new[] {
+                    PdfDoubleAggregate normal = default, confidence = default;
+                    int? lineSourceSequence = null;
+                    foreach (PdfUnderstandingWord word in runWords) {
+                        normal.Add((normalX * WordAnchorX(word)) + (normalY * word.BaselineY));
+                        confidence.Add(word.Confidence);
+                        if (word.SourceSequence is int sequence &&
+                            (lineSourceSequence is null || sequence < lineSourceSequence.Value)) {
+                            lineSourceSequence = sequence;
+                        }
+                    }
+                    double normalSpread = normal.Maximum - normal.Minimum;
+                    lines.Add(new PdfUnderstandingLine(runWords, lineText, PdfInference.Clamp(confidence.Average - Math.Min(0.25D, normalSpread / 20D)), new[] {
                         new PdfInferenceEvidence("line-arbitrary-baseline", "Words share a projected baseline at " + group.Angle.ToString("0.###", CultureInfo.InvariantCulture) + " degrees with " + normalSpread.ToString("0.###", CultureInfo.InvariantCulture) + " point spread.", normalSpread <= 2D ? 0.9D : 0.3D)
                     },
                     sourceSequence: lineSourceSequence,
