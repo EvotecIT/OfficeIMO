@@ -111,6 +111,21 @@ public sealed class ExtractionMappingTests {
     }
 
     [Fact]
+    public void AnItemOpensAtMostOneNestedListBelowThePreviousOne() {
+        OfficeDocumentBlock Item(string text, int level) {
+            OfficeDocumentBlock block = Block("list-item", text, level);
+            block.Marker = "-";
+            return block;
+        }
+
+        ExtractionDocument document = Result(ReaderInputKind.PowerPoint, Item("Top", 0), Item("Malformed", 1_000_000_000)).ToExtractionDocument("doc");
+
+        var list = Assert.IsType<ExtractionDocumentSection>(Assert.Single(Assert.Single(document.Sections).Elements));
+        var child = Assert.IsType<ExtractionDocumentSection>(list.Elements[1]);
+        Assert.Equal("- Malformed", Text(Assert.Single(child.Elements)));
+    }
+
+    [Fact]
     public void AnEmptyParagraphSeparatesTwoLists() {
         OfficeDocumentBlock first = Block("list-item", "First", level: 0);
         first.Marker = "-";

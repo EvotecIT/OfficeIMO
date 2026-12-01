@@ -210,7 +210,9 @@ internal static partial class RtfReaderAdapter {
         return new OfficeDocumentBlock {
             Id = location.BlockAnchor!, Kind = isList ? "list-item" : paragraph.OutlineLevel.HasValue ? "heading" : "paragraph",
             Text = paragraph.ToPlainText(), Level = paragraph.OutlineLevel ?? paragraph.ListLevel,
-            Marker = paragraph.ListKind == RtfListKind.Decimal ? "1." : paragraph.ListKind == RtfListKind.Bullet ? "-" : null,
+            // The plain text leaves list numbering out and the item's number is not resolved here, so a numbered item
+            // carries no marker rather than a placeholder that would read as "1." for every item.
+            Marker = paragraph.ListKind == RtfListKind.Bullet ? "-" : null,
             Location = location
         };
     }

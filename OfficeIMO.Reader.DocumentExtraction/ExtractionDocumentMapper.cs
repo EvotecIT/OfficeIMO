@@ -266,7 +266,9 @@ internal sealed class ExtractionDocumentMapper {
         }
         // A list that starts deeper than a later item is rebased, so the items after the shallower one still nest.
         if (level is int shallower && shallower < _listBaseLevel) _listBaseLevel = shallower;
-        int depth = (level ?? _listBaseLevel) - _listBaseLevel;
+        // An item opens at most one level below the previous one, so a skipped or malformed level (a PowerPoint
+        // paragraph can declare any level) cannot allocate more sections than there are items.
+        long depth = Math.Min((long)(level ?? _listBaseLevel) - _listBaseLevel, _lists.Count);
         while (_lists.Count - 1 > depth) _lists.RemoveAt(_lists.Count - 1);
         while (_lists.Count - 1 < depth) {
             var child = new ExtractionDocumentSection(null);

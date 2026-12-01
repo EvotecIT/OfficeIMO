@@ -5,6 +5,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Reader.All;
+using OfficeIMO.Rtf;
 using OfficeIMO.Word;
 using Xunit;
 using static OfficeIMO.Reader.DocumentExtraction.Tests.ExtractionMappingTests;
@@ -158,6 +159,19 @@ public sealed class ExtractionFixtureTests {
 
         var paragraphText = Assert.IsType<TextContent>(Assert.Single(extracted.EnumerateContent(), element => Text(element).Contains("handbook")).Content);
         AssertLink(paragraphText, "handbook", "https://example.test/handbook");
+    }
+
+    [Fact]
+    public async Task RtfNumberedItemsDoNotGetAPlaceholderNumber() {
+        RtfDocument rtf = RtfDocument.Create();
+        rtf.AddParagraph("First").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("Second").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("Point").SetList(listId: 2, level: 0, kind: RtfListKind.Bullet);
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "list.rtf");
+
+        Assert.Equal(new[] { "First", "Second", "- Point" },
+            extracted.EnumerateContent().OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
     }
 
     internal static void AssertLink(TextContent text, string linkText, string uri) {
