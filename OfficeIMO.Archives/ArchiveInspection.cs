@@ -43,6 +43,7 @@ public sealed partial class ArchiveInspection : IDisposable {
         int directoryRecords, CancellationToken token) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = inputLength;
         Format = ArchiveFormat.Cab;
+        VolumeCount = volumes.Count;
         StorageStreams = Array.Empty<ArchiveStorageStream>();
         var budget = new OfficeCabinetDirectoryBudget(directoryRecords);
         try {

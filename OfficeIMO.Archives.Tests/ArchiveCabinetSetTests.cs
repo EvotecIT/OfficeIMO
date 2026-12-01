@@ -21,6 +21,7 @@ public sealed class ArchiveCabinetSetTests {
         try {
             using var inspection = ArchiveInspector.OpenCabinetVolumes(inputs);
             Assert.Equal(ArchiveFormat.Cab, inspection.Format);
+            Assert.Equal(inputs.Length, inspection.VolumeCount);
             Assert.Equal(names.Split(' '), inspection.Entries.Select(entry => entry.RawName));
             Assert.All(inputs, input => Assert.Equal(input.Length, input.Position));
             int[] reverseOrder = Enumerable.Range(0, inspection.Entries.Count).Reverse().ToArray();
