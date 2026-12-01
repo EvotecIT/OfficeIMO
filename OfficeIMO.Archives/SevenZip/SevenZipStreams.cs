@@ -10,7 +10,7 @@ internal sealed class SevenZipFolder {
     internal const int Lzma = 0x030101;
     internal const int Lzma2 = 0x21;
     private const int Aes = 0x06f10701;
-    private const long MaximumFolderBytes = 256L * 1024 * 1024;
+    internal const long MaximumFolderBytes = 256L * 1024 * 1024;
 
     internal SevenZipFolder(int method, byte[] properties, int? deltaDistance, long offset, long packedSize, uint? packedCrc) {
         Method = method;

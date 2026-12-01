@@ -21,7 +21,7 @@
 | `LzipArchive.Decompress` | lzip | Version 1 members, concatenated; CRC-32, data size and member size verified; trailing data rejected. Dictionaries are bounded by `MaxWindowBytes`; output as for Zstandard. |
 | `Lz4Archive.Decompress` / `Compress` / `CreateWriter` | LZ4 | Modern frames, independent and linked blocks, concatenation and skippable frames, and optional block and content checksums. History is bounded to 64 KiB. Legacy framing and preset dictionary IDs are unsupported. The writer emits deterministic independent 64 KiB blocks, with block and content checksums. |
 | `ZstandardArchive.Compress` / `CreateWriter` | Zstandard | Deterministic checksummed frames with a 64 KiB window, raw and RLE blocks, and block-local matches with predefined entropy tables. |
-| `SevenZipArchiveWriter` | 7z | One independent Copy or LZMA2 stream per nonempty file, inline names and times, and checksums. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload in total and 32 MiB of encoded names. Path creation is atomic. |
+| `SevenZipArchiveWriter` | 7z | Independent Copy or LZMA2 streams by default. `Solid` groups nonempty files in one verified folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. Path creation is atomic. |
 | `ZipArchiveWriter` / `ZipArchiveEditor` | ZIP | Stored or Deflate, optional WinZip AES-256 AE-2 and data descriptors, ZIP64 sizes and offsets. Unencrypted creation is reproducible. Transactional editing preserves retained payloads in unsigned single-disk ZIPs whose end record and declared comment reach EOF. |
 | `CabArchiveWriter` | CAB | One MSZIP folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
 | `ArArchiveWriter` | ar | Flat regular files with BSD inline names when needed. It emits no linker index. |
@@ -111,8 +111,11 @@ A decoded folder is capped at 256 MiB and combined encoded-header metadata
 at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work accounting includes compressed input, decoded output and
 LZMA and LZMA2 probability-table initialization and resets. The reader rejects encrypted headers and payloads. A folder can apply Delta
 after Copy, LZMA or LZMA2. Other coder chains, including BCJ and BCJ2, remain unsupported.
-The writer emits plain headers and one stream per nonempty file. Copy is the
-default compression method. LZMA2 is opt-in.
+The writer emits plain headers and one stream per nonempty file by default.
+Copy is the default compression method. LZMA2 and `Solid` are independent
+options. A solid folder has packed, folder and member checksums. Empty files
+and directories occupy only metadata. Solid LZMA2 emits one complete stream.
+Its 64 KiB encoder chunks can cross member boundaries.
 Extraction preserves authored modification times and unfiltered empty directories.
 Unix execute bits can be restored on supported Unix runtimes.
 

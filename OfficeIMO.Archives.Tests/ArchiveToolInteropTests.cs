@@ -57,9 +57,12 @@ public sealed class ArchiveToolInteropTests {
     [SevenZipToolInteropFact]
     public void SevenZipAcceptsWrittenCopyAndLzma2Members() {
         using var fixture = new ArchiveFixtures();
+        const string prefixName = "docs/prefix.txt";
         const string name = "docs/café.txt";
         byte[] expected = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("7z payload and UTF-16 names.\n", 2500)));
+        byte[] prefix = Encoding.UTF8.GetBytes("First nonempty member.\n");
         ArchiveWriteEntry[] entries = {
+            ArchiveWriteEntry.File(prefixName, prefix),
             ArchiveWriteEntry.Directory("docs/empty"),
             ArchiveWriteEntry.File("docs/zero.txt", Array.Empty<byte>()),
             ArchiveWriteEntry.File(name, expected)
@@ -67,14 +70,18 @@ public sealed class ArchiveToolInteropTests {
 
         string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
         foreach (SevenZipCompressionMethod method in Enum.GetValues<SevenZipCompressionMethod>()) {
-            string archive = Path.Combine(fixture.Root, method + ".7z");
-            string destination = Path.Combine(fixture.Root, method.ToString());
-            SevenZipArchiveWriter.Create(archive, entries, new SevenZipArchiveWriterOptions { Compression = method });
-            Run(tool, "t", archive);
-            Run(tool, "x", "-y", "-o" + destination, archive);
-            Assert.Equal(expected, File.ReadAllBytes(Path.Combine(destination, name)));
-            Assert.Empty(File.ReadAllBytes(Path.Combine(destination, "docs/zero.txt")));
-            Assert.True(Directory.Exists(Path.Combine(destination, "docs/empty")));
+            foreach (bool solid in new[] { false, true }) {
+                string profile = solid ? method + "-solid" : method.ToString();
+                string archive = Path.Combine(fixture.Root, profile + ".7z");
+                string destination = Path.Combine(fixture.Root, profile);
+                SevenZipArchiveWriter.Create(archive, entries, new() { Compression = method, Solid = solid });
+                Run(tool, "t", archive);
+                Run(tool, "x", "-y", "-o" + destination, archive);
+                Assert.Equal(prefix, File.ReadAllBytes(Path.Combine(destination, prefixName)));
+                Assert.Equal(expected, File.ReadAllBytes(Path.Combine(destination, name)));
+                Assert.Empty(File.ReadAllBytes(Path.Combine(destination, "docs/zero.txt")));
+                Assert.True(Directory.Exists(Path.Combine(destination, "docs/empty")));
+            }
         }
     }
 

@@ -17,15 +17,18 @@ public enum SevenZipCompressionMethod {
 public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>Compression for nonempty members. Defaults to Copy.</summary>
     public SevenZipCompressionMethod Compression { get; set; }
+    /// <summary>Groups all nonempty files, in input order, into one folder of at most 256 MiB of decoded data.
+    /// Defaults to false, which gives each nonempty file its own folder.</summary>
+    public bool Solid { get; set; }
 }
 
-/// <summary>Creates single-volume 7z archives with one independent Copy or LZMA2 stream per nonempty file.</summary>
+/// <summary>Creates single-volume 7z archives with independent or solid Copy and LZMA2 streams.</summary>
 /// <remarks>Members retain their input order. Names use inline UTF-16, modification times use UTC FILETIME,
 /// and each nonempty member has a CRC-32. Staged payloads are limited to 448 MiB in total and 256 MiB per member.
 /// The writer supports up to 200,000 entries and 32 MiB of encoded names.</remarks>
 public static class SevenZipArchiveWriter {
     private const int MaxEntries = 200_000;
-    private const long MaxMemberBytes = 256L * 1024 * 1024;
+    private const long MaxMemberBytes = SevenZipFolder.MaximumFolderBytes;
     private const long MaxPayloadBytes = 448L * 1024 * 1024;
     private const long MaxNameBytes = 32L * 1024 * 1024;
     private static readonly Encoding NameEncoding = new UnicodeEncoding(false, false, true);
@@ -44,8 +47,8 @@ public static class SevenZipArchiveWriter {
             throw new ArgumentOutOfRangeException(nameof(options.Compression));
         using var payloads = new ArchiveSpillStream();
         using var encoder = method == SevenZipCompressionMethod.Lzma2 ? new Lzma2ArchiveEncoder() : null;
-        List<SevenZipWriterHeader.Member> members = Stage(entries, options, payloads, encoder, cancellationToken);
-        using MemoryStream nextHeader = SevenZipWriterHeader.Create(members, method, cancellationToken);
+        var (members, solidFolder) = Stage(entries, options, payloads, encoder, cancellationToken);
+        using MemoryStream nextHeader = SevenZipWriterHeader.Create(members, method, solidFolder, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         SevenZipWriterHeader.WriteSignature(destination, payloads.Length, nextHeader);
@@ -63,12 +66,17 @@ public static class SevenZipArchiveWriter {
             cancellationToken, OfficeFileCommit.ConflictPolicy.FailIfExists);
     }
 
-    private static List<SevenZipWriterHeader.Member> Stage(IEnumerable<ArchiveWriteEntry> entries,
+    private static (List<SevenZipWriterHeader.Member> Members, SevenZipWriterHeader.SolidFolder? SolidFolder) Stage(
+        IEnumerable<ArchiveWriteEntry> entries,
         SevenZipArchiveWriterOptions options, ArchiveSpillStream payloads, Lzma2ArchiveEncoder? encoder, CancellationToken token) {
         var members = new List<SevenZipWriterHeader.Member>();
         ArchivePaths paths = options.CreatePaths();
         var buffer = new byte[Lzma2ArchiveEncoder.ChunkBytes];
+        bool solid = options.Solid;
+        long expandedLimit = solid ? SevenZipFolder.MaximumFolderBytes : MaxPayloadBytes;
         long names = 0, expanded = 0;
+        int buffered = 0;
+        uint folderCrc = OfficePngCrc32.Begin();
         token.ThrowIfCancellationRequested();
         foreach (ArchiveWriteEntry entry in entries) {
             token.ThrowIfCancellationRequested();
@@ -80,16 +88,25 @@ public static class SevenZipArchiveWriter {
             DateTimeOffset time = options.Resolve(entry.LastWriteTime) ?? DateTimeOffset.FromUnixTimeSeconds(0);
             long fileTime = time.UtcDateTime.ToFileTimeUtc();
             long start = payloads.Length;
-            var (size, crc) = entry.IsDirectory ? (0L, 0u) : StageFile(entry, payloads, buffer, MaxPayloadBytes - expanded, encoder, token);
+            var (size, crc) = entry.IsDirectory ? (0L, 0u) :
+                StageFile(entry, payloads, buffer, expandedLimit - expanded, encoder, solid, ref buffered, ref folderCrc, token);
+            if (!solid && encoder != null && size != 0)
+                FinishLzma2(payloads, encoder, buffer, ref buffered, token);
+            ArchiveLimits.Check(payloads.Length, MaxPayloadBytes, "MaxPackedBytes");
             expanded += size;
-            members.Add(new SevenZipWriterHeader.Member(name, entry.IsDirectory, size, payloads.Length - start, crc,
+            members.Add(new SevenZipWriterHeader.Member(name, entry.IsDirectory, size, solid ? 0 : payloads.Length - start, crc,
                 fileTime, entry.UnixExecuteBits));
         }
-        return members;
+        if (!solid || expanded == 0) return (members, null);
+        if (encoder != null) FinishLzma2(payloads, encoder, buffer, ref buffered, token);
+        ArchiveLimits.Check(payloads.Length, MaxPayloadBytes, "MaxPackedBytes");
+        uint decodedCrc = OfficePngCrc32.Complete(folderCrc);
+        uint packedCrc = encoder == null ? decodedCrc : ComputePackedCrc(payloads, buffer, token);
+        return (members, new SevenZipWriterHeader.SolidFolder(expanded, payloads.Length, decodedCrc, packedCrc));
     }
 
     private static (long Size, uint Crc) StageFile(ArchiveWriteEntry entry, Stream destination, byte[] buffer, long aggregateRemaining,
-        Lzma2ArchiveEncoder? encoder, CancellationToken token) {
+        Lzma2ArchiveEncoder? encoder, bool solid, ref int buffered, ref uint folderCrc, CancellationToken token) {
         long length = 0;
         if (entry.KnownLength is long known) {
             ArchiveLimits.Check(known, MaxMemberBytes, "MaxEntryBytes");
@@ -99,7 +116,6 @@ public static class SevenZipArchiveWriter {
         using Stream source = entry.OpenContent();
         if (!source.CanRead) throw new ArgumentException("A readable entry stream is required.", nameof(entry));
         uint crc = OfficePngCrc32.Begin();
-        int buffered = 0;
         while (true) {
             token.ThrowIfCancellationRequested();
             int count = source.Read(buffer, buffered, buffer.Length - buffered);
@@ -107,6 +123,7 @@ public static class SevenZipArchiveWriter {
             ArchiveLimits.Add(ref length, count, MaxMemberBytes, "MaxEntryBytes");
             ArchiveLimits.Check(length, aggregateRemaining, "MaxExpandedBytes");
             crc = OfficePngCrc32.Append(crc, buffer, buffered, count);
+            if (solid) folderCrc = OfficePngCrc32.Append(folderCrc, buffer, buffered, count);
             if (encoder == null) destination.Write(buffer, 0, count);
             else {
                 buffered += count;
@@ -116,11 +133,29 @@ public static class SevenZipArchiveWriter {
                 }
             }
         }
-        if (encoder != null && length != 0) {
-            if (buffered != 0) encoder.WriteChunk(destination, buffer, buffered, token);
-            destination.WriteByte(0); // LZMA2 end of stream.
-        }
-        ArchiveLimits.Check(destination.Length, MaxPayloadBytes, "MaxPackedBytes");
         return (length, OfficePngCrc32.Complete(crc));
+    }
+
+    private static void FinishLzma2(Stream destination, Lzma2ArchiveEncoder encoder, byte[] buffer, ref int buffered,
+        CancellationToken token) {
+        if (buffered != 0) encoder.WriteChunk(destination, buffer, buffered, token);
+        destination.WriteByte(0); // LZMA2 end of stream.
+        buffered = 0;
+    }
+
+    private static uint ComputePackedCrc(ArchiveSpillStream payloads, byte[] buffer, CancellationToken token) {
+        long position = payloads.Position;
+        payloads.Position = 0;
+        try {
+            uint crc = OfficePngCrc32.Begin();
+            while (true) {
+                token.ThrowIfCancellationRequested();
+                int count = payloads.Read(buffer, 0, buffer.Length);
+                if (count == 0) return OfficePngCrc32.Complete(crc);
+                crc = OfficePngCrc32.Append(crc, buffer, 0, count);
+            }
+        } finally {
+            payloads.Position = position;
+        }
     }
 }

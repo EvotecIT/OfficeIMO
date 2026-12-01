@@ -320,9 +320,11 @@ SevenZipArchiveWriter.Create("docs.7z", entries,
 ```
 
 The 7z writer records directories, empty files, UTF-16 names, UTC times
-and CRC-32 for nonempty members. Copy is the default. The opt-in LZMA2 mode
-uses one independent stream per nonempty file and stores chunks when
-compression would make them larger. Use `TarCompression.Lz4` for .tar.lz4.
+and CRC-32 for nonempty members. Copy and one independent stream per
+nonempty file are the defaults. Set `SevenZipArchiveWriterOptions.Solid`
+to group nonempty files in one folder of up to 256 MiB with either Copy or
+LZMA2. LZMA2 stores chunks when compression would make them larger.
+Use `TarCompression.Lz4` for .tar.lz4.
 The Zstandard and LZ4 writers emit bounded, checksummed frames.
 
 ## Read and extract RAR5 archives
