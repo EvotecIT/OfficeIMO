@@ -47,6 +47,12 @@ internal static class EmailConversionAnalyzer {
                     }
                 }
             }
+            if (item.Document.MimeRelatedHtmlAlternativeLocation is string relatedAlternativeLocation &&
+                (targetFormat != EmailFileFormat.Eml || !MimeWriter.CanPreserveRelatedHtmlAlternative(item.Document))) {
+                Add(CreateLossDiagnostic(options.ConversionLossPolicy, EmailArtifactDiagnosticCodes.MimeStructureNotPreserved,
+                    "The original plain-text alternative and related HTML resource scope cannot be retained in the requested output.",
+                    relatedAlternativeLocation));
+            }
             var semanticDiagnostics = new List<EmailDiagnostic>();
             if (targetFormat == EmailFileFormat.Eml) {
                 semanticDiagnostics.AddRange(AnalyzePortableContent(item.Document, options));

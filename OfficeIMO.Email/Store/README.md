@@ -419,8 +419,9 @@ Use `EmailStoreConverter.DeletePstConversionCheckpoint` to discard the incompati
 Conversion verification is enabled by default. The writer produces a same-directory staging PST, reopens it, and
 compares every written item under the semantic migration profile before committing the destination. Check both the
 migration disposition and the verification result to establish whether the selection was covered and the written
-items matched. The writer reserves the destination and requested manifest against concurrent PST migrations. If it
-cannot reserve either entry, publication fails and can be retried. It installs the manifest before committing the PST.
+items matched. Conversion, merge, and split operations using the same local application-data profile reserve their
+output entries against one another. If a destination or requested manifest is busy, publication fails and can be
+retried. The writer installs a requested manifest before committing the PST.
 If the PST commit fails, it attempts to restore the prior manifest or remove the newly created one. Verification uses an
 ephemeral HMAC key by default.
 An optional TSV manifest can use a caller-supplied HMAC key for repeatable auditing. It contains
@@ -448,11 +449,13 @@ EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
 
 Folder modes preserve isolated source roots, merge equal folder paths, or flatten items. Deduplication uses a
 bounded on-disk hash index and a keyed semantic content fingerprint; associated items remain in a separate domain.
-Transient source-open and item-read I/O failures are retried. Permanently unreadable sources/items are reported
-according to the continuation policy. Writer and deduplication index failures abort publication. The staged PST is
-reopened and its written items are compared with the source fingerprints before publication. The report lists each
-source, including sources the item limit prevented the merge from opening. `WasTruncated` identifies a limited
-selection and `Verification` describes the items written to the staged PST.
+Transient source-open and item-read I/O failures are retried, including deferred attachment reads for fingerprints.
+Permanently unreadable sources and items follow the continuation policy. Writer and deduplication index failures
+abort publication. Merge reopens the staged PST and compares each written item with its source fingerprint.
+An unreadable, missing, or incorrectly filed item or an unverifiable default-folder role blocks publication.
+Merge can publish readable items with semantic differences. In that case, `Verification.IsSuccessful` is false
+and `HasLoss` is true. The report's `WasTruncated` indicates that the item budget limited the merge. Each source
+report identifies whether the limit stopped or prevented enumeration of that source.
 
 ## Read Outlook folder-associated data and reminders
 

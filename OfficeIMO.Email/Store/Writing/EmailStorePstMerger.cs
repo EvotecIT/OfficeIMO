@@ -104,6 +104,7 @@ internal sealed class EmailStorePstMerger {
             expectedFolderRoles: expectedFolderRoles,
             sourceReadBounds: _sources.Select(source => source.ReaderOptions ?? EmailStoreReaderOptions.Default));
         foreach (EmailStoreDiagnostic diagnostic in verificationDiagnostics) AddDiagnostic(diagnostic);
+        // Readable semantic differences are reported as fidelity loss. Publication requires readable items and folder roles.
         if (verification.FailedItems != 0 || verification.FailedFolderRoles != 0)
             throw new InvalidDataException("The staged PST merge could not verify its written items or default-folder roles.");
         EmailStoreSession.PublishStagedPst(stagingPath, _destination, _options.OverwriteExisting, _cancellationToken);
@@ -160,12 +161,9 @@ internal sealed class EmailStorePstMerger {
                     continue;
                 }
                 PreparedItem prepared;
-                byte[] expectedFingerprint;
                 try {
-                    prepared = PrepareWithRetry(session, reference, readOptions,
-                        deduplication != null);
-                    expectedFingerprint = EmailSemanticComparer.CreateFingerprint(
-                        prepared.Item.Document, verificationOptions, _cancellationToken).Digest;
+                    prepared = PrepareWithRetry(session, reference, readOptions, deduplication != null,
+                        verificationOptions);
                 } catch (Exception exception) when (CanSkipItem(exception)) {
                     _skipped++;
                     AddDiagnostic(new EmailStoreDiagnostic(
@@ -189,7 +187,7 @@ internal sealed class EmailStorePstMerger {
                 }
                 string destinationItem = writer.AddItem(destinationFolder, prepared.Item.Document,
                     reference.IsAssociated, _cancellationToken);
-                mappings.Add(_written + 1, reference, destinationFolder, destinationItem, expectedFingerprint);
+                mappings.Add(_written + 1, reference, destinationFolder, destinationItem, prepared.ExpectedFingerprint);
                 if (prepared.Digest != null && !deduplication!.Add(prepared.Digest)) {
                     throw new InvalidDataException("The semantic deduplication index changed unexpectedly.");
                 }
@@ -235,7 +233,7 @@ internal sealed class EmailStorePstMerger {
 
     private PreparedItem PrepareWithRetry(EmailStoreSession session,
         EmailStoreItemReference reference, EmailStoreItemReadOptions readOptions,
-        bool createDigest) {
+        bool createDigest, EmailSemanticComparisonOptions verificationOptions) {
         int attempt = 0;
         while (true) {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -244,7 +242,9 @@ internal sealed class EmailStorePstMerger {
                 byte[]? digest = createDigest
                     ? CreateDeduplicationDigest(item.Document, reference.IsAssociated)
                     : null;
-                return new PreparedItem(item, digest);
+                byte[] expectedFingerprint = EmailSemanticComparer.CreateFingerprint(
+                    item.Document, verificationOptions, _cancellationToken).Digest;
+                return new PreparedItem(item, digest, expectedFingerprint);
             } catch (IOException) when (attempt < _options.MaxRetries) {
                 attempt++;
                 _retries++;
@@ -439,11 +439,13 @@ internal sealed class EmailStorePstMerger {
     }
 
     private readonly struct PreparedItem {
-        internal PreparedItem(EmailStoreItem item, byte[]? digest) {
+        internal PreparedItem(EmailStoreItem item, byte[]? digest, byte[] expectedFingerprint) {
             Item = item;
             Digest = digest;
+            ExpectedFingerprint = expectedFingerprint;
         }
         internal EmailStoreItem Item { get; }
         internal byte[]? Digest { get; }
+        internal byte[] ExpectedFingerprint { get; }
     }
 }

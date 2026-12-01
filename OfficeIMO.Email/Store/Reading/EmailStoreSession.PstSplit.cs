@@ -138,7 +138,7 @@ public sealed partial class EmailStoreSession {
                 cancellationToken.ThrowIfCancellationRequested();
                 staged.Add(WriteAndVerifySplitPart(part, plan.Options, cancellationToken));
             }
-            CommitSplitSet(staged, plan.Options.OverwriteExisting);
+            CommitSplitSet(staged, plan.Options.OverwriteExisting, cancellationToken);
             var reports = staged.Select(item => item.ToCommittedReport()).ToArray();
             return new EmailStorePstSplitReport(plan, reports,
                 plan.Diagnostics.Concat(reports.SelectMany(report => report.NativeDiagnostics)).ToArray());
@@ -261,7 +261,8 @@ public sealed partial class EmailStoreSession {
     }
 
     private static void CommitSplitSet(IReadOnlyList<StagedSplitPart> staged,
-        bool overwriteExisting) {
+        bool overwriteExisting, CancellationToken cancellationToken) {
+        using var publication = new PstPublicationLocks(staged.Select(static part => part.Plan.DestinationPath), cancellationToken);
         foreach (StagedSplitPart part in staged) {
             part.DestinationExisted = File.Exists(part.Plan.DestinationPath);
             if (part.DestinationExisted) {
@@ -281,10 +282,6 @@ public sealed partial class EmailStoreSession {
                         : OfficeFileCommit.ConflictPolicy.FailIfExists);
                 part.StagingPath = string.Empty;
                 committed.Add(part);
-            }
-            foreach (StagedSplitPart part in staged) {
-                OfficeFileCommit.DeleteIfExists(part.BackupPath);
-                part.BackupPath = null;
             }
         } catch (Exception commitException) {
             var rollbackFailures = new List<Exception>();
@@ -310,6 +307,10 @@ public sealed partial class EmailStoreSession {
                     rollbackFailures);
             }
             throw;
+        }
+        foreach (StagedSplitPart part in staged) {
+            OfficeFileCommit.DeleteIfExists(part.BackupPath);
+            part.BackupPath = null;
         }
     }
 

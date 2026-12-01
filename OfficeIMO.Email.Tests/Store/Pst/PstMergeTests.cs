@@ -285,6 +285,55 @@ public sealed class PstMergeTests {
     }
 
     [Fact]
+    public void Merge_publishes_readable_items_with_reported_semantic_differences() {
+        string root = CreateTemporaryDirectory();
+        string source = Path.Combine(root, "mailbox");
+        string sourceMessage = Path.Combine(source, "source.eml");
+        string destination = Path.Combine(root, "merged.pst");
+        const string parameter = "x-archive-label";
+        byte[] expectedPayload = { 0, 1, 2, 3, 255 };
+        try {
+            Directory.CreateDirectory(source);
+            File.WriteAllText(sourceMessage,
+                "From: source@example.test\r\nSubject: Imported message\r\nMIME-Version: 1.0\r\n" +
+                "Content-Type: multipart/mixed; boundary=archive\r\n\r\n" +
+                "--archive\r\nContent-Type: text/plain\r\n\r\nBody text\r\n" +
+                "--archive\r\nContent-Type: application/octet-stream; x-archive-label=retained-in-mime\r\n" +
+                "Content-Disposition: attachment; filename=payload.bin\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
+                "AAECA/8=\r\n--archive--\r\n", Encoding.ASCII);
+
+            using (EmailStoreSession input = EmailStoreSession.Open(source)) {
+                EmailDocument original = input.ReadItem(Assert.Single(input.EnumerateItems())).Document;
+                Assert.Equal("retained-in-mime", Assert.Single(original.Attachments).ContentTypeParameters[parameter]);
+            }
+            CreateSource(destination, "Original destination", CreateDocument("preexisting"));
+            byte[] originalDestination = File.ReadAllBytes(destination);
+
+            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
+                new[] { new EmailStoreMergeSource(source) }, destination,
+                new EmailStorePstMergeOptions(overwriteExisting: true));
+
+            EmailStorePstVerificationReport verification = Assert.IsType<EmailStorePstVerificationReport>(report.Verification);
+            Assert.False(verification.IsSuccessful);
+            Assert.Equal(1, verification.MismatchedItems);
+            Assert.Equal(0, verification.FailedItems);
+            Assert.True(report.HasLoss);
+            Assert.Equal(destination, report.WriteReport.DestinationPath);
+            Assert.False(originalDestination.SequenceEqual(File.ReadAllBytes(destination)));
+
+            using EmailStoreSession published = EmailStoreSession.Open(destination);
+            EmailDocument imported = published.ReadItem(Assert.Single(published.EnumerateItems())).Document;
+            Assert.Equal("Imported message", imported.Subject);
+            EmailAttachment attachment = Assert.Single(imported.Attachments);
+            Assert.Equal("payload.bin", attachment.FileName);
+            Assert.Equal(expectedPayload, attachment.Content);
+            Assert.False(attachment.ContentTypeParameters.ContainsKey(parameter));
+        } finally {
+            DeleteDirectory(root);
+        }
+    }
+
+    [Fact]
     public void Destination_cannot_be_created_inside_a_mailbox_directory_source() {
         string root = CreateTemporaryDirectory();
         string mailbox = Path.Combine(root, "mailbox");

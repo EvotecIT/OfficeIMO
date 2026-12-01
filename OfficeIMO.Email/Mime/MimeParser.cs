@@ -106,6 +106,7 @@ internal static partial class MimeParser {
                     "The writer does not recreate a multipart/alternative container with one representation.");
             }
             int previousAlternativeOrder = 0;
+            bool hasPlainTextAlternative = false;
             string childDefaultContentType = string.Equals(contentType.Value, "multipart/digest", StringComparison.OrdinalIgnoreCase)
                 ? "message/rfc822"
                 : "text/plain";
@@ -137,12 +138,13 @@ internal static partial class MimeParser {
                 string partLocation = string.Concat(location, "/part[", i.ToString(CultureInfo.InvariantCulture), "]");
                 List<EmailHeader> partHeaders = new List<EmailHeader>();
                 ArraySegment<byte> part = parts[i];
+                int diagnosticStart = state.Diagnostics.Count;
                 int partBodyOffset = MimeHeaderParser.Parse(data, part.Offset, part.Count, state.Options,
                     partHeaders, state.Diagnostics, partLocation);
-                if (isAlternative) {
-                    previousAlternativeOrder = RecordAlternativeRegenerationLoss(
-                        document, partHeaders, partLocation, previousAlternativeOrder);
-                }
+                string? alternativeMediaType = isAlternative ? GetAlternativeMediaType(partHeaders) : null;
+                bool hadTextBody = document.Body.Text != null;
+                bool couldAddRelatedHtml = hasPlainTextAlternative && parts.Count == 2 &&
+                    alternativeMediaType == "multipart/related" && !document.MimeHasRelatedScope && document.Body.Html == null;
                 int partEnd = part.Offset + part.Count;
                 bool partIsExplicitRelatedRoot = hasExplicitRelatedRoot
                     && ContentIdentifiersMatch(
@@ -206,6 +208,17 @@ internal static partial class MimeParser {
                 ParseEntity(partHeaders, data, partBodyOffset, Math.Max(0, partEnd - partBodyOffset),
                     document, state, mimeDepth + 1, nestedMessageDepth, partLocation, childDefaultContentType,
                     partPreferredBodyContentId, isRelated, partIsDefaultRelatedRoot, bodyProtection);
+                if (alternativeMediaType != null) {
+                    if (couldAddRelatedHtml && document.Body.IsHtmlRelatedRoot &&
+                        document.OutlookItemKind == OutlookItemKind.Message && state.Diagnostics.Count == diagnosticStart) {
+                        document.MimeRelatedHtmlAlternativeLocation = GetRelativeMimeLocation(partLocation);
+                        alternativeMediaType = "text/html";
+                    }
+                    previousAlternativeOrder = RecordAlternativeRegenerationLoss(
+                        document, alternativeMediaType, partLocation, previousAlternativeOrder);
+                    hasPlainTextAlternative = i == 0 && alternativeMediaType == "text/plain" &&
+                        !hadTextBody && document.Body.Text != null;
+                }
             }
             if (hasExplicitRelatedRoot && !explicitRelatedRootMatched) {
                 state.Diagnostics.Add(new EmailDiagnostic(

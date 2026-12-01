@@ -123,6 +123,8 @@ public sealed partial class EmailDocument {
 
     internal bool MimeHasRelatedScope { get; set; }
 
+    internal string? MimeRelatedHtmlAlternativeLocation { get; set; }
+
     internal byte[]? MimeSemanticSourceModelFingerprint { get; set; }
 
     internal bool MimeSemanticProjectionIsIncomplete { get; set; }

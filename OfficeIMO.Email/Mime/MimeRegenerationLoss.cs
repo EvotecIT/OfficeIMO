@@ -61,12 +61,16 @@ internal static partial class MimeParser {
         }
     }
 
-    private static int RecordAlternativeRegenerationLoss(EmailDocument document, IReadOnlyList<EmailHeader> headers,
-        string location, int previousOrder) {
+    private static string GetAlternativeMediaType(IReadOnlyList<EmailHeader> headers) {
         string mediaType = MimeHeaderParser.GetValue(headers, "Content-Type") ?? "text/plain";
         int parameterStart = mediaType.IndexOf(';');
         if (parameterStart >= 0) mediaType = mediaType.Substring(0, parameterStart);
-        int order = mediaType.Trim().ToLowerInvariant() switch {
+        return mediaType.Trim().ToLowerInvariant();
+    }
+
+    private static int RecordAlternativeRegenerationLoss(EmailDocument document, string mediaType,
+        string location, int previousOrder) {
+        int order = mediaType switch {
             "text/plain" => 1,
             "text/html" => 2,
             "text/rtf" => 3,
@@ -81,9 +85,12 @@ internal static partial class MimeParser {
     }
 
     private static void RecordStructureRegenerationLoss(EmailDocument document, string location, string message) {
-        int nestedMessage = location.LastIndexOf("/message", StringComparison.Ordinal);
-        string relativeLocation = nestedMessage < 0 ? location : location.Substring(nestedMessage + 1);
         (document.MimeRegenerationLosses ??= new List<MimeRegenerationLoss>()).Add(new MimeRegenerationLoss(
-            EmailArtifactDiagnosticCodes.MimeStructureNotPreserved, message, relativeLocation));
+            EmailArtifactDiagnosticCodes.MimeStructureNotPreserved, message, GetRelativeMimeLocation(location)));
+    }
+
+    private static string GetRelativeMimeLocation(string location) {
+        int nestedMessage = location.LastIndexOf("/message", StringComparison.Ordinal);
+        return nestedMessage < 0 ? location : location.Substring(nestedMessage + 1);
     }
 }

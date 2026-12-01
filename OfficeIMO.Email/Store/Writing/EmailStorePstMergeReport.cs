@@ -68,7 +68,10 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
     public IReadOnlyList<EmailStoreMergeSourceReport> Sources { get; }
     /// <summary>Whether the item budget stopped or prevented enumeration of any source.</summary>
     public bool WasTruncated => Sources.Any(source => source.WasTruncated);
-    /// <summary>Semantic verification performed on the staged destination before publication.</summary>
+    /// <summary>
+    /// Semantic verification performed before publication. A published PST can contain readable items
+    /// with semantic differences. In that case verification is unsuccessful and <see cref="HasLoss"/> is true.
+    /// </summary>
     public EmailStorePstVerificationReport? Verification { get; }
     /// <summary>Total source items inspected.</summary>
     public int InspectedItems { get; }

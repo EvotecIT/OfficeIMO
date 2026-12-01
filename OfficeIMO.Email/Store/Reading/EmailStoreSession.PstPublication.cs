@@ -42,11 +42,7 @@ public sealed partial class EmailStoreSession {
     private static void PublishPstWithManifest(string pstStage, string pstDestination,
         string manifestStage, string manifestDestination, bool overwrite,
         List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
-        string pstKey = OfficePathIdentity.NormalizeDirectoryEntry(pstDestination);
-        string manifestKey = OfficePathIdentity.NormalizeDirectoryEntry(manifestDestination);
-        bool pstFirst = string.CompareOrdinal(pstKey, manifestKey) < 0;
-        using FileStream first = AcquirePstPublicationKey(pstFirst ? pstKey : manifestKey, cancellationToken);
-        using FileStream second = AcquirePstPublicationKey(pstFirst ? manifestKey : pstKey, cancellationToken);
+        using var publication = new PstPublicationLocks(new[] { pstDestination, manifestDestination }, cancellationToken);
         void PublishPst() => CommitStagedPst(pstStage, pstDestination, overwrite, cancellationToken);
 
         string installedIdentity = EmailStorePathIdentity.GetPhysicalIdentityKey(manifestStage);
@@ -79,6 +75,30 @@ public sealed partial class EmailStoreSession {
                     new AggregateException(publishException, rollbackException));
             }
             throw;
+        }
+    }
+
+    private sealed class PstPublicationLocks : IDisposable {
+        private readonly List<FileStream> _held = new List<FileStream>();
+
+        internal PstPublicationLocks(IEnumerable<string> destinations, CancellationToken cancellationToken) {
+            try {
+                string? previous = null;
+                foreach (string key in destinations.Select(OfficePathIdentity.NormalizeDirectoryEntry)
+                             .OrderBy(static key => key, StringComparer.Ordinal)) {
+                    if (string.Equals(previous, key, StringComparison.Ordinal))
+                        throw new IOException("PST publication requires distinct destination entries.");
+                    _held.Add(AcquirePstPublicationKey(key, cancellationToken));
+                    previous = key;
+                }
+            } catch {
+                Dispose();
+                throw;
+            }
+        }
+
+        public void Dispose() {
+            for (int index = _held.Count - 1; index >= 0; index--) _held[index].Dispose();
         }
     }
 }
