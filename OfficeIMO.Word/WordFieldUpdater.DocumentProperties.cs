@@ -3,6 +3,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using System.Globalization;
+using System.Text;
 
 namespace OfficeIMO.Word;
 
@@ -37,13 +38,6 @@ internal static partial class WordFieldUpdater {
         return int.TryParse(value.InnerText, out int count) ? count : (int?)null;
     }
 
-    private static bool CustomFieldUsesUnsupportedVariant(WordPackageModel model, WordFieldInventory.ParsedFieldInstruction parsed) {
-        string? name = parsed.Instructions.FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(name)) return false;
-        OfficeXmlNode property = FindOwnedFieldCustomProperty(model, TrimQuotes(name!));
-        return FindOwnedCustomPropertyVariant(property).Is(OfficeXmlNamespaces.DocPropsVTypes, "vector");
-    }
-
     private static OfficeXmlNode FindOwnedFieldCustomProperty(WordPackageModel model, string name) {
         const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
         const int Ns = OfficeXmlNamespaces.CustomProperties;
@@ -54,8 +48,8 @@ internal static partial class WordFieldUpdater {
         return default;
     }
 
-    private static KeyValuePair<string, object?> ReadFieldCustomProperty(WordDocument document, string name) {
-        if (document._ownedModel is not { } model) {
+    private static KeyValuePair<string, object?> ReadFieldCustomProperty(WordDocument document, string name, bool includePendingProperties) {
+        if (includePendingProperties || document._ownedModel is not { } model) {
             KeyValuePair<string, WordCustomProperty> match = document.CustomProperties.FirstOrDefault(pair =>
                 string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase));
             return string.IsNullOrEmpty(match.Key) ? default : new KeyValuePair<string, object?>(match.Key, match.Value.Value);
@@ -74,6 +68,7 @@ internal static partial class WordFieldUpdater {
             "lpwstr" => text,
             "bool" => bool.Parse(text),
             "blob" or "oblob" => string.IsNullOrEmpty(text) ? Array.Empty<byte>() : Convert.FromBase64String(text),
+            "vector" => Encoding.UTF8.GetString(value.OuterXml()),
             _ => null
         };
         return new KeyValuePair<string, object?>(key, parsed);
@@ -99,8 +94,8 @@ internal static partial class WordFieldUpdater {
         return value;
     }
 
-    private static KeyValuePair<string, string> ReadFieldVariable(WordDocument document, string variableName) {
-        if (document._ownedModel == null) {
+    private static KeyValuePair<string, string> ReadFieldVariable(WordDocument document, string variableName, bool includePendingProperties) {
+        if (includePendingProperties || document._ownedModel == null) {
             return document.DocumentVariables.FirstOrDefault(pair =>
                 string.Equals(pair.Key, variableName, StringComparison.OrdinalIgnoreCase));
         }

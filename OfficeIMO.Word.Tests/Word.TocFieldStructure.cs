@@ -216,6 +216,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = LoadTocFixture(fixture)) {
                 document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination(options));
+                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.True(document.IsSdkDeferred);
+                using (WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()))) {
+                    Assert.Equal(new TocPdfPages(6, 3, 3), ReadTocPdfPages(reopened, options));
+                }
                 Assert.Equal(new TocPdfPages(6, 3, 3), ReadTocPdfPages(document, options));
                 // A second update starts from the content control OfficeIMO wrote.
                 document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination(options));
