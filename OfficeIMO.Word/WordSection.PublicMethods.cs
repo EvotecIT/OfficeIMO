@@ -136,6 +136,16 @@ namespace OfficeIMO.Word {
         /// <param name="columns">Number of columns.</param>
         /// <param name="tableStyle">Table style to apply.</param>
         public WordTable AddTable(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
+            if (_document._ownedModel is { } model && !_ownedSectionNode.IsNone) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
+                OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
+                if (boundary.Exists) {
+                    if (boundary.Is(SectionNamespace, "sectPr")) PlaceFinalSection(body, boundary);
+                    return WordTable.InsertAuthoredTable(_document, body, boundary, rows, columns, tableStyle);
+                }
+            }
+
             var table = WordTable.Create(_document, rows, columns, tableStyle);
             AppendElementToSection(table._table);
             return table;

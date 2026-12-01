@@ -80,13 +80,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordTable> Tables {
             get {
-                if (_header != null) {
-                    return WordSection.ConvertTableToWordTable(_document, _header.ChildElements.OfType<Table>());
-                } else if (_footer != null) {
-                    return WordSection.ConvertTableToWordTable(_document, _footer.ChildElements.OfType<Table>());
-                }
-
-                return new List<WordTable>();
+                OfficeXmlNode story = StoryRoot;
+                if (story.Tree is { } tree) TrackOwnedParagraphs(tree);
+                return story.ModelChildren("tbl").Select(table => new WordTable(_document, table)).ToList();
             }
         }
 

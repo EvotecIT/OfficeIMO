@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
         /// <param name="tableStyle">The optional style to be applied to the new table, defaults to TableGrid.</param>
         /// <returns>The new added table.</returns>
         public WordTable AddTableAfter(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
-            WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, "After");
+            WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, after: true);
             return wordTable;
         }
 
@@ -24,7 +24,7 @@ namespace OfficeIMO.Word {
         /// <param name="tableStyle">The style of the table being added.</param>
         /// <returns>The new added table.</returns>
         public WordTable AddTableBefore(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
-            WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, "Before");
+            WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, after: false);
             return wordTable;
         }
         /// <summary>

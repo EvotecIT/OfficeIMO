@@ -31,7 +31,7 @@ internal static class WordInlineStyles {
         if (path != null) {
             styles = model.Package.GetXml(path);
         } else {
-            if (ReadLibraryStyle(styleId).IsNone) return;
+            if (ReadLibraryStyle(document, styleId).IsNone) return;
             const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml";
             path = "/word/styles.xml";
             for (int suffix = 2; model.Package.PartExists(path); suffix++) {
@@ -51,7 +51,7 @@ internal static class WordInlineStyles {
             if (!installed.Add(id)) continue;
             OfficeXmlNode definition = root.WElements("style").FirstOrDefault(style => style.WAttr("styleId") == id);
             if (definition.IsNone) {
-                definition = ReadLibraryStyle(id);
+                definition = ReadLibraryStyle(document, id);
                 if (definition.IsNone) continue;
                 definition = WordParagraph.InsertBeforeTerminalExtension(root, definition);
                 definition.RemoveAttribute(WordXml.W, "default");
@@ -64,7 +64,16 @@ internal static class WordInlineStyles {
         model.MarkChanged();
     }
 
-    private static OfficeXmlNode ReadLibraryStyle(string id) {
+    private static OfficeXmlNode ReadLibraryStyle(WordDocument document, string id) {
+        if (WordTableStyles.TryGetStyle(id, out WordTableStyle style)) {
+            if (style == WordTableStyle.OfficeIMOModern) {
+                OfficeXmlNode styles = OfficeXmlNode.None.CreateElement(WordXml.W, "styles");
+                return WordThemeDefaults.CreateTableStyle(styles, document.EffectiveCreationTheme);
+            }
+            if (WordTableStyles.GetStyleMarkup(style) is { } tableMarkup) {
+                return ParseLibraryStyle(System.Text.Encoding.UTF8.GetBytes(tableMarkup));
+            }
+        }
         OfficeXmlNode definition = WordDefaultPackage.FindLibraryStyle(id);
         if (definition.Exists) return definition;
         byte[] markup;
@@ -73,6 +82,10 @@ internal static class WordInlineStyles {
         } catch (ArgumentOutOfRangeException) {
             return default;
         }
+        return ParseLibraryStyle(markup);
+    }
+
+    private static OfficeXmlNode ParseLibraryStyle(byte[] markup) {
         OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
         return new OfficeXmlNode(tree, tree.Root);
     }

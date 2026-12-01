@@ -8,20 +8,6 @@ using Ovml = DocumentFormat.OpenXml.Vml.Office;
 namespace OfficeIMO.Word {
     // Section in WordDocument
     public partial class WordSection {
-        /// <summary>
-        /// Converts tables to WordTables
-        /// </summary>
-        /// <param name="document"></param>
-        /// <param name="tables"></param>
-        /// <returns></returns>
-        internal static List<WordTable> ConvertTableToWordTable(WordDocument document, IEnumerable<Table> tables) {
-            var list = new List<WordTable>();
-            foreach (Table table in tables) {
-                list.Add(new WordTable(document, table));
-            }
-            return list;
-        }
-
         internal static List<WordWatermark> ProjectWatermarks(WordDocument document, IEnumerable<OfficeXmlNode> blocks) =>
             blocks.Where(WordWatermark.IsWatermarkBlock).Select(block => new WordWatermark(document, block)).ToList();
 

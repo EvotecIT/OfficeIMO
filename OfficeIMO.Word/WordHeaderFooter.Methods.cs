@@ -148,13 +148,11 @@ namespace OfficeIMO.Word {
         /// <param name="tableStyle">Table style to apply.</param>
         /// <returns>The created <see cref="WordTable"/>.</returns>
         public WordTable AddTable(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
-            if (_footer != null) {
-                return new WordTable(_document, _footer, rows, columns, tableStyle);
-            } else if (_header != null) {
-                return new WordTable(_document, _header, rows, columns, tableStyle);
-            } else {
-                throw new InvalidOperationException("No footer or header defined. That is weird.");
-            }
+            OfficeXmlNode story = StoryRoot;
+            if (story.IsNone) throw new InvalidOperationException("No header or footer is available.");
+            if (story.Tree is { } tree) TrackOwnedParagraphs(tree);
+            return WordTable.InsertAuthoredTable(_document, story, WordTableXml.TerminalExtension(story),
+                rows, columns, tableStyle);
         }
 
         /// <summary>

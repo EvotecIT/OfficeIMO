@@ -410,7 +410,8 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraph = cell.ModelChildren("p").LastOrDefault();
             if (paragraph.Exists && (removePrecedingParagraph || !HasMeaningfulParagraphContent(paragraph))) paragraph.Remove();
 
-            var table = new WordTable(_document, cell, rows, columns, tableStyle);
+            WordTable table = WordTable.InsertAuthoredTable(_document, cell, WordTableXml.TerminalExtension(cell),
+                rows, columns, tableStyle);
             // Word requires a trailing paragraph after a table in a cell.
             OfficeXmlNode trailing = WordTableXml.AppendContent(CellNode, "p");
             OfficeXmlNode spacing = WordTableXml.AppendContent(WordTableXml.AppendContent(trailing, "pPr"), "spacing");
