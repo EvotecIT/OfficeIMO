@@ -1,7 +1,5 @@
 using System.Collections;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word;
 
@@ -39,15 +37,15 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     /// <param name="name">The name shown in Word; defaults to <paramref name="styleId"/>.</param>
     /// <returns>The new style, ready to configure.</returns>
     /// <exception cref="ArgumentException">The identifier or name is already in use.</exception>
-    public WordStyle AddParagraphStyle(string styleId, string? name = null) => Add(StyleValues.Paragraph, styleId, name);
+    public WordStyle AddParagraphStyle(string styleId, string? name = null) => Add("paragraph", styleId, name);
 
     /// <summary>Adds a character style, based on the document's default character style.</summary>
     /// <inheritdoc cref="AddParagraphStyle(string, string?)"/>
-    public WordStyle AddCharacterStyle(string styleId, string? name = null) => Add(StyleValues.Character, styleId, name);
+    public WordStyle AddCharacterStyle(string styleId, string? name = null) => Add("character", styleId, name);
 
     /// <summary>Adds a table style, based on the document's default table style.</summary>
     /// <inheritdoc cref="AddParagraphStyle(string, string?)"/>
-    public WordStyle AddTableStyle(string styleId, string? name = null) => Add(StyleValues.Table, styleId, name);
+    public WordStyle AddTableStyle(string styleId, string? name = null) => Add("table", styleId, name);
 
     /// <summary>
     /// Returns the document's definition of a built-in paragraph style, adding OfficeIMO's definition first when
@@ -126,9 +124,13 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     // Listing every style reads every definition, which the loaded part does at the same cost as parsing them one by one.
-    private IEnumerable<Style> Definitions =>
-        _document._wordprocessingDocument?.MainDocumentPart?.StyleDefinitionsPart?.Styles?.Elements<Style>()
-        ?? Enumerable.Empty<Style>();
+    // Styles are edited in the package the SDK holds while table style regions still read the SDK's elements.
+    private IEnumerable<OfficeXmlNode> Definitions {
+        get {
+            _document.OpenSdkPackage(null);
+            return _document.GetStyleDefinitionsRoot().Elements(WordXml.W, "style");
+        }
+    }
 
     /// <summary>
     /// The streamed catalog of a read-only document, whose styles can never change, so finding one style does not
@@ -138,48 +140,53 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
         _document.FileOpenAccess == FileAccess.Read && WordStyleCatalog.For(_document) is { IsStreamed: true } catalog ? catalog : null;
 
     internal WordStyle? FindById(string styleId) {
-        Style? style = ReadOnlyCatalog is { } catalog
-            ? catalog.FindById(styleId)
-            : Definitions.FirstOrDefault(definition => string.Equals(definition.StyleId?.Value, styleId, StringComparison.Ordinal));
-        return style == null ? null : new WordStyle(_document, style);
+        OfficeXmlNode style = ReadOnlyCatalog is { } catalog
+            ? catalog.FindNodeById(styleId)
+            : Definitions.FirstOrDefault(definition => string.Equals(definition.WAttr("styleId"), styleId, StringComparison.Ordinal));
+        return style.IsNone ? null : new WordStyle(_document, style);
     }
 
     internal WordStyle? FindByName(string name) {
         string trimmed = name.Trim();
-        Style? style = ReadOnlyCatalog is { } catalog
-            ? catalog.FindDefinitionByName(trimmed)?.Element
+        OfficeXmlNode style = ReadOnlyCatalog is { } catalog
+            ? catalog.FindNodeByName(trimmed)
             : Definitions.FirstOrDefault(definition =>
-                string.Equals(definition.StyleName?.Val?.Value?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
-        return style == null ? null : new WordStyle(_document, style);
+                string.Equals(definition.WChild("name").WVal()?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
+        return style.IsNone ? null : new WordStyle(_document, style);
     }
 
-    private Styles EnsureStyles() {
+    private OfficeXmlNode EnsureStyles() {
         if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
-        MainDocumentPart main = _document._wordprocessingDocument.MainDocumentPart
-            ?? throw new InvalidOperationException("The document has no main part.");
-        StyleDefinitionsPart part = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();
-        return part.Styles ??= new Styles();
+        _document.OpenSdkPackage(null);
+        return _document.GetStyleDefinitionsRoot(create: true);
     }
 
-    private WordStyle Add(StyleValues type, string styleId, string? name) {
+    private WordStyle Add(string type, string styleId, string? name) {
         ArgumentException.ThrowIfNullOrWhiteSpace(styleId);
         string displayName = string.IsNullOrWhiteSpace(name) ? styleId : name!;
-        Styles styles = EnsureStyles();
+        OfficeXmlNode styles = EnsureStyles();
         if (Contains(styleId)) throw new ArgumentException($"The document already has a style with the identifier '{styleId}'.", nameof(styleId));
         if (FindByName(displayName) != null) throw new ArgumentException($"The document already has a style named '{displayName}'.", nameof(name));
 
-        var style = new Style { Type = type, StyleId = styleId, CustomStyle = true };
-        style.StyleName = new StyleName { Val = displayName };
+        const int W = WordXml.W;
+        OfficeXmlNode style = styles.CreateElement(W, "style");
+        style.SetAttribute(W, "type", type);
+        style.SetAttribute(W, "styleId", styleId);
+        style.SetAttribute(W, "customStyle", "true");
+        AppendValue(style, "name", displayName);
         // Word bases new styles on the default style of their type.
-        string? baseId = Definitions.FirstOrDefault(definition => definition.Type?.Value == type && definition.Default?.Value == true)?.StyleId?.Value;
-        if (baseId != null) style.BasedOn = new BasedOn { Val = baseId };
-        if (type == StyleValues.Paragraph) style.NextParagraphStyle = new NextParagraphStyle { Val = styleId };
-        if (type != StyleValues.Table) style.PrimaryStyle = new PrimaryStyle();
-        styles.Append(style);
+        string? baseId = Definitions.FirstOrDefault(definition =>
+            definition.WAttr("type") == type && WordXml.ParseOnOff(definition.WAttr("default")) == true).WAttr("styleId");
+        if (baseId != null) AppendValue(style, "basedOn", baseId);
+        if (type == "paragraph") AppendValue(style, "next", styleId);
+        if (type != "table") style.Append(style.CreateElement(W, "qFormat"));
+        style = styles.Append(style);
         _document.InvalidateBuiltInStyleIndex();
         return new WordStyle(_document, style);
-    }
 
+        static void AppendValue(OfficeXmlNode parent, string localName, string value) =>
+            parent.Append(parent.CreateElement(W, localName)).SetAttribute(W, "val", value);
+    }
     private WordStyle GetOrAddLibraryStyle(string styleId) {
         EnsureStyles();
         _document.EnsureStyleDefinition(styleId);

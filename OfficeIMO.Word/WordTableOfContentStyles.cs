@@ -1,29 +1,14 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Word {
     /// <summary>Defines the heading and entry styles referenced by generated tables of contents.</summary>
-    internal static class WordTableOfContentStyles {
+    internal static partial class WordTableOfContentStyles {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private const int EntryIndentTwips = 220;
         private const int EntryLevels = 9;
         private const int DefaultRightTabTwips = 9350;
-
-        // Called by the SDK default-styles initializer. Both paths use the same definitions.
-        internal static IEnumerable<Style> Create(int rightTabTwips = DefaultRightTabTwips) {
-            OfficeXmlNode parent = OfficeXmlNode.FromSdk(new Styles());
-            foreach (OfficeXmlNode style in Create(parent, rightTabTwips)) yield return (Style)style.SdkElement!;
-        }
-
-        internal static void EnsureDefined(StyleDefinitionsPart? part) {
-            if (part?.Styles is not { } styles) return;
-            var document = part.OpenXmlPackage as WordprocessingDocument;
-            OfficeXmlNode body = OfficeXmlNode.FromSdk(document?.MainDocumentPart?.Document?.Body);
-            if (EnsureDefined(OfficeXmlNode.FromSdk(styles), body)) styles.Save();
-        }
 
         /// <summary>Adds missing TOC styles while preserving the document's existing definitions.</summary>
         internal static bool EnsureDefined(OfficeXmlNode styles, OfficeXmlNode body) {
