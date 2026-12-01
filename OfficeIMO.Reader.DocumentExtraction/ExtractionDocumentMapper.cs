@@ -8,6 +8,7 @@ namespace OfficeIMO.Reader.DocumentExtraction;
 /// <summary>Projects one OfficeIMO read result onto the shared extraction document model.</summary>
 internal sealed class ExtractionDocumentMapper {
     private const string ColumnHeaderRole = "columnHeader";
+    private const string ListItemRole = "listItem";
 
     private readonly OfficeDocumentReadResult _result;
     private readonly OfficeIMODocumentExtractionOptions _options;
@@ -22,6 +23,10 @@ internal sealed class ExtractionDocumentMapper {
     private readonly HashSet<string> _tableAnchors = new(StringComparer.Ordinal);
     private readonly HashSet<ReaderTable> _duplicateTables = new();
     private readonly Dictionary<OfficeDocumentBlock, OfficeDocumentAsset> _imagesForBlocks = new();
+    private readonly List<ExtractionDocumentSection> _lists = new();
+    private readonly Dictionary<(string Path, int SourceBlock), List<OfficeDocumentLink>> _linksByBlock = new();
+    private readonly HashSet<OfficeDocumentLink> _attachedLinks = new();
+    private int _listBaseLevel;
     private ExtractionDocumentSection? _preamble;
 
     private ExtractionDocumentMapper(OfficeDocumentReadResult result, string identifier, OfficeIMODocumentExtractionOptions options, CancellationToken cancellationToken) {
@@ -49,6 +54,7 @@ internal sealed class ExtractionDocumentMapper {
         AddMetadata();
         AddPageFrames();
         IndexOcrText();
+        IndexLinks();
 
         List<OfficeDocumentContentItem> content = _result.EnumerateContent().ToList();
         IndexTables(content);
@@ -105,6 +111,15 @@ internal sealed class ExtractionDocumentMapper {
             if (key == null || _pagesByKey.ContainsKey(key)) continue;
             _pagesByKey[key] = page;
             GetOrAddFrame(key, number);
+        }
+    }
+
+    private void IndexLinks() {
+        foreach (OfficeDocumentLink link in _result.Links) {
+            if (link.Location.SourceBlockIndex is not int sourceBlock || string.IsNullOrEmpty(link.Text)) continue;
+            var key = (link.Location.Path ?? string.Empty, sourceBlock);
+            if (!_linksByBlock.TryGetValue(key, out List<OfficeDocumentLink>? links)) _linksByBlock[key] = links = new List<OfficeDocumentLink>();
+            links.Add(link);
         }
     }
 
@@ -194,13 +209,19 @@ internal sealed class ExtractionDocumentMapper {
         // block); the structured table is emitted instead.
         if (!string.IsNullOrEmpty(location.BlockAnchor) && _tableAnchors.Contains(location.BlockAnchor!)) return;
 
-        var payload = new TextContent(block.Text) { RawRepresentation = block };
         string? role = MapRole(kind);
+        bool isListItem = role == ListItemRole;
+        // The marker is part of the item text so numbering stays visible to consumers that read text only.
+        string text = isListItem && !string.IsNullOrEmpty(block.Marker) && !block.Text.StartsWith(block.Marker!, StringComparison.Ordinal)
+            ? block.Marker + " " + block.Text
+            : block.Text;
+        var payload = new TextContent(text) { RawRepresentation = block };
         var element = new ExtractionDocumentTextElement(payload, role);
         AddProperty(payload, OfficeIMOExtractionPropertyNames.BlockKind, kind);
         if (!string.IsNullOrEmpty(block.Id)) AddProperty(payload, OfficeIMOExtractionPropertyNames.BlockId, block.Id);
         AddLocationProperties(payload, location);
         AddSources(element.Sources, location, block.Region);
+        AddLinkAnnotations(payload, location);
 
         if (role == "heading") {
             int level = block.Level is int value && value > 0 ? value : 1;
@@ -209,13 +230,67 @@ internal sealed class ExtractionDocumentMapper {
             return;
         }
 
-        if (role == "listItem") {
+        if (isListItem) {
             if (block.Level is int listLevel) AddProperty(payload, OfficeIMOExtractionPropertyNames.ListLevel, listLevel);
             if (!string.IsNullOrEmpty(block.Marker)) AddProperty(payload, OfficeIMOExtractionPropertyNames.ListMarker, block.Marker);
             if (block.ListIndex is int listIndex) AddProperty(payload, OfficeIMOExtractionPropertyNames.ListIndex, listIndex);
+            ListSection(block.Level).Elements.Add(element);
+            return;
         }
 
         CurrentSection().Elements.Add(element);
+    }
+
+    /// <summary>
+    /// Consecutive list items form one list section inside the current section. A deeper level opens a child section
+    /// after the items before it, so the nesting is visible to consumers that only know sections.
+    /// </summary>
+    private ExtractionDocumentSection ListSection(int? level) {
+        if (_lists.Count == 0) {
+            ExtractionDocumentSection parent = CurrentSection();
+            var list = new ExtractionDocumentSection(null);
+            parent.Elements.Add(list);
+            _lists.Add(list);
+            // Readers count list levels from zero or one; the first item of a list sets the base.
+            _listBaseLevel = level ?? 0;
+        }
+        int depth = Math.Max(0, (level ?? _listBaseLevel) - _listBaseLevel);
+        while (_lists.Count - 1 > depth) _lists.RemoveAt(_lists.Count - 1);
+        while (_lists.Count - 1 < depth) {
+            var child = new ExtractionDocumentSection(null);
+            _lists[_lists.Count - 1].Elements.Add(child);
+            _lists.Add(child);
+        }
+        return _lists[_lists.Count - 1];
+    }
+
+    /// <summary>
+    /// Attaches the hyperlinks a reader reported for this block to the matching text, as annotations with a text span.
+    /// A link belongs to a block when both come from the same source block, and it is attached once, to the first block
+    /// that contains its text. Links whose text cannot be found stay in the document-level list only.
+    /// </summary>
+    private void AddLinkAnnotations(TextContent payload, ReaderLocation location) {
+        if (location.SourceBlockIndex is not int sourceBlock) return;
+        if (!_linksByBlock.TryGetValue((location.Path ?? string.Empty, sourceBlock), out List<OfficeDocumentLink>? links)) return;
+        string text = payload.Text;
+        int searchFrom = 0;
+        foreach (OfficeDocumentLink link in links) {
+            if (_attachedLinks.Contains(link) || !SameContainer(location, link.Location)) continue;
+            int start = text.IndexOf(link.Text!, searchFrom, StringComparison.Ordinal);
+            if (start < 0) start = text.IndexOf(link.Text!, StringComparison.Ordinal);
+            if (start < 0) continue;
+            var annotation = new AIAnnotation {
+                AnnotatedRegions = new List<AnnotatedRegion> { new TextSpanAnnotatedRegion { StartIndex = start, EndIndex = start + link.Text!.Length } },
+                AdditionalProperties = new AdditionalPropertiesDictionary { ["kind"] = "link" },
+                RawRepresentation = link
+            };
+            if (!string.IsNullOrWhiteSpace(link.Uri)) annotation.AdditionalProperties["uri"] = link.Uri;
+            if (!string.IsNullOrWhiteSpace(link.DestinationName)) annotation.AdditionalProperties[OfficeIMOExtractionPropertyNames.LinkDestinationName] = link.DestinationName;
+            if (link.DestinationPageNumber is int destinationPage) annotation.AdditionalProperties[OfficeIMOExtractionPropertyNames.LinkDestinationPage] = destinationPage;
+            (payload.Annotations ??= new List<AIAnnotation>()).Add(annotation);
+            _attachedLinks.Add(link);
+            searchFrom = start + link.Text.Length;
+        }
     }
 
     private void AddTable(ReaderTable table, ReaderLocation? location) {
@@ -425,6 +500,7 @@ internal sealed class ExtractionDocumentMapper {
         || (asset.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ?? false);
 
     private ExtractionDocumentSection StartSection(int level) {
+        _lists.Clear();
         while (_headings.Count > 0 && _headings[_headings.Count - 1].Level >= level) _headings.RemoveAt(_headings.Count - 1);
         var section = new ExtractionDocumentSection(null);
         if (_headings.Count == 0) {
@@ -436,7 +512,9 @@ internal sealed class ExtractionDocumentMapper {
         return section;
     }
 
+    /// <summary>The section for the next non-list element. Anything other than a list item closes the open list.</summary>
     private ExtractionDocumentSection CurrentSection() {
+        _lists.Clear();
         if (_headings.Count > 0) return _headings[_headings.Count - 1].Section;
         if (_preamble == null) {
             // Content before the first heading still needs a root section, because documents hold sections only.
@@ -529,26 +607,50 @@ internal sealed class ExtractionDocumentMapper {
         (payload.AdditionalProperties ??= new AdditionalPropertiesDictionary())[key] = value;
     }
 
-    private static string? MapRole(string kind) {
+    /// <summary>
+    /// Maps OfficeIMO block kinds onto the well-known roles of the shared model (camelCase, as published for
+    /// <c>Microsoft.Extensions.DocumentExtraction</c>). Kinds with no shared equivalent, such as speaker notes or
+    /// comments, keep the OfficeIMO kind as their role.
+    /// </summary>
+    internal static string? MapRole(string kind) {
         switch (kind.ToLowerInvariant()) {
-            case "heading":
-                return "heading";
             case "paragraph":
             case "text":
             case "text-block":
             case "":
                 return null;
+            case "title":
+                return "title";
+            case "heading":
+                return "heading";
+            case "caption":
+                return "caption";
+            case "footnote":
+            case "endnote":
+                return "footnote";
             case "list-item":
-                return "listItem";
+            case "listitem":
+                return ListItemRole;
+            case "code":
+            case "code-block":
+            case "codeblock":
+                return "code";
+            case "formula":
+            case "equation":
+            case "math":
+                return "formula";
+            case "quote":
+            case "blockquote":
+                return "quote";
             case "header":
             case "page-header":
                 return "pageHeader";
             case "footer":
             case "page-footer":
                 return "pageFooter";
+            case "page-number":
+                return "pageNumber";
             default:
-                // Custom roles are preserved by the shared model, so footnotes, comments, speaker notes and the like
-                // keep the OfficeIMO kind as their role.
                 return kind;
         }
     }

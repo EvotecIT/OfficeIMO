@@ -39,8 +39,13 @@ foreach (ExtractionDocumentElement element in document.EnumerateContent()) {
 ```
 
 The media type selects the format when the identifier has no matching extension, so uploads named `upload-42` work.
-An empty media type leaves the choice to the identifier's extension and content detection. The client never disposes
-the stream.
+When you don't know the media type, pass `application/octet-stream`: it means "detect it", and the client falls back
+to the identifier's extension and content detection. It also passes through middleware such as `UseLogging()`, which
+rejects an empty media type. The client never disposes the stream.
+
+```csharp
+ExtractionDocument document = await client.ExtractAsync(stream, "upload-42", "application/octet-stream");
+```
 
 If you already have an `OfficeDocumentReadResult`, `result.ToExtractionDocument("id")` does the same mapping without
 reading again.
@@ -71,15 +76,33 @@ the container is used. `GetService(typeof(OfficeDocumentReader))` returns the re
 | Headings | Nested `ExtractionDocumentSection`s; the heading is the first element, with role `heading` and `HeadingLevel` |
 | Content before the first heading | A root section without a heading |
 | Paragraphs | `ExtractionDocumentTextElement` without a role |
-| List items | Role `listItem`; level, marker and index in additional properties |
-| Page headers and footers | Roles `pageHeader` and `pageFooter` |
-| Footnotes, comments, speaker notes, captions, code and other block kinds | The OfficeIMO kind as the role, for example `footnote` or `speaker-notes` |
+| Lists | A section per list, with a child section for each deeper level; items have role `listItem` and the marker in their text (`1. First step`) |
+| Hyperlinks | An `AIAnnotation` on the text with a `TextSpanAnnotatedRegion` over the link text, and `kind` = `link` and `uri` in its `AdditionalProperties` |
+| Other block kinds | A well-known role (below), otherwise the OfficeIMO kind, for example `speaker-notes` or `comment` |
 | Tables | `ExtractionDocumentTableElement`; a source header row becomes cells with role `columnHeader` |
 | Images | `ExtractionDocumentImageElement` with the bytes as `DataContent`, alternative text, and OCR text when an OCR processor ran |
 | Pages, slides, sheets | `SourcePages` (`page-N`, `slide-N`, `sheet-Name`), referenced from each element's `Sources` |
 | PDF geometry | Page dimensions in points with a bottom-left origin, and polygons for regions with an area |
 | Title, author, subject, keywords and format metadata | `ExtractionDocument.Metadata` |
 | The full OfficeIMO result | `ExtractionDocument.RawRepresentation`; each payload's `RawRepresentation` holds its block, table or asset |
+
+Block kinds map to the well-known camelCase roles of the shared model:
+
+| Role | OfficeIMO block kinds |
+| --- | --- |
+| `title` | `title` |
+| `heading` | `heading` |
+| `caption` | `caption` |
+| `footnote` | `footnote`, `endnote` |
+| `listItem` | `list-item` |
+| `code` | `code`, `code-block` |
+| `formula` | `formula`, `equation`, `math` |
+| `quote` | `quote`, `blockquote` |
+| `pageHeader`, `pageFooter`, `pageNumber` | `header`, `footer`, `page-number` and their `page-` forms |
+| `columnHeader` | Table header cells |
+
+The original kind stays in `officeimo.blockKind`. Row header cells (`rowHeader`) are not reported, because the
+OfficeIMO table model does not record them yet.
 
 Data the shared model has no slot for goes into `AIContent.AdditionalProperties` on the element payload, or into
 `ExtractionDocument.Metadata` for document-wide lists. The keys are constants on `OfficeIMOExtractionPropertyNames`:
@@ -88,13 +111,15 @@ Data the shared model has no slot for goes into `AIContent.AdditionalProperties`
 | --- | --- | --- |
 | `officeimo.blockKind`, `officeimo.blockId`, `officeimo.blockAnchor` | Text payloads | OfficeIMO block kind, identifier and source anchor |
 | `officeimo.headingPath` | Any payload | Heading path, such as `Intro > Scope` |
-| `officeimo.listLevel`, `officeimo.listMarker`, `officeimo.listIndex` | List items | Nesting depth, displayed marker, ordered index |
+| `officeimo.listLevel`, `officeimo.listMarker`, `officeimo.listIndex` | List items | Nesting depth as the reader reports it, displayed marker, ordered index |
+| `officeimo.destinationName`, `officeimo.destinationPage` | Link annotations | Target of a link inside the document |
 | `officeimo.sheet`, `officeimo.a1Range` | Spreadsheet content | Worksheet name and cell range |
 | `officeimo.slide` | Presentation content | Slide number |
 | `officeimo.tableTitle`, `officeimo.tableKind`, `officeimo.tableTruncated`, `officeimo.tableTotalRowCount` | Table payloads | Table details and truncation |
 | `officeimo.assetId`, `officeimo.assetTitle`, `officeimo.assetFileName`, `officeimo.imageWidth`, `officeimo.imageHeight` | Image payloads | Asset details |
 | `officeimo.ocrProvider`, `officeimo.ocrConfidence` | Image payloads | OCR provenance |
-| `officeimo.links`, `officeimo.formFields`, `officeimo.diagnostics` | Document metadata | Lists of string-keyed dictionaries |
+| `officeimo.links` | Document metadata | Every link the reader reported, including those without a text element to attach to (PDF link areas, spreadsheet cell links) |
+| `officeimo.formFields`, `officeimo.diagnostics` | Document metadata | Lists of string-keyed dictionaries |
 | `officeimo.inputKind`, `officeimo.sourceHash` | Document metadata | Detected format and SHA-256 of the source |
 
 ## Options
@@ -112,3 +137,5 @@ property are rejected with `NotSupportedException`, as the abstraction requires 
 - PDF text lines are reported as baselines, so text elements reference their page without a polygon. Tables and images
   carry polygons.
 - Word images have no position in the read result, so they are placed in a trailing section.
+- Links are attached to text for formats whose reader ties a link to its paragraph (Word, PowerPoint, OpenDocument,
+  HTML). PDF links and spreadsheet cell links appear in `officeimo.links` only.

@@ -43,6 +43,7 @@ public sealed class ExtractionMappingTests {
 
         var element = Assert.IsType<ExtractionDocumentTextElement>(Assert.Single(document.EnumerateContent()));
         Assert.Equal("listItem", element.Role);
+        Assert.Equal("2. Second step", Text(element));
         Assert.Null(element.HeadingLevel);
         AdditionalPropertiesDictionary properties = element.Content!.AdditionalProperties!;
         Assert.Equal(1, properties[OfficeIMOExtractionPropertyNames.ListLevel]);
@@ -50,18 +51,85 @@ public sealed class ExtractionMappingTests {
         Assert.Equal(2, properties[OfficeIMOExtractionPropertyNames.ListIndex]);
     }
 
+    [Fact]
+    public void ListItemsNestInSectionsByLevel() {
+        OfficeDocumentBlock Item(string text, int level, string marker) {
+            OfficeDocumentBlock block = Block("list-item", text, level);
+            block.Marker = marker;
+            return block;
+        }
+        OfficeDocumentReadResult result = Result(ReaderInputKind.Word,
+            Block("heading", "Steps", level: 1),
+            Item("Prepare", 0, "1."),
+            Item("Check power", 1, "a."),
+            Item("Check cables", 1, "b."),
+            Item("1. Run", 0, "1."),
+            Block("paragraph", "After the list"),
+            Item("Other list", 0, "-"));
+
+        ExtractionDocument document = result.ToExtractionDocument("doc");
+
+        ExtractionDocumentSection steps = Assert.Single(document.Sections);
+        var list = Assert.IsType<ExtractionDocumentSection>(steps.Elements[1]);
+        Assert.Equal("1. Prepare", Text(list.Elements[0]));
+        var nested = Assert.IsType<ExtractionDocumentSection>(list.Elements[1]);
+        Assert.Equal(new[] { "a. Check power", "b. Check cables" }, nested.Elements.Select(Text).ToArray());
+        // A marker the reader already put in the text is not repeated.
+        Assert.Equal("1. Run", Text(list.Elements[2]));
+        Assert.Equal("After the list", Text(steps.Elements[2]));
+        Assert.Equal("- Other list", Text(Assert.Single(Assert.IsType<ExtractionDocumentSection>(steps.Elements[3]).Elements)));
+    }
+
     [Theory]
     [InlineData("paragraph", null)]
+    [InlineData("title", "title")]
+    [InlineData("caption", "caption")]
+    [InlineData("footnote", "footnote")]
+    [InlineData("endnote", "footnote")]
+    [InlineData("code", "code")]
+    [InlineData("equation", "formula")]
+    [InlineData("quote", "quote")]
+    [InlineData("blockquote", "quote")]
     [InlineData("header", "pageHeader")]
     [InlineData("footer", "pageFooter")]
-    [InlineData("footnote", "footnote")]
+    [InlineData("page-number", "pageNumber")]
     [InlineData("speaker-notes", "speaker-notes")]
-    public void BlockKindsMapToSharedOrPreservedRoles(string kind, string? expectedRole) {
+    public void BlockKindsMapToWellKnownOrPreservedRoles(string kind, string? expectedRole) {
         ExtractionDocument document = Result(ReaderInputKind.Word, Block(kind, "Text")).ToExtractionDocument("doc");
 
         var element = Assert.IsType<ExtractionDocumentTextElement>(Assert.Single(document.EnumerateContent()));
         Assert.Equal(expectedRole, element.Role);
         Assert.Equal(kind, element.Content!.AdditionalProperties![OfficeIMOExtractionPropertyNames.BlockKind]);
+    }
+
+    [Fact]
+    public void LinksFromTheSameSourceBlockBecomeTextSpanAnnotations() {
+        OfficeDocumentBlock paragraph = Block("paragraph", "Open the guide, then the guide index.");
+        paragraph.Location.SourceBlockIndex = 3;
+        OfficeDocumentBlock other = Block("paragraph", "The guide elsewhere.");
+        other.Location.SourceBlockIndex = 4;
+        OfficeDocumentReadResult result = Result(ReaderInputKind.Word, paragraph, other);
+        result.Links = new[] {
+            new OfficeDocumentLink { Kind = "uri", Text = "guide", Uri = "https://example.test/guide", Location = new ReaderLocation { SourceBlockIndex = 3 } },
+            new OfficeDocumentLink { Kind = "internal", Text = "guide index", DestinationName = "index", Location = new ReaderLocation { SourceBlockIndex = 3 } },
+            new OfficeDocumentLink { Kind = "uri", Text = "missing", Uri = "https://example.test/missing", Location = new ReaderLocation { SourceBlockIndex = 3 } }
+        };
+
+        ExtractionDocument document = result.ToExtractionDocument("doc");
+
+        ExtractionDocumentElement[] content = document.EnumerateContent().ToArray();
+        IList<AIAnnotation> annotations = content[0].Content!.Annotations!;
+        Assert.Equal(2, annotations.Count);
+        var first = Assert.IsType<TextSpanAnnotatedRegion>(Assert.Single(annotations[0].AnnotatedRegions!));
+        Assert.Equal((9, 14), (first.StartIndex!.Value, first.EndIndex!.Value));
+        Assert.Equal("https://example.test/guide", annotations[0].AdditionalProperties!["uri"]);
+        // Repeated text is matched in order, so the second link lands on its own occurrence.
+        var second = Assert.IsType<TextSpanAnnotatedRegion>(Assert.Single(annotations[1].AnnotatedRegions!));
+        Assert.Equal((25, 36), (second.StartIndex!.Value, second.EndIndex!.Value));
+        Assert.Equal("link", annotations[1].AdditionalProperties!["kind"]);
+        Assert.Equal("index", annotations[1].AdditionalProperties![OfficeIMOExtractionPropertyNames.LinkDestinationName]);
+        Assert.Null(content[1].Content!.Annotations);
+        Assert.Equal(3, Assert.IsType<List<Dictionary<string, object?>>>(document.Metadata[OfficeIMOExtractionPropertyNames.Links]).Count);
     }
 
     [Fact]

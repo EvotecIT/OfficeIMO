@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Documents;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
@@ -121,7 +122,8 @@ public sealed class ExtractionFixtureTests {
         ExtractionDocumentSection guide = extracted.Sections.Single(section => section.Elements.FirstOrDefault() is ExtractionDocumentTextElement { Role: "heading" } heading && Text(heading) == "Guide");
         ExtractionDocumentSection steps = Assert.Single(guide.Elements.OfType<ExtractionDocumentSection>());
         Assert.Equal(2, Assert.IsType<ExtractionDocumentTextElement>(steps.Elements[0]).HeadingLevel);
-        Assert.Equal(2, steps.Elements.OfType<ExtractionDocumentTextElement>().Count(element => element.Role == "listItem"));
+        ExtractionDocumentSection list = Assert.Single(steps.Elements.OfType<ExtractionDocumentSection>());
+        Assert.Equal(new[] { "- Open", "- Close" }, list.Elements.OfType<ExtractionDocumentTextElement>().Where(element => element.Role == "listItem").Select(Text).ToArray());
         // The reader also projects the table from its text chunk; only one table may come out.
         ExtractionDocumentTableElement table = Assert.Single(extracted.EnumerateContent().OfType<ExtractionDocumentTableElement>());
         Assert.Contains(table, steps.Elements);
@@ -131,6 +133,39 @@ public sealed class ExtractionFixtureTests {
         ExtractionDocumentImageElement image = Assert.Single(steps.Elements.OfType<ExtractionDocumentImageElement>());
         Assert.Equal("Dot", image.AlternativeText);
         Assert.DoesNotContain(extracted.EnumerateContent(), element => element is ExtractionDocumentTextElement { Role: "image" });
+    }
+
+    [Fact]
+    public async Task HtmlLinksAreAttachedToTheirText() {
+        const string html = "<html><body><p>See the <a href=\"https://example.test/pricing\">pricing page</a> for details.</p></body></html>";
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(html), "links.html");
+
+        var paragraph = Assert.IsType<TextContent>(Assert.Single(extracted.EnumerateContent()).Content);
+        AssertLink(paragraph, "pricing page", "https://example.test/pricing");
+    }
+
+    [Fact]
+    public async Task WordHyperlinksAreAttachedToTheirParagraph() {
+        byte[] bytes;
+        using (WordDocument document = WordDocument.Create()) {
+            WordParagraph paragraph = document.AddParagraph("Read the ");
+            paragraph.AddHyperLink("handbook", new Uri("https://example.test/handbook"));
+            bytes = document.ToBytes();
+        }
+
+        ExtractionDocument extracted = await ExtractAsync(bytes, "links.docx");
+
+        var paragraphText = Assert.IsType<TextContent>(Assert.Single(extracted.EnumerateContent(), element => Text(element).Contains("handbook")).Content);
+        AssertLink(paragraphText, "handbook", "https://example.test/handbook");
+    }
+
+    internal static void AssertLink(TextContent text, string linkText, string uri) {
+        AIAnnotation annotation = Assert.Single(text.Annotations!);
+        var span = Assert.IsType<TextSpanAnnotatedRegion>(Assert.Single(annotation.AnnotatedRegions!));
+        Assert.Equal(linkText, text.Text.Substring(span.StartIndex!.Value, span.EndIndex!.Value - span.StartIndex.Value));
+        Assert.Equal("link", annotation.AdditionalProperties!["kind"]);
+        Assert.Equal(uri, annotation.AdditionalProperties["uri"]);
     }
 
     [Fact]
