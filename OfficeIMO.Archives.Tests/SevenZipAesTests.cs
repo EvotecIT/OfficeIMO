@@ -72,7 +72,9 @@ public sealed class SevenZipAesTests {
         Assert.Equal("7Z_PASSWORD_REQUIRED", entry.Diagnostic?.Code);
         Assert.False(Assert.Throws<ArchivePasswordException>(() => missing.PlanRead(new[] { entry.Ordinal })).PasswordSupplied);
         Assert.False(Assert.Throws<ArchivePasswordException>(() => missing.OpenRead(entry.Ordinal)).PasswordSupplied);
-        Assert.Equal("7Z_PASSWORD_REQUIRED", Assert.Single(missing.Verify().Members).Code);
+        ArchiveMemberVerification outcome = Assert.Single(missing.Verify().Members);
+        Assert.Equal(ArchiveVerificationStatus.Unsupported, outcome.Status);
+        Assert.Equal("7Z_PASSWORD_REQUIRED", outcome.Code);
 
         using var wrong = ArchiveInspector.Open(source, new ArchiveInspectionOptions { SevenZipPassword = WrongPassword });
         using var destination = new MemoryStream();
@@ -107,6 +109,15 @@ public sealed class SevenZipAesTests {
     [InlineData("hand-truncated-archive")]
     public void RefusesMalformedStoredDataBeforeNeedingACredential(string fixture) =>
         Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadSevenZip(Fixture(fixture + ".7z")));
+
+    [Fact]
+    public void VerificationReportsDamagedStoredPackWithoutACredential() {
+        using var source = new MemoryStream(Fixture("hand-packed-crc-bad.7z"), writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        ArchiveMemberVerification outcome = Assert.Single(inspection.Verify().Members);
+        Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
+        Assert.Equal("ARCHIVE_INTEGRITY", outcome.Code);
+    }
 
     [Theory]
     [InlineData("hand-packed-crc-bad", true)]
