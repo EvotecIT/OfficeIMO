@@ -112,8 +112,8 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                     prev is not SoftBreakInline && cur is not SoftBreakInline) sb.Append(' ');
             }
             int start = sb.Length;
-            AppendMarkdown(sb, _inlines[i], context);
-            if (_inlines[i] is MarkdownTextRun or LineStartEscapedTextRun) DropUnneededLeadingParenthesisEscape(sb, start);
+            bool overridden = AppendMarkdown(sb, _inlines[i], context);
+            if (!overridden && _inlines[i] is MarkdownTextRun or LineStartEscapedTextRun) DropUnneededLeadingParenthesisEscape(sb, start);
             MarkdownRenderContext.ThrowIfCancellationRequested();
         }
     }
@@ -136,12 +136,13 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
             : new MarkdownInlineMarkdownRenderContext(options, MarkdownRenderContext.WriteContext);
     }
 
-    private static void AppendMarkdown(StringBuilder sb, IMarkdownInline node, MarkdownInlineMarkdownRenderContext? context) {
+    // Returns true when a render extension wrote the inline; its output is kept exactly as returned.
+    private static bool AppendMarkdown(StringBuilder sb, IMarkdownInline node, MarkdownInlineMarkdownRenderContext? context) {
         var overridden = TryRenderInlineSyntaxMarkdownOverride(node, context)
             ?? TryRenderInlineMarkdownOverride(node, context);
         if (overridden != null) {
             sb.Append(overridden);
-            return;
+            return true;
         }
 
         if (node is IMarkdownAppendableMarkdownInline appendable) {
@@ -151,10 +152,11 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                 sb.Append(MarkdownAttributeBlockRenderer.RenderInlineTrailing(markdownObject.Attributes));
             }
 
-            return;
+            return false;
         }
 
         sb.Append(MarkdownInlineAttributeRenderer.RenderMarkdown(node, GetRenderable(node).RenderMarkdown()));
+        return false;
     }
 
     internal string RenderMarkdownWithTextEscaper(Func<string?, string> textEscaper) {

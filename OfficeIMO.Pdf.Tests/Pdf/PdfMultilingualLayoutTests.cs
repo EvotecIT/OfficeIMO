@@ -85,6 +85,41 @@ public sealed class PdfMultilingualLayoutTests {
         Assert.Equal(Lines(upright), Lines(rotated));
     }
 
+    [Theory]
+    [InlineData(600D)]
+    [InlineData(-600D)]
+    public void PageTextOfNearlyQuarterTurnLinesKeepsTheirOrderFarAlongTheBaseline(double along) {
+        // Text at 88.5°: the second line sits 12pt below the first in the text's frame but starts 600pt away
+        // along the baseline, so ordering by the snapped 90° frame could read it first.
+        double radians = 88.5D * Math.PI / 180D, cos = Math.Cos(radians), sin = Math.Sin(radians);
+        string Line(double x, double y, string text) => string.Format(System.Globalization.CultureInfo.InvariantCulture,
+            "BT /F1 10 Tf {0:0.######} {1:0.######} {2:0.######} {3:0.######} {4:0.###} {5:0.###} Tm ({6}) Tj ET\n",
+            cos, sin, -sin, cos, x, y, text);
+        string content = Line(300D, 400D, "First line")
+            + Line(300D + 12D * sin + along * cos, 400D - 12D * cos + along * sin, "Second line");
+        var objects = new[] {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 -400 800 1200] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+            "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        };
+        var pdf = new StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (int index = 0; index < objects.Length; index++) {
+            offsets.Add(pdf.Length);
+            pdf.Append(index + 1).Append(" 0 obj\n").Append(objects[index]).Append("\nendobj\n");
+        }
+        int xref = pdf.Length;
+        pdf.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
+        foreach (int offset in offsets) pdf.Append(offset.ToString("0000000000")).Append(" 00000 n \n");
+        pdf.Append("trailer\n<< /Size ").Append(objects.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
+
+        string text = Assert.Single(PdfReadDocument.Open(Encoding.ASCII.GetBytes(pdf.ToString())).Pages).ExtractText();
+
+        Assert.Equal(new[] { "First line", "Second line" }, Lines(text));
+    }
+
     private static string[] Lines(string value) =>
         value.Split('\n').Select(Normalize).Where(static line => line.Length > 0).ToArray();
 

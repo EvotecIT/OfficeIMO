@@ -56,7 +56,8 @@ internal static partial class MarkdownEscaper {
 
         // Titles cannot contain line breaks in Markdown link/image syntax; normalize them to spaces.
         var t = title!.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
-        t = EscapeText(t);
+        // A title may end up in parentheses, where an unescaped '(' or ')' would end it early, so both stay escaped.
+        t = Escape(t, GeneralReserved);
 
         // Prefer a delimiter that doesn't occur in the title, to avoid having to escape it.
         if (t.IndexOf('"') < 0) return " \"" + EscapeTitleContent(t, '"') + "\"";

@@ -66,6 +66,33 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
     }
 
     [Fact]
+    public void BaseElementDoesNotMoveTheLocalFileBoundary() {
+        File.WriteAllText(_page, "<html><head><base href='" + new Uri(Path.Combine(_root, "anchor.html")).AbsoluteUri + "'></head><body>"
+            + "<img src='outside.png' width='20' height='20' alt='outside'></body></html>");
+        var options = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() };
+
+        byte[] pdf = HtmlConversionDocument.Load(_page).ToPdf(options).ToBytes();
+
+        Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
+    }
+
+    [Fact]
+    public void LinkInsideTheDocumentDirectoryDoesNotReachFilesOutsideIt() {
+        string link = Path.Combine(_root, "report", "images", "linked.png");
+        try {
+            File.CreateSymbolicLink(link, Path.Combine(_root, "outside.png"));
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException) {
+            return; // Creating links needs a privilege that this machine does not grant.
+        }
+        File.WriteAllText(_page, "<html><body><img src='images/linked.png' width='20' height='20' alt='linked'></body></html>");
+        var options = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() };
+
+        byte[] pdf = HtmlConversionDocument.Load(_page).ToPdf(options).ToBytes();
+
+        Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
+    }
+
+    [Fact]
     public void DefaultHostPolicyDoesNotReadLocalFiles() {
         byte[] pdf = HtmlConversionDocument.Load(_page).ToPdf(new HtmlPdfExportOptions(), out _).ToBytes();
 

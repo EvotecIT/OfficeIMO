@@ -4,6 +4,17 @@ using Xunit;
 namespace OfficeIMO.Tests.MarkdownSuite {
     public class Markdown_Inline_Escaping_Tests {
         [Fact]
+        public void LinkTitleInParenthesesKeepsTheLinkWhenTheTitleHasBothQuotesAndAParenthesis() {
+            var document = MarkdownDocument.Create();
+            document.Add(new ParagraphBlock(new InlineSequence().AddRaw(new LinkInline("label", "https://example.com", "a \"b\" 'c' (d"))));
+
+            MarkdownDocument reread = MarkdownReader.Parse(document.ToMarkdown());
+
+            LinkInline link = Assert.IsType<LinkInline>(Assert.Single(Assert.IsType<ParagraphBlock>(Assert.Single(reread.Blocks)).Inlines.Nodes));
+            Assert.Equal("a \"b\" 'c' (d", link.Title);
+        }
+
+        [Fact]
         public void TextRun_EscapesReservedCharacters() {
             var run = new MarkdownTextRun("[demo](test)|back\\slash");
 
