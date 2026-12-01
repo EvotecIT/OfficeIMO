@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel {
             }, out value);
         }
 
-        private T ReadWorkbookMarkup<T>(Func<OfficeXmlNode, T> read) {
+        internal T ReadWorkbookMarkup<T>(Func<OfficeXmlNode, T> read) {
             if (TryReadOwnedPackage((package, workbook) => read(ReadPartRoot(package, workbook.WorkbookPartName)), out T owned))
                 return owned;
             return Locking.ExecuteRead(EnsureLock(), () => read(ExcelPartRef.Workbook(this).Root));

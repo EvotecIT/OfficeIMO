@@ -81,7 +81,7 @@ public sealed class Scalars {
     public TimeOnly Clock { get; set; }
 #endif
     public TimeSpan Elapsed { get; set; }
-    public TomlDateTime Raw { get; set; }
+    public TomlDateTime Raw { get; set; } = TomlDateTime.FromDate(2024, 2, 29);
     public Guid Id { get; set; }
     public Uri? Link { get; set; }
     public byte[]? Blob { get; set; }

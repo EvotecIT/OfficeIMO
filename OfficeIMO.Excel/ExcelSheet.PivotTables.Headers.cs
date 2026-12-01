@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -76,29 +75,6 @@ namespace OfficeIMO.Excel {
             string baseName = string.IsNullOrWhiteSpace(name) ? "PivotTable" : name!.Trim();
             var existing = new HashSet<string>(existingNames, StringComparer.OrdinalIgnoreCase);
             if (!existing.Contains(baseName)) return baseName;
-            int i = 2;
-            string candidate;
-            do {
-                candidate = $"{baseName}{i}";
-                i++;
-            } while (existing.Contains(candidate));
-            return candidate;
-        }
-
-        private static string EnsureUniquePivotTableName(string? name, IEnumerable<PivotTablePart> pivotTableParts) {
-            string baseName = string.IsNullOrWhiteSpace(name) ? "PivotTable" : name!.Trim();
-            HashSet<string>? existing = null;
-            foreach (var pivotPart in pivotTableParts) {
-                string? existingName = pivotPart.ReadPivotTableDefinitionXml()?.Name;
-                if (string.IsNullOrWhiteSpace(existingName)) {
-                    continue;
-                }
-
-                existing ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                existing.Add(existingName!);
-            }
-
-            if (existing == null || !existing.Contains(baseName)) return baseName;
             int i = 2;
             string candidate;
             do {

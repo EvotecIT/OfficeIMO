@@ -1,5 +1,4 @@
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -34,19 +33,17 @@ internal sealed class XlsbSheetStructure {
         if (Bindings.Count == 0 || Bindings.Count > 32767 || Bindings.Select(binding => binding.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Bindings.Count)
             throw new NotSupportedException("Native XLSB requires a nonempty collection of uniquely named sheets.");
         Changed = _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
-            || binding.Name != binding.Original.Name || State(binding) != source.Sheets[binding.Original.NativeIndex].State);
+            || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
         uint keptNames = 0;
         for (int index = 0; index < source.DefinedNames.Count; index++) {
             uint scope = source.DefinedNames[index].LocalSheetIndex;
             NameIndexes[checked((uint)index + 1)] = scope != uint.MaxValue && Map(checked((int)scope)) < 0 ? null : ++keptNames;
         }
         foreach (var binding in Bindings.Where(binding => binding.Original != null))
-            PartNames.Add(binding.Part.Uri.OriginalString, source.Sheets[binding.Original!.NativeIndex].PartName!);
+            PartNames.Add(binding.Part.Name, source.Sheets[binding.Original!.NativeIndex].PartName!);
     }
 
     internal int Map(int oldIndex) => Bindings.FirstOrDefault(binding => binding.Original?.NativeIndex == oldIndex)?.Index ?? -1;
-    internal static uint State(ExcelLegacySheetBindings.Binding binding) => binding.Element.State?.Value == SheetStateValues.VeryHidden ? 2U
-        : binding.Element.State?.Value == SheetStateValues.Hidden ? 1U : 0U;
 
     internal void PreparePackage(ExcelDocument document, string workbookPartName, IReadOnlyCollection<string> existingNames,
         byte[] workbookBytes, byte[] relationshipBytes, byte[] contentTypeBytes, IDictionary<string, byte[]> replacements, ISet<string> deletions, long maximumBytes) {
@@ -65,7 +62,7 @@ internal sealed class XlsbSheetStructure {
             } else {
                 int index = 1; string path;
                 do { path = directory + "worksheets/sheet" + index++ + ".bin"; } while (!paths.Add(path));
-                PartNames.Add(binding.Part.Uri.OriginalString, path);
+                PartNames.Add(binding.Part.Name, path);
                 index = 1; do { relationshipId = "rId" + index++; } while (!ids.Add(relationshipId));
                 nativeId = checked(++tabId);
                 relationships.Root!.Add(new XElement(Relationships + "Relationship", new XAttribute("Id", relationshipId),
@@ -74,7 +71,7 @@ internal sealed class XlsbSheetStructure {
                 types.Root!.Add(new XElement(ContentTypes + "Override", new XAttribute("PartName", "/" + path), new XAttribute("ContentType", WorksheetType)));
             }
             using var payload = new MemoryStream();
-            Put(payload, State(binding)); Put(payload, nativeId); Wide(payload, relationshipId); Wide(payload, binding.Name);
+            Put(payload, binding.State); Put(payload, nativeId); Wide(payload, relationshipId); Wide(payload, binding.Name);
             bundles.Add(payload.ToArray());
         }
         foreach (var old in _source.Sheets.Select((sheet, index) => (sheet, index)).Where(item => Map(item.index) < 0)) {

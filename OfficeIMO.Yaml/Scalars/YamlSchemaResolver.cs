@@ -28,7 +28,7 @@ public enum YamlScalarKind : byte {
 /// YAML 1.1 types (https://yaml.org/type/). Matching works on spans and never allocates. The document model reuses
 /// it for typed reads, so resolution stays identical between the reader and the model.
 /// </summary>
-internal static class YamlSchemaResolver {
+internal static partial class YamlSchemaResolver {
     public const string TagPrefix = "tag:yaml.org,2002:";
 
     /// <summary>Resolves an untagged plain scalar.</summary>
@@ -418,6 +418,14 @@ internal static class YamlSchemaResolver {
 
     private static bool IsInfinity(ReadOnlySpan<char> s) => Is(s, ".inf") || Is(s, ".Inf") || Is(s, ".INF");
 
+    /// <summary>Returns whether <paramref name="s"/> is floating-point syntax under <paramref name="schema"/>.</summary>
+    public static bool IsFloat(ReadOnlySpan<char> s, YamlSchema schema) => schema switch {
+        YamlSchema.Failsafe => false,
+        YamlSchema.Json => IsJsonFloat(s),
+        YamlSchema.Yaml11 => IsFloat11(s),
+        _ => IsFloatCore(s)
+    };
+
     public static bool TryParseDouble(ReadOnlySpan<char> s, YamlSchema schema, out double value) {
         value = 0;
         switch (schema) {
@@ -460,12 +468,7 @@ internal static class YamlSchemaResolver {
                 || (schema == YamlSchema.Yaml11 && Unprefixed11(s));
             return decimalDigits && ParseDecimalText(s, out value);
         }
-        bool isFloat = schema switch {
-            YamlSchema.Json => IsJsonFloat(s),
-            YamlSchema.Yaml11 => IsFloat11(s),
-            _ => IsFloatCore(s)
-        };
-        if (!isFloat) return false;
+        if (!IsFloat(s, schema)) return false;
         int i = s.Length > 0 && (s[0] == '-' || s[0] == '+') ? 1 : 0;
         if (IsNaN(s) || IsInfinity(s.Slice(i))) return false;
         if (schema == YamlSchema.Yaml11 && s.IndexOf(':') >= 0) {

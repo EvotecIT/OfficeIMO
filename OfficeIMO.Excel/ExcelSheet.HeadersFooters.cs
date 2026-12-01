@@ -1,9 +1,6 @@
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 using System.Globalization;
 using System.Xml;
@@ -514,26 +511,29 @@ namespace OfficeIMO.Excel {
             SetHeaderFooterPicturePlaceholder(worksheetRoot, position, isHeader);
             OfficeXmlNode legacy = worksheetRoot.Child(WorksheetMarkup, "legacyDrawingHF");
             string? id = legacy.Attribute(OfficeXmlNamespaces.Relationships, "id");
-            VmlDrawingPart vmlPart;
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            ExcelPartRef vmlPart;
             if (!string.IsNullOrEmpty(id)) {
-                vmlPart = (VmlDrawingPart)_worksheetPart.GetPartById(id!);
+                vmlPart = worksheet.GetPartById(id);
+                if (vmlPart.Kind != ExcelPartKind.VmlDrawing)
+                    throw new InvalidDataException("The worksheet header/footer drawing relationship does not target a VML part.");
             } else {
-                vmlPart = _worksheetPart.AddNewPart<VmlDrawingPart>();
-                SetHeaderFooterDrawingRelationship(worksheetRoot, _worksheetPart.GetIdOfPart(vmlPart));
+                vmlPart = worksheet.AddNewPart(ExcelPartKind.VmlDrawing);
+                SetHeaderFooterDrawingRelationship(worksheetRoot, worksheet.GetIdOfPart(vmlPart)!);
             }
 
-            ImagePart imagePart = vmlPart.AddImagePart(ToImagePartType(contentType));
-            using (var source = new MemoryStream(imageBytes, writable: false)) imagePart.FeedData(source);
+            (string imageContentType, string imageExtension) = ToImagePartContentType(contentType);
+            ExcelPartRef imagePart = vmlPart.AddVmlImagePart(imageContentType, imageExtension);
+            imagePart.Feed(imageBytes);
             CommitCommentVmlChanges();
             XDocument vml;
-            using (Stream drawing = vmlPart.GetStream(FileMode.Open, FileAccess.Read)) vml = LoadOrCreateHeaderFooterVmlDocument(drawing);
-            UpsertHeaderFooterVmlShape(vml, shape, vmlPart.GetIdOfPart(imagePart), widthPoints, heightPoints);
+            using (Stream drawing = vmlPart.OpenRead()) vml = LoadOrCreateHeaderFooterVmlDocument(drawing);
+            UpsertHeaderFooterVmlShape(vml, shape, vmlPart.GetIdOfPart(imagePart)!, widthPoints, heightPoints);
             using (var output = new MemoryStream()) {
                 vml.Save(output, SaveOptions.DisableFormatting);
-                output.Position = 0;
-                vmlPart.FeedData(output);
+                vmlPart.Feed(output.ToArray());
             }
-            ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+            worksheet.SaveRoot();
         }
 
         private static void SetHeaderFooterPicturePlaceholder(OfficeXmlNode worksheet, ExcelHeaderFooterPosition position, bool isHeader) {
@@ -572,29 +572,15 @@ namespace OfficeIMO.Excel {
         }
 
         internal void CleanupHeaderFooterPictureArtifacts() {
-            var ws = WorksheetRoot;
-            var legacy = ws.GetFirstChild<LegacyDrawingHeaderFooter>();
-            if (legacy?.Id?.Value is not string legacyRelId || string.IsNullOrWhiteSpace(legacyRelId)) {
-                return;
-            }
+            OfficeXmlNode legacy = WorksheetMetadataRoot.Child(WorksheetMarkup, "legacyDrawingHF");
+            string? id = legacy.Attribute(OfficeXmlNamespaces.Relationships, "id");
+            if (string.IsNullOrWhiteSpace(id)) return;
 
-            OpenXmlPart? legacyPart = null;
-            try {
-                legacyPart = _worksheetPart.GetPartById(legacyRelId);
-            } catch {
-                ws.RemoveChild(legacy);
-                return;
-            }
-
-            if (HeaderFooterContainsPicturePlaceholder()) {
-                return;
-            }
-
-            if (legacyPart is VmlDrawingPart vmlPart) {
-                _worksheetPart.DeletePart(vmlPart);
-            }
-
-            ws.RemoveChild(legacy);
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            ExcelPartRef drawing = worksheet.GetPartById(id);
+            if (drawing.Exists && HeaderFooterContainsPicturePlaceholder()) return;
+            if (drawing.Kind == ExcelPartKind.VmlDrawing) worksheet.DeletePart(drawing);
+            legacy.Remove();
         }
 
         private bool HeaderFooterContainsPicturePlaceholder() =>
