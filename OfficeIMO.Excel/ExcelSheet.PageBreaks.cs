@@ -270,9 +270,21 @@ namespace OfficeIMO.Excel {
             breaks.SetUInt32Attribute("manualBreakCount", manualCount);
         }
 
-        private static IEnumerable<OfficeXmlNode> StructuralPageBreakCollections(OfficeXmlNode worksheet, bool isRowBreak) =>
-            ReadCompatibleMetadataChildren(worksheet, allChoices: true)
-                .Where(child => child.Is(WorksheetMarkup, PageBreakCollectionName(isRowBreak)));
+        private static IEnumerable<OfficeXmlNode> StructuralPageBreakCollections(OfficeXmlNode worksheet, bool isRowBreak) {
+            string collectionName = PageBreakCollectionName(isRowBreak);
+            foreach (OfficeXmlNode child in ReadCompatibleMetadataChildren(worksheet, allChoices: true)) {
+                if (child.Is(WorksheetMarkup, collectionName)) {
+                    yield return child;
+                } else if (child.Is(WorksheetMarkup, "customSheetViews")) {
+                    foreach (OfficeXmlNode view in ReadCompatibleMetadataChildren(child, allChoices: true)) {
+                        if (!view.Is(WorksheetMarkup, "customSheetView")) continue;
+                        foreach (OfficeXmlNode setting in ReadCompatibleMetadataChildren(view, allChoices: true)) {
+                            if (setting.Is(WorksheetMarkup, collectionName)) yield return setting;
+                        }
+                    }
+                }
+            }
+        }
 
         private static IEnumerable<OfficeXmlNode> StructuralPageBreakNodes(OfficeXmlNode worksheet, bool isRowBreak) {
             foreach (OfficeXmlNode collection in StructuralPageBreakCollections(worksheet, isRowBreak))
