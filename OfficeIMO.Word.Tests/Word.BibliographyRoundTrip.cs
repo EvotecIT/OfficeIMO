@@ -155,7 +155,9 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordBookmark bookmark = document.AddBookmark("Original");
         document.Dispose();
 
-        Assert.Empty(bookmark.GetRange().Text);
+        WordRange range = bookmark.GetRange();
+        Assert.Empty(range.Text);
+        document.OpenSdkPackageAfterDispose();
         bookmark.Name = "Edited";
         Assert.Equal("Edited", bookmark.Paragraph.Bookmark!.Name);
     }

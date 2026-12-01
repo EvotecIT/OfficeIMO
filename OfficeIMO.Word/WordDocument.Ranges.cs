@@ -1,6 +1,4 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Internal;
 using System.Text.RegularExpressions;
 
@@ -81,7 +79,7 @@ namespace OfficeIMO.Word {
                                 from = found + 1;
                                 continue;
                             }
-                            ranges.Add(new WordRange(this, (Paragraph)map.Paragraph.SdkElement!, found, (Paragraph)map.Paragraph.SdkElement!, found + text.Length, null, depths));
+                            ranges.Add(new WordRange(this, map.Paragraph, found, map.Paragraph, found + text.Length, fieldDepths: depths));
                             from = found + text.Length;
                         }
                     }
@@ -96,7 +94,7 @@ namespace OfficeIMO.Word {
                     if (found < 0) break;
                     (WordTextMap startMap, int start) = Locate(story, found, atEnd: false);
                     (WordTextMap endMap, int end) = Locate(story, found + text.Length, atEnd: true);
-                    ranges.Add(new WordRange(this, (Paragraph)startMap.Paragraph.SdkElement!, start, (Paragraph)endMap.Paragraph.SdkElement!, end, null, depths));
+                    ranges.Add(new WordRange(this, startMap.Paragraph, start, endMap.Paragraph, end, fieldDepths: depths));
                     searchFrom = found + text.Length;
                 }
             }
@@ -121,7 +119,7 @@ namespace OfficeIMO.Word {
             foreach (List<WordTextMap> story in GetSearchStories(section, out var depths)) {
                 foreach (WordTextMap map in story) {
                     foreach (Match match in pattern.Matches(map.Text)) {
-                        ranges.Add((new WordRange(this, (Paragraph)map.Paragraph.SdkElement!, match.Index, (Paragraph)map.Paragraph.SdkElement!, match.Index + match.Length, null, depths), match));
+                        ranges.Add((new WordRange(this, map.Paragraph, match.Index, map.Paragraph, match.Index + match.Length, fieldDepths: depths), match));
                     }
                 }
             }
@@ -134,21 +132,22 @@ namespace OfficeIMO.Word {
         private List<List<WordTextMap>> GetSearchStories(WordSection? section, out Dictionary<OfficeXmlNode, int> fieldDepths) {
             var stories = new List<List<WordTextMap>>();
             var depths = new Dictionary<OfficeXmlNode, int>();
-            var mappedRoots = new HashSet<OpenXmlElement>(OfficeReferenceEqualityComparer<OpenXmlElement>.Instance);
+            var mappedRoots = new HashSet<OfficeXmlNode>();
             ForEachSearchScope((paragraphs, _) => {
                 var story = new List<WordTextMap>();
-                Paragraph? previous = null;
+                OfficeXmlNode previous = default;
                 foreach (WordParagraph paragraph in paragraphs) {
-                    if (paragraph == null || ReferenceEquals(paragraph._paragraph, previous)) continue;
-                    previous = paragraph._paragraph;
-                    if (!depths.TryGetValue(OfficeXmlNode.FromSdk(previous), out int depth)) {
+                    if (paragraph == null) continue;
+                    OfficeXmlNode node = paragraph.ParagraphNode;
+                    if (node.IsNone || node == previous) continue;
+                    previous = node;
+                    if (!depths.TryGetValue(node, out int depth)) {
                         // One pass per story root records every paragraph; a paragraph outside a story keeps its own markers.
-                        OpenXmlElement? root = previous.Ancestors().FirstOrDefault(ancestor =>
-                            ancestor is Body or Header or Footer or Footnote or Endnote or Comment or TextBoxContent);
-                        if (root != null && mappedRoots.Add(root)) WordTextMap.GetEnteringFieldDepths(OfficeXmlNode.FromSdk(root), depths);
-                        depths.TryGetValue(OfficeXmlNode.FromSdk(previous), out depth);
+                        OfficeXmlNode root = WordRange.FindStoryRoot(node);
+                        if (root.Exists && mappedRoots.Add(root)) WordTextMap.GetEnteringFieldDepths(root, depths);
+                        depths.TryGetValue(node, out depth);
                     }
-                    story.Add(WordTextMap.Build(OfficeXmlNode.FromSdk(previous), depth));
+                    story.Add(WordTextMap.Build(node, depth));
                 }
                 if (story.Count > 0) stories.Add(story);
             }, null, section);

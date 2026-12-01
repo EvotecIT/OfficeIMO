@@ -292,7 +292,7 @@ namespace OfficeIMO.Word {
             string text = WordParagraph.ReadVisibleText(first.Node);
             string suffix = text.Substring(first.End);
             if (suffix.Length > 0 || followingChild.Exists) {
-                OfficeXmlNode continuation = CloneFragmentShell(run, run.WChild("rPr"));
+                OfficeXmlNode continuation = CloneInlineShell(run, run.WChild("rPr"));
                 if (suffix.Length > 0) {
                     OfficeXmlNode suffixText = first.Node.Clone();
                     SetFragmentText(suffixText, suffix);
@@ -313,7 +313,7 @@ namespace OfficeIMO.Word {
             // Each surviving external link needs its own relationship for later edits or removal.
             OfficeXmlNode afterLink = parent.NextSibling;
             if (suffixStart.Exists) {
-                OfficeXmlNode rightLink = CloneFragmentShell(parent);
+                OfficeXmlNode rightLink = CloneInlineShell(parent);
                 MoveFragmentSiblings(suffixStart, rightLink);
                 if (parent.FirstChild.Exists && linkSplit != null) rightLink.SetAttribute(R, "id", linkSplit);
                 parent.InsertAfterSelf(rightLink);
@@ -321,13 +321,6 @@ namespace OfficeIMO.Word {
             }
             if (parent.FirstChild.IsNone) RemoveFragmentHyperlink(parent, changedLinkIds);
             return afterLink;
-        }
-
-        private static OfficeXmlNode CloneFragmentShell(OfficeXmlNode node, OfficeXmlNode retainedChild = default) {
-            OfficeXmlNode shell = node.Clone();
-            foreach (OfficeXmlNode child in shell.Elements().ToArray()) child.Remove();
-            if (retainedChild.Exists) shell.Append(retainedChild.Clone(preserveMarkup: true));
-            return shell;
         }
 
         private static void RemoveFragmentHyperlink(OfficeXmlNode hyperlink, HashSet<string> changedLinkIds) {

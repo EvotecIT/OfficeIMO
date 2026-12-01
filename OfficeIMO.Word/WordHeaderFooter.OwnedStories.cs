@@ -204,6 +204,8 @@ public partial class WordDocument {
             if (pair.OpenXmlPart.Uri.OriginalString != partName) continue;
             if (pair.OpenXmlPart is HeaderPart header) return header.Header;
             if (pair.OpenXmlPart is FooterPart footer) return footer.Footer;
+            if (pair.OpenXmlPart is FootnotesPart footnotes) return footnotes.Footnotes;
+            if (pair.OpenXmlPart is EndnotesPart endnotes) return endnotes.Endnotes;
             if (pair.OpenXmlPart is NumberingDefinitionsPart numbering) return numbering.Numbering;
         }
         return null;

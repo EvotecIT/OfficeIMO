@@ -295,6 +295,12 @@ internal static class WordConverterNodes {
     internal static bool IsModelElement(this OfficeXmlNode element) =>
         element.Exists && element.SdkElement is not OpenXmlUnknownElement;
 
+    internal static OfficeXmlNode CloneSdkShell(OfficeXmlNode element) =>
+        Wrap(((OpenXmlElement)element.SdkElement!).CloneNode(deep: false));
+
+    internal static bool HasSdkAnnotations(OfficeXmlNode element) =>
+        element.SdkElement is OpenXmlElement sdk && sdk.ChildElements.Any(child => child is OpenXmlMiscNode);
+
     /// <summary>
     /// The <c>w:</c> descendants named <paramref name="localName"/> the model can wrap, in document order: the elements
     /// the model's own typed walks return.

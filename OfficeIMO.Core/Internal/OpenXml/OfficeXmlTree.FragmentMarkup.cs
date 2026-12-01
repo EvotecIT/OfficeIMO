@@ -21,11 +21,22 @@ internal sealed partial class OfficeXmlTree {
     }
 
     /// <summary>Moves an element within the tree together with the comments and instructions before it.</summary>
-    internal void MoveWithLeadingMarkup(int node, int destination) {
+    internal void MoveWithLeadingMarkup(int node, int destination, int before = NoNode) {
         byte[]? leading = FragmentGap(node, leading: true);
         Remove(node);
-        Append(destination, node);
+        InsertBefore(destination, node, before);
         if (leading != null) SetFragmentLeadingMarkup(node, leading);
+    }
+
+    /// <summary>Whether an element has a comment or processing instruction between its direct children.</summary>
+    internal bool HasFragmentAnnotations(int element) {
+        if (ContainsMarkup(FragmentGap(element, leading: false))) return true;
+        for (int child = FirstChildOf(element); child != NoNode; child = NextSiblingOf(child)) {
+            if (ContainsMarkup(FragmentGap(child, leading: true))) return true;
+        }
+        return false;
+
+        static bool ContainsMarkup(byte[]? gap) => gap != null && Array.IndexOf(gap, (byte)'<') >= 0;
     }
 
     /// <summary>Removes a wrapper while retaining its children and all source markup between them.</summary>
