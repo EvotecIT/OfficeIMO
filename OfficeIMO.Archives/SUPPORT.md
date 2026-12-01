@@ -108,7 +108,7 @@ metadata and leaves file payloads alone.
 Sizes, entry counts and expansion obey the reader or extraction limits.
 A decoded folder is capped at 256 MiB and combined encoded-header metadata
 at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work accounting includes compressed input, decoded output and
-LZMA and LZMA2 probability-table initialization and resets. The reader rejects encrypted headers and payloads. A folder can apply Delta
+LZMA and LZMA2 probability-table initialization and resets. A folder can apply Delta
 after Copy, LZMA or LZMA2. A data folder can instead apply x86 BCJ, ARM or ARM64.
 The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
 The writer emits plain headers and one Copy stream per nonempty file.
@@ -116,12 +116,42 @@ Extraction preserves authored modification times and unfiltered empty directorie
 Unix execute bits can be restored on supported Unix runtimes.
 
 The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZip/manifest.json)
-cover plain and encoded headers, solid LZMA and LZMA2, Delta, Copy and encryption refusal.
+cover plain and encoded headers, solid LZMA and LZMA2, Delta and Copy.
 The [branch-filter fixture replay](../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
 ARM64 start offsets and instructions crossing member and compression chunk boundaries.
 Set `OFFICEIMO_7Z_TOOL` to an independent 7-Zip executable to run the opt-in writer check.
 The [7z format description](https://github.com/ip7z/7zip/blob/main/DOC/7zFormat.txt)
 and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document the container and LZMA2 dictionary properties.
+
+### 7z AES reading
+
+The [AES wire specification and independent fixtures](../Build/Archives/SevenZipAes/FIXTURES.md)
+cover native encrypted headers, solid files, SHA-256 derivation and ambiguous checksum failures.
+
+Set `SevenZipPassword` on archive read, inspection or extraction options.
+An empty string supplies an empty password. A clear header exposes inventory
+without a credential. An encrypted header needs the password before names
+are available. A single password is used throughout an operation.
+
+Data folders support 7z AES-256-CBC alone or followed by Copy, LZMA, LZMA2
+or BZip2. Encrypted headers support AES alone or followed by LZMA. Selected
+solid folders verify every declared CRC, including those of unselected
+members. Encrypted data requires decoded CRC coverage for all nonempty
+members. An encrypted header requires full decoded CRC coverage. The CRCs
+check decoded bytes. The format has no authentication tag.
+
+The encrypted packed extent must match its declared logical length padded
+to a complete AES block. Decrypted data passes to the decoder in bounded
+chunks. Ordinary key derivation accepts powers up to 20, with up to 2^22
+rounds, 128 MiB of key-derivation input and 64 derivations per archive open.
+Folders with the same power and salt reuse the key during that open and
+start decryption with their individual IVs. Power 63 uses the format's direct
+key spelling. Passwords are limited to 1,024 UTF-16 code units. Key work counts towards
+`MaxDecompressionWorkBytes`.
+
+The [independent AES fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZipAes/README.md)
+cover stored and compressed payloads, solid folders, encrypted headers,
+salt and IV spellings, empty passwords and ciphertext boundaries.
 
 ## RAR5 reading
 

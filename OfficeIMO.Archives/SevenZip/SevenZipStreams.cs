@@ -13,12 +13,11 @@ internal sealed class SevenZipFolder {
     internal const int Lzma = 0x030101;
     internal const int Lzma2 = 0x21;
     internal const int BZip2 = 0x040202;
-    private const int Aes = 0x06f10701;
     private const long MaximumFolderBytes = 256L * 1024 * 1024;
     private const string DeclaredFolderLength = "SevenZipBZip2DeclaredLength";
 
     internal SevenZipFolder(int method, byte[] properties, int? deltaDistance, SevenZipBranchFilter? branchFilter,
-        long offset, long packedSize, uint? packedCrc) {
+        long offset, long packedSize, uint? packedCrc, SevenZipAes? aes, long? aesLength) {
         Method = method;
         Properties = properties;
         DeltaDistance = deltaDistance;
@@ -26,8 +25,15 @@ internal sealed class SevenZipFolder {
         Offset = offset;
         PackedSize = packedSize;
         PackedCrc = packedCrc;
+        _aes = aes;
+        _aesLength = aesLength;
     }
 
+    private readonly SevenZipAes? _aes;
+    private readonly long? _aesLength;
+    internal bool IsEncrypted => _aes != null;
+    internal bool IsSupportedEncryptedHeader => _aesLength == null || Method == Lzma;
+    private long LogicalPackedSize => IsEncrypted ? _aesLength ?? Size : PackedSize;
     internal int Method { get; }
     private byte[] Properties { get; }
     internal int? DeltaDistance { get; }
@@ -49,37 +55,63 @@ internal sealed class SevenZipFolder {
     };
 
     internal void ValidateLayout() {
+        long logicalPackedSize = LogicalPackedSize;
+        if (_aes != null) SevenZipAes.ValidateExtent(PackedSize, logicalPackedSize);
         switch (Method) {
-            case Copy when PackedSize != Size || Properties.Length != 0:
+            case Copy when logicalPackedSize != Size || Properties.Length != 0:
                 throw SevenZipInput.Invalid("The 7z Copy coder has inconsistent sizes or properties.");
-            case Lzma when PackedSize < 5 || Properties.Length != 5 || Properties[0] >= 225:
+            case Lzma when logicalPackedSize < 5 || Properties.Length != 5 || Properties[0] >= 225:
                 throw SevenZipInput.Invalid("The 7z LZMA coder has an invalid packed size or properties.");
-            case Lzma2 when PackedSize == 0 || Properties.Length != 1 || Properties[0] > 40:
+            case Lzma2 when logicalPackedSize == 0 || Properties.Length != 1 || Properties[0] > 40:
                 throw SevenZipInput.Invalid("The 7z LZMA2 coder has an invalid packed size or dictionary property.");
-            case BZip2 when PackedSize < 14 || Properties.Length != 0:
+            case BZip2 when logicalPackedSize < 14 || Properties.Length != 0:
                 throw SevenZipInput.Invalid("The 7z BZip2 coder needs one complete member and empty properties.");
         }
     }
 
-    internal long MinimumWork {
+    internal void ValidateAesChecksumCoverage(bool encodedHeader) {
+        if (!IsEncrypted || Crc.HasValue) return;
+        bool covered = encodedHeader
+            ? Extents.Length == 1 && Extents[0].Length == Size && Extents[0].Crc.HasValue
+            : Extents.All(extent => extent.Length == 0 || extent.Crc.HasValue);
+        if (!covered)
+            throw new NotSupportedException("The encrypted 7z folder lacks decoded CRC coverage.");
+    }
+
+    internal long MinimumReadWork(ArchiveBlockBudget budget, ISet<(int Power, string Salt)>? plannedKeys) {
+        long work = MinimumWork;
+        if (_aes != null) work += Math.Min(_aes.UncachedKeyWork(budget, plannedKeys), long.MaxValue - work);
+        return work;
+    }
+
+    private long MinimumWork {
         get {
             long work = Math.Max(8192, Math.Max(PackedSize, Size));
             if (PackedCrc.HasValue) work += Math.Min(PackedSize, long.MaxValue - work);
+            if (IsEncrypted) work += Math.Min(PackedSize, long.MaxValue - work);
             if (DeltaDistance.HasValue || BranchFilter.HasValue) work += Math.Min(Size, long.MaxValue - work);
             return work;
         }
     }
 
-    internal byte[] Decode(Stream source, long maximum, string limitName, ArchiveBlockBudget budget, CancellationToken token) {
+    internal byte[] Decode(Stream source, long maximum, string limitName, ArchiveBlockBudget budget, CancellationToken token,
+        string subject = "7z folder") {
         token.ThrowIfCancellationRequested();
         ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), limitName);
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
-        budget.Charge(Size, MinimumWork);
+        using Stream packed = OpenPacked(source, budget, token, subject);
         var output = new byte[(int)Size];
-        using var slice = new SeekableReadWindowStream(source, Offset, PackedSize, preserveSourcePosition: false);
-        using var packed = new BufferedStream(slice, 8192);
-        if (PackedCrc is { } checksum) VerifyPackedChecksum(packed, checksum, token);
+        if (IsEncrypted) {
+            try {
+                using var destination = new MemoryStream(output, writable: true);
+                DecodePrepared(packed, budget, _ => destination, leaveOutputOpen: true, token, subject);
+                return output;
+            } catch {
+                Array.Clear(output, 0, output.Length);
+                throw;
+            }
+        }
 
         switch (Method) {
             case Copy:
@@ -131,17 +163,36 @@ internal sealed class SevenZipFolder {
 
     /// <summary>Decodes a folder into private destinations. Every substream is checked, including those without an output.</summary>
     internal void DecodeTo(Stream source, long maximum, ArchiveBlockBudget budget, Func<int, Stream?> openOutput,
-        bool leaveOutputOpen, CancellationToken token) {
+        bool leaveOutputOpen, CancellationToken token, string subject = "7z folder") {
         token.ThrowIfCancellationRequested();
         ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), nameof(ArchiveInspectionOptions.MaxExpandedBytes));
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
-        budget.Charge(Size, MinimumWork);
+        using Stream packed = OpenPacked(source, budget, token, subject);
+        DecodePrepared(packed, budget, openOutput, leaveOutputOpen, token, subject);
+    }
 
-        using var slice = new SeekableReadWindowStream(source, Offset, PackedSize, preserveSourcePosition: false);
-        using var packed = new BufferedStream(slice, 8192);
-        if (PackedCrc is { } checksum) VerifyPackedChecksum(packed, checksum, token);
+    private Stream OpenPacked(Stream source, ArchiveBlockBudget budget, CancellationToken token, string subject) {
+        budget.Charge(Size, MinimumWork);
+        var packed = new BufferedStream(new SeekableReadWindowStream(source, Offset, PackedSize, preserveSourcePosition: false), 8192);
+        try {
+            if (PackedCrc is { } checksum) VerifyPackedChecksum(packed, checksum, token);
+            return _aes == null ? packed : _aes.Open(packed, LogicalPackedSize, budget.SevenZipPassword, subject, budget, token);
+        } catch { packed.Dispose(); throw; }
+    }
+
+    private void DecodePrepared(Stream packed, ArchiveBlockBudget budget, Func<int, Stream?> openOutput,
+        bool leaveOutputOpen, CancellationToken token, string subject) {
         using var sink = new SevenZipFolderSink(this, openOutput, leaveOutputOpen, token);
+        try {
+            DecodeContents(packed, budget, sink, token);
+        } catch (Exception failure) when (IsEncrypted && !sink.DestinationFailed &&
+            failure is InvalidDataException or ArchiveCorruptionException or BZip2RandomizedBlockException) {
+            throw SevenZipAes.Unverified(subject);
+        }
+    }
+
+    private void DecodeContents(Stream packed, ArchiveBlockBudget budget, SevenZipFolderSink sink, CancellationToken token) {
         if (Method == Copy) {
             var buffer = new byte[(int)Math.Min(Size, 65536)];
             while (sink.Written < Size) {
@@ -176,7 +227,10 @@ internal sealed class SevenZipFolder {
         }
     }
 
-    internal static (int Method, byte[] Properties, int? DeltaDistance, SevenZipBranchFilter? BranchFilter) ReadCoder(SevenZipInput input) {
+    internal readonly record struct CoderLayout(int Method, byte[] Properties, int? DeltaDistance = null,
+        SevenZipBranchFilter? BranchFilter = null, SevenZipAes? Aes = null, int? AesOutput = null);
+
+    internal static CoderLayout ReadCoder(SevenZipInput input) {
         int count = input.Count(16, "MaxSevenZipCodersPerFolder");
         if (count == 0) throw SevenZipInput.Invalid("A 7z folder declares no coders.");
         var coders = new (int Method, byte[] Properties)[count];
@@ -191,7 +245,7 @@ internal sealed class SevenZipFolder {
             int method = length > 4 || id > int.MaxValue ? -1 : (int)id;
             // Coder IDs are byte strings, so a leading zero is not an alias for a branch method.
             if ((method is X86 or Arm or Arm64) && length != (method == Arm64 ? 1 : 4)) method = -1;
-            if (method == Aes) throw new NotSupportedException("Encrypted 7z archives are unsupported.");
+            if (method == SevenZipAes.MethodId && length != 4) method = -1;
             if ((flags & 0x10) != 0) {
                 long inputs = input.Size();
                 long outputs = input.Size();
@@ -202,7 +256,12 @@ internal sealed class SevenZipFolder {
         }
         if (!simple || count > 2)
             throw new NotSupportedException("The 7z coder chain or multiple packed streams are unsupported.");
-        if (count == 1) return (coders[0].Method, coders[0].Properties, null, null);
+        if (count == 1) {
+            var coder = coders[0];
+            return coder.Method == SevenZipAes.MethodId
+                ? new CoderLayout(Copy, Array.Empty<byte>(), Aes: new SevenZipAes(coder.Properties))
+                : new CoderLayout(coder.Method, coder.Properties);
+        }
 
         // Two single-input, single-output coders have one bind pair. The bound input belongs to the final filter.
         long boundInput = input.Size();
@@ -211,15 +270,21 @@ internal sealed class SevenZipFolder {
             throw SevenZipInput.Invalid("The 7z coder chain has an invalid bind pair.");
         var filter = coders[(int)boundInput];
         var compression = coders[(int)boundOutput];
+        if (compression.Method == SevenZipAes.MethodId) {
+            if (filter.Method is not (Copy or Lzma or Lzma2 or BZip2))
+                throw new NotSupportedException("The downstream 7z coder for AES is unsupported.");
+            return new CoderLayout(filter.Method, filter.Properties, Aes: new SevenZipAes(compression.Properties),
+                AesOutput: (int)boundOutput);
+        }
         if (compression.Method is not (Copy or Lzma or Lzma2))
             throw new NotSupportedException("The upstream 7z coder for a filter is unsupported.");
         if (filter.Method == Delta) {
             if (filter.Properties.Length != 1)
                 throw SevenZipInput.Invalid("The 7z Delta filter needs exactly one distance byte.");
-            return (compression.Method, compression.Properties, filter.Properties[0] + 1, null);
+            return new CoderLayout(compression.Method, compression.Properties, filter.Properties[0] + 1);
         }
         var branch = ReadBranchFilter(filter.Method, filter.Properties);
-        return (compression.Method, compression.Properties, null, branch);
+        return new CoderLayout(compression.Method, compression.Properties, BranchFilter: branch);
     }
 
     private static SevenZipBranchFilter ReadBranchFilter(int method, byte[] properties) {

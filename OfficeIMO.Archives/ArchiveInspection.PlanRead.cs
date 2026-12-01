@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
     public sealed partial class ArchiveInspection {
@@ -23,6 +24,7 @@ namespace OfficeIMO.Archives {
                 var entries = new ArchiveInspectionEntry[ordinals.Count];
                 var seen = new HashSet<int>();
                 var folders = new HashSet<(string Cabinet, int Folder)>();
+                HashSet<(int Power, string Salt)>? plannedSevenZipKeys = null;
                 long selected = 0, decoded = 0, compressed = 0, work = 0, frames = 0;
                 for (int index = 0; index < entries.Length; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -31,6 +33,7 @@ namespace OfficeIMO.Archives {
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = Entries[ordinal];
                     ThrowIfRar5StructureInvalid(entry);
+                    if (entry.Diagnostic?.Code == SevenZipAes.PasswordRequired) throw SevenZipAes.MissingPassword(entry.RawName);
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     entries[index] = entry;
                     selected = checked(selected + entry.Length);
@@ -53,7 +56,8 @@ namespace OfficeIMO.Archives {
                             var sourceFolder = _sevenZip.Folder(folder);
                             decoded = checked(decoded + sourceFolder.Size);
                             compressed = checked(compressed + sourceFolder.PackedSize);
-                            work = checked(work + sourceFolder.MinimumWork);
+                            if (sourceFolder.IsEncrypted) plannedSevenZipKeys ??= new();
+                            work = checked(work + _sevenZip.MinimumReadWork(sourceFolder, plannedSevenZipKeys));
                         }
                     } else {
                         string cabinet = entry.CabinetName == null ? string.Empty : entry.CabinetName.Substring(1);

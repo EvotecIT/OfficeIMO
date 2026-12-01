@@ -10,6 +10,8 @@ public sealed class ArchiveExtractionOptions {
     /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
+    /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
+    public string? SevenZipPassword { get; set; }
 
     /// <summary>Allowed formats detected from package bytes. Null permits every supported format.
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.

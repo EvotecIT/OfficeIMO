@@ -12,6 +12,8 @@ public sealed class ArchiveReadOptions {
     /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
+    /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
+    public string? SevenZipPassword { get; set; }
 
     /// <summary>Maximum compressed input bytes, including unselected members. Defaults to 64 MiB. Nonseekable input is snapshotted first, within this limit; depending on the reader the snapshot stays in memory, bounded by Int32.MaxValue, or moves to a temporary file beyond 8 MiB.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
@@ -51,7 +53,8 @@ public sealed class ArchiveReadOptions {
     public Func<string, bool>? IncludeFile { get; set; }
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {
-        OperationBudget = OperationBudget, ZipLegacyCodePage = ZipLegacyCodePage, ZipPassword = ZipPassword, MaxWindowBytes = MaxWindowBytes, MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
+        OperationBudget = OperationBudget, ZipLegacyCodePage = ZipLegacyCodePage, ZipPassword = ZipPassword, SevenZipPassword = SevenZipPassword,
+        MaxWindowBytes = MaxWindowBytes, MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
         MaxExpandedBytes = MaxExpandedBytes, MaxDecompressionWorkBytes = MaxDecompressionWorkBytes, MaxPathDepth = MaxPathDepth, MaxPathLength = MaxPathLength,
         IncludeFile = IncludeFile
     });

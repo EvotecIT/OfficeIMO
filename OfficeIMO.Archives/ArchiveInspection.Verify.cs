@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Compression;
+using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
 
@@ -57,7 +58,10 @@ namespace OfficeIMO.Archives {
                             outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported,
                                 BZip2RandomizedBlockException.DiagnosticCode, error.Message));
                     } catch (ArchivePasswordException error) {
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, ZipArchiveContent.PasswordRequired, error.Message));
+                        string code = Format == ArchiveFormat.SevenZip
+                            ? (error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired)
+                            : ZipArchiveContent.PasswordRequired;
+                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, code, error.Message));
                     }
                 }
                 var result = new ArchiveMemberVerification[count];
