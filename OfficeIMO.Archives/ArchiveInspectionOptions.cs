@@ -13,7 +13,8 @@ public sealed class ArchiveInspectionOptions {
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
 
-    /// <summary>Maximum decoder history or block capacity for RAR5, Zstandard, xz, lzip, LZ4 and bzip2. Defaults to 64 MiB.
+    /// <summary>Maximum decoder history, block capacity or dictionary workspace. Defaults to 64 MiB.
+    /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
     /// Listing and planning read metadata only. RAR5 supports declared dictionaries up to 64 MiB.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
