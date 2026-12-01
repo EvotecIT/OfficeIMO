@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
                     IReadOnlyList<OfficeOpcRelationship>? edges = ReadEditablePackageRelationships(package, original, strictXml: true);
                     if (edges == null) return false;
                     var relationships = new List<CopiedPartRelationship>();
-                    planned.Add(new CopiedSlidePart(target, contentType, package.ReadPartBytes(original), relationships));
+                    planned.Add(new CopiedSlidePart(target, contentType, package.ReadPartBytesForSave(original), relationships));
                     var references = new List<CopiedPartRelationship>();
                     var hyperlinks = new List<CopiedPartRelationship>();
                     var media = new List<CopiedPartRelationship>();

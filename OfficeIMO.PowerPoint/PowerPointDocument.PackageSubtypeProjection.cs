@@ -77,7 +77,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeXmlTree CopyPackageTree(OfficeOpcEditablePackage package, string name) {
-            byte[] content = package.ReadPartBytes(name);
+            byte[] content = package.ReadPartBytesForSave(name);
             return OfficeXmlTree.Parse(content, content.Length, package.Namespaces);
         }
 

@@ -42,7 +42,7 @@ namespace OfficeIMO.PowerPoint {
                 partName = NextPartName(package, SlideContentType, folder + "slide", ".xml");
                 copies = sharesParts ? null : PlanDuplicatedSlideParts(package, source, partName)
                     ?? throw new InvalidDataException("The slide's relationships could not be copied.");
-                byte[] sourceBytes = copies == null ? package.ReadPartBytes(source) : copies[0].Bytes;
+                byte[] sourceBytes = copies == null ? package.ReadPartBytesForSave(source) : copies[0].Bytes;
                 if (legacyShow != null && PowerPointSlide.IsHiddenShowValue(legacyShow)) {
                     OfficeXmlTree sourceTree = package.GetXml(source);
                     if (sourceTree.GetAttribute(sourceTree.Root, OfficeXmlNamespaces.None, "show") == null) {

@@ -26,9 +26,9 @@ namespace OfficeIMO.PowerPoint {
 #if NET8_0
             // The .NET 8 SDK package reader omits relationships stored as OPC pieces. Keep that view until the
             // relationships or comments are edited. The assembled graph stays available for editing and saving.
-            if (_assembledRelationshipParts is { } assembled && root.Tree is { IsChanged: false }) {
+            if (_assembledRelationshipParts is { } assembled && !package.HasPartXmlEdits(partName)) {
                 string relationships = OfficeOpcPartNames.GetRelationshipsPartName(slidePart);
-                if (assembled.Contains(PartIdentity(relationships)) && package.GetParsedXml(relationships) is { IsChanged: false }) {
+                if (assembled.Contains(PartIdentity(relationships)) && !package.HasPartXmlEdits(relationships)) {
                     return Array.Empty<PowerPointClassicComment>();
                 }
             }

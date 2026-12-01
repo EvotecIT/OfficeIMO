@@ -77,7 +77,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            byte[] masterBytes = source.ReadPartBytes(sourceMaster);
+            byte[] masterBytes = source.ReadPartBytesForSave(sourceMaster);
             OfficeXmlTree markup = OfficeXmlTree.Parse(masterBytes, masterBytes.Length, target.Namespaces);
             var root = new OfficeXmlNode(markup, markup.Root);
             if (!root.Is(OfficeXmlNamespaces.PresentationML, "sldMaster")) return null;
@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
                 relationships.Add(copied);
             }
             relationships.Add(new CopiedPartRelationship(NewRelationshipId(), SlideMasterRelationshipType, master, false));
-            byte[] bytes = source.ReadPartBytes(sourceLayout);
+            byte[] bytes = source.ReadPartBytesForSave(sourceLayout);
             if (markAsUserLayout) {
                 OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, target.Namespaces);
                 if (!tree.IsElement(tree.Root, OfficeXmlNamespaces.PresentationML, "sldLayout")) return false;

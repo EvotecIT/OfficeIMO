@@ -32,7 +32,7 @@ internal static partial class PowerPointMarkupCompatibility {
     internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternate, OfficeOpenXmlFileFormatVersion target) =>
         SelectBranch(alternate, uri => Understands(uri, target));
 
-    internal static void Process(OfficeXmlTree tree, OfficeOpenXmlFileFormatVersion target) {
+    internal static void Process(OfficeXmlTree tree, OfficeOpenXmlFileFormatVersion target, bool keepSlideTransitions = false) {
         var pending = new Stack<(int Node, Scope? Scope)>();
         pending.Push((tree.Root, null));
         while (pending.Count != 0) {
@@ -46,6 +46,10 @@ internal static partial class PowerPointMarkupCompatibility {
             if (ns == Mc && local == "AlternateContent") {
                 CheckMustUnderstand(element, target);
                 OfficeXmlNode branch = SelectBranch(element, target);
+                if (keepSlideTransitions && IsSlideTransitionAlternate(element)) {
+                    if (branch.Exists) CheckMustUnderstand(branch, target);
+                    continue;
+                }
                 if (branch.IsNone) {
                     tree.RemoveKeepingAdjacentMarkup(node);
                     continue;
@@ -73,8 +77,11 @@ internal static partial class PowerPointMarkupCompatibility {
                 OfficeXmlName name = tree.AttributeNameAt(node, index);
                 if (name.NamespaceId is OfficeXmlNamespaces.None or OfficeXmlNamespaces.Xmlns) continue;
                 string uri = tree.Namespaces.GetUri(name.NamespaceId);
-                if (name.NamespaceId == Mc || !Understands(uri, target) && IsIgnorable(scope, uri)
-                    && !Matches(scope, MatchingRule.PreserveAttributes, uri, name.LocalName)) {
+                bool remove = name.NamespaceId == Mc
+                    ? !keepSlideTransitions || node != tree.Root
+                    : !Understands(uri, target) && IsIgnorable(scope, uri)
+                        && !Matches(scope, MatchingRule.PreserveAttributes, uri, name.LocalName);
+                if (remove) {
                     tree.RemoveAttribute(node, name.NamespaceId, name.LocalName);
                 }
             }
@@ -90,6 +97,28 @@ internal static partial class PowerPointMarkupCompatibility {
                 if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Element) pending.Push((child, scope));
             }
         }
+    }
+
+    // Keep independently editable transition choices in the live model. Other slide content still uses the selected view.
+    private static bool IsSlideTransitionAlternate(OfficeXmlNode alternate) {
+        const int p = OfficeXmlNamespaces.PresentationML;
+        if (alternate.Parent.Is(p, "transition")) return true;
+        if (!alternate.Parent.Is(p, "sld")) return false;
+        bool hasTransition = false;
+        var alternatives = new Stack<OfficeXmlNode>();
+        alternatives.Push(alternate);
+        while (alternatives.Count != 0) {
+            foreach (OfficeXmlNode branch in alternatives.Pop().Children()) {
+                if (!branch.Is(Mc, "Fallback") &&
+                    (!branch.Is(Mc, "Choice") || !SupportsChoice(branch, OfficeOpenXmlFileFormatVersion.Microsoft365))) continue;
+                foreach (OfficeXmlNode child in branch.Children()) {
+                    if (child.Is(p, "transition")) hasTransition = true;
+                    else if (child.Is(Mc, "AlternateContent")) alternatives.Push(child);
+                    else return false;
+                }
+            }
+        }
+        return hasTransition;
     }
 
     private enum MatchingRule { Ignorable, ProcessContent, PreserveElements, PreserveAttributes }

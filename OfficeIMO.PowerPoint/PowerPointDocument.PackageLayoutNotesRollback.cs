@@ -60,11 +60,11 @@ public sealed partial class PowerPointDocument {
     }
 
     private static LayoutNotePart CaptureLayoutNotePart(OfficeOpcEditablePackage package, string name) =>
-        new(PackageGraphPartName(package, name), package.GetContentType(name), package.ReadPartBytes(name));
+        new(PackageGraphPartName(package, name), package.GetContentType(name), package.ReadPartBytesForSave(name));
 
     private static void RestoreLayoutNotePart(OfficeOpcEditablePackage package, LayoutNotePart snapshot) {
         if (package.PartExists(snapshot.Name)) {
-            if (!snapshot.Bytes.SequenceEqual(package.ReadPartBytes(snapshot.Name)))
+            if (!snapshot.Bytes.SequenceEqual(package.ReadPartBytesForSave(snapshot.Name)))
                 package.ReplacePart(snapshot.Name, snapshot.Bytes, snapshot.Bytes.Length);
         } else {
             package.CreateBinaryPart(snapshot.Name, snapshot.ContentType, snapshot.Bytes);

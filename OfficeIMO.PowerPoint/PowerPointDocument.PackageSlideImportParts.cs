@@ -361,7 +361,7 @@ public sealed partial class PowerPointDocument {
         }
 
         private byte[] ReadImportPart(string name) {
-            byte[] bytes = _source.ReadPartBytes(name);
+            byte[] bytes = _source.ReadPartBytesForSave(name);
             return _strictSource && MayProjectStrictXml(_source, name) ? ConvertStrictXml(bytes) ?? bytes : bytes;
         }
 

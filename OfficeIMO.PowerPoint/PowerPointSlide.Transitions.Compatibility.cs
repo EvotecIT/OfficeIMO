@@ -38,16 +38,32 @@ public partial class PowerPointSlide {
 
     private static void EditSelectedTransition(OfficeXmlNode slide, OfficeXmlNode transition, PowerPointSlideTransition value) {
         OfficeXmlNode scope = transition;
-        var prior = new List<OfficeXmlNode>();
         foreach (OfficeXmlNode branch in SelectedTransitionScopes(transition)) {
-            foreach (OfficeXmlNode child in branch.Children()) {
-                if (IsKnownTransitionEffect(child)) prior.Add(child);
-            }
-            if (prior.Count == 0) continue;
+            if (!HasKnownTransitionEffect(branch)) continue;
             scope = branch;
             break;
         }
+        if (!ReplaceTransitionEffect(slide, scope, value, requireExistingEffect: false)) return;
+
+        OfficeXmlNode container = transition;
+        for (OfficeXmlNode parent = transition.Parent; parent.Exists && parent != slide; parent = parent.Parent) {
+            if (parent.Is(TransitionCompatibilityNamespace, "AlternateContent")) container = parent;
+        }
+        foreach (OfficeXmlNode alternative in CompatibleTransitionScopes(container)) {
+            if (alternative != scope) ReplaceTransitionEffect(slide, alternative, value, requireExistingEffect: true);
+        }
+    }
+
+    // Returns whether the replacement can also be represented in older readers.
+    private static bool ReplaceTransitionEffect(OfficeXmlNode slide, OfficeXmlNode scope, PowerPointSlideTransition value,
+        bool requireExistingEffect) {
+        var prior = new List<OfficeXmlNode>();
+        foreach (OfficeXmlNode child in scope.Children()) {
+            if (IsKnownTransitionEffect(child)) prior.Add(child);
+        }
+        if (requireExistingEffect && prior.Count == 0) return false;
         OfficeXmlNode effect = CreateClassicTransition(scope, value);
+        bool classic = effect.Exists;
         if (effect.IsNone) effect = value == PowerPointSlideTransition.Morph
             ? CreateCompatibleMorphEffect(slide, scope) : CreatePowerPoint2010Transition(scope, value);
         if (effect.Exists) {
@@ -57,6 +73,35 @@ public partial class PowerPointSlide {
             else scope.InsertBefore(effect, before);
         }
         foreach (OfficeXmlNode previous in prior) previous.RemoveKeepingLeadingMarkup();
+        return classic;
+    }
+
+    private static bool HasKnownTransitionEffect(OfficeXmlNode scope) {
+        foreach (OfficeXmlNode child in scope.Children()) {
+            if (IsKnownTransitionEffect(child)) return true;
+        }
+        return false;
+    }
+
+    private static IEnumerable<OfficeXmlNode> CompatibleTransitionScopes(OfficeXmlNode root) {
+        const int mc = TransitionCompatibilityNamespace;
+        const int p = TransitionPresentationNamespace;
+        var pending = new Stack<OfficeXmlNode>();
+        pending.Push(root);
+        while (pending.Count != 0) {
+            OfficeXmlNode scope = pending.Pop();
+            if (scope.Is(mc, "AlternateContent")) {
+                foreach (OfficeXmlNode branch in scope.Children()) {
+                    if (branch.Is(mc, "Fallback") || branch.Is(mc, "Choice") &&
+                        PowerPointMarkupCompatibility.SupportsChoice(branch, LatestTransitionTarget)) pending.Push(branch);
+                }
+            } else {
+                yield return scope;
+                foreach (OfficeXmlNode node in scope.Children()) {
+                    if (node.Is(p, "transition") || node.Is(mc, "AlternateContent")) pending.Push(node);
+                }
+            }
+        }
     }
 
     private static OfficeXmlNode CreateCompatibleMorphEffect(OfficeXmlNode slide, OfficeXmlNode scope) {
@@ -80,7 +125,7 @@ public partial class PowerPointSlide {
         return effect;
     }
 
-    private static IEnumerable<OfficeXmlNode> SelectedTransitionScopes(OfficeXmlNode context) {
+    private static IEnumerable<OfficeXmlNode> SelectedTransitionScopes(OfficeXmlNode context, OfficeOpenXmlFileFormatVersion? target = null) {
         if (context.IsNone) yield break;
         yield return context;
         const int mc = TransitionCompatibilityNamespace;
@@ -88,7 +133,8 @@ public partial class PowerPointSlide {
         var pending = new Stack<OfficeXmlNode>();
         PushAlternates(context);
         while (pending.Count > 0) {
-            OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(pending.Pop(), SupportedTransitionNamespaces);
+            OfficeXmlNode alternate = pending.Pop();
+            OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(alternate, target ?? LatestTransitionTarget);
             if (branch.IsNone) continue;
             yield return branch;
             PushAlternates(branch);
@@ -107,5 +153,7 @@ public partial class PowerPointSlide {
                 "fade" or "newsflash" or "plus" or "pull" or "push" or "random" or "randomBar" or "split" or "strips" or
                 "wedge" or "wheel" or "wipe" or "zoom"
             : node.Is(P159Namespace, "morph") || node.Is(PowerPoint2012Namespace, "prstTrans") ||
-                (node.LocalName is "flash" or "warp" or "prism" or "ferris" && node.NamespaceUri == P14Namespace);
+                (node.NamespaceUri == P14Namespace && node.LocalName is "vortex" or "switch" or "flip" or "ripple" or
+                    "honeycomb" or "prism" or "doors" or "window" or "ferris" or "gallery" or "conveyor" or "pan" or
+                    "glitter" or "warp" or "flythrough" or "flash" or "shred" or "reveal" or "wheelReverse");
 }

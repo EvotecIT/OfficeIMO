@@ -11,10 +11,19 @@ public sealed partial class PowerPointDocument {
         var definitions = view.PackageParts.Where(part => part.Definition.Markup)
             .ToDictionary(part => part.View.Name, part => part.Definition, OfficeAsciiIgnoreCaseComparer.Instance);
         OfficeOpenXmlFileFormatVersion target = settings.MarkupCompatibilityTargetVersion;
+        if (_accessMode == DocumentAccessMode.ReadWrite &&
+            settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts) {
+            // Eager processing on a writable presentation explicitly converts the package to the selected target.
+            foreach (var part in definitions) {
+                OfficeXmlTree tree = package.GetXml(part.Key);
+                ProcessKnownMarkup(tree, part.Value, target);
+                if (tree.IsChanged) MarkPackageEdited();
+            }
+            return;
+        }
         package.SetXmlPartProcessor((name, tree) => {
             if (!definitions.TryGetValue(name, out var definition)) return;
-            ProcessKnownMarkup(tree, definition, target);
-            if (tree.IsChanged && _accessMode == DocumentAccessMode.ReadWrite) MarkPackageEdited();
+            ProcessKnownMarkup(tree, definition, target, keepSlideTransitions: true);
         });
         if (settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts) {
             foreach (string name in definitions.Keys) _ = package.GetXml(name);
@@ -22,13 +31,16 @@ public sealed partial class PowerPointDocument {
     }
 
     private static void ProcessKnownMarkup(OfficeXmlTree tree, LegacyPptPackageParts.Definition definition,
-        OfficeOpenXmlFileFormatVersion target) {
+        OfficeOpenXmlFileFormatVersion target, bool keepSlideTransitions = false) {
         var root = new OfficeXmlNode(tree, tree.Root);
         if (definition.NamespaceUri is { } uri ? root.Is(uri, definition.RootName!)
             : root.Is(definition.NamespaceId, definition.RootName!)) {
-            PowerPointMarkupCompatibility.Process(tree, target);
+            PowerPointMarkupCompatibility.Process(tree, target, keepSlideTransitions && root.Is(OfficeXmlNamespaces.PresentationML, "sld"));
         }
     }
+
+    internal OfficeOpenXmlFileFormatVersion? SlideTransitionCompatibilityTarget => ProcessesMarkupCompatibility
+        ? _deferredOpenSettings!.MarkupCompatibilityTargetVersion : null;
 
     // A package snapshot sees selected branches even in parts the live model has never read.
     // Ordinary saves still retain the unread markup verbatim.

@@ -30,7 +30,7 @@ public sealed partial class PowerPointDocument {
             }
             if (name == "/_rels/.rels" || opaqueCopiedPartNames?.Contains(PartIdentity(name)) == true ||
                 (partsToTranslate == null ? !MayProjectStrictXml(package, name) : !partsToTranslate.Contains(name))) continue;
-            byte[] content = existing == null ? package.ReadPartBytes(name) : existing.WriteFragment(existing.Root);
+            byte[] content = existing == null ? package.ReadPartBytesForSave(name) : existing.WriteFragment(existing.Root);
             byte[]? converted = ConvertStrictXml(content);
             if (converted != null)
                 result[name] = new OfficeOpcEditablePackage.OutputPart(savedName, OfficeXmlTree.Parse(converted, converted.Length, package.Namespaces));

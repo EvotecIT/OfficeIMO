@@ -113,7 +113,7 @@ namespace OfficeIMO.PowerPoint {
         private static byte[]? ReadNotesMasterTheme(OfficeOpcEditablePackage package, string presentation, out bool addPresentationTheme) {
             string? part = FirstRelated(package, presentation, PowerPointPartRef.ThemeRelationshipType, out _);
             addPresentationTheme = part == null && !HasRelationshipOfType(package, presentation, PowerPointPartRef.ThemeRelationshipType);
-            return part != null ? package.ReadPartBytes(part) : addPresentationTheme ? PowerPointPackageModel.DefaultThemeBytes : null;
+            return part != null ? package.ReadPartBytesForSave(part) : addPresentationTheme ? PowerPointPackageModel.DefaultThemeBytes : null;
         }
 
         private void AddNotesMasterTheme(OfficeOpcEditablePackage package, string master, byte[] content, bool rootedTargets,
