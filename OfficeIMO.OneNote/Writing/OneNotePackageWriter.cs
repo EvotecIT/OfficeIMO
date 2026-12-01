@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>Creates portable Cabinet-based <c>.onepkg</c> notebook archives.</summary>
@@ -9,7 +11,7 @@ public static class OneNotePackageWriter {
         byte[] data = OneNoteCabinetArchiveWriter.Write(plan.Entries, effective.MaxOutputBytes);
         if (effective.ValidateRoundTrip) {
             using (var stream = new MemoryStream(data, false)) {
-                OneNotePackageReader.Read(stream, "notebook.onepkg", new OneNoteNotebookReaderOptions {
+                OneNoteNotebook reopened = OneNotePackageReader.Read(stream, "notebook.onepkg", new OneNoteNotebookReaderOptions {
                     ContinueOnSectionError = false,
                     IncludeRecycleBin = true,
                     MaxSectionGroupDepth = Math.Max(
@@ -20,6 +22,10 @@ public static class OneNotePackageWriter {
                     MaxPackageEntryBytes = effective.MaxOutputBytes,
                     OneNoteOptions = OneNoteWriterValidation.CreateReaderOptions(effective, effective.MaxOutputBytes)
                 });
+                if (!reopened.IsContentComplete) {
+                    throw new OneNoteFormatException("ONENOTE_WRITE_PACKAGE_READBACK",
+                        "The generated package did not reopen as a complete notebook.");
+                }
             }
         }
         return data;
@@ -38,8 +44,6 @@ public static class OneNotePackageWriter {
         ArgumentNullException.ThrowIfNull(path);
         byte[] data = Write(notebook, options);
         string fullPath = Path.GetFullPath(path);
-        string? directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-        File.WriteAllBytes(fullPath, data);
+        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length));
     }
 }

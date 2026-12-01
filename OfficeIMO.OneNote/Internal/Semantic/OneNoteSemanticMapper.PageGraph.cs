@@ -5,6 +5,7 @@ internal static partial class OneNoteSemanticMapper {
         private readonly OneNoteLoadOptions _options;
         private readonly HashSet<string> _visited = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _active = new HashSet<string>(StringComparer.Ordinal);
+        private HashSet<string>? _unavailable;
 
         internal PageMappingState(OneNoteLoadOptions options) {
             _options = options;
@@ -34,5 +35,9 @@ internal static partial class OneNoteSemanticMapper {
         }
 
         internal void Exit(string key) => _active.Remove(key);
+
+        internal void MarkUnavailable(string key) => (_unavailable ??= new HashSet<string>(StringComparer.Ordinal)).Add(key);
+
+        internal bool IsUnavailable(string key) => _unavailable?.Contains(key) == true;
     }
 }

@@ -24,6 +24,10 @@ internal static class OneNoteWriteModelValidator {
         bool validateSectionContent) {
         ArgumentNullException.ThrowIfNull(notebook);
         ArgumentNullException.ThrowIfNull(options);
+        if (validateSectionContent ? !notebook.IsContentComplete : !notebook.IsRootTableOfContentsComplete) {
+            throw new OneNoteFormatException("ONENOTE_WRITE_INCOMPLETE_NOTEBOOK",
+                "The source notebook is incomplete. Reload all source sections and section groups before saving the native artifact.");
+        }
         var state = new ValidationState(
             options.MaxSectionGroupDepth,
             options.MaxPageRelationshipDepth,
@@ -99,6 +103,10 @@ internal static class OneNoteWriteModelValidator {
                 throw new OneNoteFormatException("ONENOTE_WRITE_SHARED_SECTION", "A OneNote section instance can appear in only one notebook location.");
             }
             if (_validateSectionContent) {
+                if (!section.IsContentComplete) {
+                    throw new OneNoteFormatException("ONENOTE_WRITE_INCOMPLETE_SECTION",
+                        "The source section content was not loaded. Open the complete section before saving it.");
+                }
                 foreach (OneNotePage page in section.Pages) ValidatePage(page, 1);
             }
         }
@@ -106,6 +114,10 @@ internal static class OneNoteWriteModelValidator {
         internal void ValidateGroup(OneNoteSectionGroup group, int depth) {
             if (group == null) {
                 throw new OneNoteFormatException("ONENOTE_WRITE_NULL_GROUP", "A OneNote notebook hierarchy cannot contain a null section group.");
+            }
+            if (_validateSectionContent && !group.IsContentComplete) {
+                throw new OneNoteFormatException("ONENOTE_WRITE_INCOMPLETE_GROUP",
+                    "The source section group was not fully loaded. Open the complete group before saving it.");
             }
             if (depth > _maxSectionGroupDepth) {
                 throw new OneNoteFormatException("ONENOTE_WRITE_GROUP_DEPTH", "The section-group nesting depth limit was exceeded.");

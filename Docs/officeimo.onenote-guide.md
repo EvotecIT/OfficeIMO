@@ -93,7 +93,11 @@ OneNotePackageWriter.Write(notebook, "Offline notebook.onepkg");
 OneNoteNotebook reopened = OneNotePackageReader.Read("Offline notebook.onepkg");
 ```
 
-`OneNoteNotebookReader` opens a notebook directory or `.onetoc2`. `OneNotePackageReader` opens `.onepkg`. Both retain section-group and page/subpage hierarchy.
+`OneNoteNotebookReader` opens a local `.onetoc2` file or a notebook directory containing a root TOC. A directory read prefers `Open Notebook.onetoc2` and accepts a single alternate TOC. Pass the file path when the folder has several alternate TOCs. `OneNotePackageReader` uses the same root selection for `.onepkg`. Both retain section-group and page/subpage hierarchy. An ambiguous section group's metadata stays visible with a diagnostic and prevents a native save.
+
+Check `IsContentComplete` before saving a loaded notebook or section. Metadata-only reads, unread sections, unvisited section groups, and a source recycle bin excluded from the read make the model incomplete. Native notebook and package writers reject incomplete models. Re-open with all section content and groups included before saving. A standalone TOC stream can still be rewritten with `OneNoteTableOfContentsWriter` when its direct entries are complete.
+
+Path saves stage the complete section, TOC, or package before replacing the destination. Notebook-directory writes publish the completed directory to a new or empty destination.
 
 ## Author ink and editable math
 
@@ -176,7 +180,7 @@ Conflict and version-history object spaces are traversed once per section. Repea
 
 Before writing or projecting, caller-created section-group, conflict/version, and nested-content relationships are checked for cycles, shared instances, and excessive depth. `MaxSectionGroupDepth` defaults to 32; `MaxPageRelationshipDepth` and `MaxContentDepth` default to 128. Writer and Markdown options accept values up to the hard safety ceiling of 256, and configured writer bounds are propagated into read-back validation. Direct Markdown, HTML, and PDF conversion validates conflict/version branches only when requested; Reader validates them unconditionally because it reports their counts in metadata. The required `Open Notebook.onetoc2` filename is reserved when section-group directories are allocated. Native list levels are limited to 0 through `OneNoteListInfo.MaxLevel` (254); the shared Markdown projection clamps out-of-range caller values to that representable range so Markdown, HTML, PDF, and Reader conversion cannot allocate arbitrary indentation.
 
-`OneNoteSaveOptions.ValidateRoundTrip` is enabled by default. Section writes, including sections emitted inside `.onepkg`, are read back before bytes are returned. Validation covers page identity, order, conflict/version relationships, titles and core page metadata; outline and table hierarchy; rich-text run boundaries, text, links, and supported formatting; supported layout, image, attachment, media, and math metadata; and binary payload resolution plus known length. This is a semantic guard against silent model loss, not a byte-for-byte payload hash or opaque-property equivalence check.
+`OneNoteSaveOptions.ValidateRoundTrip` is enabled by default. Section writes, including sections emitted inside `.onepkg`, are read back before bytes are returned. Validation covers page identity, order, conflict/version relationships, titles and core page metadata, outline and table hierarchy, rich-text run boundaries and formatting, and supported layout, media, and math metadata. It checks binary payload availability and known lengths. The external fixture tests compare SHA-256 hashes of resolved current-page payloads after a native edit and save.
 
 Caller-owned streams stay open. Seekable read streams are restored to their original position. Async probe and Reader entry points support cancellation.
 
@@ -222,7 +226,7 @@ The canvas includes positioned outlines, styled text, lists and tags, tables, im
 
 Conflict copies and version-history snapshots are opt-in in direct conversions through `OneNoteMarkdownExportOptions`. Reader reports their counts in structured metadata while keeping current pages as the default chunk surface.
 
-Notebook readers exclude the `OneNote_RecycleBin` section group by default. Set `OneNoteNotebookReaderOptions.IncludeRecycleBin = true` when an application needs to inspect it. When writing, mark the group with `IsRecycleBin = true`; the writer emits the canonical directory name even when the model uses a different display name. An empty recycle-bin group is valid and is written with a valid empty table of contents.
+Notebook readers exclude the `OneNote_RecycleBin` section group by default. Set `OneNoteNotebookReaderOptions.IncludeRecycleBin = true` to inspect it or prepare a complete native save when the source contains a recycle bin. When creating a recycle bin, mark the group with `IsRecycleBin = true`. The writer emits the canonical directory name and can write an empty recycle bin with its own table of contents.
 
 ## Compatibility evidence
 
