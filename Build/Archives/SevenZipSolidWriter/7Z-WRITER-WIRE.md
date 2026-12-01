@@ -72,4 +72,4 @@ cmp expected.SHA256SUMS SHA256SUMS
 cmp expected.observations.json observations.json
 ```
 
-The original run used extracted Ubuntu development headers and linked the version-matched `liblzma.so.5`. The generator emits exact fixture bytes, native observations, and a SHA-256 manifest. The negative files deliberately contain inconsistent headers, checksums, or extents for exactness verification. All payloads are synthetic. [Observations](observations.json) · [Fixture hashes](SHA256SUMS) · [Generator](verify_writer.py) · [liblzma helper](lzma1ext.c)
+The original run used extracted Ubuntu development headers and linked the version-matched `liblzma.so.5`. The generator fixes the synthetic input modes to the values used in the original native archives, because 7-Zip records those modes. It emits exact fixture bytes, native observations, and a SHA-256 manifest. The negative files deliberately contain inconsistent headers, checksums, or extents for exactness verification. All payloads are synthetic. [Observations](observations.json) · [Fixture hashes](SHA256SUMS) · [Generator](verify_writer.py) · [liblzma helper](lzma1ext.c)

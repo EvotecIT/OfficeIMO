@@ -415,6 +415,7 @@ def native(name: str, method: str, expected: list[tuple[str, bytes | None]]) -> 
                 where.mkdir(exist_ok=True)
             else:
                 where.write_bytes(data)
+            where.chmod(0o777)  # Match the recorded fixture attributes across scratch filesystems.
         output = seven("a", "-t7z", "-m0=" + method, "-ms=on", "-mhc=off",
                        "-mtm=off", "-mtc=off", "-mta=off", "-mmt=1", "-bsp0", path, *inputs, cwd=Path(task))
     assert output.returncode == 0, (name, output.stdout, output.stderr)
