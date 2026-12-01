@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay the retained name precedence and PAX deletion controls."""
+"""Replay the retained name precedence, PAX deletion and sparse version controls."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -33,6 +33,29 @@ def write_cases(source, output):
         (output / f"hand-dense-{location}-sparse-deletion.tar").write_bytes(data)
 
 
+def verify_single_version(source, output, gnu_tar, bsdtar):
+    name = "hand-1.2-unknown-single-version.tar"
+    original = (source / "hand-1.0-leading-zero-number.tar").read_bytes()
+    marker = b" GNU.sparse.minor=0\n"
+    if original.count(marker) != 1:
+        raise RuntimeError(f"Unexpected sparse version record in {name}")
+    data = original.replace(marker, b" GNU.sparse.minor=2\n")
+    digest = sha(data)
+    if digest != "739e64e59141e7d1195442e2f401409f62b94d666e148eb91c3089786f49c43e":
+        raise RuntimeError(f"Retained fixture digest differs for {name}")
+    (output / name).write_bytes(data)
+    gnu = subprocess.run([gnu_tar, "-tf", name], cwd=output, capture_output=True, timeout=30)
+    bsd = subprocess.run([bsdtar, "-tf", name], cwd=output, capture_output=True, timeout=30)
+    if gnu.returncode != 0 or gnu.stdout.splitlines() != [b"docs/probe.bin", b"tail.txt"]:
+        raise RuntimeError(f"Independent {gnu_tar.name} listing differs for {name}")
+    if (bsd.returncode != 1 or bsd.stdout.splitlines() != [b"docs/probe.bin", b"tail.txt"]
+            or b"Unrecognized GNU sparse file format" not in bsd.stderr):
+        raise RuntimeError(f"Independent {bsdtar.name} listing differs for {name}")
+    print(digest, name)
+    print(f"  {gnu_tar.name}: 0, listed sparse member and tail")
+    print(f"  {bsdtar.name}: 1, listed sparse member and tail, reported unsupported format")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--replay", type=Path, required=True)
@@ -59,6 +82,7 @@ def main():
                     or sha(result.stdout) != expected_sha):
                 raise RuntimeError(f"Independent {tar.name} result differs for {path.name}")
             print(f"  {tar.name}: {expected_exit}, {expected_sha}")
+    verify_single_version(args.replay / "fixtures", output, gnu_tar, bsdtar)
 
 
 if __name__ == "__main__":

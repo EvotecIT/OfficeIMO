@@ -21,6 +21,15 @@ def verify(folder, entries):
     return len(entries)
 
 
+def unique_names(pairs):
+    entries = {}
+    for name, digest in pairs:
+        if name in entries:
+            raise SystemExit(f'Duplicate native capture name: {name}')
+        entries[name] = digest
+    return entries
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('evidence', type=Path)
@@ -32,7 +41,8 @@ def main():
         if match is None or match[2] in fixtures:
             raise SystemExit(f'Bad manifest entry: {line!r}')
         fixtures[match[2]] = match[1]
-    native = json.loads((root / 'native-raw-sha256.json').read_text(encoding='ascii'))
+    native = json.loads((root / 'native-raw-sha256.json').read_text(encoding='ascii'),
+                        object_pairs_hook=unique_names)
     print(f'{verify(root / "fixtures", fixtures)} portable fixture hashes and {verify(root / "native-raw", native)} native capture hashes verified')
     print(f'Manifest SHA-256 {sha(manifest)}')
 
