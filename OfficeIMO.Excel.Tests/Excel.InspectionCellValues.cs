@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -56,6 +57,51 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "Bold", " plain" }, rich.Select(run => run.Text));
             Assert.True(rich[0].Bold);
             Assert.Empty(sheet.Cells.Single(cell => cell.Row == 1 && cell.Column == 1).RichTextRuns);
+        }
+
+        [Fact]
+        [Trait("Category", "Performance")]
+        public void InspectionOfDistinctCellStylesScalesWithWorkbookSize() {
+            const int small = 1_024;
+            const int large = 4 * small;
+            byte[] smallWorkbook = CreateDistinctStyleWorkbook(small);
+            byte[] largeWorkbook = CreateDistinctStyleWorkbook(large);
+            Inspect(smallWorkbook, small);
+            Inspect(largeWorkbook, large);
+
+            long smallTicks = Enumerable.Range(0, 3).Min(_ => Inspect(smallWorkbook, small));
+            long largeTicks = Enumerable.Range(0, 3).Min(_ => Inspect(largeWorkbook, large));
+
+            Assert.True(largeTicks < 8L * smallTicks,
+                $"Inspecting {large} distinct styles took {largeTicks} ticks; {small} styles took {smallTicks} ticks.");
+
+            static long Inspect(byte[] bytes, int count) {
+                using var document = ExcelDocument.Load(new MemoryStream(bytes));
+                Stopwatch stopwatch = Stopwatch.StartNew();
+                ExcelWorksheetInfo sheet = Assert.Single(document.Inspect().Worksheets);
+                stopwatch.Stop();
+                Assert.Equal(count, sheet.Cells.Count);
+                Assert.Equal($"Font {count}", sheet.Cells.Last().Style!.FontName);
+                return stopwatch.ElapsedTicks;
+            }
+        }
+
+        private static byte[] CreateDistinctStyleWorkbook(int count) {
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data");
+            WorkbookPart workbook = document.OpenXmlDocument.WorkbookPart!;
+            Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
+            SheetData data = workbook.WorksheetParts.Single().Worksheet.GetFirstChild<SheetData>()!;
+            for (uint index = 1; index <= count; index++) {
+                styles.Fonts!.Append(new Font(new FontName { Val = $"Font {index}" }));
+                styles.CellFormats!.Append(new CellFormat { FontId = index, FormatId = 0U, ApplyFont = true });
+                data.Append(new Row(new Cell { CellReference = $"A{index}", StyleIndex = index, CellValue = new CellValue("1") }) {
+                    RowIndex = index
+                });
+            }
+            styles.Fonts!.Count = (uint)count + 1U;
+            styles.CellFormats!.Count = (uint)count + 1U;
+            return document.ToBytes();
         }
 
         /// <summary>One worksheet holding each stored cell kind the reader converts.</summary>

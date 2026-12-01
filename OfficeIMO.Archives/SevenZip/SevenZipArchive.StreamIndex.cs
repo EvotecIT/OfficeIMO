@@ -33,7 +33,7 @@ internal sealed partial class SevenZipArchive {
         input.RequireInline("folder");
         if (folderCount > input.Remaining / 3) throw SevenZipInput.Invalid("The 7z folder table is truncated.");
         var folders = new SevenZipFolder[folderCount];
-        var coders = new (int Method, byte[] Properties, int? DeltaDistance, SevenZipBranchFilter? BranchFilter, SevenZipBcj2Layout? Bcj2)[folderCount];
+        var coders = new SevenZipFolder.CoderLayout[folderCount];
         long requiredPacked = 0;
         for (int i = 0; i < folders.Length; i++) {
             token.ThrowIfCancellationRequested();
@@ -65,10 +65,16 @@ internal sealed partial class SevenZipArchive {
 
             var stream = packed[firstPacked++];
             long size = input.Size();
-            if ((coder.DeltaDistance.HasValue || coder.BranchFilter.HasValue) && input.Size() != size)
+            long? aesLength = null;
+            if (coder.AesOutput is int aesOutput) {
+                long secondSize = input.Size();
+                aesLength = aesOutput == 0 ? size : secondSize;
+                if (aesOutput == 0) size = secondSize;
+            } else if ((coder.DeltaDistance.HasValue || coder.BranchFilter.HasValue) && input.Size() != size) {
                 throw SevenZipInput.Invalid("A 7z filter cannot change the size of its input.");
+            }
             folders[i] = new SevenZipFolder(coder.Method, coder.Properties, coder.DeltaDistance, coder.BranchFilter,
-                stream.Offset, stream.Size, stream.Crc) { Size = size };
+                stream.Offset, stream.Size, stream.Crc, coder.Aes, aesLength) { Size = size };
             folders[i].ValidateLayout();
         }
         type = input.Byte();

@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.Cabinet;
+using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
 
@@ -18,8 +19,8 @@ namespace OfficeIMO.Archives {
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
                 var entry = Entries[ordinal];
                 ThrowIfRar5StructureInvalid(entry);
-                // A missing password is reported by the ZIP read itself as ArchivePasswordException, as OpenRead does.
-                if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
+                // The verified read classifies the missing credential after checking the stored pack where applicable.
+                if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                 long temporaryBytes = entry.Length;
                 long folderTemporary = entry.FolderOrdinal is int folder ? _sevenZip?.Folder(folder).TemporaryBytes ?? 0 : 0;

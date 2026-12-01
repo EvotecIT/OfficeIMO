@@ -38,11 +38,7 @@ internal sealed partial class OfficeXmlTree {
     /// </summary>
     internal int CreateElement(string namespaceUri, string localName, string prefix) {
         int namespaceId = Namespaces.GetId(namespaceUri, out int uriId);
-        int node = NewNode(OfficeXmlTreeNodeKind.Element);
-        ref Node record = ref _nodes[node];
-        record.Name = Namespaces.GetNameId(localName, prefix, namespaceId, uriId);
-        record.Flags = StartTagChanged | ContentChanged | SubtreeChanged;
-        return node;
+        return CreateElement(namespaceId, uriId, localName, prefix);
     }
 
     /// <summary>

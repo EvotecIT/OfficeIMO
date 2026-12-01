@@ -167,155 +167,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             }
 
             document.EnsureWorkbookThemeAndStyles();
-            Stylesheet stylesheet = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
-            TableStyles tableStyles = stylesheet.TableStyles ??= new TableStyles();
-            string? defaultTableStyleName = collection?.DefaultTableStyleName;
-            if (!string.IsNullOrWhiteSpace(defaultTableStyleName)) {
-                tableStyles.DefaultTableStyle = defaultTableStyleName;
-            }
-
-            string? defaultPivotStyleName = collection?.DefaultPivotStyleName;
-            if (!string.IsNullOrWhiteSpace(defaultPivotStyleName)) {
-                tableStyles.DefaultPivotStyle = defaultPivotStyleName;
-            }
-
-            tableStyles.RemoveAllChildren<DocumentFormat.OpenXml.Spreadsheet.TableStyle>();
-            foreach (LegacyXlsTableStyle legacyStyle in workbook.TableStyles) {
-                cancellationToken.ThrowIfCancellationRequested();
-                DocumentFormat.OpenXml.Spreadsheet.TableStyle? tableStyle = ProjectTableStyle(legacyStyle, cancellationToken);
-                if (tableStyle != null) {
-                    tableStyles.Append(tableStyle);
-                }
-            }
-
-            tableStyles.Count = checked((uint)tableStyles.Elements<DocumentFormat.OpenXml.Spreadsheet.TableStyle>().Count());
-            stylesheet.Save();
-        }
-
-        private static DocumentFormat.OpenXml.Spreadsheet.TableStyle? ProjectTableStyle(
-            LegacyXlsTableStyle legacyStyle,
-            CancellationToken cancellationToken) {
-            if (string.IsNullOrWhiteSpace(legacyStyle.Name)) {
-                return null;
-            }
-
-            var tableStyle = new DocumentFormat.OpenXml.Spreadsheet.TableStyle {
-                Name = legacyStyle.Name,
-                Table = legacyStyle.AppliesToTables,
-                Pivot = legacyStyle.AppliesToPivotTables
-            };
-
-            foreach (LegacyXlsTableStyleElement legacyElement in legacyStyle.Elements) {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!TryMapTableStyleElementType(legacyElement.ElementType, out TableStyleValues elementType)) {
-                    return null;
-                }
-
-                var element = new TableStyleElement {
-                    Type = elementType,
-                    FormatId = legacyElement.DifferentialFormatIndex
-                };
-                if (legacyElement.StripeSize != 0) {
-                    element.Size = legacyElement.StripeSize;
-                }
-
-                tableStyle.Append(element);
-            }
-
-            tableStyle.Count = checked((uint)tableStyle.Elements<TableStyleElement>().Count());
-            return tableStyle;
-        }
-
-        private static bool TryMapTableStyleElementType(uint value, out TableStyleValues type) {
-            switch (value) {
-                case 0x00000000:
-                    type = TableStyleValues.WholeTable;
-                    return true;
-                case 0x00000001:
-                    type = TableStyleValues.HeaderRow;
-                    return true;
-                case 0x00000002:
-                    type = TableStyleValues.TotalRow;
-                    return true;
-                case 0x00000003:
-                    type = TableStyleValues.FirstColumn;
-                    return true;
-                case 0x00000004:
-                    type = TableStyleValues.LastColumn;
-                    return true;
-                case 0x00000005:
-                    type = TableStyleValues.FirstRowStripe;
-                    return true;
-                case 0x00000006:
-                    type = TableStyleValues.SecondRowStripe;
-                    return true;
-                case 0x00000007:
-                    type = TableStyleValues.FirstColumnStripe;
-                    return true;
-                case 0x00000008:
-                    type = TableStyleValues.SecondColumnStripe;
-                    return true;
-                case 0x00000009:
-                    type = TableStyleValues.FirstHeaderCell;
-                    return true;
-                case 0x0000000A:
-                    type = TableStyleValues.LastHeaderCell;
-                    return true;
-                case 0x0000000B:
-                    type = TableStyleValues.FirstTotalCell;
-                    return true;
-                case 0x0000000C:
-                    type = TableStyleValues.LastTotalCell;
-                    return true;
-                case 0x0000000D:
-                    type = TableStyleValues.FirstSubtotalColumn;
-                    return true;
-                case 0x0000000E:
-                    type = TableStyleValues.SecondSubtotalColumn;
-                    return true;
-                case 0x0000000F:
-                    type = TableStyleValues.ThirdSubtotalColumn;
-                    return true;
-                case 0x00000010:
-                    type = TableStyleValues.FirstSubtotalRow;
-                    return true;
-                case 0x00000011:
-                    type = TableStyleValues.SecondSubtotalRow;
-                    return true;
-                case 0x00000012:
-                    type = TableStyleValues.ThirdSubtotalRow;
-                    return true;
-                case 0x00000013:
-                    type = TableStyleValues.BlankRow;
-                    return true;
-                case 0x00000014:
-                    type = TableStyleValues.FirstColumnSubheading;
-                    return true;
-                case 0x00000015:
-                    type = TableStyleValues.SecondColumnSubheading;
-                    return true;
-                case 0x00000016:
-                    type = TableStyleValues.ThirdColumnSubheading;
-                    return true;
-                case 0x00000017:
-                    type = TableStyleValues.FirstRowSubheading;
-                    return true;
-                case 0x00000018:
-                    type = TableStyleValues.SecondRowSubheading;
-                    return true;
-                case 0x00000019:
-                    type = TableStyleValues.ThirdRowSubheading;
-                    return true;
-                case 0x0000001A:
-                    type = TableStyleValues.PageFieldLabels;
-                    return true;
-                case 0x0000001B:
-                    type = TableStyleValues.PageFieldValues;
-                    return true;
-                default:
-                    type = default;
-                    return false;
-            }
+            document.EditWorkbookStyles(styles => styles.SetImportedTableStyles(collection, workbook.TableStyles, cancellationToken));
         }
 
         private static void ProjectWriteReservation(LegacyXlsWorkbook workbook, ExcelDocument document) {
@@ -492,12 +344,20 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             LegacyXlsWorksheet legacySheet,
             ExcelSheet sheet,
             CancellationToken cancellationToken) {
+            var projectedStyles = new Dictionary<ushort, uint>();
+            uint ProjectStyle(ushort sourceIndex) {
+                if (projectedStyles.TryGetValue(sourceIndex, out uint index)) return index;
+                LegacyXlsCellFormat? format = workbook.GetEffectiveCellFormat(sourceIndex);
+                index = format == null ? 0U : sheet.GetOrCreateLegacyCellFormatStyleIndex(workbook, format);
+                projectedStyles.Add(sourceIndex, index);
+                return index;
+            }
+
             sheet.Batch(currentSheet => {
                 foreach (LegacyXlsCell cell in legacySheet.Cells) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    LegacyXlsCellFormat? format = workbook.GetEffectiveCellFormat(cell.StyleIndex);
                     if (cell.Kind == LegacyXlsCellValueKind.Blank) {
-                        ApplyCellFormat(currentSheet, workbook, cell, format);
+                        ApplyCellFormat(currentSheet, cell, ProjectStyle(cell.StyleIndex));
                         continue;
                     }
 
@@ -518,7 +378,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         currentSheet.CellFormula(cell.Row, cell.Column, cell.FormulaText!);
                     }
 
-                    ApplyCellFormat(currentSheet, workbook, cell, format);
+                    ApplyCellFormat(currentSheet, cell, ProjectStyle(cell.StyleIndex));
                 }
 
                 foreach (LegacyXlsArrayFormulaRecord arrayFormula in legacySheet.ArrayFormulaRecords) {
@@ -540,11 +400,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                 foreach (LegacyXlsColumnLayout column in legacySheet.Columns) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    LegacyXlsCellFormat? columnFormat = column.StyleIndex.HasValue
-                        ? workbook.GetEffectiveCellFormat(column.StyleIndex.Value) : null;
-                    uint? projectedColumnStyleIndex = columnFormat != null
-                        ? currentSheet.GetOrCreateLegacyCellFormatStyleIndex(workbook, columnFormat)
-                        : null;
+                    uint projectedColumnStyleIndex = column.StyleIndex is ushort style ? ProjectStyle(style) : 0U;
 
                     for (int columnIndex = column.StartColumn; columnIndex <= column.EndColumn; columnIndex++) {
                         cancellationToken.ThrowIfCancellationRequested();
@@ -560,8 +416,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                             currentSheet.SetColumnOutline(columnIndex, column.OutlineLevel, column.Collapsed, save: false);
                         }
 
-                        if (projectedColumnStyleIndex.HasValue && projectedColumnStyleIndex.Value != 0U) {
-                            currentSheet.SetColumnStyleIndex(columnIndex, projectedColumnStyleIndex.Value, save: false);
+                        if (projectedColumnStyleIndex != 0U) {
+                            currentSheet.SetColumnStyleIndex(columnIndex, projectedColumnStyleIndex, save: false);
                         }
                     }
                 }
@@ -584,14 +440,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         currentSheet.SetRowOutline(row.Row, row.OutlineLevel, row.Collapsed, save: false);
                     }
 
-                    if (row.StyleIndex.HasValue) {
-                        LegacyXlsCellFormat? rowFormat = workbook.GetEffectiveCellFormat(row.StyleIndex.Value);
-                        if (rowFormat != null) {
-                            uint projectedRowStyleIndex = currentSheet.GetOrCreateLegacyCellFormatStyleIndex(workbook, rowFormat);
-                            if (projectedRowStyleIndex != 0U) {
-                                currentSheet.SetRowStyleIndex(row.Row, projectedRowStyleIndex, save: false);
-                            }
-                        }
+                    uint projectedRowStyle = row.StyleIndex is ushort style ? ProjectStyle(style) : 0U;
+                    if (projectedRowStyle != 0U) {
+                        currentSheet.SetRowStyleIndex(row.Row, projectedRowStyle, save: false);
                     }
                 }
 
@@ -1708,10 +1559,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     projectedRun.Bold = font.Bold;
                     projectedRun.Italic = font.Italic;
                     projectedRun.Underline = font.Underline;
-                    projectedRun.UnderlineStyle = ToUnderlineStyle(font.UnderlineStyle).ToOfficeEnum();
+                    projectedRun.UnderlineStyle = ExcelStylesheet.GetLegacyUnderlineStyle(font.UnderlineStyle);
                     projectedRun.FontFamily = font.Name;
                     projectedRun.FontSize = font.Size.HasValue ? OfficeLength.Points(font.Size.Value) : (OfficeLength?)null;
-                    projectedRun.VerticalTextAlignment = ToVerticalTextAlignment(font.Escapement).ToOfficeEnum();
+                    projectedRun.VerticalTextAlignment = ExcelStylesheet.GetLegacyVerticalTextAlignment(font.Escapement);
                     projectedRun.Outline = font.Outline;
                     projectedRun.Shadow = font.Shadow;
                     projectedRun.Condense = font.Condense;
@@ -2005,258 +1856,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             return current == null ? value : current + value;
         }
 
-        private static void ApplyNumberFormat(ExcelSheet sheet, LegacyXlsCell cell, LegacyXlsCellFormat? format) {
-            if (format?.NumberFormatCode == null || format.NumberFormatId == 0) {
-                return;
-            }
-
-            if (format.IsBuiltInNumberFormat) {
-                sheet.FormatCellBuiltInNumberFormat(cell.Row, cell.Column, format.NumberFormatId);
-                return;
-            }
-
-            sheet.FormatCell(cell.Row, cell.Column, format.NumberFormatCode);
-        }
-
-        private static void ApplyCellFormat(
-            ExcelSheet sheet,
-            LegacyXlsWorkbook workbook,
-            LegacyXlsCell cell,
-            LegacyXlsCellFormat? format) {
-            if (format == null) {
-                return;
-            }
-
-            uint styleIndex = sheet.GetOrCreateLegacyCellFormatStyleIndex(workbook, format);
+        private static void ApplyCellFormat(ExcelSheet sheet, LegacyXlsCell cell, uint styleIndex) {
             if (styleIndex != 0U) {
                 sheet.SetCellStyleIndex(cell.Row, cell.Column, styleIndex, save: false);
             }
-        }
-
-        private static void ApplyFont(
-            ExcelSheet sheet,
-            LegacyXlsWorkbook workbook,
-            LegacyXlsCell cell,
-            LegacyXlsCellFormat? format) {
-            if (format == null) {
-                return;
-            }
-
-            LegacyXlsFont? font = workbook.GetFont(format.FontIndex);
-            if (font == null) {
-                return;
-            }
-
-            workbook.TryResolveColor(font.ColorIndex, out string? fontColor);
-            VerticalAlignmentRunValues? verticalTextAlignment = ToVerticalTextAlignment(font.Escapement);
-            UnderlineValues? underlineStyle = ToUnderlineStyle(font.UnderlineStyle);
-            if (font.Name == null && !font.Size.HasValue && fontColor == null && !font.Bold && !font.Italic && !font.Underline && !font.Strikeout && !verticalTextAlignment.HasValue && !font.Outline && !font.Shadow && !font.Condense && !font.Extend) {
-                return;
-            }
-
-            sheet.FormatCellFont(
-                cell.Row,
-                cell.Column,
-                font.Name,
-                font.Size,
-                fontColor,
-                font.Bold,
-                font.Italic,
-                font.Underline,
-                font.Strikeout,
-                underlineStyle,
-                verticalTextAlignment,
-                font.Family,
-                font.CharacterSet,
-                font.Outline,
-                font.Shadow,
-                font.Condense,
-                font.Extend);
-        }
-
-        private static VerticalAlignmentRunValues? ToVerticalTextAlignment(LegacyXlsFontEscapement escapement) {
-            return escapement == LegacyXlsFontEscapement.Superscript
-                ? VerticalAlignmentRunValues.Superscript
-                : escapement == LegacyXlsFontEscapement.Subscript
-                    ? VerticalAlignmentRunValues.Subscript
-                    : null;
-        }
-
-        private static UnderlineValues? ToUnderlineStyle(byte underlineStyle) {
-            return underlineStyle switch {
-                0x01 => UnderlineValues.Single,
-                0x02 => UnderlineValues.Double,
-                0x21 => UnderlineValues.SingleAccounting,
-                0x22 => UnderlineValues.DoubleAccounting,
-                _ => null
-            };
-        }
-
-        private static void ApplyFill(
-            ExcelSheet sheet,
-            LegacyXlsWorkbook workbook,
-            LegacyXlsCell cell,
-            LegacyXlsCellFormat? format) {
-            if (format == null || !format.ApplyFill || format.FillPattern == 0) {
-                return;
-            }
-
-            PatternValues? pattern = ToFillPattern(format.FillPattern);
-            if (!pattern.HasValue) {
-                return;
-            }
-
-            string? foregroundColor = ResolveColor(workbook, format.FillForegroundColorIndex);
-            string? backgroundColor = ResolveColor(workbook, format.FillBackgroundColorIndex);
-            if (foregroundColor == null && backgroundColor == null) {
-                return;
-            }
-
-            if (format.FillPattern == 1 && foregroundColor != null) {
-                sheet.FormatCellFill(cell.Row, cell.Column, PatternValues.Solid, foregroundColor, foregroundColor);
-                return;
-            }
-
-            sheet.FormatCellFill(cell.Row, cell.Column, pattern.Value, foregroundColor, backgroundColor);
-        }
-
-        private static void ApplyAlignment(ExcelSheet sheet, LegacyXlsCell cell, LegacyXlsCellFormat? format) {
-            if (format?.ApplyAlignment != true) {
-                return;
-            }
-
-            sheet.FormatCellAlignment(
-                cell.Row,
-                cell.Column,
-                ToHorizontalAlignment(format.HorizontalAlignment),
-                ToVerticalAlignment(format.VerticalAlignment),
-                format.WrapText,
-                ToTextRotation(format.TextRotation),
-                format.Indent,
-                format.ShrinkToFit,
-                ToReadingOrder(format.ReadingOrder));
-        }
-
-        private static HorizontalAlignmentValues? ToHorizontalAlignment(byte alignment) {
-            return alignment switch {
-                1 => HorizontalAlignmentValues.Left,
-                2 => HorizontalAlignmentValues.Center,
-                3 => HorizontalAlignmentValues.Right,
-                4 => HorizontalAlignmentValues.Fill,
-                5 => HorizontalAlignmentValues.Justify,
-                6 => HorizontalAlignmentValues.CenterContinuous,
-                7 => HorizontalAlignmentValues.Distributed,
-                _ => null
-            };
-        }
-
-        private static VerticalAlignmentValues? ToVerticalAlignment(byte alignment) {
-            return alignment switch {
-                0 => VerticalAlignmentValues.Top,
-                1 => VerticalAlignmentValues.Center,
-                2 => VerticalAlignmentValues.Bottom,
-                3 => VerticalAlignmentValues.Justify,
-                4 => VerticalAlignmentValues.Distributed,
-                _ => null
-            };
-        }
-
-        private static uint? ToTextRotation(byte rotation) {
-            return rotation <= 180 || rotation == 255 ? rotation : null;
-        }
-
-        private static uint? ToReadingOrder(byte readingOrder) {
-            return readingOrder <= 2 ? readingOrder : null;
-        }
-
-        private static void ApplyBorder(
-            ExcelSheet sheet,
-            LegacyXlsWorkbook workbook,
-            LegacyXlsCell cell,
-            LegacyXlsCellFormat? format) {
-            if (format?.Border == null) {
-                return;
-            }
-
-            LegacyXlsBorder border = format.Border;
-            sheet.FormatCellBorder(
-                cell.Row,
-                cell.Column,
-                ToBorderStyle(border.LeftStyle),
-                ResolveColor(workbook, border.LeftColorIndex),
-                ToBorderStyle(border.RightStyle),
-                ResolveColor(workbook, border.RightColorIndex),
-                ToBorderStyle(border.TopStyle),
-                ResolveColor(workbook, border.TopColorIndex),
-                ToBorderStyle(border.BottomStyle),
-                ResolveColor(workbook, border.BottomColorIndex),
-                ToBorderStyle(border.DiagonalStyle),
-                ResolveColor(workbook, border.DiagonalColorIndex),
-                border.DiagonalUp,
-                border.DiagonalDown);
-        }
-
-        private static void ApplyProtection(ExcelSheet sheet, LegacyXlsCell cell, LegacyXlsCellFormat? format) {
-            if (format?.ApplyProtection != true) {
-                return;
-            }
-
-            sheet.FormatCellProtection(cell.Row, cell.Column, format.Locked, format.FormulaHidden);
-        }
-
-        private static void ApplyQuotePrefix(ExcelSheet sheet, LegacyXlsCell cell, LegacyXlsCellFormat? format) {
-            if (format?.QuotePrefix != true) {
-                return;
-            }
-
-            sheet.FormatCellQuotePrefix(cell.Row, cell.Column, true);
-        }
-
-        private static BorderStyleValues? ToBorderStyle(byte style) {
-            return style switch {
-                1 => BorderStyleValues.Thin,
-                2 => BorderStyleValues.Medium,
-                3 => BorderStyleValues.Dashed,
-                4 => BorderStyleValues.Dotted,
-                5 => BorderStyleValues.Thick,
-                6 => BorderStyleValues.Double,
-                7 => BorderStyleValues.Hair,
-                8 => BorderStyleValues.MediumDashed,
-                9 => BorderStyleValues.DashDot,
-                10 => BorderStyleValues.MediumDashDot,
-                11 => BorderStyleValues.DashDotDot,
-                12 => BorderStyleValues.MediumDashDotDot,
-                13 => BorderStyleValues.SlantDashDot,
-                _ => null
-            };
-        }
-
-        private static PatternValues? ToFillPattern(byte pattern) {
-            return pattern switch {
-                1 => PatternValues.Solid,
-                2 => PatternValues.MediumGray,
-                3 => PatternValues.DarkGray,
-                4 => PatternValues.LightGray,
-                5 => PatternValues.DarkHorizontal,
-                6 => PatternValues.DarkVertical,
-                7 => PatternValues.DarkDown,
-                8 => PatternValues.DarkUp,
-                9 => PatternValues.DarkGrid,
-                10 => PatternValues.DarkTrellis,
-                11 => PatternValues.LightHorizontal,
-                12 => PatternValues.LightVertical,
-                13 => PatternValues.LightDown,
-                14 => PatternValues.LightUp,
-                15 => PatternValues.LightGrid,
-                16 => PatternValues.LightTrellis,
-                17 => PatternValues.Gray125,
-                18 => PatternValues.Gray0625,
-                _ => null
-            };
-        }
-
-        private static string? ResolveColor(LegacyXlsWorkbook workbook, ushort colorIndex) {
-            return workbook.TryResolveColor(colorIndex, out string? color) ? color : null;
         }
 
         private static string ToA1Range(LegacyXlsMergedRange mergedRange) {

@@ -57,10 +57,9 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
 
         /// <summary>Encodes <paramref name="format"/> as a BrtDXF record or throws when it holds content XFProps cannot carry.</summary>
         internal static XlsbGeneratedRecord CreateRecord(OfficeXmlNode format) {
-            Require(XlsbWorkbookMarkup.UnsupportedAttribute(format, Array.Empty<string>()) == null
-                && !ExcelBinaryMarkup.HasUnsupportedFormattingContent(format, AllowsChildren), "extension or unknown content");
+            Require(XlsbWorkbookMarkup.UnsupportedAttribute(format, Array.Empty<string>()) == null, "extension or unknown content");
             var properties = new List<(ushort Type, byte[] Data)>();
-            foreach (OfficeXmlNode child in format.Children()) {
+            foreach (OfficeXmlNode child in ContentChildren(format)) {
                 Require(child.NamespaceId == Spreadsheet, "extension or unknown content");
                 switch (child.LocalName) {
                     case "font": AddFont(properties, child); break;
@@ -98,7 +97,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
 
         private static void AddFont(List<(ushort, byte[])> properties, OfficeXmlNode font) {
             Require(XlsbWorkbookMarkup.UnsupportedAttribute(font, Array.Empty<string>()) == null, "font attributes");
-            foreach (OfficeXmlNode child in font.Children()) {
+            foreach (OfficeXmlNode child in ContentChildren(font)) {
                 Require(child.NamespaceId == Spreadsheet, $"font element '{child.LocalName}'");
                 if (child.LocalName != "color") RequireLeaf(child, "val");
                 string? value = child.Attribute("val");
@@ -159,20 +158,22 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
         }
 
         private static void AddFill(List<(ushort, byte[])> properties, OfficeXmlNode fill) {
-            OfficeXmlNode pattern = Child(fill, "patternFill");
+            OfficeXmlNode[] fillChildren = ContentChildren(fill).ToArray();
             Require(XlsbWorkbookMarkup.UnsupportedAttribute(fill, Array.Empty<string>()) == null
-                && fill.Children().Count == 1 && pattern.Exists, "a gradient or extended fill");
+                && fillChildren.Length == 1 && fillChildren[0].Is(Spreadsheet, "patternFill"), "a gradient or extended fill");
+            OfficeXmlNode pattern = fillChildren[0];
+            OfficeXmlNode[] colors = ContentChildren(pattern).ToArray();
             Require(XlsbWorkbookMarkup.UnsupportedAttribute(pattern, new[] { "patternType" }) == null
-                && pattern.Children().ToList().All(child => child.Is(Spreadsheet, "fgColor") || child.Is(Spreadsheet, "bgColor")),
+                && colors.All(child => child.Is(Spreadsheet, "fgColor") || child.Is(Spreadsheet, "bgColor")),
                 "pattern fill content");
             if (pattern.Attribute("patternType") is string patternType) {
                 uint code = XlsbStylesheetMarkup.FillPatternCode(patternType);
                 Require(patternType == XlsbStylesheetMarkup.FillPattern(code), $"fill pattern '{patternType}'");
                 properties.Add((FillPattern, new[] { (byte)code }));
             }
-            OfficeXmlNode foreground = Child(pattern, "fgColor");
+            OfficeXmlNode foreground = colors.FirstOrDefault(child => child.Is(Spreadsheet, "fgColor"));
             if (foreground.Exists) properties.Add((ForegroundColor, Color(foreground)));
-            OfficeXmlNode background = Child(pattern, "bgColor");
+            OfficeXmlNode background = colors.FirstOrDefault(child => child.Is(Spreadsheet, "bgColor"));
             if (background.Exists) properties.Add((BackgroundColor, Color(background)));
         }
 
@@ -233,19 +234,21 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
         private static OfficeXmlChildOrder CreateChildOrder(params string[] names) =>
             new OfficeXmlChildOrder(Enumerable.Repeat(Spreadsheet, names.Length).ToArray(), names);
 
-        private static bool AllowsChildren(string name) => name is "dxf" or "font" or "fill" or "patternFill" or "border"
-            || Array.IndexOf(BorderSides, name) >= 0;
+        private static IEnumerable<OfficeXmlNode> ContentChildren(OfficeXmlNode parent) =>
+            ExcelStylesheet.EffectiveStyleChildren(parent, static node =>
+                Require(!ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(node), "extension or unknown content"));
 
         private static void AddBorder(List<(ushort, byte[])> properties, OfficeXmlNode border) {
             Require(XlsbWorkbookMarkup.UnsupportedAttribute(border, new[] { "diagonalUp", "diagonalDown", "outline" }) == null
                 && XlsbWorkbookMarkup.ReadBoolean(border, "outline") != false, "border attributes");
-            foreach (OfficeXmlNode side in border.Children()) {
+            foreach (OfficeXmlNode side in ContentChildren(border)) {
                 int index = Array.IndexOf(BorderSides, side.LocalName);
                 Require(index >= 0 && side.NamespaceId == Spreadsheet, $"border element '{side.LocalName}'");
+                OfficeXmlNode[] colors = ContentChildren(side).ToArray();
                 Require(XlsbWorkbookMarkup.UnsupportedAttribute(side, new[] { "style" }) == null
-                    && side.Children().ToList().All(item => item.Is(Spreadsheet, "color")), "border side content");
+                    && colors.All(item => item.Is(Spreadsheet, "color")), "border side content");
                 using var data = new MemoryStream(10);
-                byte[] color = Color(Child(side, "color"));
+                byte[] color = Color(colors.FirstOrDefault());
                 data.Write(color, 0, color.Length);
                 string? style = side.Attribute("style");
                 byte code = XlsbStylesheetMarkup.BorderStyleCode(style);
@@ -395,7 +398,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
         }
 
         private static void RequireLeaf(OfficeXmlNode element, params string[] attributes) =>
-            Require(element.FirstChild.IsNone && XlsbWorkbookMarkup.UnsupportedAttribute(element, attributes) == null,
+            Require(XlsbWorkbookMarkup.UnsupportedAttribute(element, attributes) == null && !ContentChildren(element).Any(),
                 $"{element.LocalName} content");
 
         private static bool Enabled(OfficeXmlNode flag) => XlsbWorkbookMarkup.ReadBoolean(flag, "val") != false;

@@ -8,6 +8,7 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelMutationDiagnostic> GetMutationDiagnostics(
             int maximumDiagnostics,
             CancellationToken cancellationToken = default) {
+            CommitPendingStylesheet();
             var compatibility = _spreadSheetDocument.MarkupCompatibilityProcessSettings;
             FileFormatVersions version = compatibility.ProcessMode == MarkupCompatibilityProcessMode.NoProcess
                 ? FileFormatVersions.Microsoft365 : compatibility.TargetFileFormatVersions;

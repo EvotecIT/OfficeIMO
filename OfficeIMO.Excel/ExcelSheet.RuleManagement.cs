@@ -154,14 +154,11 @@ namespace OfficeIMO.Excel {
 
         private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(
             OpenXmlElement rule, string range, WorkbookPart workbookPart) {
-            if (rule is ConditionalFormattingRule { FormatId: { Value: uint formatId } } standard
-                && ExcelDocument.TryReadIndexedDifferentialFormat(workbookPart, formatId, out OfficeXmlNode root, out OfficeXmlNode format)) {
-                return ReadConditionalFormattingInfo(standard, range, root, workbookPart, format);
+            if (rule is ConditionalFormattingRule { FormatId: { Value: uint formatId } } standard) {
+                OfficeXmlNode format = ExcelDocument.ReadDifferentialFormat(workbookPart, formatId, out OfficeXmlNode stylesheet);
+                return ReadConditionalFormattingInfo(standard, range, stylesheet, workbookPart, format);
             }
-            OfficeXmlNode stylesheet = rule is ConditionalFormattingRule { FormatId: not null }
-                ? ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart))
-                : default;
-            return ReadConditionalFormattingInfo(rule, range, stylesheet, workbookPart);
+            return ReadConditionalFormattingInfo(rule, range, default, workbookPart);
         }
 
         private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(
@@ -184,7 +181,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode? indexedFormat = null) {
             uint? differentialFormatId = rule.FormatId?.Value;
             OfficeXmlNode differential = indexedFormat ?? (differentialFormatId.HasValue
-                ? StyleEntry(stylesheet, "dxfs", "dxf", differentialFormatId.Value)
+                ? ExcelStylesheet.StyleEntry(stylesheet, "dxfs", "dxf", differentialFormatId.Value)
                 : default);
             OfficeXmlNode font = ExcelStylesheet.StyleCollection(differential, "font");
             OfficeXmlNode fill = ExcelStylesheet.StyleCollection(differential, "fill");
@@ -732,18 +729,8 @@ namespace OfficeIMO.Excel {
             return !string.Equals(side.Style, "none", StringComparison.OrdinalIgnoreCase);
         }
 
-        internal uint AppendConditionalDifferentialFormat(DifferentialFormat differentialFormat) {
-            ArgumentNullException.ThrowIfNull(differentialFormat);
-            WorkbookPart workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            stylesheet.DifferentialFormats ??= new DifferentialFormats();
-            uint id = (uint)stylesheet.DifferentialFormats.Elements<DifferentialFormat>().Count();
-            stylesheet.DifferentialFormats.Append(differentialFormat);
-            stylesheet.DifferentialFormats.Count = (uint)stylesheet.DifferentialFormats.Elements<DifferentialFormat>().Count();
-            SaveStylesheet(stylesPart);
-            return id;
-        }
+        internal uint AppendConditionalDifferentialFormat(OfficeXmlNode differentialFormat) =>
+            _excelDocument.EditWorkbookStyles(styles => styles.AppendDifferentialFormat(differentialFormat));
 
         internal void SetLastConditionalFormattingRuleDifferentialFormatId(uint differentialFormatId) {
             ConditionalFormattingRule? rule = WorksheetRoot.Elements<ConditionalFormatting>()
@@ -757,11 +744,11 @@ namespace OfficeIMO.Excel {
             rule.FormatId = differentialFormatId;
         }
 
-        internal void SetConditionalFormattingRuleDifferentialFormatId(string range, int? priority, ConditionalFormatValues type, uint differentialFormatId) {
+        internal void SetConditionalFormattingRuleDifferentialFormatId(string range, int? priority, ExcelConditionalFormatType type, uint differentialFormatId) {
             ConditionalFormattingRule? rule = WorksheetRoot.Elements<ConditionalFormatting>()
                 .Where(formatting => string.Equals(formatting.SequenceOfReferences?.InnerText, range, StringComparison.Ordinal))
                 .SelectMany(formatting => formatting.Elements<ConditionalFormattingRule>())
-                .Where(rule => rule.Type?.Value == type)
+                .Where(rule => rule.Type?.Value == type.ToOpenXml())
                 .Where(rule => !priority.HasValue || rule.Priority?.Value == priority.Value)
                 .LastOrDefault();
             if (rule == null) {

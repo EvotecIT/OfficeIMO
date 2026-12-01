@@ -5,6 +5,20 @@ using OfficeIMO.Reader.Archives;
 namespace OfficeIMO.Archives.Tests {
 
     public sealed class ArchiveReaderIntegrationTests {
+        [Fact]
+        public void StoredLegacyRarMemberReachesDocumentHandler() {
+            const string name = "reader-stored-624.rar";
+            string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", name);
+            using var input = File.OpenRead(path);
+            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
+
+            var chunk = Assert.Single(reader.Enumerate(input, name, new() { ComputeHashes = false }));
+
+            Assert.Equal(name + "::notes.txt", chunk.Location.Path);
+            Assert.Equal("A stored legacy RAR note reaches the document reader.", chunk.Text);
+            Assert.Empty(chunk.Warnings ?? Array.Empty<string>());
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

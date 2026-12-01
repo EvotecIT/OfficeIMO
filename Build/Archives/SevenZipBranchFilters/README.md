@@ -1,6 +1,6 @@
 # 7z branch filter research
 
-7-Zip 26.06 produced and independently extracted the retained 7z fixtures. XZ Utils 5.4.5 supplied a second observer for the transformed bytes. The study uses published format and processor documentation and black-box commands. The scripts inspect and construct synthetic container metadata, use the installed liblzma to remove the LZMA2 layer, and compare bytes. There is no branch decoder in this directory.
+7-Zip 26.06 produced the native 7z fixtures and checked acceptance, rejection and decoded bytes for the native and synthetic cases. XZ Utils 5.4.5 supplied a second observer for the transformed bytes. The study uses published format and processor documentation and black-box commands. The scripts inspect and construct synthetic container metadata, use the installed liblzma to remove the LZMA2 layer, and compare bytes. There is no branch decoder in this directory.
 
 ## 7z reader boundary
 
@@ -9,7 +9,7 @@
 | x86 BCJ | `03 03 01 03` | 1 → 1 | Absent and explicit length zero accepted. Lengths 1, 4 and 5 rejected, including a four-byte zero. | Copy, LZMA and LZMA2. Native 7-Zip data analysis selected BCJ at level 5 for the inert PE-shaped fixture. |
 | ARM | `03 03 05 01` | 1 → 1 | Absent and explicit length zero accepted. Lengths 1, 4 and 5 rejected, including a four-byte zero. | Copy and LZMA2. |
 | ARM64 | `0a` | 1 → 1 | Absent and explicit length zero set start to zero. Four bytes hold an unsigned little-endian start, aligned to four bytes. Explicit zero and `4`, `0x1020` and `0xfffffffc` accepted. Wrong lengths and offset 3 rejected. | Copy and LZMA2. The same start values produce identical intermediate bytes in 7z and XZ. |
-| BCJ2 | `03 03 01 1b` | 4 → 1 | Absent in all three vendor fixtures. | The topology and stream roles below are verified. The branch stream decoding rules remain incomplete. |
+| BCJ2 | `03 03 01 1b` | 4 → 1 | Absent in all three vendor fixtures. | This study verifies the folder topology and stream roles. The service stream has a separate qualification scope. |
 
 For a simple chain, 7-Zip writes the compressor coder before the filter coder in the decoder graph. The compact descriptor has one input and one output. In each observed two-coder folder, the binder `(InIndex=1, OutIndex=0)` feeds the first coder's output to the filter. Packed input 0 is implicit and output 1 is final. Both output size records equal the folder's uncompressed length because the filter preserves size. Copy, LZMA (`03 01 01`) and LZMA2 (`21`) are the tested upstream methods. Keep folder-global stream indices and actual binds authoritative, including when a filter is the terminal producer in the graph. [7z Format description, Folder and Coders Info](https://raw.githubusercontent.com/ip7z/7zip/main/DOC/7zFormat.txt), [7-Zip Methods](https://raw.githubusercontent.com/ip7z/7zip/main/DOC/Methods.txt)
 
@@ -48,13 +48,13 @@ The Copy specimen stores four decoder records `[Copy, Copy, Copy, BCJ2]`. The la
 
 The per-output sizes are `[8,4,19,31]`. This shows that the branch opcodes stay in the main stream while selected operands go to the corresponding side stream. The three example side values match big-endian target addresses. One CALL with a large upper operand and the incomplete tail remain in the main stream. Explicit all-LZMA and automatic LZMA2-main/LZMA-side archives have the same bonds, packed mapping, sizes and direct service bytes, and all three extracted correctly.
 
-**BCJ2 remains out of scope for a simple-filter reader.** The published notes and these examples establish the graph and stream roles. Open wire rules are service stream initialization, probability contexts and updates, when opcodes consume decisions and targets, target arithmetic at edge widths and file/section positions, all termination and exhaustive stream-consumption checks, counter and output-length consistency, valid property forms, and other legal upstream graph shapes. Unsupported handling should occur before treating an arbitrary 4→1 folder as a linear chain.
+BCJ2 requires its own multi-input reader. This simple-filter study establishes the graph and stream roles. Separate qualification covers the service stream, targets, termination and supported graph shapes. See the [archive support matrix](../../../OfficeIMO.Archives/SUPPORT.md) for the available reader profiles.
 
 ## XZ applicability
 
 XZ Block Filter Flags carry encoding order. In these fixtures the branch filter (`04`, `07` or `0a`) precedes LZMA2 (`21`), so the inverse runs after LZMA2. Properties are either empty for zero or a four-byte unsigned little-endian start, honoring the alignment of the selected filter. The x86 alignment is 1. ARM and ARM64 alignment is 4. The ARM64 page-relative conversion can benefit from 4096-byte alignment. Patched XZ fixtures with valid Block Header CRCs and offset 3 were rejected by XZ for ARM and ARM64. Each independently compressed XZ Block restarts the filter at its advertised start. The witnesses include branch bytes split across XZ blocks and verify block-local bytes against isolated blocks. The XZ spec's chain and properties rules apply independently from 7z; BCJ2 is absent from the XZ filter list. [XZ file format specification, §§3.1.5, 5.1 and 5.3.2](https://tukaani.org/xz/xz-file-format.txt), [XZ Utils manual](https://tukaani.org/xz/man/xz.1.html)
 
-The staged OfficeIMO `IndependentXzLzip/text-x86.xz` has a real x86 coder declaration and zero transformed bytes across its 145,687 byte input, as shown by stripping only LZMA2 and comparing the result to native XZ extraction. It remains a recognition/unsupported fixture. The staged `IndependentSevenZip` archives list Copy, LZMA, LZMA2, Delta and AES across their workloads. None of their listed methods contains a branch coder. The scratch `x86-copy.7z`, `x86-lzma.7z`, `x86-lzma2.7z`, and `inert-pe-analyze-9-level-5.7z` are positive x86 BCJ witnesses. `x86-no-filter.7z`, `x86-auto-bin.7z` and `inert-pe-analyze-5.7z` are negatives. On the inert PE-shaped `.bin`, `-myx=9 -mx=5` selected and applied BCJ, while `-myx=9 -mx=9` selected BCJ2. The data has no entry point, executable-image flag or executable section. [Microsoft PE format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)
+The staged OfficeIMO `IndependentXzLzip/text-x86.xz` has a real x86 coder declaration and zero transformed bytes across its 145,687 byte input, as shown by stripping only LZMA2 and comparing the result to native XZ extraction. The reader restores the original text. This recognition fixture exercises the filter declaration with zero transformed bytes. The staged `IndependentSevenZip` archives list Copy, LZMA, LZMA2, Delta and AES across their workloads. None of their listed methods contains a branch coder. The scratch `x86-copy.7z`, `x86-lzma.7z`, `x86-lzma2.7z`, and `inert-pe-analyze-9-level-5.7z` are positive x86 BCJ witnesses. `x86-no-filter.7z`, `x86-auto-bin.7z` and `inert-pe-analyze-5.7z` are negatives. On the inert PE-shaped `.bin`, `-myx=9 -mx=5` selected and applied BCJ, while `-myx=9 -mx=9` selected BCJ2. The data has no entry point, executable-image flag or executable section. [Microsoft PE format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)
 
 ## Reproduction
 
@@ -74,12 +74,12 @@ Bare executable names are resolved through `PATH`. The matrix requires the 7z an
 files named in the checkout's comparison manifests, including `text-x86.xz`. Run these commands from scratch.
 
 ```sh
-cp sha256.txt expected.sha256
-python3 -B probe.py --seven "$seven_zip"
-python3 -B matrix.py --seven "$seven_zip" --repo "$officeimo_checkout"
-python3 -B overlap.py --seven "$seven_zip"
-cmp expected.sha256 sha256.txt
-sha256sum --check --quiet expected.sha256
+tr -d '\r' < sha256.txt > expected.sha256 &&
+    python3 -B probe.py --seven "$seven_zip" &&
+    python3 -B matrix.py --seven "$seven_zip" --repo "$officeimo_checkout" &&
+    python3 -B overlap.py --seven "$seven_zip" &&
+    cmp expected.sha256 sha256.txt &&
+    sha256sum --check --quiet expected.sha256
 ```
 
 - `commands.txt` and `matrix-commands.txt` record exit status, oracle arguments and stdin SHA-256 where applicable.
