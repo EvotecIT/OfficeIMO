@@ -2,13 +2,17 @@ using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
 
 internal static class SpreadsheetXmlReader {
+    private const int Ns = OfficeXmlNamespaces.SpreadsheetML;
+
     internal static OfficeConversionResult<ExcelDocument, ExcelSpreadsheetXmlReport> Read(Stream input, ExcelSpreadsheetXmlOptions options) {
         XElement root = Utilities.ExcelXmlInput.Read(input, options.MaxInputBytes, options.MaxXmlDepth, options.MaxXmlElements,
             options.CancellationToken, Ss + "Cell", options.MaxCells);
@@ -22,10 +26,13 @@ internal static class SpreadsheetXmlReader {
         if (sheets.Length == 0 || sheets.Length > options.MaxWorksheets) throw new InvalidDataException("XML Spreadsheet requires worksheets within MaxWorksheets.");
         var document = ExcelDocument.Create();
         try {
-            var workbookPart = document._spreadSheetDocument.WorkbookPart!;
-            var workbook = workbookPart.Workbook!;
-            workbook.WorkbookProperties ??= new WorkbookProperties();
-            workbook.WorkbookProperties.Date1904 = date1904;
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(document).Root;
+            OfficeXmlNode properties = workbook.Child(Ns, "workbookPr");
+            if (properties.IsNone) {
+                properties = workbook.CreateElement(Ns, "workbookPr");
+                OpenXmlWorkbookElementOrder.InsertInOrder(workbook, properties);
+            }
+            properties.SetBooleanAttribute("date1904", date1904);
             document.EditWorkbookStyles(ownedStyles => {
                 OfficeXmlNode stylesheet = ownedStyles.Root;
                 var styles = SpreadsheetXmlStyles.Read(root.Element(Ss + "Styles"), stylesheet, context);
@@ -39,7 +46,7 @@ internal static class SpreadsheetXmlReader {
                     context.Inspect(source, new[] { "Table", "Names", (X + "WorksheetOptions").ToString() }, new[] { "Name", "Protected", "RightToLeft" });
 
                     XElement? visible = source.Element(X + "WorksheetOptions")?.Element(X + "Visible");
-                    if (visible?.Value is "SheetHidden" or "SheetVeryHidden") sheet.SheetElement.State = visible.Value == "SheetHidden" ? SheetStateValues.Hidden : SheetStateValues.VeryHidden;
+                    if (visible?.Value is "SheetHidden" or "SheetVeryHidden") sheet.ApplyImportedVisibility(visible.Value == "SheetHidden", visible.Value == "SheetVeryHidden");
                     XElement[] tables = source.Elements(Ss + "Table").ToArray();
                     if (tables.Length > 1) throw new InvalidDataException("A worksheet cannot contain multiple tables.");
                     if (tables.Length == 1) ReadTable(tables[0], sheet, stylesheet, styles, context, date1904);
@@ -47,8 +54,8 @@ internal static class SpreadsheetXmlReader {
                 }
                 return true;
             });
-            SpreadsheetXmlMetadata.ReadNames(root.Element(Ss + "Names"), workbookPart, null, context);
-            for (int index = 0; index < sheets.Length; index++) SpreadsheetXmlMetadata.ReadNames(sheets[index].Element(Ss + "Names"), workbookPart, (uint)index, context);
+            SpreadsheetXmlMetadata.ReadNames(root.Element(Ss + "Names"), workbook, null, context);
+            for (int index = 0; index < sheets.Length; index++) SpreadsheetXmlMetadata.ReadNames(sheets[index].Element(Ss + "Names"), workbook, (uint)index, context);
             return new(document, context.Report());
         } catch { document.Dispose(); throw; }
     }
@@ -59,7 +66,7 @@ internal static class SpreadsheetXmlReader {
         uint tableStyle = Style(table, styles, styles.TryGetValue("Default", out uint defaultStyle) ? defaultStyle : 0);
         uint?[] columnStyles = SpreadsheetXmlGeometry.ReadColumns(table, sheet, stylesheet, styles, context);
         int[] occupied = new int[257];
-        var merges = new MergeCells();
+        var merges = new List<string>();
         var annotations = new List<(XElement source, int row, int column)>();
         int rowIndex = 0;
         ExcelWorksheetGrid data = sheet.GetOrCreateSheetData();
@@ -112,14 +119,21 @@ internal static class SpreadsheetXmlReader {
                     if (occupied[covered] >= rowIndex) throw new InvalidDataException("Overlapping XML Spreadsheet cells or merges.");
                     occupied[covered] = rowIndex + down;
                 }
-                if (across > 0 || down > 0) merges.Append(new MergeCell { Reference = cell.Reference! + ":" + ExcelA1.CellReference(rowIndex + down, columnIndex + across) });
+                if (across > 0 || down > 0) merges.Add(cell.Reference! + ":" + ExcelA1.CellReference(rowIndex + down, columnIndex + across));
                 annotations.Add((sourceCell, rowIndex, columnIndex));
                 columnIndex += across;
             }
             data.Append(row);
         }
-        var worksheet = sheet.WorksheetRoot;
-        if (merges.HasChildren) worksheet.AddChild(merges, true);
+        OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+        if (merges.Count > 0) {
+            OfficeXmlNode mergeCells = ExcelSheet.InsertWorksheetElement(worksheet, "mergeCells");
+            foreach (string reference in merges) {
+                OfficeXmlNode merge = mergeCells.CreateElement(Ns, "mergeCell");
+                merge.SetAttribute("ref", reference);
+                mergeCells.Append(merge);
+            }
+        }
         foreach (var annotation in annotations) {
             XElement? value = annotation.source.Element(Ss + "Data");
             if (value?.HasElements == true && (string?)value.Attribute(Ss + "Type") == "String") {
@@ -128,7 +142,8 @@ internal static class SpreadsheetXmlReader {
             }
             SpreadsheetXmlMetadata.ReadCell(annotation.source, sheet, annotation.row, annotation.column, context);
         }
-        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart.GetStream, worksheet.WriteTo);
+        using Stream destination = ExcelPartRef.WorksheetForMetadata(sheet).OpenWrite();
+        ExcelXmlPartWriter.WritePreservingLineEndings(destination, writer => ExcelPartRef.WriteMarkup(worksheet, writer));
     }
 
     private static int Nonnegative(XElement element, string name, int maximum) {

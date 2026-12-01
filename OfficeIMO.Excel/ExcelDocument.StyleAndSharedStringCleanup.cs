@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Utilities;
 using System.Globalization;
 
@@ -8,17 +9,17 @@ namespace OfficeIMO.Excel {
         private const int MaximumSharedStringRepairItems = 65_536;
 
         internal void CleanupStyleAndSharedStringArtifacts(bool save = true) {
-            var workbookPart = WorkbookPartRoot;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
 
-            NormalizeStylesheet(workbookPart);
-            CleanupSharedStringArtifacts(workbookPart);
+            NormalizeStylesheet();
+            CleanupSharedStringArtifacts(workbook);
 
             if (save) {
-                WorkbookRoot.Save();
+                workbook.SaveRoot();
             }
         }
 
-        private void NormalizeStylesheet(WorkbookPart workbookPart) {
+        private void NormalizeStylesheet() {
             int cellFormatCount = EditWorkbookStyles(styles => styles.NormalizeCellFormatReferences(), createDefaults: true, loadForSave: true);
             foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
                 bool worksheetChanged = false;
@@ -46,10 +47,11 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void CleanupSharedStringArtifacts(WorkbookPart workbookPart) {
-            SharedStringTablePart? sharedStringTablePart = workbookPart.SharedStringTablePart;
-            var sharedStringTable = sharedStringTablePart?.SharedStringTable;
-            int itemCount = sharedStringTable?.Elements<SharedStringItem>().Count() ?? 0;
+        private void CleanupSharedStringArtifacts(ExcelPartRef workbook) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef sharedStringTablePart = workbook.WorkbookSharedStrings;
+            OfficeXmlNode sharedStringTable = sharedStringTablePart.Root;
+            int itemCount = sharedStringTable.Children(ns, "si").Count;
             int sharedStringCellCount = 0;
             int remainingSharedStringRepairItems = MaximumSharedStringRepairItems;
             bool sharedStringTableChanged = false;
@@ -64,14 +66,15 @@ namespace OfficeIMO.Excel {
 
                     if (sharedStringIndex >= itemCount) {
                         long repairGap = (long)sharedStringIndex - itemCount + 1L;
-                        if (sharedStringTablePart == null || repairGap > remainingSharedStringRepairItems) {
+                        if (sharedStringTablePart.IsNone || repairGap > remainingSharedStringRepairItems) {
                             return false;
                         }
 
-                        sharedStringTable ??= sharedStringTablePart.SharedStringTable = new SharedStringTable();
+                        if (sharedStringTable.IsNone) sharedStringTable = InitializeSharedStringRoot(sharedStringTablePart);
                         remainingSharedStringRepairItems -= (int)repairGap;
                         while (itemCount <= sharedStringIndex) {
-                            sharedStringTable.AppendChild(new SharedStringItem(new Text(string.Empty)));
+                            OfficeXmlNode item = sharedStringTable.Append(sharedStringTable.CreateElement(ns, "si"));
+                            item.Append(item.CreateElement(ns, "t")).SetInnerText(string.Empty);
                             itemCount++;
                         }
                         sharedStringTableChanged = true;
@@ -114,29 +117,34 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            if (sharedStringTablePart == null) {
+            if (sharedStringTablePart.IsNone) {
                 return;
             }
 
-            sharedStringTable ??= sharedStringTablePart.SharedStringTable = new SharedStringTable();
+            if (sharedStringTable.IsNone) sharedStringTable = InitializeSharedStringRoot(sharedStringTablePart);
 
             uint expectedCount = (uint)Math.Max(sharedStringCellCount, itemCount);
             uint expectedUniqueCount = (uint)itemCount;
-            if (sharedStringTable.Count?.Value != expectedCount) {
-                sharedStringTable.Count = expectedCount;
+            if (sharedStringTable.UInt32Attribute("count") != expectedCount) {
+                sharedStringTable.SetUInt32Attribute("count", expectedCount);
                 sharedStringTableChanged = true;
             }
-            if (sharedStringTable.UniqueCount?.Value != expectedUniqueCount) {
-                sharedStringTable.UniqueCount = expectedUniqueCount;
+            if (sharedStringTable.UInt32Attribute("uniqueCount") != expectedUniqueCount) {
+                sharedStringTable.SetUInt32Attribute("uniqueCount", expectedUniqueCount);
                 sharedStringTableChanged = true;
             }
 
             if (sharedStringTableChanged) {
-                ExcelXmlPartWriter.SavePreservingLineEndings(sharedStringTablePart.GetStream, sharedStringTable.WriteTo);
+                using Stream stream = sharedStringTablePart.OpenWrite();
+                ExcelXmlPartWriter.WritePreservingLineEndings(stream, writer => ExcelPartRef.WriteMarkup(sharedStringTable, writer));
                 _sharedStringCache.Clear();
                 _sharedStringTableCount = itemCount;
             }
         }
+
+        private static OfficeXmlNode InitializeSharedStringRoot(ExcelPartRef part) =>
+            part.SetRootMarkup(System.Text.Encoding.UTF8.GetBytes(
+                "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>"));
 
         private static bool TryParseSharedStringIndex(string text, out int index) {
             index = 0;

@@ -215,7 +215,7 @@ namespace OfficeIMO.Excel {
         private void BindWorksheetAfterPackageReload(ExcelSheet wrapper, OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) =>
             wrapper.RebindAfterPackageReload(_spreadSheetDocument!, (Sheet)sheet.SdkElement!, (WorksheetPart)part.SdkPart!, packageWasSaved);
 
-        private ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
+        internal ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
             GetWorksheetForPart((WorksheetPart)part.SdkPart!);
 
         private PivotTablePart? FindPivotTablePart(ExcelPivotTableInfo pivot) {

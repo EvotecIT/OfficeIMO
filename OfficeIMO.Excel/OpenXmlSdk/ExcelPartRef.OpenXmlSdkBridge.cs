@@ -267,6 +267,14 @@ namespace OfficeIMO.Excel.OpenXml {
             writer.WriteNode(reader, true);
         }
 
+        /// <summary>Writes materialized children in order, preserving non-element markup alongside projected elements.</summary>
+        internal static void WriteMaterializedChildren(OfficeXmlNode root, XmlWriter writer, Action<OfficeXmlNode> writeElement) {
+            foreach (OpenXmlElement child in ((OpenXmlElement)root.SdkElement!).ChildElements) {
+                if (child is OpenXmlMiscNode) child.WriteTo(writer);
+                else writeElement(OfficeXmlNode.FromSdk(child));
+            }
+        }
+
         internal bool HasDataPartReferences => _part?.DataPartReferenceRelationships.Any() == true;
 
         internal IEnumerable<(string Id, string Type, string Target, bool External)> ReferenceRelationships() =>
@@ -292,6 +300,9 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The internal part a relationship id targets, or none.</summary>
         internal ExcelPartRef GetPartById(string? id) =>
             _part != null && !string.IsNullOrEmpty(id) && _part.TryGetPartById(id!, out OpenXmlPart? related) ? new ExcelPartRef(related!) : default;
+
+        /// <summary>The internal target of a required relationship.</summary>
+        internal ExcelPartRef GetRequiredPartById(string id) => new(_part!.GetPartById(id));
 
         /// <summary>The relationship id under which this part relates to <paramref name="child"/>, or null.</summary>
         internal string? GetIdOfPart(ExcelPartRef child) {

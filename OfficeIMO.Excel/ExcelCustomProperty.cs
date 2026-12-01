@@ -1,9 +1,7 @@
-using DocumentFormat.OpenXml.CustomProperties;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
-using System.Text;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -205,12 +203,6 @@ namespace OfficeIMO.Excel {
 
         internal bool HasInPlaceBinaryEdit =>
             _value is byte[] bytes && (_sourceBinary == null || !bytes.AsSpan().SequenceEqual(_sourceBinary));
-
-        // The legacy XLS preservation check still compares the SDK property's markup.
-        internal CustomDocumentProperty ToOpenXml(string name) {
-            OfficeXmlNode root = OfficeXmlNode.FromSdk(new Properties());
-            return new CustomDocumentProperty(Encoding.UTF8.GetString(CreateXmlNode(name, root).OuterXml()));
-        }
 
         private (string Name, string Text) WriteVariant() => PropertyType switch {
             ExcelCustomPropertyType.DateTime => ("filetime", string.Format(CultureInfo.InvariantCulture, "{0:s}Z", Convert.ToDateTime(Value, CultureInfo.InvariantCulture).ToUniversalTime())),
