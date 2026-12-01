@@ -52,18 +52,20 @@ and pass it with `--windows-bsdtar` when the default system file differs.
 The digest above is authoritative for the replay.
 [Microsoft update KB5132061](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132061-windows-11-24h2-25h2-26h2-security-update)
 
-The pinned GNU gzip and GNU tar binaries come from authenticated
+The pinned GNU gzip, GNU tar and libarchive builds come from authenticated
 Ubuntu Noble amd64 packages. The package checksums are
 
 | Package | SHA-256 |
 | --- | --- |
 | `gzip=1.12-1ubuntu3.2` | `4067522fbffe22672e4cf683bfc32e4a304bc872cf76f10049ab36d1a9eedb91` |
 | `tar=1.35+dfsg-3ubuntu0.4` | `fdf41a87936824e50c8ac11b0b22d1395aeb0754feef2dae5575b5d5a93793ec` |
+| `libarchive13t64=3.7.2-2ubuntu0.9` | `b4e618d2237da9b00b88947113ebad8f93134f07f670a2df59cc5201c6c4307f` |
 
-If the system binaries have different digests, download those revisions
+If a default tool is missing or has a different digest, download its revision
 with `apt-get download`, verify the package checksums, and unpack them
-with `dpkg-deb -x` into scratch. Use the extracted `usr/bin/gzip` and
-`usr/bin/tar` with `--gzip` and `--gnu-tar`.
+with `dpkg-deb -x` into scratch. Pass the extracted `usr/bin/gzip` with
+`--gzip`, `usr/bin/tar` with `--gnu-tar`, or
+`usr/lib/x86_64-linux-gnu/libarchive.so.13.7.2` with `--libarchive`.
 
 The gzip and ncompress tools have historical lineage. Exact 7-Zip
 validation provides a separate reader family for the LZW rules.
@@ -100,7 +102,8 @@ Use `--help` for path overrides. The output path must be new.
   For subprocesses, `exit` records the process exit code. For the
   in-process libarchive reader, it records the API status, with header
   EOF normalized to `0` and `-100` reserved for failure to select the
-  compress filter after a successful open. `matchesExpected` compares the
+  compress filter after a successful open. An out-of-memory error stops
+  the replay. `matchesExpected` compares the
   emitted bytes independently of status and is `null` when no plaintext
   is supplied. Inspect both fields to assess a reader's result.
   In that file, `wireTrace` records absolute file bit positions in

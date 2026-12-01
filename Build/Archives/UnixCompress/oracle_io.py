@@ -1,4 +1,5 @@
 import ctypes as C
+import errno
 
 
 class RawArchive:
@@ -14,7 +15,7 @@ class RawArchive:
             "read_open_memory": (I, (P, P, S)),
             "read_next_header": (I, (P, C.POINTER(P))),
             "read_data": (C.c_ssize_t, (P, P, S)),
-            "filter_code": (I, (P, I)), "error_string": (C.c_char_p, (P,)),
+            "filter_code": (I, (P, I)), "errno": (I, (P,)), "error_string": (C.c_char_p, (P,)),
             "read_free": (I, (P,)),
         }
         for name, (restype, argtypes) in functions.items():
@@ -52,6 +53,8 @@ class RawArchive:
                     out.extend(chunk.raw[:count])
                     if len(out) > 4 * 1024**2:
                         raise RuntimeError("libarchive output exceeds replay bound")
+            if status < 0 and so.archive_errno(arc) == errno.ENOMEM:
+                raise MemoryError("libarchive could not allocate a reader buffer")
             error = so.archive_error_string(arc)
             return status, bytes(out), error.decode(errors="replace") if error else ""
         finally:
