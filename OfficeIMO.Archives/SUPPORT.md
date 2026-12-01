@@ -127,9 +127,10 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
 
 ### Split volumes and prepended 7z archives
 
-Path-based inspection and extraction open a sequence at `.7z.001` and stop
-at the first missing consecutive suffix. The numeric range is `.001` through
-`.999`. Explicit volume stream methods consume parts in caller order from
+Use `OpenSevenZipVolumes` or `ExtractSevenZipVolumes` to open a path sequence
+at `.7z.001`. Discovery uses regular sibling files and stops at the first missing
+consecutive suffix. The numeric range is `.001` through `.999`.
+Explicit volume stream methods consume parts in caller order from
 their current positions and leave the streams open. Empty parts contribute
 zero bytes. The entire input sequence counts toward `MaxInputBytes`.
 
@@ -137,7 +138,9 @@ Set `MaxSevenZipPrefixBytes` on read, inspection or extraction options to
 search for a 7z signature after prepended bytes. The default is zero and
 the maximum inclusive start offset is 8 MiB. The first candidate with a
 valid Start Header CRC supplies the relative coordinate origin. Its Next
-Header and payload still pass the ordinary 7z checks. The prepended bytes are
+Header and payload still pass the ordinary 7z checks. Generic detection keeps
+a recognized leading format and gives a CRC-valid 7z candidate precedence over
+scanned RAR magic when the 7z search is enabled. The prepended bytes are
 read as data. Recovery of damaged or zero-placeholder headers is unsupported.
 
 ## RAR5 reading

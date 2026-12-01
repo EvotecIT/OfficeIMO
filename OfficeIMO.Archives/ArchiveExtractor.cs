@@ -19,8 +19,6 @@ public static partial class ArchiveExtractor {
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
-        if (SevenZipVolumeStream.IsFirstPath(packagePath))
-            return ExtractSevenZipVolumes(packagePath, destinationDirectory, options, cancellationToken);
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         cancellationToken.ThrowIfCancellationRequested();
         var output = ResolveDestination(destinationDirectory);
@@ -153,8 +151,8 @@ public static partial class ArchiveExtractor {
             if (TryDetectMagic(header, headerLength, out ArchiveFormat format)) return format;
             if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);
             if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
-            if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
             if (sevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, sevenZipPrefix, token, out _)) return ArchiveFormat.SevenZip;
+            if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormat.Tar;
             throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, Cabinet, Windows Installer, TAR, ar, cpio, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {

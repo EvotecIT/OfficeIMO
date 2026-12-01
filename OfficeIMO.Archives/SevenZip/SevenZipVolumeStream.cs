@@ -31,11 +31,10 @@ internal sealed class SevenZipVolumeStream : Stream {
         return new SevenZipVolumeStream(ordered, ownsVolumes: false, token);
     }
 
-    internal static bool IsFirstPath(string path) => path.EndsWith(".7z.001", StringComparison.OrdinalIgnoreCase);
-
     internal static SevenZipVolumeStream Open(string firstVolumePath, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(firstVolumePath);
-        if (!IsFirstPath(firstVolumePath)) throw new ArgumentException("Supply the .7z.001 path.", nameof(firstVolumePath));
+        if (!firstVolumePath.EndsWith(".7z.001", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Supply the .7z.001 path.", nameof(firstVolumePath));
         return new SevenZipVolumeStream(OpenPaths(Path.GetFullPath(firstVolumePath)), ownsVolumes: true, token);
     }
 
@@ -44,10 +43,20 @@ internal sealed class SevenZipVolumeStream : Stream {
         string prefix = firstPath.Substring(0, firstPath.Length - 3);
         for (int ordinal = 2; ordinal <= MaximumVolumes; ordinal++) {
             string path = prefix + ordinal.ToString("D3", CultureInfo.InvariantCulture);
-            if (!File.Exists(path)) yield break;
+            if (!TryFindSibling(path)) yield break;
             yield return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         }
-        if (File.Exists(prefix + "1000")) throw ArchiveLimits.Exceeded("MaxSevenZipVolumes", MaximumVolumes);
+        if (TryFindSibling(prefix + "1000")) throw ArchiveLimits.Exceeded("MaxSevenZipVolumes", MaximumVolumes);
+    }
+
+    private static bool TryFindSibling(string path) {
+        FileAttributes attributes;
+        try { attributes = File.GetAttributes(path); }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return false; }
+        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+            throw new IOException("A discovered 7z volume must be a regular file: " + path);
+        return true;
     }
 
     public override bool CanRead => !_disposed;

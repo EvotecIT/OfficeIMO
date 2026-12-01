@@ -13,7 +13,6 @@ public static class ArchiveInspector {
     public static ArchiveInspection Open(string packagePath, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
-        if (SevenZipVolumeStream.IsFirstPath(packagePath)) return OpenSevenZipVolumes(packagePath, options, cancellationToken);
         using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         return Open(source, options, cancellationToken, Path.GetFileName(packagePath));
     }
@@ -138,8 +137,10 @@ public static class ArchiveInspector {
             while (true) {
                 token.ThrowIfCancellationRequested();
                 long remaining = maximum - snapshot.Length;
-                int count = remaining >= buffer.Length ? buffer.Length : (int)remaining + 1;
+                long readBudget = Math.Min(remaining, limits.Operation.RemainingInputBytes);
+                int count = readBudget >= buffer.Length ? buffer.Length : (int)readBudget + 1;
                 int read = source.Read(buffer, 0, count);
+                token.ThrowIfCancellationRequested();
                 if (read == 0) break;
                 if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveInspectionOptions.MaxInputBytes), maximum);
                 limits.Operation.AdmitInput(read);
