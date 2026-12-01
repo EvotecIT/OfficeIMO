@@ -6,6 +6,8 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        internal static SheetViews CreateDefaultSheetViews() => new SheetViews(DefaultSheetViewsXml);
+
         private XDocument? ReadCommentVmlForRangeMutation() =>
             TryGetCommentVmlPart() is { } part ? LoadOrCreateVmlDocument(part) : null;
 
