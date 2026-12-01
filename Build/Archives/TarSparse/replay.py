@@ -312,7 +312,7 @@ def map_controls(replay):
         ('0.1', 'trailing-comma', dict(properties=v01_properties[:-1] + [('GNU.sparse.map', '3,512,1025,3,8193,0,')])),
         ('0.1', 'empty-map-token', dict(properties=v01_properties[:-1] + [('GNU.sparse.map', '3,512,,1025,3,8193,0')])),
         ('0.1', 'spaces-in-map', dict(properties=v01_properties[:-1] + [('GNU.sparse.map', '3,512, 1025,3,8193,0')])),
-        ('0.1', 'repeated-inconsistent-map', dict(properties=v01_properties + [('GNU.sparse.map', '3,515,8193,0')])),
+        ('0.1', 'repeated-inconsistent-map', dict(properties=v01_properties + [('GNU.sparse.map', '3,512,1026,3,8193,0')])),
         ('1.0', 'count-mismatch', dict(map_bytes=body_map(regions).replace(b'3\n', b'4\n', 1))),
         ('1.0', 'missing-map-line', dict(map_bytes=body_map(regions)[:-2])),
         ('1.0', 'nonzero-map-padding', dict(map_pad_byte=0x58)),

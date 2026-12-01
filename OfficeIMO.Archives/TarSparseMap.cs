@@ -43,6 +43,8 @@ internal sealed class TarSparsePax {
 
     internal string Require(string field) => Fields.TryGetValue(field, out string? value) ? value
         : throw new InvalidDataException("A GNU sparse PAX member has no " + Prefix + field + " attribute.");
+
+    internal bool HasActiveField(string field) => Fields.TryGetValue(field, out string? value) && value.Length != 0;
 }
 
 /// <summary>One validated logical layout and the boundary between the TAR body map and stored bytes.</summary>
@@ -69,7 +71,8 @@ internal sealed class TarSparseMap {
             string major = attributes.Require("major");
             string minor = attributes.Require("minor");
             if (major != "1" || minor != "0") throw new NotSupportedException("Unsupported GNU sparse PAX version.");
-            if (attributes.Pairs.Count != 0 || fields.ContainsKey("map") || fields.ContainsKey("numblocks") || fields.ContainsKey("size"))
+            if (attributes.Pairs.Any(pair => pair.Value.Length != 0) || attributes.HasActiveField("map")
+                || attributes.HasActiveField("numblocks") || attributes.HasActiveField("size"))
                 throw new InvalidDataException("A GNU sparse PAX 1.0 header contains a second map.");
             name = attributes.Require("name");
             logicalSize = TarArchiveContent.ParseDecimal(attributes.Require("realsize"), "GNU sparse real size");

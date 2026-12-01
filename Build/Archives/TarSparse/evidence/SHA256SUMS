@@ -41,7 +41,7 @@ d15704e1ca08f19cf03a2ea8b4b033d49e4ad44d692b9e13622224e125d5df40  fixtures/hand-
 d44fd70de0e651e9c9c30f21c066322e77c62bce59701d8d1b8a491cea89b4a4  fixtures/hand-0.1-pax-size-physical-override.tar
 77935970bda95daf30737fce526178d9b9b20418c3272b2de5be7e82b5be79b2  fixtures/hand-0.1-region-past-logical.tar
 48987dffb09d3d2eb45be6dd04d994910348ef233b143b4787a029042292a051  fixtures/hand-0.1-repeat-eof-sentinel.tar
-f8045d1372e2aa34cb91cdad4e6a827ae9984e05a4a196da996ad6353e0b0a5e  fixtures/hand-0.1-repeated-inconsistent-map.tar
+d496d5fd05ee539634b2d033f019c34edb73785ea697f2ffed9a230b02145162  fixtures/hand-0.1-repeated-inconsistent-map.tar
 2082d8088cd3b81649723b1bcc1c933837f6b0f4ae9a44e69a02c43f0014b820  fixtures/hand-0.1-short-interior-contiguous.tar
 e4eac291e52a339988ec49150a4d842ec7d669b2f79dc60904f141ad6fa47fda  fixtures/hand-0.1-short-interior-with-record-padding.tar
 09902e2fb065133d441d703a7aa6bdab4730517ff26ac352112ad40dd5ecc2fe  fixtures/hand-0.1-spaces-in-map.tar

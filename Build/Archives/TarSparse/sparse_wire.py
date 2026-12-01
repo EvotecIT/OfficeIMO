@@ -185,7 +185,8 @@ def decode_map(entry):
         count = int(props['GNU.sparse.numblocks'])
         position = boundary = 0
         if 'GNU.sparse.map' in props:
-            words = list(map(int, props['GNU.sparse.map'].split(',')))
+            sparse_map = props['GNU.sparse.map']
+            words = list(map(int, sparse_map.split(','))) if sparse_map else []
             version = '0.1'
         else:
             fields = [(key, int(value)) for key, value in records if key in ('GNU.sparse.offset', 'GNU.sparse.numbytes')]

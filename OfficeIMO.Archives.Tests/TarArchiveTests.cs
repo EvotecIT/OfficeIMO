@@ -159,6 +159,30 @@ public sealed class TarArchiveTests {
     }
 
     [Fact]
+    public void SparsePaxVersionOneHonorsALocalLegacySizeDeletion() {
+        byte[] global = Encoding.ASCII.GetBytes("24 GNU.sparse.size=4096\n");
+        const string versionOne = "22 GNU.sparse.major=1\n22 GNU.sparse.minor=0\n"
+            + "28 GNU.sparse.name=data.bin\n25 GNU.sparse.realsize=8\n";
+        var body = new byte[514];
+        Encoding.ASCII.GetBytes("1\n3\n2\n").CopyTo(body, 0);
+        body[512] = 0x41;
+        body[513] = 0x42;
+
+        byte[] WithLocalLegacyRecords(string legacyRecords) {
+            byte[] local = Encoding.ASCII.GetBytes(legacyRecords + versionOne);
+            return Build((TarHeader("global", 'g', global.Length), global),
+                (TarHeader("local", 'x', local.Length), local), (TarHeader("fallback", '0', body.Length), body));
+        }
+
+        const string deleteSize = "20 GNU.sparse.size=\n";
+        var file = Assert.Single(ArchiveReader.ReadTar(WithLocalLegacyRecords(deleteSize)));
+        Assert.Equal("data.bin", file.RelativePath);
+        Assert.Equal(new byte[] { 0, 0, 0, 0x41, 0x42, 0, 0, 0 }, file.Data);
+        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadTar(WithLocalLegacyRecords("24 GNU.sparse.size=4096\n")));
+        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadTar(WithLocalLegacyRecords(deleteSize + "22 GNU.sparse.map=3,2\n")));
+    }
+
+    [Fact]
     public void LinksAreListedAsMetadataAndRejectedOnlyWhenSelectedForExtraction() {
         byte[] tar = Build(
             (TarHeader("docs/target.txt", '0', 5), Encoding.ASCII.GetBytes("hello")),

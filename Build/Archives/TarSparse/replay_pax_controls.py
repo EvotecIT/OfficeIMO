@@ -83,6 +83,11 @@ def main():
                     or listing.stdout.decode("ascii").splitlines() != expected_names
                     or sha(result.stdout) != expected_sha):
                 raise RuntimeError(f"Independent {tar.name} result differs for {path.name}")
+            if not dense:
+                alternate = subprocess.run([tar, "-xOf", path.name, "docs/posix.bin"], cwd=output, env=env,
+                                           capture_output=True, timeout=30)
+                if alternate.returncode == 0 or alternate.stdout:
+                    raise RuntimeError(f"Independent {tar.name} selected docs/posix.bin in {path.name}")
             print(f"  {tar.name}: {expected_exit}, {expected_sha}")
     verify_single_version(args.replay / "fixtures", output, gnu_tar, bsdtar, env)
 

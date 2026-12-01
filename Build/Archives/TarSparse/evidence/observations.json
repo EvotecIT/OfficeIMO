@@ -3198,7 +3198,7 @@
         ],
         [
           "GNU.sparse.map",
-          "3,515,8193,0"
+          "3,512,1026,3,8193,0"
         ]
       ]
     },
@@ -3251,7 +3251,7 @@
             "bytes": 8193,
             "exact": false,
             "exit": 0,
-            "sha256": "7a9638c9378ea59d4d04782d50f3055db40278319eb7d75971147fab943771f1"
+            "sha256": "18051b2d43734758b65995eb596b0bf33342e5c20a620dd702f886ee32cc9158"
           },
           "tail.txt": {
             "bytes": 24,
@@ -3262,7 +3262,7 @@
         }
       }
     },
-    "sha256": "f8045d1372e2aa34cb91cdad4e6a827ae9984e05a4a196da996ad6353e0b0a5e",
+    "sha256": "d496d5fd05ee539634b2d033f019c34edb73785ea697f2ffed9a230b02145162",
     "version": "0.1"
   },
   "hand-0.1-short-interior-contiguous.tar": {
