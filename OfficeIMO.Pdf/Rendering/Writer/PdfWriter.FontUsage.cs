@@ -167,12 +167,17 @@ internal static partial class PdfWriter {
         foreach (PdfGeneratedFontComplianceEvidence usage in fontUsages) {
             PdfTrueTypeFontProgram? trueType = null;
             PdfOpenTypeCffFontProgram? cff = null;
-            if (usage.NamedFont is PdfNamedFontFace face) {
-                if (!usage.Options.TryGetNamedFontProgramForGeneration(face, out trueType))
-                    usage.Options.TryGetNamedOpenTypeCffFontProgramForGeneration(face, out cff);
-            } else if (usage.StandardFont is PdfStandardFont font) {
-                if (!usage.Options.TryGetEmbeddedStandardFontProgramForGeneration(font, out _, out trueType))
-                    usage.Options.TryGetEmbeddedStandardOpenTypeCffFontProgramForGeneration(font, out _, out cff);
+            try {
+                if (usage.NamedFont is PdfNamedFontFace face) {
+                    if (!usage.Options.TryGetNamedFontProgramForGeneration(face, out trueType))
+                        usage.Options.TryGetNamedOpenTypeCffFontProgramForGeneration(face, out cff);
+                } else if (usage.StandardFont is PdfStandardFont font) {
+                    if (!usage.Options.TryGetEmbeddedStandardFontProgramForGeneration(font, out _, out trueType))
+                        usage.Options.TryGetEmbeddedStandardOpenTypeCffFontProgramForGeneration(font, out _, out cff);
+                }
+            } catch (Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
+                // An unreadable font is reported by the embedded-font requirements; it has no glyph usage to check.
+                continue;
             }
             object? program = (object?)trueType ?? cff;
             if (program == null || !seen.Add(program)) continue;

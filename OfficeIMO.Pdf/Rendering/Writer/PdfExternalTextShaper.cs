@@ -18,7 +18,8 @@ internal static partial class PdfExternalTextShaper {
         bool automaticLatin = UsesDefaultLatinShaping(text, options);
         if (automaticLatin && options.FeatureSettings.IsDefault && !RequiresCompleteDefaultLatinShaping(text)) return TryShapeDefaultLatinText(
             text, font.FontName, font.FontDataForInspection, false, font.UnitsPerEm, font.GlyphCount,
-            font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null, options, out glyphRun);
+            font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null, options, out glyphRun,
+            options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
         IOfficeTextShapingProvider? provider = options.ShapingProvider;
         // Right-to-left and joining scripts are never written in raw logical order: the managed
         // provider applies Arabic joining and bidi ordering, and declines scripts it cannot shape.
@@ -104,7 +105,8 @@ internal static partial class PdfExternalTextShaper {
         bool automaticLatin = UsesDefaultLatinShaping(text, options);
         if (automaticLatin && options.FeatureSettings.IsDefault && !RequiresCompleteDefaultLatinShaping(text)) return TryShapeDefaultLatinText(
             text, font.FontName, font.FontDataForInspection, true, font.UnitsPerEm, font.GlyphCount,
-            font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null, options, out glyphRun);
+            font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null, options, out glyphRun,
+            options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
         IOfficeTextShapingProvider? provider = options.ShapingProvider;
         // Right-to-left and joining scripts are never written in raw logical order: the managed
         // provider applies Arabic joining and bidi ordering, and declines scripts it cannot shape.
