@@ -57,7 +57,7 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets the style name shown in Word. Names are unique within a document, ignoring case.</summary>
     public string Name {
-        get => Node.WChild("name").WVal() ?? StyleId;
+        get => Node.ModelChild("name").WVal() ?? StyleId;
         set {
             ArgumentException.ThrowIfNullOrWhiteSpace(value);
             EnsureEditable();
@@ -72,7 +72,7 @@ public sealed partial class WordStyle {
     /// <summary>Gets or sets the identifier of the style this style inherits from.</summary>
     /// <exception cref="ArgumentException">The base style would make this style inherit from itself.</exception>
     public string? BasedOnStyleId {
-        get => Node.WChild("basedOn").WVal();
+        get => Node.ModelChild("basedOn").WVal();
         set {
             EnsureEditable();
             if (string.IsNullOrWhiteSpace(value)) {
@@ -91,7 +91,7 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets the identifier of the paragraph style Word uses for the next paragraph.</summary>
     public string? NextStyleId {
-        get => Node.WChild("next").WVal();
+        get => Node.ModelChild("next").WVal();
         set {
             EnsureEditable();
             SetValueChild("next", value);
@@ -103,7 +103,7 @@ public sealed partial class WordStyle {
     /// paragraph style paired with a character style.
     /// </summary>
     public string? LinkedStyleId {
-        get => Node.WChild("link").WVal();
+        get => Node.ModelChild("link").WVal();
         set {
             EnsureEditable();
             SetValueChild("link", value);
@@ -133,7 +133,7 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets whether Word shows the style in the Styles gallery.</summary>
     public bool IsPrimary {
-        get => Node.WChild("qFormat").Exists;
+        get => Node.ModelChild("qFormat").Exists;
         set {
             EnsureEditable();
             if (value) WordXmlEdits.ReplaceChild(Node, "qFormat", StyleOrder);
@@ -147,7 +147,7 @@ public sealed partial class WordStyle {
     /// <remarks>Setting a family writes it for every script and replaces a theme font selection.</remarks>
     public string? FontFamily {
         get {
-            OfficeXmlNode fonts = ReadRun().WChild("rFonts");
+            OfficeXmlNode fonts = ReadRun().ModelChild("rFonts");
             if (fonts.IsNone) return null;
             string? literal = fonts.WAttr("ascii") ?? fonts.WAttr("hAnsi");
             if (fonts.WAttr("asciiTheme") == null && fonts.WAttr("hAnsiTheme") == null) return literal;
@@ -168,7 +168,7 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets which theme font the style uses, so the text follows changes to the document theme.</summary>
     public WordThemeFont? ThemeFont {
-        get => ReadThemeFont(ReadRun().WChild("rFonts"));
+        get => ReadThemeFont(ReadRun().ModelChild("rFonts"));
         set {
             OfficeXmlNode run = EnsureRun();
             run.RemoveChildren(W, "rFonts");
@@ -189,7 +189,7 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets the font size, rounded to Word's half-point precision.</summary>
     public OfficeLength? FontSize {
-        get => OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(ReadRun().WChild("sz").WVal(), NumberStyles.Number, CultureInfo.InvariantCulture, out double halfPoints)
+        get => OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(ReadRun().ModelChild("sz").WVal(), NumberStyles.Number, CultureInfo.InvariantCulture, out double halfPoints)
             ? OfficeLength.Points(halfPoints / 2d) : null;
         set {
             OfficeXmlNode run = EnsureRun();
@@ -205,7 +205,7 @@ public sealed partial class WordStyle {
     /// <summary>Gets or sets the text colour. A theme colour reads as its current value in the document theme.</summary>
     /// <remarks>Setting an RGB colour replaces a theme colour selection. Automatic colour reads as <see langword="null"/>.</remarks>
     public OfficeColor? Color {
-        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveColorHex(ReadRun().WChild("color"), _document));
+        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveColorHex(ReadRun().ModelChild("color"), _document));
         set {
             OfficeXmlNode run = EnsureRun();
             run.RemoveChildren(W, "color");
@@ -217,7 +217,7 @@ public sealed partial class WordStyle {
     /// <summary>Gets or sets the theme colour of the text, so it follows changes to the document theme.</summary>
     public WordThemeColor? ThemeColor {
         get {
-            string? token = ReadRun().WChild("color").WAttr("themeColor");
+            string? token = ReadRun().ModelChild("color").WAttr("themeColor");
             return token == null ? null
                 : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordThemeColor color), color, token);
         }
@@ -234,20 +234,20 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets bold text.</summary>
     public bool? Bold {
-        get => ReadOnOff(ReadRun().WChild("b"));
+        get => ReadOnOff(ReadRun().ModelChild("b"));
         set => SetRunOnOff("b", "bCs", value);
     }
 
     /// <summary>Gets or sets italic text.</summary>
     public bool? Italic {
-        get => ReadOnOff(ReadRun().WChild("i"));
+        get => ReadOnOff(ReadRun().ModelChild("i"));
         set => SetRunOnOff("i", "iCs", value);
     }
 
     /// <summary>Gets or sets the underline.</summary>
     public WordUnderlineStyle? Underline {
         get {
-            OfficeXmlNode underline = ReadRun().WChild("u");
+            OfficeXmlNode underline = ReadRun().ModelChild("u");
             string? token = underline.WVal();
             return token == null ? null : WordXmlEdits.Token(WordUnderlineStyleTokens.TryParse(token, out WordUnderlineStyle style), style, token);
         }
@@ -261,7 +261,7 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets single strikethrough.</summary>
     public bool? Strikethrough {
-        get => ReadOnOff(ReadRun().WChild("strike"));
+        get => ReadOnOff(ReadRun().ModelChild("strike"));
         set => SetRunOnOff("strike", null, value);
     }
 
@@ -269,8 +269,8 @@ public sealed partial class WordStyle {
     public WordCapsStyle? CapsStyle {
         get {
             OfficeXmlNode run = ReadRun();
-            bool? caps = ReadOnOff(run.WChild("caps"));
-            bool? smallCaps = ReadOnOff(run.WChild("smallCaps"));
+            bool? caps = ReadOnOff(run.ModelChild("caps"));
+            bool? smallCaps = ReadOnOff(run.ModelChild("smallCaps"));
             if (caps == true) return WordCapsStyle.Caps;
             if (smallCaps == true) return WordCapsStyle.SmallCaps;
             return caps.HasValue || smallCaps.HasValue ? WordCapsStyle.None : null;
@@ -288,7 +288,7 @@ public sealed partial class WordStyle {
     /// <summary>Gets or sets the highlight colour.</summary>
     public WordHighlightColor? Highlight {
         get {
-            string? token = ReadRun().WChild("highlight").WVal();
+            string? token = ReadRun().ModelChild("highlight").WVal();
             return token == null ? null
                 : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordHighlightColor color), color, token);
         }
@@ -305,7 +305,7 @@ public sealed partial class WordStyle {
     /// <summary>Gets or sets paragraph alignment.</summary>
     public WordParagraphAlignment? ParagraphAlignment {
         get {
-            string? token = ReadParagraph().WChild("jc").WVal();
+            string? token = ReadParagraph().ModelChild("jc").WVal();
             return token == null ? null
                 : WordXmlEdits.Token(WordParagraphAlignmentTokens.TryParse(token, out WordParagraphAlignment alignment), alignment, token);
         }
@@ -319,19 +319,19 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets the indentation before the text (left in left-to-right paragraphs).</summary>
     public OfficeLength? IndentationBefore {
-        get => ReadTwips(ReadParagraph().WChild("ind").WAttr("left"));
+        get => ReadTwips(ReadParagraph().ModelChild("ind").WAttr("left"));
         set => SetIndentation(indentation => indentation.SetAttribute(W, "left", Twips(value)));
     }
 
     /// <summary>Gets or sets the indentation after the text (right in left-to-right paragraphs).</summary>
     public OfficeLength? IndentationAfter {
-        get => ReadTwips(ReadParagraph().WChild("ind").WAttr("right"));
+        get => ReadTwips(ReadParagraph().ModelChild("ind").WAttr("right"));
         set => SetIndentation(indentation => indentation.SetAttribute(W, "right", Twips(value)));
     }
 
     /// <summary>Gets or sets the first-line indentation. Setting it removes a hanging indentation.</summary>
     public OfficeLength? IndentationFirstLine {
-        get => ReadTwips(ReadParagraph().WChild("ind").WAttr("firstLine"));
+        get => ReadTwips(ReadParagraph().ModelChild("ind").WAttr("firstLine"));
         set => SetIndentation(indentation => {
             indentation.SetAttribute(W, "firstLine", Twips(value));
             if (value.HasValue) indentation.RemoveAttribute(W, "hanging");
@@ -340,7 +340,7 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets the hanging indentation. Setting it removes a first-line indentation.</summary>
     public OfficeLength? IndentationHanging {
-        get => ReadTwips(ReadParagraph().WChild("ind").WAttr("hanging"));
+        get => ReadTwips(ReadParagraph().ModelChild("ind").WAttr("hanging"));
         set => SetIndentation(indentation => {
             indentation.SetAttribute(W, "hanging", Twips(value));
             if (value.HasValue) indentation.RemoveAttribute(W, "firstLine");
@@ -349,20 +349,20 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets the spacing before the paragraph.</summary>
     public OfficeLength? LineSpacingBefore {
-        get => ReadTwips(ReadParagraph().WChild("spacing").WAttr("before"));
+        get => ReadTwips(ReadParagraph().ModelChild("spacing").WAttr("before"));
         set => SetSpacing(spacing => spacing.SetAttribute(W, "before", Twips(value)));
     }
 
     /// <summary>Gets or sets the spacing after the paragraph.</summary>
     public OfficeLength? LineSpacingAfter {
-        get => ReadTwips(ReadParagraph().WChild("spacing").WAttr("after"));
+        get => ReadTwips(ReadParagraph().ModelChild("spacing").WAttr("after"));
         set => SetSpacing(spacing => spacing.SetAttribute(W, "after", Twips(value)));
     }
 
     /// <summary>Gets or sets line spacing as a multiple, an exact height or a minimum height.</summary>
     public WordLineSpacing? LineSpacing {
         get {
-            OfficeXmlNode spacing = ReadParagraph().WChild("spacing");
+            OfficeXmlNode spacing = ReadParagraph().ModelChild("spacing");
             return WordLineSpacing.Read(spacing.WAttr("line"), spacing.WAttr("lineRule"));
         }
         set => SetSpacing(spacing => {
@@ -373,55 +373,55 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets whether paragraphs start on a new page.</summary>
     public bool? PageBreakBefore {
-        get => ReadOnOff(ReadParagraph().WChild("pageBreakBefore"));
+        get => ReadOnOff(ReadParagraph().ModelChild("pageBreakBefore"));
         set => SetParagraphOnOff("pageBreakBefore", value);
     }
 
     /// <summary>Gets or sets whether paragraphs stay on the same page as the next paragraph.</summary>
     public bool? KeepWithNext {
-        get => ReadOnOff(ReadParagraph().WChild("keepNext"));
+        get => ReadOnOff(ReadParagraph().ModelChild("keepNext"));
         set => SetParagraphOnOff("keepNext", value);
     }
 
     /// <summary>Gets or sets whether all lines of a paragraph stay on one page.</summary>
     public bool? KeepLinesTogether {
-        get => ReadOnOff(ReadParagraph().WChild("keepLines"));
+        get => ReadOnOff(ReadParagraph().ModelChild("keepLines"));
         set => SetParagraphOnOff("keepLines", value);
     }
 
     /// <summary>Gets or sets widow and orphan control.</summary>
     public bool? AvoidWidowAndOrphan {
-        get => ReadOnOff(ReadParagraph().WChild("widowControl"));
+        get => ReadOnOff(ReadParagraph().ModelChild("widowControl"));
         set => SetParagraphOnOff("widowControl", value);
     }
 
     /// <summary>Gets or sets whether spacing between paragraphs of this style is suppressed.</summary>
     public bool? ContextualSpacing {
-        get => ReadOnOff(ReadParagraph().WChild("contextualSpacing"));
+        get => ReadOnOff(ReadParagraph().ModelChild("contextualSpacing"));
         set => SetParagraphOnOff("contextualSpacing", value);
     }
 
     /// <summary>Gets or sets whether line numbers are suppressed for paragraphs of this style.</summary>
     public bool? SuppressLineNumbers {
-        get => ReadOnOff(ReadParagraph().WChild("suppressLineNumbers"));
+        get => ReadOnOff(ReadParagraph().ModelChild("suppressLineNumbers"));
         set => SetParagraphOnOff("suppressLineNumbers", value);
     }
 
     /// <summary>Gets or sets whether automatic hyphenation is suppressed for paragraphs of this style.</summary>
     public bool? SuppressAutoHyphens {
-        get => ReadOnOff(ReadParagraph().WChild("suppressAutoHyphens"));
+        get => ReadOnOff(ReadParagraph().ModelChild("suppressAutoHyphens"));
         set => SetParagraphOnOff("suppressAutoHyphens", value);
     }
 
     /// <summary>Gets or sets whether the indents before and after the text are used as inside and outside indents.</summary>
     public bool? MirrorIndents {
-        get => ReadOnOff(ReadParagraph().WChild("mirrorIndents"));
+        get => ReadOnOff(ReadParagraph().ModelChild("mirrorIndents"));
         set => SetParagraphOnOff("mirrorIndents", value);
     }
 
     /// <summary>Gets or sets the outline level: 0-8 for heading levels 1-9, or 9 for body text.</summary>
     public int? OutlineLevel {
-        get => ParseInt32(ReadParagraph().WChild("outlineLvl").WVal());
+        get => ParseInt32(ReadParagraph().ModelChild("outlineLvl").WVal());
         set {
             if (value is < 0 or > 9) throw new ArgumentOutOfRangeException(nameof(value), "Outline level must be between 0 and 9.");
             OfficeXmlNode paragraph = EnsureParagraph();
@@ -433,7 +433,7 @@ public sealed partial class WordStyle {
 
     /// <summary>Gets or sets the paragraph background colour.</summary>
     public OfficeColor? ShadingFillColor {
-        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveShadingFillColorHex(ReadParagraph().WChild("shd"), _document));
+        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveShadingFillColorHex(ReadParagraph().ModelChild("shd"), _document));
         set {
             OfficeXmlNode paragraph = EnsureParagraph();
             if (value.HasValue) {
@@ -459,15 +459,15 @@ public sealed partial class WordStyle {
     }
 
     /// <summary>Gets the list that numbers paragraphs using this style, or <see langword="null"/>.</summary>
-    public WordList? List => ParseInt32(ReadParagraph().WChild("numPr").WChild("numId").WVal()) is int id && id > 0
+    public WordList? List => ParseInt32(ReadParagraph().ModelChild("numPr").ModelChild("numId").WVal()) is int id && id > 0
         ? new WordList(_document, id) : null;
 
     /// <summary>Gets the list level that numbers paragraphs using this style, or <see langword="null"/>.</summary>
     public int? ListLevel {
         get {
-            OfficeXmlNode numbering = ReadParagraph().WChild("numPr");
-            if (numbering.WChild("numId").IsNone) return null;
-            return ParseInt32(numbering.WChild("ilvl").WVal()) ?? 0;
+            OfficeXmlNode numbering = ReadParagraph().ModelChild("numPr");
+            if (numbering.ModelChild("numId").IsNone) return null;
+            return ParseInt32(numbering.ModelChild("ilvl").WVal()) ?? 0;
         }
     }
 
@@ -549,7 +549,7 @@ public sealed partial class WordStyle {
         else WordXmlEdits.ReplaceChild(Node, localName, StyleOrder, value!);
     }
 
-    private OfficeXmlNode ReadRun() => Node.WChild("rPr");
+    private OfficeXmlNode ReadRun() => Node.ModelChild("rPr");
 
     private OfficeXmlNode EnsureRun() {
         if (Type == WordStyleType.Numbering) throw new InvalidOperationException($"Numbering style '{StyleId}' has no text formatting.");
@@ -571,7 +571,7 @@ public sealed partial class WordStyle {
         if (complexScriptName != null) AddOnOff(run, complexScriptName, value.Value, WRPrView.Order);
     }
 
-    private OfficeXmlNode ReadParagraph() => Node.WChild("pPr");
+    private OfficeXmlNode ReadParagraph() => Node.ModelChild("pPr");
 
     private void RequireParagraphFormatting() {
         if (Type is WordStyleType.Character or WordStyleType.Numbering)
@@ -587,8 +587,8 @@ public sealed partial class WordStyle {
     private void PruneParagraph() {
         OfficeXmlNode paragraph = ReadParagraph();
         if (paragraph.IsNone) return;
-        if (paragraph.WChild("ind") is { Exists: true, HasAttributes: false } indentation) indentation.Remove();
-        if (paragraph.WChild("spacing") is { Exists: true, HasAttributes: false } spacing) spacing.Remove();
+        if (paragraph.ModelChild("ind") is { Exists: true, HasAttributes: false } indentation) indentation.Remove();
+        if (paragraph.ModelChild("spacing") is { Exists: true, HasAttributes: false } spacing) spacing.Remove();
         if (!paragraph.HasChildren()) paragraph.Remove();
     }
 

@@ -259,7 +259,7 @@ namespace OfficeIMO.Word {
         public WordParagraphStyles? Style {
             get {
                 if (_ownedTree != null && TryGetOwnedStyle(out WordParagraphStyles? ownedStyle)) return ownedStyle;
-                string? styleId = OfficeXmlNode.FromSdk(SdkParagraphPropertiesElement).Child(W, "pStyle").Attribute(W, "val");
+                string? styleId = OfficeXmlNode.FromSdk(SdkParagraphPropertiesElement).ModelChild("pStyle").Attribute(W, "val");
                 if (styleId == null) return null;
                 return WordParagraphStyle.GetStyle(_document?.GetBuiltInStyleId(styleId) ?? styleId);
             }

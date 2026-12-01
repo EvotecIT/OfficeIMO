@@ -43,13 +43,13 @@ namespace OfficeIMO.Word {
                     return true;
                 }
 
-                if (current.Is(SectionNamespace, "p")) {
+                if (current.IsModel("p")) {
                     if (IsSectionBoundaryParagraph(current)) {
                         return false;
                     }
                     lastBlock = current;
                     lastParagraph = current;
-                } else if (current.Is(SectionNamespace, "tbl")) {
+                } else if (current.IsModel("tbl")) {
                     lastBlock = current;
                 }
             }
@@ -89,14 +89,14 @@ namespace OfficeIMO.Word {
                     break;
                 }
 
-                if (current.Is(SectionNamespace, "p")) {
+                if (current.IsModel("p")) {
                     if (IsSectionBoundaryParagraph(current)) {
                         return false;
                     }
                     if (current != lastParagraph) {
                         paragraphs.Add(current);
                     }
-                } else if (current.Is(SectionNamespace, "tbl") && afterLastBlock) {
+                } else if (current.IsModel("tbl") && afterLastBlock) {
                     tables.Add(current);
                 }
 

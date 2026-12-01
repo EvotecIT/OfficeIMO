@@ -180,6 +180,8 @@ namespace OfficeIMO.Word {
             }
 
             foreach (OfficeXmlNode element in container.Children()) {
+                // The typed walk this replaces never matched children the package holds untyped.
+                if (!element.IsModelElement()) continue;
                 if (element.Is(W, "p")) {
                     elements.AddRange(WordSection.ConvertParagraphToWordParagraphs(_document, element));
                 } else if (element.Is(W, "altChunk")) {
@@ -194,10 +196,12 @@ namespace OfficeIMO.Word {
             return elements;
         }
 
-        /// <summary>The direct children with this name of the SDK header or footer, which an owned story resolves first.</summary>
+        /// <summary>The direct model children with this name of the SDK header or footer, which an owned story resolves first.</summary>
         private List<OfficeXmlNode> SdkStoryChildren(string name) {
             var children = new List<OfficeXmlNode>();
-            foreach (OfficeXmlNode child in SdkStoryRoot.Children(RunningStoryNamespace, name)) children.Add(child);
+            foreach (OfficeXmlNode child in SdkStoryRoot.Children(RunningStoryNamespace, name)) {
+                if (child.IsModelElement()) children.Add(child);
+            }
             return children;
         }
 
@@ -230,6 +234,7 @@ namespace OfficeIMO.Word {
                     }
 
                     foreach (OfficeXmlNode bookmarkStart in paragraphNode.Descendants(RunningStoryNamespace, "bookmarkStart")) {
+                        if (!bookmarkStart.IsModelElement()) continue;
                         list.Add(WrapSdkBookmark(paragraph._document, paragraphNode, bookmarkStart));
                     }
                 }

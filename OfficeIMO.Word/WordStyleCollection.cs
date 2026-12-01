@@ -128,7 +128,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     private IEnumerable<OfficeXmlNode> Definitions {
         get {
             _document.OpenSdkPackage(null);
-            return _document.GetStyleDefinitionsRoot().Elements(WordXml.W, "style");
+            return _document.GetStyleDefinitionsRoot().ModelChildren("style");
         }
     }
 
@@ -151,7 +151,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
         OfficeXmlNode style = ReadOnlyCatalog is { } catalog
             ? catalog.FindNodeByName(trimmed)
             : Definitions.FirstOrDefault(definition =>
-                string.Equals(definition.WChild("name").WVal()?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
+                string.Equals(definition.ModelChild("name").WVal()?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
         return style.IsNone ? null : new WordStyle(_document, style);
     }
 

@@ -45,7 +45,7 @@ namespace OfficeIMO.Word {
         internal OfficeXmlNode VerifyRunPropertiesNode() {
             if (SdkInlineRunControlElement != null) {
                 OfficeXmlNode control = InlineControl;
-                OfficeXmlNode content = control.Child(W, "sdtContent");
+                OfficeXmlNode content = control.ModelChild("sdtContent");
                 if (content.IsNone) content = control.Append(control.CreateElement(W, "sdtContent"));
                 OfficeXmlNode run = content.DescendantElements(excludeUnknownContent: true).FirstOrDefault(node => node.Is(W, "r"));
                 if (run.IsNone) run = content.Append(content.CreateElement(W, "r"));

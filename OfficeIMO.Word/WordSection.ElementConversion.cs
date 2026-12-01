@@ -15,6 +15,8 @@ public partial class WordSection {
         var elements = new List<WordElement>();
         foreach (OfficeXmlNode block in blocks) {
             cancellationToken.ThrowIfCancellationRequested();
+            // The typed walk this replaces never matched blocks the package holds untyped.
+            if (!block.IsModelElement()) continue;
             if (block.Is(SectionNamespace, "p")) {
                 if (!IsPureSectionBreakParagraph(block)) {
                     elements.AddRange(ConvertParagraphToWordParagraphs(document, block,

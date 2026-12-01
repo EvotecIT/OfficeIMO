@@ -105,7 +105,7 @@ namespace OfficeIMO.Word {
             Sync();
             EditPlan plan = PlanEdit();
             OfficeXmlNode source = plan.FormatSource;
-            OfficeXmlNode properties = source.WChild("rPr");
+            OfficeXmlNode properties = source.ModelChild("rPr");
             List<OfficeXmlNode> content = CreateTextContent(_startParagraph, text, properties.IsNone ? default : properties.Clone());
             ApplyEdit(content, stripHyperlinkStyle: !source.IsNone && IsInside(source, "hyperlink"));
             return this;
@@ -124,7 +124,8 @@ namespace OfficeIMO.Word {
             Sync();
             EditPlan plan = PlanEdit();
             List<OfficeXmlNode> elements = BuildContent(content);
-            if (plan.InsideHyperlink && elements.Any(element => element.Is(W, "hyperlink") || element.HasDescendantSkippingExtLst(W, "hyperlink"))) {
+            if (plan.InsideHyperlink && elements.Any(element => element.IsModel("hyperlink") ||
+                    element.DescendantsSkippingExtLst(W, "hyperlink").Any(WordConverterNodes.IsModelElement))) {
                 throw new InvalidOperationException("A hyperlink cannot be inserted inside another hyperlink.");
             }
             ApplyEdit(elements, stripHyperlinkStyle: false);
@@ -158,7 +159,7 @@ namespace OfficeIMO.Word {
                 foreach (WordTextAtom atom in WordTextMap.Build(paragraph).Atoms) {
                     if (atom.Run.IsNone || atom.Length == 0 || atom.Start >= to || atom.End <= from) continue;
                     if ((atom.Hazard & WordTextHazard.Opaque) != 0) continue;
-                    if (atom.Run.Is(W, "r") && !runs.Contains(atom.Run)) runs.Add(atom.Run);
+                    if (atom.Run.IsModel("r") && !runs.Contains(atom.Run)) runs.Add(atom.Run);
                 }
                 foreach (OfficeXmlNode run in runs) {
                     // A formatting call can open the SDK package; the paragraph and run are then read from it.
@@ -274,7 +275,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode element in top) {
                 element.Remove();
                 OfficeXmlNode moved = hyperlink.Append(element);
-                if (moved.Is(W, "r")) WordHyperLink.ApplyHyperlinkStyle(moved);
+                if (moved.IsModel("r")) WordHyperLink.ApplyHyperlinkStyle(moved);
             }
             return new WordHyperLink(_document, _startParagraph, hyperlink);
         }
@@ -399,10 +400,10 @@ namespace OfficeIMO.Word {
         internal static void SplitAt(OfficeXmlNode paragraph, int offset) {
             WordTextMap map = WordTextMap.Build(paragraph);
             WordTextAtom? atom = map.AtomAt(offset);
-            if (atom == null || !atom.Run.Is(W, "r")) return;
+            if (atom == null || !atom.Run.IsModel("r")) return;
             OfficeXmlNode element = atom.Element;
             if (atom.Start < offset) {
-                if (!element.Is(W, "t")) throw Unsafe("it starts or ends inside a non-text element");
+                if (!element.IsModel("t")) throw Unsafe("it starts or ends inside a non-text element");
                 element = SplitText(element, offset - atom.Start);
             }
             SplitRunBefore(atom.Run, element);
@@ -421,7 +422,7 @@ namespace OfficeIMO.Word {
         private static void SplitRunBefore(OfficeXmlNode run, OfficeXmlNode element) {
             bool hasContentBefore = false;
             for (OfficeXmlNode previous = element.PreviousSibling; !previous.IsNone; previous = previous.PreviousSibling) {
-                if (!previous.Is(W, "rPr")) {
+                if (!previous.IsModel("rPr")) {
                     hasContentBefore = true;
                     break;
                 }
@@ -432,7 +433,7 @@ namespace OfficeIMO.Word {
             foreach (WordXmlAttribute attribute in WordXmlNodes.Attributes(run)) {
                 WordXmlNodes.SetAttribute(second, attribute.Prefix, attribute.NamespaceUri, attribute.LocalName, attribute.Value);
             }
-            OfficeXmlNode properties = run.WChild("rPr");
+            OfficeXmlNode properties = run.ModelChild("rPr");
             if (!properties.IsNone) second.Append(properties.Clone());
             var moved = new List<OfficeXmlNode>();
             for (OfficeXmlNode current = element; !current.IsNone; current = current.NextSibling) moved.Add(current);
@@ -522,7 +523,7 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeXmlNode InsertAtParagraphStart(OfficeXmlNode paragraph, OfficeXmlNode element) {
-            OfficeXmlNode properties = paragraph.WChild("pPr");
+            OfficeXmlNode properties = paragraph.ModelChild("pPr");
             return !properties.IsNone ? properties.InsertAfterSelf(element) : paragraph.InsertBefore(element, paragraph.FirstChild);
         }
 
@@ -550,7 +551,7 @@ namespace OfficeIMO.Word {
             if (multiple) {
                 for (OfficeXmlNode sibling = first.NextSibling; sibling != last; sibling = sibling.NextSibling) {
                     if (sibling.IsNone) throw Unsafe("it crosses a table or a different container");
-                    if (sibling.Is(W, "p")) {
+                    if (sibling.IsModel("p")) {
                         plan.RemovedParagraphs.Add(sibling);
                     } else if (IsMarker(sibling)) {
                         plan.BlockMarkers.Add(sibling);
@@ -560,7 +561,7 @@ namespace OfficeIMO.Word {
                 }
                 plan.RemovedParagraphs.Add(last);
                 foreach (OfficeXmlNode removed in plan.RemovedParagraphs) {
-                    if (!removed.WChild("pPr").WChild("sectPr").IsNone) throw Unsafe("it crosses a section break");
+                    if (!removed.ModelChild("pPr").ModelChild("sectPr").IsNone) throw Unsafe("it crosses a section break");
                 }
             }
 
@@ -569,7 +570,7 @@ namespace OfficeIMO.Word {
             WordTextAtom? previousAtom = _start > 0 ? firstMap.AtomAt(_start - 1) : null;
             // An empty range continues the formatting of the text before it, like typing does.
             WordTextAtom? formatAtom = IsEmpty ? previousAtom ?? startAtom : startAtom ?? previousAtom;
-            plan.FormatSource = formatAtom != null && formatAtom.Run.Is(W, "r") ? formatAtom.Run : default;
+            plan.FormatSource = formatAtom != null && formatAtom.Run.IsModel("r") ? formatAtom.Run : default;
 
             OfficeXmlNode startSdt = default;
             if (!IsEmpty || startAtom != null) {
@@ -627,7 +628,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode first = startNode;
             if (!first.IsNone) {
                 // Include containers that start with the range and end inside it.
-                while ((first.Parent.Is(W, "hyperlink") || first.Parent.Is(W, "customXml")) && IsFirstContent(first) &&
+                while ((first.Parent.IsModel("hyperlink") || first.Parent.IsModel("customXml")) && IsFirstContent(first) &&
                        (endNode.IsNone || SubtreeEnd(first.Parent, positions) <= SubtreeEnd(endNode, positions))) {
                     first = first.Parent;
                 }
@@ -647,7 +648,8 @@ namespace OfficeIMO.Word {
                 }
 
                 bool topLevel = element.Parent.IsNone || !positions.TryGetValue(element.Parent, out int parentPosition) || parentPosition < from;
-                if (element.NamespaceId == W) {
+                // Elements the package holds untyped are unknown content, as the typed walk this replaces classified them.
+                if (element.NamespaceId == W && element.IsModelElement()) {
                     switch (element.LocalName) {
                         case "pPr":
                         case "customXmlPr":
@@ -686,7 +688,7 @@ namespace OfficeIMO.Word {
 
         private static void CollectLeadingMarkers(EditPlan plan, OfficeXmlNode paragraph) {
             foreach (OfficeXmlNode child in paragraph.Elements()) {
-                if (child.Is(W, "pPr")) continue;
+                if (child.IsModel("pPr")) continue;
                 if (IsMarker(child)) plan.Preserved.Add(child);
             }
         }
@@ -703,7 +705,7 @@ namespace OfficeIMO.Word {
             bool hasCommentReference = false;
             bool hasText = false;
             foreach (OfficeXmlNode child in run.Elements()) {
-                if (child.NamespaceId == W) {
+                if (child.NamespaceId == W && child.IsModelElement()) {
                     switch (child.LocalName) {
                         case "rPr":
                             continue;
@@ -729,11 +731,12 @@ namespace OfficeIMO.Word {
         }
 
         private static bool IsMarker(OfficeXmlNode element) =>
-            element.NamespaceId == W && element.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" or "permStart" or "permEnd";
+            element.NamespaceId == W && element.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" or "permStart" or "permEnd" &&
+            element.IsModelElement();
 
         private static bool IsFirstContent(OfficeXmlNode element) {
             for (OfficeXmlNode previous = element.PreviousSibling; !previous.IsNone; previous = previous.PreviousSibling) {
-                if (!previous.Is(W, "customXmlPr")) return false;
+                if (!previous.IsModel("customXmlPr")) return false;
             }
             return true;
         }
@@ -755,7 +758,7 @@ namespace OfficeIMO.Word {
                 if (!scratch.IsNone) scratch.Remove();
                 Resolve();
             }
-            var elements = scratch.Elements().Where(child => !child.Is(W, "pPr")).ToList();
+            var elements = scratch.Elements().Where(child => !child.IsModel("pPr")).ToList();
             foreach (OfficeXmlNode element in elements) element.Remove();
             return elements;
         }
@@ -817,7 +820,7 @@ namespace OfficeIMO.Word {
                 }
 
                 if (removedParagraphs.Count > 0) {
-                    var tail = last.Elements().Where(child => !child.Is(W, "pPr")).ToList();
+                    var tail = last.Elements().Where(child => !child.IsModel("pPr")).ToList();
                     foreach (OfficeXmlNode element in tail) {
                         element.Remove();
                         first.Append(element);
@@ -830,8 +833,8 @@ namespace OfficeIMO.Word {
 
             bool placeholderInHyperlink = IsInside(placeholder, "hyperlink");
             foreach (OfficeXmlNode element in content) {
-                if (stripHyperlinkStyle && !placeholderInHyperlink && element.Is(W, "r")) {
-                    OfficeXmlNode style = element.WChild("rPr").WChild("rStyle");
+                if (stripHyperlinkStyle && !placeholderInHyperlink && element.IsModel("r")) {
+                    OfficeXmlNode style = element.ModelChild("rPr").ModelChild("rStyle");
                     if (style.WVal() == "Hyperlink") style.Remove();
                 }
                 placeholder.Parent.InsertBefore(element, placeholder);
@@ -847,8 +850,8 @@ namespace OfficeIMO.Word {
         }
 
         private static void RemoveIfEmpty(OfficeXmlNode container) {
-            while (container.Is(W, "hyperlink") || container.Is(W, "customXml")) {
-                if (container.Elements().Any(child => !child.Is(W, "customXmlPr"))) return;
+            while (container.IsModel("hyperlink") || container.IsModel("customXml")) {
+                if (container.Elements().Any(child => !child.IsModel("customXmlPr"))) return;
                 OfficeXmlNode parent = container.Parent;
                 container.Remove();
                 if (parent.IsNone) return;

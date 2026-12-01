@@ -241,12 +241,13 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            return body.WElements("sectPr").LastOrDefault();
+            return body.ModelChildren("sectPr").LastOrDefault();
         }
 
         private static OfficeXmlNode GetSectionBoundaryProperties(OfficeXmlNode element) {
-            if (element.Is(W, "p")) return element.WChild("pPr").WChild("sectPr");
-            return element.Is(W, "sectPr") ? element : default;
+            // Only the typed paragraph and section properties count, as the typed walk this replaces read them.
+            if (element.IsModel("p")) return element.ModelChild("pPr").ModelChild("sectPr");
+            return element.IsModel("sectPr") ? element : default;
         }
 
         private static OfficeXmlNode GetLastSectionProperties(OfficeXmlNode body) {
@@ -258,7 +259,7 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            return last.IsNone ? body.WElements("sectPr").LastOrDefault() : last;
+            return last.IsNone ? body.ModelChildren("sectPr").LastOrDefault() : last;
         }
 
         private static OfficeXmlNode GetTopLevelContainer(OfficeXmlNode element) {
