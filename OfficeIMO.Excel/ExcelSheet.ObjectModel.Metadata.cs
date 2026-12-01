@@ -800,48 +800,27 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private bool ClearHyperlinksInRange(Worksheet ws, (int r1, int c1, int r2, int c2) bounds) {
-            var hyperlinks = ws.GetFirstChild<Hyperlinks>();
-            if (hyperlinks == null) return false;
-            if (!HyperlinksOverlapRange(hyperlinks, bounds)) return false;
-
+        private static bool ClearHyperlinksInRange(OfficeXmlNode worksheet, (int r1, int c1, int r2, int c2) bounds) {
+            OfficeXmlNode hyperlinks = worksheet.Child(WorksheetMarkup, "hyperlinks");
             bool changed = false;
-            foreach (var link in hyperlinks.Elements<Hyperlink>().ToList()) {
-                if (link.Reference?.Value is string reference) {
-                    if (!TryRemoveReferenceOverlap(reference, bounds, out var remaining)) {
-                        continue;
-                    }
+            foreach (OfficeXmlNode link in hyperlinks.Children(WorksheetMarkup, "hyperlink").ToList()) {
+                if (link.Attribute("ref") is not string reference || !TryRemoveReferenceOverlap(reference, bounds, out var remaining)) continue;
+                changed = true;
+                if (remaining.Count == 0) {
+                    link.Remove();
+                    continue;
+                }
 
-                    if (remaining.Count == 0) {
-                        link.Remove();
-                        changed = true;
-                        continue;
-                    }
-
-                    link.Reference = remaining[0];
-                    var insertAfter = link;
-                    for (int index = 1; index < remaining.Count; index++) {
-                        var clone = (Hyperlink)link.CloneNode(true);
-                        clone.Reference = remaining[index];
-                        hyperlinks.InsertAfter(clone, insertAfter);
-                        insertAfter = clone;
-                    }
-
-                    changed = true;
+                link.SetAttribute("ref", remaining[0]);
+                OfficeXmlNode insertAfter = link;
+                for (int index = 1; index < remaining.Count; index++) {
+                    OfficeXmlNode clone = link.Clone();
+                    clone.SetAttribute("ref", remaining[index]);
+                    insertAfter = insertAfter.InsertAfterSelf(clone);
                 }
             }
 
             return changed;
-        }
-
-        private static bool HyperlinksOverlapRange(Hyperlinks hyperlinks, (int r1, int c1, int r2, int c2) bounds) {
-            foreach (var link in hyperlinks.Elements<Hyperlink>()) {
-                if (link.Reference?.Value is string reference && ReferenceListOverlaps(reference, bounds)) {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private bool ClearSparklinesInRange((int r1, int c1, int r2, int c2) bounds) {

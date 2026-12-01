@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -46,6 +47,7 @@ namespace OfficeIMO.Excel {
         private WorksheetPart? _worksheetPartValue;
         /// <summary>The worksheet part as an identity, without flushing pending package edits.</summary>
         private WorksheetPart BoundWorksheetPart => _worksheetPartValue ?? BindDeferredSheet()._worksheetPartValue!;
+        private ExcelPartRef BoundWorksheetMetadataPart => ExcelPartRef.FromSdk(BoundWorksheetPart);
         internal WorksheetPart WorksheetPart {
             get {
                 CaptureOriginalDynamicSpillFingerprintIfSafe();

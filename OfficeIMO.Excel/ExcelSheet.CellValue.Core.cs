@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -126,10 +127,9 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryGetCellValueSharedStringIndex(string text, out int index, out bool containsLineBreak) {
-            SharedStringTable? table = _excelDocument.WorkbookPartRoot.SharedStringTablePart?.SharedStringTable;
-            if (_cellValueSharedStringIndexCache != null && (_cellValueSharedStringTable == null
-                || !_cellValueSharedStringTable.TryGetTarget(out SharedStringTable? cachedTable)
-                || !ReferenceEquals(cachedTable, table))) {
+            OfficeXmlNode table = ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.Root;
+            if (_cellValueSharedStringIndexCache != null && _cellValueSharedStringTable != table) {
+                _cellValueSharedStringTable = default;
                 _cellValueSharedStringIndexCache = null;
             }
             if (_cellValueSharedStringIndexCache != null
@@ -145,10 +145,9 @@ namespace OfficeIMO.Excel {
         }
 
         private void AddCellValueSharedStringIndex(string text, int index, bool containsLineBreak) {
-            SharedStringTable? table = _excelDocument.WorkbookPartRoot.SharedStringTablePart?.SharedStringTable;
-            if (table == null) return;
-            if (_cellValueSharedStringTable == null) _cellValueSharedStringTable = new WeakReference<SharedStringTable>(table);
-            else _cellValueSharedStringTable.SetTarget(table);
+            OfficeXmlNode table = ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.Root;
+            if (table.IsNone) return;
+            _cellValueSharedStringTable = table;
             var cache = _cellValueSharedStringIndexCache;
             if (cache == null) {
                 cache = new Dictionary<string, CellValueSharedStringIndexCacheEntry>(StringComparer.Ordinal);
@@ -356,7 +355,7 @@ namespace OfficeIMO.Excel {
                 cellFormula.CalculateCell = true;
             }
             _excelDocument.MarkFormulaAuthored(
-                _worksheetPart.Uri,
+                ExcelPartRef.WorksheetForMetadata(this).Uri,
                 ExcelA1.CellReference(row, column),
                 retainedCachedValue: retainsCachedValue);
             ClearHeaderCacheForCellMutation(row, column);
@@ -408,9 +407,11 @@ namespace OfficeIMO.Excel {
         private ExcelDocument.DefinedNameFormulaMarkDeferral DeferDefinedNameFormulaMarksForValueWrite() {
             if (!_excelDocument.HasPendingDefinedNameFormulaMarks) return default;
             // Read through the unguarded field: the guarded one would apply the marks this defers.
-            WorksheetPart part = BoundWorksheetPart;
-            if (!part.IsRootElementLoaded || part.Worksheet is not Worksheet worksheet
-                || worksheet.GetFirstChild<TableParts>() != null) return default;
+            ExcelPartRef part = BoundWorksheetMetadataPart;
+            if (!part.IsRootLoaded) return default;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = part.Root;
+            if (!worksheet.Is(spreadsheet, "worksheet") || worksheet.Child(spreadsheet, "tableParts").Exists) return default;
             return _excelDocument.DeferDefinedNameFormulaMarks();
         }
 
@@ -475,7 +476,7 @@ namespace OfficeIMO.Excel {
                     ExcelWorksheetScan.FindFormula(topLeft)!.CalculateCell = true;
                 }
                 _excelDocument.MarkFormulaAuthored(
-                    _worksheetPart.Uri,
+                    ExcelPartRef.WorksheetForMetadata(this).Uri,
                     ExcelA1.CellReference(r1, c1),
                     retainedCachedValue: retainsCachedValue);
                 for (int row = r1; row <= r2; row++) {
@@ -525,7 +526,7 @@ namespace OfficeIMO.Excel {
                     ExcelWorksheetScan.FindFormula(topLeft)!.CalculateCell = true;
                 }
                 _excelDocument.MarkFormulaAuthored(
-                    _worksheetPart.Uri,
+                    ExcelPartRef.WorksheetForMetadata(this).Uri,
                     ExcelA1.CellReference(r1, c1),
                     retainedCachedValue: retainsCachedValue);
             });
