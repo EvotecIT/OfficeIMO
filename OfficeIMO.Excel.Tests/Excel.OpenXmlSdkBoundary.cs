@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
     /// that removes files from a list. The engine's own Open XML layer names neither.
     /// </summary>
     public class ExcelOpenXmlSdkBoundary {
-        private const int Baseline = 199;
-        private const int PackagingBaseline = 13;
+        private const int Baseline = 171;
+        private const int PackagingBaseline = 10;
         private readonly ITestOutputHelper _output;
 
         public ExcelOpenXmlSdkBoundary(ITestOutputHelper output) => _output = output;

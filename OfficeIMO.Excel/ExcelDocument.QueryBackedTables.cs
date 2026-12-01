@@ -206,9 +206,9 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private (ExcelSheet Sheet, ExcelPartRef QueryPart) ValidateQueryBinding(QueryBinding binding) {
+        private (ExcelSheet Sheet, ExcelPartRef QueryPart) ValidateQueryBinding(QueryBinding binding, string operation = "refresh") {
             ExcelQueryBackedTableInfo source = binding.Info;
-            string changedMessage = $"Query-backed table '{source.TableName}' changed during refresh.";
+            string changedMessage = $"Query-backed table '{source.TableName}' changed during {operation}.";
             if (!ReadNativeQueryConnections().TryGetValue(source.ConnectionId, out var connection)
                 || connection.Name != source.ConnectionName || connection.Command != source.CommandText
                 || GetQueryBindingGeneration(binding.PartName) != binding.Generation) {
@@ -245,16 +245,17 @@ namespace OfficeIMO.Excel {
         /// <summary>Detaches a query binding and removes its unused OfficeIMO-owned connection, optionally converting the table to a normal cell range.</summary>
         public bool RemoveQueryBackedTable(string connectionOrTableName, bool preserveTable = true) {
             if (string.IsNullOrWhiteSpace(connectionOrTableName)) throw new ArgumentNullException(nameof(connectionOrTableName));
+            string name = connectionOrTableName.Trim();
+            QueryBinding[] matches = ReadQueryBindings().Where(item =>
+                string.Equals(item.Info.ConnectionName, name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(item.Info.TableName, name, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (matches.Length == 0) return false;
+            if (matches.Length > 1) throw new InvalidOperationException(
+                $"Query-backed table or connection '{connectionOrTableName}' is ambiguous; use a unique table name.");
+            QueryBinding binding = matches[0];
+            ExcelQueryBackedTableInfo source = binding.Info;
             return Locking.ExecuteWrite(EnsureLock(), () => {
-                QueryBinding[] matches = ReadQueryBindings().Where(item =>
-                    string.Equals(item.Info.ConnectionName, connectionOrTableName.Trim(), StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(item.Info.TableName, connectionOrTableName.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
-                if (matches.Length == 0) return false;
-                if (matches.Length > 1) throw new InvalidOperationException(
-                    $"Query-backed table or connection '{connectionOrTableName}' is ambiguous; use a unique table name.");
-                QueryBinding binding = matches[0];
-                ExcelQueryBackedTableInfo source = binding.Info;
-                ExcelSheet sheet = this[source.WorksheetName];
+                var (sheet, _) = ValidateQueryBinding(binding, operation: "removal");
                 sheet.RemoveQueryBackedTableBinding(source.TableName, source.ConnectionId, preserveTable);
 
                 _queryBindingGenerations.Remove(binding.PartName);
