@@ -26,29 +26,6 @@ namespace OfficeIMO.Word {
             blocks.Where(WordWatermark.IsWatermarkBlock).Select(block => new WordWatermark(document, block)).ToList();
 
         /// <summary>
-        /// Converts StdBlock to WordCoverPage
-        /// </summary>
-        /// <param name="document"></param>
-        /// <param name="sdtBlocks"></param>
-        /// <returns></returns>
-        internal static WordCoverPage? ConvertStdBlockToCoverPage(WordDocument document, IEnumerable<SdtBlock?> sdtBlocks) {
-            foreach (var sdtBlock in sdtBlocks) {
-                if (sdtBlock == null) {
-                    continue;
-                }
-                var sdtProperties = sdtBlock.ChildElements.OfType<SdtProperties>().FirstOrDefault();
-                var docPartObject = sdtProperties?.ChildElements.OfType<SdtContentDocPartObject>().FirstOrDefault();
-                var docPartGallery = docPartObject?.ChildElements.OfType<DocPartGallery>().FirstOrDefault();
-
-                if (docPartGallery != null && docPartGallery.Val == "Cover Pages") {
-                    return new WordCoverPage(document, sdtBlock!);
-                }
-            }
-
-            return null;
-        }
-
-        /// <summary>
         /// Converts StdBlock to WordElement
         /// </summary>
         /// <param name="document"></param>
@@ -64,7 +41,7 @@ namespace OfficeIMO.Word {
             var docPartGallery = docPartObject?.ChildElements.OfType<DocPartGallery>().FirstOrDefault();
 
             if (docPartGallery != null && docPartGallery.Val == "Cover Pages") {
-                return new WordCoverPage(document, sdtBlock!);
+                return new WordCoverPage(document, OfficeXmlNode.FromSdk(sdtBlock));
             } else if (docPartGallery != null && docPartGallery.Val == "Table of Contents") {
                 // Reading the elements must not change the document: only an explicit update queues a rebuild.
                 return new WordTableOfContent(document, sdtBlock!, queueUpdateOnOpen: false);

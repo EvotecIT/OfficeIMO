@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml.CustomXmlDataProperties;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word.OpenXml;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -12,6 +11,7 @@ namespace OfficeIMO.Word {
         private const string CoverPagePropsNamespace = "http://schemas.microsoft.com/office/2006/coverPageProps";
         internal const string CoverPagePropsStoreItemId = "{55AF091B-3C7A-41E3-B477-F2FDAA23CFDA}";
 
+        private static readonly XNamespace DataStoreNs = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
         private static readonly XNamespace CoverPagePropsNs = CoverPagePropsNamespace;
         private readonly WordDocument _document;
 
@@ -65,14 +65,9 @@ namespace OfficeIMO.Word {
                 return null;
             }
 
-            var part = FindCoverPagePropsPart();
-            if (part == null) {
-                return null;
-            }
-
-            var document = LoadXml(part);
-            var root = EnsureRoot(document);
-            return root.Element(CoverPagePropsNs + name)?.Value;
+            var binding = FindCoverPageData();
+            if (binding == null) return null;
+            return EnsureRoot(LoadCoverPageData(binding.Value.Data)).Element(CoverPagePropsNs + name)?.Value;
         }
 
         /// <summary>
@@ -83,121 +78,75 @@ namespace OfficeIMO.Word {
         public void Set(string name, string? value) {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-            var part = EnsureCoverPagePropsPart();
-            var document = LoadXml(part);
-            var root = EnsureRoot(document);
-            var element = root.Element(CoverPagePropsNs + name);
-            if (element == null) {
-                element = new XElement(CoverPagePropsNs + name);
-                root.Add(element);
+            if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document cannot edit cover page properties.");
+            WordPartView main = WordPackageView.For(_document).Main ?? throw new InvalidOperationException("Main document part is missing.");
+            var binding = FindCoverPageData(main);
+            XDocument data = binding.HasValue ? LoadCoverPageData(binding.Value.Data) : CreateCoverPageData();
+            EnsureRoot(data).SetElementValue(CoverPagePropsNs + name, value ?? string.Empty);
+
+            if (binding is { } existing) {
+                XElement store = existing.Metadata.Root!;
+                if (EnsureCoverPageSchema(store)) existing.Properties.ReplaceContent(WriteXml(existing.Metadata));
+                existing.Data.ReplaceContent(WriteXml(data));
+            } else {
+                var store = new XElement(DataStoreNs + "datastoreItem",
+                    new XAttribute(XNamespace.Xmlns + "ds", DataStoreNs.NamespaceName),
+                    new XAttribute(DataStoreNs + "itemID", CoverPagePropsStoreItemId));
+                EnsureCoverPageSchema(store);
+                main.AddCoverPageDataPart(WriteXml(data), WriteXml(new XDocument(store)));
             }
 
-            element.Value = value ?? string.Empty;
-            SaveXml(part, document);
-
-            // Encourage Word to refresh bound content controls on open by marking
-            // the document to update fields on open.
+            // Encourage Word to refresh data-bound cover controls when it opens the document.
             _document.Settings.UpdateFieldsOnOpen = true;
         }
 
-        private CustomXmlPart? FindCoverPagePropsPart() {
-            var mainPart = _document._wordprocessingDocument?.MainDocumentPart;
-            if (mainPart == null) {
-                return null;
-            }
-
-            foreach (var customXmlPart in mainPart.CustomXmlParts) {
-                var itemId = customXmlPart.CustomXmlPropertiesPart?.DataStoreItem?.ItemId?.Value;
-                if (string.Equals(itemId, CoverPagePropsStoreItemId, StringComparison.OrdinalIgnoreCase)) {
-                    return customXmlPart;
+        private (WordPartView Data, WordPartView Properties, XDocument Metadata)? FindCoverPageData(WordPartView? main = null) {
+            main ??= WordPackageView.For(_document).Main;
+            if (main == null) return null;
+            foreach (WordPartView part in main.Parts(WordPackageView.CustomXmlRelationshipType)) {
+                WordPartView? properties = part.FirstPart(WordPackageView.CustomXmlPropertiesRelationshipType);
+                if (properties == null) continue;
+                XDocument metadata = ReadXml(properties);
+                if (metadata.Root is { } root && root.Name == DataStoreNs + "datastoreItem" &&
+                    string.Equals((string?)root.Attribute(DataStoreNs + "itemID"), CoverPagePropsStoreItemId, StringComparison.OrdinalIgnoreCase)) {
+                    return (part, properties, metadata);
                 }
             }
-
             return null;
         }
 
-        private CustomXmlPart EnsureCoverPagePropsPart() {
-            var existing = FindCoverPagePropsPart();
-            if (existing != null) {
-                EnsureCoverPagePropsSchemaReference(existing);
-                EnsureCoverPagePropsXml(existing);
-                return existing;
+        private static bool EnsureCoverPageSchema(XElement store) {
+            XElement? references = store.Element(DataStoreNs + "schemaRefs");
+            if (references == null) {
+                references = new XElement(DataStoreNs + "schemaRefs");
+                store.Add(references);
             }
-
-            var mainPart = _document._wordprocessingDocument?.MainDocumentPart
-                ?? throw new InvalidOperationException("Main document part is missing.");
-
-            var part = mainPart.AddCustomXmlPart(CustomXmlPartType.CustomXml);
-            var propertiesPart = part.AddNewPart<CustomXmlPropertiesPart>();
-
-            var dataStoreItem = new DataStoreItem { ItemId = CoverPagePropsStoreItemId };
-            var schemaReferences = new SchemaReferences();
-            schemaReferences.Append(new SchemaReference { Uri = CoverPagePropsNamespace });
-            dataStoreItem.Append(schemaReferences);
-            propertiesPart.DataStoreItem = dataStoreItem;
-
-            EnsureCoverPagePropsXml(part);
-            return part;
+            if (references.Elements(DataStoreNs + "schemaRef").Any(reference =>
+                string.Equals((string?)reference.Attribute(DataStoreNs + "uri"), CoverPagePropsNamespace, StringComparison.OrdinalIgnoreCase))) return false;
+            references.Add(new XElement(DataStoreNs + "schemaRef", new XAttribute(DataStoreNs + "uri", CoverPagePropsNamespace)));
+            return true;
         }
 
-        private static void EnsureCoverPagePropsSchemaReference(CustomXmlPart part) {
-            var dataStoreItem = part.CustomXmlPropertiesPart?.DataStoreItem;
-            if (dataStoreItem == null) {
-                return;
-            }
+        private static XDocument CreateCoverPageData() => new(new XElement(CoverPagePropsNs + "CoverPageProperties"));
 
-            var schemaReferences = dataStoreItem.GetFirstChild<SchemaReferences>();
-            if (schemaReferences == null) {
-                schemaReferences = new SchemaReferences();
-                dataStoreItem.Append(schemaReferences);
-            }
-
-            var hasCoverPageSchema = schemaReferences
-                .Elements<SchemaReference>()
-                .Any(r => string.Equals(r.Uri?.Value, CoverPagePropsNamespace, StringComparison.OrdinalIgnoreCase));
-
-            if (!hasCoverPageSchema) {
-                schemaReferences.Append(new SchemaReference { Uri = CoverPagePropsNamespace });
-            }
-        }
-
-        private static void EnsureCoverPagePropsXml(CustomXmlPart part) {
-            var hasContent = false;
-            using (var readStream = part.GetStream(FileMode.OpenOrCreate, FileAccess.Read)) {
-                hasContent = readStream.Length > 0;
-            }
-
-            if (hasContent) {
-                return;
-            }
-
-            var document = new XDocument(new XElement(CoverPagePropsNs + "CoverPageProperties"));
-            using var writeStream = part.GetStream(FileMode.Create, FileAccess.Write);
-            document.Save(writeStream);
-        }
-
-        private static XDocument LoadXml(CustomXmlPart part) {
-            using var stream = part.GetStream(FileMode.OpenOrCreate, FileAccess.Read);
-            if (stream.Length == 0) {
-                return new XDocument(new XElement(CoverPagePropsNs + "CoverPageProperties"));
-            }
-
+        private static XDocument LoadCoverPageData(WordPartView part) {
             try {
-                var settings = new XmlReaderSettings {
-                    DtdProcessing = DtdProcessing.Prohibit,
-                    XmlResolver = null
-                };
-                using var reader = XmlReader.Create(stream, settings);
-                return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
-            } catch {
-                // If the part is malformed, fall back to a minimal valid structure.
-                return new XDocument(new XElement(CoverPagePropsNs + "CoverPageProperties"));
+                return ReadXml(part);
+            } catch (XmlException) {
+                return CreateCoverPageData();
             }
         }
 
-        private static void SaveXml(CustomXmlPart part, XDocument document) {
-            using var stream = part.GetStream(FileMode.Create, FileAccess.Write);
+        private static XDocument ReadXml(WordPartView part) {
+            using Stream stream = part.OpenRead();
+            using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+        }
+
+        private static byte[] WriteXml(XDocument document) {
+            using var stream = new MemoryStream();
             document.Save(stream);
+            return stream.ToArray();
         }
 
         private static XElement EnsureRoot(XDocument document) {

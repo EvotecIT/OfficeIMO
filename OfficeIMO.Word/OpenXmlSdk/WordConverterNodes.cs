@@ -216,7 +216,7 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode SdtBlockNode(this WordStructuredDocumentTag tag) => tag.BlockNode;
 
     /// <summary>The cover page's <c>w:sdt</c> block.</summary>
-    internal static OfficeXmlNode SdtBlockNode(this WordCoverPage coverPage) => Wrap(coverPage.SdtBlock);
+    internal static OfficeXmlNode SdtBlockNode(this WordCoverPage coverPage) => coverPage.SdtNode;
 
     /// <summary>The table of contents' <c>w:sdt</c> block.</summary>
     internal static OfficeXmlNode SdtBlockNode(this WordTableOfContent tableOfContent) => Wrap(tableOfContent.SdtBlock);

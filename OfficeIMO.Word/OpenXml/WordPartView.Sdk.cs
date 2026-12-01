@@ -69,6 +69,19 @@ internal sealed partial class WordPackageView {
         }
     }
 
+    internal static object SdkAddCoverPageDataPart(object part, byte[] content, byte[] properties) {
+        var main = (MainDocumentPart)part;
+        CustomXmlPart data = main.AddCustomXmlPart(CustomXmlPartType.CustomXml);
+        try {
+            SdkReplaceContent(data, content);
+            SdkReplaceContent(data.AddNewPart<CustomXmlPropertiesPart>(), properties);
+            return data;
+        } catch {
+            main.DeletePart(data);
+            throw;
+        }
+    }
+
     internal static string SdkAddAlternativeFormatPart(object part, WordAlternativeFormatImportPartType type, byte[] content) {
         var main = (MainDocumentPart)part;
         PartTypeInfo format = type switch {

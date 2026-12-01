@@ -42,6 +42,7 @@ internal sealed partial class WordPackageView {
     internal const string ImageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
     internal const string HyperlinkRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
     internal const string CustomXmlRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXml";
+    internal const string CustomXmlPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXmlProps";
     internal const string AlternativeFormatRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "aFChunk";
 
     private readonly OfficeOpcEditablePackage? _owned;
@@ -379,6 +380,41 @@ internal sealed partial class WordPartView {
         Package.Document?._ownedModel?.MarkChanged();
         Added(relationshipId);
         return partName;
+    }
+
+    internal WordPartView AddCoverPageDataPart(byte[] content, byte[] properties) {
+        if (SdkPart != null) {
+            object part = WordPackageView.SdkAddCoverPageDataPart(SdkPart, content, properties);
+            _relationships = null;
+            _relationshipIndexes = null;
+            return Package.SdkPart(part);
+        }
+
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string partName = Allocate("item");
+        string propsName = Allocate("itemProps");
+        using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
+        const string contentType = "application/xml";
+        package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, content);
+        package.CreateBinaryPart(propsName, "application/vnd.openxmlformats-officedocument.customXmlProperties+xml", properties);
+        string id = package.AddRelationship(PartName, WordPackageView.CustomXmlRelationshipType, partName,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        package.AddRelationship(partName, WordPackageView.CustomXmlPropertiesRelationshipType, propsName,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        edit.Commit();
+        Package.Document?._ownedModel?.MarkChanged();
+        Added(id);
+        return Package.OwnedPart(partName);
+
+        string Allocate(string basename) {
+            string prefix = "/customXml/" + basename;
+            string path = prefix + ".xml";
+            if (!package.PartExists(path) && !package.PartExists(prefix + "1.xml")) return path;
+            for (int index = 2;; index++) {
+                path = prefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
+                if (!package.PartExists(path)) return path;
+            }
+        }
     }
 
     internal string AddAlternativeFormatPart(WordAlternativeFormatImportPartType type, byte[] content) {
