@@ -6,7 +6,7 @@ namespace OfficeIMO.Word;
 internal static class WordPackageSignatureMarkup {
     internal const string OriginRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
     internal const string SignatureContentType = "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
-    private const string OriginContentType = "application/vnd.openxmlformats-package.digital-signature-origin";
+    internal const string OriginContentType = "application/vnd.openxmlformats-package.digital-signature-origin";
     private const string CertificateContentType = "application/vnd.openxmlformats-package.digital-signature-certificate";
     private const string SignatureRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/signature";
     private const string CertificateRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/certificate";

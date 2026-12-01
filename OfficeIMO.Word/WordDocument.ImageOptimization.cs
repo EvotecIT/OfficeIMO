@@ -26,9 +26,7 @@ public partial class WordDocument {
         WordImageOptimizationOptions policy = (options ?? new WordImageOptimizationOptions()).Clone();
         if (apply) {
             if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document cannot be optimized.");
-            // Signed inputs open in the package that implements signature inspection, never in the owned model.
-            if (_ownedModel is not { HasApplicationSignatureMetadata: false })
-                EnsureSignatureMutationAllowed(policy.SignatureMutationPolicy, "OptimizeImages");
+            EnsureSignatureMutationAllowed(policy.SignatureMutationPolicy, "OptimizeImages");
         }
         WordPackageView package = WordPackageView.For(this);
         var inventory = WordImageOptimizationInventory.Build(package, policy, token);

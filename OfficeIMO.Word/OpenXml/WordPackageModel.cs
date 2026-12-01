@@ -103,6 +103,8 @@ internal sealed class WordPackageModel : IDisposable {
     internal bool HasSettings => WordOwnedSave.RelatedParts(this, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings").Any();
 
     internal bool HasApplicationSignatureMetadata { get; set; }
+    internal bool HasPackageSignatureMarkup { get; set; }
+    internal bool HasSignatureMarkup => HasApplicationSignatureMetadata || HasPackageSignatureMarkup;
 
     internal OfficeXmlNode ApplicationPropertiesRoot(bool create) =>
         PackagePropertyRoot(ExtendedPropertiesRelationshipType, "/docProps/app.xml",
@@ -249,7 +251,7 @@ internal sealed class WordPackageModel : IDisposable {
     }
 
     /// <summary>
-    /// Opens an unsigned Transitional Word document: the usual main content type, no signature, and a <c>w:document</c> root in the Transitional namespace. Returns null for anything else, which
+    /// Opens a Transitional Word document with a recognized main content type and <c>w:document</c> root. Returns null for anything else, which
     /// the SDK then opens exactly as before.
     /// </summary>
     internal static WordPackageModel? TryOpen(byte[] bytes, long maximumCharactersInPart) {
@@ -258,8 +260,10 @@ internal sealed class WordPackageModel : IDisposable {
         OfficeOpcEditablePackage? editable = null;
         try {
             string? main;
+            bool hasPackageSignatures;
+            bool hasApplicationSignature;
             using (OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true)) {
-                main = FindPlainMainPart(package, maximumCharactersInPart);
+                main = FindMainPart(package, maximumCharactersInPart, out hasPackageSignatures, out hasApplicationSignature);
             }
             if (main == null) {
                 source.Dispose();
@@ -267,7 +271,10 @@ internal sealed class WordPackageModel : IDisposable {
             }
             source.Position = 0;
             editable = OfficeOpcEditablePackage.Open(source, leaveOpen: true, poolTrees: true);
-            var model = new WordPackageModel(bytes, source, editable, main);
+            var model = new WordPackageModel(bytes, source, editable, main) {
+                HasPackageSignatureMarkup = hasPackageSignatures,
+                HasApplicationSignatureMetadata = hasApplicationSignature
+            };
             // The main part is parsed now, so a part the owned reader can't parse goes to the SDK at load. Strict markup
             // goes through the SDK too, which translates it.
             OfficeXmlTree document = model.Document;
@@ -286,12 +293,16 @@ internal sealed class WordPackageModel : IDisposable {
         }
     }
 
-    private static string? FindPlainMainPart(OfficeOpcPackage package, long maximumCharactersInPart) {
-        foreach (OfficeOpcRelationship relationship in package.GetRelationships(null)) {
-            if (string.Equals(relationship.Type, DigitalSignatureOriginRelationshipType, StringComparison.Ordinal)) return null;
-        }
-        // Signature parts the package advertises, even without an origin relationship, make the save policy apply.
-        if (package.DeclaresContentType(XmlSignatureContentType)) return null;
+    private static string? FindMainPart(OfficeOpcPackage package, long maximumCharactersInPart,
+        out bool hasPackageSignatures, out bool hasApplicationSignature) {
+        hasApplicationSignature = false;
+        var origins = package.GetRelationships(null).Where(relationship =>
+            relationship.Type == DigitalSignatureOriginRelationshipType).ToArray();
+        string? origin = origins.Length == 1 ? package.GetRelatedPartName(null, DigitalSignatureOriginRelationshipType) : null;
+        hasPackageSignatures = origin != null && package.PartExists(origin) &&
+            string.Equals(package.GetContentType(origin), WordPackageSignatureMarkup.OriginContentType, StringComparison.OrdinalIgnoreCase);
+        // A broken origin chain or an orphaned signature still follows the package's existing save policy.
+        if (!hasPackageSignatures && (origins.Length != 0 || package.DeclaresContentType(XmlSignatureContentType))) return null;
         // A package carrying a compatibility source keeps it through the SDK path, which restores it on save.
         if (package.PartExists(CompatibilityMetadataPart) && package.PartExists(CompatibilityPayloadPart)) return null;
         string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
@@ -306,7 +317,7 @@ internal sealed class WordPackageModel : IDisposable {
         if (application != null && package.PartExists(application)) {
             long length = package.GetPartLength(application);
             if (length > MaximumApplicationPropertiesBytes) return null;
-            if (HasDigitalSignatureFlag(package, application)) return null;
+            hasApplicationSignature = HasDigitalSignatureFlag(package, application);
         }
         return main;
     }

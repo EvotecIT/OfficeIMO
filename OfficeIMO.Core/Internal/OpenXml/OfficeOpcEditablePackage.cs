@@ -161,6 +161,15 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return output.ToArray();
     }
 
+    /// <summary>Writes a created or changed part directly to a caller's output stream.</summary>
+    internal bool TryWritePendingPart(string partName, Stream destination) {
+        Part? part = Find(partName);
+        if (part == null || part.FromSource && part.Content == null && part.Writer == null && part.Tree?.IsChanged != true)
+            return false;
+        WritePart(part, destination, new OfficeXmlUtf8Writer());
+        return true;
+    }
+
     /// <summary>Opens the current content for incremental reads without inflating a stored member in advance.</summary>
     internal Stream OpenPartContentStream(string partName, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();

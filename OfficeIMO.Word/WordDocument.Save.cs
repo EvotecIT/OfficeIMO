@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Experimental;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.LegacyDoc.Write;
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
@@ -658,6 +659,15 @@ namespace OfficeIMO.Word {
 
         /// <summary>Blocks a signed-package mutation under <see cref="OfficeSignatureMutationPolicy.BlockSave"/> and returns the effective policy.</summary>
         private OfficeSignatureMutationPolicy? EnsureSignatureMutationAllowed(OfficeSignatureMutationPolicy? requestedPolicy, string operation) {
+            if (_ownedModel is { } model) {
+                if (!model.HasSignatureMarkup) return null;
+                OfficeSignatureMutationPolicy ownedPolicy = requestedPolicy ?? OfficeSignatureMutationPolicy.BlockSave;
+                if (ownedPolicy == OfficeSignatureMutationPolicy.BlockSave) {
+                    throw new WordSignatureSavePolicyException(operation, InspectSignatures());
+                }
+                return ownedPolicy;
+            }
+
             bool hasLiveSignatureSignal = _wordprocessingDocument.DigitalSignatureOriginPart != null ||
                 _wordprocessingDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null;
             bool hasPackageSignatureContentType = false;
@@ -682,6 +692,16 @@ namespace OfficeIMO.Word {
         }
 
         private void RemovePackageSignatures() {
+            if (_ownedModel is { } model) {
+                using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
+                WordPackageSignatureMarkup.Remove(model.Package);
+                if (model.HasApplicationSignatureMetadata) ApplicationProperties.HasDigitalSignatureMetadata = false;
+                edit.Commit();
+                model.HasPackageSignatureMarkup = false;
+                model.MarkChanged();
+                return;
+            }
+
             DigitalSignatureOriginPart? originPart = _wordprocessingDocument.DigitalSignatureOriginPart;
             if (originPart != null) {
                 _wordprocessingDocument.DeletePart(originPart);

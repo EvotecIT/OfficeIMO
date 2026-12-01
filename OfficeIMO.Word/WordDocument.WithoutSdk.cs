@@ -247,13 +247,6 @@ namespace OfficeIMO.Word {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
             if (model == null) return false;
-            if (model.HasApplicationSignatureMetadata) {
-                if (options?.SignatureMutationPolicy is { } policy && policy != OfficeSignatureMutationPolicy.BlockSave)
-                    return false;
-                var info = new WordSignatureInfo(false, null, null, true, Array.Empty<WordSignaturePartInfo>(),
-                    Array.Empty<string>(), new[] { "Extended application properties advertise digital signature metadata." });
-                throw new WordSignatureSavePolicyException(operation, info);
-            }
             // Binary DOC has its own output path.
             if (IsLegacyDocPath(filePath)) return false;
             string? outputContentType = string.IsNullOrEmpty(filePath) ? null : WordOwnedSave.ContentTypeForPath(filePath!);
@@ -262,6 +255,7 @@ namespace OfficeIMO.Word {
             bool removeMacros = outputContentType is WordPackageModel.DocumentMainContentType or WordFormatCatalog.TemplateContentType;
             if ((alignCopyType || removeMacros) && WordOwnedSave.RelatedParts(model,
                 "http://schemas.microsoft.com/office/2006/relationships/vbaProject").Any()) return false;
+            if (model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
 

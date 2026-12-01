@@ -23,8 +23,7 @@ namespace OfficeIMO.Word {
         private bool TryCreateLegacyDocBytesWithoutSdk(WordSaveOptions? options, bool isTemplate, out byte[] bytes) {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
-            // The owned layer holds only unsigned packages, so the signature policy has nothing to act on.
-            if (model == null || ResolveSavePassword(options) != null) return false;
+            if (model == null || model.HasSignatureMarkup || ResolveSavePassword(options) != null) return false;
             bytes = LegacyDocWriter.WriteDocument(this, options, isTemplate);
             return true;
         }
@@ -35,7 +34,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private bool TryCreateLegacyDocFileBytesWithoutSdk(string filePath, WordSaveOptions? options, out byte[] bytes) {
             bytes = Array.Empty<byte>();
-            if (_ownedModel == null || !IsLegacyDocPath(filePath) || ResolveSavePassword(options) != null) return false;
+            if (_ownedModel is not { HasSignatureMarkup: false } || !IsLegacyDocPath(filePath) || ResolveSavePassword(options) != null) return false;
             EnsureDestinationFileWritable(filePath);
             return TryCreateLegacyDocBytesWithoutSdk(options, IsLegacyDocTemplatePath(filePath), out bytes);
         }
