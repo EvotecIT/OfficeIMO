@@ -108,6 +108,37 @@ public sealed class SevenZipAesTests {
     public void RefusesMalformedStoredDataBeforeNeedingACredential(string fixture) =>
         Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadSevenZip(Fixture(fixture + ".7z")));
 
+    [Theory]
+    [InlineData("hand-packed-crc-bad", true)]
+    [InlineData("hand-zero-power", false)]
+    public void StoredPackIntegrityTakesPrecedenceOverThePasswordLengthLimit(string fixture, bool damaged) {
+        byte[] bytes = Fixture(fixture + ".7z");
+        string password = new('x', 1025);
+        using var source = new MemoryStream(bytes, writable: false);
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { SevenZipPassword = password });
+        ArchiveInspectionEntry entry = Assert.Single(inspection.Entries);
+        int[] selection = { entry.Ordinal };
+        Action[] reads = {
+            () => ArchiveReader.ReadSevenZip(bytes, new ArchiveReadOptions { SevenZipPassword = password }),
+            () => inspection.OpenRead(entry.Ordinal).Dispose(),
+            () => inspection.CopyTo(entry.Ordinal, Stream.Null),
+            () => inspection.ReadMembers(selection, entry.Length).Dispose()
+        };
+        if (damaged) {
+            foreach (Action read in reads)
+                Assert.Contains("packed stream checksum", Assert.Throws<InvalidDataException>(read).Message);
+            ArchiveMemberVerification outcome = Assert.Single(inspection.Verify(selection).Members);
+            Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
+            Assert.Equal("ARCHIVE_INTEGRITY", outcome.Code);
+        } else {
+            const string limit = "MaxSevenZipPasswordCodeUnits";
+            foreach (Action read in reads)
+                Assert.Equal(limit, Assert.Throws<OfficeInspectionResourceLimitException>(read).LimitName);
+            Assert.Equal(limit, Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(selection)).LimitName);
+        }
+        Assert.Equal(entry.Length, inspection.PlanRead(selection).SelectedBytes);
+    }
+
     [Fact]
     public void RequiresDecodedCrcCoverageAndCanReadHeaderWithDistinctDataCredential() {
         Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadSevenZip(Fixture("hand-no-plaintext-crc.7z"),

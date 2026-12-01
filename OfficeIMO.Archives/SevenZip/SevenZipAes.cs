@@ -42,8 +42,10 @@ internal sealed class SevenZipAes {
 
     internal long UncachedKeyWork(ArchiveBlockBudget budget, ISet<(int Power, string Salt)>? plannedKeys) {
         string? password = budget.SevenZipPassword;
-        if (password == null || budget.FindSevenZipKey(KeyId) != null || plannedKeys?.Add(KeyId) == false) return 0;
-        var (rounds, bytes) = KeyCost(password);
+        // Actual open verifies the stored pack before enforcing password and KDF parameter limits.
+        if (password == null || password.Length > MaximumPasswordCodeUnits || (_power > MaximumPower && _power != DirectPower)
+            || budget.FindSevenZipKey(KeyId) != null || plannedKeys?.Add(KeyId) == false) return 0;
+        var (rounds, bytes) = KeyCost(password.Length);
         return rounds + bytes;
     }
 
@@ -57,7 +59,9 @@ internal sealed class SevenZipAes {
     }
 
     private byte[] CacheKey(string password, ArchiveBlockBudget budget, CancellationToken token) {
-        var (rounds, bytes) = KeyCost(password);
+        ArchiveLimits.Check(password.Length, MaximumPasswordCodeUnits, "MaxSevenZipPasswordCodeUnits");
+        if (_power != DirectPower) ArchiveLimits.Check(_power, MaximumPower, "MaxSevenZipAesKdfPower");
+        var (rounds, bytes) = KeyCost(password.Length);
         budget.ChargeSevenZipKey(rounds, bytes);
         token.ThrowIfCancellationRequested();
         byte[] key = DeriveKey(password, rounds, token);
@@ -77,12 +81,10 @@ internal sealed class SevenZipAes {
     internal static ArchivePasswordException Unverified(string subject) =>
         new(subject, true, "The encrypted 7z member or encoded header could not be decoded or verified.");
 
-    private (int Rounds, long Bytes) KeyCost(string password) {
-        ArchiveLimits.Check(password.Length, MaximumPasswordCodeUnits, "MaxSevenZipPasswordCodeUnits");
+    private (int Rounds, long Bytes) KeyCost(int passwordLength) {
         if (_power == DirectPower) return (0, 32);
-        ArchiveLimits.Check(_power, MaximumPower, "MaxSevenZipAesKdfPower");
         int rounds = 1 << _power;
-        return (rounds, checked((long)rounds * (_salt.Length + 2 * password.Length + 8)));
+        return (rounds, checked((long)rounds * (_salt.Length + 2 * passwordLength + 8)));
     }
 
     private byte[] DeriveKey(string password, int rounds, CancellationToken token) {
