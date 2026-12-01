@@ -99,7 +99,7 @@ internal sealed class MorkParser {
         int closeIdEnd = IndexOf("}@", close + 4);
         if (closeIdEnd < 0) throw Error("A Mork group end marker is not terminated.");
         string closeId = Encoding.ASCII.GetString(_data, close + 4, closeIdEnd - close - 4);
-        if (!string.Equals(closeId, groupId, StringComparison.OrdinalIgnoreCase)) {
+        if (!SameGroupId(closeId, groupId)) {
             // The end marker belongs to another group, so this group was never committed under its own id.
             if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " ends with the marker of group ", closeId, "; its changes were ignored."),
@@ -109,6 +109,15 @@ internal sealed class MorkParser {
         }
         _position = contentStart;
         return true;
+    }
+
+    /// <summary>Group ids are hexadecimal numbers, so <c>1</c> and <c>01</c> name the same group.</summary>
+    private static bool SameGroupId(string left, string right) {
+        if (ulong.TryParse(left, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong leftValue) &&
+            ulong.TryParse(right, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong rightValue)) {
+            return leftValue == rightValue;
+        }
+        return string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -205,6 +214,7 @@ internal sealed class MorkParser {
             if (current == (byte)'[') {
                 MorkRow row = ParseRow(key.Scope, table);
                 table.Add(row.Key);
+                ApplyRowPosition(table, row.Key);
                 continue;
             }
             if (current == (byte)'-') {
@@ -222,10 +232,19 @@ internal sealed class MorkParser {
                 MorkKey rowKey = ReadObjectId(key.Scope, "row");
                 if (!_rows.ContainsKey(rowKey)) AddRow(rowKey);
                 table.Add(rowKey);
+                ApplyRowPosition(table, rowKey);
                 continue;
             }
             throw Error(string.Concat("Unexpected character '", Printable(current), "' in a Mork table."));
         }
+    }
+
+    /// <summary>Applies an optional <c>!hex</c> suffix, written when a row moves to another position in its table.</summary>
+    private void ApplyRowPosition(MorkTable table, MorkKey row) {
+        SkipWhitespaceAndComments();
+        if (!TryConsume((byte)'!')) return;
+        string position = ReadHexId();
+        table.Move(row, ulong.Parse(position, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture));
     }
 
     private void ParseTableMeta(MorkTable table) {
@@ -374,7 +393,7 @@ internal sealed class MorkParser {
                 _position += 2;
                 continue;
             }
-            if (current == (byte)'\r' || current == (byte)'\n') continue;
+            // A raw line break is value content; only a backslash before it marks a continuation.
             AppendLiteral(current);
         }
         return DecodeUtf8(_literal);
@@ -568,6 +587,16 @@ internal sealed class MorkTable {
     }
 
     internal void Remove(MorkKey row) => _membership.Remove(row);
+
+    /// <summary>Moves a member row to a zero-based position; a position past the end moves it last.</summary>
+    internal void Move(MorkKey row, ulong position) {
+        if (!_membership.ContainsKey(row)) return;
+        List<MorkKey> ordered = Rows.Where(key => !key.Equals(row)).ToList();
+        ordered.Insert(position >= (ulong)ordered.Count ? ordered.Count : (int)position, row);
+        _membership.Clear();
+        _next = 0;
+        foreach (MorkKey key in ordered) _membership.Add(key, _next++);
+    }
 
     internal void Clear() => _membership.Clear();
 

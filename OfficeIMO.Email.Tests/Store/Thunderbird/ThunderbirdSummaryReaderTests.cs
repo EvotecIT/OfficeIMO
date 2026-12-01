@@ -114,6 +114,44 @@ public sealed class ThunderbirdSummaryReaderTests {
     }
 
     [Fact]
+    public void GroupIdsAreComparedAsHexadecimalNumbers() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=Original)] }\n" +
+            "@$${1{@[1(^81=Changed)]@$$}01}@\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        Assert.Equal("Changed", Assert.Single(summary.Messages).Subject);
+        Assert.Empty(summary.Diagnostics);
+    }
+
+    [Fact]
+    public void RowPositionSuffixMovesRowsWithinTable() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=First)] [2(^81=Second)] [3(^81=Third)] }\n" +
+            "@$${1{@{1:^80 3!0 [1(^81=First edited)]!5}@$$}1}@\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        Assert.Equal(new[] { "Third", "Second", "First edited" }, summary.Messages.Select(message => message.Subject));
+    }
+
+    [Fact]
+    public void RawLineBreaksStayInValuesWhileBackslashContinuesLine() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(82=sender)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=One\nTwo)(^82=Ali\\\nce)] }\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        ThunderbirdSummaryMessage message = Assert.Single(summary.Messages);
+        Assert.Equal("One\nTwo", message.Subject);
+        Assert.Equal("Alice", message.Sender);
+    }
+
+    [Fact]
     public void AcceptsLineBreaksBeforeValueSeparators() {
         string text = Header +
             "< <(a\n  =c)> (80=ns:msg:db:row:scope:msgs:all)(81\n  =subject)(82=sender)(83=ns:msg:db:table:kind:msgs)>\n" +
