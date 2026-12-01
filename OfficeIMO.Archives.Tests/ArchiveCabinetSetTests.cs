@@ -73,11 +73,12 @@ public sealed class ArchiveCabinetSetTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ExtractionVerifiesExcludedFoldersBeforePublishingSelectedFiles(bool corrupt) {
-        byte[][] data = VolumeBytes("store");
-        if (corrupt) data[1][107 + 8 + 2] ^= 1;
+    [InlineData("store", "tail.bin", -1, 0)]
+    [InlineData("store", "tail.bin", 1, 107)]
+    [InlineData("linked", "a.bin", 2, 83)]
+    public void ExtractionPublishesOnlyAfterAllFoldersVerify(string caseName, string selected, int corruptVolume, int frameOffset) {
+        byte[][] data = VolumeBytes(caseName);
+        if (corruptVolume >= 0) data[corruptVolume][frameOffset + 8 + 2] ^= 1;
         using var first = new MemoryStream(data[0]);
         using var second = new MemoryStream(data[1]);
         using var third = new MemoryStream(data[2]);
@@ -85,18 +86,18 @@ public sealed class ArchiveCabinetSetTests {
         string parent = Path.Combine(Path.GetTempPath(), "officeimo-cab-set-" + Guid.NewGuid().ToString("N"));
         string destination = Path.Combine(parent, "extracted");
         Directory.CreateDirectory(parent);
-        var options = new ArchiveExtractionOptions { IncludeFile = path => path == "tail.bin" };
+        var options = new ArchiveExtractionOptions { IncludeFile = path => path == selected };
         try {
-            if (corrupt) {
+            if (corruptVolume >= 0) {
                 var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.ExtractCabinetVolumes(volumes, destination, options));
                 Assert.StartsWith("CAB_CHECKSUM:", error.Message);
                 Assert.Empty(Directory.GetFileSystemEntries(parent));
             } else {
                 ArchiveExtractionResult result = ArchiveExtractor.ExtractCabinetVolumes(volumes, destination, options);
-                Assert.Equal("tail.bin", Assert.Single(result.Files).RelativePath);
+                Assert.Equal(selected, Assert.Single(result.Files).RelativePath);
                 Assert.Single(Directory.GetFiles(destination));
-                using FileStream output = File.OpenRead(Path.Combine(destination, "tail.bin"));
-                Assert.Equal(ExpectedHash("store", "tail.bin"), Hash(output));
+                using FileStream output = File.OpenRead(Path.Combine(destination, selected));
+                Assert.Equal(ExpectedHash(caseName, selected), Hash(output));
             }
         } finally { Directory.Delete(parent, recursive: true); }
     }
@@ -109,6 +110,47 @@ public sealed class ArchiveCabinetSetTests {
                 ArchiveInspector.OpenCabinetVolumes(inputs, new ArchiveInspectionOptions { MaxCabinetCount = 2 }));
             Assert.Equal("MaxCabinetCount", error.LimitName);
             Assert.All(inputs, input => Assert.Equal(0, input.Position));
+        } finally { foreach (MemoryStream input in inputs) input.Dispose(); }
+    }
+
+    [Theory]
+    [InlineData(9)]
+    [InlineData(8)]
+    public void ThreePhysicalPiecesCountAsOneFrameAndAllConsumeDirectoryBudget(int directoryRecords) {
+        MemoryStream[] inputs = Volumes("tiny");
+        var options = new ArchiveInspectionOptions { MaxDirectoryRecords = directoryRecords, MaxEntryCount = 1 };
+        try {
+            if (directoryRecords == 8) {
+                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.OpenCabinetVolumes(inputs, options));
+                Assert.Equal("MaxDirectoryRecords", error.LimitName);
+            } else {
+                using var inspection = ArchiveInspector.OpenCabinetVolumes(inputs, options);
+                Assert.Equal("one.bin", Assert.Single(inspection.Entries).RawName);
+                var plan = inspection.PlanRead(new[] { 0 });
+                Assert.Equal(1, plan.CabinetFolderCount);
+                Assert.Equal(1, plan.CabinetFrameCount);
+                Assert.Equal(25000, plan.DecodedBytes);
+                Assert.Equal(25000, plan.CompressedPayloadBytes);
+                Assert.Equal(32768, plan.DecompressionWorkBytes);
+            }
+        } finally { foreach (MemoryStream input in inputs) input.Dispose(); }
+    }
+
+    [Theory]
+    [InlineData(false, "MaxDecompressionWorkBytes")]
+    [InlineData(true, "Operation.MaxDecompressionWorkBytes")]
+    public void CabinetSetReadChecksCompleteFolderWorkBeforeDecodingAnyFrame(bool shared, string limit) {
+        MemoryStream[] inputs = Volumes("store");
+        try {
+            const long oneFrame = 32776;
+            var options = new ArchiveInspectionOptions();
+            if (shared) options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = oneFrame });
+            else options.MaxDecompressionWorkBytes = oneFrame;
+            using var inspection = ArchiveInspector.OpenCabinetVolumes(inputs, options);
+            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 1 }, 172000));
+            Assert.Equal(limit, error.LimitName);
+            Assert.Equal(0, inspection.DecompressionWorkBytes);
+            Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);
         } finally { foreach (MemoryStream input in inputs) input.Dispose(); }
     }
 

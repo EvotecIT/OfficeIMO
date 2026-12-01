@@ -69,7 +69,7 @@ internal static partial class OfficeCabinetArchiveReader {
             if (expanded == 0) return;
 
             if (expanded > 0x7FFF8000L - ExpandedBytes)
-                throw Error("CAB_FOLDER_BUFFER_LIMIT", "Declared cabinet folder expansion exceeds the CAB format limit.", piece.Offset);
+                throw Error("CAB_FOLDER_SIZE", "Declared cabinet folder expansion exceeds the CAB format limit.", piece.Offset);
             if (Unsupported == null) ValidateFrame(method, expanded, piece.Offset);
             int dictionary = method == 1 ? (int)Math.Min(ExpandedBytes, OfficeMsZipDecoder.WindowBytes) : 0;
             long work = OfficeCabinetWorkBudget.FrameWork(_recordBytes, expanded, dictionary);
@@ -104,6 +104,7 @@ internal static partial class OfficeCabinetArchiveReader {
         internal FolderData Open(long maximum, OfficeCabinetWorkBudget budget, CancellationToken token) {
             if (Unsupported is { } code) throw Error(code, "The cabinet set uses an unsupported compression profile.");
             if (ExpandedBytes > maximum) throw Error("CAB_EXPANDED_LIMIT", "Decoded cabinet folder exceeds the remaining size limit.");
+            budget.CheckFolder(WorkBytes, ExpandedBytes);
             return new FolderData(ReadFrames(budget, token), ExpandedBytes, Compression);
         }
 
