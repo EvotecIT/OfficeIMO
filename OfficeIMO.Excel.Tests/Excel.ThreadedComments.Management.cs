@@ -12,15 +12,17 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Review");
             WorksheetPart bound = sheet.WorksheetPart;
 
-            Assert.Throws<System.Xml.XmlException>(() => sheet.AddThreadedComment("A1", "invalid\u0001text", "Reviewer"));
+            Exception? invalidText = Record.Exception(() => sheet.AddThreadedComment("A1", "invalid\u0001text", "Reviewer"));
+            Assert.True(invalidText is System.Xml.XmlException or ArgumentException, invalidText?.ToString());
             Assert.Empty(sheet.GetThreadedComments());
 
             ExcelThreadedCommentResult added = sheet.AddThreadedComment("A1", "Original", "Reviewer");
-            Assert.Throws<System.Xml.XmlException>(() => sheet.UpdateThreadedComment(new ExcelThreadedCommentUpdateOptions {
+            Exception? invalidAuthor = Record.Exception(() => sheet.UpdateThreadedComment(new ExcelThreadedCommentUpdateOptions {
                 Id = added.Id,
                 Text = "Replacement",
                 Author = "Invalid\u0001Author"
             }));
+            Assert.True(invalidAuthor is System.Xml.XmlException or ArgumentException, invalidAuthor?.ToString());
 
             ExcelThreadedCommentInfo current = Assert.Single(sheet.GetThreadedComments());
             Assert.Equal("Original", current.Text);

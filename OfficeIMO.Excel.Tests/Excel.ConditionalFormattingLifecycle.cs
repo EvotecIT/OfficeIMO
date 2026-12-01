@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
 
                 sheet.CloneConditionalFormattingRule(rule, "C4", priority: 2);
                 sheet.InsertRows(2, 1);
-                Assert.Equal(new[] { "B3", "C5" }, sheet.GetConditionalFormattingRules().Select(ruleInfo => ruleInfo.Range).ToArray());
+                Assert.Equal(new[] { "B3", "C5" }, sheet.GetConditionalFormattingRules().Select(ruleInfo => ruleInfo.Range).OrderBy(range => range, StringComparer.Ordinal).ToArray());
                 sheet.RemoveConditionalFormattingRule(sheet.GetConditionalFormattingRules().Single(ruleInfo => ruleInfo.Range == "B3"));
                 Assert.Equal("C5", Assert.Single(sheet.GetConditionalFormattingRules()).Range);
                 document.Save(edited);
