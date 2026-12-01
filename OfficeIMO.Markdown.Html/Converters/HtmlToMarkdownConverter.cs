@@ -145,9 +145,35 @@ internal sealed partial class HtmlToMarkdownConverter {
         return result;
     }
 
-    private static bool HasRoleTableCandidate(IHtmlDocument document) =>
-        document.QuerySelectorAll("[role]").Any(element =>
-            element.LocalName != "table" && HtmlAccessibilitySemantics.HasRole(element, "table"));
+    // Equivalent to testing document.QuerySelectorAll("[role]"): a walk over the element tree avoids building a
+    // selector parser for every converted document. Positions advance by index, as NextSibling searches the parent.
+    private static bool HasRoleTableCandidate(IHtmlDocument document) {
+        var ancestors = new Stack<(INodeList Children, int Index)>();
+        ancestors.Push((document.ChildNodes, 0));
+        while (ancestors.Count > 0) {
+            var (children, index) = ancestors.Pop();
+            if (index >= children.Length) {
+                continue;
+            }
+
+            ancestors.Push((children, index + 1));
+            if (children[index] is not IElement element) {
+                continue;
+            }
+
+            if (element.HasAttribute("role")
+                && element.LocalName != "table"
+                && HtmlAccessibilitySemantics.HasRole(element, "table")) {
+                return true;
+            }
+
+            if (element.ChildNodes.Length > 0) {
+                ancestors.Push((element.ChildNodes, 0));
+            }
+        }
+
+        return false;
+    }
 
     private static bool ShouldIgnoreElement(IElement element, ConversionContext context) {
         string name = element.TagName;
