@@ -11,6 +11,9 @@ import sys
 import tempfile
 import zlib
 
+if not __debug__:
+    raise SystemExit("Fixture replay requires Python assertions. Run with python3 -E -B.")
+
 ROOT = Path(__file__).resolve().parent
 SEVEN = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "officeimo-archives-4-readiness/rar-tools/7zz"
 EXT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "tools/lzma1ext"
@@ -255,7 +258,9 @@ def c_call(action: str, marker: str, dictionary: int, lc: int, lp: int, pb: int,
         source.write_bytes(data)
         result = subprocess.run((EXT, action, marker, str(dictionary), str(lc), str(lp), str(pb),
                                  source, destination, str(expected)), capture_output=True)
-        assert not result.stderr and result.returncode in (0, 1), result
+        if result.returncode not in (0, 1) or result.stderr:
+            detail = (result.stdout + result.stderr).decode(errors="replace").strip()
+            raise RuntimeError(f"liblzma fixture oracle {action} failed (exit {result.returncode}): {detail}")
         return result.returncode == 0, destination.read_bytes() if result.returncode == 0 else b"", result.stdout.decode().strip()
 
 

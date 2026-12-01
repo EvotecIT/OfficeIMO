@@ -53,7 +53,10 @@ int main(int argc, char **argv) {
     }
 
     printf("%s ret=%d input=%zu/%zu output=%zu\n", lzma_version_string(), result, input_pos, input_size, output_pos);
-    int status = 1;
+    int status = 2;
+    if (!encode && (result == LZMA_OK || result == LZMA_DATA_ERROR || result == LZMA_BUF_ERROR)) {
+        status = 1; // Invalid payload or an input/output extent mismatch.
+    }
     if (result == LZMA_OK && input_pos == input_size && (encode || output_pos == expected)) {
         FILE *file = fopen(argv[8], "wb");
         if (file != NULL) {

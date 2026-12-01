@@ -60,13 +60,13 @@ Run with the public liblzma 5.4.5 development headers and 7-Zip 26.06. From the 
 ```sh
 packet=Build/Archives/SevenZipSolidWriter
 replay=$(mktemp -d)
-cp "$packet"/{lzma1ext.c,verify_writer.py,SHA256SUMS,observations.json} "$replay/"
+cp "$packet/lzma1ext.c" "$packet/verify_writer.py" "$packet/SHA256SUMS" "$packet/observations.json" "$replay/"
 cd "$replay"
 cp SHA256SUMS expected.SHA256SUMS
 cp observations.json expected.observations.json
 mkdir tools
 cc -std=c17 -O2 -Wall -Wextra -Werror lzma1ext.c -llzma -o tools/lzma1ext
-python3 -B verify_writer.py "$SEVEN_ZIP"
+python3 -E -B verify_writer.py "$SEVEN_ZIP"
 sha256sum --check --quiet expected.SHA256SUMS
 cmp expected.SHA256SUMS SHA256SUMS
 cmp expected.observations.json observations.json

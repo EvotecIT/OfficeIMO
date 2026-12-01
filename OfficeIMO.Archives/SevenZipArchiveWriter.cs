@@ -24,7 +24,8 @@ public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
 
 /// <summary>Creates single-volume 7z archives with independent or solid Copy and LZMA2 streams.</summary>
 /// <remarks>Members retain their input order. Names use inline UTF-16, modification times use UTC FILETIME,
-/// and each nonempty member has a CRC-32. Staged payloads are limited to 448 MiB in total and 256 MiB per member.
+/// and each nonempty member has a CRC-32. Independent streams are limited to 448 MiB of decoded data
+/// and 448 MiB of packed data in total, with a 256 MiB limit per member. Solid mode limits the decoded folder to 256 MiB.
 /// The writer supports up to 200,000 entries and 32 MiB of encoded names.</remarks>
 public static class SevenZipArchiveWriter {
     private const int MaxEntries = 200_000;
