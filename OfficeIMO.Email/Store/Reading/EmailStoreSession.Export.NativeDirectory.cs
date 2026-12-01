@@ -25,8 +25,13 @@ public sealed partial class EmailStoreSession {
         bool maildirFlagsCouldNotBeWritten = false;
         var maildirInfoSuffixSupport = new Dictionary<string, bool>(StringComparer.Ordinal);
         int attempted = 0;
+        HashSet<string>? searchFolders = options.SkipSearchFolders
+            ? new HashSet<string>(Folders.Where(static folder => folder.IsSearchFolder)
+                .Select(static folder => folder.Id), StringComparer.Ordinal)
+            : null;
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (searchFolders != null && searchFolders.Contains(reference.FolderId)) continue;
             if (attempted >= options.MaxItems) { truncated = true; break; }
             attempted++;
             EmailStoreExportEntry entry = options.Format == EmailStoreNativeDirectoryFormat.Maildir

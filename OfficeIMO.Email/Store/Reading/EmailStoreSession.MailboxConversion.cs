@@ -102,6 +102,8 @@ public sealed partial class EmailStoreSession {
             string stagedFile = Path.Combine(folderDirectory, MboxFolderFileName);
             string finalFile = string.Concat(destination, stagedFile.Substring(staging.Length));
             if (remaining == 0) {
+                // The item bound, or a failure with ContinueOnError off, stopped conversion. Later folders keep
+                // their place in the tree and their messages count as not attempted.
                 truncated |= (folder.ItemCount ?? 1) > 0;
                 Directory.CreateDirectory(folderDirectory);
                 File.WriteAllBytes(stagedFile, Array.Empty<byte>());
@@ -115,11 +117,22 @@ public sealed partial class EmailStoreSession {
                 cancellationToken);
             remaining -= report.Entries.Count;
             truncated |= report.WasTruncated;
+            // A folder whose mbox file was not published wrote nothing, whatever its entries say.
+            bool published = report.DestinationPath != null;
+            if (!published) {
+                Directory.CreateDirectory(folderDirectory);
+                if (!File.Exists(stagedFile)) File.WriteAllBytes(stagedFile, Array.Empty<byte>());
+            }
             results.Add(new EmailStoreMailboxConversionFolder(folder.Id, folder.ParentId, folder.Name, finalFile,
-                report.SucceededCount, report.FailedCount, report.BytesWritten,
+                published ? report.SucceededCount : 0,
+                published ? report.FailedCount : report.Entries.Count,
+                published ? report.BytesWritten : 0,
                 CollectFolderDiagnostics(report.NativeDiagnostics,
                     report.Entries.SelectMany(static entry => entry.Diagnostics), staging, destination)));
-            if (report.FailedCount > 0 && !options.ContinueOnError) break;
+            if (!options.ContinueOnError && (!published || report.FailedCount > 0)) {
+                truncated |= folder.ItemCount == null || report.Entries.Count < folder.ItemCount.Value;
+                remaining = 0;
+            }
         }
         return truncated;
     }
@@ -147,7 +160,8 @@ public sealed partial class EmailStoreSession {
             }
             int nameBytes = EmailStoreExportPathBuilder.MaximumPortableComponentBytes -
                 EmailStoreExportPathBuilder.AtomicTemporarySuffixBytes - 16;
-            string name = EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(item.Name, 80, nameBytes, "folder");
+            string name = EscapeDeviceName(
+                EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(item.Name, 80, nameBytes, "folder"));
             string candidate = name;
             for (int suffix = 2; !names.Add(candidate); suffix++) {
                 candidate = string.Concat(name, "-", suffix.ToString(CultureInfo.InvariantCulture));
@@ -158,15 +172,42 @@ public sealed partial class EmailStoreSession {
         return basePath;
     }
 
+    /// <summary>
+    /// Windows reserves device names such as CON, AUX, NUL, COM1 and LPT1 whatever extension follows, so
+    /// <c>Aux.mbox</c> cannot be created there. Such names get a leading underscore on every platform, keeping the
+    /// tree portable.
+    /// </summary>
+    internal static string EscapeDeviceName(string name) {
+        int dot = name.IndexOf('.');
+        string stem = (dot < 0 ? name : name.Substring(0, dot)).TrimEnd(' ');
+        bool reserved = stem.Length == 3
+            ? stem.Equals("CON", StringComparison.OrdinalIgnoreCase) || stem.Equals("PRN", StringComparison.OrdinalIgnoreCase) ||
+              stem.Equals("AUX", StringComparison.OrdinalIgnoreCase) || stem.Equals("NUL", StringComparison.OrdinalIgnoreCase)
+            : stem.Length == 4 &&
+              (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) &&
+              stem[3] >= '0' && stem[3] <= '9';
+        return reserved ? "_" + name : name;
+    }
+
     private bool ConvertToMaildirTree(string staging, string destination,
         EmailStoreMailboxConversionOptions options, List<EmailStoreMailboxConversionFolder> results,
         List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
         EmailStoreExportReport report = ExportToNativeDirectory(staging, new EmailStoreNativeDirectoryExportOptions(
             EmailStoreNativeDirectoryFormat.Maildir, preserveFolderHierarchy: true, overwriteExisting: false,
             continueOnError: options.ContinueOnError, writeManifest: options.WriteManifest,
-            maxItems: options.MaxItems, messageOptions: options.MessageOptions), cancellationToken);
+            maxItems: options.MaxItems, messageOptions: options.MessageOptions) { SkipSearchFolders = true },
+            cancellationToken);
         diagnostics.AddRange(CollectFolderDiagnostics(report.NativeDiagnostics, Array.Empty<EmailStoreDiagnostic>(),
             staging, destination));
+        bool truncated = report.WasTruncated;
+        if (!options.ContinueOnError && report.Entries.Any(static entry => !entry.Succeeded)) {
+            // The export stopped at the first failure; messages after it were never attempted.
+            int? expected = 0;
+            foreach (EmailStoreFolderInfo folder in Folders) {
+                if (!folder.IsSearchFolder) expected += folder.ItemCount;
+            }
+            truncated |= expected == null || report.Entries.Count < expected.Value;
+        }
         var paths = new EmailStoreExportPathBuilder(staging, Folders, preserveHierarchy: true);
         var entriesByFolder = report.Entries.GroupBy(static entry => entry.Reference.FolderId, StringComparer.Ordinal)
             .ToDictionary(static group => group.Key, static group => group.ToArray(), StringComparer.Ordinal);
@@ -187,7 +228,7 @@ public sealed partial class EmailStoreSession {
                 entries.SelectMany(static entry => entry.Diagnostics)
                     .Select(diagnostic => RebaseDiagnostic(diagnostic, staging, destination)).ToArray()));
         }
-        return report.WasTruncated;
+        return truncated;
     }
 
     private IReadOnlyList<EmailStoreDiagnostic> CollectFolderDiagnostics(

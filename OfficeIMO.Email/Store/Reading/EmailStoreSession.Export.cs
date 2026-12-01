@@ -362,7 +362,21 @@ public sealed partial class EmailStoreSession {
                     : EmailStoreDiagnosticSeverity.Warning,
             diagnostic.Location == null
                 ? string.Concat("item/", itemId)
-                : string.Concat("item/", itemId, "/", diagnostic.Location));
+                : string.Concat("item/", itemId, "/", diagnostic.Location),
+            diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
+            diagnostic.MaximumValue, diagnostic.Disposition, ResolveDataLossRisk(diagnostic),
+            diagnostic.SuggestedAction, diagnostic.IsRetryable);
+
+    // Loss accepted under the Allow policy arrives as information; keep its loss evidence so reports still show it.
+    private static EmailDataLossRisk ResolveDataLossRisk(EmailDiagnostic diagnostic) {
+        if (diagnostic.DataLossRisk != EmailDataLossRisk.None) return diagnostic.DataLossRisk;
+        return diagnostic.LossKind switch {
+            OfficeConversionLossKind.None => EmailDataLossRisk.None,
+            OfficeConversionLossKind.Approximation => EmailDataLossRisk.Possible,
+            OfficeConversionLossKind.Unassessed => EmailDataLossRisk.Unknown,
+            _ => EmailDataLossRisk.Confirmed
+        };
+    }
 
     private static void WriteExportManifest(string path, string root,
         IEnumerable<EmailStoreExportEntry> entries, bool overwriteExisting) {

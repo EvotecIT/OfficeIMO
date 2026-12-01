@@ -14,11 +14,11 @@ internal static class MboxStatusFlags {
     internal const string DeletedProperty = "Emlx:Flag:Deleted";
 
     internal static void ApplyFromHeaders(EmailDocument document) {
+        // Some writers append a second X-Status instead of replacing the first; the flags of every copy apply.
         string? value = null;
         foreach (EmailHeader header in document.Headers) {
             if (string.Equals(header.Name, HeaderName, StringComparison.OrdinalIgnoreCase)) {
-                value = header.Value;
-                break;
+                value = string.Concat(value, header.Value);
             }
         }
         if (value == null) return;

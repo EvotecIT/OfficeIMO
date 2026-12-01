@@ -79,9 +79,9 @@ internal sealed class MorkParser {
         if (idEnd < 0 || idEnd - idStart > 16) throw Error("A Mork group start marker is malformed.");
         string groupId = Encoding.ASCII.GetString(_data, idStart, idEnd - idStart);
         int contentStart = idEnd + 2;
-        int close = IndexOf("@$$}", contentStart);
+        int close = FindGroupEnd(contentStart);
         if (close < 0) {
-            _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
+            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " has no end marker; its changes were ignored, as Thunderbird does for an interrupted write."),
                 EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
             _position = _data.Length;
@@ -93,6 +93,32 @@ internal sealed class MorkParser {
         }
         _position = contentStart;
         return true;
+    }
+
+    /// <summary>
+    /// Finds the next group end marker outside comments and cell values, so marker-like text inside either cannot
+    /// commit or abort a group early.
+    /// </summary>
+    private int FindGroupEnd(int start) {
+        int index = start;
+        while (index < _data.Length) {
+            byte current = _data[index];
+            if (current == (byte)'/' && index + 1 < _data.Length && _data[index + 1] == (byte)'/') {
+                while (index < _data.Length && _data[index] != (byte)'\n' && _data[index] != (byte)'\r') index++;
+                continue;
+            }
+            if (current == (byte)'(') {
+                index++;
+                while (index < _data.Length && _data[index] != (byte)')') {
+                    index += _data[index] == (byte)'\\' ? 2 : 1;
+                }
+                index++;
+                continue;
+            }
+            if (StartsWithAt("@$$}", index)) return index;
+            index++;
+        }
+        return -1;
     }
 
     // --- Dictionaries -----------------------------------------------------------------------------------------
@@ -457,7 +483,9 @@ internal sealed class MorkParser {
         int offset = Math.Min(_position, _data.Length);
         int line = 1;
         for (int index = 0; index < offset; index++) {
-            if (_data[index] == (byte)'\n') line++;
+            byte current = _data[index];
+            if (current == (byte)'\n' ||
+                current == (byte)'\r' && (index + 1 >= _data.Length || _data[index + 1] != (byte)'\n')) line++;
         }
         return new ThunderbirdSummaryFormatException(message, offset, line);
     }

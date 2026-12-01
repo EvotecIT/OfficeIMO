@@ -138,6 +138,64 @@ public sealed class ThunderbirdSummaryReaderTests {
         Assert.Contains(summary.Diagnostics, diagnostic => diagnostic.Code == "THUNDERBIRD_SUMMARY_UNRESOLVED_ATOM");
     }
 
+    [Fact]
+    public void AbortMarkerInsideCommentDoesNotEndGroup() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=Original)] }\n" +
+            "@$${1{@[1(^81=Changed)] // @$$}~~}@ is only a comment\n" +
+            "@$$}1}@\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        Assert.Equal("Changed", Assert.Single(summary.Messages).Subject);
+        Assert.Empty(summary.Diagnostics);
+    }
+
+    [Fact]
+    public void IncompleteGroupWarningRespectsDiagnosticBound() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=Kept)] }\n" +
+            "@$${2{@[1(^81=Half written)]";
+
+        ThunderbirdSummary summary = Read(text, new ThunderbirdSummaryReaderOptions(maxDiagnostics: 0));
+
+        Assert.Equal("Kept", Assert.Single(summary.Messages).Subject);
+        Assert.Empty(summary.Diagnostics);
+    }
+
+    [Theory]
+    [InlineData("\r", 2)]
+    [InlineData("\r\n", 2)]
+    [InlineData("\n\r", 3)]
+    public void ErrorLinesCountEveryLineEndingStyle(string lineEnding, int expectedLine) {
+        string text = "// <!-- <mdb:mork:z v=\"1.4\"/> -->" + lineEnding + "!";
+
+        var exception = Assert.Throws<ThunderbirdSummaryFormatException>(() => Read(text));
+
+        Assert.Equal(expectedLine, exception.Line);
+    }
+
+    [Fact]
+    public void OutOfRangeNumbersAreReportedAsMissingInsteadOfWrapping() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(82=threadParent)(83=ns:msg:db:table:kind:msgs)\n" +
+            "  (84=msgThreadId)(9E=ns:msg:db:row:scope:dbfolderinfo:all)(9F=ns:msg:db:table:kind:dbfolderinfo)\n" +
+            "  (A0=numMsgs)(A5=highWaterKey)>\n" +
+            "{1:^9E {(k^9F:c)} [1:^9E(^A0=FFFFFFFF00000000)(^A5=100000000)] }\n" +
+            "{1:^80 {(k^83:c)} [1(^81=One)(^82=100000000)(^84=FFFFFFFF)] }\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        ThunderbirdSummaryFolderInfo folder = Assert.IsType<ThunderbirdSummaryFolderInfo>(summary.FolderInfo);
+        Assert.Null(folder.MessageCount);
+        Assert.Null(folder.HighWaterMessageKey);
+        ThunderbirdSummaryMessage message = Assert.Single(summary.Messages);
+        Assert.Null(message.ThreadParentKey);
+        Assert.Equal(uint.MaxValue, message.ThreadId);
+    }
+
     private static ThunderbirdSummary ReadFixture(string name) {
         using Stream stream = typeof(ThunderbirdSummaryReaderTests).Assembly.GetManifestResourceStream(
             "OfficeIMO.Email.Tests.Fixtures.Thunderbird." + name)!;

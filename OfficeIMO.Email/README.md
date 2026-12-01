@@ -747,7 +747,9 @@ foreach (ThunderbirdSummaryMessage message in summary.Messages) {
 
 Every table and row is also available through `summary.Tables` with raw cells. Parsing is bounded by
 `ThunderbirdSummaryReaderOptions`; malformed data raises `ThunderbirdSummaryFormatException` with the byte offset
-and line. The summary is an index only: message bodies stay in the sibling mbox file.
+and line. A trailing transaction group without an end marker, left by an interrupted write, is ignored and reported
+as a `THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE` warning in `summary.Diagnostics`, so check the diagnostics when a
+complete summary matters. The summary is an index only: message bodies stay in the sibling mbox file.
 
 Use `EmailDataArtifact.Open` from the included `OfficeIMO.Email.Data` namespace when an application wants one discovery entry point across individual artifacts, stores, and OAB files. No additional package is required.
 

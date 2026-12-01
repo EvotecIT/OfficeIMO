@@ -41,8 +41,16 @@ public sealed class EmailStoreMailboxConversionTests {
             Assert.Equal(FirstDate, first.Date);
             Assert.Equal(SecondDate, second.Date);
             Assert.True(first.MessageMetadata.IsRead);
-            Assert.True(first.Properties["Emlx:Flag:Flagged"] is true);
             Assert.False(second.MessageMetadata.IsRead == true);
+            if (format == EmailStoreMailboxFormat.Maildir && Array.IndexOf(Path.GetInvalidFileNameChars(), ':') >= 0) {
+                // Without the ':2,' suffix the flags live in the export manifest, and the report says so.
+                Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILDIR_FLAGS_MANIFEST_ONLY");
+                Assert.Contains(File.ReadLines(Path.Combine(destination, "officeimo-email-store-export.tsv")),
+                    line => line.Split('\t')[7] == "FS");
+            } else {
+                Assert.True(first.Properties["Emlx:Flag:Flagged"] is true);
+            }
+            Assert.Contains(reopened.Folders, folder => folder.Name.StartsWith("Empty", StringComparison.Ordinal));
 
             string childFolder = FolderPath(reopened, reopened.EnumerateItems()
                 .Single(reference => reopened.ReadSummary(reference).Subject == "Unread child").FolderId);
@@ -171,6 +179,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
     [Theory]
     [InlineData(EmailConversionLossPolicy.Warn)]
+    [InlineData(EmailConversionLossPolicy.Allow)]
     [InlineData(EmailConversionLossPolicy.Block)]
     public void MaildirFlagsBecomeMboxHeadersAndInvalidatedSignaturesFollowLossPolicy(EmailConversionLossPolicy policy) {
         if (Array.IndexOf(Path.GetInvalidFileNameChars(), ':') >= 0) return;
@@ -206,6 +215,122 @@ public sealed class EmailStoreMailboxConversionTests {
         } finally {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    [Fact]
+    public void RepeatedXStatusHeadersKeepEveryFlag() {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.mbox");
+            File.WriteAllText(source,
+                "From a@example.com Mon Jan  5 09:30:00 2026\n" +
+                "Subject: Twice\nStatus: RO\nX-Status: A\nX-Status: F\n\nBody\n", new UTF8Encoding(false));
+            string destination = Path.Combine(root, "out");
+
+            EmailStoreMailboxConversionReport report =
+                EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.Mbox);
+
+            AssertCommitted(report);
+            string[] lines = File.ReadAllLines(Assert.Single(report.Folders, folder => folder.SucceededCount == 1).DestinationPath);
+            Assert.Equal(new[] { "X-Status: AF" }, lines.Where(line => line.StartsWith("X-Status:", StringComparison.OrdinalIgnoreCase)));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void MboxTreeEscapesWindowsDeviceFolderNames() {
+        string root = CreateRoot();
+        try {
+            string pst = Path.Combine(root, "source.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
+                writer.AddItem(writer.AddFolder("Aux"), Message("In aux", FirstDate, read: true, flagged: false));
+                writer.AddFolder("com1");
+                writer.AddFolder("Console");
+                writer.Complete();
+            }
+            string destination = Path.Combine(root, "out");
+
+            EmailStoreMailboxConversionReport report =
+                EmailStoreConverter.ConvertMailbox(pst, destination, EmailStoreMailboxFormat.Mbox);
+
+            AssertCommitted(report);
+            string[] directories = report.Folders.Select(folder => Path.GetFileName(Path.GetDirectoryName(folder.DestinationPath))!).ToArray();
+            Assert.Contains("_Aux.mbox", directories);
+            Assert.Contains("_com1.mbox", directories);
+            Assert.Contains("Console.mbox", directories);
+            Assert.Equal(1, report.SucceededCount);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void MaildirConversionSkipsSearchFolderReferences() {
+        string root = CreateRoot();
+        try {
+            using EmailStoreSession session = CreateSession(new SearchFolderBackend());
+            string destination = Path.Combine(root, "out");
+
+            EmailStoreMailboxConversionReport report = session.ConvertMailbox(destination, EmailStoreMailboxFormat.Maildir);
+
+            AssertCommitted(report);
+            Assert.Equal(1, report.SucceededCount);
+            Assert.DoesNotContain(report.Folders, folder => folder.SourceFolderId == "search-folder");
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
+        System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, binder: null,
+            new[] { typeof(Stream), typeof(bool), typeof(long), typeof(EmailStoreReaderOptions), typeof(IEmailStoreSessionBackend) },
+            modifiers: null);
+        Assert.NotNull(constructor);
+        return (EmailStoreSession)constructor!.Invoke(new object[] { Stream.Null, true, 0L, EmailStoreReaderOptions.Default, backend });
+    }
+
+    /// <summary>
+    /// Mirrors a PST whose search folder lists a message stored in Inbox: reading it through the search folder fails,
+    /// as the PST reader does for a reference whose physical parent differs.
+    /// </summary>
+    private sealed class SearchFolderBackend : IEmailStoreSessionBackend {
+        private readonly EmailDocument _document = Message("Stored in inbox", FirstDate, read: true, flagged: false);
+        private readonly EmailStoreItemReference[] _references;
+
+        internal SearchFolderBackend() {
+            _references = new[] {
+                new EmailStoreItemReference("normal", "inbox", false, false, new EmailStoreItemSummary(_document, false, false)),
+                new EmailStoreItemReference("search", "search-folder", false, false, new EmailStoreItemSummary(_document, false, false))
+            };
+        }
+
+        public EmailStoreFormat Format => EmailStoreFormat.Pst;
+        public string? DisplayName => "Search folder conversion";
+        public long SourceLength => 0;
+        public IReadOnlyList<EmailStoreFolderInfo> Folders { get; } = new[] {
+            new EmailStoreFolderInfo("inbox", null, "Inbox", itemCount: 1),
+            new EmailStoreFolderInfo("search-folder", null, "Search Folder", itemCount: 1, isSearchFolder: true)
+        };
+        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+
+        public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
+            CancellationToken cancellationToken) =>
+            (options.FolderId == null ? _references : _references.Where(reference => reference.FolderId == options.FolderId))
+                .Take(options.MaxItems);
+
+        public EmailStoreItemSummary ReadSummary(EmailStoreItemReference reference, CancellationToken cancellationToken) =>
+            reference.Summary!;
+
+        public EmailStoreItem ReadItem(EmailStoreItemReference reference, EmailStoreItemReadOptions options,
+            CancellationToken cancellationToken) {
+            if (reference.FolderId == "search-folder") throw new KeyNotFoundException("The referenced node is not in this folder.");
+            return new EmailStoreItem(reference.Id, reference.FolderId, _document, loadedParts: options.Parts,
+                format: Format, summary: reference.Summary);
+        }
+
+        public void Dispose() { }
     }
 
     private static int CountOccurrences(string text, string value) {

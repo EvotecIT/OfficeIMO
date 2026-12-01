@@ -95,7 +95,7 @@ public sealed class ThunderbirdSummaryFolderInfo {
         UnreadCount = ThunderbirdSummary.ReadHexInt(cells, "numNewMsgs");
         FolderSize = ThunderbirdSummary.ReadHexLong(cells, "folderSize");
         ExpungedBytes = ThunderbirdSummary.ReadHexLong(cells, "expungedBytes");
-        HighWaterMessageKey = (uint?)ThunderbirdSummary.ReadHexLong(cells, "highWaterKey");
+        HighWaterMessageKey = ThunderbirdSummary.ReadHexUInt(cells, "highWaterKey");
         FolderDate = ThunderbirdSummary.ReadHexDate(cells, "folderDate");
         Name = ThunderbirdSummary.Get(cells, "folderName") ?? ThunderbirdSummary.Get(cells, "mailboxName");
         CharacterSet = ThunderbirdSummary.Get(cells, "charSet");
@@ -139,7 +139,7 @@ public sealed class ThunderbirdSummaryMessage {
         IList<EmailDiagnostic> decodeDiagnostics) {
         Key = key;
         Cells = cells;
-        Flags = (ThunderbirdMessageFlags)(uint)(ThunderbirdSummary.ReadHexLong(cells, "flags") ?? 0);
+        Flags = (ThunderbirdMessageFlags)(ThunderbirdSummary.ReadHexUInt(cells, "flags") ?? 0);
         string? subject = Decode(ThunderbirdSummary.Get(cells, "subject"), decodeDiagnostics);
         Subject = subject != null && (Flags & ThunderbirdMessageFlags.HasRe) != 0 ? "Re: " + subject : subject;
         Sender = Decode(ThunderbirdSummary.Get(cells, "sender"), decodeDiagnostics);
@@ -153,8 +153,8 @@ public sealed class ThunderbirdSummaryMessage {
         LineCount = ThunderbirdSummary.ReadHexLong(cells, "numLines");
         MessageOffset = ThunderbirdSummary.ReadHexLong(cells, "msgOffset");
         StoreToken = ThunderbirdSummary.Get(cells, "storeToken");
-        ThreadId = (uint?)ThunderbirdSummary.ReadHexLong(cells, "msgThreadId");
-        ThreadParentKey = (uint?)ThunderbirdSummary.ReadHexLong(cells, "threadParent");
+        ThreadId = ThunderbirdSummary.ReadHexUInt(cells, "msgThreadId");
+        ThreadParentKey = ThunderbirdSummary.ReadHexUInt(cells, "threadParent");
         Priority = ThunderbirdSummary.ReadHexInt(cells, "priority");
         string? keywords = ThunderbirdSummary.Get(cells, "keywords");
         Keywords = string.IsNullOrWhiteSpace(keywords)
@@ -275,7 +275,12 @@ public sealed class ThunderbirdSummary {
 
     internal static int? ReadHexInt(IReadOnlyDictionary<string, string> cells, string column) {
         long? value = ReadHexLong(cells, column);
-        return value.HasValue && value.Value <= int.MaxValue ? (int)value.Value : (int?)null;
+        return value.HasValue && value.Value >= 0 && value.Value <= int.MaxValue ? (int)value.Value : (int?)null;
+    }
+
+    internal static uint? ReadHexUInt(IReadOnlyDictionary<string, string> cells, string column) {
+        long? value = ReadHexLong(cells, column);
+        return value.HasValue && value.Value >= 0 && value.Value <= uint.MaxValue ? (uint)value.Value : (uint?)null;
     }
 
     internal static DateTimeOffset? ReadHexDate(IReadOnlyDictionary<string, string> cells, string column) {
