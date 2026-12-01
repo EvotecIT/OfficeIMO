@@ -11,7 +11,7 @@ public sealed partial class ArchiveInspection : IDisposable {
     private SevenZipArchive? _sevenZip;
     private Rar5Archive? _rar5;
     private PackageArchiveIndex? _package;
-    private bool HasIndependentMembers => _tar != null || _rar5 != null || _package != null;
+    private bool HasIndependentMembers => _tar != null || _package != null;
 
     private readonly object _gate = new();
     private readonly ArchiveLimits _limits;
@@ -109,6 +109,7 @@ public sealed partial class ArchiveInspection : IDisposable {
             ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
             ArchiveInspectionEntry entry = Entries[ordinal];
+            ThrowIfRar5StructureInvalid(entry);
             if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             if (Format == ArchiveFormat.Zip) return OpenZipMember(ordinal, cancellationToken);

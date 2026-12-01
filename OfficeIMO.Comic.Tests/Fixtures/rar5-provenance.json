@@ -37,6 +37,20 @@
         "page2.png"
       ],
       "sha256": "b82159832635cc1f10abb6e60cf43c68d5bac3e645f04047818ef3c90862c8c4"
+    },
+    {
+      "file": "harbour-solid.cbr",
+      "rarVersion": "7.23",
+      "producerPlatform": "Ubuntu x64 (WSL)",
+      "producerBinarySha256": "56c3c4fd46faa7a9f52264d30cb96813e19ec7c4587d9f18424d7e909cf78555",
+      "sourceZip": "harbour.cbz",
+      "sourceZipSha256": "d30fc4625372617ce2c04ed47a2859ab78807730f7db4932fd25c6e9bd1507b3",
+      "arguments": [
+        "a", "-cfg-", "-idq", "-ma5", "-m3", "-md128k", "-s", "-qo-", "-tsm-",
+        "harbour-solid.cbr", "ComicInfo.xml", "cover.png", "page10.png", "page2.png"
+      ],
+      "verification": "RAR 7.23 and libarchive 3.7.2 matched all four members byte for byte with the source CBZ.",
+      "sha256": "6c382fa72a01d2eb2e0d68883b4fe2d26750f7ee09516fa3a3ed0a0acca349ca"
     }
   ]
 }

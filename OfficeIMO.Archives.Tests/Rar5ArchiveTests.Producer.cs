@@ -115,9 +115,17 @@ public sealed partial class Rar5ArchiveTests {
         Assert.False(Directory.Exists(files.Destination));
     }
 
-    [Fact]
-    public void ReadsRarCommentOwnerTimesAndRedirectionsWithoutFollowingFilesystemLinks() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReadsRarCommentOwnerTimesAndRedirectionsWithoutFollowingFilesystemLinks(bool solidStoredTarget) {
         byte[] source = Fixture("metadata.rar");
+        if (solidStoredTarget) {
+            int storedName = Find(source, Encoding.ASCII.GetBytes("piece.bin"));
+            int compressionInfo = storedName - 4;
+            Assert.Equal(0x80, source[compressionInfo]);
+            ReplaceAndRefreshHeader(source, compressionInfo, new byte[] { 0xc0 });
+        }
         using var input = new MemoryStream(source, writable: false);
         var archive = ArchiveReader.InspectRar5(input);
         Assert.Equal(0, archive.CommentCompressionMethod);

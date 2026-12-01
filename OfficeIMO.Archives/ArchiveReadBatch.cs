@@ -11,7 +11,7 @@ public sealed class ArchiveReadBatch : IDisposable {
     public IReadOnlyList<ArchiveReadMember> Members { get; }
     /// <summary>Complete selected payload bytes retained by this batch, without coalescing duplicate names or aliases.</summary>
     public long SelectedBytes { get; }
-    /// <summary>Bytes decoded for the read, including complete selected folders and their gaps when a codec shares a folder.</summary>
+    /// <summary>Bytes decoded for the read, including complete selected folders, folder gaps and required RAR5 predecessors.</summary>
     public long DecodedBytes { get; }
     /// <summary>CAB frame or ZIP processing work charged by this read, using the inspection's bounded work units rather than exact CPU time.</summary>
     public long DecompressionWorkBytes { get; }

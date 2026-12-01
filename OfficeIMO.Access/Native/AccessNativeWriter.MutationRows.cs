@@ -48,6 +48,7 @@ namespace OfficeIMO.Access {
                 rowIds.Add(checked(((uint)current << 8) | (uint)rows.Count)); rows.Add(row); occupied += row.Length + 2;
             }
             if (current >= 0) _pages[current] = DataPage(table.DefinitionPage, rows);
+            foreach (Column column in columns) FlushLongValues(column);
             UpdateMutationIndexes(database, table, additions, rowIds, removals, columns, updated, limit);
             if (!_mutationRowPages.TryGetValue(table, out List<int>? addedPages)) _mutationRowPages.Add(table, addedPages = new List<int>());
             addedPages.AddRange(pages); UpdateMutationTableMaps(database, table);

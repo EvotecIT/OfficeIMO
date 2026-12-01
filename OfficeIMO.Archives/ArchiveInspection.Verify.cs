@@ -2,7 +2,8 @@ namespace OfficeIMO.Archives {
 
     public sealed partial class ArchiveInspection {
         /// <summary>Verifies selected members, or all members when ordinals is null, without extracting files.
-        /// CAB and 7z folders are decoded once per selection. Unsupported sources and corrupt groups receive structured outcomes.
+        /// CAB and 7z folders and required RAR5 solid prefixes are decoded once per selection.
+        /// Unsupported sources and corrupt groups receive structured outcomes.
         /// Cancellation and resource exhaustion are terminal. This operation does not establish authenticity.</summary>
         public ArchiveVerificationResult Verify(IReadOnlyList<int>? ordinals = null, CancellationToken cancellationToken = default) {
             lock (_gate) {
@@ -19,22 +20,36 @@ namespace OfficeIMO.Archives {
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = selected[index] = Entries[ordinal];
                     if (!entry.CanRead) continue;
-                    var key = (entry.CabinetName, Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
+                    int groupOrdinal = _rar5?.ReadGroup(ordinal)
+                        ?? (Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
+                    var key = (entry.CabinetName, groupOrdinal);
                     if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveInspectionEntry>());
                     group.Add(entry);
                 }
                 var outcomes = new Dictionary<int, ArchiveMemberVerification>();
-                foreach (var entry in selected) if (!entry.CanRead)
-                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, entry.Diagnostic!.Code, entry.Diagnostic.Message));
+                foreach (var entry in selected) {
+                    if (entry.CanRead) continue;
+                    ArchiveInspectionDiagnostic issue = entry.Diagnostic!;
+                    var status = issue.Code == Rar5StructuralDiagnostic ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported;
+                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
+                }
                 foreach (var group in groups.Values) {
                     cancellationToken.ThrowIfCancellationRequested();
                     long selectedBytes = 0;
                     foreach (var entry in group) selectedBytes = checked(selectedBytes + entry.Length);
                     try {
-                        CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
+                        if (_rar5 != null) {
+                            CopyRar5Selection(group.Select(entry => entry.Ordinal).ToArray(), Stream.Null, cancellationToken,
+                                ordinal => MarkVerified(Entries[ordinal]));
+                        } else {
+                            CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
+                            foreach (var entry in group) MarkVerified(entry);
+                        }
                     } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, "ARCHIVE_INTEGRITY", error.Message));
+                        foreach (var entry in group) {
+                            if (!outcomes.ContainsKey(entry.Ordinal))
+                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, "ARCHIVE_INTEGRITY", error.Message));
+                        }
                     } catch (ArchivePasswordException error) {
                         foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, ZipArchiveContent.PasswordRequired, error.Message));
                     }
@@ -43,6 +58,9 @@ namespace OfficeIMO.Archives {
                 for (int index = 0; index < count; index++) result[index] = outcomes[selected[index].Ordinal];
                 cancellationToken.ThrowIfCancellationRequested();
                 return new ArchiveVerificationResult(Array.AsReadOnly(result), ResourceUsage);
+
+                void MarkVerified(ArchiveInspectionEntry entry) =>
+                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
             }
         }
         private ArchiveIntegrityChecks VerifiedChecks(ArchiveInspectionEntry entry) {
