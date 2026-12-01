@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel.Utilities {
             var map = new Dictionary<string, ExcelCommentInspectionInfo>(StringComparer.OrdinalIgnoreCase);
             if (list.IsNone) return map;
 
-            string[] authors = comments.Child(Spreadsheet, "authors").Children(Spreadsheet, "author")
+            string[] authors = comments.Child(Spreadsheet, "authors").Children(Spreadsheet, "author").ToList()
                 .Select(author => author.InnerText).ToArray();
             ExcelPartRef workbook = worksheet.PackageWorkbook;
             foreach (OfficeXmlNode comment in list.Children(Spreadsheet, "comment")) {

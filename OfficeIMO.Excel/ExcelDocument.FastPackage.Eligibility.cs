@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 var relationshipIds = new HashSet<string?>(tableDefinitionParts.Select(worksheetPart.GetIdOfPart), StringComparer.Ordinal);
-                string[] worksheetTablePartIds = tableParts.Children(spreadsheet, "tablePart")
+                string[] worksheetTablePartIds = tableParts.Children(spreadsheet, "tablePart").ToList()
                     .Select(part => part.Attribute(OfficeXmlNamespaces.Relationships, "id"))
                     .Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).ToArray();
                 if (worksheetTablePartIds.Length != tableDefinitionParts.Length

@@ -244,9 +244,12 @@ namespace OfficeIMO.Excel {
 
         private bool HasIncompleteFastPackageSheetEntries() {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            return ExcelPartRef.Workbook(this).Root.Child(spreadsheet, "sheets").Children(spreadsheet, "sheet").Any(sheet =>
-                string.IsNullOrEmpty(sheet.Attribute("name")) || !sheet.HasAttribute("sheetId")
-                || sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") == null);
+            OfficeXmlNode sheets = ExcelPartRef.Workbook(this).Root.Child(spreadsheet, "sheets");
+            foreach (OfficeXmlNode sheet in sheets.Children(spreadsheet, "sheet")) {
+                if (string.IsNullOrEmpty(sheet.Attribute("name")) || !sheet.HasAttribute("sheetId")
+                    || sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") == null) return true;
+            }
+            return false;
         }
 
         private static bool ShouldMaterializeMixedDirectWorkbookGlobalParts(ExtendedWorkbookPackageModel model) {

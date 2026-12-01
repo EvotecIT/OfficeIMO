@@ -116,7 +116,7 @@ namespace OfficeIMO.Excel {
                 .Select(part => part.Root).Any(root => root.FirstChild.Exists || HasMiscellaneousPartChildren(root));
             foreach (ExcelPartRef part in workbook.Parts.Select(pair => pair.Part)
                 .Where(part => part.RelationshipType == personRelationship).ToArray()) {
-                OfficeXmlNode[] people = part.Root.Children().Where(person => person.Is(threadedNamespace, "person")).ToArray();
+                OfficeXmlNode[] people = part.Root.Children().ToList().Where(person => person.Is(threadedNamespace, "person")).ToArray();
                 if (!threadedCommentsInUse) {
                     string names = string.Join(", ", people.Select(person => person.Attribute("displayName")));
                     collector.Add(OfficeHiddenDataKind.PersonalIdentities, part.Uri.ToString(), "Threaded comment authors no comment refers to", names,
