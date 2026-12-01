@@ -34,15 +34,16 @@ public sealed class NativeFamilyCmdletTests {
                 } finally {
                     $database | Close-OfficeAccess
                 }
-                $saved = Get-Item -LiteralPath $outputPath | Open-OfficeAccess
+                $saved = Get-Item -LiteralPath $outputPath | Open-OfficeAccess -MaxRows 2
                 try {
-                    $saved | Get-OfficeAccessRow -Table Contacts
+                    $saved | Get-OfficeAccessRow -Table Contacts -MaxRows 2
                 } finally {
                     $saved | Close-OfficeAccess
                 }
                 """);
             var rows = shell.Invoke();
             AssertNoErrors(shell);
+            Assert.Empty(shell.Streams.Warning);
             Assert.Equal(2, rows.Count);
             Assert.Equal("Ada", rows[0].Properties["DisplayName"].Value);
             Assert.Equal(false, rows[0].Properties["Enabled"].Value);
@@ -50,6 +51,21 @@ public sealed class NativeFamilyCmdletTests {
             Assert.Equal(true, rows[1].Properties["Enabled"].Value);
             Assert.Equal(1, rows[0].Properties["Id"].Value);
             Assert.Equal(2, rows[1].Properties["Id"].Value);
+            using var limitedShell = PowerShell.Create();
+            limitedShell.Runspace = runspace;
+            limitedShell.AddScript("""
+                $saved = Open-OfficeAccess -LiteralPath $outputPath -MaxRows 1
+                try {
+                    $saved | Get-OfficeAccessRow -Table Contacts -MaxRows 1
+                } finally {
+                    $saved | Close-OfficeAccess
+                }
+                """);
+            var partialRows = limitedShell.Invoke();
+            AssertNoErrors(limitedShell);
+            Assert.Equal(1, Assert.Single(partialRows).Properties["Id"].Value);
+            Assert.Contains("partial", Assert.Single(limitedShell.Streams.Warning).Message, StringComparison.OrdinalIgnoreCase);
+
             using var native = OfficeIMO.Access.AccessDocument.Load(Path.Combine(directory, "contacts" + extension));
             Assert.Equal(format, native.Format.ToString());
         });

@@ -5,14 +5,25 @@ namespace OfficeIMO.Access {
         /// <summary>Rebuilds only the affected index trees, retaining encoded keys for all original rows.</summary>
         private void UpdateMutationIndexes(AccessNativeDatabase database, AccessNativeTable table,
             IReadOnlyList<object?[]> additions, IReadOnlyList<uint> rowIds, ISet<uint> removals, Column[] columns,
-            IReadOnlyDictionary<uint, object?[]>? updates = null, long? rowLimit = null) {
+            IReadOnlyDictionary<uint, object?[]> updates, long rowLimit, bool verifyIntegerPrimaryKey) {
             Table shape = new Table(table.DefinitionPage, table.Name, columns, additions.ToArray());
-            var live = new HashSet<uint>(); var physical = new HashSet<uint>();
-            using (var rows = new AccessNativeRowCursor(table, _cancellation, rowLimit: rowLimit ?? database.MaxCatalogObjects)) while (rows.Read(_cancellation)) {
-                live.Add(rows.CurrentPointer);
-                database.Row(checked((int)(rows.CurrentPointer >> 8)), (int)(rows.CurrentPointer & 255), true, _cancellation, out uint body);
+            var live = new HashSet<uint>();
+            var physical = new HashSet<uint>();
+            Dictionary<uint, int>? integerKeys = verifyIntegerPrimaryKey ? new Dictionary<uint, int>() : null;
+            int keyOrdinal = verifyIntegerPrimaryKey ? table.Columns.IndexOf(table.Indexes[0].Columns[0]) : -1;
+            using (var rows = new AccessNativeRowCursor(table, _cancellation, rowLimit: rowLimit)) while (rows.Read(_cancellation)) {
+                uint pointer = rows.CurrentPointer;
+                live.Add(pointer);
+                database.Row(checked((int)(pointer >> 8)), (int)(pointer & 255), true, _cancellation, out uint body);
                 if (!physical.Add(body) || I32(database.Page(checked((int)(body >> 8)), 1), 4) != table.DefinitionPage)
-                    throw new InvalidDataException("Native application rows have aliased or foreign overflow payloads.");
+                    throw new InvalidDataException("Native rows have aliased or foreign overflow payloads.");
+                if (integerKeys == null) continue;
+                if (body != pointer) throw new NotSupportedException("Native user row editing requires direct rows in the source table.");
+                if (rows.GetValue(keyOrdinal, _cancellation) is not int key)
+                    throw new InvalidDataException("The native Int32 primary key is missing from a live source row.");
+                if (updates.TryGetValue(pointer, out object?[]? edit) && !Equals(edit[keyOrdinal], key))
+                    throw new NotSupportedException("Native user row editing cannot change the primary key.");
+                integerKeys.Add(pointer, key);
             }
             foreach (AccessNativeIndex native in table.Indexes.GroupBy(x => x.RootPage).Select(x => x.First())) {
                 _cancellation.ThrowIfCancellationRequested();
@@ -22,15 +33,24 @@ namespace OfficeIMO.Access {
                 var index = new Index(native.Name, native.Columns.Select(c => table.Columns.IndexOf(c)).ToArray(), native.Flags) { RootPage = native.RootPage };
                 List<byte[]> original = ReadIndexEntries(database, table, native);
                 var indexed = new HashSet<uint>();
-                foreach (byte[] entry in original) if (!live.Contains(IndexRowId(entry)) || !indexed.Add(IndexRowId(entry)))
-                    throw new InvalidDataException("A native edited index repeats a row or refers outside its live table records.");
+                foreach (byte[] entry in original) {
+                    uint pointer = IndexRowId(entry);
+                    if (!live.Contains(pointer) || !indexed.Add(pointer))
+                        throw new InvalidDataException("A native edited index repeats a row or refers outside its live table records.");
+                    if (integerKeys != null && !MatchesIntegerPrimaryKey(entry, integerKeys[pointer]))
+                        throw new InvalidDataException("A native primary index key disagrees with its live row value.");
+                }
                 if ((native.Flags & 2) == 0 && indexed.Count != live.Count)
                     throw new InvalidDataException("A native edited index omits live table records.");
-                var entries = original.Where(x => !removals.Contains(IndexRowId(x)) && (updates == null || !updates.ContainsKey(IndexRowId(x)))).ToList();
+                // User edits retain their original row pointer and primary key. Only
+                // insertions and deletions require changes to the existing index tree.
+                if (verifyIntegerPrimaryKey && additions.Count == 0 && removals.Count == 0) continue;
+                var entries = original.Where(x => !removals.Contains(IndexRowId(x))
+                    && (verifyIntegerPrimaryKey || !updates.ContainsKey(IndexRowId(x)))).ToList();
                 var unique = new HashSet<string>(entries.Select(x => Convert.ToBase64String(x, 0, x.Length - 4)), StringComparer.Ordinal);
                 int addedUnique = 0;
-                var written = additions.Select((values, i) => (Id: rowIds[i], Values: values))
-                    .Concat(updates == null ? Enumerable.Empty<(uint Id, object?[] Values)>() : updates.Select(x => (Id: x.Key, Values: x.Value)));
+                var written = additions.Select((values, i) => (Id: rowIds[i], Values: values));
+                if (!verifyIntegerPrimaryKey) written = written.Concat(updates.Select(x => (Id: x.Key, Values: x.Value)));
                 var oldKeys = new HashSet<string>(original.Select(x => Convert.ToBase64String(x, 0, x.Length - 4)), StringComparer.Ordinal);
                 foreach (var row in written) {
                     object?[] values = row.Values; bool nullKey = index.Columns.All(c => values[c] == null);
@@ -38,7 +58,7 @@ namespace OfficeIMO.Access {
                     if ((index.Flags & 2) != 0 && nullKey) continue;
                     byte[] key = Key(shape, index, values, bytes => ReserveMutationMetadata(database, bytes));
                     if (unique.Add(Convert.ToBase64String(key))) { if (!oldKeys.Contains(Convert.ToBase64String(key))) addedUnique++; }
-                    else if ((index.Flags & 1) != 0 && !nullKey) throw new InvalidDataException("Native application rows violate a unique index.");
+                    else if ((index.Flags & 1) != 0 && !nullKey) throw new InvalidDataException("Native rows violate a unique index.");
                     ReserveMutationMetadata(database, key.Length + 4);
                     byte[] entry = new byte[key.Length + 4]; Buffer.BlockCopy(key, 0, entry, 0, key.Length);
                     BigEndian(entry, key.Length, row.Id); entries.Add(entry);
@@ -90,6 +110,9 @@ namespace OfficeIMO.Access {
                 throw new InvalidDataException("A native index contains duplicate entries.");
             return entries;
         }
+
+        private static bool MatchesIntegerPrimaryKey(byte[] entry, int key) =>
+            entry.Length == 9 && entry[0] == 0x7f && ReadBigEndian(entry, 1) == (unchecked((uint)key) ^ 0x80000000u);
 
         private static uint ReadBigEndian(byte[] entry, int offset) => ((uint)entry[offset] << 24) | ((uint)entry[offset + 1] << 16) | ((uint)entry[offset + 2] << 8) | entry[offset + 3];
         private static uint IndexRowId(byte[] entry) => ReadBigEndian(entry, entry.Length - 4);

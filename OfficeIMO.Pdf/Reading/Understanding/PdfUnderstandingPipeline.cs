@@ -376,7 +376,7 @@ internal sealed partial class PdfUnderstandingPipeline {
                         IReadOnlyList<PdfTextSpan> pageRuns = context.DecodedRuns;
                         context.DecodedRuns = remainingRuns;
                         try {
-                            if (NotNull(_tableDetection.DetectTables(context, remaining), nameof(IPdfTableDetectionStage)).Count > 0) return null;
+                            if (PdfAdvancedTableDetectionStage.HasTableOutsideTags(context, remaining)) return null;
                         } finally {
                             context.DecodedRuns = pageRuns;
                         }

@@ -102,6 +102,30 @@ public sealed class PdfCompositeCidTextTests {
         Assert.Equal("Grüße", PdfDocument.Load(pdf).Read().Text.Trim());
     }
 
+    [Fact]
+    public void RepeatedIdentityCodeKeepsItsOwnSpacingAndFontSize() {
+        byte[] pdf = BuildCompositePdf("Identity-H", "Identity", "0041", toUnicodeName: "Identity-H",
+            textOperators: "<0041> Tj <0041> Tj 2 Tc <0041> Tj <0041> Tj 0 Tc /F1 9 Tf <0041> Tj <0041> Tj");
+        using PdfDocument document = PdfDocument.Load(pdf);
+        IReadOnlyList<PdfTextSpan> spans = Assert.Single(document.Read().Pages).Analysis.DecodedRuns;
+        var expected = new (double X, double Advance, double PaintedAdvance)[] {
+            (72D, 18D, 18D), (90D, 18D, 18D),
+            (108D, 20D, 18D), (128D, 20D, 18D),
+            (148D, 9D, 9D), (157D, 9D, 9D)
+        };
+
+        Assert.Equal(expected.Length, spans.Count);
+        for (int index = 0; index < spans.Count; index++) {
+            Assert.True(spans[index].TryGetGlyphs(out IReadOnlyList<PdfTextGlyph> glyphs));
+            PdfTextGlyph glyph = Assert.Single(glyphs);
+            Assert.Equal("A", glyph.Text);
+            Assert.Equal(new byte[] { 0, 0x41 }, glyph.EncodedBytes);
+            Assert.Equal(expected[index].X, glyph.X, 6);
+            Assert.Equal(expected[index].Advance, glyph.Advance, 6);
+            Assert.Equal(expected[index].PaintedAdvance, glyph.PaintedAdvance, 6);
+        }
+    }
+
     // UTF-8 style codespaces mix one- to four-byte codes. The embedded CMap splits the text even when its collection has
     // no bundled Unicode map, so ToUnicode can map each code.
     [Fact]
@@ -142,14 +166,15 @@ public sealed class PdfCompositeCidTextTests {
 
     private static byte[] BuildCompositePdf(string encoding, string ordering, string codes, string? toUnicode = null,
         string? toUnicodeName = null, string descendantSubtype = "CIDFontType0", byte[]? fontProgram = null,
-        byte[]? cidToGlyphMap = null, bool embeddedEncoding = false, string? followingText = null) {
+        byte[]? cidToGlyphMap = null, bool embeddedEncoding = false, string? followingText = null,
+        string? textOperators = null) {
         var objects = new List<object> {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R " +
                 "/F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 5 0 R >>",
             string.Empty, // 4: Type0 font
-            Stream("BT /F1 18 Tf 72 700 Td <" + codes + "> Tj ET" +
+            Stream("BT /F1 18 Tf 72 700 Td " + (textOperators ?? "<" + codes + "> Tj") + " ET" +
                 (followingText is null ? string.Empty : " BT /F2 12 Tf 72 650 Td (" + followingText + ") Tj ET")),
             string.Empty // 6: descendant
         };

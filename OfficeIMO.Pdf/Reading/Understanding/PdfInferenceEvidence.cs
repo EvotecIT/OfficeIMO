@@ -34,5 +34,22 @@ public sealed class PdfReadingOrderEvidence {
 
 internal static class PdfInference {
     internal static double Clamp(double value) => value <= 0D ? 0D : value >= 1D ? 1D : value;
-    internal static IReadOnlyList<PdfInferenceEvidence> Snapshot(IEnumerable<PdfInferenceEvidence>? evidence) => evidence?.ToArray() ?? Array.Empty<PdfInferenceEvidence>();
+
+    internal static IReadOnlyList<PdfInferenceEvidence> Snapshot(IEnumerable<PdfInferenceEvidence>? evidence) =>
+        evidence is SingleEvidenceSnapshot snapshot ? snapshot : evidence?.ToArray() ?? Array.Empty<PdfInferenceEvidence>();
+
+    internal static IReadOnlyList<PdfInferenceEvidence> SingleEvidence(PdfInferenceEvidence evidence) =>
+        new SingleEvidenceSnapshot(evidence);
+
+    private sealed class SingleEvidenceSnapshot(PdfInferenceEvidence evidence) : IReadOnlyList<PdfInferenceEvidence> {
+        public int Count => 1;
+
+        public PdfInferenceEvidence this[int index] => index == 0 ? evidence : throw new ArgumentOutOfRangeException(nameof(index));
+
+        public IEnumerator<PdfInferenceEvidence> GetEnumerator() {
+            yield return evidence;
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 }
