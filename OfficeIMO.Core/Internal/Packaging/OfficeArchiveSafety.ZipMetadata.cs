@@ -156,7 +156,7 @@ internal static partial class OfficeArchiveSafety {
                 ? ValidateZipDescriptorLocalSizes(header, extra, checksum, compressedSize, expandedSize)
                 : zip64Offset >= 0;
             localEnd += ValidateZipDataDescriptor(source, localEnd, bound, checksum, compressedSize, expandedSize,
-                centralZip64 || localZip64, exactDescriptorWidth || strictDescriptorSizes, allowWideClassic: !strictDescriptorSizes);
+                centralZip64 || localZip64, exactDescriptorWidth, strictLayout: strictDescriptorSizes);
         }
         return extra;
     }

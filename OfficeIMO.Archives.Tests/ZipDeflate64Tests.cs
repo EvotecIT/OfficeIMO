@@ -106,6 +106,39 @@ public sealed class ZipDeflate64Tests {
     }
 
     [Theory]
+    [InlineData(false, 8)]
+    [InlineData(true, 8)]
+    [InlineData(true, 1)]
+    public void Deflate64DescriptorMustEndAtItsPhysicalMemberBoundary(bool anotherMember, int gap) {
+        byte[] zip = Fixture("empty-encoded-descriptor.zip");
+        // An eight-byte zero suffix changes the signed descriptor to the wide layout without changing
+        // the classic prefix's CRC, compressed size or decoded size. One byte is ordinary padding.
+        zip = WithDescriptorGap(zip, gap);
+        if (anotherMember) zip = WithFollowingLocalMember(zip);
+        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(zip));
+    }
+
+    [Fact]
+    public void Deflate64DescriptorCanEndAtTheNextLocalHeaderInReverseCentralOrder() {
+        byte[] zip = WithFollowingLocalMember(Fixture("empty-encoded-descriptor.zip"));
+        using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        Assert.Equal(new[] { "żółć.bin", NativePayload }, inspection.Entries.Select(entry => entry.RawName));
+        using var first = inspection.OpenRead(1);
+        Assert.Equal(-1, first.ReadByte());
+        var files = ArchiveReader.ReadZip(zip);
+        Assert.Empty(files.Single(f => f.RelativePath == NativePayload).Data);
+        Assert.Equal("ZZZZ", Encoding.ASCII.GetString(files.Single(f => f.RelativePath == "żółć.bin").Data));
+    }
+
+    [Fact]
+    public void OrdinaryDeflateStillAcceptsAGapAfterAValidDescriptor() {
+        byte[] zip = WithDescriptorGap(Fixture("empty-encoded-descriptor.zip"), 1);
+        // The independent empty payload uses the common Deflate and Deflate64 coding subset.
+        zip[8] = zip[CentralOffset(zip) + 10] = 8;
+        Assert.Empty(Assert.Single(ArchiveReader.ReadZip(zip)).Data);
+    }
+
+    [Theory]
     [InlineData("bad-crc.zip")]
     [InlineData("bad-raw-short-matching-prefix-crc.zip")]
     [InlineData("bad-raw-size-large.zip")]
@@ -195,6 +228,30 @@ public sealed class ZipDeflate64Tests {
     }
 
     private static byte[] Fixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentZipDeflate64", name));
+
+    private static int CentralOffset(byte[] zip) => (int)BitConverter.ToUInt32(zip, zip.Length - 6);
+
+    private static byte[] WithDescriptorGap(byte[] zip, int gap) {
+        int central = CentralOffset(zip);
+        byte[] result = zip.Take(central).Concat(new byte[gap]).Concat(zip.Skip(central)).ToArray();
+        BitConverter.GetBytes(central + gap).CopyTo(result, result.Length - 6);
+        return result;
+    }
+
+    private static byte[] WithFollowingLocalMember(byte[] first) {
+        byte[] second = Fixture("descriptor-utf8-hints.zip");
+        int firstLocalLength = CentralOffset(first), secondLocalLength = CentralOffset(second);
+        byte[] firstCentral = first.Skip(firstLocalLength).Take(first.Length - firstLocalLength - 22).ToArray();
+        byte[] secondCentral = second.Skip(secondLocalLength).Take(second.Length - secondLocalLength - 22).ToArray();
+        BitConverter.GetBytes(firstLocalLength).CopyTo(secondCentral, 42);
+        byte[] eocd = first.Skip(first.Length - 22).ToArray();
+        BitConverter.GetBytes((ushort)2).CopyTo(eocd, 8);
+        BitConverter.GetBytes((ushort)2).CopyTo(eocd, 10);
+        BitConverter.GetBytes(firstCentral.Length + secondCentral.Length).CopyTo(eocd, 12);
+        BitConverter.GetBytes(firstLocalLength + secondLocalLength).CopyTo(eocd, 16);
+        return first.Take(firstLocalLength).Concat(second.Take(secondLocalLength)).Concat(secondCentral)
+            .Concat(firstCentral).Concat(eocd).ToArray();
+    }
 
     private static string Hash(byte[] bytes) {
         using var stream = new MemoryStream(bytes, writable: false);
