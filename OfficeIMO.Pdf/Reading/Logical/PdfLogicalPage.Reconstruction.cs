@@ -93,7 +93,8 @@ public sealed partial class PdfLogicalPage {
                 line.SourceKind,
                 line.Confidence,
                 visualBounds: line.VisualBounds,
-                isTableContent: tableSourceIndex.Contains(line));
+                isTableContent: tableSourceIndex.Contains(line),
+                adoptSpanSnapshot: analysis is not null);
             textBlocks.Add(block);
             if (semantic is not null) semanticByTextBlock.Add(block, semantic);
             elements.Add(block);

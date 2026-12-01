@@ -19,7 +19,8 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
         PdfLogicalContentSourceKind sourceKind = PdfLogicalContentSourceKind.Native,
         double confidence = 1D,
         PdfLogicalVisualBounds? visualBounds = null,
-        bool isTableContent = false) {
+        bool isTableContent = false,
+        bool adoptSpanSnapshot = false) {
         PageNumber = pageNumber;
         Kind = kind;
         Text = text;
@@ -27,7 +28,10 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
         XEnd = xEnd;
         BaselineY = baselineY;
         FontSize = fontSize;
-        Spans = Array.AsReadOnly((spans ?? throw new ArgumentNullException(nameof(spans))).ToArray());
+        // Only a caller that owns the backing array can transfer an existing read-only snapshot.
+        Spans = adoptSpanSnapshot && spans is System.Collections.ObjectModel.ReadOnlyCollection<PdfTextSpan> snapshot
+            ? snapshot
+            : Array.AsReadOnly((spans ?? throw new ArgumentNullException(nameof(spans))).ToArray());
         SourceKind = sourceKind;
         Confidence = PdfInference.Clamp(confidence);
         VisualBounds = visualBounds;
