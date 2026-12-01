@@ -289,6 +289,14 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return part is { Tree: null, Content: null, FromSource: true } && _zip!.TryGetLength(part.Member, out length);
     }
 
+    /// <summary>The stored length even if an unchanged XML tree has already been materialized.</summary>
+    internal bool TryGetUnchangedPartLength(string partName, out long length) {
+        length = 0;
+        Part? part = Find(partName);
+        return part is { FromSource: true, Content: null, Writer: null } && part.Tree?.IsChanged != true &&
+            _zip!.TryGetLength(part.Member, out length);
+    }
+
     /// <summary>The length of a part held as bytes, whether newly written, replaced or stored in the ZIP.</summary>
     internal bool TryGetBinaryLength(string partName, out long length) {
         length = 0;
@@ -496,14 +504,17 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal void Save(Stream destination) => Save(destination, null);
 
     /// <summary>Writes one output with selected parts renamed, replaced, or omitted without editing the open package.</summary>
-    internal void Save(Stream destination, IReadOnlyDictionary<string, OutputPart>? outputParts) {
+    internal void Save(Stream destination, IReadOnlyDictionary<string, OutputPart>? outputParts) =>
+        Save(destination, outputParts, prepareLargeParts: true);
+
+    internal void Save(Stream destination, IReadOnlyDictionary<string, OutputPart>? outputParts, bool prepareLargeParts) {
         ArgumentNullException.ThrowIfNull(destination);
         var xml = new OfficeXmlUtf8Writer();
         if (BitConverter.IsLittleEndian) {
             using var zip = new OfficeZipWriter(destination, _modified);
 #if NET8_0_OR_GREATER
             // Large replaced parts are deflated side by side first, then appended in package order.
-            Dictionary<Part, OfficeZipWriter.PreparedEntry>? prepared = PrepareLargeParts();
+            Dictionary<Part, OfficeZipWriter.PreparedEntry>? prepared = prepareLargeParts ? PrepareLargeParts() : null;
             try {
 #endif
                 foreach (Part part in _parts) {

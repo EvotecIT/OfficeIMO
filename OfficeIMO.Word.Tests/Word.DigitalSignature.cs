@@ -1198,7 +1198,17 @@ namespace OfficeIMO.Tests {
         public void Test_DigitalSignature_OwnedDocumentPreservesOrRemovesSignatureMarkupAcrossSaves() {
             string path = Path.Combine(_directoryWithFiles, "WordDigitalSignatureOwnedFixture.docx");
             File.Copy(Path.Combine(AppContext.BaseDirectory, "Documents", "DocumentWithFootNotes.docx"), path, overwrite: true);
-            AddDigitalSignatureMetadata(path, CreateSignatureXml());
+            AddDigitalSignatureMetadata(path, CreateSignatureXml(), signatureCount: 2);
+            using (var archive = ZipFile.Open(path, ZipArchiveMode.Update)) {
+                ZipArchiveEntry entry = archive.GetEntry("docProps/app.xml")!;
+                XDocument application;
+                using (Stream input = entry.Open()) application = XDocument.Load(input, LoadOptions.PreserveWhitespace);
+                application.Root!.Elements().Single(element => element.Name.LocalName == "DigSig")
+                    .AddBeforeSelf(new XComment("Keep unrelated application metadata."));
+                entry.Delete();
+                using Stream output = archive.CreateEntry("docProps/app.xml").Open();
+                application.Save(output, SaveOptions.DisableFormatting);
+            }
 
             using WordDocument document = WordDocument.Load(path);
             var held = document.AddParagraph("Pending edit of a signed fixture");
@@ -1213,7 +1223,7 @@ namespace OfficeIMO.Tests {
             }));
             using (WordDocument reopened = WordDocument.Load(preserved)) {
                 Assert.True(reopened.InspectSignatures().HasDigitalSignatureOriginPart);
-                Assert.Single(reopened.InspectSignatures().SignatureParts);
+                Assert.Equal(2, reopened.InspectSignatures().SignatureParts.Count);
                 Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == held.Text);
                 Assert.Empty(reopened.OpenXmlSdkFallbacks);
             }
@@ -1223,12 +1233,38 @@ namespace OfficeIMO.Tests {
                 SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
             }));
             Assert.False(document.InspectSignatures().HasSignatures);
+            var validation = document.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions { MaxSignatureParts = 1 });
+            Assert.False(validation.SignatureInfo.HasSignatures);
+            Assert.DoesNotContain(validation.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
             Assert.Empty(document.OpenXmlSdkFallbacks);
             using WordDocument reopenedUnsigned = WordDocument.Load(unsigned);
             Assert.False(reopenedUnsigned.InspectSignatures().HasSignatures);
             Assert.Contains(reopenedUnsigned.Paragraphs, paragraph => paragraph.Text == held.Text);
             Assert.NotEmpty(reopenedUnsigned.FootNotes);
             Assert.Empty(reopenedUnsigned.OpenXmlSdkFallbacks);
+            using var unsignedPackage = new ZipArchive(unsigned, ZipArchiveMode.Read, leaveOpen: true);
+            using var properties = new StreamReader(unsignedPackage.GetEntry("docProps/app.xml")!.Open());
+            Assert.Contains("<!--Keep unrelated application metadata.-->", properties.ReadToEnd());
+        }
+
+        [Fact]
+        public void Test_DigitalSignature_OwnedAdmissionRejectsMismatchedSignatureContentType() {
+            string path = Path.Combine(_directoryWithFiles, "WordDigitalSignatureWrongContentType.docx");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Documents", "DocumentWithFootNotes.docx"), path, overwrite: true);
+            AddDigitalSignatureMetadata(path, CreateSignatureXml());
+            using (var archive = ZipFile.Open(path, ZipArchiveMode.Update)) {
+                ZipArchiveEntry entry = archive.GetEntry("[Content_Types].xml")!;
+                XDocument catalog;
+                using (Stream input = entry.Open()) catalog = XDocument.Load(input);
+                catalog.Root!.Elements().Single(element =>
+                        (string?)element.Attribute("ContentType") == WordPackageSignatureMarkup.SignatureContentType)
+                    .SetAttributeValue("ContentType", "application/xml");
+                entry.Delete();
+                using Stream output = archive.CreateEntry("[Content_Types].xml").Open();
+                catalog.Save(output);
+            }
+
+            Assert.Null(OfficeIMO.Word.OpenXml.WordPackageModel.TryOpen(File.ReadAllBytes(path), 0));
         }
 
         [Fact]

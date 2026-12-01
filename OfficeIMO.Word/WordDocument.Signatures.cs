@@ -106,6 +106,16 @@ namespace OfficeIMO.Word {
                 return WithEncodedSignatureSource(source => {
                     using var original = new WordSignatureParts(source, options.MaxPackageParts, options.MaxPartBytes);
                     WordSignatureParts.Part? origin = original.Origin;
+                    if (origin != null && _ownedModel is { HasPackageSignatureMarkup: false } removed) {
+                        bool hasApplicationMetadata = removed.PendingApplicationProperties is { } current
+                            ? ReadCurrentApplicationSignatureMetadata(current, options.MaxPartBytes)
+                            : removed.HasApplicationSignatureMetadata;
+                        var details = hasApplicationMetadata
+                            ? new[] { "Extended application properties advertise digital signature metadata." }
+                            : Array.Empty<string>();
+                        return WordSignatureValidationReport.From(new WordSignatureInfo(false, null, null, hasApplicationMetadata,
+                            Array.Empty<WordSignaturePartInfo>(), Array.Empty<string>(), details));
+                    }
                     if (origin == null || !origin.XmlSignatureParts.Any()) {
                         Func<bool>? readCurrentApplicationMetadata = null;
                         if (_ownedModel?.PendingApplicationProperties is { } pending) {
@@ -169,10 +179,10 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static byte[] CreateOwnedSignatureValidationSnapshot(WordPackageModel model, WordSignatureValidationOptions options) {
+        private byte[] CreateOwnedSignatureValidationSnapshot(WordPackageModel model, WordSignatureValidationOptions options) {
             if (model.SourceBytes.LongLength > options.MaxPackageBytes)
                 throw new InvalidDataException("The current OPC package exceeds the " + options.MaxPackageBytes + " byte validation limit.");
-            if (!model.IsChanged) return model.SourceBytes;
+            if (FileOpenAccess == FileAccess.Read) return model.SourceBytes;
 
             int count = 0;
             long pendingBytes = 0;
@@ -183,8 +193,15 @@ namespace OfficeIMO.Word {
                     ReserveSignatureSnapshotPayload(ref pendingBytes, pending.Length, options.MaxTotalDigestBytes, new Uri(part, UriKind.Relative));
             }
 
+            foreach (WordPartView part in WordPackageView.For(this).EnumerateParts(int.MaxValue)) {
+                if (model.Package.TryGetUnchangedPartLength(part.PartName, out long length) && length > options.MaxPartBytes)
+                    throw new SignatureValidationSnapshotResourceException("The current package part " + part.PartName +
+                        " exceeds the " + options.MaxPartBytes + " byte validation limit.");
+            }
+            if (!model.IsChanged) return model.SourceBytes;
+
             using var snapshot = new SignatureValidationSnapshotMemoryStream(options.MaxPackageBytes);
-            model.Save(snapshot);
+            model.Package.Save(snapshot, outputParts: null, prepareLargeParts: false);
             return snapshot.ToArray();
         }
 

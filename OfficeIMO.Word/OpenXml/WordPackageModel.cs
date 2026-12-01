@@ -303,6 +303,11 @@ internal sealed class WordPackageModel : IDisposable {
             string.Equals(package.GetContentType(origin), WordPackageSignatureMarkup.OriginContentType, StringComparison.OrdinalIgnoreCase);
         // A broken origin chain or an orphaned signature still follows the package's existing save policy.
         if (!hasPackageSignatures && (origins.Length != 0 || package.DeclaresContentType(XmlSignatureContentType))) return null;
+        if (origin != null && package.GetRelationships(origin).Any(relationship =>
+                relationship.Type == WordPackageSignatureMarkup.SignatureRelationshipType &&
+                (relationship.IsExternal || relationship.TargetPartName is not { } target ||
+                    !package.PartExists(target) ||
+                    !string.Equals(package.GetContentType(target), XmlSignatureContentType, StringComparison.OrdinalIgnoreCase)))) return null;
         // A package carrying a compatibility source keeps it through the SDK path, which restores it on save.
         if (package.PartExists(CompatibilityMetadataPart) && package.PartExists(CompatibilityPayloadPart)) return null;
         string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);

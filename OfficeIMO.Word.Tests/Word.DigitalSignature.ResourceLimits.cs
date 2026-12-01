@@ -598,6 +598,28 @@ namespace OfficeIMO.Tests {
                 finding.Message.Contains("pending package part", StringComparison.OrdinalIgnoreCase));
         }
 
+        [Fact]
+        public void Test_DigitalSignature_BoundsUnchangedReachablePartsDuringEditableValidation() {
+            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureUnchangedPartLimit.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                document.AddParagraph("Selectively signed content");
+                document.AddEmbeddedFragment("<p>" + new string('x', 3 * 1024 * 1024) + "</p>", WordAlternativeFormatImportPartType.Html);
+                document.Save();
+            }
+            using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
+            Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, certificate,
+                new WordPackageSigningOptions { PartUris = new[] { "/word/document.xml" } }).Succeeded);
+
+            using WordDocument loaded = WordDocument.Load(filePath);
+            WordSignatureValidationReport validation = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
+                MaxPartBytes = 2L * 1024 * 1024
+            });
+
+            Assert.Contains(validation.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded" &&
+                finding.Message.Contains("afchunk", StringComparison.OrdinalIgnoreCase));
+            Assert.Empty(loaded.OpenXmlSdkFallbacks);
+        }
+
 #if NETFRAMEWORK
         [Fact]
         public void Test_DigitalSignature_LegacyRuntimeBoundsLivePackageSerialization() {

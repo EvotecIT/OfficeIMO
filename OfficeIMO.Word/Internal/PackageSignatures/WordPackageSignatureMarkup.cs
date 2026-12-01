@@ -8,7 +8,7 @@ internal static class WordPackageSignatureMarkup {
     internal const string SignatureContentType = "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
     internal const string OriginContentType = "application/vnd.openxmlformats-package.digital-signature-origin";
     private const string CertificateContentType = "application/vnd.openxmlformats-package.digital-signature-certificate";
-    private const string SignatureRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/signature";
+    internal const string SignatureRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/signature";
     private const string CertificateRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/certificate";
     private const string ApplicationRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
     private const int RelationshipsNamespace = OfficeXmlNamespaces.PackageRelationships;
@@ -18,7 +18,7 @@ internal static class WordPackageSignatureMarkup {
         var candidates = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         OfficeXmlNode applicationSignature = FindApplicationSignature(package, validateApplication);
         bool changed = applicationSignature.Exists;
-        if (changed) applicationSignature.Remove();
+        if (changed) applicationSignature.RemoveKeepingLeadingMarkup();
         foreach (OfficeXmlNode relationship in GetRelationships(package, null).ToArray()) {
             string? type = relationship.Attribute("Type");
             if (type == OriginRelationshipType && EnqueueTarget(null, relationship, OriginContentType)) {
