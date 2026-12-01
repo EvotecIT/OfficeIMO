@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllText(reviewNotes, "notes");
             File.WriteAllText(retiredReport, "stale");
 
-            MarketReadinessGalleryFolder.Prepare(_gallery, new[] { "html-import", "not-yet-generated" });
+            MarketReadinessGalleryFolder.RemoveRetiredReports(_gallery, new[] { "html-import", "not-yet-generated" });
 
             Assert.Equal("edited", File.ReadAllText(editedDocument));
             Assert.Equal("notes", File.ReadAllText(reviewNotes));

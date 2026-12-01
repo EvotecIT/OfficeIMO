@@ -11,13 +11,14 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Word market readiness proof gallery");
 
             string galleryPath = Path.Combine(folderPath, "WordMarketReadinessProof");
-            MarketReadinessGalleryFolder.Prepare(galleryPath, GetProofScenarios().Select(scenario => scenario.DirectoryName));
+            Directory.CreateDirectory(galleryPath);
 
             CreateTemplateAssemblyProof(galleryPath);
             CreateReviewDiffProof(galleryPath);
             CreateHtmlProof(galleryPath);
             CreateMarkdownProof(galleryPath);
             CreatePremiumWorkflowReportsProof(galleryPath);
+            MarketReadinessGalleryFolder.RemoveRetiredReports(galleryPath, GetProofScenarios().Select(scenario => scenario.DirectoryName));
             WriteGalleryIndex(galleryPath);
             WriteProofManifest(galleryPath);
 
