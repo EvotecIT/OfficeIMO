@@ -58,6 +58,11 @@ public readonly struct TomlDateTime : IEquatable<TomlDateTime> {
 
     internal int OffsetMinutes => _offsetMinutes;
 
+    // Every constructed date has a month. A time has no month but has its own kind, unlike a default struct.
+    internal bool IsInitialized => Month != 0 || Kind == TomlDateTimeKind.LocalTime;
+
+    internal const string UninitializedMessage = "A default TomlDateTime has no date or time.";
+
     /// <summary>Creates an offset date-time from a <see cref="DateTimeOffset"/>, keeping its sub-second ticks.</summary>
     public static TomlDateTime FromDateTimeOffset(DateTimeOffset value) {
         int nanos = (int)(value.Ticks % TimeSpan.TicksPerSecond) * 100;
@@ -124,6 +129,34 @@ public readonly struct TomlDateTime : IEquatable<TomlDateTime> {
         if (Kind == TomlDateTimeKind.LocalDate) throw new InvalidOperationException("A local date has no time.");
         return new TimeSpan((Hour * 3600L + Minute * 60L + Second) * TimeSpan.TicksPerSecond + Nanosecond / 100);
     }
+
+    /// <summary>Converts to the CLR type only when the local date, UTC instant and offset are representable.</summary>
+    internal bool TryToDateTimeOffset(out DateTimeOffset value) {
+        value = default;
+        if (Kind != TomlDateTimeKind.OffsetDateTime || Year == 0 || Math.Abs((int)_offsetMinutes) > 14 * 60) return false;
+        long local = ToTicks();
+        long offset = _offsetMinutes * TimeSpan.TicksPerMinute;
+        if (!AreClrTicks(local) || !AreClrTicks(local - offset)) return false;
+        value = new DateTimeOffset(local, TimeSpan.FromTicks(offset));
+        return true;
+    }
+
+    /// <summary>Converts to the CLR type, retaining the existing UTC conversion for offset date-times.</summary>
+    internal bool TryToDateTime(out DateTime value) {
+        value = default;
+        if (Kind == TomlDateTimeKind.OffsetDateTime) {
+            if (!TryToDateTimeOffset(out DateTimeOffset instant)) return false;
+            value = instant.UtcDateTime;
+            return true;
+        }
+        if (Kind == TomlDateTimeKind.LocalTime || Year == 0) return false;
+        long ticks = ToTicks();
+        if (!AreClrTicks(ticks)) return false;
+        value = new DateTime(ticks, DateTimeKind.Unspecified);
+        return true;
+    }
+
+    private static bool AreClrTicks(long ticks) => (ulong)ticks <= (ulong)DateTime.MaxValue.Ticks;
 
     private long ToTicks() {
         long days = new DateTime(Year, Month, Day).Ticks;

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Archives.SevenZip;
 
 /// <summary>Parses the 7z container and associates authored files with slices of checked folder output.</summary>
@@ -18,15 +20,19 @@ internal sealed partial class SevenZipArchive {
         _members = members;
     }
 
-    internal static bool HasSignature(byte[] bytes, int count) {
+    internal static bool HasSignature(byte[] bytes, int count) => HasSignature(bytes, 0, count);
+
+    internal static bool HasSignature(byte[] bytes, int start, int count) {
         if (count < Magic.Length) return false;
         for (int i = 0; i < Magic.Length; i++) {
-            if (bytes[i] != Magic[i]) return false;
+            if (bytes[start + i] != Magic[i]) return false;
         }
         return true;
     }
 
     internal static SevenZipArchive Open(Stream source, ArchiveLimits limits, CancellationToken token, bool validatePaths = true) {
+        if (limits.SevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, limits.SevenZipPrefix, token, out long startOffset) && startOffset != 0)
+            source = new SeekableReadWindowStream(source, startOffset, source.Length - startOffset);
         source.Position = 0;
         var signature = new byte[SignatureSize];
         SevenZipInput.Fill(source, signature, 0, Magic.Length, token);
@@ -67,6 +73,10 @@ internal sealed partial class SevenZipArchive {
                 throw SevenZipInput.Invalid("The 7z encoded header must have one folder.");
             if (encoded[0].Method == SevenZipFolder.BZip2)
                 throw new NotSupportedException("BZip2-coded 7z headers are unsupported.");
+            if (encoded[0].Method is SevenZipFolder.Deflate or SevenZipFolder.Deflate64)
+                throw new NotSupportedException("Deflate-coded 7z headers are unsupported.");
+            if (encoded[0].BranchFilter.HasValue)
+                throw new NotSupportedException("Branch-filtered 7z headers are unsupported.");
             payloadEnd = encoded[0].Offset;
             record = new SevenZipInput(encoded[0].Decode(source, maximumMetadata - size, nameof(ArchiveExtractionOptions.MaxMetadataBytes), budget, token));
             type = record.Byte();

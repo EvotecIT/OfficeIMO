@@ -41,7 +41,7 @@ offset, so `time` and `date-time` reject them rather than assume a timezone.
 **Numbers** keep their exact decimal value at any precision (an internal mantissa and exponent), so `0.1`,
 `multipleOf: 0.01` and integers beyond `decimal` range compare exactly. Doubles from YAML and TOML keep the exact value
 of their shortest round-trip text. Only infinities and NaN are inexact, and a finite number never equals one. Number
-text with an exponent beyond nine digits is rejected rather than rounded to infinity or zero.
+text with an exponent beyond nine significant digits is rejected. Leading exponent zeros are ignored.
 
 ## Dialects and keywords
 

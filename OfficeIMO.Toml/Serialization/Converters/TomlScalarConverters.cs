@@ -374,23 +374,15 @@ internal static class TomlDateTimeConverters {
         }, static v => v);
 
     public static readonly TomlDateTimeConverter<DateTimeOffset> Offset = new TomlDateTimeConverter<DateTimeOffset>(
-        static (TomlDateTime source, out DateTimeOffset value) => {
-            bool offset = source.Kind == TomlDateTimeKind.OffsetDateTime;
-            value = offset ? source.ToDateTimeOffset() : default;
-            return offset;
-        }, TomlDateTime.FromDateTimeOffset);
+        static (TomlDateTime source, out DateTimeOffset value) => source.TryToDateTimeOffset(out value), TomlDateTime.FromDateTimeOffset);
 
     public static readonly TomlDateTimeConverter<DateTime> Local = new TomlDateTimeConverter<DateTime>(
-        static (TomlDateTime source, out DateTime value) => {
-            bool dated = source.Kind != TomlDateTimeKind.LocalTime;
-            value = dated ? source.ToDateTime() : default;
-            return dated;
-        }, TomlDateTime.FromDateTime);
+        static (TomlDateTime source, out DateTime value) => source.TryToDateTime(out value), TomlDateTime.FromDateTime);
 
 #if NET6_0_OR_GREATER
     public static readonly TomlDateTimeConverter<DateOnly> Date = new TomlDateTimeConverter<DateOnly>(
         static (TomlDateTime source, out DateOnly value) => {
-            bool dated = source.Kind != TomlDateTimeKind.LocalTime;
+            bool dated = source.Year != 0;
             value = dated ? new DateOnly(source.Year, source.Month, source.Day) : default;
             return dated;
         }, static v => TomlDateTime.FromDate(v.Year, v.Month, v.Day));

@@ -34,8 +34,8 @@ In-memory reading defaults to 64 MiB compressed input, 10,000 members, 16 MiB pe
 
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
-| ZIP | Single-disk archives with stored, Deflate, or unencrypted bzip2 (method 12) or Zstandard (method 93) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `ZipPassword` is set | Prepended self-extracting stubs, PKWARE strong encryption and central-directory encryption, patched data sets, enhanced Deflate and reserved flag profiles, compression-level flags on stored members, other compression methods, multi-disk archives, ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts), unflagged non-ASCII names require an explicit `ZipLegacyCodePage`, and flagged invalid UTF-8 names are rejected; central-directory member count, ZIP64 coordinates, matching local names/flags/methods, exact Deflate framing, actual decoded EOF, declared lengths, CRC-32 (the authentication code for AE-2 members, which store no CRC) and expansion bounds are enforced; directory members must have verified empty payloads |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta. BZip2 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders | Encryption, external metadata, anti-items, other filter chains, BZip2-coded headers, split and self-extracting archives are unsupported. |
+| ZIP | Single-disk archives with stored, Deflate, or unencrypted Deflate64 (method 9), bzip2 (method 12) or Zstandard (method 93) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `ZipPassword` is set | Prepended self-extracting stubs, PKWARE strong encryption and central-directory encryption, patched data sets, reserved flag profiles, compression-level flags on stored members, other compression methods, multi-disk archives, and ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts) are unsupported. Unflagged non-ASCII names require an explicit `ZipLegacyCodePage`. Invalid flagged UTF-8 names are rejected. Reads check central-directory counts, ZIP64 coordinates, matching local metadata, exact stream framing, EOF, length, CRC-32 or AE-2 authentication, and expansion bounds. Directory members must have verified empty payloads. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders, numeric split volumes and opt-in prepended archives. | Encryption, external metadata, anti-items, BCJ2 and other filter chains, and encoded headers using BZip2, Deflate, Deflate64 or branch filters are unsupported. |
 | ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
 | cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum | Links and special files remain metadata. Binary headers and chained archives are unsupported. |
 | CAB | Single cabinets with Store, MSZIP and the shared LZX decoder; passive CFFILE/folder inventory, complete member reads and grouped ordinal reads | Cabinet sets and continuation/spanning are rejected; unsupported compression is visible in inventory and rejected for reads/extraction; finite entry/folder/output bounds and available checksums are enforced during reads |
@@ -55,6 +55,10 @@ ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar and cpio inventory validates directory st
 CAB Store, MSZIP and LZX decode incrementally through one shared core path for inspection, grouped reads and extraction. MSZIP uses a rolling 32 KiB dictionary and reusable frame buffer. LZX retains an untranslated circular history window, capped at its configured 32 KiB–2 MiB size and reduced for small folders, with a separate translated output frame. E8 translation uses absolute folder offsets and never changes future dictionary history. Selected ranges can cross frames or overlap; each authored member remains independent. Complete folder checksums, frame boundaries and final LZX block/padding are verified before selected results escape. Excluded extraction folders are still decoded and charged without retaining their expansion.
 
 ZIP inspection preserves duplicate and unsafe raw paths without writing them. Supported ZIP members use the same local-header, length, exact framing and CRC verification as strict reading and extraction. Unsupported methods and flags remain visible with `ZIP_COMPRESSION` and `ZIP_FLAGS` diagnostics. ZIP inspection reports DOS timestamps with zero offset because the format does not declare a timezone. Traversal retains the existing `ZipArchive` convention of interpreting those wall-clock fields in the host local zone before returning `LastWriteUtc`.
+
+ZIP Deflate64 reads one complete raw stream inside the member's compressed extent. `MaxWindowBytes` bounds its effective history, up to 64 KiB. Deflate and Deflate64 accept the same compression-level hints. For Deflate64 data descriptors, the declared member sizes select classic or ZIP64 width. The optional signature is resolved against the expected CRC and sizes. ZIP writing and editing use the supported profiles in the API table.
+The descriptor ends exactly at the next physical local header or central directory. Gaps after Deflate64 descriptors are unsupported.
+The [ZIP Deflate64 wire specification and replay](../Build/Archives/ZipDeflate64/README.md) cover native archives, descriptor widths and exact packed completion.
 
 Input is snapshotted within `MaxInputBytes`. Stream-backed input above 64 MiB uses private temporary storage. Reader traversal borrows its existing immutable snapshot for ZIP, 7z, RAR5 and TAR/codec formats. ZIP inventory is not restricted by an Int32 input-array ceiling. CAB/MSI input and complete in-memory member reads retain Int32 managed-array bounds. Metadata and declared member/folder totals are bounded at inventory time. A shared directory budget counts CAB folders, CFFILE records and CFDATA records across embedded cabinets, while the compound reader separately retains finite slot/stream limits. Subsequent reads share cumulative decoded-folder/raw-stream bytes and CAB work limits; repeated `OpenRead` calls charge their full folder again, while a batch charges each selected folder once. Attempted decode failures keep their folder charge; frame work reports only the charges reached before failure. Seekable inputs are read from the beginning and restored; nonseekable inputs are consumed from the current position and left open. Opening cancellation applies to snapshot creation; each later read has its own token. Disposing a session prevents further reads and releases its snapshot and indexes.
 
@@ -113,7 +117,10 @@ Sizes, entry counts and expansion obey the reader or extraction limits.
 A decoded folder is capped at 256 MiB and combined encoded-header metadata
 at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work accounting includes compressed input, decoded output and
 LZMA and LZMA2 probability-table initialization and resets. The reader rejects encrypted headers and payloads. A folder can apply Delta
-after Copy, LZMA or LZMA2. Other coder chains, including BCJ and BCJ2, remain unsupported.
+after Copy, LZMA or LZMA2. A data folder can instead apply x86 BCJ, ARM or ARM64.
+The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
+Deflate and Deflate64 data folders require one complete raw stream. Their history is capped at
+32 KiB and 64 KiB respectively and also observes `MaxWindowBytes`.
 The writer emits plain headers and one stream per nonempty file. Copy is the
 default compression method. LZMA2 is opt-in.
 Extraction preserves authored modification times and unfiltered empty directories.
@@ -121,9 +128,34 @@ Unix execute bits can be restored on supported Unix runtimes.
 
 The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZip/manifest.json)
 cover plain and encoded headers, solid LZMA and LZMA2, Delta, Copy and encryption refusal.
+The [branch-filter fixture replay](../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
+ARM64 start offsets and instructions crossing member and compression chunk boundaries.
+The [split and prepended archive replay](../Build/Archives/SevenZipEnvelope/README.md)
+covers seams in the signature, input offsets, packed data and encoded metadata.
+The [Deflate fixture replay](../Build/Archives/SevenZipDeflate/README.md) covers solid substream boundaries,
+exact packed and decoded lengths, and the Deflate64 length and distance extensions.
 Set `OFFICEIMO_7Z_TOOL` to an independent 7-Zip executable to run the opt-in writer check.
 The [7z format description](https://github.com/ip7z/7zip/blob/main/DOC/7zFormat.txt)
 and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document the container and LZMA2 dictionary properties.
+
+### Split volumes and prepended 7z archives
+
+Use `OpenSevenZipVolumes` or `ExtractSevenZipVolumes` to open a path sequence
+at `.7z.001`. Discovery uses regular sibling files and stops at the first missing
+consecutive suffix. The numeric range is `.001` through `.999`. Path discovery
+uses the platform's physical file identity support.
+Explicit volume stream methods consume parts in caller order from
+their current positions and leave the streams open. Empty parts contribute
+zero bytes. The entire input sequence counts toward `MaxInputBytes`.
+
+Set `MaxSevenZipPrefixBytes` on read, inspection or extraction options to
+search for a 7z signature after prepended bytes. The default is zero and
+the maximum inclusive start offset is 8 MiB. The first candidate with a
+valid Start Header CRC supplies the relative coordinate origin. Its Next
+Header and payload still pass the ordinary 7z checks. Generic detection keeps
+a recognized leading format and gives a CRC-valid 7z candidate precedence over
+scanned RAR magic when the 7z search is enabled. The prepended bytes are
+read as data. Recovery of damaged or zero-placeholder headers is unsupported.
 
 ## Legacy RAR reading
 

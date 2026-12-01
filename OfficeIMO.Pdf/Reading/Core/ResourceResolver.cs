@@ -556,11 +556,15 @@ internal static partial class ResourceResolver {
         }
         // Drawing scenes carry Unicode text. Programs that select glyphs by character code or CID
         // receive a Unicode cmap so rendering uses the embedded outlines instead of a substitute.
-        PdfDrawingFontProgram? drawingProgram = PdfTrueTypeUnicodeCmap.TryCreate(
-            resource,
-            embeddedProgram,
-            TryReadCidToGlyphMap(fontVal, objects));
-        return drawingProgram == null ? resource : resource.WithDrawingProgram(drawingProgram);
+        // Text extraction reads none of it, so the cmap is built only when a drawing caller asks.
+        return resource.WithDeferredDrawing(cancellationToken => {
+            cancellationToken.ThrowIfCancellationRequested();
+            PdfDrawingFontProgram? drawingProgram = PdfTrueTypeUnicodeCmap.TryCreate(
+                resource,
+                embeddedProgram,
+                TryReadCidToGlyphMap(fontVal, objects));
+            return drawingProgram == null ? resource : resource.WithDrawingProgram(drawingProgram);
+        }, resolvesOnRead: true);
     }
 
     private static bool IsVerticalCMapName(string name) =>
