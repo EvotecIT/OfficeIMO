@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
@@ -8,10 +7,20 @@ using OfficeIMO.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        private object? _macroProjectIdentity;
+
+        internal ExcelPartRef GetAttachedMacroProject(object identity) {
+            if (ReferenceEquals(identity, _macroProjectIdentity)) {
+                ExcelPartRef part = ExcelPartRef.Workbook(this).FirstPartOfKind(ExcelPartKind.VbaProject);
+                if (part.Exists) return part;
+            }
+            throw new InvalidOperationException("The VBA project has been removed or replaced.");
+        }
+
         /// <summary>Indicates whether the workbook contains a VBA project.</summary>
         public bool HasMacros => TryReadDeferredDocumentType(out _, out bool hasMacros)
             ? hasMacros
-            : WorkbookPartRoot?.VbaProjectPart != null;
+            : ExcelPartRef.Workbook(this).FirstPartOfKind(ExcelPartKind.VbaProject).Exists;
 
         /// <summary>Inspects the attached VBA project without executing macro code.</summary>
         public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false) {
@@ -30,30 +39,25 @@ namespace OfficeIMO.Excel {
                 return new OfficeVbaProjectInfo(path, contentType, bytes.LongLength, sha256,
                     OfficeVbaProjectInspector.GetModuleNames(bytes), HasOwnedVbaSignature(package, path));
             }, out OfficeVbaProjectInfo? owned)) return owned;
-            return Locking.ExecuteRead(EnsureLock(), () => {
-                VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
-                return part == null ? null : OfficeOpenXmlPackagePayload.CreateVbaProjectInfo(
-                    part, includeSha256, maxBytes);
-            });
+            return Locking.ExecuteRead(EnsureLock(), () => InspectMaterializedVbaProject(includeSha256, maxBytes));
         }
 
         /// <summary>Adds or replaces a <c>vbaProject.bin</c> payload.</summary>
         public ExcelMacroProject AddMacro(byte[] data) {
             if (data == null || data.Length == 0) throw new ArgumentException("VBA project data cannot be empty.", nameof(data));
-            ExcelMacroProject? project = null;
-            Locking.ExecuteWrite(EnsureLock(), () => {
-                WorkbookPart workbookPart = WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is missing.");
-                if (workbookPart.VbaProjectPart != null) {
-                    workbookPart.DeletePart(workbookPart.VbaProjectPart);
-                }
+            return Locking.ExecuteWrite(EnsureLock(), () => {
+                ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+                ExcelPartRef existing = workbook.FirstPartOfKind(ExcelPartKind.VbaProject);
+                if (existing.Exists) workbook.DeletePart(existing);
+                _macroProjectIdentity = null;
 
-                VbaProjectPart part = workbookPart.AddNewPart<VbaProjectPart>();
-                OfficeOpenXmlPackagePayload.ReplaceBytes(part, data);
+                ExcelPartRef part = workbook.AddNewPart(ExcelPartKind.VbaProject);
+                part.Feed(data);
                 EnsureMacroEnabledDocumentType();
                 MarkPackageDirty();
-                project = new ExcelMacroProject(this, part);
+                _macroProjectIdentity = new object();
+                return new ExcelMacroProject(this, _macroProjectIdentity);
             });
-            return project!;
         }
 
         /// <summary>Adds or replaces a VBA project from a file.</summary>
@@ -72,10 +76,7 @@ namespace OfficeIMO.Excel {
         public byte[] ExtractMacros(long? maxBytes = null) {
             if (TryReadOwnedVbaPart((package, path) => ReadOwnedVbaBytes(package, path, maxBytes), out byte[]? owned))
                 return owned ?? Array.Empty<byte>();
-            return Locking.ExecuteRead(EnsureLock(), () => {
-                VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
-                return part == null ? Array.Empty<byte>() : OfficeOpenXmlPackagePayload.ReadBytes(part, maxBytes);
-            });
+            return Locking.ExecuteRead(EnsureLock(), () => ReadMaterializedMacroBytes(maxBytes) ?? Array.Empty<byte>());
         }
 
         /// <summary>Saves the VBA project when one is present.</summary>
@@ -85,23 +86,17 @@ namespace OfficeIMO.Excel {
                 OfficeFileCommit.WriteAllBytes(filePath, ReadOwnedVbaBytes(package, path, maxBytes));
                 return true;
             }, out bool _)) return;
-            Locking.ExecuteRead(EnsureLock(), () => {
-                VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
-                if (part != null) {
-                    OfficeOpenXmlPackagePayload.SaveBytes(part, filePath, maxBytes);
-                }
-            });
+            Locking.ExecuteRead(EnsureLock(), () => SaveMaterializedMacroBytes(filePath, maxBytes));
         }
 
         /// <summary>Removes the complete VBA project.</summary>
         public void RemoveMacros() {
             Locking.ExecuteWrite(EnsureLock(), () => {
-                WorkbookPart? workbookPart = WorkbookPartRoot;
-                if (workbookPart?.VbaProjectPart == null) {
-                    return;
-                }
-
-                workbookPart.DeletePart(workbookPart.VbaProjectPart);
+                ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+                ExcelPartRef part = workbook.FirstPartOfKind(ExcelPartKind.VbaProject);
+                if (part.IsNone) return;
+                workbook.DeletePart(part);
+                _macroProjectIdentity = null;
                 MarkPackageDirty();
             });
         }
@@ -109,32 +104,23 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets embedded package, OLE, and ActiveX payload metadata.</summary>
         public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(bool includeSha256 = false) {
             return Locking.ExecuteRead(EnsureLock(), () =>
-                OfficeOpenXmlPackagePayload.FindEmbeddedPayloads(_spreadSheetDocument)
-                    .Select(handle => OfficeOpenXmlPackagePayload.CreateInfo(handle, includeSha256))
-                    .ToArray());
+                ReadMaterializedEmbeddedPayloads(includeSha256));
         }
 
         /// <summary>Extracts an embedded payload by its package-local id.</summary>
         public byte[] ExtractEmbeddedPayload(string id, long? maxBytes = null) {
-            return Locking.ExecuteRead(EnsureLock(), () => {
-                OfficeOpenXmlPayloadHandle handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_spreadSheetDocument, id);
-                return OfficeOpenXmlPackagePayload.ReadBytes(handle.Part, maxBytes);
-            });
+            return Locking.ExecuteRead(EnsureLock(), () => ExtractMaterializedEmbeddedPayload(id, maxBytes));
         }
 
         /// <summary>Saves an embedded payload by its package-local id.</summary>
         public void SaveEmbeddedPayload(string id, string filePath, long? maxBytes = null) {
-            Locking.ExecuteRead(EnsureLock(), () => {
-                OfficeOpenXmlPayloadHandle handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_spreadSheetDocument, id);
-                OfficeOpenXmlPackagePayload.SaveBytes(handle.Part, filePath, maxBytes);
-            });
+            Locking.ExecuteRead(EnsureLock(), () => SaveMaterializedEmbeddedPayload(id, filePath, maxBytes));
         }
 
         /// <summary>Replaces an embedded payload while preserving its owner relationship.</summary>
         public void ReplaceEmbeddedPayload(string id, byte[] data) {
             Locking.ExecuteWrite(EnsureLock(), () => {
-                OfficeOpenXmlPayloadHandle handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayload(_spreadSheetDocument, id);
-                OfficeOpenXmlPackagePayload.ReplaceBytes(handle.Part, data);
+                ReplaceMaterializedEmbeddedPayload(id, data);
                 MarkPackageDirty();
             });
         }
@@ -147,13 +133,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Removes an embedded payload and known worksheet OLE/control markup that references it.</summary>
         public bool RemoveEmbeddedPayload(string id) {
             return Locking.ExecuteWrite(EnsureLock(), () => {
-                OfficeOpenXmlPayloadHandle? handle = OfficeOpenXmlPackagePayload.FindEmbeddedPayloads(_spreadSheetDocument)
-                    .FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
-                if (handle == null) {
-                    return false;
-                }
-
-                OfficeOpenXmlPackagePayload.RemovePart(handle);
+                if (!RemoveMaterializedEmbeddedPayload(id)) return false;
                 MarkPackageDirty();
                 return true;
             });
@@ -189,17 +169,6 @@ namespace OfficeIMO.Excel {
                     || package.GetContentType(target)?.IndexOf(signature, StringComparison.OrdinalIgnoreCase) >= 0) return true;
             }
             return false;
-        }
-
-        private void EnsureMacroEnabledDocumentType() {
-            SpreadsheetDocumentType type = _spreadSheetDocument.DocumentType;
-            SpreadsheetDocumentType target = type == SpreadsheetDocumentType.Template
-                || type == SpreadsheetDocumentType.MacroEnabledTemplate
-                ? SpreadsheetDocumentType.MacroEnabledTemplate
-                : SpreadsheetDocumentType.MacroEnabledWorkbook;
-            if (type != target) {
-                ChangeSpreadsheetDocumentType(target);
-            }
         }
     }
 }

@@ -7,6 +7,7 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/StartDate"] = item.StartDate;
         values[path + "/FinishDate"] = item.FinishDate;
         values[path + "/ScheduleFromStart"] = item.ScheduleFromStart;
+        values[path + "/CriticalSlackLimitDays"] = item.CriticalSlackLimitDays;
         values[path + "/MinutesPerDay"] = item.MinutesPerDay;
         values[path + "/MinutesPerWeek"] = item.MinutesPerWeek;
         values[path + "/DaysPerMonth"] = item.DaysPerMonth;

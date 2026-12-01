@@ -303,9 +303,47 @@ Describe 'YAML validation' {
         @($default.Diagnostics.Code) | Should -Contain 'yaml-lenient-indentation'
         Test-OfficeYaml -Text $lenient -Strict | Should -BeFalse
     }
+
+    It 'checks every YAML stream part against a literal local JSON Schema' {
+        $jsonSchema = Join-Path $TestDrive '[deployment].schema.json'
+        [IO.File]::WriteAllText($jsonSchema, '{"type":"object","properties":{"replicas":{"type":"integer"}}}')
+        $text = Join-YamlLines "`n" @('---', 'replicas: 2', '---', 'replicas: several')
+
+        $path = Join-Path $TestDrive 'deployment.yaml'
+        [IO.File]::WriteAllText($path, $text)
+
+        $result = Test-OfficeYaml -LiteralPath $path -JsonSchemaPath $jsonSchema -Detailed
+        $result.IsValid | Should -BeFalse
+        $result.Code | Should -Be 'json-schema-validation-failed'
+        $result.Line | Should -Be 4
+        $result.SchemaValidation.DocumentNumber | Should -Be @(1, 2)
+        $result.SchemaValidation[0].IsValid | Should -BeTrue
+        $result.SchemaValidation[1].Findings[0].InstancePath | Should -BeExactly '/replicas'
+        $result.SchemaValidation[1].Findings[0].Keyword | Should -BeExactly 'type'
+    }
 }
 
 Describe 'Update-OfficeYaml' {
+    It 'previews a PowerShell patch and leaves the live YAML document unchanged' {
+        $text = Join-YamlLines "`n" @('# Web tier', 'spec:', '  replicas: 2 # scaled by hand')
+        $document = Open-OfficeYaml -Text $text
+        try {
+            $diff = Update-OfficeYaml -Document $document -JsonPatch @(
+                @{ op = 'replace'; path = '/spec/replicas'; value = 3 }
+            ) -Preview -PassThru
+            $diff | Should -BeOfType ([string])
+            $diff | Should -Match '(?m)^-  replicas: 2 # scaled by hand\r?$'
+            $diff | Should -Match '(?m)^\+  replicas: 3 # scaled by hand\r?$'
+            $document.ToString() | Should -BeExactly $text
+
+            $same = @(Update-OfficeYaml -Document $document -MergePatch @{ spec = @{ replicas = 2 } } -Preview)
+            $same.Count | Should -Be 0
+            $document.ToString() | Should -BeExactly $text
+        } finally {
+            Close-OfficeYaml -Document $document
+        }
+    }
+
     It 'applies a JSON Patch of hashtables in an Open block and changes only the patched lines' {
         $path = Join-Path $TestDrive 'deployment.yaml'
         $lines = @(

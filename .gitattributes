@@ -230,6 +230,11 @@ OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vtx -text -diff
 OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodg -text
 OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodp -text
 
+# Project producer files and observations are checked against exact hashes.
+OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.mpp -text -diff
+OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.xml -text -whitespace
+OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/weekly-observations.json -text -whitespace
+
 # Preserve the independent composite-font refusal fixture across checkout platforms.
 OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/CompositeTextDecoding/*.pdf -text -diff
 

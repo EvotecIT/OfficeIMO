@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -230,7 +230,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void WritePivotCacheRecords(
-            PivotTableCacheRecordsPart cacheRecordsPart,
+            ExcelPartRef cacheRecordsPart,
             IExcelSheetTabularRowSource source,
             int fieldCount,
             int firstDataRow,

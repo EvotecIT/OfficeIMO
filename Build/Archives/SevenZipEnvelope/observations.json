@@ -1,0 +1,5948 @@
+{
+  "oracle": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+  "native": {
+    "copy-plain": {
+      "header": {
+        "signature": 0,
+        "pack_start": 32,
+        "next_start": 8446,
+        "next_size": 1046,
+        "end": 9492,
+        "next_type": 1,
+        "tail": 0,
+        "start_crc": "6e2fbcb3",
+        "next_crc": "00014714"
+      },
+      "sha256": "f17dccdb7dfb633b7aedbe7f89e54c12b3a54aa551c06500d2007aa1a9db06f0",
+      "cuts": [
+        3,
+        7,
+        10,
+        14,
+        21,
+        29,
+        31,
+        32,
+        33,
+        187,
+        1200,
+        2500,
+        4223,
+        8445,
+        8446,
+        8447,
+        8451,
+        9488,
+        9491
+      ],
+      "volumes": [
+        {
+          "path": "native/copy-plain.7z.001",
+          "size": 3,
+          "sha256": "7d9efcd69cab925bb5a861ace69544c8cbb6c27a784ac6e57b6920ef4efd4075"
+        },
+        {
+          "path": "native/copy-plain.7z.002",
+          "size": 4,
+          "sha256": "bc253d7ee3028a0e5fdb1e55cb1d2805d966afbe3dd0810466b0cd023398795e"
+        },
+        {
+          "path": "native/copy-plain.7z.003",
+          "size": 3,
+          "sha256": "0d3959b2d20371c3e20ab7845d3c2c90813fdd33530d3aef3796de2dbe76d842"
+        },
+        {
+          "path": "native/copy-plain.7z.004",
+          "size": 4,
+          "sha256": "951cbe353d2642a08589b17ae5f91f87ca6ddf515ad3def704566e08fa81b7d9"
+        },
+        {
+          "path": "native/copy-plain.7z.005",
+          "size": 7,
+          "sha256": "21889ff577e1f74f788aad5aa465050f3d9da9242f6a98fc268f5e2f7850dfca"
+        },
+        {
+          "path": "native/copy-plain.7z.006",
+          "size": 8,
+          "sha256": "0b36b5b6f5e2cb4b7593c7fec18c02479a266ad1cea64d6327316f29f1ec8bac"
+        },
+        {
+          "path": "native/copy-plain.7z.007",
+          "size": 2,
+          "sha256": "c25b167fe09ee747a44ec9baf0a1b0ba63f64a6853777b58caed55e0f269eedc"
+        },
+        {
+          "path": "native/copy-plain.7z.008",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        },
+        {
+          "path": "native/copy-plain.7z.009",
+          "size": 1,
+          "sha256": "8a331fdde7032f33a71e1b2e257d80166e348e00fcb17914f48bdb57a1c63007"
+        },
+        {
+          "path": "native/copy-plain.7z.010",
+          "size": 154,
+          "sha256": "9a38324f750fd398de7f02f0545666f86d5d235e39d8b04560ba963c90a60666"
+        },
+        {
+          "path": "native/copy-plain.7z.011",
+          "size": 1013,
+          "sha256": "fda1b6e68913cd67e5e10de32b10cc89ca4926cc4abc313149f99631746c5fc6"
+        },
+        {
+          "path": "native/copy-plain.7z.012",
+          "size": 1300,
+          "sha256": "3078ba24bcbf869c20c2088906484fe8bde0322a301d9e33a949afe1d0ebdfc1"
+        },
+        {
+          "path": "native/copy-plain.7z.013",
+          "size": 1723,
+          "sha256": "c811367904cbba0a5a291db66d582a9579ede49f3ad2b4b2c91d2ebd7ea97906"
+        },
+        {
+          "path": "native/copy-plain.7z.014",
+          "size": 4222,
+          "sha256": "12b8e0c94d9629a42693eea094cc5d8a630c5391e2eff7ae0409ff187c733a43"
+        },
+        {
+          "path": "native/copy-plain.7z.015",
+          "size": 1,
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+        },
+        {
+          "path": "native/copy-plain.7z.016",
+          "size": 1,
+          "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+        },
+        {
+          "path": "native/copy-plain.7z.017",
+          "size": 4,
+          "sha256": "f018b940542055c41f1a9e58b79eb62f59aec6f707316e0b678216916778c28a"
+        },
+        {
+          "path": "native/copy-plain.7z.018",
+          "size": 1037,
+          "sha256": "9419dfafb95dc03de13c8910127a6dd6e9bc7182e07f96f3118e40dd864e50e6"
+        },
+        {
+          "path": "native/copy-plain.7z.019",
+          "size": 3,
+          "sha256": "3e71b7d445f531fe5153a1b4753fe0637e207e1d3c92c5761d92d3e62c5b0e93"
+        },
+        {
+          "path": "native/copy-plain.7z.020",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        }
+      ],
+      "default": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 3",
+            "Volumes = 20",
+            "Total Physical Size = 9492",
+            "Type = 7z",
+            "Physical Size = 9492",
+            "Headers Size = 1078",
+            "Method = Copy",
+            "Solid = -",
+            "Blocks = 12",
+            "Method = ",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy",
+            "Method = Copy"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 3",
+            "Volumes = 20",
+            "Total Physical Size = 9492",
+            "Type = 7z",
+            "Physical Size = 9492",
+            "Headers Size = 1078",
+            "Method = Copy",
+            "Solid = -",
+            "Blocks = 12"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        }
+      },
+      "explicit_nested": {
+        "exit": 0,
+        "facts": [
+          "Type = Split",
+          "Physical Size = 3",
+          "Volumes = 20",
+          "Total Physical Size = 9492",
+          "Type = 7z",
+          "Physical Size = 9492",
+          "Headers Size = 1078",
+          "Method = Copy",
+          "Solid = -",
+          "Blocks = 12"
+        ],
+        "diagnostics": []
+      },
+      "inner_only": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: native/copy-plain.7z.001",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "split_raw_sha256": "f17dccdb7dfb633b7aedbe7f89e54c12b3a54aa551c06500d2007aa1a9db06f0",
+      "extracted": {
+        "a-data.bin": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "b-solid-neighbor.bin": {
+          "exit": 0,
+          "bytes": 3326,
+          "sha256": "63efcd938303faa1ecf9b7310939dcd9fbc798aa41f90cf585c8fbb6f5c24308",
+          "matches": true,
+          "diagnostic": []
+        },
+        "c-empty.bin": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-00-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 8,
+          "sha256": "52e6666efd45b3ad6cf70c01c6186d992b448108428da618a8aca33a6dfc3d21",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-01-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 16,
+          "sha256": "af9f4bd8fe3551710f98fca429954e88b0c5dba44e655660977510d3f8a05bc6",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-02-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 24,
+          "sha256": "953dd62a51a005943f60d5248b6db94565705f9e4960d748ad7fc7d89cbaa376",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-03-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 32,
+          "sha256": "35b746e86e46f7d3696d7cd861a0a021b7d926bdfb13b0ee94fe8971be9ae894",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-04-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 40,
+          "sha256": "dda4547116e59c22f9495fc039f143eb00214c2f819afc02c36c8ac70693d758",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-05-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 48,
+          "sha256": "9fe5b1f5da72b7db043b9d60e5792fcb15c3c6f9dfcc76c08f3f92a06b18df14",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-06-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 56,
+          "sha256": "2b7431db07cb027817f5baf492b0fac84a5b1c83ed4ea3144e68ec075e056394",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-07-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 64,
+          "sha256": "70929cd0153fd8bedeb46ddb22d00557d4968a4616f706704cc12e037b6866e8",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-08-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 72,
+          "sha256": "3caaac18ff1c8312dff04eaa0bab349b6d7589073989c298cd4c23ff120fd449",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-09-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 80,
+          "sha256": "df0906edd423bc6c6935abffa163669b263781269f5a335351f41ec2e181b9b5",
+          "matches": true,
+          "diagnostic": []
+        }
+      }
+    },
+    "lzma2-nonsolid-plain": {
+      "header": {
+        "signature": 0,
+        "pack_start": 32,
+        "next_start": 6384,
+        "next_size": 1062,
+        "end": 7446,
+        "next_type": 1,
+        "tail": 0,
+        "start_crc": "bab1c34f",
+        "next_crc": "5c618ef6"
+      },
+      "sha256": "db88fa6374c2d202b57d3fe90220b1d8780e4485040b35f4371f66eb809afc32",
+      "cuts": [
+        3,
+        7,
+        10,
+        14,
+        21,
+        29,
+        31,
+        32,
+        33,
+        187,
+        1200,
+        2500,
+        3192,
+        6383,
+        6384,
+        6385,
+        6389,
+        7442,
+        7445
+      ],
+      "volumes": [
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.001",
+          "size": 3,
+          "sha256": "7d9efcd69cab925bb5a861ace69544c8cbb6c27a784ac6e57b6920ef4efd4075"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.002",
+          "size": 4,
+          "sha256": "bc253d7ee3028a0e5fdb1e55cb1d2805d966afbe3dd0810466b0cd023398795e"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.003",
+          "size": 3,
+          "sha256": "3fec825b90ac7718c63ea82e33dd43f2ca03939fa05357982db58b66ac37ce0f"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.004",
+          "size": 4,
+          "sha256": "4462983b29ce24a463a0a53890cdd83a5d860fc28e3ce2d2d85192aa37a805c5"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.005",
+          "size": 7,
+          "sha256": "5bd6c6b67a8f45fc2226c1ca0765419636f7e61f95493516a2840e91ec83511c"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.006",
+          "size": 8,
+          "sha256": "c08427d2e0c75c3a6ca39c85f00884c8993b97433e97edacd6798d3e4591343e"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.007",
+          "size": 2,
+          "sha256": "fb7a7c5163d6c91834c1edc4350e20eb4777ff62deb7d2f89f3044b4898ce6e6"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.008",
+          "size": 1,
+          "sha256": "a9253dc8529dd214e5f22397888e78d3390daa47593e26f68c18f97fd7a3876b"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.009",
+          "size": 1,
+          "sha256": "7d8c5da7fd418379048e430b33dc8ffcda739e44326b8a5d647dc0ad81ed2157"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.010",
+          "size": 154,
+          "sha256": "b0a3c3aa28299eabbae6b70049b3b025c5cc50f9d6f831950c5bd80a144c31ad"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.011",
+          "size": 1013,
+          "sha256": "302df90290b3254f5ff9f744890af8f9492a4e264149494516ecdaaf236e7879"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.012",
+          "size": 1300,
+          "sha256": "b08841d2542f37e4fc61513011ea45d87d272762d9d5d9109104814c2629f399"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.013",
+          "size": 692,
+          "sha256": "906b1917795de2b9472edf3d5a698d611af229b97662e7c7b42648ff38af9f4c"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.014",
+          "size": 3191,
+          "sha256": "ec99705cf60a441fd61ea80e8f3251b10947ba6f919cf61aba7d4895f0a409eb"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.015",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.016",
+          "size": 1,
+          "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.017",
+          "size": 4,
+          "sha256": "f018b940542055c41f1a9e58b79eb62f59aec6f707316e0b678216916778c28a"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.018",
+          "size": 1053,
+          "sha256": "a4a9dfacd559dc2190318f56c9c151e33b6db5a7a4a36a337ebc040fbdd799df"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.019",
+          "size": 3,
+          "sha256": "3e71b7d445f531fe5153a1b4753fe0637e207e1d3c92c5761d92d3e62c5b0e93"
+        },
+        {
+          "path": "native/lzma2-nonsolid-plain.7z.020",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        }
+      ],
+      "default": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 3",
+            "Volumes = 20",
+            "Total Physical Size = 7446",
+            "Type = 7z",
+            "Physical Size = 7446",
+            "Headers Size = 1094",
+            "Method = LZMA2:12",
+            "Solid = -",
+            "Blocks = 12",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 3",
+            "Volumes = 20",
+            "Total Physical Size = 7446",
+            "Type = 7z",
+            "Physical Size = 7446",
+            "Headers Size = 1094",
+            "Method = LZMA2:12",
+            "Solid = -",
+            "Blocks = 12"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        }
+      },
+      "explicit_nested": {
+        "exit": 0,
+        "facts": [
+          "Type = Split",
+          "Physical Size = 3",
+          "Volumes = 20",
+          "Total Physical Size = 7446",
+          "Type = 7z",
+          "Physical Size = 7446",
+          "Headers Size = 1094",
+          "Method = LZMA2:12",
+          "Solid = -",
+          "Blocks = 12"
+        ],
+        "diagnostics": []
+      },
+      "inner_only": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: native/lzma2-nonsolid-plain.7z.001",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "split_raw_sha256": "db88fa6374c2d202b57d3fe90220b1d8780e4485040b35f4371f66eb809afc32",
+      "extracted": {
+        "a-data.bin": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "b-solid-neighbor.bin": {
+          "exit": 0,
+          "bytes": 3326,
+          "sha256": "63efcd938303faa1ecf9b7310939dcd9fbc798aa41f90cf585c8fbb6f5c24308",
+          "matches": true,
+          "diagnostic": []
+        },
+        "c-empty.bin": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-00-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 8,
+          "sha256": "52e6666efd45b3ad6cf70c01c6186d992b448108428da618a8aca33a6dfc3d21",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-01-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 16,
+          "sha256": "af9f4bd8fe3551710f98fca429954e88b0c5dba44e655660977510d3f8a05bc6",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-02-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 24,
+          "sha256": "953dd62a51a005943f60d5248b6db94565705f9e4960d748ad7fc7d89cbaa376",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-03-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 32,
+          "sha256": "35b746e86e46f7d3696d7cd861a0a021b7d926bdfb13b0ee94fe8971be9ae894",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-04-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 40,
+          "sha256": "dda4547116e59c22f9495fc039f143eb00214c2f819afc02c36c8ac70693d758",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-05-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 48,
+          "sha256": "9fe5b1f5da72b7db043b9d60e5792fcb15c3c6f9dfcc76c08f3f92a06b18df14",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-06-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 56,
+          "sha256": "2b7431db07cb027817f5baf492b0fac84a5b1c83ed4ea3144e68ec075e056394",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-07-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 64,
+          "sha256": "70929cd0153fd8bedeb46ddb22d00557d4968a4616f706704cc12e037b6866e8",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-08-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 72,
+          "sha256": "3caaac18ff1c8312dff04eaa0bab349b6d7589073989c298cd4c23ff120fd449",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-09-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 80,
+          "sha256": "df0906edd423bc6c6935abffa163669b263781269f5a335351f41ec2e181b9b5",
+          "matches": true,
+          "diagnostic": []
+        }
+      }
+    },
+    "lzma2-solid-encoded": {
+      "header": {
+        "signature": 0,
+        "pack_start": 32,
+        "next_start": 6412,
+        "next_size": 35,
+        "end": 6447,
+        "next_type": 23,
+        "tail": 0,
+        "start_crc": "5662b0a0",
+        "next_crc": "302afc76",
+        "encoded_metadata": {
+          "start": 6159,
+          "end": 6412,
+          "sizes": [
+            253
+          ]
+        }
+      },
+      "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "cuts": [
+        3,
+        7,
+        10,
+        14,
+        21,
+        29,
+        31,
+        32,
+        33,
+        187,
+        1200,
+        2500,
+        3206,
+        6158,
+        6159,
+        6160,
+        6285,
+        6411,
+        6412,
+        6413,
+        6417,
+        6443,
+        6446
+      ],
+      "volumes": [
+        {
+          "path": "native/lzma2-solid-encoded.7z.001",
+          "size": 3,
+          "sha256": "7d9efcd69cab925bb5a861ace69544c8cbb6c27a784ac6e57b6920ef4efd4075"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.002",
+          "size": 4,
+          "sha256": "bc253d7ee3028a0e5fdb1e55cb1d2805d966afbe3dd0810466b0cd023398795e"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.003",
+          "size": 3,
+          "sha256": "4cba9d2e2ca9bfe2455222ff4bfc126111895a5e6cd149d4133a25bfd328fc86"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.004",
+          "size": 4,
+          "sha256": "9a72881460e8bbaecaa08e939881f17ae6c1122d3a48caaad81c3e45e3099b93"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.005",
+          "size": 7,
+          "sha256": "a7ba4f96b8ffc0266171699ad3b0437362ab599228cdecd9cee11ac504701daa"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.006",
+          "size": 8,
+          "sha256": "0fab8cc79b5e880c28c37b6e34164aa96c98dfe689b9cf459c9ac4fea339bc1b"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.007",
+          "size": 2,
+          "sha256": "7f2c5632eb74979b95a850e94411da3058136c96e1a845ffb4721b09ca5f2c06"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.008",
+          "size": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.009",
+          "size": 1,
+          "sha256": "7d8c5da7fd418379048e430b33dc8ffcda739e44326b8a5d647dc0ad81ed2157"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.010",
+          "size": 154,
+          "sha256": "66281c8ff6790f1ed9867e2ad7b98849fc129be506b6c2ce871380a56455b00e"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.011",
+          "size": 1013,
+          "sha256": "302df90290b3254f5ff9f744890af8f9492a4e264149494516ecdaaf236e7879"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.012",
+          "size": 1300,
+          "sha256": "b08841d2542f37e4fc61513011ea45d87d272762d9d5d9109104814c2629f399"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.013",
+          "size": 706,
+          "sha256": "56d9874b66b7d7689e05b54947ad7151d6ae958c4ea3cb1ff4035c2c62ee844d"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.014",
+          "size": 2952,
+          "sha256": "77f3fe8adb9b122a7b75bfb8711f4b37f6e4ae4d85249643dfe33e9d2986bc32"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.015",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.016",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.017",
+          "size": 125,
+          "sha256": "00faf0e9efa3b86305bdb3e9850db5c38a1d9f986e682f48974f3d00f1b84bb5"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.018",
+          "size": 126,
+          "sha256": "26cc376d5d0058f7d007919a4fd9904f5ffaa971d68b6e4ee79b45571c502f5e"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.019",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.020",
+          "size": 1,
+          "sha256": "8f11b05da785e43e713d03774c6bd3405d99cd3024af334ffd68db663aa37034"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.021",
+          "size": 4,
+          "sha256": "ca269a21801f7d58b2046ce1eb8ea50c79cd7f1d55bb710546bafdd5444d07c9"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.022",
+          "size": 26,
+          "sha256": "dc2f6bc5cf62381f2367bad7a1fad836ae988669baab7e0cc1abd14c3a25d334"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.023",
+          "size": 3,
+          "sha256": "885fde38bda15b1abd808e0511a91eb03c32bb322163ff476cbc256a0676ccf3"
+        },
+        {
+          "path": "native/lzma2-solid-encoded.7z.024",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        }
+      ],
+      "default": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 3",
+            "Volumes = 24",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 3",
+            "Volumes = 24",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        }
+      },
+      "explicit_nested": {
+        "exit": 0,
+        "facts": [
+          "Type = Split",
+          "Physical Size = 3",
+          "Volumes = 24",
+          "Total Physical Size = 6447",
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "inner_only": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: native/lzma2-solid-encoded.7z.001",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "split_raw_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "extracted": {
+        "a-data.bin": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "b-solid-neighbor.bin": {
+          "exit": 0,
+          "bytes": 3326,
+          "sha256": "63efcd938303faa1ecf9b7310939dcd9fbc798aa41f90cf585c8fbb6f5c24308",
+          "matches": true,
+          "diagnostic": []
+        },
+        "c-empty.bin": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-00-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 8,
+          "sha256": "52e6666efd45b3ad6cf70c01c6186d992b448108428da618a8aca33a6dfc3d21",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-01-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 16,
+          "sha256": "af9f4bd8fe3551710f98fca429954e88b0c5dba44e655660977510d3f8a05bc6",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-02-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 24,
+          "sha256": "953dd62a51a005943f60d5248b6db94565705f9e4960d748ad7fc7d89cbaa376",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-03-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 32,
+          "sha256": "35b746e86e46f7d3696d7cd861a0a021b7d926bdfb13b0ee94fe8971be9ae894",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-04-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 40,
+          "sha256": "dda4547116e59c22f9495fc039f143eb00214c2f819afc02c36c8ac70693d758",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-05-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 48,
+          "sha256": "9fe5b1f5da72b7db043b9d60e5792fcb15c3c6f9dfcc76c08f3f92a06b18df14",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-06-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 56,
+          "sha256": "2b7431db07cb027817f5baf492b0fac84a5b1c83ed4ea3144e68ec075e056394",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-07-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 64,
+          "sha256": "70929cd0153fd8bedeb46ddb22d00557d4968a4616f706704cc12e037b6866e8",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-08-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 72,
+          "sha256": "3caaac18ff1c8312dff04eaa0bab349b6d7589073989c298cd4c23ff120fd449",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-09-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 80,
+          "sha256": "df0906edd423bc6c6935abffa163669b263781269f5a335351f41ec2e181b9b5",
+          "matches": true,
+          "diagnostic": []
+        }
+      }
+    },
+    "lzma-solid-encoded": {
+      "header": {
+        "signature": 0,
+        "pack_start": 32,
+        "next_start": 6408,
+        "next_size": 35,
+        "end": 6443,
+        "next_type": 23,
+        "tail": 0,
+        "start_crc": "79296c38",
+        "next_crc": "9f55b001",
+        "encoded_metadata": {
+          "start": 6152,
+          "end": 6408,
+          "sizes": [
+            256
+          ]
+        }
+      },
+      "sha256": "92fc4a16abc706d8f94a660a23bac4b0b07c1117f273059af50f2a595eb72c1d",
+      "cuts": [
+        3,
+        7,
+        10,
+        14,
+        21,
+        29,
+        31,
+        32,
+        33,
+        187,
+        1200,
+        2500,
+        3204,
+        6151,
+        6152,
+        6153,
+        6280,
+        6407,
+        6408,
+        6409,
+        6413,
+        6439,
+        6442
+      ],
+      "volumes": [
+        {
+          "path": "native/lzma-solid-encoded.7z.001",
+          "size": 3,
+          "sha256": "7d9efcd69cab925bb5a861ace69544c8cbb6c27a784ac6e57b6920ef4efd4075"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.002",
+          "size": 4,
+          "sha256": "bc253d7ee3028a0e5fdb1e55cb1d2805d966afbe3dd0810466b0cd023398795e"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.003",
+          "size": 3,
+          "sha256": "25e1528a2cfc80527bc4de558bb89716eeb185b02c0a8c66e4834bf2fc1d7a54"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.004",
+          "size": 4,
+          "sha256": "6eddff01e3d2d5bf9697756b1cc16c5c31e546cc28b7a58558cb5dd9827503be"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.005",
+          "size": 7,
+          "sha256": "a7ba4f96b8ffc0266171699ad3b0437362ab599228cdecd9cee11ac504701daa"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.006",
+          "size": 8,
+          "sha256": "cd2662154e6d76b2b2b92e70c0cac3ccf534f9b74eb5b89819ec509083d00a50"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.007",
+          "size": 2,
+          "sha256": "d4a04c457198161e926c972542265ddee3457104bc124c646b5c5d15b7c286ad"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.008",
+          "size": 1,
+          "sha256": "1f184f101c67d585ba00d24cfde36863f747fbab9e84af7760ec771e9b36ca51"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.009",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.010",
+          "size": 154,
+          "sha256": "c66ebc8714c47d52f964a8d0478ca3a641f6fe997bcf7c009e16c27a466dac49"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.011",
+          "size": 1013,
+          "sha256": "5d0f38e2eb2dfe3b0585e8e2ba32a9ec7907dad1d65e47ad0f9aa5989ad9fec2"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.012",
+          "size": 1300,
+          "sha256": "57bf3a8fd685c83257a18836532e5bfa13da9312824818101cdf8292d275dbde"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.013",
+          "size": 704,
+          "sha256": "e77806c9aac68b24e0cda62b6475bd369fd3ea302a491bab46114e8a9ae11f41"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.014",
+          "size": 2947,
+          "sha256": "6c8cf3b499eadd208d67ebed10946036523221957c2c39ae4e229408d39140eb"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.015",
+          "size": 1,
+          "sha256": "b0b2988b6bbe724bacda5e9e524736de0bc7dae41c46b4213c50e1d35d4e5f13"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.016",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.017",
+          "size": 127,
+          "sha256": "e7c96033d38d0b86ba4627940fe9f352aece79fa96a2079fb87cf96d462e061c"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.018",
+          "size": 127,
+          "sha256": "345c342e9bd749519b5ef7d0c7d2110a21afafd28fcab4c830ea00343aea1f74"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.019",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.020",
+          "size": 1,
+          "sha256": "8f11b05da785e43e713d03774c6bd3405d99cd3024af334ffd68db663aa37034"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.021",
+          "size": 4,
+          "sha256": "f7df1e00c2c73656c2bb0a067fc646e0f580f74294e5500393e53ec3827fc2a4"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.022",
+          "size": 26,
+          "sha256": "57398cf8bb14dbf3ce07f1b40c0aea7fa8c1213aeccb850c9d8ac87c02c3e3e9"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.023",
+          "size": 3,
+          "sha256": "1f1c160598e16d4f12512076f986be30be5bb4ca537d088a006abf15807624d9"
+        },
+        {
+          "path": "native/lzma-solid-encoded.7z.024",
+          "size": 1,
+          "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        }
+      ],
+      "default": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 3",
+            "Volumes = 24",
+            "Total Physical Size = 6443",
+            "Type = 7z",
+            "Physical Size = 6443",
+            "Headers Size = 323",
+            "Method = LZMA:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12",
+            "Method = LZMA:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 3",
+            "Volumes = 24",
+            "Total Physical Size = 6443",
+            "Type = 7z",
+            "Physical Size = 6443",
+            "Headers Size = 323",
+            "Method = LZMA:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        }
+      },
+      "explicit_nested": {
+        "exit": 0,
+        "facts": [
+          "Type = Split",
+          "Physical Size = 3",
+          "Volumes = 24",
+          "Total Physical Size = 6443",
+          "Type = 7z",
+          "Physical Size = 6443",
+          "Headers Size = 323",
+          "Method = LZMA:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "inner_only": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: native/lzma-solid-encoded.7z.001",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "split_raw_sha256": "92fc4a16abc706d8f94a660a23bac4b0b07c1117f273059af50f2a595eb72c1d",
+      "extracted": {
+        "a-data.bin": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "b-solid-neighbor.bin": {
+          "exit": 0,
+          "bytes": 3326,
+          "sha256": "63efcd938303faa1ecf9b7310939dcd9fbc798aa41f90cf585c8fbb6f5c24308",
+          "matches": true,
+          "diagnostic": []
+        },
+        "c-empty.bin": {
+          "exit": 0,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-00-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 8,
+          "sha256": "52e6666efd45b3ad6cf70c01c6186d992b448108428da618a8aca33a6dfc3d21",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-01-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 16,
+          "sha256": "af9f4bd8fe3551710f98fca429954e88b0c5dba44e655660977510d3f8a05bc6",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-02-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 24,
+          "sha256": "953dd62a51a005943f60d5248b6db94565705f9e4960d748ad7fc7d89cbaa376",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-03-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 32,
+          "sha256": "35b746e86e46f7d3696d7cd861a0a021b7d926bdfb13b0ee94fe8971be9ae894",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-04-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 40,
+          "sha256": "dda4547116e59c22f9495fc039f143eb00214c2f819afc02c36c8ac70693d758",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-05-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 48,
+          "sha256": "9fe5b1f5da72b7db043b9d60e5792fcb15c3c6f9dfcc76c08f3f92a06b18df14",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-06-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 56,
+          "sha256": "2b7431db07cb027817f5baf492b0fac84a5b1c83ed4ea3144e68ec075e056394",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-07-same-long-shared-stem-01.txt": {
+          "exit": 0,
+          "bytes": 64,
+          "sha256": "70929cd0153fd8bedeb46ddb22d00557d4968a4616f706704cc12e037b6866e8",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-08-same-long-shared-stem-02.txt": {
+          "exit": 0,
+          "bytes": 72,
+          "sha256": "3caaac18ff1c8312dff04eaa0bab349b6d7589073989c298cd4c23ff120fd449",
+          "matches": true,
+          "diagnostic": []
+        },
+        "meta-09-same-long-shared-stem-00.txt": {
+          "exit": 0,
+          "bytes": 80,
+          "sha256": "df0906edd423bc6c6935abffa163669b263781269f5a335351f41ec2e181b9b5",
+          "matches": true,
+          "diagnostic": []
+        }
+      }
+    }
+  },
+  "split_variants": {
+    "ordered": {
+      "part_lengths": {
+        "1": 37,
+        "2": 6356,
+        "3": 48,
+        "4": 6
+      },
+      "numeric_concat_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "numeric_concat_matches": true,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 4",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 4",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "open-first-as-split": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 4",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "open-second-alone": {
+          "list": {
+            "exit": 2,
+            "facts": [],
+            "diagnostics": [
+              "Errors: 1",
+              "ERROR: split-variants/ordered/case.7z.002 : Cannot open the file as archive"
+            ]
+          },
+          "test": {
+            "exit": 2,
+            "facts": [],
+            "diagnostics": [
+              "ERROR: split-variants/ordered/case.7z.002"
+            ]
+          },
+          "member": {
+            "exit": 2,
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "matches": false,
+            "diagnostic": [
+              "ERROR: split-variants/ordered/case.7z.002",
+              "Cannot open the file as archive"
+            ]
+          }
+        },
+        "explicit-reverse-operands": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: split-variants/ordered/case.7z.004"
+          ]
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+          "identical": true
+        }
+      }
+    },
+    "created-reverse": {
+      "part_lengths": {
+        "4": 6,
+        "3": 48,
+        "2": 6356,
+        "1": 37
+      },
+      "numeric_concat_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "numeric_concat_matches": true,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 4",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 4",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+          "identical": true
+        }
+      }
+    },
+    "rename-swap-data": {
+      "part_lengths": {
+        "1": 37,
+        "2": 48,
+        "3": 6356,
+        "4": 6
+      },
+      "numeric_concat_sha256": "80477117f01dd611f19ab45e379c2ea057a9b872aa075c8e48fec87dfc2a60ae",
+      "numeric_concat_matches": false,
+      "probes": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: split-variants/rename-swap-data/case.7z.001 : case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Headers Error"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: split-variants/rename-swap-data/case.7z.001",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Headers Error"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: split-variants/rename-swap-data/case.7z.001",
+            "case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Headers Error"
+          ]
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "80477117f01dd611f19ab45e379c2ea057a9b872aa075c8e48fec87dfc2a60ae",
+          "identical": false
+        }
+      }
+    },
+    "missing-middle": {
+      "part_lengths": {
+        "1": 37,
+        "3": 48,
+        "4": 6
+      },
+      "numeric_concat_sha256": "e7c877457df00c2673a4e14e919afccfe81badaca5dc766089af1a5590766eba",
+      "numeric_concat_matches": false,
+      "probes": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: split-variants/missing-middle/case.7z.001 : case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: split-variants/missing-middle/case.7z.001",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: split-variants/missing-middle/case.7z.001",
+            "case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 37,
+          "sha256": "b8be895af3fb403a6b3667780f2dcb44bb5f65caca943f034b57c1f33c13e3f7",
+          "identical": false
+        }
+      }
+    },
+    "missing-last": {
+      "part_lengths": {
+        "1": 37,
+        "2": 6356,
+        "3": 48
+      },
+      "numeric_concat_sha256": "4e691669e6a79902cd9a07710ee71e7db92ad402ac4c87f291792cc7b47b5145",
+      "numeric_concat_matches": false,
+      "probes": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: split-variants/missing-last/case.7z.001 : case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: split-variants/missing-last/case.7z.001",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: split-variants/missing-last/case.7z.001",
+            "case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6441,
+          "sha256": "4e691669e6a79902cd9a07710ee71e7db92ad402ac4c87f291792cc7b47b5145",
+          "identical": false
+        }
+      }
+    },
+    "missing-first": {
+      "part_lengths": {
+        "2": 6356,
+        "3": 48,
+        "4": 6
+      },
+      "numeric_concat_sha256": "a0fd83c2d49ca841887c968f2bb7076b071363c8918ac55f9e730b2ad46720e1",
+      "numeric_concat_matches": false,
+      "probes": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: split-variants/missing-first/case.7z.002 : Cannot open the file as archive"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: split-variants/missing-first/case.7z.002"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: split-variants/missing-first/case.7z.002",
+            "Cannot open the file as archive"
+          ]
+        },
+        "split-only": {
+          "exit": 2,
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "identical": false
+        }
+      }
+    },
+    "gap-after-extent": {
+      "part_lengths": {
+        "1": 6447,
+        "3": 19
+      },
+      "numeric_concat_sha256": "0e6b657abf2e6e2c1bec14802950539a0f01f62c62bc7bf0faf4f3a51910e564",
+      "numeric_concat_matches": false,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 6447",
+            "Volumes = 1",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 6447",
+            "Volumes = 1",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+          "identical": true
+        }
+      }
+    },
+    "empty-intermediate-lossless": {
+      "part_lengths": {
+        "1": 37,
+        "2": 0,
+        "3": 6356,
+        "4": 48,
+        "5": 6
+      },
+      "numeric_concat_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "numeric_concat_matches": true,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 5",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 5",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+          "identical": true
+        }
+      }
+    },
+    "empty-intermediate-missing-data": {
+      "part_lengths": {
+        "1": 37,
+        "2": 0,
+        "3": 48,
+        "4": 6
+      },
+      "numeric_concat_sha256": "e7c877457df00c2673a4e14e919afccfe81badaca5dc766089af1a5590766eba",
+      "numeric_concat_matches": false,
+      "probes": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: split-variants/empty-intermediate-missing-data/case.7z.001 : case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: split-variants/empty-intermediate-missing-data/case.7z.001",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: split-variants/empty-intermediate-missing-data/case.7z.001",
+            "case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Unexpected end of archive"
+          ]
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 91,
+          "sha256": "e7c877457df00c2673a4e14e919afccfe81badaca5dc766089af1a5590766eba",
+          "identical": false
+        }
+      }
+    },
+    "empty-first": {
+      "part_lengths": {
+        "1": 0,
+        "2": 37,
+        "3": 6356,
+        "4": 48,
+        "5": 6
+      },
+      "numeric_concat_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "numeric_concat_matches": true,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 0",
+            "Volumes = 5",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 0",
+            "Volumes = 5",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+          "identical": true
+        }
+      }
+    },
+    "empty-last": {
+      "part_lengths": {
+        "1": 37,
+        "2": 6356,
+        "3": 48,
+        "4": 6,
+        "5": 0
+      },
+      "numeric_concat_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "numeric_concat_matches": true,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 5",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 5",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+          "identical": true
+        }
+      }
+    },
+    "contiguous-extra-bytes": {
+      "part_lengths": {
+        "1": 37,
+        "2": 6356,
+        "3": 48,
+        "4": 6,
+        "5": 23
+      },
+      "numeric_concat_sha256": "e2913757b922b7fe9a46c7320eb5242f37eac8808d5c532350345fbe48b0dcba",
+      "numeric_concat_matches": false,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 5",
+            "Total Physical Size = 6470",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Tail Size = 23",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": [
+            "WARNINGS:",
+            "There are data after the end of archive",
+            "Warnings: 1"
+          ]
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 5",
+            "Total Physical Size = 6470",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Tail Size = 23",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": [
+            "WARNINGS:",
+            "There are data after the end of archive",
+            "WARNINGS:",
+            "There are data after the end of archive",
+            "Archives with Warnings: 1",
+            "Warnings: 1"
+          ]
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6470,
+          "sha256": "e2913757b922b7fe9a46c7320eb5242f37eac8808d5c532350345fbe48b0dcba",
+          "identical": false
+        }
+      }
+    },
+    "extra-unused-zero-suffix": {
+      "part_lengths": {
+        "0": 11,
+        "1": 6447
+      },
+      "numeric_concat_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "numeric_concat_matches": true,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 6447",
+            "Volumes = 1",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 6447",
+            "Volumes = 1",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+          "identical": true
+        }
+      }
+    },
+    "raw-complete-first-only": {
+      "part_lengths": {
+        "1": 6447
+      },
+      "numeric_concat_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "numeric_concat_matches": true,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 6447",
+            "Volumes = 1",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 6447",
+            "Volumes = 1",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+          "identical": true
+        }
+      }
+    },
+    "zero-start-multivolume": {
+      "part_lengths": {
+        "1": 37,
+        "2": 6356,
+        "3": 48,
+        "4": 6
+      },
+      "numeric_concat_sha256": "fa6c800a0c0333624fd04bad7053c30e96cdd17351c538d6f535e16ef3b58e62",
+      "numeric_concat_matches": false,
+      "probes": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 4",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": [
+            "WARNINGS:",
+            "Headers Error",
+            "Warnings: 1"
+          ]
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 37",
+            "Volumes = 4",
+            "Total Physical Size = 6447",
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": [
+            "WARNINGS:",
+            "Headers Error",
+            "WARNINGS:",
+            "Headers Error",
+            "Archives with Warnings: 1",
+            "Warnings: 1"
+          ]
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        },
+        "split-only": {
+          "exit": 0,
+          "length": 6447,
+          "sha256": "fa6c800a0c0333624fd04bad7053c30e96cdd17351c538d6f535e16ef3b58e62",
+          "identical": false
+        }
+      }
+    }
+  },
+  "prefix_variants": {
+    "offset-zero": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": []
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "1491fe675c0638b5a13b41474058dcb09eb154454f455cdab5b1d9a64d385f3c",
+      "supplied_offsets": [
+        0,
+        6447
+      ]
+    },
+    "plain-inert-prefix": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 101",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": []
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 101",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "1cee61b8149870a3707ded35e0396afc376ce9b8a83a61b9293bd956ffeccc79",
+      "supplied_offsets": [
+        101,
+        6548
+      ],
+      "default": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: prefix/plain-inert-prefix.7z : prefix/plain-inert-prefix.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: prefix/plain-inert-prefix.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: prefix/plain-inert-prefix.7z",
+            "prefix/plain-inert-prefix.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Is not archive"
+          ]
+        }
+      }
+    },
+    "one-byte-prefix": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 1",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": []
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 1",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "f95d49361916b1dfb90bba0dfb256138dfe9a43058b79c7e9c54eb5461aa5dd3",
+      "supplied_offsets": [
+        1,
+        6448
+      ]
+    },
+    "aligned-prefix": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 4096",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": []
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 4096",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "06ddcf984bad6b26e5448e4d15466a9c0f4fdef86cc4648a45852a5669af3cf0",
+      "supplied_offsets": [
+        4096,
+        10543
+      ]
+    },
+    "bare-tail": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Tail Size = 35",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Warnings: 1"
+        ]
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Tail Size = 35",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Archives with Warnings: 1",
+          "Warnings: 1"
+        ]
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "34ed7afc7d1c171a39818f40979e817fb71fe086371eed5fed58222ffc87a5fb",
+      "supplied_offsets": [
+        0,
+        6447
+      ]
+    },
+    "prefixed-tail": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 101",
+          "Physical Size = 6447",
+          "Tail Size = 35",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Warnings: 1"
+        ]
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 101",
+          "Physical Size = 6447",
+          "Tail Size = 35",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Archives with Warnings: 1",
+          "Warnings: 1"
+        ]
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "31c2bb3aeff2fcf41f3e1a6f8150cc775f96d9b5b485f81dd6bb802744be97c7",
+      "supplied_offsets": [
+        101,
+        6548
+      ],
+      "default": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: prefix/prefixed-tail.7z : prefix/prefixed-tail.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: prefix/prefixed-tail.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: prefix/prefixed-tail.7z",
+            "prefix/prefixed-tail.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Is not archive"
+          ]
+        }
+      }
+    },
+    "bare-two-valid": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Tail Size = 188",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Warnings: 1"
+        ]
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Tail Size = 188",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Archives with Warnings: 1",
+          "Warnings: 1"
+        ]
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "ee5d95dfc0bd8833bf09ad94b338f0280d8b035f6f773c74b77a23ce705ab03c",
+      "supplied_offsets": [
+        0,
+        6447
+      ]
+    },
+    "prefixed-two-valid": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 101",
+          "Physical Size = 6447",
+          "Tail Size = 188",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Warnings: 1"
+        ]
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 101",
+          "Physical Size = 6447",
+          "Tail Size = 188",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Archives with Warnings: 1",
+          "Warnings: 1"
+        ]
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "1884b716b4fa84ff92df5d4f2f188b93f0b7d4cc0d8f44c9cd0ecb15d0563bda",
+      "supplied_offsets": [
+        101,
+        6548
+      ],
+      "default": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: prefix/prefixed-two-valid.7z : prefix/prefixed-two-valid.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: prefix/prefixed-two-valid.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: prefix/prefixed-two-valid.7z",
+            "prefix/prefixed-two-valid.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Is not archive"
+          ]
+        }
+      }
+    },
+    "offset-adjusted-incorrectly": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/offset-adjusted-incorrectly.7z : prefix/offset-adjusted-incorrectly.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Unexpected end of archive"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/offset-adjusted-incorrectly.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Unexpected end of archive"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/offset-adjusted-incorrectly.7z",
+          "prefix/offset-adjusted-incorrectly.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Unexpected end of archive"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "0dc7a42911a6f8b6fbe244e1a3041e511815d3707b69fab84207878971f27ee8",
+      "supplied_offsets": [
+        101,
+        6548
+      ]
+    },
+    "start-crc-only-invalid": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/start-crc-only-invalid.7z : prefix/start-crc-only-invalid.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/start-crc-only-invalid.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/start-crc-only-invalid.7z",
+          "prefix/start-crc-only-invalid.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "6f62d1f7a3d0a78b84be9bf38c41ed7705fc6bbe42e3459a21b3df4103c42e26",
+      "supplied_offsets": [
+        101,
+        6548
+      ]
+    },
+    "next-crc-only-invalid": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/next-crc-only-invalid.7z : prefix/next-crc-only-invalid.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/next-crc-only-invalid.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/next-crc-only-invalid.7z",
+          "prefix/next-crc-only-invalid.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "1218b62909cb2ddef3d00bda1f8d60099f33ab856420316b64a12e91b2485bcc",
+      "supplied_offsets": [
+        101,
+        6548
+      ]
+    },
+    "next-header-byte-corrupt": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/next-header-byte-corrupt.7z : prefix/next-header-byte-corrupt.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/next-header-byte-corrupt.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/next-header-byte-corrupt.7z",
+          "prefix/next-header-byte-corrupt.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "12d4f3f6f4e900abe1f69e74f65a6a1617649d08377bb9c547ebecace3d7885c",
+      "supplied_offsets": [
+        101,
+        6548
+      ]
+    },
+    "raw-magic-decoy": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 137",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": []
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 137",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "e60c94afa483a53671a642866cd5748d9e9e3357772cbe8b173a79ba50c4e738",
+      "supplied_offsets": [
+        137,
+        6584
+      ],
+      "default": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: prefix/raw-magic-decoy.7z : prefix/raw-magic-decoy.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: prefix/raw-magic-decoy.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: prefix/raw-magic-decoy.7z",
+            "prefix/raw-magic-decoy.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Is not archive"
+          ]
+        }
+      }
+    },
+    "bad-start-crc-leading-decoy": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 142",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": []
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 142",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "2abf3200aa7d7aee6452af4a9112a9f967e5aca182d9ba7be4cd78e6961b6c0f",
+      "supplied_offsets": [
+        142,
+        6589
+      ]
+    },
+    "bad-start-crc-at-zero-with-second": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 6447",
+          "Physical Size = 188",
+          "Headers Size = 98",
+          "Method = Copy",
+          "Solid = -",
+          "Blocks = 1",
+          "Method = Copy"
+        ],
+        "diagnostics": []
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 6447",
+          "Physical Size = 188",
+          "Headers Size = 98",
+          "Method = Copy",
+          "Solid = -",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 90,
+        "sha256": "5dd323b4b658eca01238e91371a4436426d15bbecfd9fae557109fe1dd9aad54",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": false,
+        "is_alt": true
+      },
+      "archive_sha256": "6d556c5b54ed5135cb91c98ea20cf8f3fb50f934320ae02695ee69376c81baaf",
+      "supplied_offsets": [
+        6447,
+        6635
+      ]
+    },
+    "bad-next-crc-leading-decoy": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/bad-next-crc-leading-decoy.7z : prefix/bad-next-crc-leading-decoy.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error",
+          "WARNINGS:",
+          "There are data after the end of archive"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/bad-next-crc-leading-decoy.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error",
+          "WARNINGS:",
+          "There are data after the end of archive"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/bad-next-crc-leading-decoy.7z",
+          "prefix/bad-next-crc-leading-decoy.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error",
+          "WARNINGS:",
+          "There are data after the end of archive"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "928175325f7e3195acd0825e757443e38cc2f874e40f1d756847a05dc847f4c3",
+      "supplied_offsets": [
+        6548,
+        6736
+      ]
+    },
+    "bad-next-crc-at-zero-with-second": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/bad-next-crc-at-zero-with-second.7z : prefix/bad-next-crc-at-zero-with-second.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error",
+          "WARNINGS:",
+          "There are data after the end of archive"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/bad-next-crc-at-zero-with-second.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error",
+          "WARNINGS:",
+          "There are data after the end of archive"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/bad-next-crc-at-zero-with-second.7z",
+          "prefix/bad-next-crc-at-zero-with-second.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Headers Error",
+          "WARNINGS:",
+          "There are data after the end of archive"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "204c7b68dc061a5cb3b34438e0e3bcc203c34ca0c556dc8fe01f74b91c460fe1",
+      "supplied_offsets": [
+        6447,
+        6635
+      ],
+      "default": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: prefix/bad-next-crc-at-zero-with-second.7z : prefix/bad-next-crc-at-zero-with-second.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Headers Error",
+            "WARNINGS:",
+            "There are data after the end of archive"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: prefix/bad-next-crc-at-zero-with-second.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Headers Error",
+            "WARNINGS:",
+            "There are data after the end of archive"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: prefix/bad-next-crc-at-zero-with-second.7z",
+            "prefix/bad-next-crc-at-zero-with-second.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:",
+            "Headers Error",
+            "WARNINGS:",
+            "There are data after the end of archive"
+          ]
+        }
+      }
+    },
+    "valid-start-out-of-range-decoy": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/valid-start-out-of-range-decoy.7z : prefix/valid-start-out-of-range-decoy.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/valid-start-out-of-range-decoy.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/valid-start-out-of-range-decoy.7z",
+          "prefix/valid-start-out-of-range-decoy.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "2d4f48c0cb15e356fa4295d5f32a1f59a2ab70072bb9396b32901fe54d53e620",
+      "supplied_offsets": [
+        133,
+        321
+      ]
+    },
+    "zero-start-no-prefix": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "Headers Error",
+          "Warnings: 1"
+        ]
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "Headers Error",
+          "WARNINGS:",
+          "Headers Error",
+          "Archives with Warnings: 1",
+          "Warnings: 1"
+        ]
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "fa6c800a0c0333624fd04bad7053c30e96cdd17351c538d6f535e16ef3b58e62",
+      "supplied_offsets": [
+        0,
+        6447
+      ]
+    },
+    "zero-start-with-prefix": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/zero-start-with-prefix.7z : prefix/zero-start-with-prefix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/zero-start-with-prefix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/zero-start-with-prefix.7z",
+          "prefix/zero-start-with-prefix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "d4090e9162c43b10f7024de2d070c867315b1df568d0264530c162c557b1b299",
+      "supplied_offsets": [
+        101,
+        6548
+      ]
+    },
+    "zero-start-with-trailing": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/zero-start-with-trailing.7z : prefix/zero-start-with-trailing.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/zero-start-with-trailing.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/zero-start-with-trailing.7z",
+          "prefix/zero-start-with-trailing.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "1985a6ea69e2ca005570451702d532ff2b3003136d9f09432001c1cb492a9e55",
+      "supplied_offsets": [
+        0,
+        6447
+      ]
+    },
+    "zero-start-leading-decoy": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 133",
+          "Physical Size = 188",
+          "Headers Size = 98",
+          "Method = Copy",
+          "Solid = -",
+          "Blocks = 1",
+          "Method = Copy"
+        ],
+        "diagnostics": []
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Offset = 133",
+          "Physical Size = 188",
+          "Headers Size = 98",
+          "Method = Copy",
+          "Solid = -",
+          "Blocks = 1"
+        ],
+        "diagnostics": []
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 90,
+        "sha256": "5dd323b4b658eca01238e91371a4436426d15bbecfd9fae557109fe1dd9aad54",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": false,
+        "is_alt": true
+      },
+      "archive_sha256": "e0ad57d1a7f5ee2d63d94684e4701e1d3b67cbcc508c5a6376ea8d50a90dbd7f",
+      "supplied_offsets": [
+        133,
+        321
+      ]
+    },
+    "valid-header-only-at-tail": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Tail Size = 32",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Warnings: 1"
+        ]
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Tail Size = 32",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "WARNINGS:",
+          "There are data after the end of archive",
+          "Archives with Warnings: 1",
+          "Warnings: 1"
+        ]
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": [],
+        "is_primary": true,
+        "is_alt": false
+      },
+      "archive_sha256": "203037682370ef166ea30d0f54ff7d5951b461cf4693832eab36f2cefe1890d7",
+      "supplied_offsets": [
+        0,
+        6447
+      ]
+    },
+    "missing-end-header": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: prefix/missing-end-header.7z : prefix/missing-end-header.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Unexpected end of archive"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: prefix/missing-end-header.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Unexpected end of archive"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: prefix/missing-end-header.7z",
+          "prefix/missing-end-header.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Unexpected end of archive"
+        ],
+        "is_primary": false,
+        "is_alt": false
+      },
+      "archive_sha256": "763930c68478c19f3d775921261d7eea1d140eccd61fd015aa1815d138fadfe9",
+      "supplied_offsets": [
+        101,
+        6513
+      ]
+    },
+    "non-seven-extension": {
+      "default": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 70",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 70",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        }
+      },
+      "forced": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 70",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 70",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        }
+      }
+    },
+    "stub-plus-split": {
+      "default": {
+        "list": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "Errors: 1",
+            "ERROR: prefix/split-case.7z.001 : split-case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive"
+          ]
+        },
+        "test": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: prefix/split-case.7z.001",
+            "Open ERROR: Cannot open the file as [7z] archive"
+          ]
+        },
+        "member": {
+          "exit": 2,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "matches": false,
+          "diagnostic": [
+            "ERROR: prefix/split-case.7z.001",
+            "split-case.7z",
+            "Open ERROR: Cannot open the file as [7z] archive"
+          ]
+        }
+      },
+      "nested": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 8",
+            "Volumes = 5",
+            "Total Physical Size = 6517",
+            "Type = 7z",
+            "Offset = 70",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1",
+            "Method = ",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12",
+            "Method = LZMA2:12"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = Split",
+            "Physical Size = 8",
+            "Volumes = 5",
+            "Total Physical Size = 6517",
+            "Type = 7z",
+            "Offset = 70",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "member": {
+          "exit": 0,
+          "bytes": 4648,
+          "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+          "matches": true,
+          "diagnostic": []
+        }
+      },
+      "concat_sha256": "b26b9047ae171e8e6f03b83794014d19006ea10c3e96f7061d84e4c1d2d3970e",
+      "prefix_length": 70,
+      "cuts": [
+        8,
+        73,
+        92,
+        6485
+      ]
+    }
+  },
+  "recovery": {
+    "copy-plain/zero-at-start": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/copy-plain-zero-at-start.7z : recovery/copy-plain-zero-at-start.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/copy-plain-zero-at-start.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/copy-plain-zero-at-start.7z",
+          "recovery/copy-plain-zero-at-start.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "copy-plain/zero-and-no-next": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/copy-plain-zero-and-no-next.7z : recovery/copy-plain-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/copy-plain-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/copy-plain-zero-and-no-next.7z",
+          "recovery/copy-plain-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "copy-plain/zero-plus-suffix": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/copy-plain-zero-plus-suffix.7z : recovery/copy-plain-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/copy-plain-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/copy-plain-zero-plus-suffix.7z",
+          "recovery/copy-plain-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "copy-plain/bad-start-crc-not-zeroed": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/copy-plain-bad-start-crc-not-zeroed.7z : recovery/copy-plain-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/copy-plain-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/copy-plain-bad-start-crc-not-zeroed.7z",
+          "recovery/copy-plain-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma2-nonsolid-plain/zero-at-start": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-at-start.7z : recovery/lzma2-nonsolid-plain-zero-at-start.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-at-start.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-at-start.7z",
+          "recovery/lzma2-nonsolid-plain-zero-at-start.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma2-nonsolid-plain/zero-and-no-next": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-and-no-next.7z : recovery/lzma2-nonsolid-plain-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-and-no-next.7z",
+          "recovery/lzma2-nonsolid-plain-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma2-nonsolid-plain/zero-plus-suffix": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-plus-suffix.7z : recovery/lzma2-nonsolid-plain-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma2-nonsolid-plain-zero-plus-suffix.7z",
+          "recovery/lzma2-nonsolid-plain-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma2-nonsolid-plain/bad-start-crc-not-zeroed": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma2-nonsolid-plain-bad-start-crc-not-zeroed.7z : recovery/lzma2-nonsolid-plain-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma2-nonsolid-plain-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma2-nonsolid-plain-bad-start-crc-not-zeroed.7z",
+          "recovery/lzma2-nonsolid-plain-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma2-solid-encoded/zero-at-start": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12",
+          "Method = LZMA2:12"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "Headers Error",
+          "Warnings: 1"
+        ]
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6447",
+          "Headers Size = 320",
+          "Method = LZMA2:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "Headers Error",
+          "WARNINGS:",
+          "Headers Error",
+          "Archives with Warnings: 1",
+          "Warnings: 1"
+        ]
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": []
+      }
+    },
+    "lzma2-solid-encoded/zero-and-no-next": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma2-solid-encoded-zero-and-no-next.7z : recovery/lzma2-solid-encoded-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma2-solid-encoded-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma2-solid-encoded-zero-and-no-next.7z",
+          "recovery/lzma2-solid-encoded-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma2-solid-encoded/zero-plus-suffix": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma2-solid-encoded-zero-plus-suffix.7z : recovery/lzma2-solid-encoded-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma2-solid-encoded-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma2-solid-encoded-zero-plus-suffix.7z",
+          "recovery/lzma2-solid-encoded-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma2-solid-encoded/bad-start-crc-not-zeroed": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma2-solid-encoded-bad-start-crc-not-zeroed.7z : recovery/lzma2-solid-encoded-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma2-solid-encoded-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma2-solid-encoded-bad-start-crc-not-zeroed.7z",
+          "recovery/lzma2-solid-encoded-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma-solid-encoded/zero-at-start": {
+      "list": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6443",
+          "Headers Size = 323",
+          "Method = LZMA:12",
+          "Solid = +",
+          "Blocks = 1",
+          "Method = ",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12",
+          "Method = LZMA:12"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "Headers Error",
+          "Warnings: 1"
+        ]
+      },
+      "test": {
+        "exit": 0,
+        "facts": [
+          "Type = 7z",
+          "Physical Size = 6443",
+          "Headers Size = 323",
+          "Method = LZMA:12",
+          "Solid = +",
+          "Blocks = 1"
+        ],
+        "diagnostics": [
+          "WARNINGS:",
+          "Headers Error",
+          "WARNINGS:",
+          "Headers Error",
+          "Archives with Warnings: 1",
+          "Warnings: 1"
+        ]
+      },
+      "member": {
+        "exit": 0,
+        "bytes": 4648,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "matches": true,
+        "diagnostic": []
+      }
+    },
+    "lzma-solid-encoded/zero-and-no-next": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma-solid-encoded-zero-and-no-next.7z : recovery/lzma-solid-encoded-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma-solid-encoded-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma-solid-encoded-zero-and-no-next.7z",
+          "recovery/lzma-solid-encoded-zero-and-no-next.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma-solid-encoded/zero-plus-suffix": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma-solid-encoded-zero-plus-suffix.7z : recovery/lzma-solid-encoded-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma-solid-encoded-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma-solid-encoded-zero-plus-suffix.7z",
+          "recovery/lzma-solid-encoded-zero-plus-suffix.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "lzma-solid-encoded/bad-start-crc-not-zeroed": {
+      "list": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "Errors: 1",
+          "ERROR: recovery/lzma-solid-encoded-bad-start-crc-not-zeroed.7z : recovery/lzma-solid-encoded-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "test": {
+        "exit": 2,
+        "facts": [],
+        "diagnostics": [
+          "ERROR: recovery/lzma-solid-encoded-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:"
+        ]
+      },
+      "member": {
+        "exit": 2,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": false,
+        "diagnostic": [
+          "ERROR: recovery/lzma-solid-encoded-bad-start-crc-not-zeroed.7z",
+          "recovery/lzma-solid-encoded-bad-start-crc-not-zeroed.7z",
+          "Open ERROR: Cannot open the file as [7z] archive",
+          "ERRORS:",
+          "Is not archive"
+        ]
+      }
+    },
+    "empty-with-valid-crc": {
+      "geometry": {
+        "signature": 0,
+        "pack_start": 32,
+        "next_start": 32,
+        "next_size": 0,
+        "end": 32,
+        "next_type": null,
+        "tail": 0,
+        "start_crc": "0fd59b8d",
+        "next_crc": "00000000"
+      },
+      "result": {
+        "list": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Physical Size = 32",
+            "Headers Size = 32",
+            "Solid = -",
+            "Blocks = 0"
+          ],
+          "diagnostics": []
+        },
+        "test": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Physical Size = 32",
+            "Headers Size = 32",
+            "Solid = -",
+            "Blocks = 0"
+          ],
+          "diagnostics": []
+        },
+        "member": null
+      }
+    }
+  },
+  "scan_bounds": {
+    "tiny": {
+      "0": {
+        "default": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s0'": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s16b'": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "-t7z:s0": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "-t7z:s16b": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        }
+      },
+      "1": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-1.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 1",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s0'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-1.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s16b'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-1.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s0": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-1.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s16b": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 1",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        }
+      },
+      "15": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-15.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 15",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s0'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-15.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s16b'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-15.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s0": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-15.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s16b": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 15",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        }
+      },
+      "16": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-16.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 16",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s0'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-16.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s16b'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-16.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s0": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-16.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s16b": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 16",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        }
+      },
+      "17": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-17.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 17",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s0'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-17.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s16b'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-17.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s0": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-17.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s16b": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-17.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        }
+      },
+      "31": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-31.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 31",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s0'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-31.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s16b'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-31.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s0": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-31.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s16b": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-31.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        }
+      },
+      "32": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-32.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 32",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s0'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-32.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s16b'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-32.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s0": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-32.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s16b": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-32.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        }
+      },
+      "33": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-33.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 33",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s0'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-33.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s16b'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-33.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s0": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-33.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s16b": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-33.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        }
+      }
+    },
+    "eight-mib": {
+      "8388544": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388544.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388544",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388544.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388544",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388544.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388544",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "7ac0d5986b41a48563b227fcc1cbd2e78efc2220709e84f30645854511243445"
+      },
+      "8388575": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388575.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388575",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388575.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388575",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388575.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388575",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "e847e3f6dc1c2b57f8d360519b040965e5b36485a6c221cbc3225b7eaa503f18"
+      },
+      "8388576": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388576.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388576",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388576.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388576",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388576.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388576",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "362af06844f9189af5811374e01d45c1db34e660189a000e6ecd4f8dab20188c"
+      },
+      "8388577": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388577.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388577",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388577.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388577",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388577.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388577",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "3c6e14c62fde94cd38b192c2770367c7cc356c1b9f380008d86ed82a72af5f6e"
+      },
+      "8388601": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388601.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388601",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388601.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388601",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388601.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388601",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "d5c66ddae00034dd6bc64f1347a398c9cde7861cbfd080eb0a1e8ec6cfc8c7de"
+      },
+      "8388602": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388602.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388602",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388602.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388602",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388602.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388602",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "0f8cbfc0e170d2920ab8488907da4b6f1a9df663414d2eef961220f75e0709ac"
+      },
+      "8388603": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388603.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388603",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388603.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388603",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388603.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388603",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "9f73f0001b53f684b35f38619adf2482d3891c36687dcb2124f4e562b6cff4d7"
+      },
+      "8388607": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388607.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388607",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388607.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388607",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388607.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388607",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "23f6b04a007f2c2e751848f8a5a3136e409c31e8b275e19a83c06280eeac8a6b"
+      },
+      "8388608": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388608.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388608",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388608.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388608",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388608.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388608",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "c5771c9bf8fefe2a18d0160d5b667427b2114bc2c9e6dcc9a23513f2753372aa"
+      },
+      "8388609": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388609.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388609.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388609.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388609.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388609.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388609",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "d516bdee796bc925be544872fddb64e58a67d23f8dcfc7dad1c6c5c676456241"
+      },
+      "8388640": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388640.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388640.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388640.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388640.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388640.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388640",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "c12d05c181bff9e2044bb3b5b002260e8c7e5a52475e0f41ff1ae6325823944c"
+      },
+      "8388672": {
+        "default": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388672.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388672.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s8m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388672.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s8m": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388672.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "'-t*:s9m'": {
+          "exit": 2,
+          "facts": [],
+          "diagnostics": [
+            "ERROR: scan/archive-offset-8388672.7z",
+            "Open ERROR: Cannot open the file as [7z] archive",
+            "ERRORS:"
+          ]
+        },
+        "-t7z:s9m": {
+          "exit": 0,
+          "facts": [
+            "Type = 7z",
+            "Offset = 8388672",
+            "Physical Size = 6447",
+            "Headers Size = 320",
+            "Method = LZMA2:12",
+            "Solid = +",
+            "Blocks = 1"
+          ],
+          "diagnostics": []
+        },
+        "archive_sha256": "076009857c4544abdc62a57a27e48756e599d97d8fa20b61e3ebed46936fb514"
+      }
+    }
+  },
+  "independent": {
+    "version": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled",
+    "cases": {
+      "lzma2-solid-encoded.7z": {
+        "exit": 0,
+        "bytes": 4648,
+        "match": true,
+        "sha256": "d6ca937b067920d8ac626d8417e0a7d2a4f6be8bf47fcadf6d530cd0a41dce5a",
+        "stderr": ""
+      },
+      "prefix/plain-inert-prefix.7z": {
+        "exit": 1,
+        "bytes": 0,
+        "match": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "tar.exe: Error opening archive: Unrecognized archive format"
+      },
+      "prefix/inert-prepended.sfx.bin": {
+        "exit": 1,
+        "bytes": 0,
+        "match": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "tar.exe: Error opening archive: Unrecognized archive format"
+      },
+      "prefix/prefixed-tail.7z": {
+        "exit": 1,
+        "bytes": 0,
+        "match": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "tar.exe: Error opening archive: Unrecognized archive format"
+      },
+      "prefix/raw-magic-decoy.7z": {
+        "exit": 1,
+        "bytes": 0,
+        "match": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "tar.exe: Error opening archive: Unrecognized archive format"
+      },
+      "prefix/zero-start-no-prefix.7z": {
+        "exit": 1,
+        "bytes": 0,
+        "match": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "tar.exe: Header CRC error\r\ntar.exe: a-data.bin: Not found in archive\r\ntar.exe: Error exit delayed from previous errors"
+      },
+      "native/lzma2-solid-encoded.7z.001": {
+        "exit": 1,
+        "bytes": 0,
+        "match": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "tar.exe: Error opening archive: Unrecognized archive format"
+      }
+    }
+  }
+}

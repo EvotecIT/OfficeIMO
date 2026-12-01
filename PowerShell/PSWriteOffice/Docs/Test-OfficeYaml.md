@@ -11,23 +11,26 @@ Tests whether YAML files or text load, without changing them.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Test-OfficeYaml [-Path] <string[]> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml [-Path] <string[]> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Test-OfficeYaml -LiteralPath <string[]> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml -LiteralPath <string[]> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Test-OfficeYaml -Text <string> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml -Text <string> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Returns $true or $false for each input, as Test-Json does. Detailed returns a result with the error's
 diagnostic code, message, 1-based line and column, and the warnings the engine recorded while loading. Strict applies the
 specification's exact rules, and Untrusted the engine's limits for files from outside.
+
+JsonSchemaPath checks every document in the stream against the specified local JSON Schema. Use Detailed
+to inspect each document result. Use Schema to select how YAML resolves scalar types.
 
 ## EXAMPLES
 
@@ -45,13 +48,35 @@ Get-ChildItem ./deploy -Recurse -Filter *.yaml | Test-OfficeYaml -Detailed |
 ```
 
 
+### EXAMPLE 3
+```powershell
+Test-OfficeYaml ./release.yaml -JsonSchemaPath ./release.schema.json -Detailed
+```
+
+
 ## PARAMETERS
 
 ### -Detailed
-Return a result with the error position and the load warnings instead of a Boolean.
+Return a result with error positions, load warnings and schema findings instead of a Boolean.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Text
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -JsonSchemaPath
+A literal FileSystem path to a local JSON Schema file.
+
+```yaml
+Type: String
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:

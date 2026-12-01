@@ -40,6 +40,27 @@ public sealed class ExcelOwnedCellRoundTripTests {
     }
 
     [Fact]
+    public void SaveKeepsPhoneticCellDisplayAlongsidePendingEdits() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue("東京");
+        ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetWorksheetGridIncludingPendingCells()).Single();
+        cell.Markup.SetBooleanAttribute("ph", true);
+        sheet.Cell(2, 1).SetValue("pending");
+
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        XElement phoneticCell = ReadFirstWorksheet(stream).Descendants(Spreadsheet + "c")
+            .Single(element => (string?)element.Attribute("r") == "A1");
+        Assert.True((bool?)phoneticCell.Attribute("ph"));
+
+        stream.Position = 0;
+        using var reopened = ExcelDocument.Load(stream);
+        Assert.Equal("東京", reopened["Data"].Cell(1, 1).GetValue<string>());
+        Assert.Equal("pending", reopened["Data"].Cell(2, 1).GetValue<string>());
+    }
+
+    [Fact]
     public void ClearingCollapsedOutlineRestoresARowWithoutAnExplicitIndex() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");

@@ -117,6 +117,14 @@ public sealed partial class EmailDocument {
 
     internal byte[]? RawSourceModelFingerprint { get; set; }
 
+    internal MimeSubjectEditSource? MimeSubjectEditSource { get; set; }
+
+    internal List<MimeRegenerationLoss>? MimeRegenerationLosses { get; set; }
+
+    internal bool MimeHasRelatedScope { get; set; }
+
+    internal string? MimeRelatedHtmlAlternativeLocation { get; set; }
+
     internal byte[]? MimeSemanticSourceModelFingerprint { get; set; }
 
     internal bool MimeSemanticProjectionIsIncomplete { get; set; }

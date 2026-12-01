@@ -1,7 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.Utilities;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write;
@@ -62,8 +61,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             }
             byte[] name = Encoding.Unicode.GetBytes(binding.Name);
             byte[] payload = new byte[8 + name.Length];
-            payload[4] = binding.Element.State?.Value == SheetStateValues.VeryHidden ? (byte)2
-                : binding.Element.State?.Value == SheetStateValues.Hidden ? (byte)1 : (byte)0;
+            payload[4] = (byte)binding.State;
             payload[5] = sheetType; payload[6] = checked((byte)binding.Name.Length); payload[7] = 1;
             Buffer.BlockCopy(name, 0, payload, 8, name.Length);
             layout.InsertBefore(bounds[0].index, new OutputRecord(headerKey, 0x0085, payload));

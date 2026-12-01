@@ -4431,7 +4431,7 @@
       "resultContract":"EmailWriteResult",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"email-msg-oft",
@@ -4578,7 +4578,7 @@
       "resultContract":"EmailWriteResult",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"email-tnef-oft",

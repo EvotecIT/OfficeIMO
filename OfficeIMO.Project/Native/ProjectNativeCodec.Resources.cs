@@ -40,6 +40,8 @@ internal static partial class ProjectNativeCodec {
             token.ThrowIfCancellationRequested();
             record.Uid = record.Integer(0x0f400000) ?? throw new InvalidDataException("Native assignment UID missing.");
             if (record.Uid < 0) continue;
+            if (document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14)
+                document.NativeSource!.SchedulingProfileIssue ??= ProjectNativeSchedulingProfile.CheckAssignment(record);
             CheckEntityBudget(document, options);
             int taskId = record.Integer(0x0f400001) ?? -1, resourceId = record.Integer(0x0f400002) ?? -1;
             document.TaskIndex.TryGetValue(taskId, out var task); document.ResourceIndex.TryGetValue(resourceId, out var resource);

@@ -1,5 +1,7 @@
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Write;
 using System.IO.Compression;
 using Xunit;
 
@@ -225,20 +227,24 @@ public sealed class ExcelXlsbTableTests {
         }
     }
 
-    [Fact]
-    public void Editing_cells_of_a_loaded_xlsb_keeps_its_native_table_parts() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Editing_cells_of_a_loaded_xlsb_keeps_its_native_table_parts(bool insideTable) {
         byte[] source = SaveAsXlsb(CreateXlsx(document => BuildShape(document.AddSheet("Data"), "TwoTablesOnOneSheet")));
 
+        int row = insideTable ? 3 : 20;
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].Cell(3, 2).SetValue("West");
+            loaded["Data"].Cell(row, 2).SetValue("West");
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+            if (!insideTable) Assert.True(loaded.IsSdkDeferred);
         }
 
         Assert.Equal(ReadEntry(source, "xl/tables/table1.bin"), ReadEntry(edited, "xl/tables/table1.bin"));
         Assert.Equal(ReadEntry(source, "xl/tables/table2.bin"), ReadEntry(edited, "xl/tables/table2.bin"));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
-        Assert.Equal("West", reloaded["Data"].Cell(3, 2).GetValue<string>());
+        Assert.Equal("West", reloaded["Data"].Cell(row, 2).GetValue<string>());
         Assert.Equal(new[] { "Sales", "Regions" }, reloaded["Data"].GetTables().Select(table => table.Name).ToArray());
     }
 
@@ -260,6 +266,38 @@ public sealed class ExcelXlsbTableTests {
         Assert.True(regions.ShowFirstColumn);
         Assert.False(regions.ShowRowStripes);
         Assert.Equal("TableStyleMedium2", reloaded["Data"].GetTables().Single(table => table.Name == "Sales").StyleName);
+    }
+
+    [Fact]
+    public void Restyling_a_table_preserves_revision_records_on_the_table_and_its_columns() {
+        const string part = "xl/tables/table1.bin";
+        byte[] source = SaveAsXlsb(CreateXlsx(document => BuildShape(document.AddSheet("Data"), "HeaderAndFilter")));
+        using var revised = new MemoryStream();
+        revised.Write(source, 0, source.Length);
+        using (var archive = new ZipArchive(revised, ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = archive.GetEntry(part)!;
+            IReadOnlyList<XlsbRecord> records;
+            using (Stream contents = entry.Open()) records = XlsbRecordReader.ReadAll(contents);
+            entry.Delete();
+            using Stream output = archive.CreateEntry(part).Open();
+            int identity = 0;
+            foreach (XlsbRecord record in records) {
+                if (record.Type is XlsbWorksheetTableWriter.BrtBeginList or XlsbWorksheetTableWriter.BrtBeginListCol) {
+                    XlsbRecordWriter.Write(output, 37, Array.Empty<byte>());
+                    XlsbRecordWriter.Write(output, 3072, new Guid(++identity, 0, 0, new byte[8]).ToByteArray());
+                    XlsbRecordWriter.Write(output, 38, Array.Empty<byte>());
+                }
+                XlsbRecordWriter.Write(output, record.Type, record.Data);
+            }
+        }
+
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(revised.ToArray()));
+        document["Data"].SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9);
+        byte[] edited = document.ToBytes(ExcelFileFormat.Xlsb);
+
+        Assert.Equal(ReadTableRevisionIdentities(revised.ToArray(), part), ReadTableRevisionIdentities(edited, part));
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(edited));
+        Assert.Equal("TableStyleLight9", Assert.Single(reopened["Data"].GetTables()).StyleName);
     }
 
     [Fact]
@@ -311,6 +349,33 @@ public sealed class ExcelXlsbTableTests {
         Assert.Equal(ExcelAuthoredFormulas, ReadFormulas(sheet));
         Assert.Equal("SUM(Sales[[#Totals],[Amount]])+COUNTA(Sales[[#Headers],[Region]])", sheet.Cell(8, 1).GetValue().Formula);
         Assert.Equal("A1:C5", Assert.Single(sheet.GetTables()).Range);
+    }
+
+    [Fact]
+    public void Restyling_an_excel_authored_xlsb_table_preserves_its_filter_and_formulas() {
+        const string part = "xl/tables/table1.bin";
+        byte[] source = File.ReadAllBytes(ExcelFixture("tables.xlsb"));
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(source));
+        document["Data"].SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9);
+        byte[] edited = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        Assert.Equal(ReadTableRevisionIdentities(source, part), ReadTableRevisionIdentities(edited, part));
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(edited));
+        ExcelSheet sheet = reopened["Data"];
+        ExcelTableInfo table = Assert.Single(sheet.GetTables());
+        Assert.Equal("Sales", table.Name);
+        Assert.Equal("A1:C5", table.Range);
+        Assert.Equal("TableStyleLight9", table.StyleName);
+        Assert.True(table.HasAutoFilter);
+        Assert.Equal("SUBTOTAL(109,Sales[Amount])", sheet.Cell(5, 3).GetValue().Formula);
+        Assert.Equal(ExcelAuthoredFormulas, ReadFormulas(sheet));
+    }
+
+    private static string[] ReadTableRevisionIdentities(byte[] package, string part) {
+        using var stream = new MemoryStream(ReadEntry(package, part), writable: false);
+        IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(stream);
+        return records.Select((record, index) => (record, index)).Where(item => item.record.Type == 3072)
+            .Select(item => Convert.ToBase64String(item.record.Data) + "|" + records[item.index + 2].Type).ToArray();
     }
 
     // Formulas Excel wrote in A7:E7 of the fixture, one per PtgList column and row shape.

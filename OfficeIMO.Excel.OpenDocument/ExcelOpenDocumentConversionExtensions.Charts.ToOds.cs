@@ -3,8 +3,6 @@ using OfficeIMO.OpenDocument;
 using OfficeIMO.Drawing;
 using System.Globalization;
 using DocumentFormat.OpenXml.Packaging;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel.OpenDocument;
 
@@ -107,26 +105,6 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             }
         }
         return converted;
-    }
-
-    private static int CountReferencedChartParts(ExcelDocument source) {
-        var referenced = new HashSet<Uri>();
-        foreach (WorksheetPart worksheet in source.OpenXmlDocument.WorkbookPart?.WorksheetParts
-                     ?? Enumerable.Empty<WorksheetPart>()) {
-            DrawingsPart? drawing = worksheet.DrawingsPart;
-            if (drawing?.WorksheetDrawing == null) continue;
-            foreach (Xdr.GraphicFrame frame in drawing.WorksheetDrawing.Descendants<Xdr.GraphicFrame>()) {
-                string? relationshipId = frame.Graphic?.GraphicData?.GetFirstChild<C.ChartReference>()?.Id?.Value;
-                if (string.IsNullOrWhiteSpace(relationshipId)) continue;
-                try {
-                    if (drawing.GetPartById(relationshipId!) is ChartPart part) referenced.Add(part.Uri);
-                } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or
-                    OpenXmlPackageException) {
-                    // The frame is counted separately even when its relationship is missing.
-                }
-            }
-        }
-        return referenced.Count;
     }
 
     private static bool TryGetOdsChartType(OfficeChartType source, out OdsChartType type) {

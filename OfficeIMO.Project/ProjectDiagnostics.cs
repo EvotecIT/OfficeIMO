@@ -8,7 +8,7 @@ public enum ProjectDiagnosticSeverity {
     Information,
     /// <summary>A limitation or risk requiring caller attention.</summary>
     Warning,
-    /// <summary>An error that prevents safe serialization.</summary>
+    /// <summary>An error that prevents the requested operation.</summary>
     Error
 }
 
@@ -48,7 +48,12 @@ public sealed class ProjectReport : OfficeConversionReport {
         FidelityDiagnostics = new ReadOnlyCollection<OfficeDiagnostic>(NativeDiagnostics.Select(static diagnostic =>
             new global::OfficeIMO.OfficeDiagnostic(
                 diagnostic.Code,
-                diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.None ? global::OfficeIMO.OfficeDiagnosticSeverity.Information : global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+                diagnostic.Severity switch {
+                    ProjectDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                    ProjectDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    ProjectDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    _ => throw new ArgumentOutOfRangeException(nameof(diagnostic), diagnostic.Severity, "Unknown Project diagnostic severity.")
+                },
                 diagnostic.Message,
                 diagnostic.Location,
                 "OfficeIMO.Project",
@@ -58,10 +63,10 @@ public sealed class ProjectReport : OfficeConversionReport {
     public long ModelRevision { get; }
     /// <summary>Immutable findings.</summary>
     public IReadOnlyList<ProjectDiagnostic> NativeDiagnostics { get; }
-    /// <summary>Category-preserving project diagnostics.</summary>
+    /// <summary>Project diagnostics with their original severity and fidelity categories.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics { get; }
-    /// <summary>True when any finding prevents save.</summary>
+    /// <summary>True when any finding prevents the requested operation.</summary>
     public bool HasErrors => NativeDiagnostics.Any(d => d.Severity == ProjectDiagnosticSeverity.Error);
     /// <inheritdoc />
     public override bool HasLoss => FidelityDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None);

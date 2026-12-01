@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
@@ -11,6 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// Rewrites supported worksheet cells, AutoFilters, and hyperlinks in an existing XLSB package while copying every other part.
     /// </summary>
     internal static partial class XlsbNativePackageWriter {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int MaxWorksheetPartBytes = 128 * 1024 * 1024;
         private const string HyperlinkRelationshipSuffix = "/hyperlink";
         private static readonly DateTimeOffset ReproducibleEntryTime =
@@ -54,15 +55,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 structure.PreparePackage(document, workbookPart, archive.Entries.Select(entry => entry.FullName).ToArray(),
                     ReadPart(workbookPart), ReadPart(XlsbSheetStructure.RelationshipPartName(workbookPart)), ReadPart("[Content_Types].xml"), replacements, deletions, maximumBytes);
                 CopyRenamedRelatedParts(document, sourceWorkbook, replacements);
-                XlsbDocumentPropertyParts.ApplyToRewrite(document, document.XlsbDocumentPropertiesSnapshot, ReadPart,
+                XlsbDocumentPropertyParts.ApplyToRewrite(document, sourceWorkbook, document.XlsbDocumentPropertiesSnapshot, ReadPart,
                     archive.Entries.Select(entry => entry.FullName).ToArray(), replacements, deletions);
-                var textRuns = new XlsbCellTextRuns(document.WorkbookPartRoot.SharedStringTablePart?.SharedStringTable, sourceWorkbook.Stylesheet);
+                var textRuns = XlsbCellTextRuns.ForWorkbook(document, sourceWorkbook.Stylesheet);
                 foreach (var sheet in sheets) {
-                    var binding = structure.Bindings.Single(item => ReferenceEquals(item.Part, sheet.WorksheetPart));
+                    ExcelPartRef worksheetPart = ExcelPartRef.WorksheetForMetadata(sheet);
+                    var binding = structure.Bindings.Single(item => item.Part == worksheetPart);
                     if (binding.Original == null) {
                         var newCells = XlsbWorksheetCellExtractor.ExtractNew(document, sheet, formulas, textRuns: textRuns);
                         var hyperlinks = XlsbWorksheetHyperlinkPlan.Create(sheet, pruneOrphanedRelationships: true);
-                        if (hyperlinks.Relationships.Count > 0) replacements[XlsbSheetStructure.RelationshipPartName(structure.PartNames[binding.Part.Uri.OriginalString])] = hyperlinks.CreateRelationshipPart();
+                        if (hyperlinks.Relationships.Count > 0) replacements[XlsbSheetStructure.RelationshipPartName(structure.PartNames[binding.Part.Name])] = hyperlinks.CreateRelationshipPart();
                         structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName);
                         // Relationship-backed content (comments, tables, drawings) cannot yet add parts to a rewritten package.
                         XlsbWorksheetFeatureRecords newFeatures = XlsbWorksheetFeatureRecords.Create(
@@ -70,7 +72,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         byte[] createdPart = XlsbWorksheetPartWriter.Create(sheet, newCells,
                             stylesheetPlan.CellFormatCount, hyperlinks.Records, maximumBytes: maximumBytes, codeName: codeName,
                             features: newFeatures);
-                        replacements.Add(structure.PartNames[binding.Part.Uri.OriginalString], ApplyFormulaCachePolicy(createdPart, calculation, maximumBytes));
+                        replacements.Add(structure.PartNames[binding.Part.Name], ApplyFormulaCachePolicy(createdPart, calculation, maximumBytes));
                         continue;
                     }
                     XlsbSheet sourceSheet = sourceWorkbook.Sheets[binding.Original.NativeIndex];
@@ -153,9 +155,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// hiding or the caller set since. Null when the sheet has no primary view, which leaves the record unchanged.
         /// </summary>
         private static bool? TabSelectionFor(ExcelSheet sheet) {
-            SheetView? view = sheet.WorksheetRoot?.GetFirstChild<SheetViews>()?.Elements<SheetView>()
-                .FirstOrDefault(candidate => (candidate.WorkbookViewId?.Value ?? 0U) == 0U);
-            return view == null ? null : view.TabSelected?.Value == true;
+            OfficeXmlNode views = XlsbWorksheetMarkup.Child(XlsbWorksheetMarkup.Root(sheet), "sheetViews");
+            foreach (OfficeXmlNode view in views.Children(Spreadsheet, "sheetView")) {
+                if ((XlsbWorkbookMarkup.ReadUInt32(view, "workbookViewId") ?? 0U) == 0U) {
+                    return XlsbWorkbookMarkup.ReadBoolean(view, "tabSelected") == true;
+                }
+            }
+            return null;
         }
 
         /// <summary>Sets or clears fSelected (0x40 in the first flags byte) on the primary window's BrtBeginWsView.</summary>
@@ -182,24 +188,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>A single workbook view that sets only the active and first tab, which the rewrite carries over.</summary>
-        private static bool HasOnlyActiveTabChanges(BookViews views) => views.GetAttributes().Count == 0
-            && views.ChildElements.Count == 1 && views.FirstChild is WorkbookView view && !view.HasChildren
-            && view.GetAttributes().All(attribute => attribute.LocalName is "activeTab" or "firstSheet");
+        private static bool HasOnlyActiveTabChanges(OfficeXmlNode views) {
+            OfficeXmlNode view = views.FirstChild;
+            return !views.HasAttributes && view.Is(Spreadsheet, "workbookView") && view.NextSibling.IsNone
+                && view.FirstChild.IsNone && view.Attributes().All(attribute =>
+                    attribute.NamespaceUri.Length == 0 && attribute.LocalName is "activeTab" or "firstSheet");
+        }
 
         private static void ThrowIfUnsupportedWorkbookMutation(
             ExcelDocument document,
             XlsbWorkbook sourceWorkbook,
             byte[] sourcePackageBytes, XlsbSheetStructure structure) {
-            OpenXmlElement? unsupportedWorkbookChild = document.WorkbookRoot.ChildElements
-                .FirstOrDefault(element => !(element is BookViews views
-                        && (ExcelDocument.IsNeutralWorkbookViews(views) || HasOnlyActiveTabChanges(views)))
-                    && element is not Sheets
-                    && element is not WorkbookProperties
-                    && element is not WorkbookProtection
-                    && element is not DefinedNames
-                    && element is not CalculationProperties);
-            if (unsupportedWorkbookChild != null) {
-                throw new NotSupportedException($"Native XLSB rewriting currently accepts cell-value edits only. Workbook metadata '{unsupportedWorkbookChild.LocalName}' was modified; save as .xlsx.");
+            OfficeXmlNode workbook = XlsbWorkbookMarkup.Root(document);
+            foreach (OfficeXmlNode element in workbook.Children()) {
+                if (element.NamespaceId == Spreadsheet &&
+                    (element.LocalName is "sheets" or "workbookPr" or "workbookProtection" or "definedNames" or "calcPr"
+                    || element.LocalName == "bookViews"
+                    && (ExcelDocument.IsNeutralWorkbookViews(element) || HasOnlyActiveTabChanges(element)))) continue;
+                throw new NotSupportedException($"Native XLSB rewriting currently accepts cell-value edits only. Workbook metadata '{element.LocalName}' was modified; save as .xlsx.");
             }
 
             ValidateWorkbookProperties(document, sourceWorkbook);
@@ -214,21 +220,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static void ValidateWorkbookProperties(ExcelDocument document, XlsbWorkbook sourceWorkbook) {
-            WorkbookProperties? properties = document.WorkbookRoot.GetFirstChild<WorkbookProperties>();
-            if (properties == null) {
+            OfficeXmlNode properties = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), "workbookPr");
+            if (properties.IsNone) {
                 if (sourceWorkbook.Uses1904DateSystem || !string.IsNullOrEmpty(sourceWorkbook.CodeName)) {
                     throw new NotSupportedException("Native XLSB rewriting cannot change the workbook date system. Save the workbook as .xlsx.");
                 }
                 return;
             }
 
-            bool hasOnlyProjectedDateSystem = !properties.HasChildren
-                && properties.GetAttributes().All(attribute =>
-                    (string.Equals(attribute.LocalName, "date1904", StringComparison.Ordinal) || string.Equals(attribute.LocalName, "codeName", StringComparison.Ordinal))
-                    && string.Equals(attribute.NamespaceUri, string.Empty, StringComparison.Ordinal));
-            bool uses1904 = properties.Date1904?.Value == true;
+            bool hasOnlyProjectedDateSystem = properties.FirstChild.IsNone && properties.Attributes().All(attribute =>
+                attribute.NamespaceUri.Length == 0 && attribute.LocalName is "date1904" or "codeName");
+            bool uses1904 = XlsbWorkbookMarkup.ReadBoolean(properties, "date1904") == true;
             if (!hasOnlyProjectedDateSystem || uses1904 != sourceWorkbook.Uses1904DateSystem
-                || !string.Equals(properties.CodeName?.Value ?? string.Empty, sourceWorkbook.CodeName ?? string.Empty, StringComparison.Ordinal)) {
+                || !string.Equals(properties.Attribute("codeName") ?? string.Empty, sourceWorkbook.CodeName ?? string.Empty, StringComparison.Ordinal)) {
                 throw new NotSupportedException("Native XLSB rewriting currently cannot change workbook properties or the workbook date system. Save the workbook as .xlsx.");
             }
         }

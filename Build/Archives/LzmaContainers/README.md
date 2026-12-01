@@ -39,8 +39,9 @@ All positive layouts return the original content with CPython, Windows bsdtar an
 Run on Linux x64 using 7-Zip 26.06, XZ Utils 5.4.5 and CPython 3.12.3 with the exact identities in [oracle.json](oracle.json). Run these commands from the repository root with `seven_zip` set to the absolute path of the executable.
 
 ```sh
-python3 -B Build/Archives/LzmaContainers/replay.py --7zz "$seven_zip"
-(cd OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers && sha256sum --check ../../../Build/Archives/LzmaContainers/fixtures.sha256)
+python3 -B Build/Archives/LzmaContainers/replay.py --7zz "$seven_zip" &&
+    (cd OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers &&
+        sha256sum --check ../../../Build/Archives/LzmaContainers/fixtures.sha256)
 ```
 
 The replay regenerates the specimens in private temporary storage and compares 53 fixture hashes, 52 complete oracle results and four path suffix observations. It uses public tool interfaces and independently serialized wrapper fields. The fixture corpus contains no tool binaries.

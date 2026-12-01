@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -20,9 +19,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal ExcelDocument Document { get; }
 
         internal ExcelSheet Sheet { get; }
-
-        internal Worksheet Worksheet => Sheet.WorksheetPart.Worksheet
-            ?? throw new InvalidDataException($"Worksheet '{Sheet.Name}' has no worksheet root.");
 
         internal OfficeXmlNode WorksheetMarkup => XlsbWorksheetMarkup.Root(Sheet);
 

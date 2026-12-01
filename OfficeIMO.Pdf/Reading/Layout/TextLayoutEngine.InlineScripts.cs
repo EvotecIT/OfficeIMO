@@ -1,6 +1,8 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class TextLayoutEngine {
+    private const double MaximumInlineScriptBaselineOffsetInEm = 0.5D;
+
     private sealed class InlineScriptRun {
         internal readonly int GroupIndex;
         internal readonly List<PdfTextSpan> Spans;
@@ -79,12 +81,12 @@ internal static partial class TextLayoutEngine {
         foreach (InlineScriptRun run in runs) {
             cancellationCheck?.Invoke();
             if (run.NormalEm > maximumNormalEm * 0.9D) continue;
-            int first = FirstBaselineAtOrBelow(groups, run.MaximumNormal + maximumNormalEm * 0.5D,
+            int first = FirstBaselineAtOrBelow(groups, run.MaximumNormal + maximumNormalEm * MaximumInlineScriptBaselineOffsetInEm,
                 consumeWork, cancellationCheck);
             int selected = -1;
             PdfTextSpan? selectedAnchor = null;
             for (int index = first; index < groups.Count &&
-                groups[index].Normal >= run.MinimumNormal - maximumNormalEm * 0.5D; index++) {
+                groups[index].Normal >= run.MinimumNormal - maximumNormalEm * MaximumInlineScriptBaselineOffsetInEm; index++) {
                 cancellationCheck?.Invoke();
                 consumeWork?.Invoke(1L);
                 if (index == run.GroupIndex) continue;
@@ -192,7 +194,8 @@ internal static partial class TextLayoutEngine {
         consumeWork?.Invoke(1L);
         TryGetInlineScriptEm(anchor, out double anchorAlongEm, out double anchorNormalEm);
         if (run.NormalEm > anchorNormalEm * 0.9D ||
-            Math.Max(Math.Abs(run.MinimumNormal - normal), Math.Abs(run.MaximumNormal - normal)) > anchorNormalEm * 0.5D) return false;
+            Math.Max(Math.Abs(run.MinimumNormal - normal), Math.Abs(run.MaximumNormal - normal)) >
+                anchorNormalEm * MaximumInlineScriptBaselineOffsetInEm) return false;
         double gap = anchorPrecedesRun
             ? run.Start - coordinates.Along(anchor) - Math.Max(0D, anchor.LogicalLayoutAdvance)
             : coordinates.Along(anchor) - run.End;
@@ -201,6 +204,12 @@ internal static partial class TextLayoutEngine {
             ? !InlineScriptBoundaryHasBreak(anchor, run.Spans[0], direction, explicitDirection)
             : !InlineScriptBoundaryHasBreak(run.Spans[run.Spans.Count - 1], anchor, direction, explicitDirection);
     }
+
+    /// <summary>The farthest another baseline can be for this span to anchor an inline script.</summary>
+    internal static double GetMaximumInlineScriptBaselineOffset(PdfTextSpan span) =>
+        TryGetInlineScriptEm(span, out _, out double normalEm)
+            ? normalEm * MaximumInlineScriptBaselineOffsetInEm
+            : double.PositiveInfinity;
 
     // Positions and advances are already in page space; FontSize remains the authored Tf value.
     // Project the transformed em across the baseline so anisotropic scaling and shear stay consistent.

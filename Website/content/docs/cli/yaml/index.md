@@ -6,6 +6,8 @@ layout: docs
 
 `officeimo yaml` checks and formats YAML files with OfficeIMO's own YAML 1.2 engine, the same `OfficeIMO.Yaml` package .NET code uses. It reads Kubernetes manifests, Helm values, GitHub Actions and Azure Pipelines workflows, Compose files and any other YAML, keeps comments and spellings, and needs no Python or Node.js.
 
+To check values against JSON Schema or preview a patch to a YAML or TOML file, use [`officeimo config`](/docs/cli/extract-and-inspect/#validate-and-patch-yaml-and-toml).
+
 ## Lint
 
 ```shell
