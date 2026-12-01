@@ -275,6 +275,10 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
+        /// <summary>Reads recognized column definitions, excluding markup the worksheet schema leaves opaque.</summary>
+        internal static IEnumerable<OfficeXmlNode> ReadMaterializedColumnDefinitions(OfficeXmlNode worksheet) =>
+            ((Worksheet)worksheet.SdkElement!).Descendants<Column>().Select(OfficeXmlNode.FromSdk);
+
         internal bool HasDataPartReferences => _part?.DataPartReferenceRelationships.Any() == true;
 
         internal IEnumerable<(string Id, string Type, string Target, bool External)> ReferenceRelationships() =>

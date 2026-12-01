@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 using OfficeIMO.OpenXml.Internal;
 
@@ -34,7 +35,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (OfficeXmlNode column in ReadWorksheetColumnMarkup(worksheet)) {
+            foreach (OfficeXmlNode column in ExcelPartRef.ReadMaterializedColumnDefinitions(worksheet)) {
                 uint? oldStyleIndex = ReadCopiedStyleIndex(column.Attribute("style"));
                 if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
                     column.SetUInt32Attribute("style", newStyleIndex);
