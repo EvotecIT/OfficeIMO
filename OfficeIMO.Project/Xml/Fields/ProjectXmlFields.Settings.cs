@@ -6,6 +6,7 @@ internal static partial class ProjectXmlFields {
         new ProjectXmlField<ProjectSettings>("StartDate", (m, d) => ProjectXmlValue.Date(m.StartDate), (m, v, d, e) => m.StartDate = ProjectXmlValue.ParseDate(v)),
         new ProjectXmlField<ProjectSettings>("FinishDate", (m, d) => ProjectXmlValue.Date(m.FinishDate), (m, v, d, e) => m.FinishDate = ProjectXmlValue.ParseDate(v)),
         new ProjectXmlField<ProjectSettings>("ScheduleFromStart", (m, d) => ProjectXmlValue.Boolean(m.ScheduleFromStart), (m, v, d, e) => m.ScheduleFromStart = ProjectXmlValue.ParseBool(v)),
+        new ProjectXmlField<ProjectSettings>("CriticalSlackLimit", (m, d) => ProjectXmlValue.Integer(m.CriticalSlackLimitDays), (m, v, d, e) => m.CriticalSlackLimitDays = ProjectXmlValue.ParseInt(v)),
         new ProjectXmlField<ProjectSettings>("MinutesPerDay", (m, d) => ProjectXmlValue.Integer(m.MinutesPerDay), (m, v, d, e) => m.MinutesPerDay = ProjectXmlValue.ParseInt(v)),
         new ProjectXmlField<ProjectSettings>("MinutesPerWeek", (m, d) => ProjectXmlValue.Integer(m.MinutesPerWeek), (m, v, d, e) => m.MinutesPerWeek = ProjectXmlValue.ParseInt(v)),
         new ProjectXmlField<ProjectSettings>("DaysPerMonth", (m, d) => ProjectXmlValue.Integer(m.DaysPerMonth), (m, v, d, e) => m.DaysPerMonth = ProjectXmlValue.ParseInt(v)),

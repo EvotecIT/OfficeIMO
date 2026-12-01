@@ -44,6 +44,7 @@ Loading and saving keep stored schedule values. `Recalculate`, `ApplySchedule` a
 - **Read and edit** existing Project XML, MPP and MPX files, and keep what the model doesn't change.
 - **Create native files** without a seed file, for the qualified MPP generations.
 - **Calculate** task dates, float, work, cost and resource capacity, and inspect assignment totals.
+- **Preview a milestone lag edit** on a supported MPP14 schedule, see which dependency sets the new date, and save a new MPP with the split work and baseline intact.
 - **Views and tables** for exchange, and conversion reports for anything a target can't carry.
 - **Bounded input**: limits on bytes, XML size and depth, outlines and timephased data; DTDs and external entities are refused.
 
@@ -51,7 +52,7 @@ The [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/offic
 
 ## Limits
 
-Native curves, view and style fidelity and online services are outside the qualified profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
+Native work curves are interpreted for the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
 
 ## Learn more
 

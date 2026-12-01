@@ -13,6 +13,20 @@ internal static class PdfTextAdvanceProjection {
         out double direction) =>
         TryGetResolvedBoundariesCore(span, out _, true, true, cancellationToken, out direction);
 
+    /// <summary>Resolves the end boundary of a one-character span without allocating a boundary array.</summary>
+    internal static bool TryGetSingleCharacterBoundary(PdfTextSpan span, out double endBoundary) {
+        endBoundary = 0D;
+        if (span.Text.Length != 1 || span.CharacterAdvances is not { Count: 1 } advances) return false;
+        double advance = advances[0];
+        double signedTotal = 0D + advance;
+        if (!IsFinite(signedTotal) || !HasResolvedMovement(signedTotal, span.CharacterAdvanceDirection, allowStationaryGlyphOrigins: false))
+            return false;
+        double boundary = 0D + advance * ResolveDirectionSign(span.CharacterAdvanceDirection, signedTotal);
+        if (!IsFinite(boundary)) return false;
+        endBoundary = boundary;
+        return true;
+    }
+
     private static bool TryGetResolvedBoundariesCore(PdfTextSpan span, out double[] boundaries,
         bool allowStationaryGlyphOrigins, bool validateOnly, System.Threading.CancellationToken cancellationToken,
         out double directionSign) {
@@ -39,8 +53,7 @@ internal static class PdfTextAdvanceProjection {
         }
         // Rendering can retain overprinted glyphs when their painted widths are known.
         // Geometry consumers keep the conservative aggregate fallback for zero movement.
-        if (Math.Abs(signedTotal) <= double.Epsilon &&
-            (!allowStationaryGlyphOrigins || span.CharacterAdvanceDirection == 0D)) {
+        if (!HasResolvedMovement(signedTotal, span.CharacterAdvanceDirection, allowStationaryGlyphOrigins)) {
             boundaries = Array.Empty<double>();
             return false;
         }
@@ -48,9 +61,7 @@ internal static class PdfTextAdvanceProjection {
         // Parser-produced spans bind RotationDegrees to the painted baseline, independently
         // of spacing-inclusive movement. Older synthetic spans do not carry that direction,
         // so retain aggregate-direction normalization as their compatibility fallback.
-        directionSign = span.CharacterAdvanceDirection != 0D
-            ? span.CharacterAdvanceDirection
-            : signedTotal < 0D ? -1D : 1D;
+        directionSign = ResolveDirectionSign(span.CharacterAdvanceDirection, signedTotal);
         boundaries = validateOnly ? Array.Empty<double>() : new double[advances.Count + 1];
         double boundary = 0D;
         for (int i = 0; i < advances.Count; i++) {
@@ -64,6 +75,12 @@ internal static class PdfTextAdvanceProjection {
         }
         return true;
     }
+
+    private static bool HasResolvedMovement(double signedTotal, double authoredDirection, bool allowStationaryGlyphOrigins) =>
+        Math.Abs(signedTotal) > double.Epsilon || (allowStationaryGlyphOrigins && authoredDirection != 0D);
+
+    private static double ResolveDirectionSign(double authoredDirection, double signedTotal) =>
+        authoredDirection != 0D ? authoredDirection : signedTotal < 0D ? -1D : 1D;
 
     /// <summary>Maps logical characters to measured painted centers while retaining the original glyph movement.</summary>
     internal static double[]? GetSpacedPaintedGlyphCenters(string painted, string logical,

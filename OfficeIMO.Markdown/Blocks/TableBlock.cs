@@ -536,14 +536,20 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     private static string RenderStyleAttribute(MarkdownColumnAlignment alignment, TableCell? cell) {
         StringBuilder? style = null;
         MarkdownColumnAlignment effectiveAlignment = cell != null && cell.Alignment != MarkdownColumnAlignment.None ? cell.Alignment : alignment;
+        string alignAttribute = string.Empty;
         if (effectiveAlignment != MarkdownColumnAlignment.None) {
-            style ??= new StringBuilder();
-            style.Append("text-align:");
-            style.Append(effectiveAlignment switch {
+            string alignmentValue = effectiveAlignment switch {
                 MarkdownColumnAlignment.Center => "center",
                 MarkdownColumnAlignment.Right => "right",
                 _ => "left"
-            });
+            };
+            if (HtmlRenderContext.Options?.GitHubTableAlignmentHtml == true) {
+                alignAttribute = " align=\"" + alignmentValue + "\"";
+            } else {
+                style ??= new StringBuilder();
+                style.Append("text-align:");
+                style.Append(alignmentValue);
+            }
         }
 
         AppendStyleDeclaration(ref style, "background-color", cell?.BackgroundColor);
@@ -561,7 +567,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             AppendStyleDeclaration(ref style, "text-decoration", decoration);
         }
 
-        return style == null || style.Length == 0 ? string.Empty : " style=\"" + style + "\"";
+        return style == null || style.Length == 0 ? alignAttribute : alignAttribute + " style=\"" + style + "\"";
     }
 
     private static void AppendStyleDeclaration(ref StringBuilder? style, string name, string? value) {

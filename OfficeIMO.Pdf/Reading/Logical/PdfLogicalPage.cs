@@ -328,12 +328,8 @@ public sealed partial class PdfLogicalPage {
     private readonly PdfReadCache<IReadOnlyList<PdfLogicalVectorFigure>> _vectorFigures = new();
     private Func<CancellationToken, IReadOnlyList<PdfLogicalVectorFigure>>? _vectorFiguresSource;
 
-    private static List<PdfUnderstandingLine> GetRetainedProjectionLines(PdfUnderstandingPageResult analysis) {
-        return new List<PdfUnderstandingLine>(analysis.LogicalProjectionLines);
-    }
-
     private static System.Collections.ObjectModel.ReadOnlyCollection<PdfTextSpan> GetRetainedProjectionRuns(
-        List<PdfUnderstandingLine> sourceLines,
+        IReadOnlyList<PdfUnderstandingLine> sourceLines,
         CancellationToken cancellationToken) {
         var retained = new List<PdfTextSpan>();
         var seen = new HashSet<PdfTextSpan>();
@@ -400,9 +396,8 @@ public sealed partial class PdfLogicalPage {
     private static void ReplaceProjectionLines(
         PdfReadPage page,
         PdfStructuredPage structured,
-        List<PdfUnderstandingLine> sourceLines,
+        IReadOnlyList<PdfUnderstandingLine> sourceLines,
         CancellationToken cancellationToken) {
-        structured.Lines.Clear();
         structured.LinesDetailed.Clear();
         var spans = new List<PdfTextSpan>();
         var seenSpans = new HashSet<PdfTextSpan>();
@@ -418,8 +413,6 @@ public sealed partial class PdfLogicalPage {
                     if (seenSpans.Add(sourceRuns[runIndex])) spans.Add(sourceRuns[runIndex]);
                 }
             }
-            string text = sourceLine.Text.Trim();
-            if (text.Length > 0) structured.Lines.Add(text);
             structured.LinesDetailed.Add(new PdfStructuredLine {
                 Y = sourceLine.BaselineY,
                 XStart = sourceLine.XStart,
@@ -562,31 +555,36 @@ public sealed partial class PdfLogicalPage {
 
     private static PdfStructuredPage CreateStructuredProjection(
         PdfReadPage page,
-        List<PdfUnderstandingLine> sourceLines,
+        IReadOnlyList<PdfUnderstandingLine> sourceLines,
         IReadOnlyList<PdfUnderstandingTableCandidate> tableCandidates,
         PdfUnderstandingPageResult analysis,
         PdfTextLayoutOptions? options,
+        bool includeVisualEvidence,
+        out HashSet<PdfTextSpan>? tableSourceRuns,
         CancellationToken cancellationToken) {
         var structured = new PdfStructuredPage();
         ReplaceProjectionLines(page, structured,
-            SplitTableProjectionLines(sourceLines, tableCandidates, analysis, options, cancellationToken),
+            SplitTableProjectionLines(sourceLines, tableCandidates, analysis, options, out tableSourceRuns, cancellationToken),
             cancellationToken);
         for (int tableIndex = 0; tableIndex < tableCandidates.Count; tableIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (tableCandidates[tableIndex].SourceKind != PdfLogicalContentSourceKind.Native) continue;
-            PdfStructuredTable table = tableCandidates[tableIndex].ToStructuredTable(
+            PdfUnderstandingTableCandidate candidate = tableCandidates[tableIndex];
+            if (candidate.SourceKind != PdfLogicalContentSourceKind.Native) continue;
+            bool containsLeaders = string.Equals(candidate.DetectionKind, "leaders", StringComparison.OrdinalIgnoreCase);
+            // Logical tables come directly from the candidates. Only visual evidence needs
+            // a second table representation, except for leader rows projected as their own elements.
+            if (!includeVisualEvidence && !containsLeaders) continue;
+            PdfStructuredTable table = candidate.ToStructuredTable(
                 page,
                 analysis.ConsumeWork,
                 analysis.CancellationCheck);
             ContentStructureExtractor.NormalizeDetectedTable(table);
-            structured.TablesDetailed.Add(table);
-            if (string.Equals(table.Kind, "leaders", StringComparison.OrdinalIgnoreCase)) {
+            if (includeVisualEvidence) structured.TablesDetailed.Add(table);
+            if (containsLeaders) {
                 for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
                     string[] row = table.Rows[rowIndex];
                     if (row.Length >= 2) ContentStructureExtractor.AddLeaderRow(structured, row[0], row[1]);
                 }
-            } else {
-                structured.Tables.AddRange(table.Rows);
             }
         }
 
@@ -650,15 +648,19 @@ public sealed partial class PdfLogicalPage {
     private static (long BaselineY, long XStart, string Text) CreateTextBlockLookupKey(double baselineY, double xStart, string text) =>
         (BitConverter.DoubleToInt64Bits(baselineY), BitConverter.DoubleToInt64Bits(xStart), text);
 
-    private static System.Collections.ObjectModel.ReadOnlyCollection<PdfLogicalListItem> BuildListItems(
+    private static IReadOnlyList<PdfLogicalListItem> BuildListItems(
         int pageNumber,
         List<PdfStructuredListItem> listItems,
         List<PdfLogicalTextBlock> textBlocks,
         Dictionary<PdfLogicalTextBlock, PdfUnderstandingSemanticElement> semanticByTextBlock,
-        Dictionary<(PdfLogicalElementKind Kind, long BaselineY, long XStart, string Text), Queue<PdfLogicalTextBlock>> textBlockLookup,
-        LogicalTextBlockSourceIndex textBlockSourceIndex,
+        Dictionary<(PdfLogicalElementKind Kind, long BaselineY, long XStart, string Text), Queue<PdfLogicalTextBlock>>? textBlockLookup,
+        LogicalTextBlockSourceIndex? textBlockSourceIndex,
         PdfUnderstandingPageResult analysis,
         IReadOnlyList<PdfLogicalLinkAnnotation> links) {
+        if (listItems.Count == 0 && analysis.ContentsEntries.Count == 0 && analysis.TaggedListItems.Count == 0 &&
+            !textBlocks.Exists(static block => block.Kind == PdfLogicalElementKind.ListItem)) {
+            return Array.Empty<PdfLogicalListItem>();
+        }
         var result = new List<PdfLogicalListItem>(Math.Max(listItems.Count, 4));
         var represented = new HashSet<PdfLogicalTextBlock>();
         AddContentsItems(pageNumber, textBlocks, analysis, links, result, represented);
@@ -682,7 +684,7 @@ public sealed partial class PdfLogicalPage {
         }
         for (int i = 0; i < listItems.Count; i++) {
             var item = listItems[i];
-            PdfLogicalTextBlock? block = FindTextBlock(item.Line, textBlockLookup, textBlockSourceIndex, PdfLogicalElementKind.ListItem);
+            PdfLogicalTextBlock? block = FindTextBlock(item.Line, textBlockLookup!, textBlockSourceIndex!, PdfLogicalElementKind.ListItem);
             if (block is not null && !represented.Contains(block)) {
                 semanticByTextBlock.TryGetValue(block, out PdfUnderstandingSemanticElement? semantic);
                 IReadOnlyList<PdfLogicalTextBlock> lines = semantic is not null && semanticGroups.TryGetValue(semantic, out List<PdfLogicalTextBlock>? group)
@@ -917,20 +919,23 @@ public sealed partial class PdfLogicalPage {
         return Array.AsReadOnly(result);
     }
 
-    private static System.Collections.ObjectModel.ReadOnlyCollection<PdfLogicalHeading> BuildHeadings(
+    private static IReadOnlyList<PdfLogicalHeading> BuildHeadings(
         int pageNumber,
         List<PdfStructuredHeading> headings,
         List<PdfLogicalTextBlock> textBlocks,
         Dictionary<PdfLogicalTextBlock, PdfUnderstandingSemanticElement> semanticByTextBlock,
         SemanticElementIndex semanticIndex,
-        Dictionary<(PdfLogicalElementKind Kind, long BaselineY, long XStart, string Text), Queue<PdfLogicalTextBlock>> textBlockLookup,
-        LogicalTextBlockSourceIndex textBlockSourceIndex) {
+        Dictionary<(PdfLogicalElementKind Kind, long BaselineY, long XStart, string Text), Queue<PdfLogicalTextBlock>>? textBlockLookup,
+        LogicalTextBlockSourceIndex? textBlockSourceIndex) {
+        if (headings.Count == 0 && !textBlocks.Exists(static block => block.Kind == PdfLogicalElementKind.Heading)) {
+            return Array.Empty<PdfLogicalHeading>();
+        }
         var result = new List<PdfLogicalHeading>(Math.Max(headings.Count, 4));
         var resultSemantics = new List<PdfUnderstandingSemanticElement?>(Math.Max(headings.Count, 4));
         var represented = new HashSet<PdfLogicalTextBlock>();
         for (int i = 0; i < headings.Count; i++) {
             var heading = headings[i];
-            PdfLogicalTextBlock? block = FindTextBlock(heading.Line, textBlockLookup, textBlockSourceIndex, PdfLogicalElementKind.Heading);
+            PdfLogicalTextBlock? block = FindTextBlock(heading.Line, textBlockLookup!, textBlockSourceIndex!, PdfLogicalElementKind.Heading);
             if (block is not null) {
                 PdfUnderstandingSemanticElement? semantic = semanticByTextBlock.TryGetValue(block, out PdfUnderstandingSemanticElement? aligned)
                     ? aligned
@@ -1075,16 +1080,20 @@ public sealed partial class PdfLogicalPage {
         (BitConverter.DoubleToInt64Bits(line.Y), BitConverter.DoubleToInt64Bits(line.XStart), line.Text.Trim());
 
     private sealed class LogicalTableSourceIndex {
-        private readonly HashSet<PdfTextSpan> _sourceRuns = new();
+        private readonly HashSet<PdfTextSpan> _sourceRuns;
         private readonly HashSet<(PdfLogicalContentSourceKind SourceKind, long Baseline, long XStart, string Text)> _sourceLines = new();
 
-        private LogicalTableSourceIndex() { }
+        private LogicalTableSourceIndex(HashSet<PdfTextSpan> sourceRuns) {
+            _sourceRuns = sourceRuns;
+        }
 
         internal static LogicalTableSourceIndex Create(
             List<PdfStructuredTable>? structuredTables,
-            IReadOnlyList<PdfUnderstandingTableCandidate>? candidates) {
-            var index = new LogicalTableSourceIndex();
-            if (structuredTables is not null) {
+            IReadOnlyList<PdfUnderstandingTableCandidate>? candidates,
+            HashSet<PdfTextSpan>? projectedSourceRuns) {
+            // The analyzed path already collected candidate runs while splitting mixed lines.
+            var index = new LogicalTableSourceIndex(projectedSourceRuns ?? new HashSet<PdfTextSpan>());
+            if (projectedSourceRuns is null && structuredTables is not null) {
                 for (int tableIndex = 0; tableIndex < structuredTables.Count; tableIndex++) {
                     IReadOnlyList<PdfTextSpan> runs = structuredTables[tableIndex].SourceRuns;
                     for (int runIndex = 0; runIndex < runs.Count; runIndex++) index._sourceRuns.Add(runs[runIndex]);
@@ -1100,10 +1109,6 @@ public sealed partial class PdfLogicalPage {
                             GetBucket(line.BaselineY, 0.25D),
                             GetBucket(line.XStart, 0.5D),
                             NormalizeForKindComparison(line.Text)));
-                        for (int wordIndex = 0; wordIndex < line.Words.Count; wordIndex++) {
-                            IReadOnlyList<PdfTextSpan> runs = line.Words[wordIndex].SourceRuns;
-                            for (int runIndex = 0; runIndex < runs.Count; runIndex++) index._sourceRuns.Add(runs[runIndex]);
-                        }
                     }
                 }
             }

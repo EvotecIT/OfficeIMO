@@ -22,6 +22,11 @@ internal sealed class PstStoreSessionBackend : IEmailStoreSessionBackend {
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken) =>
         _reader.EnumerateItemReferences(options, cancellationToken);
 
+    /// <summary>Requires the folder contents tables written by the managed PST writer.</summary>
+    internal IEnumerable<EmailStoreItemReference> EnumerateVerificationItems(
+        EmailStoreEnumerationOptions options, CancellationToken cancellationToken) =>
+        _reader.EnumerateItemReferences(options, cancellationToken, requireIndexedContents: true);
+
     public EmailStoreItemSummary ReadSummary(EmailStoreItemReference reference,
         CancellationToken cancellationToken) =>
         _reader.ReadReferencedSummary(reference, cancellationToken);

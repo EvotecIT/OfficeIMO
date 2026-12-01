@@ -20,9 +20,7 @@ public sealed partial class PdfLogicalPage {
         using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent();
         var size = page.GetPageSize();
         PdfPageGeometry geometry = page.GetGeometry();
-        List<PdfUnderstandingLine>? retainedLines = analysis is null
-            ? null
-            : GetRetainedProjectionLines(analysis);
+        IReadOnlyList<PdfUnderstandingLine>? retainedLines = analysis?.LogicalProjectionLines;
         IReadOnlyList<PdfTextSpan>? retainedRuns = analysis is null
             ? null
             : analysis.RestrictLogicalProjectionToReadingOrder
@@ -31,6 +29,7 @@ public sealed partial class PdfLogicalPage {
         IReadOnlyList<PdfUnderstandingTableCandidate>? projectedTableCandidates = analysis is null
             ? null
             : GetProjectedTableCandidates(analysis, retainedLines!, retainedRuns!, cancellationToken);
+        HashSet<PdfTextSpan>? projectedTableSourceRuns = null;
         var structured = analysis is null
             ? page.ExtractStructured(options)
             : CreateStructuredProjection(
@@ -39,6 +38,8 @@ public sealed partial class PdfLogicalPage {
                 projectedTableCandidates!,
                 analysis,
                 options,
+                includeImages,
+                out projectedTableSourceRuns,
                 cancellationToken);
         var elements = new List<IPdfLogicalElement>();
         var textBlocks = new List<PdfLogicalTextBlock>();
@@ -47,14 +48,18 @@ public sealed partial class PdfLogicalPage {
         var images = new List<PdfLogicalImage>();
         var links = new List<PdfLogicalLinkAnnotation>();
         var formWidgets = new List<PdfLogicalFormWidget>();
-        var listLines = new HashSet<string>(structured.ListItems.Select(NormalizeForKindComparison), StringComparer.Ordinal);
+        var listLines = analysis is null
+            ? new HashSet<string>(structured.ListItems.Select(NormalizeForKindComparison), StringComparer.Ordinal)
+            : null;
         PdfUnderstandingPageResult pageAnalysis = analysis ?? PdfUnderstandingPageResult.Empty(pageNumber);
         SemanticElementIndex semanticIndex = SemanticElementIndex.Create(pageAnalysis.Elements);
-        var headingSourceRuns = new HashSet<PdfTextSpan>(
-            structured.Headings.SelectMany(static heading => heading.Line.Spans));
+        var headingSourceRuns = analysis is null
+            ? new HashSet<PdfTextSpan>(structured.Headings.SelectMany(static heading => heading.Line.Spans))
+            : null;
         LogicalTableSourceIndex tableSourceIndex = LogicalTableSourceIndex.Create(
             analysis is null ? structured.TablesDetailed : null,
-            projectedTableCandidates);
+            projectedTableCandidates,
+            projectedTableSourceRuns);
 
         // Contents entries are projected as list items, never as paragraph text.
         HashSet<PdfTextSpan>? contentsRuns = pageAnalysis.ContentsEntries.Count == 0
@@ -67,9 +72,9 @@ public sealed partial class PdfLogicalPage {
                 continue;
             }
 
-            bool isStructuredHeading = analysis is null && line.Spans.Any(headingSourceRuns.Contains);
+            bool isStructuredHeading = headingSourceRuns is not null && line.Spans.Any(headingSourceRuns.Contains);
             bool isStructuredListItem = analysis is null &&
-                (listLines.Contains(NormalizeForKindComparison(text)) || ContentStructureExtractor.IsListItemText(text));
+                (listLines!.Contains(NormalizeForKindComparison(text)) || ContentStructureExtractor.IsListItemText(text));
             PdfUnderstandingSemanticElement? semantic = semanticIndex.Find(line.Y, line.XStart, text, line.Spans);
             var kind = contentsRuns is not null && line.Spans.Count > 0 && line.Spans.All(contentsRuns.Contains)
                 ? PdfLogicalElementKind.ListItem
@@ -91,7 +96,8 @@ public sealed partial class PdfLogicalPage {
                 line.SourceKind,
                 line.Confidence,
                 visualBounds: line.VisualBounds,
-                isTableContent: tableSourceIndex.Contains(line));
+                isTableContent: tableSourceIndex.Contains(line),
+                adoptSpanSnapshot: analysis is not null);
             textBlocks.Add(block);
             if (semantic is not null) semanticByTextBlock.Add(block, semantic);
             elements.Add(block);
@@ -183,9 +189,10 @@ public sealed partial class PdfLogicalPage {
                 vectorFiguresSource = _ => figures;
             }
         }
-        Dictionary<(PdfLogicalElementKind Kind, long BaselineY, long XStart, string Text), Queue<PdfLogicalTextBlock>> textBlockLookup =
-            CreateLogicalTextBlockLookup(textBlocks);
-        LogicalTextBlockSourceIndex textBlockSourceIndex = LogicalTextBlockSourceIndex.Create(textBlocks);
+        // Analyzed pages match their headings, paragraphs and lists directly to semantic elements.
+        // The text and source-run lookups are for the extraction path without that analysis.
+        var textBlockLookup = analysis is null ? CreateLogicalTextBlockLookup(textBlocks) : null;
+        var textBlockSourceIndex = analysis is null ? LogicalTextBlockSourceIndex.Create(textBlocks) : null;
         var logicalPage = new PdfLogicalPage(
             pageNumber,
             size.Width,
@@ -194,11 +201,11 @@ public sealed partial class PdfLogicalPage {
             geometry,
             elements.AsReadOnly(),
             textBlocks.AsReadOnly(),
-            BuildHeadings(pageNumber, analysis is null ? structured.Headings : new List<PdfStructuredHeading>(), textBlocks, semanticByTextBlock, semanticIndex, textBlockLookup, textBlockSourceIndex),
+            BuildHeadings(pageNumber, structured.Headings, textBlocks, semanticByTextBlock, semanticIndex, textBlockLookup, textBlockSourceIndex),
             analysis is null
-                ? BuildParagraphs(pageNumber, structured.Paragraphs, textBlocks, textBlockSourceIndex)
+                ? BuildParagraphs(pageNumber, structured.Paragraphs, textBlocks, textBlockSourceIndex!)
                 : BuildParagraphsFromSemanticRegions(pageNumber, textBlocks, semanticByTextBlock),
-            BuildListItems(pageNumber, analysis is null ? structured.ListNodes : new List<PdfStructuredListItem>(), textBlocks, semanticByTextBlock, textBlockLookup, textBlockSourceIndex, pageAnalysis, links),
+            BuildListItems(pageNumber, structured.ListNodes, textBlocks, semanticByTextBlock, textBlockLookup, textBlockSourceIndex, pageAnalysis, links),
             tables.AsReadOnly(),
             images.AsReadOnly(),
             links.AsReadOnly(),

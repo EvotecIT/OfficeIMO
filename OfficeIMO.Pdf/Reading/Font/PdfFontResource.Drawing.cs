@@ -10,11 +10,19 @@ internal sealed partial class PdfFontResource {
     internal Lazy<string?[]?>? BuiltinEncodingSource => _builtinEncoding;
     internal PdfFontResource? RetainedDrawingResource => _deferredDrawing?.Resolved;
 
-    internal PdfFontResource WithDeferredDrawing(Func<CancellationToken, PdfFontResource> factory) {
+    /// <summary>
+    /// Defers drawing work until a drawing caller resolves it. With <paramref name="resolvesOnRead"/>, reading
+    /// the embedded program, drawing program or drawing family also resolves it, so those reads return what
+    /// eager construction would have returned.
+    /// </summary>
+    internal PdfFontResource WithDeferredDrawing(Func<CancellationToken, PdfFontResource> factory, bool resolvesOnRead = false) {
         var copy = new PdfFontResource(ResourceName, this);
-        copy._deferredDrawing = new DeferredDrawing(factory);
+        copy._deferredDrawing = new DeferredDrawing(factory, resolvesOnRead);
         return copy;
     }
+
+    private PdfFontResource? ResolvedOnRead =>
+        _deferredDrawing is { ResolvesOnRead: true } deferred ? deferred.Get(CancellationToken.None) : null;
 
     internal void SetBuiltinEncoding(Func<string?[]?> factory) => _builtinEncoding = new Lazy<string?[]?>(factory);
 
@@ -35,7 +43,12 @@ internal sealed partial class PdfFontResource {
         private PdfFontResource? _resolved;
         internal Action<PdfFontResource>? OnResolved { get; set; }
         internal PdfFontResource? Resolved => Volatile.Read(ref _resolved);
-        internal DeferredDrawing(Func<CancellationToken, PdfFontResource> factory) { _factory = factory; }
+        internal DeferredDrawing(Func<CancellationToken, PdfFontResource> factory, bool resolvesOnRead) {
+            _factory = factory;
+            ResolvesOnRead = resolvesOnRead;
+        }
+
+        internal bool ResolvesOnRead { get; }
 
         internal PdfFontResource Get(CancellationToken cancellationToken) {
             lock (_sync) {

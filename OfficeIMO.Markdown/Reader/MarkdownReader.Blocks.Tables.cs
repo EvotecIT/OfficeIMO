@@ -488,6 +488,11 @@ internal static partial class MarkdownReader {
             return false;
         }
 
+        // A row needs at least one pipe; most lines tested here are prose without one.
+        if (line.IndexOf('|', start, endExclusive - start) < 0) {
+            return false;
+        }
+
         hasLeadingPipe = line[start] == '|';
         hasTrailingPipe = line[endExclusive - 1] == '|';
         int contentStart = hasLeadingPipe ? start + 1 : start;

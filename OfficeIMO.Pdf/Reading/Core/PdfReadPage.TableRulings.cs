@@ -3,6 +3,8 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfReadPage {
+    private bool _rootInvocationsFromStrictTextDecode;
+
     /// <summary>
     /// Collects a bounded set of completely visible ordinary stroke centres through the
     /// canonical content/form parser. Uncertain paint or clipping leaves text inference
@@ -27,6 +29,18 @@ public sealed partial class PdfReadPage {
         out IReadOnlyList<PdfTableRuling> latticeRulings) =>
         CollectTableRulings(context, collectLattice: true, out canRefineExistingGeometry, out latticeRulings);
 
+    private bool HasCachedStrictRulingRejection() {
+        lock (RootInvokedResourceNamesSync) {
+            return _rootInvocationsFromStrictTextDecode &&
+                _rootInvokedResourceNames is { IsComplete: true } invoked &&
+                !CanRecoverStrictRulings(invoked);
+        }
+    }
+
+    // The strict profile reads only the page's own paths. An object or inline image may cover them.
+    private static bool CanRecoverStrictRulings(PdfPageInvokedResourceNames invoked) =>
+        invoked.HasVectorPaint && !invoked.HasObjectPaint;
+
     private IReadOnlyList<PdfTableRuling> CollectTableRulings(PdfUnderstandingPageContext context, bool collectLattice,
         out bool canRefineExistingGeometry, out IReadOnlyList<PdfTableRuling> latticeRulings) {
         canRefineExistingGeometry = false;
@@ -34,10 +48,18 @@ public sealed partial class PdfReadPage {
         context.ThrowIfCancellationRequested();
         bool strict = context.ImagePlacements.Count == 0;
         if (!strict && !collectLattice) return Array.Empty<PdfTableRuling>();
-        (double width, double height) = GetVisualPageSize();
-        var pageContentBudget = new PageContentBudget(this, context.CancellationToken);
-        Matrix2D transform = GetVisualPageTransform();
+        var (pageBox, rotation, userUnit) = GetVisualMapping();
+        (double width, double height) = PdfVisualCoordinateMapper.GetVisualSize(pageBox, rotation, userUnit);
+        Matrix2D transform = PdfVisualCoordinateMapper.CreateTransform(pageBox, rotation, userUnit);
+        Matrix2D? inverseTransform = null;
         PdfDictionary? resources = ResolveDictionary(GetInheritedValue("Resources"));
+        // The text pass already validated the complete sequence under the same decode limits.
+        // A memo published by a recovering or color-space-only pass cannot replace that validation.
+        if (!collectLattice && HasCachedStrictRulingRejection()) {
+            context.ThrowIfCancellationRequested();
+            return Array.Empty<PdfTableRuling>();
+        }
+        var pageContentBudget = new PageContentBudget(this, context.CancellationToken);
         PdfContentSource content = GetContentStreamSequence(pageContentBudget).Source;
         if (content.Length == 0) return Array.Empty<PdfTableRuling>();
         PdfPageInvokedResourceNames invoked = GetRootInvokedResourceNames(content, resources, () => context.ConsumeWork());
@@ -49,16 +71,13 @@ public sealed partial class PdfReadPage {
             collectLattice = false;
             if (!strict) return Array.Empty<PdfTableRuling>();
         }
+        if (!collectLattice && !CanRecoverStrictRulings(invoked)) return Array.Empty<PdfTableRuling>();
         if (!invoked.HasVectorPaint && !forms) return Array.Empty<PdfTableRuling>();
-        // The strict profile accepts root strokes only. Decline invoked objects before
-        // separate effect/geometry traversals could decode their content twice.
         if (invoked.HasObjectPaint) {
             strict = false;
-            if (!collectLattice) return Array.Empty<PdfTableRuling>();
             // Without form objects the only invoked paint is images, which reach the lattice as placements.
             if (!forms) invoked = invoked.WithoutObjectPaint();
         }
-        if (!strict && !collectLattice) return Array.Empty<PdfTableRuling>();
         // Primitives arrive with their own colours, so a soft mask or blend mode leaves a border's visibility
         // unknown: both profiles decline the page. The bounded strict profile also declines graphics state it
         // does not model (IsDefault alone does not exclude it); the lattice still reads borders there. Pages the
@@ -223,8 +242,10 @@ public sealed partial class PdfReadPage {
         }
 
         (double X, double Y) ToReadingPoint(double x, double y) {
-            (double X, double Y) user = PdfVisualCoordinateMapper.TransformVisualPointToUser(
-                GetPageBoundaryBox(), GetRotationDegrees(), x, y, GetEffectiveUserUnit());
+            // Both collectors use the same page mapping for every endpoint. Resolve its inverse only if
+            // a ruling actually needs to be projected.
+            Matrix2D inverse = inverseTransform ??= PdfVisualCoordinateMapper.InvertVisualTransform(transform);
+            (double X, double Y) user = inverse.Transform(x, height - y);
             return context.ReadingFrame is null ? user : context.ReadingFrame.ToFrame(user.X, user.Y);
         }
     }

@@ -13,9 +13,24 @@ if (-not $scratchRoot) { throw 'Configure and verify a development scratch volum
 ./OfficeIMO.Access.Verification/New-AccessDesignerCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-designer-corpus') -IncludeDataMacro -IncludeEmbeddedMacro
 ./OfficeIMO.Access.Verification/Test-NativeBootstrap.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-bootstrap-control')
 ./OfficeIMO.Access.Verification/Test-NativeCreation.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-native-creation') -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
+./OfficeIMO.Access.Verification/Test-NativeRowEdits.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-native-row-edits') -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
 ```
 
 `Test-NativeBootstrap` is a failed-creation negative control; its rejection is not writer qualification. `Test-NativeCreation` runs the production `Create`/`Save` API without seeds, then independently checks MDB/ACCDB tables, scalar/long values, AutoNumber seeds, primary/text/composite index seeks and relationships through DAO. Boundary cases include 255 ordinary and long-value columns and allocation beyond 512 pages. Separate owned Access instances disable macros, reopen copies, reject constraint violations, update/append/delete rows and save. OfficeIMO independently reads those saved changes. Compact JSON observations record the files and hashes. The portable generation route is `--create <fresh-directory>`; independent Access consumption requires Windows.
+
+Test native row edits with Windows Access and DAO using the command above. The script adds indexed tables to fresh copies of the synthetic Jet 4 and ACE 12 application fixtures. It verifies that OfficeIMO rejects a save while DAO has a live write-capable session, then calls the public row-edit API and checks each change through DAO primary index seeks. Access opens the edited copies with macros disabled, appends a row and reopens them. The ACE 12 append verifies the next sequential AutoNumber. The script compares the form, report, macro and VBA exports across all three states and writes `independent-row-edits.json` in the output directory.
+
+`Test-NativeIndexedRowEdits.ps1` uses DAO to add a primary key, a unique text index and a descending composite index to fresh copies of the application corpus. An unrelated calculated, Large Number or Date/Time Extended field sets the physical ACE 14, 16 or 17 profile. The public API changes only unindexed scalar fields. DAO checks the values and seeks each index. Access reopens the copies with macros disabled, rejects a duplicate unique value, appends a row, and reopens them. The form, report, macro and VBA exports match across the original, edited and Access-resaved files. The script records those observations in `independent-indexed-row-edits.json`.
+
+Run the CLI checks over those same files. Set `$toolAssembly` to the built `OfficeIMO.Tool.dll` before running the second command.
+
+```powershell
+$indexedOutput = Join-Path $scratchRoot 'access-native-indexed-row-edits'
+./OfficeIMO.Access.Verification/Test-NativeIndexedRowEdits.ps1 -OutputDirectory $indexedOutput -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
+./OfficeIMO.Access.Verification/Test-AccessAuditWorkflow.ps1 -NativeOutputDirectory $indexedOutput -OfficeToolAssembly $toolAssembly -OutputDirectory (Join-Path $scratchRoot 'access-cli-workflow')
+```
+
+The CLI check compares the database hashes and row changes with the native observations. It verifies repeatable inventories, CSV and XLSX contents, and an attachment export against the original attachment bytes.
 
 The application corpus creates and exports a simple form/report, inert module and `StopMacro`, exports the report to PDF, and releases its owned application. The designer corpus adds bound sources, sections/controls, CP1250 VBA source, ACE embedded/data macros and independent text exports. The profile corpus creates only synthetic protection inputs, BigInt values and an extended date/time definition; it records the unavailable Jet 3 producer. Signature/protection operations remain separate qualification work.
 

@@ -24,11 +24,18 @@ internal sealed partial class ProjectScheduler {
         if (_document.AllTasks.Any(task => task.IsRecurring == true))
             _diagnostics.Add(new ProjectDiagnostic("PROJECT_EXPANDED_RECURRENCE", ProjectDiagnosticSeverity.Warning,
                 "Calculation schedules the stored recurring occurrences independently. It does not infer or regenerate a recurrence rule from the series marker.", "/Project"));
-        if (_options.CalculateAssignments && _document.NativeSource != null)
-            Error("PROJECT_NATIVE_ASSIGNMENT_PROFILE", "Independent assignment calculation requires typed timephased and rate inputs; opaque native assignment profiles cannot be calculated.");
-        if (_document.NativeSource != null)
-            _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_SCHEDULE_PROJECTION", ProjectDiagnosticSeverity.Warning,
-                "Calculation uses decoded scalar values and calendars. Native contours, splits, leveling, and other opaque scheduling records are not interpreted; this is a projection of the supported model.", "/Project"));
+        if (IsWeeklyNativePreview) {
+            _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_LAG_PREVIEW_COSTS", ProjectDiagnosticSeverity.Warning,
+                "The lag preview calculates dates, float, and assignment work. Native rates and costs remain in the source.", "/Project"));
+        } else if (_document.NativeSource is ProjectNativeSource native) {
+            if (_options.CalculateAssignments)
+                Error("PROJECT_NATIVE_ASSIGNMENT_PROFILE", "Independent assignment calculation requires typed timephased and rate inputs; opaque native assignment profiles cannot be calculated.");
+            if (_options.RequireQualifiedNativeInput)
+                CheckNativeDateProfile(native);
+            else
+                _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_SCHEDULE_PROJECTION", ProjectDiagnosticSeverity.Warning,
+                    "Calculation uses decoded scalar values and calendars. Native contours, splits, leveling, and other opaque scheduling records are not interpreted; this is a projection of the supported model.", "/Project"));
+        }
         foreach (var task in _document.AllTasks) {
             _token.ThrowIfCancellationRequested();
             if (task.TimephasedData.Any(v => !v.Type.HasValue))
@@ -61,6 +68,19 @@ internal sealed partial class ProjectScheduler {
                 Error("PROJECT_ASSIGNMENT_SCHEDULING_PROFILE", "Assignment delays, non-flat work contours, and leveling delays require independent assignment scheduling.", assignment.Task);
         }
     }
+    private void CheckNativeDateProfile(ProjectNativeSource source) {
+        if (source.Info.Profile != ProjectNativeProfile.Mpp14 || source.Info.IsTemplate) {
+            Error("PROJECT_NATIVE_SCHEDULE_PROFILE", "Qualified native date calculation requires an MPP14 project. Use MSPDI XML or explicitly select native projection for this input.");
+            return;
+        }
+        if (!source.SchedulingProfileInspected) {
+            Error("PROJECT_NATIVE_SCHEDULE_PROFILE", "Native scheduling records have not been assessed for this output. Reopen it before calculating qualified dates.");
+            return;
+        }
+        if (source.SchedulingProfileIssue is ProjectDiagnostic issue)
+            _diagnostics.Add(issue);
+    }
+
     private static bool Enabled(XElement source, string name) {
         string? value = source.Element(source.Name.Namespace + name)?.Value;
         return value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);

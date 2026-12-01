@@ -37,6 +37,7 @@ The standard `cuts.json` includes MP4 for all four compositions and GIF for the 
 | --- | --- | --- | --- |
 | `x-twitter-feed` | X/Twitter feed | 1080 x 1080 | 1:1 |
 | `linkedin-feed` | LinkedIn organic feed | 1080 x 1350 | 4:5 |
+| `reddit-feed-4x5` | Reddit feed | 1080 x 1350 | 4:5 |
 | `youtube-landscape-4k` | YouTube standard video: preferred upload | 3840 x 2160 | 16:9 |
 | `youtube-landscape` | YouTube standard video: smaller 1080p alternative | 1920 x 1080 | 16:9 |
 | `youtube-shorts` | YouTube Shorts | 1080 x 1920 | 9:16 |
