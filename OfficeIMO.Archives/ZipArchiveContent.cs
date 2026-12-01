@@ -88,26 +88,26 @@ internal static partial class ZipArchiveContent {
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP central directory is malformed.");
         limits.Operation.AdmitEntries(records.Count);
-        BoundDeflate64Descriptors(records, token);
+        BoundStrictDescriptors(records, token);
         return records;
     }
 
-    private static void BoundDeflate64Descriptors(List<OfficeArchiveSafety.ZipCentralDirectoryRecord> records, CancellationToken token) {
-        if (!records.Any(HasDeflate64Descriptor)) return;
+    private static void BoundStrictDescriptors(List<OfficeArchiveSafety.ZipCentralDirectoryRecord> records, CancellationToken token) {
+        if (!records.Any(HasStrictDescriptor)) return;
         // Central order can differ from physical order and aliases can refer to the same local header.
         long[] starts = records.Select(record => record.LocalHeaderOffset).Distinct().OrderBy(offset => offset).ToArray();
         for (int index = 0; index < records.Count; index++) {
             token.ThrowIfCancellationRequested();
             var record = records[index];
-            if (!HasDeflate64Descriptor(record)) continue;
+            if (!HasStrictDescriptor(record)) continue;
             int next = Array.BinarySearch(starts, record.LocalHeaderOffset) + 1;
             if (next < starts.Length)
                 records[index] = record with { PayloadUpperBound = Math.Min(record.PayloadUpperBound, starts[next]) };
         }
     }
 
-    private static bool HasDeflate64Descriptor(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
-        record.CompressionMethod == ZipEncryption.Deflate64 && (record.Flags & 9) == 8;
+    private static bool HasStrictDescriptor(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
+        (record.CompressionMethod is ZipEncryption.Deflate64 or ZipEncryption.Xz) && (record.Flags & 9) == 8;
 
     internal static ArchiveInspectionDiagnostic? Unsupported(OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, out ZipMemberScheme scheme) {
         ArchiveInspectionDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowDeflate64: true);

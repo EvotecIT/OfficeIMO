@@ -28,6 +28,7 @@ namespace OfficeIMO.Archives {
                     ZipEncryption.Deflate64 => ArchiveCompression.Deflate64,
                     ZipEncryption.BZip2 => ArchiveCompression.BZip2,
                     ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
+                    ZipEncryption.Xz => ArchiveCompression.Xz,
                     _ => ArchiveCompression.Unknown
                 };
                 entries.Add(new ArchiveInspectionEntry(entries.Count, name, null, name, record.UncompressedSize,

@@ -259,3 +259,9 @@ OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/** -text -whitespace -diff
 OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/manifest.json text eol=lf diff
 Build/Archives/New-PackageContainerFixtures.sh text eol=lf
 Build/Archives/BinaryCpio/*.sh text eol=lf
+
+# ZIP XZ evidence preserves oracle and fixture bytes across platforms.
+OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/* -text
+OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/README.md text
+Build/Archives/ZipXz/evidence/* -text
+Build/Archives/ZipXz/*.py text eol=lf

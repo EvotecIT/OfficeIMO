@@ -7,7 +7,7 @@ namespace OfficeIMO.Archives;
 internal static partial class ZipArchiveContent {
     private const string DeclaredFramedMemberLength = "ZipFramedMemberDeclaredLength";
 
-    private static bool IsFramedMethod(ushort method) => method is ZipEncryption.BZip2 or ZipEncryption.Zstandard;
+    private static bool IsFramedMethod(ushort method) => method is ZipEncryption.BZip2 or ZipEncryption.Zstandard or ZipEncryption.Xz;
 
     private static Stream OpenFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
         ZipMemberScheme scheme, ArchiveLimits limits, ref long work, CancellationToken token) {
@@ -24,15 +24,20 @@ internal static partial class ZipArchiveContent {
 
     private static void DecodeFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
         ZipMemberScheme scheme, ArchiveLimits limits, Stream destination, ref long work, CancellationToken token) {
+        if (scheme.Method == ZipEncryption.Xz && record.UncompressedSize == 0)
+            throw new InvalidDataException("Empty ZIP XZ entries must use Store.");
         long offset = ZipEncryption.ValidatePayload(source, record, scheme, out _);
         using var compressed = new SeekableReadWindowStream(source, offset, record.CompressedSize);
         var budget = new ArchiveBlockBudget(limits, work, expansionReserved: true);
         try {
-            long decoded = scheme.Method == ZipEncryption.BZip2
-                ? BZip2Decoder.Decode(compressed, destination.Write, record.UncompressedSize, DeclaredFramedMemberLength,
-                    budget, token, allowConcatenated: false)
-                : ZstandardDecoder.Decode(compressed, destination, new ZstandardDecoderSettings(
-                    record.UncompressedSize, DeclaredFramedMemberLength, limits.Window, budget, null, null, token)).Length;
+            long decoded = scheme.Method switch {
+                ZipEncryption.BZip2 => BZip2Decoder.Decode(compressed, destination.Write, record.UncompressedSize,
+                    DeclaredFramedMemberLength, budget, token, allowConcatenated: false),
+                ZipEncryption.Xz => XzDecoder.DecodeSingle(compressed, destination, new CompressedStreamSettings(
+                    record.UncompressedSize, DeclaredFramedMemberLength, limits.Window, budget, null, token)).Length,
+                _ => ZstandardDecoder.Decode(compressed, destination, new ZstandardDecoderSettings(
+                    record.UncompressedSize, DeclaredFramedMemberLength, limits.Window, budget, null, null, token)).Length
+            };
             if (decoded != record.UncompressedSize || compressed.Position != compressed.Length)
                 throw new InvalidDataException(MemberLengthMismatch);
         } catch (OfficeInspectionResourceLimitException error) when (error.LimitName == DeclaredFramedMemberLength) {

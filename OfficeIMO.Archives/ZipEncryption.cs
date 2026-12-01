@@ -36,6 +36,7 @@ internal static partial class ZipEncryption {
     internal const ushort Deflate64 = 9;
     internal const ushort BZip2 = 12;
     internal const ushort Zstandard = 93;
+    internal const ushort Xz = 95;
     internal const ushort AesMethod = 99;
     private const ushort AesExtraId = 0x9901;
     private const int ZipCryptoHeaderLength = 12;
@@ -51,11 +52,11 @@ internal static partial class ZipEncryption {
         bool allowDeflate64) {
         scheme = default;
         if ((record.Flags & 1) == 0) {
-            if (record.CompressionMethod is not (Stored or Deflate or BZip2 or Zstandard)
+            if (record.CompressionMethod is not (Stored or Deflate or BZip2 or Zstandard or Xz)
                 && !(allowDeflate64 && record.CompressionMethod == Deflate64))
                 return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The ZIP member compression method is unsupported.");
             if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod,
-                allowZstandard: true, allowBZip2: true, allowDeflate64: allowDeflate64))
+                allowZstandard: true, allowBZip2: true, allowDeflate64: allowDeflate64, allowXz: true))
                 return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
             scheme = new ZipMemberScheme(ZipCipher.None, record.CompressionMethod, 0, checksCrc: true);
             return null;
@@ -106,7 +107,8 @@ internal static partial class ZipEncryption {
         out long localEnd, long? nextRecordOffset = null) {
         long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted, out byte[] localExtra, out localEnd,
             requireZeroLocalCrc: !scheme.ChecksCrc, nextRecordOffset: nextRecordOffset,
-            allowZstandard: scheme.Method == Zstandard, allowBZip2: scheme.Method == BZip2, allowDeflate64: scheme.Method == Deflate64);
+            allowZstandard: scheme.Method == Zstandard, allowBZip2: scheme.Method == BZip2,
+            allowDeflate64: scheme.Method == Deflate64, allowXz: scheme.Method == Xz);
         // The local header must carry the same AES field as the central one, so the two cannot select different
         // versions, key strengths or compression methods.
         if (scheme.Cipher == ZipCipher.WinZipAes

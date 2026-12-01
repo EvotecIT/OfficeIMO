@@ -29,13 +29,17 @@ internal sealed class XzDecoder {
     }
 
     internal static XzDecodeResult Decode(Stream source, Stream destination, CompressedStreamSettings settings) =>
-        new XzDecoder(source, destination, settings).DecodeAll();
+        new XzDecoder(source, destination, settings).DecodeAll(singleStream: false);
+
+    /// <summary>Decodes one embedded XZ stream that occupies the entire bounded input, including its footer.</summary>
+    internal static XzDecodeResult DecodeSingle(Stream source, Stream destination, CompressedStreamSettings settings) =>
+        new XzDecoder(source, destination, settings).DecodeAll(singleStream: true);
 
     private long Offset => _source.Position - _start;
 
     private static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
 
-    private XzDecodeResult DecodeAll() {
+    private XzDecodeResult DecodeAll(bool singleStream) {
         int streams = 0, blocks = 0;
         XzCheck check = XzCheck.None;
         bool checksummed = true;
@@ -48,9 +52,12 @@ internal sealed class XzDecoder {
             check = DecodeStream(ref blocks);
             if (_total > before && check == XzCheck.None) checksummed = false;
             streams++;
+            if (singleStream) break;
         }
         // The last read can take long enough for cancellation to arrive; report it rather than success.
         _settings.CancellationToken.ThrowIfCancellationRequested();
+        if (singleStream && _source.Position != end)
+            throw Corrupt(Offset, "the end of the embedded xz stream extent");
         return new XzDecodeResult(streams, blocks, check, _total, _total != 0 && checksummed);
     }
 
