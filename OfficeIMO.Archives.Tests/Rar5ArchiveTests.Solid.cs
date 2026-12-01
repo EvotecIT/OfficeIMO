@@ -63,6 +63,44 @@ public sealed partial class Rar5ArchiveTests {
     }
 
     [Fact]
+    public void DeferredEntryLimitStillDecodesAndChargesAnOversizedSolidPredecessor() {
+        using var source = new MemoryStream(Fixture("solid-tables-and-state.rar"), writable: false);
+        var strict = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxEntryBytes = 3 }));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), strict.LimitName);
+
+        var budget = new ArchiveOperationBudget();
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
+            MaxEntryBytes = 3,
+            MaxExpandedBytes = 11,
+            DeferRar5EntrySizeLimitUntilRead = true,
+            OperationBudget = budget
+        });
+        Assert.Equal(8, inspection.Entries[0].Length);
+        foreach (Action readOversized in new Action[] {
+            () => inspection.PlanRead(new[] { 0 }),
+            () => inspection.OpenRead(0),
+            () => inspection.CopyTo(0, Stream.Null)
+        }) {
+            var error = Assert.Throws<OfficeInspectionResourceLimitException>(readOversized);
+            Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), error.LimitName);
+        }
+
+        ArchiveReadPlan plan = inspection.PlanRead(new[] { 1 });
+        Assert.Equal(3, plan.SelectedBytes);
+        Assert.Equal(11, plan.DecodedBytes);
+        Assert.Equal(0, budget.Usage.ExpandedBytes);
+        long workBefore = budget.Usage.DecompressionWorkBytes;
+
+        using ArchiveReadBatch result = inspection.ReadMembersToTemporaryStorage(new[] { 1 }, 3);
+
+        AssertSolidMember(Assert.Single(result.Members), "z.bin", "fdZ");
+        Assert.Equal(3, budget.Usage.SelectedBytes);
+        Assert.Equal(11, budget.Usage.ExpandedBytes);
+        Assert.True(budget.Usage.DecompressionWorkBytes - workBefore >= plan.DecompressionWorkBytes);
+    }
+
+    [Fact]
     public void CorruptPredecessorStopsDependentPublication() {
         using var source = new MemoryStream(Fixture("unfinished-filter-before-member-boundary.rar"), writable: false);
         using var inspection = ArchiveInspector.Open(source);

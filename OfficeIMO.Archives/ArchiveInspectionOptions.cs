@@ -20,6 +20,9 @@ public sealed class ArchiveInspectionOptions {
     /// <summary>Apply <see cref="MaxEntryBytes"/> to selected TAR members instead of all inventory entries.
     /// The aggregate declared size and compressed-wrapper expansion still count towards their limits.</summary>
     public bool DeferTarEntrySizeLimitUntilRead { get; set; }
+    /// <summary>Apply <see cref="MaxEntryBytes"/> to selected RAR5 members instead of all inventory entries.
+    /// The aggregate declared size and the work and expansion of required solid predecessors still count towards their limits.</summary>
+    public bool DeferRar5EntrySizeLimitUntilRead { get; set; }
 
     /// <summary>Maximum decoder history or block capacity for RAR5, Zstandard, xz, lzip, LZ4 and bzip2. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
