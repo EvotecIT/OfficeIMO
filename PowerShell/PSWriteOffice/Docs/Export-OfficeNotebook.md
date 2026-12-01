@@ -32,12 +32,28 @@ $notebook | Export-OfficeNotebook -Path ./lab.pdf -IncludeCode:$false -Title 'La
 
 ### EXAMPLE 2
 ```powershell
+$tableMime = 'application/vnd.dataresource+json'
 $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
-    Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |
+    Where-Object {
+        if (-not $_.Data.ContainsKey($tableMime)) { return $false }
+        $resource = $_.Data[$tableMime]
+        $schema = $fields = $rows = $resource
+        if ($resource.ValueKind -ne 'Object' -or
+            -not $resource.TryGetProperty('schema', [ref]$schema) -or $schema.ValueKind -ne 'Object' -or
+            -not $schema.TryGetProperty('fields', [ref]$fields) -or $fields.ValueKind -ne 'Array' -or
+            $fields.GetArrayLength() -eq 0 -or
+            -not $resource.TryGetProperty('data', [ref]$rows) -or $rows.ValueKind -ne 'Array' -or
+            $rows.GetArrayLength() -eq 0) { return $false }
+        foreach ($row in $rows.EnumerateArray()) {
+            if ($row.ValueKind -ne 'Object') { return $false }
+        }
+        $true
+    } |
     Select-Object -First 1 |
     Export-OfficeNotebook -Path ./results.xlsx
 ```
 
+This example skips file references and tables without rows. The exporter validates the schema and cell values.
 
 ### EXAMPLE 3
 ```powershell

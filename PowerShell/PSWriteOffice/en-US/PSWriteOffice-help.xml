@@ -85141,13 +85141,28 @@ the returned worksheet's Document with Close-OfficeExcel when finished.</maml:pa
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Export the first saved inline table from the third cell, even if other outputs come first.</maml:title>
-        <dev:code>$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |&#xD;
-    Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |&#xD;
+        <maml:title>Export the first saved inline table with rows from the third cell.</maml:title>
+        <dev:code>$tableMime = 'application/vnd.dataresource+json'&#xD;
+$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |&#xD;
+    Where-Object {&#xD;
+        if (-not $_.Data.ContainsKey($tableMime)) { return $false }&#xD;
+        $resource = $_.Data[$tableMime]&#xD;
+        $schema = $fields = $rows = $resource&#xD;
+        if ($resource.ValueKind -ne 'Object' -or&#xD;
+            -not $resource.TryGetProperty('schema', [ref]$schema) -or $schema.ValueKind -ne 'Object' -or&#xD;
+            -not $schema.TryGetProperty('fields', [ref]$fields) -or $fields.ValueKind -ne 'Array' -or&#xD;
+            $fields.GetArrayLength() -eq 0 -or&#xD;
+            -not $resource.TryGetProperty('data', [ref]$rows) -or $rows.ValueKind -ne 'Array' -or&#xD;
+            $rows.GetArrayLength() -eq 0) { return $false }&#xD;
+        foreach ($row in $rows.EnumerateArray()) {&#xD;
+            if ($row.ValueKind -ne 'Object') { return $false }&#xD;
+        }&#xD;
+        $true&#xD;
+    } |&#xD;
     Select-Object -First 1 |&#xD;
     Export-OfficeNotebook -Path ./results.xlsx</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>This example skips file references and tables without rows. The exporter validates the schema and cell values.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
