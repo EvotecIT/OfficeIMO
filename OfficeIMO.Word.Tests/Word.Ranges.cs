@@ -212,6 +212,7 @@ namespace OfficeIMO.Tests {
 
                 range.Format(run => {
                     Assert.NotNull(document._document.Body);
+                    Assert.Equal("ne\ntwo\nthr", range.Text);
                     run.SetBold();
                 });
                 document.Save();
