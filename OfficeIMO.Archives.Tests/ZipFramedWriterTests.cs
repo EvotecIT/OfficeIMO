@@ -2,6 +2,43 @@ namespace OfficeIMO.Archives.Tests;
 
 public sealed class ZipFramedWriterTests {
     [Theory]
+    [InlineData(ZipCompressionMethod.BZip2, 3_040_809_104L, false)]
+    [InlineData(ZipCompressionMethod.BZip2, 3_040_809_105L, true)]
+    [InlineData(ZipCompressionMethod.BZip2, 4_278_160_000L, true)]
+    [InlineData(ZipCompressionMethod.Zstandard, 4_278_190_079L, false)]
+    [InlineData(ZipCompressionMethod.Zstandard, 4_278_190_080L, true)]
+    public void DirectMemberDeclaresZip64BeforeReadingWhenPackedSizeMayReachZip32Limit(
+        ZipCompressionMethod method, long sourceBytes, bool zip64) {
+        const string name = "large.bin";
+        using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
+        using var source = new HeaderProbeSource(sourceBytes);
+        using (var writer = new ZipArchiveWriter(output, new() { UseDataDescriptors = true }, leaveOpen: true)) {
+            var failure = Assert.Throws<IOException>(() => writer.AddFile(name, source, compression: method));
+            Assert.Equal(HeaderProbeSource.ReadFailure, failure.Message);
+        }
+
+        byte[] zip = output.ToArray();
+        uint size = zip64 ? uint.MaxValue : 0u;
+        int extraLength = zip64 ? 20 : 0;
+        int frameHeader = method == ZipCompressionMethod.BZip2 ? 4 : 6;
+        Assert.Equal(30 + name.Length + extraLength + frameHeader, zip.Length);
+        Assert.Equal(0x04034b50u, BitConverter.ToUInt32(zip, 0));
+        Assert.Equal(8, BitConverter.ToUInt16(zip, 6));
+        Assert.Equal((ushort)method, BitConverter.ToUInt16(zip, 8));
+        Assert.Equal(0u, BitConverter.ToUInt32(zip, 14));
+        Assert.Equal(size, BitConverter.ToUInt32(zip, 18));
+        Assert.Equal(size, BitConverter.ToUInt32(zip, 22));
+        Assert.Equal(extraLength, BitConverter.ToUInt16(zip, 28));
+        if (zip64) {
+            int extra = 30 + name.Length;
+            Assert.Equal(1, BitConverter.ToUInt16(zip, extra));
+            Assert.Equal(16, BitConverter.ToUInt16(zip, extra + 2));
+            Assert.Equal(0ul, BitConverter.ToUInt64(zip, extra + 4));
+            Assert.Equal(0ul, BitConverter.ToUInt64(zip, extra + 12));
+        }
+    }
+
+    [Theory]
     [InlineData(ZipCompressionMethod.Zstandard, 63, 0xfd2fb528u, false)]
     [InlineData(ZipCompressionMethod.Zstandard, 63, 0xfd2fb528u, true)]
     [InlineData(ZipCompressionMethod.BZip2, 46, 0x31685a42u, false)]
@@ -125,5 +162,12 @@ public sealed class ZipFramedWriterTests {
         Assert.Equal(30 + name.Length + headerBytes, zip.Length);
         Assert.Equal(magic, BitConverter.ToUInt32(zip, 30 + name.Length));
         Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(zip));
+    }
+
+    private sealed class HeaderProbeSource(long length) : MemoryStream {
+        internal const string ReadFailure = "Stopped after writing the local header.";
+
+        public override long Length => length;
+        public override int Read(byte[] buffer, int offset, int count) => throw new IOException(ReadFailure);
     }
 }

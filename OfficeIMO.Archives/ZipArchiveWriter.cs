@@ -223,7 +223,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         Stream target = _options.UseDataDescriptors ? _sink : new ArchiveSpillStream();
         try {
             if (_options.UseDataDescriptors) {
-                record.Zip64 = knownLength >= 0xFF000000L;
+                record.Zip64 = NeedsZip64Descriptor(method, knownLength);
                 WriteLocalHeader(record);
             }
             _open = new EntryStream(this, record, target, cancellationToken);
@@ -233,6 +233,14 @@ public sealed partial class ZipArchiveWriter : IDisposable {
             if (target is ArchiveSpillStream spill) spill.Dispose();
             throw;
         }
+    }
+
+    private static bool NeedsZip64Descriptor(ZipCompressionMethod method, long? knownLength) {
+        // The existing margin covers Zstandard's raw fallback: three bytes per full block plus 13 frame bytes.
+        if (knownLength >= 0xFF000000L) return true;
+        // Bzip2 has no raw fallback. Its packed size can exceed that margin even for known ZIP32 input sizes.
+        return method == ZipCompressionMethod.BZip2 && knownLength is > 0
+            && BZip2WriteStream.MaximumEncodedSize((uint)knownLength.Value) >= Max32;
     }
 
     /// <summary>Abandons a member whose content could not be read. The archive stays without a central directory,
