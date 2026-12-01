@@ -1,4 +1,3 @@
-using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
@@ -91,61 +90,5 @@ public sealed partial class ArchiveInspection {
         var bytes = new byte[checked((int)entry.Length)];
         Buffer.BlockCopy(folder, _sevenZip!.MemberOffset(entry.Ordinal), bytes, 0, bytes.Length);
         return new MemoryStream(bytes, writable: false);
-    }
-
-    private IReadOnlyList<ArchiveInspectionEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {
-        var entries = new List<ArchiveInspectionEntry>();
-        long total = 0;
-        foreach (Rar5ArchiveEntry member in archive.Describe(1).Entries) {
-            token.ThrowIfCancellationRequested();
-            _limits.CheckEntry(member.Length);
-            ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-            var diagnostic = member.CanRead || member.Kind == ArchiveEntryKind.Directory ? null
-                : new ArchiveInspectionDiagnostic("RAR5_MEMBER", "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
-            ArchiveCompression compression = member.CompressionMethod == 0 ? ArchiveCompression.Store
-                : member.CanRead ? ArchiveCompression.Rar5 : ArchiveCompression.Unknown;
-            entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
-                null, null, null, compression,
-                (ushort)member.CompressionMethod, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
-                lastWriteTime: member.LastWriteTime, kind: member.Kind, linkTarget: member.Redirection?.Target));
-        }
-        return entries.AsReadOnly();
-    }
-
-    private Stream OpenRar5Member(int ordinal, CancellationToken token) {
-        ArchiveInspectionEntry entry = Entries[ordinal];
-        if (entry.IsDirectory) return new MemoryStream(Array.Empty<byte>(), writable: false);
-        ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveInspectionOptions.MaxEntryBytes));
-        ReserveRar5Selection(entry);
-        long before = _rar5!.Expanded;
-        try {
-            byte[] payload = _rar5.ReadByOrdinal(ordinal, token);
-            token.ThrowIfCancellationRequested();
-            return new MemoryStream(payload, writable: false);
-        } finally {
-            _readBytes += _rar5.Expanded - before;
-        }
-    }
-
-    private void CopyRar5Member(ArchiveInspectionEntry entry, Stream sink, CancellationToken token) {
-        if (entry.IsDirectory) return;
-        ReserveRar5Selection(entry);
-        long before = _rar5!.Expanded;
-        try {
-            _rar5.CopyVerifiedMemberTo(entry.Ordinal, sink, token);
-        } finally {
-            _readBytes += _rar5.Expanded - before;
-        }
-    }
-
-    private void ReserveRar5Selection(ArchiveInspectionEntry entry) {
-        long length = entry.Length;
-        _rar5!.CheckReadable(entry.Ordinal);
-        long work = _rar5.ReadWork(entry.Ordinal);
-        ArchiveLimits.Check(length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-        ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _rar5.Work,
-            nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
-        _limits.Operation.CheckRead(length, length, work);
-        _limits.Operation.Select(length);
     }
 }

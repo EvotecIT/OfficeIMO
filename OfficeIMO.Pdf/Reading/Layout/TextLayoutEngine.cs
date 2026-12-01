@@ -373,8 +373,14 @@ internal static partial class TextLayoutEngine {
         return BuildLineText(spans, options, direction, coordinates);
     }
 
+    /// <summary>Builds line text for one span, where fragment order and spacing are already determined.</summary>
+    internal static string BuildSingleSpanLineText(PdfTextSpan span) =>
+        NormalizeLineText(PdfTextDirectionAnalysis.RestoreLogicalOrderFromGlyphPaintSequence(
+            span.Text, span.GlyphSequenceProgressesLeftToRight));
+
     private static string BuildLineText(List<PdfTextSpan> spans, Options? options, PdfReadingDirection direction,
         PdfTextBaselineCoordinates coordinates) {
+        if (spans.Count == 1) return BuildSingleSpanLineText(spans[0]);
         spans.Sort(static (left, right) => left.X.CompareTo(right.X));
         List<PdfTextSpan> visualOrder = OrderAlongBaseline(spans, coordinates);
         // Left-to-right text without right-to-left fragments keeps its visual order, so it is read in place.
@@ -453,13 +459,11 @@ internal static partial class TextLayoutEngine {
         string outText = text.ToString();
         text.Clear();
         if (text.Capacity <= MaximumCachedLineTextCapacity) t_lineText = text;
-        if (!IsLeaderRun(outText)) {
-            // Text content cannot prove that whitespace between separately painted glyph runs is an
-            // intra-word fracture. Keep word boundaries here; geometric grouping owns gap decisions.
-            outText = CollapseWhitespace(outText);
-        }
-        return outText;
+        return NormalizeLineText(outText);
     }
+
+    // Keep word boundaries in text. Geometric grouping owns gap decisions.
+    private static string NormalizeLineText(string text) => IsLeaderRun(text) ? text : CollapseWhitespace(text);
 
     // One line builder per thread; a nested build takes a fresh one while it is in use.
     [ThreadStatic]

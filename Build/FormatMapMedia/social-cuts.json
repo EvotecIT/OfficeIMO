@@ -25,6 +25,19 @@
       "fps": 30
     },
     {
+      "name": "reddit-feed-4x5",
+      "ratio": "4x5",
+      "width": 1080,
+      "height": 1350,
+      "scenes": "intro,spot:DOCX,path:DOCX>Markdown,spot:XLSX,path:XLSX>PDF,surface:browser,surface:powershell,outro",
+      "formats": [
+        "mp4"
+      ],
+      "posterMs": 7000,
+      "fps": 30,
+      "speed": 1.1
+    },
+    {
       "name": "youtube-landscape",
       "ratio": "16x9",
       "width": 1920,

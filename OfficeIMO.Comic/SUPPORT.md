@@ -9,7 +9,7 @@
 | EPUB | EPUB 3 fixed-layout spine with one image per viewport, page bookmarks and cover metadata. |
 | PDF | The EPUB renderer uses each viewport as a page. Image decoding and output fidelity follow the PDF renderer's supported profile. |
 | HTML and Markdown | Standalone image and bookmark projection. Markdown carries the pictures and publication fields in YAML front matter. |
-| CBR | Single-volume, unencrypted RAR5 with stored pages and ComicInfo, plus supported version-0 compressed members in non-solid archives. A ZIP or 7z named `.cbr` uses its actual container. See [RAR5 reading](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). |
+| CBR | Single-volume, unencrypted RAR5 with stored or version-0 compressed pages and ComicInfo, including supported solid groups. A ZIP or 7z named `.cbr` uses its actual container. See [RAR5 reading](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). |
 | CBZ export | Writes supported comic pages in numeric filename order, keeping their paths and exact encoded image bytes. Valid root ComicInfo is copied byte for byte. An invalid page fails the export. The report records invalid ComicInfo and omitted files, including dot-prefixed filenames and files under `__MACOSX/`. `failOnLoss` rejects reported omissions before writing. |
 
 The reader admits at most 128 MiB of compressed input, 2,000 archive entries,

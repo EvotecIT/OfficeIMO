@@ -39,7 +39,7 @@ internal static class OfficeConversionSupportAssessments {
             "Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md.");
         if (routeId.StartsWith("ebook-cbr-", StringComparison.Ordinal)) return Targeted(
             "A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
-            "Reads unencrypted, single-volume RAR 5 comics with stored pages or version-0 compressed pages in a non-solid archive. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.");
+            "Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md.");
         if (routeId.StartsWith("ebook-cb7-", StringComparison.Ordinal)) return Targeted(
             "A 7-Zip-produced solid archive verifies numeric page order, ComicInfo metadata, bookmarks, cover selection and fixed EPUB and PDF page sizes.",
             "Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See OfficeIMO.Comic/SUPPORT.md.");

@@ -14,7 +14,7 @@ Use a collector to obtain the data, then pass ordinary objects or files to the n
 
 The first two recipes run with synthetic data by default. The mail recipe saves an EML locally; sending is an explicit `-Send` operation with your SMTP settings.
 
-Open the worked examples to inspect the generated files before adapting the scripts: [supplier offer review](/docs/integrations/supplier-review/), [event incident brief walkthrough](/docs/integrations/event-brief/) and [email review package](/docs/integrations/report-email/).
+Open the worked examples to inspect the generated files before adapting the scripts: [supplier offer review](https://officeimo.com/docs/integrations/supplier-review/), [event incident brief walkthrough](https://officeimo.com/docs/integrations/event-brief/) and [email review package](https://officeimo.com/docs/integrations/report-email/).
 
 ```powershell
 ./Examples/Integrations/Recipe-HtmlSupplierReview.ps1 -OutputDirectory ./Output/SupplierReview
@@ -25,6 +25,6 @@ Open the worked examples to inspect the generated files before adapting the scri
     -OutputDirectory ./Output/Mail
 ```
 
-The [recipe guide](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Integrations/README.md) explains module requirements, HTML headers, bounded live event collection, supplied snapshots and delivery options. The [document layout guide](/docs/pswriteoffice/document-layout/) covers the paragraph spacing and cell padding used by these reports.
+The [recipe guide](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Integrations/README.md) explains module requirements, HTML headers, bounded live event collection, supplied snapshots and delivery options. The [document layout guide](https://officeimo.com/docs/pswriteoffice/document-layout/) covers the paragraph spacing and cell padding used by these reports.
 
 PSParseHTML owns HTML extraction. [EventViewerX](https://github.com/EvotecIT/EventViewerX) owns the PSEventViewer module and its event queries. OfficeIMO owns document generation through PSWriteOffice, while Mailozaurr owns MIME and transport. These integrations add no required modules to PSWriteOffice itself.
