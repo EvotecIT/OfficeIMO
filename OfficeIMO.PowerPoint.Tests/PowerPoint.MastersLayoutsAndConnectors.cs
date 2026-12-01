@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Drawing;
@@ -38,6 +39,12 @@ namespace OfficeIMO.Tests {
                 Assert.All(presentation.Slides, slide => Assert.Same(agenda, slide.Layout));
                 Assert.Throws<InvalidOperationException>(() => agenda.Remove());
                 Assert.Throws<InvalidOperationException>(() => copy.Name = "removed");
+                PowerPointSlideMaster temporary = master.Duplicate("Temporary master");
+                Assert.Equal(master.Layouts.Select(layout => layout.Name), temporary.Layouts.Select(layout => layout.Name));
+                PowerPointSlideLayout staleLayout = temporary.Layouts[0];
+                temporary.Remove();
+                Assert.Throws<InvalidOperationException>(() => _ = staleLayout.Name);
+                Assert.Equal(2, presentation.SlideMasters.Count);
 
                 Assert.Empty(presentation.ValidateDocument());
                 presentation.Save();
@@ -66,6 +73,61 @@ namespace OfficeIMO.Tests {
                     layout.Placeholders.Select(placeholder => placeholder.PlaceholderType!.Value));
                 Assert.Contains(reopened.SlideMasters[0].Shapes, shape => shape.Name == "Brand band");
             }
+        }
+
+        [Fact]
+        public void LayoutReplacementRejectsAReadOnlyPackageBeforeMovingSlides() {
+            using var seed = PowerPointDocument.Create();
+            PowerPointSlideMaster seedMaster = seed.SlideMasters[0];
+            PowerPointSlideLayout seedLayout = seedMaster.AddLayout("Original layout");
+            seedMaster.AddLayout("Replacement layout");
+            seed.AddSlide(seedLayout);
+            using var presentation = PowerPointDocument.Load(new MemoryStream(seed.ToBytes()),
+                new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            PowerPointSlideMaster master = presentation.SlideMasters[0];
+            var original = Assert.Single(master.Layouts, layout => layout.Name == "Original layout");
+            var replacement = Assert.Single(master.Layouts, layout => layout.Name == "Replacement layout");
+            var slide = Assert.Single(presentation.Slides);
+
+            Assert.Throws<InvalidOperationException>(() => original.Remove(replacement));
+
+            Assert.Equal("Original layout", slide.Layout?.Name);
+            Assert.Contains(master.Layouts, layout => layout.Name == "Original layout");
+        }
+
+        [Fact]
+        public void LayoutCopyAndDrawingEditsPreserveOpaqueTerminalExtensions() {
+            using var input = new MemoryStream();
+            using (var presentation = PowerPointDocument.Create()) {
+                PowerPointSlideLayout layout = presentation.SlideMasters[0].AddLayout("Extension layout");
+                layout.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0),
+                    OfficeLength.Points(10), OfficeLength.Points(10), "Visible shape");
+                PowerPointPackageFixture.WriteBytes(input, presentation.ToBytes());
+            }
+            input.Position = 0;
+            using (var package = PresentationDocument.Open(input, true)) {
+                ShapeTree tree = package.PresentationPart!.SlideMasterParts.Single().SlideLayoutParts
+                    .Single(part => part.SlideLayout.CommonSlideData!.Name == "Extension layout").SlideLayout.CommonSlideData!.ShapeTree!;
+                var opaque = (Shape)tree.Elements<Shape>().Single().CloneNode(true);
+                opaque.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name = "Opaque shape";
+                opaque.NonVisualShapeProperties.NonVisualDrawingProperties.Id = uint.MaxValue;
+                tree.Append(new ExtensionListWithModification(new Extension(opaque) { Uri = "{FA23B9B3-9482-4D05-A265-D23ED5F02EEE}" }));
+            }
+            input.Position = 0;
+            using var loaded = PowerPointDocument.Load(input);
+            PowerPointSlideLayout retained = loaded.SlideMasters[0].GetLayout("Extension layout")!;
+            PowerPointSlideLayout copy = retained.Duplicate("Extension copy");
+            Assert.Single(copy.Shapes);
+            PowerPointAutoShape added = copy.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(0), OfficeLength.Points(0),
+                OfficeLength.Points(10), OfficeLength.Points(10), "Visible addition");
+            Assert.Equal(3U, added.Id);
+
+            using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
+            ShapeTree treeAfter = saved.PresentationPart!.SlideMasterParts.Single().SlideLayoutParts
+                .Single(part => part.SlideLayout.CommonSlideData!.Name == "Extension copy").SlideLayout.CommonSlideData!.ShapeTree!;
+            Assert.Equal(new[] { "Visible shape", "Visible addition" }, treeAfter.Elements<Shape>()
+                .Select(shape => shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name!.Value));
+            Assert.Contains("Opaque shape", Assert.IsType<ExtensionListWithModification>(treeAfter.LastChild).OuterXml, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -190,7 +252,8 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape right = slide.AddRectangle(OfficeLength.Points(260), OfficeLength.Points(180), OfficeLength.Points(80), OfficeLength.Points(60));
                 slide.AddConnector(left, 3, right, 1, PowerPointConnectorKind.Elbow);
                 // Another producer glued the connector to a preset whose sites this library does not know.
-                ((Shape)right.Element).ShapeProperties!.GetFirstChild<A.PresetGeometry>()!.Preset = A.ShapeTypeValues.Hexagon;
+                right.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
+                    .Child(OfficeXmlNamespaces.DrawingML, "prstGeom").SetAttribute("prst", "hexagon");
                 presentation.Save();
             }
 
@@ -198,13 +261,13 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
             PowerPointSlide reloaded = reopened.Slides[0];
             PowerPointConnectionShape connector = reloaded.Shapes.OfType<PowerPointConnectionShape>().Single();
-            string before = connector.Element.OuterXml;
+            byte[] before = connector.XmlElement.OuterXml();
             PowerPointShape hexagon = connector.EndShape!;
 
             hexagon.Bounds = new PowerPointLayoutBox(OfficeLength.Points(300), OfficeLength.Points(200), OfficeLength.Points(90), OfficeLength.Points(70));
 
             Assert.Equal(OfficeLength.Points(90).ToEmus(), hexagon.Width.ToEmus());
-            Assert.Equal(before, connector.Element.OuterXml);
+            Assert.Equal(before, connector.XmlElement.OuterXml());
             Assert.Throws<NotSupportedException>(() => connector.Reroute());
         }
 
@@ -222,7 +285,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertEnds(PowerPointConnectionShape connector, PowerPointConnectionSite start, PowerPointConnectionSite end) {
-            var element = (ConnectionShape)connector.Element;
+            var element = new ConnectionShape(System.Text.Encoding.UTF8.GetString(connector.XmlElement.OuterXml()));
             A.Transform2D transform = element.ShapeProperties!.Transform2D!;
             double x = transform.Offset!.X!.Value, y = transform.Offset.Y!.Value;
             double cx = transform.Extents!.Cx!.Value, cy = transform.Extents.Cy!.Value;

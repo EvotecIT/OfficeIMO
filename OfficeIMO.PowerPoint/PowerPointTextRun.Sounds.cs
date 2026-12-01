@@ -1,33 +1,32 @@
-using DocumentFormat.OpenXml.Packaging;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointTextRun {
         /// <summary>Whether this run has click interaction markup, including hyperlinks, actions, or sounds.</summary>
-        public bool HasClickInteraction => GetInteraction(mouseOver: false) != null;
+        public bool HasClickInteraction => GetInteraction(mouseOver: false).Exists;
 
         /// <summary>Whether this run has mouse-over interaction markup, including hyperlinks, actions, or sounds.</summary>
-        public bool HasMouseOverInteraction => GetInteraction(mouseOver: true) != null;
+        public bool HasMouseOverInteraction => GetInteraction(mouseOver: true).Exists;
 
         /// <summary>Gets the DrawingML click action URI, when one is authored.</summary>
-        public string? ClickAction => GetInteraction(mouseOver: false)?.Action?.Value;
+        public string? ClickAction => GetInteraction(mouseOver: false).Attribute("action");
 
         /// <summary>Gets the DrawingML mouse-over action URI, when one is authored.</summary>
-        public string? MouseOverAction => GetInteraction(mouseOver: true)?.Action?.Value;
+        public string? MouseOverAction => GetInteraction(mouseOver: true).Attribute("action");
 
         /// <summary>Whether clicking this run stops the currently playing sound.</summary>
-        public bool ClickStopsSound => GetInteraction(mouseOver: false)?.EndSound?.Value == true;
+        public bool ClickStopsSound => GetInteraction(mouseOver: false).BooleanAttribute("endSnd") == true;
 
         /// <summary>Whether entering this run stops the currently playing sound.</summary>
-        public bool MouseOverStopsSound => GetInteraction(mouseOver: true)?.EndSound?.Value == true;
+        public bool MouseOverStopsSound => GetInteraction(mouseOver: true).BooleanAttribute("endSnd") == true;
 
         /// <summary>Gets the sound name played when this text run is clicked.</summary>
-        public string? ClickSoundName => GetInteractionSound(mouseOver: false)?
-            .Name?.Value;
+        public string? ClickSoundName => GetInteractionSound(mouseOver: false).Attribute("name");
 
         /// <summary>Gets the sound name played when the pointer enters this text run.</summary>
-        public string? MouseOverSoundName => GetInteractionSound(mouseOver: true)?
-            .Name?.Value;
+        public string? MouseOverSoundName => GetInteractionSound(mouseOver: true).Attribute("name");
 
         /// <summary>Sets an embedded WAV or AIFF sound played when this text run is clicked.</summary>
         public void SetClickSound(Stream audio, string name,
@@ -65,81 +64,58 @@ namespace OfficeIMO.PowerPoint {
 
         private void SetInteractionSound(bool mouseOver, Stream audio,
             string name, string contentType, string extension) {
-            OpenXmlPart? ownerPart = SdkOwnerPart;
-            if (ownerPart == null) {
-                throw new InvalidOperationException(
-                    "Action sounds require a text run attached to a presentation part.");
+            PowerPointPartRef owner = OwnerPartRef;
+            if (owner.IsNone) {
+                throw new InvalidOperationException("Action sounds require a text run attached to a presentation part.");
             }
             if (string.IsNullOrWhiteSpace(name)) {
-                throw new ArgumentException("An action sound name is required.",
-                    nameof(name));
+                throw new ArgumentException("An action sound name is required.", nameof(name));
             }
-            string? previousRelationshipId = GetInteractionSound(mouseOver)?
-                .Embed?.Value;
-            string relationshipId = PowerPointEmbeddedSound.Add(ownerPart,
-                audio, contentType, extension);
-            A.HyperlinkType hyperlink = GetOrCreateInteraction(mouseOver);
-            hyperlink.RemoveAllChildren<A.HyperlinkSound>();
-            hyperlink.AddChild(new A.HyperlinkSound {
-                Embed = relationshipId,
-                Name = name
-            }, true);
+            string? previous = GetInteractionSound(mouseOver).Attribute(OfficeXmlNamespaces.Relationships, "embed");
+            string relationship = PowerPointEmbeddedSound.AddToPackage(owner, audio, contentType, extension);
+            PowerPointEmbeddedSound.WriteInteractionSound(GetInteraction(mouseOver, create: true), relationship, name);
             SyncLineContinuation();
-            PowerPointEmbeddedSound.RemoveIfUnused(ownerPart,
-                previousRelationshipId);
+            MarkEdited();
+            if (previous != null) owner.RemoveRelationshipIfUnused(previous, SlidePartRef);
         }
 
         private void SetInteractionStopsSound(bool mouseOver, bool value) {
-            A.HyperlinkType? hyperlink = value
-                ? GetOrCreateInteraction(mouseOver)
-                : GetInteraction(mouseOver);
-            if (hyperlink != null) hyperlink.EndSound = value ? true : null;
+            OfficeXmlNode interaction = GetInteraction(mouseOver, create: value);
+            if (interaction.IsNone) return;
+            interaction.SetBooleanAttribute("endSnd", value ? true : null);
             SyncLineContinuation();
+            MarkEdited();
         }
 
         private void ClearInteractionSound(bool mouseOver) {
-            OpenXmlPart? ownerPart = SdkOwnerPart;
-            if (ownerPart == null) return;
-            A.HyperlinkType? hyperlink = GetInteraction(mouseOver);
-            string? relationshipId = hyperlink?
-                .GetFirstChild<A.HyperlinkSound>()?.Embed?.Value;
-            hyperlink?.RemoveAllChildren<A.HyperlinkSound>();
+            PowerPointPartRef owner = OwnerPartRef;
+            OfficeXmlNode interaction = GetInteraction(mouseOver);
+            if (owner.IsNone || interaction.IsNone) return;
+            string? oldId = interaction.Child(OfficeXmlNamespaces.DrawingML, "snd").Attribute(OfficeXmlNamespaces.Relationships, "embed");
+            PowerPointEmbeddedSound.WriteInteractionSound(interaction, null, null);
             SyncLineContinuation();
-            PowerPointEmbeddedSound.RemoveIfUnused(ownerPart,
-                relationshipId);
+            MarkEdited();
+            if (oldId != null) owner.RemoveRelationshipIfUnused(oldId, SlidePartRef);
         }
 
-        private byte[]? GetInteractionSoundBytes(bool mouseOver) {
-            OpenXmlPart? ownerPart = SdkOwnerPart;
-            if (ownerPart == null) return null;
-            return PowerPointEmbeddedSound.Read(ownerPart,
-                GetInteractionSound(mouseOver)?.Embed?.Value);
-        }
+        private byte[]? GetInteractionSoundBytes(bool mouseOver) =>
+            PowerPointEmbeddedSound.ReadFromPart(OwnerPartRef, GetInteractionSound(mouseOver).Attribute(OfficeXmlNamespaces.Relationships, "embed"));
 
-        private A.HyperlinkSound? GetInteractionSound(bool mouseOver) =>
-            GetInteraction(mouseOver)?.GetFirstChild<A.HyperlinkSound>();
+        private OfficeXmlNode GetInteractionSound(bool mouseOver) =>
+            GetInteraction(mouseOver).Child(OfficeXmlNamespaces.DrawingML, "snd");
 
-        private A.HyperlinkType? GetInteraction(bool mouseOver) {
-            A.RunProperties? properties = RunProperties;
-            return mouseOver
-                ? properties?.GetFirstChild<A.HyperlinkOnMouseOver>()
-                : properties?.GetFirstChild<A.HyperlinkOnClick>();
-        }
-
-        private A.HyperlinkType GetOrCreateInteraction(bool mouseOver) {
-            A.RunProperties properties = EnsureRunProperties();
-            A.HyperlinkType? existing = mouseOver
-                ? properties.GetFirstChild<A.HyperlinkOnMouseOver>()
-                : properties.GetFirstChild<A.HyperlinkOnClick>();
-            if (existing != null) return existing;
-            A.HyperlinkType created = mouseOver
-                ? new A.HyperlinkOnMouseOver { Id = string.Empty }
-                : new A.HyperlinkOnClick { Id = string.Empty };
-            properties.AddChild(created, true);
-            if (properties.GetFirstChild<A.SolidFill>()?.RgbColorModelHex != null) {
-                PowerPointTextHyperlinkColor.SetChoice(created, true);
+        private OfficeXmlNode GetInteraction(bool mouseOver, bool create = false) {
+            const int drawing = OfficeXmlNamespaces.DrawingML;
+            string name = mouseOver ? "hlinkMouseOver" : "hlinkClick";
+            OfficeXmlNode properties = create ? EnsurePropertiesElement() : PropertiesElement;
+            OfficeXmlNode existing = properties.Child(drawing, name);
+            if (!create || existing.Exists) return existing;
+            OfficeXmlNode node = properties.AddOrdered(drawing, name, ATextCharacterPropertiesView.Order);
+            node.SetAttribute(OfficeXmlNamespaces.Relationships, "id", string.Empty);
+            if (properties.Child(drawing, "solidFill").Child(drawing, "srgbClr").Exists) {
+                PowerPointTextHyperlinkColor.SetChoice(node, true);
             }
-            return created;
+            return node;
         }
     }
 }

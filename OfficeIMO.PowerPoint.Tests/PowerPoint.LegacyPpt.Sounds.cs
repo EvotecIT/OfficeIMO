@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml;
 using OfficeIMO.PowerPoint;
@@ -17,32 +19,23 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 slide.Transition = PowerPointSlideTransition.Fade;
-                MediaDataPart media = source.OpenXmlDocument.CreateMediaDataPart(
-                    "audio/wav", ".wav");
-                using (var input = new MemoryStream(wave, writable: false)) {
-                    media.FeedData(input);
-                }
-                AudioReferenceRelationship soundRelationship = slide.SlidePart
-                    .AddAudioReferenceRelationship(media);
-                slide.SlidePart.Slide!.Transition!.Append(
+                string soundRelationship = PowerPointPackageFixture.AddAudio(slide, wave);
+                AppendFixtureTransitionSound(slide,
                     new P.SoundAction(
                         new P.StartSoundAction(
                             new P.Sound {
-                                Embed = soundRelationship.Id,
+                                Embed = soundRelationship,
                                 Name = "OfficeIMO Chime"
                             }) { Loop = true }));
 
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship hyperlinkRelationship = slide.SlidePart
-                    .AddHyperlinkRelationship(new Uri("https://example.com/sound"), true);
-                P.NonVisualDrawingProperties properties = ((P.Shape)shape.Element)
-                    .NonVisualShapeProperties!.NonVisualDrawingProperties!;
-                properties.Append(new A.HyperlinkOnClick(
+                string hyperlinkRelationship = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/sound"));
+                AppendFixtureSoundAction(shape, new A.HyperlinkOnClick(
                     new A.HyperlinkSound {
-                        Embed = soundRelationship.Id,
+                        Embed = soundRelationship,
                         Name = "OfficeIMO Chime"
-                    }) { Id = hyperlinkRelationship.Id });
+                    }) { Id = hyperlinkRelationship });
 
                 LegacyPptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -76,24 +69,18 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument projected = PowerPointDocument.Load(inputStream);
             PowerPointSlide projectedSlide = Assert.Single(projected.Slides);
             P.StartSoundAction projectedTransitionSound = Assert.Single(
-                projectedSlide.SlidePart.Slide!.Transition!
+                PowerPointPackageFixture.ReadSlideMarkup(projectedSlide).Transition!
                     .Descendants<P.StartSoundAction>());
             Assert.True(projectedTransitionSound.Loop?.Value);
             P.Sound projectedSound = Assert.Single(
                 projectedTransitionSound.Elements<P.Sound>());
             A.HyperlinkSound projectedActionSound = Assert.Single(
-                projectedSlide.SlidePart.Slide.Descendants<A.HyperlinkSound>());
+                PowerPointPackageFixture.ReadSlideMarkup(projectedSlide).Descendants<A.HyperlinkSound>());
             Assert.Equal(projectedSound.Embed?.Value,
                 projectedActionSound.Embed?.Value);
-            AudioReferenceRelationship projectedRelationship = Assert.Single(
-                projectedSlide.SlidePart.DataPartReferenceRelationships
-                    .OfType<AudioReferenceRelationship>());
-            Assert.Equal(projectedRelationship.Id, projectedSound.Embed?.Value);
-            using Stream projectedBytes = projectedRelationship.DataPart.GetStream(
-                FileMode.Open, FileAccess.Read);
-            using var copied = new MemoryStream();
-            projectedBytes.CopyTo(copied);
-            Assert.Equal(wave, copied.ToArray());
+            Assert.True(projectedSlide.PartRef.TryGetRelationship(projectedSound.Embed!.Value!, out var projectedRelationship));
+            Assert.Equal(AudioRelationshipType, projectedRelationship.Type);
+            Assert.Equal(wave, projectedRelationship.TargetPart.ReadBytes());
             Assert.Empty(projected.ValidateDocument());
         }
 
@@ -103,7 +90,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 slide.Transition = PowerPointSlideTransition.Cut;
-                slide.SlidePart.Slide!.Transition!.Append(
+                AppendFixtureTransitionSound(slide,
                     new P.SoundAction(new P.EndSoundAction()));
                 Assert.True(source.AnalyzeLegacyPptWrite().CanWrite);
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -119,7 +106,7 @@ namespace OfficeIMO.Tests {
 
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
-            Assert.Single(projected.Slides[0].SlidePart.Slide!.Transition!
+            Assert.Single(PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0]).Transition!
                 .Descendants<P.EndSoundAction>());
             Assert.Empty(projected.ValidateDocument());
         }
@@ -138,15 +125,8 @@ namespace OfficeIMO.Tests {
                     slide.SetTransitionSound(audio, "Alternate chime",
                         loop: true);
                 }
-                MediaDataPart fallbackMedia = source.OpenXmlDocument
-                    .CreateMediaDataPart("audio/wav", ".wav");
-                using (var audio = new MemoryStream(wave,
-                           writable: false)) {
-                    fallbackMedia.FeedData(audio);
-                }
-                AudioReferenceRelationship fallbackRelationship = slide
-                    .SlidePart.AddAudioReferenceRelationship(fallbackMedia);
-                P.Transition authored = slide.SlidePart.Slide!.Transition!;
+                string fallbackRelationship = PowerPointPackageFixture.AddAudio(slide, wave);
+                P.Transition authored = PowerPointPackageFixture.ReadSlideMarkup(slide).Transition!;
                 var choice = new AlternateContentChoice {
                     Requires = "p14"
                 };
@@ -157,15 +137,12 @@ namespace OfficeIMO.Tests {
                 P.Sound fallbackSound = Assert.Single(fallbackTransition
                     .Descendants<P.Sound>());
                 Assert.NotEqual(fallbackSound.Embed?.Value,
-                    fallbackRelationship.Id);
-                fallbackSound.Embed = fallbackRelationship.Id;
+                    fallbackRelationship);
+                fallbackSound.Embed = fallbackRelationship;
                 fallback.Append(fallbackTransition);
                 var alternate = new AlternateContent(choice, fallback);
-                slide.SlidePart.Slide.Transition = null;
-                slide.SlidePart.Slide.AddNamespaceDeclaration("p14",
-                    "http://schemas.microsoft.com/office/powerpoint/2010/main");
-                slide.SlidePart.Slide.InsertAfter(alternate,
-                    slide.SlidePart.Slide.ColorMapOverride!);
+                PowerPointPackageFixture.SetSlideChild(slide, "transition", null);
+                InsertFixtureAlternateTransition(slide, alternate);
 
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
@@ -196,7 +173,7 @@ namespace OfficeIMO.Tests {
                        writable: false)) {
                 slide.SetTransitionSound(audio, "Alternate chime");
             }
-            P.Transition authored = slide.SlidePart.Slide!.Transition!;
+            P.Transition authored = PowerPointPackageFixture.ReadSlideMarkup(slide).Transition!;
             P.Transition choiceTransition =
                 (P.Transition)authored.CloneNode(true);
             Assert.Single(choiceTransition.Descendants<P.Sound>()).BuiltIn =
@@ -205,12 +182,8 @@ namespace OfficeIMO.Tests {
             choice.Append(choiceTransition);
             var fallback = new AlternateContentFallback();
             fallback.Append(authored.CloneNode(true));
-            slide.SlidePart.Slide.Transition = null;
-            slide.SlidePart.Slide.AddNamespaceDeclaration("p14",
-                "http://schemas.microsoft.com/office/powerpoint/2010/main");
-            slide.SlidePart.Slide.InsertAfter(
-                new AlternateContent(choice, fallback),
-                slide.SlidePart.Slide.ColorMapOverride!);
+            PowerPointPackageFixture.SetSlideChild(slide, "transition", null);
+            InsertFixtureAlternateTransition(slide, new AlternateContent(choice, fallback));
             var importedSound = new LegacyPptSound(7,
                 "Alternate chime", ".wav", 104, wave);
             var soundCatalog = new LegacyPptWriter
@@ -240,18 +213,12 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide(
                 PowerPointSlideLayoutType.Blank);
-            MediaDataPart media = source.OpenXmlDocument.CreateMediaDataPart(
-                "audio/wav", ".wav");
-            using (var input = new MemoryStream(wave, writable: false)) {
-                media.FeedData(input);
-            }
-            AudioReferenceRelationship relationship = slide.SlidePart
-                .AddAudioReferenceRelationship(media);
+            string relationship = PowerPointPackageFixture.AddAudio(slide, wave);
             using var view = OfficeIMO.PowerPoint.LegacyPpt.Internal
                 .LegacyPptPackageView.Capture(source);
 
             Assert.True(catalog.TryGetOrAdd(view.Part(slide.PartRef.Name),
-                relationship.Id, "OfficeIMO Chime", builtIn: false,
+                relationship, "OfficeIMO Chime", builtIn: false,
                 out LegacyPptWriter.LegacyPptWriterSound? sound,
                 out string? reason), reason);
             Assert.Same(importedSound.DataBytes, sound!.DataBytes);
@@ -269,11 +236,7 @@ namespace OfficeIMO.Tests {
                 new P.SoundAction(new P.EndSoundAction())));
             var fallback = new AlternateContentFallback();
             fallback.Append(new P.Transition(new P.FadeTransition()));
-            slide.SlidePart.Slide!.AddNamespaceDeclaration("p14",
-                "http://schemas.microsoft.com/office/powerpoint/2010/main");
-            slide.SlidePart.Slide.InsertAfter(
-                new AlternateContent(choice, fallback),
-                slide.SlidePart.Slide.ColorMapOverride!);
+            InsertFixtureAlternateTransition(slide, new AlternateContent(choice, fallback));
 
             Assert.False(LegacyPptWriter.TryReadTransition(slide,
                 out _, out string? reason));
@@ -327,11 +290,7 @@ namespace OfficeIMO.Tests {
             }
             var fallback = new AlternateContentFallback();
             fallback.Append(fallbackTransition);
-            slide.SlidePart.Slide!.AddNamespaceDeclaration("p14",
-                "http://schemas.microsoft.com/office/powerpoint/2010/main");
-            slide.SlidePart.Slide.InsertAfter(
-                new AlternateContent(choice, fallback),
-                slide.SlidePart.Slide.ColorMapOverride!);
+            InsertFixtureAlternateTransition(slide, new AlternateContent(choice, fallback));
 
             Assert.False(LegacyPptWriter.TryReadTransition(slide,
                 out _, out string? reason));
@@ -388,17 +347,12 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 PowerPointSlide slide = imported.Slides[0];
-                MediaDataPart media = imported.OpenXmlDocument.CreateMediaDataPart(
-                    "audio/wav", ".wav");
-                using (var audio = new MemoryStream(replacement, writable: false)) {
-                    media.FeedData(audio);
-                }
-                AudioReferenceRelationship relationship = slide.SlidePart
-                    .AddAudioReferenceRelationship(media);
-                P.Sound sound = Assert.Single(slide.SlidePart.Slide!.Transition!
-                    .Descendants<P.Sound>());
-                sound.Embed = relationship.Id;
-                sound.Name = "Replacement Sound";
+                string relationship = PowerPointPackageFixture.AddAudio(slide, replacement);
+                OfficeXmlNode sound = Assert.Single(slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "transition")
+                    .ContentDescendants(OfficeXmlNamespaces.PresentationML, "snd"));
+                sound.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", relationship);
+                sound.SetAttribute("name", "Replacement Sound");
+                slide.PartRef.MarkEdited();
 
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
@@ -485,9 +439,7 @@ namespace OfficeIMO.Tests {
             using (var audio = new MemoryStream(first, writable: false)) {
                 shape.SetClickSound(audio, "First click");
             }
-            Assert.Single(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
+            AssertAudioParts(1);
 
             using (var audio = new MemoryStream(second, writable: false)) {
                 shape.SetClickSound(audio, "Second click");
@@ -495,17 +447,20 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Second click", shape.ClickSoundName);
             Assert.Equal(second, shape.GetClickSoundBytes());
-            Assert.Single(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
+            AssertAudioParts(1);
 
             shape.ClearClickSound();
 
             Assert.Null(shape.ClickSoundName);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            AssertAudioParts(0);
             Assert.Empty(presentation.ValidateDocument());
+
+            void AssertAudioParts(int expected) {
+                using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+                Assert.Equal(expected, saved.DataParts.Count());
+                SlidePart inspected = Assert.Single(saved.PresentationPart!.SlideParts);
+                Assert.Equal(expected, inspected.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>().Count());
+            }
         }
 
         [Fact]
@@ -531,21 +486,24 @@ namespace OfficeIMO.Tests {
             using (var audio = new MemoryStream(wave, writable: false)) {
                 cell.Runs.Single().SetClickSound(audio, "Cell sound");
             }
-            Assert.Equal(3, slide.SlidePart
-                .DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>().Count());
-            Assert.Equal(3, presentation.OpenXmlDocument.DataParts.Count());
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Equal(3, savedPart
+                    .DataPartReferenceRelationships
+                    .OfType<AudioReferenceRelationship>().Count()));
+            Assert.Equal(3, PowerPointPackageFixture.DataPartCount(presentation));
 
             cleared.Clear();
             paragraphReplaced.Paragraphs.Single().Text =
                 "Paragraph replaced";
             cell.Text = "Cell replaced";
 
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
-            Assert.Empty(slide.SlidePart.Slide!
-                .Descendants<A.HyperlinkSound>());
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.DataPartReferenceRelationships
+                    .OfType<AudioReferenceRelationship>()));
+            Assert.Equal(0, PowerPointPackageFixture.DataPartCount(presentation));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.Slide!
+                    .Descendants<A.HyperlinkSound>()));
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -559,16 +517,18 @@ namespace OfficeIMO.Tests {
             using (var audio = new MemoryStream(wave, writable: false)) {
                 slide.SetTransitionSound(audio, "Removed transition");
             }
-            Assert.Single(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Single(savedPart.DataPartReferenceRelationships
+                    .OfType<AudioReferenceRelationship>()));
+            Assert.Equal(1, PowerPointPackageFixture.DataPartCount(presentation));
 
             slide.Transition = PowerPointSlideTransition.None;
 
             Assert.False(slide.HasTransitionSound);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.DataPartReferenceRelationships
+                    .OfType<AudioReferenceRelationship>()));
+            Assert.Equal(0, PowerPointPackageFixture.DataPartCount(presentation));
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -587,63 +547,58 @@ namespace OfficeIMO.Tests {
             using (var audio = new MemoryStream(wave, writable: false)) {
                 slide.SetTransitionSound(audio, "Choice sound");
             }
-            MediaDataPart fallbackMedia = presentation.OpenXmlDocument
-                .CreateMediaDataPart("audio/wav", ".wav");
-            using (var audio = new MemoryStream(
-                       wave.Concat(new byte[] { 0x21 }).ToArray(),
-                       writable: false)) {
-                fallbackMedia.FeedData(audio);
-            }
-            AudioReferenceRelationship fallbackRelationship = slide
-                .SlidePart.AddAudioReferenceRelationship(fallbackMedia);
-            AlternateContent alternate = Assert.Single(slide.SlidePart
-                .Slide!.Elements<AlternateContent>());
-            P.Transition fallbackTransition = alternate
-                .GetFirstChild<AlternateContentFallback>()!
-                .GetFirstChild<P.Transition>()!;
-            fallbackTransition.GetFirstChild<P.SoundAction>()!
-                .GetFirstChild<P.StartSoundAction>()!.Sound!.Embed =
-                fallbackRelationship.Id;
-            Assert.Equal(2, slide.SlidePart
-                .DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>().Count());
-            Assert.Equal(2, presentation.OpenXmlDocument.DataParts.Count());
+            string fallbackRelationship = PowerPointPackageFixture.AddAudio(slide, wave.Concat(new byte[] { 0x21 }).ToArray());
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            OfficeXmlNode fallback = slide.PartRef.Root.Child(mc, "AlternateContent").Child(mc, "Fallback");
+            OfficeXmlNode sound = fallback.Child(p, "transition").Child(p, "sndAc").Child(p, "stSnd").Child(p, "snd");
+            Assert.True(sound.Exists);
+            sound.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", fallbackRelationship);
+            slide.PartRef.MarkEdited();
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Equal(2, savedPart
+                    .DataPartReferenceRelationships
+                    .OfType<AudioReferenceRelationship>().Count()));
+            Assert.Equal(2, PowerPointPackageFixture.DataPartCount(presentation));
 
+            using var edited = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+            PowerPointSlide changed = Assert.Single(edited.Slides);
             switch (mutation) {
                 case "replace":
                     using (var audio = new MemoryStream(
                                wave.Concat(new byte[] { 0x42 }).ToArray(),
                                writable: false)) {
-                        slide.SetTransitionSound(audio,
+                        changed.SetTransitionSound(audio,
                             "Replacement sound");
                     }
                     break;
                 case "stop":
-                    slide.StopTransitionSound();
+                    changed.StopTransitionSound();
                     break;
                 case "clear":
-                    slide.ClearTransitionSound();
+                    changed.ClearTransitionSound();
                     break;
                 default:
-                    slide.Transition = PowerPointSlideTransition.None;
+                    changed.Transition = PowerPointSlideTransition.None;
                     break;
             }
 
             int expectedMediaCount = mutation == "replace" ? 1 : 0;
-            Assert.Equal(expectedMediaCount, slide.SlidePart
-                .DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>().Count());
+            PowerPointPackageFixture.InspectSlide(changed, savedPart =>
+                Assert.Equal(expectedMediaCount, savedPart
+                    .DataPartReferenceRelationships
+                    .OfType<AudioReferenceRelationship>().Count()));
             Assert.Equal(expectedMediaCount,
-                presentation.OpenXmlDocument.DataParts.Count());
+                PowerPointPackageFixture.DataPartCount(edited));
             if (mutation == "replace") {
                 Assert.Equal("Replacement sound",
-                    slide.TransitionSoundName);
+                    changed.TransitionSoundName);
             } else if (mutation == "stop") {
-                Assert.True(slide.TransitionStopsSound);
+                Assert.True(changed.TransitionStopsSound);
             } else {
-                Assert.False(slide.HasTransitionSound);
+                Assert.False(changed.HasTransitionSound);
             }
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(edited.ValidateDocument());
         }
 
         [Fact]
@@ -723,17 +678,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
             slide.Transition = PowerPointSlideTransition.Fade;
-            MediaDataPart media = source.OpenXmlDocument.CreateMediaDataPart(
-                contentType, extension);
-            using (var audio = new MemoryStream(CreateWavePayload(),
-                       writable: false)) {
-                media.FeedData(audio);
-            }
-            AudioReferenceRelationship relationship = slide.SlidePart
-                .AddAudioReferenceRelationship(media);
-            slide.SlidePart.Slide!.Transition!.Append(new P.SoundAction(
+            string relationship = PowerPointPackageFixture.AddAudio(slide, CreateWavePayload(), contentType, extension);
+            AppendFixtureTransitionSound(slide, new P.SoundAction(
                 new P.StartSoundAction(new P.Sound {
-                    Embed = relationship.Id,
+                    Embed = relationship,
                     Name = "Unsupported Sound",
                     BuiltIn = builtIn
                 })));
@@ -749,29 +697,44 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
             slide.Transition = PowerPointSlideTransition.Fade;
-            MediaDataPart media = source.OpenXmlDocument.CreateMediaDataPart(
-                "audio/wav", ".wav");
-            using (var input = new MemoryStream(CreateWavePayload(), writable: false)) {
-                media.FeedData(input);
-            }
-            AudioReferenceRelationship soundRelationship = slide.SlidePart
-                .AddAudioReferenceRelationship(media);
-            slide.SlidePart.Slide!.Transition!.Append(new P.SoundAction(
+            string soundRelationship = PowerPointPackageFixture.AddAudio(slide, CreateWavePayload());
+            AppendFixtureTransitionSound(slide, new P.SoundAction(
                 new P.StartSoundAction(new P.Sound {
-                    Embed = soundRelationship.Id,
+                    Embed = soundRelationship,
                     Name = "OfficeIMO Chime"
                 }) { Loop = true }));
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-            HyperlinkRelationship hyperlink = slide.SlidePart
-                .AddHyperlinkRelationship(new Uri("https://example.com/sound"), true);
-            ((P.Shape)shape.Element).NonVisualShapeProperties!
-                .NonVisualDrawingProperties!.Append(new A.HyperlinkOnClick(
+            string hyperlink = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/sound"));
+            AppendFixtureSoundAction(shape, new A.HyperlinkOnClick(
                     new A.HyperlinkSound {
-                        Embed = soundRelationship.Id,
+                        Embed = soundRelationship,
                         Name = "OfficeIMO Chime"
-                    }) { Id = hyperlink.Id });
+                    }) { Id = hyperlink });
             return source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        }
+
+        private const string AudioRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+
+        private static void AppendFixtureSoundAction(PowerPointShape shape, A.HyperlinkOnClick action) {
+            shape.NonVisualDrawingElement(create: false).Append(PowerPointPackageFixture.ReadNode(action));
+            shape.OwnerPartRef.MarkEdited();
+        }
+
+        private static void AppendFixtureTransitionSound(PowerPointSlide slide, P.SoundAction action) {
+            slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "transition")
+                .Append(PowerPointPackageFixture.ReadNode(action));
+            slide.PartRef.MarkEdited();
+        }
+
+        private static void InsertFixtureAlternateTransition(PowerPointSlide slide, AlternateContent alternate) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode root = slide.PartRef.Root;
+            root.DeclareNamespace("p14", "http://schemas.microsoft.com/office/powerpoint/2010/main");
+            OfficeXmlNode anchor = root.Child(p, "clrMapOvr");
+            if (anchor.IsNone) anchor = root.Child(p, "cSld");
+            anchor.InsertAfterSelf(PowerPointPackageFixture.ReadNode(alternate));
+            slide.PartRef.MarkEdited();
         }
 
         private static byte[] CreateWavePayload() => new byte[] {

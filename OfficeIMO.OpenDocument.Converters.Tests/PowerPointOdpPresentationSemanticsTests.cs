@@ -30,12 +30,14 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         int before = source.ConvertToOpenDocumentWithEvidence().Report.Mappings
             .Where(mapping => mapping.Feature == "masters-layouts")
             .Sum(mapping => mapping.Count);
-        SlideLayout blank = source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First()
+        using var fixture = new PowerPointPptxFixture(source);
+        SlideLayout blank = fixture.Package.PresentationPart!.SlideMasterParts.First()
             .SlideLayoutParts.Select(part => part.SlideLayout!)
             .Single(layout => layout.Type?.Value == SlideLayoutValues.Blank);
         blank.CommonSlideData!.Name = "Authored unused blank layout";
 
-        int after = source.ConvertToOpenDocumentWithEvidence().Report.Mappings
+        using PowerPointDocument loaded = fixture.Load();
+        int after = loaded.ConvertToOpenDocumentWithEvidence().Report.Mappings
             .Where(mapping => mapping.Feature == "masters-layouts")
             .Sum(mapping => mapping.Count);
         Assert.True(after > before);
@@ -45,13 +47,15 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     public void AuthoredSelectedBlankLayoutMetadataIsExplicitLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        source.OpenXmlDocument.PresentationPart!.SlideParts.First().SlideLayoutPart!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideParts.First().SlideLayoutPart!
             .SlideLayout!.CommonSlideData!.Name = "Authored selected blank layout";
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
@@ -178,16 +182,18 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     public void UnusedAuthoredLayoutHasExplicitLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        var master = source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First();
-        var used = source.OpenXmlDocument.PresentationPart.SlideParts.Single().SlideLayoutPart;
+        using var fixture = new PowerPointPptxFixture(source);
+        var master = fixture.Package.PresentationPart!.SlideMasterParts.First();
+        var used = fixture.Package.PresentationPart.SlideParts.Single().SlideLayoutPart;
         var unused = master.SlideLayoutParts.First(layout => !ReferenceEquals(layout, used));
         unused.SlideLayout!.CommonSlideData!.Background = new Background(new BackgroundProperties(
             new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
@@ -195,14 +201,16 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     public void UnusedLayoutPlaceholderGeometryHasExplicitLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        var master = source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First();
+        using var fixture = new PowerPointPptxFixture(source);
+        var master = fixture.Package.PresentationPart!.SlideMasterParts.First();
         var unused = master.SlideLayoutParts.First(layout => layout.SlideLayout!
             .CommonSlideData!.ShapeTree!.Elements<Shape>().Any());
         Shape placeholder = unused.SlideLayout!.CommonSlideData!.ShapeTree!.Elements<Shape>().First();
         A.Offset offset = placeholder.ShapeProperties!.GetFirstChild<A.Transform2D>()!.Offset!;
         offset.X = offset.X!.Value + 1000L;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
@@ -416,28 +424,32 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     [Fact]
     public void ThemeMasterBackgroundReportsLostInheritance() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.First().SlideMaster!
             .CommonSlideData!.Background = new Background(new BackgroundProperties(
                 new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 })));
-        source.AddSlide(PowerPointSlideLayoutType.Blank);
+        using PowerPointDocument loaded = fixture.Load();
+        loaded.AddSlide(PowerPointSlideLayoutType.Blank);
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
     [Fact]
     public void MasterTextStylesReportInheritedFormattingLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster!.TextStyles!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.First().SlideMaster!.TextStyles!
             .ChildElements.First().Append(new A.Level1ParagraphProperties(
                 new A.DefaultRunProperties { Bold = true }));
-        source.AddSlide(PowerPointSlideLayoutType.Blank)
+        using PowerPointDocument loaded = fixture.Load();
+        loaded.AddSlide(PowerPointSlideLayoutType.Blank)
             .AddTextBox("Inherited text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
@@ -483,14 +495,16 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     [Fact]
     public void MasterBackgroundAndDistinctLayoutsSurviveOdpReopen() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.First().SlideMaster!
             .CommonSlideData!.Background = new Background(new BackgroundProperties(
                 new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
-        source.AddSlide(PowerPointSlideLayoutType.Title);
-        PowerPointSlide overrideSlide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        using PowerPointDocument loaded = fixture.Load();
+        loaded.AddSlide(PowerPointSlideLayoutType.Title);
+        PowerPointSlide overrideSlide = loaded.AddSlide(PowerPointSlideLayoutType.Blank);
         overrideSlide.BackgroundColor = OfficeColor.Parse("CC5500");
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         Assert.Single(reopened.MasterPages);
@@ -557,12 +571,14 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     [Fact]
     public void UnsupportedSlideOverrideDoesNotExposeMappedMasterColor() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.First().SlideMaster!
             .CommonSlideData!.Background = new Background(new BackgroundProperties(
                 new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
-        source.AddSlide(PowerPointSlideLayoutType.Blank).SetBackgroundGradient(OfficeColor.Parse("FF0000"), OfficeColor.Parse("0000FF"));
+        using PowerPointDocument loaded = fixture.Load();
+        loaded.AddSlide(PowerPointSlideLayoutType.Blank).SetBackgroundGradient(OfficeColor.Parse("FF0000"), OfficeColor.Parse("0000FF"));
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -605,11 +621,13 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         PowerPointTextBox box = source.AddSlide(PowerPointSlideLayoutType.Blank)
             .AddTextBox("Object",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         box.PlaceholderType = PowerPointPlaceholderType.Object;
-        PlaceholderShape placeholder = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        PlaceholderShape placeholder = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<PlaceholderShape>().Single();
         placeholder.Type = null;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("object", Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpTextBox>()).PresentationClass);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "placeholder-roles" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -618,12 +636,14 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     [Fact]
     public void MasterBackgroundEffectsAreReportedInsteadOfMappedAsPlainColor() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.First().SlideMaster!
             .CommonSlideData!.Background = new Background(new BackgroundProperties(
                 new A.SolidFill(new A.RgbColorModelHex { Val = "336699" }), new A.EffectList()));
-        source.AddSlide(PowerPointSlideLayoutType.Blank);
+        using PowerPointDocument loaded = fixture.Load();
+        loaded.AddSlide(PowerPointSlideLayoutType.Blank);
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Null(conversion.Value.MasterPages[0].BackgroundColor);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
@@ -635,17 +655,19 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
         slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
         slide.AddTable(1,1);
-        ShapeProperties shapeProperties = source.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        ShapeProperties shapeProperties = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<ShapeProperties>().Single();
         shapeProperties.RemoveAllChildren<A.SolidFill>();
         shapeProperties.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "table-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
@@ -691,15 +713,17 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     public void ExplicitNoFillShapeIsReportedInBothDirections() {
         using PowerPointDocument powerPoint = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         powerPoint.AddSlide(PowerPointSlideLayoutType.Blank).AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
-        ShapeProperties properties = powerPoint.OpenXmlDocument.PresentationPart!.SlideParts.First().Slide!
+        using var fixture = new PowerPointPptxFixture(powerPoint);
+        ShapeProperties properties = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<ShapeProperties>().Single();
         properties.RemoveAllChildren<A.SolidFill>();
         properties.Append(new A.NoFill());
 
-        OdfConversionResult<OdpPresentation> fromPowerPoint = powerPoint.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> fromPowerPoint = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(fromPowerPoint.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => powerPoint.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
 
         OdpPresentation odf = OdpPresentation.Create();

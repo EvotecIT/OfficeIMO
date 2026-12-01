@@ -1,5 +1,4 @@
 using OfficeIMO.Word;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Examples.Word {
     internal static partial class WebCompat {

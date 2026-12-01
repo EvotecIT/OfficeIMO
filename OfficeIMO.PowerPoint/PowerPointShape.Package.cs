@@ -4,35 +4,53 @@ using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>
-    /// Shape members read and edited on the slide's package tree while the SDK is not open. Each returns false when it
-    /// can't answer exactly as the SDK element would, and the member then binds the shape and reads it through the SDK.
-    /// </summary>
-    public abstract partial class PowerPointShape : IPackageSdkBinding {
-        /// <summary>The layout or master part whose package tree holds the shape, or none for a slide's shape.</summary>
-        internal PowerPointPartRef PackagePart { get; }
+    public abstract partial class PowerPointShape {
+        internal PowerPointSlide? OwnerSlide { get; private set; }
 
-        void IPackageSdkBinding.BindSdk() => BindSdk();
+        /// <summary>The slide tree that holds the shape and its address in that tree.</summary>
+        internal OfficeXmlTree? PackageTree { get; private set; }
+        internal int PackageNode { get; private set; }
 
-        // A layout or master shape is removed only with its part, which nothing reads afterwards.
-        void IPackageSdkBinding.InvalidateRemoved(bool sdkOpening) {
+        internal PowerPointShape(PowerPointPartRef part, OfficeXmlNode element) {
+            SetPackageElement(part, element.Tree ?? throw new ArgumentException("The shape must have a tree.", nameof(element)), element.Node);
         }
 
-        /// <summary>
-        /// The shape's element as it is held now: a node of its slide's package tree while the shape works there, the SDK
-        /// element otherwise (binding it opens the SDK for a package shape the SDK does not hold yet).
-        /// </summary>
-        internal OfficeXmlNode XmlElement =>
-            TryGetPackageElement(out OfficeXmlTree tree, out int node) ? new OfficeXmlNode(tree, node) : OfficeXmlNode.FromSdk(SdkElementObject);
+        internal PowerPointShape(PowerPointSlide slide, OfficeXmlTree tree, int node) {
+            OwnerSlide = slide;
+            PackageTree = tree;
+            PackageNode = node;
+        }
 
-        /// <summary>The part that holds the shape: its slide's part, or the layout, master or notes part it was read from.</summary>
-        internal PowerPointPartRef OwnerPartRef {
+        internal PowerPointShape(PowerPointPartRef part, OfficeXmlTree tree, int node) {
+            SetPackageElement(part, tree, node);
+        }
+
+        private void SetPackageElement(PowerPointPartRef part, OfficeXmlTree tree, int node) {
+            PackagePart = part;
+            PackageTree = tree;
+            PackageNode = node;
+        }
+
+        internal void MovePackageShape(PowerPointSlide slide, OfficeXmlNode element) {
+            OwnerSlide = slide;
+            PackageTree = element.Tree;
+            PackageNode = element.Node;
+            PackagePart = default;
+        }
+
+        /// <summary>The layout or master part whose package tree holds the shape, or none for a slide's shape.</summary>
+        internal PowerPointPartRef PackagePart { get; private set; }
+
+        /// <summary>The element represented by this shape.</summary>
+        internal OfficeXmlNode XmlElement {
             get {
-                if (TryGetPackageElement(out _, out _)) return !PackagePart.IsNone ? PackagePart : OwnerSlide?.PartRef ?? default;
-                PowerPointPartRef current = PowerPointPartRef.FromSdk(OfficeSdkXml.PartOf(SdkElementObject));
-                return !current.IsNone ? current : PowerPointPartRef.FromSdk(SdkRelationshipOwnerPart ?? OwnerSlide?.SdkSlidePart);
+                if (TryGetPackageElement(out OfficeXmlTree tree, out int node)) return new OfficeXmlNode(tree, node);
+                throw new InvalidOperationException("The shape is no longer attached to the presentation.");
             }
         }
+
+        /// <summary>The part that holds the shape: its slide's part, or the layout, master or notes part it was read from.</summary>
+        internal PowerPointPartRef OwnerPartRef => !PackagePart.IsNone ? PackagePart : OwnerSlide?.PartRef ?? default;
 
         internal PowerPointShape AttachToPackageSlide(PowerPointSlide slide) {
             OwnerSlide = slide;
@@ -47,27 +65,18 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>The shape's package tree and element while it works without the SDK, or false once it is bound.</summary>
+        /// <summary>The shape's tree and element if the shape still belongs to its original or retained content.</summary>
         internal bool TryGetPackageElement(out OfficeXmlTree tree, out int node) {
             tree = PackageTree!;
             node = PackageNode;
-            // Once the SDK opened the package, the tree is gone and the shape binds to the SDK element instead.
-            if (!IsPackageBacked || tree == null) return false;
-            return OwnerSlide != null
-                ? OwnerSlide is { RemovedFromPackage: false } && (OwnerSlide.OwnerDocument?.IsSdkLoaded == false
-                    || OwnerSlide.IsInDetachedPackageShape(new OfficeXmlNode(tree, node)))
-                : !PackagePart.IsNone && !PackagePart.IsSdk && PackagePart.Document?.IsSdkLoaded == false;
+            return tree != null && (OwnerSlide == null
+                ? !PackagePart.IsNone
+                : !OwnerSlide.RemovedFromPackage || (OwnerSlide.RetainsClearedPackageContent &&
+                    OwnerSlide.IsInDetachedPackageShape(new OfficeXmlNode(tree, node))));
         }
 
-        /// <summary>
-        /// The package to edit the shape in: false when the document can't be edited without the SDK, and the member then
-        /// edits the shape through it.
-        /// </summary>
-        internal bool TryEditPackage(out OfficeXmlTree tree, out int node) {
-            node = PackageNode;
-            tree = PackageTree!;
-            return TryGetPackageElement(out tree, out node) && (OwnerSlide?.OwnerDocument ?? PackagePart.Document)!.CanEditPackage;
-        }
+        internal bool TryEditPackage(out OfficeXmlTree tree, out int node) =>
+            TryGetPackageElement(out tree, out node) && (OwnerSlide?.OwnerDocument ?? PackagePart.Document)!.CanEditPackage;
 
         // The non-visual properties container of each drawing element, and the drawing-properties child the model adds
         // with it.
@@ -142,19 +151,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal bool HasPlaceholderShape => !ShapePlaceholderElement.IsNone;
-
-        // A picture that plays audio or video from a file.
-        private static bool IsMediaPicture(OfficeXmlNode picture) {
-            OfficeXmlNode application = picture.Child(OfficeXmlNamespaces.PresentationML, "nvPicPr").Child(OfficeXmlNamespaces.PresentationML, "nvPr");
-            return ContainsMedia(application);
-        }
-
-        private static bool ContainsMedia(OfficeXmlNode element) {
-            foreach (OfficeXmlNode child in element.Children()) {
-                if (child.Is(OfficeXmlNamespaces.DrawingML, "audioFile") || child.Is(OfficeXmlNamespaces.DrawingML, "videoFile") || ContainsMedia(child)) return true;
-            }
-            return false;
-        }
 
         /// <summary>Records that the shape's package tree changed, so the next save or SDK open writes it.</summary>
         internal void MarkPackageEdited() => (OwnerSlide?.OwnerDocument ?? PackagePart.Document)?.MarkPackageEdited();

@@ -1,26 +1,23 @@
-using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    /// A plain, unsigned Open XML presentation, template, slideshow or add-in loads without opening the Open XML SDK.
-    /// The owned package reader checks the input. A later SDK operation opens the same stream and binds objects
-    /// that were read from the owned package.
+    /// Reads an Open XML presentation, template, slideshow or add-in through the owned package.
     /// </summary>
     public sealed partial class PowerPointDocument {
         private const string PresentationMainContentType = "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml";
         private const string DigitalSignatureOriginRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
         private const string SlideContentType = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml";
-        // The byte limit the signature check reads docProps/app.xml under when the SDK opens at load.
-        private const long MaximumApplicationPropertiesBytes = 64L * 1024 * 1024;
+        private const long MaximumApplicationPropertiesBytes = PowerPointPackageFingerprint.MaximumNormalizedXmlBytes;
         private const string ExtendedPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
 
-        // The settings a deferred load opens the SDK package with; set while the SDK has not been opened.
+        // Settings captured at load, including the compatibility view used in package snapshots.
         private OfficeOpenXmlLoadSettings? _deferredOpenSettings;
-        private bool _sdkDeferred;
-        // The number of slide list entries the load checked; the slides the SDK would build from them.
+        // The slide count is available before the slide wrappers are built.
         private int _deferredSlideCount;
+        // The load already resolved the slide list. Use it until the package is opened for other model reads or edits.
+        private List<string>? _validatedSlideParts;
 
 
         /// <summary>
@@ -71,101 +68,121 @@ namespace OfficeIMO.PowerPoint {
         private OfficeOpcPackage? _loadedPackage;
 
         /// <summary>The read-only package over the document's current bytes, when it is still the one the load opened.</summary>
-        private OfficeOpcPackage? LoadedPackageForCurrentBytes => _loadedPackage != null && !_pendingEdits ? _loadedPackage : null;
+        private OfficeOpcPackage? LoadedPackageForCurrentBytes =>
+            _loadedPackage != null && !_pendingEdits && !ProcessesMarkupCompatibility ? _loadedPackage : null;
+
+        private bool ProcessesMarkupCompatibility =>
+            _deferredOpenSettings is { MarkupCompatibilityMode: not OfficeOpenXmlMarkupCompatibilityMode.NoProcess };
 
         private void ReleaseLoadedPackage() {
             _loadedPackage?.Dispose();
             _loadedPackage = null;
         }
 
-        /// <summary>How many times the SDK package was opened after a deferred load; zero while it was not needed.</summary>
-        internal int DeferredSdkOpenCount { get; private set; }
-
-
-        // Settings beyond the defaults change how the SDK reads parts, so those loads open it right away. A part size
-        // limit is kept: the SDK gets it when it opens, and the load checks the one part the SDK would read.
-        private static bool IsPlainOpenSettings(OfficeOpenXmlLoadSettings? settings) =>
-            settings == null
-            || settings.MaxCharactersInPart >= 0
-            && settings.CompatibilityLevel == new OfficeOpenXmlLoadSettings().CompatibilityLevel
-            && settings.MarkupCompatibilityMode == new OfficeOpenXmlLoadSettings().MarkupCompatibilityMode
-            && settings.MarkupCompatibilityTargetVersion == new OfficeOpenXmlLoadSettings().MarkupCompatibilityTargetVersion;
-
         /// <summary>
-        /// Checks for an unsigned Transitional package and resolves every slide entry to a slide part.
-        /// Other packages use the existing SDK load.
+        /// Checks the presentation subtype, records its signature carriers, and resolves slide entries to their parts.
         /// </summary>
-        private static bool CanDeferSdk(Stream packageStream, PowerPointLoadOptions options, out int slideCount,
-            out OfficeOpcPackage? loaded, out string? sourceExtension) {
-            slideCount = 0;
-            loaded = null;
-            sourceExtension = null;
-            if (!IsPlainOpenSettings(options.OpenSettings) || !packageStream.CanSeek) return false;
+        private static OfficeOpcPackage ReadPackageForLoad(Stream packageStream, PowerPointLoadOptions options, out List<string> slideParts,
+            out string sourceExtension, out bool hasSignatureCarrier, out bool strict,
+            out bool useCloneRelationships) {
+            OfficeOpenXmlLoadSettings? settings = options.OpenSettings;
+            long maximumCharactersInPart = settings?.MaxCharactersInPart ?? 0;
+            ArgumentOutOfRangeException.ThrowIfNegative(maximumCharactersInPart, nameof(OfficeOpenXmlLoadSettings.MaxCharactersInPart));
+            if (settings != null) {
+                ValidateLoadEnum(settings.CompatibilityLevel, nameof(settings.CompatibilityLevel));
+                ValidateLoadEnum(settings.MarkupCompatibilityMode, nameof(settings.MarkupCompatibilityMode));
+                ValidateLoadEnum(settings.MarkupCompatibilityTargetVersion, nameof(settings.MarkupCompatibilityTargetVersion));
+            }
             long position = packageStream.Position;
             OfficeOpcPackage? package = null;
             try {
                 packageStream.Position = 0;
-                package = OfficeOpcPackage.Open(packageStream, leaveOpen: true);
-                sourceExtension = GetUnsignedPresentationExtension(package, options.OpenSettings?.MaxCharactersInPart ?? 0, out slideCount);
-                if (sourceExtension == null) {
-                    package.Dispose();
-                    return false;
-                }
-                // The document keeps the package it checked, so reads and saves of the bytes as loaded don't open it again.
-                loaded = package;
-                return true;
-            } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException
-                or ArgumentException or FormatException or NotSupportedException or InvalidOperationException or OverflowException) {
+                package = OfficeOpcPackage.Open(packageStream, leaveOpen: true, reportInvalidTargetModeAsXml: true);
+                sourceExtension = GetPresentationExtensionForLoad(package, maximumCharactersInPart,
+                    out slideParts, out hasSignatureCarrier, out strict, out bool extendedRoot);
+                useCloneRelationships = extendedRoot || sourceExtension != ".pptx" && package.HasInterleavedParts ||
+                    settings != null &&
+                    (settings.CompatibilityLevel != OfficeOpenXmlCompatibilityLevel.Version30 ||
+                     settings.MarkupCompatibilityTargetVersion != OfficeOpenXmlFileFormatVersion.Office2007);
+                return package;
+            } catch {
                 package?.Dispose();
-                return false;
+                throw;
             } finally {
                 packageStream.Position = position;
             }
         }
 
-        private static string? GetUnsignedPresentationExtension(OfficeOpcPackage package, long maximumCharactersInPart, out int slideCount) {
-            slideCount = 0;
-            // A signature part, even one nothing refers to, is reported by the signature check; such a package opens
-            // the SDK at load, so a deferred package has none.
-            if (package.DeclaresContentType("application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml")
-                || package.DeclaresContentType("application/vnd.openxmlformats-package.digital-signature-origin")) {
-                return null;
-            }
+        private static void ValidateLoadEnum<T>(T value, string parameterName) where T : struct, Enum {
+            if (!Enum.IsDefined(typeof(T), value)) throw new ArgumentOutOfRangeException(parameterName, value, null);
+        }
+
+        private static string GetPresentationExtensionForLoad(OfficeOpcPackage package, long maximumCharactersInPart,
+            out List<string> slideParts, out bool hasSignatureCarrier, out bool strict, out bool extendedRoot) {
+            strict = false;
+            extendedRoot = false;
             IReadOnlyList<OfficeOpcRelationship> relationships = package.GetRelationships(null);
-            foreach (OfficeOpcRelationship relationship in relationships) {
-                if (string.Equals(relationship.Type, DigitalSignatureOriginRelationshipType, StringComparison.Ordinal)) return null;
+            // An unreferenced signature part still counts as metadata.
+            hasSignatureCarrier = package.DeclaresContentType(SignatureContentType)
+                || package.DeclaresContentType(SignatureOriginContentType);
+            string? main = null;
+            string? application = null;
+            int signatureOrigins = 0;
+            for (int index = 0; index < relationships.Count; index++) {
+                OfficeOpcRelationship relationship = relationships[index];
+                switch (relationship.Type) {
+                    case OfficeOpcPackage.OfficeDocumentRelationshipType:
+                        main ??= relationship.TargetPartName;
+                        break;
+                    case ExtendedPropertiesRelationshipType:
+                        application ??= relationship.TargetPartName;
+                        break;
+                    case DigitalSignatureOriginRelationshipType:
+                        hasSignatureCarrier = true;
+                        if (++signatureOrigins > 1 || relationship.IsExternal ||
+                            relationship.TargetPartName is not { } target || !package.PartExists(target) ||
+                            package.GetContentType(target) != SignatureOriginContentType)
+                            throw new InvalidDataException("The presentation has an invalid digital signature origin relationship.");
+                        break;
+                }
             }
-            string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
-            if (main == null || !package.PartExists(main)) return null;
+            if (main == null || !package.PartExists(main)) throw new InvalidDataException("The package has no presentation part.");
 
             string? contentType = package.GetContentType(main);
-            string? extension = string.Equals(contentType, PresentationMainContentType, StringComparison.OrdinalIgnoreCase)
-                ? ".pptx"
-                : PresentationExtension(contentType);
-            if (extension == null) return null;
+            string? extension = PresentationExtension(contentType, acceptNoncanonical: true);
+            if (extension == null) throw new InvalidDataException("The package's office document part is not a PowerPoint presentation.");
             bool validateRoot = extension != ".pptx";
-            if (validateRoot && (package.HasInterleavedParts || !CanDeferSubtypeRelationships(package, relationships))) return null;
-            // A UTF-8 part has no more characters than bytes, so one within the limit in bytes is within it in characters.
-            if (maximumCharactersInPart > 0 && package.GetPartLength(main) > maximumCharactersInPart) return null;
-            string? application = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
+            if (validateRoot && !CanDeferSubtypeRelationships(package, relationships, out extendedRoot))
+                throw new InvalidDataException("The presentation has invalid package relationships.");
+            PowerPointPackageFingerprint.EnforcePartCharacterLimit(package, main, maximumCharactersInPart);
+            bool linkedSignature = signatureOrigins > 0;
+            bool linkedApplication = application != null;
             // The signature check reads the conventional properties part even when nothing relates to it.
-            bool validateApplicationRoot = validateRoot && application != null;
-            if (application == null && package.PartExists("/docProps/app.xml")) application = "/docProps/app.xml";
+            bool validateApplicationRoot = validateRoot && linkedApplication;
+            if (application == null && package.PartExists("/docProps/app.xml") &&
+                package.GetContentType("/docProps/app.xml") == PowerPointPackageModel.ExtendedPropertiesContentType)
+                application = "/docProps/app.xml";
             if (application != null && package.PartExists(application)) {
-                // The signature check at an SDK load reads this part under the part size limit too.
-                long length = package.GetPartLength(application);
-                if (length > MaximumApplicationPropertiesBytes || maximumCharactersInPart > 0 && length > maximumCharactersInPart) return null;
-                if (HasDigitalSignatureFlag(package, application, validateApplicationRoot)) return null;
+                bool signatureFlag = PowerPointPackageFingerprint.ReadApplicationSignatureFlag(package, application,
+                    validateApplicationRoot, MaximumApplicationPropertiesBytes, maximumCharactersInPart);
+                hasSignatureCarrier |= signatureFlag;
+                linkedSignature |= signatureFlag && linkedApplication;
             }
-            return SlideListResolves(package, main, out slideCount) ? extension : null;
+            if (linkedSignature && package.HasXmlPartLongerThan(MaximumApplicationPropertiesBytes))
+                PowerPointPackageFingerprint.EnsurePackageXmlWithinLimit(package, MaximumApplicationPropertiesBytes);
+            slideParts = ReadSlideListForLoad(package, main, out strict);
+            return extension;
         }
 
         // These subtypes previously validated their typed root parts during the SDK load.
-        private static bool CanDeferSubtypeRelationships(OfficeOpcPackage package, IReadOnlyList<OfficeOpcRelationship> relationships) {
+        private static bool CanDeferSubtypeRelationships(OfficeOpcPackage package, IReadOnlyList<OfficeOpcRelationship> relationships,
+            out bool extendedRoot) {
             int mainParts = 0;
+            extendedRoot = false;
             foreach (OfficeOpcRelationship relationship in relationships) {
                 if (relationship.IsExternal) continue;
-                if (relationship.TargetPartName is not { } part || !package.PartExists(part)) return false;
+                if (relationship.TargetPartName is not { } part || !package.PartExists(part))
+                    throw new InvalidOperationException($"The package relationship '{relationship.Id}' does not target an existing part.");
                 string? expectedType;
                 switch (relationship.Type) {
                     case OfficeOpcPackage.OfficeDocumentRelationshipType:
@@ -184,36 +201,23 @@ namespace OfficeIMO.PowerPoint {
                         if (package.GetContentType(part) == null) return false;
                         continue;
                     default:
-                        return false;
+                        // Extended parts have their own content types and are copied opaquely.
+                        if (!Uri.TryCreate(relationship.Type, UriKind.Absolute, out _) || package.GetContentType(part) == null) return false;
+                        extendedRoot = true;
+                        continue;
                 }
                 if (!string.Equals(expectedType, package.GetContentType(part), StringComparison.Ordinal)) return false;
             }
             return mainParts == 1;
         }
 
-        // These reads leave markup compatibility as written, as the SDK's default NoProcess mode reads it.
-        private static bool HasDigitalSignatureFlag(OfficeOpcPackage package, string application, bool validateRoot) {
-            OfficeXmlPullReader reader = package.OpenXml(application, out OfficePooledBytes content, processMarkupCompatibility: false);
-            using (content) {
-                while (reader.Read()) {
-                    if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                    if (validateRoot && reader.Depth == 1 && !reader.IsElement(OfficeXmlNamespaces.ExtendedProperties, "Properties")) {
-                        throw new InvalidDataException("The application properties part has no Properties root element.");
-                    }
-                    if (reader.Depth == 2 && reader.IsElement(OfficeXmlNamespaces.ExtendedProperties, "DigSig")) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        // The SDK reads the slide list at load and fails on an entry it cannot resolve or whose part is not a slide; such
-        // a package keeps doing so.
-        private static bool SlideListResolves(OfficeOpcPackage package, string main, out int slideCount) {
-            slideCount = 0;
+        // The first slide list defines the order. Entries without a relationship are ignored.
+        private static List<string> ReadSlideListForLoad(OfficeOpcPackage package, string main, out bool strict) {
+            var slideParts = new List<string>();
+            strict = false;
             OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
             using (content) {
+                IReadOnlyDictionary<string, OfficeOpcRelationship>? relationships = null;
                 bool root = false;
                 // The SDK reads the first slide list under the root; entries anywhere else are not slides to it.
                 bool inSlideList = false, slideListSeen = false;
@@ -224,37 +228,36 @@ namespace OfficeIMO.PowerPoint {
                         slideListSeen |= inSlideList;
                     }
                     if (reader.Depth == 1) {
-                        // Strict markup goes through the SDK, which maps it.
-                        if (!reader.IsElement(OfficeXmlNamespaces.PresentationML, "presentation")
-                            || reader.ElementUriId != OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.PresentationML)) {
-                            return false;
-                        }
+                        if (!reader.IsElement(OfficeXmlNamespaces.PresentationML, "presentation"))
+                            throw new InvalidDataException("The presentation part has no presentation root.");
+                        strict = OfficeXmlNamespaces.IsStrictUriId(reader.ElementUriId);
                         root = true;
                         continue;
                     }
                     if (reader.Depth != 3 || !inSlideList || !reader.IsElement(OfficeXmlNamespaces.PresentationML, "sldId")) continue;
-                    if (!reader.TryGetAttribute(OfficeXmlNamespaces.Relationships, "id", out string id)) return false;
-                    OfficeOpcRelationship? slide = package.FindRelationship(main, id);
-                    if (slide == null || slide.IsExternal
+                    if (!reader.TryGetAttribute(OfficeXmlNamespaces.Relationships, "id", out string id) || id.Length == 0) continue;
+                    relationships ??= package.GetRelationshipsById(main);
+                    if (!relationships.TryGetValue(id, out OfficeOpcRelationship? slide) || slide.IsExternal
                         || !string.Equals(slide.Type, OfficeOpcPackage.SlideRelationshipType, StringComparison.Ordinal)
                         || slide.TargetPartName is not { } target || !package.PartExists(target)
                         || !string.Equals(package.GetContentType(target), SlideContentType, StringComparison.OrdinalIgnoreCase)) {
-                        return false;
+                        throw new InvalidDataException("The presentation slide list contains an invalid slide reference.");
                     }
-                    slideCount++;
+                    slideParts.Add(target);
                 }
-                return root;
+                if (!root) throw new InvalidDataException("The presentation part has no presentation root.");
             }
+            return slideParts;
         }
 
         /// <summary>
-        /// Extracts chunks with the streamed slide reader while the SDK package is not open, or returns null for the
+        /// Extracts chunks with the streamed slide reader, or returns null for the
         /// model to extract them. The chunks are read in full first, so a package the reader declines partway through
         /// goes to the model with nothing returned.
         /// </summary>
         internal List<PowerPointExtractChunk>? TryExtractChunksWithoutSdk(PowerPointExtractionExtensions.PowerPointExtractOptions extract,
             int maxChars, string? sourcePath, CancellationToken cancellationToken) {
-            if (_disposed || !_sdkDeferred || IsSdkLoaded) return null;
+            if (_disposed || ProcessesMarkupCompatibility) return null;
             // The package the load opened still reads the bytes as they are, so the reader shares it.
             if (LoadedPackageForCurrentBytes is { } loadedPackage) {
                 try {
@@ -284,7 +287,7 @@ namespace OfficeIMO.PowerPoint {
 
         // A read-only view over the loaded bytes, without copying them; null when the package stream holds none.
         private bool TryGetLoadedPackage(out MemoryStream? package) {
-            CommitPendingEdits(keepPackage: true);
+            CommitPendingEdits();
             package = null;
             ArraySegment<byte> buffer = default;
             bool found = _packageStream switch {

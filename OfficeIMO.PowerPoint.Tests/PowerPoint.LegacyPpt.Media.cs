@@ -157,8 +157,9 @@ namespace OfficeIMO.Tests {
             using var audio = new MemoryStream(CreateMediaWavePayload(),
                 writable: false);
             slide.AddAudio(audio, "audio/wav", ".wav");
-            Assert.Single(slide.SlidePart.Slide!
-                .Descendants<P.CommonMediaNode>()).Volume = 70000;
+            var timing = PowerPointPackageFixture.ReadSlideMarkup(slide).Timing!;
+            Assert.Single(timing.Descendants<P.CommonMediaNode>()).Volume = 70000;
+            PowerPointPackageFixture.SetSlideChild(slide, "timing", timing);
 
             LegacyPptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();

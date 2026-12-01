@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -6,18 +5,6 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private const string TransitionAudioRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
-
-        // The legacy binary writer reads each saved branch and rejects incompatible branch settings.
-        internal IReadOnlyList<Transition?> GetTransitionBranches() {
-            OfficeXmlNode root = OfficeXmlNode.FromSdk(SlideRoot);
-            OfficeXmlNode primary = root.Child(TransitionPresentationNamespace, "transition");
-            if (primary.SdkElement is Transition transition) return new Transition?[] { transition };
-            return GetAlternateTransitionNodes(GetTransitionAlternate(root))
-                .Select(branch => branch.SdkElement as Transition).ToArray();
-        }
-
-        internal static PowerPointSlideTransition GetTransitionValue(Transition transition) =>
-            GetOwnedTransitionValue(OfficeXmlNode.FromSdk(transition));
 
         /// <summary>Gets whether this slide starts an embedded transition sound.</summary>
         public bool HasTransitionSound => TransitionSound(GetTransitionNode()).Exists;
@@ -46,20 +33,17 @@ namespace OfficeIMO.PowerPoint {
             if (string.IsNullOrWhiteSpace(name)) {
                 throw new ArgumentException("A transition sound name is required.", nameof(name));
             }
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode root = part.Root;
             if (!root.Is(TransitionPresentationNamespace, "sld")) {
                 throw new InvalidDataException("The slide part has no slide root.");
             }
             string[] removedIds = GetTransitionSoundRelationshipIds();
-            string relationshipId = AddSlideSound(part, audio, contentType, extension);
+            string relationshipId = PowerPointEmbeddedSound.AddToPackage(part, audio, contentType, extension);
 
             OfficeXmlNode createdTransition = default;
             var added = new List<(OfficeXmlNode Transition, OfficeXmlNode Sound)>();
             try {
-                // The audio writer can open the SDK for a compatibility case. Use the root now holding the slide.
-                part = part.Current;
-                root = part.Root;
                 List<OfficeXmlNode> transitions = GetTransitionNodes(root).ToList();
                 if (transitions.Count == 0) {
                     createdTransition = root.GetOrAddChild(TransitionPresentationNamespace, "transition", PSlideView.Order);
@@ -85,7 +69,7 @@ namespace OfficeIMO.PowerPoint {
             // Keep all the previous actions until every branch has accepted its replacement.
             foreach ((OfficeXmlNode transition, OfficeXmlNode sound) in added) {
                 foreach (OfficeXmlNode previous in transition.Children(TransitionPresentationNamespace, "sndAc").ToList()) {
-                    if (previous != sound) previous.Remove();
+                    if (previous != sound) RemoveTransitionNode(previous);
                 }
             }
             part.MarkEdited();
@@ -94,7 +78,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Stops any currently playing transition sound on entry to this slide.</summary>
         public void StopTransitionSound() {
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             string[] removedIds = GetTransitionSoundRelationshipIds();
             foreach (OfficeXmlNode transition in GetOrCreateTransitionNodes(part.Root)) {
                 OfficeXmlNode action = ReplaceSoundAction(transition);
@@ -106,14 +90,14 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Removes this slide's start- or stop-sound transition action.</summary>
         public void ClearTransitionSound() {
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode root = part.Root;
             OfficeXmlNode direct = root.Child(TransitionPresentationNamespace, "transition");
             string[] removedIds = GetTransitionSoundRelationshipIds();
             foreach (OfficeXmlNode transition in GetTransitionNodes(root).ToList()) {
-                transition.RemoveChildren(TransitionPresentationNamespace, "sndAc");
+                RemoveSoundActions(transition);
                 if (transition == direct && !HasTransitionChildren(transition) && !transition.HasAttributes) {
-                    transition.Remove();
+                    RemoveTransitionNode(transition);
                 }
                 part.MarkEdited();
             }
@@ -124,19 +108,7 @@ namespace OfficeIMO.PowerPoint {
         public byte[]? GetTransitionSoundBytes() =>
             ReadSlideSound(GetTransitionSoundRelationshipId(GetTransitionNode()));
 
-        private byte[]? ReadSlideSound(string? id) {
-            PowerPointPartRef part = PartRef;
-            if (!TryGetSlideAudioRelationship(part, id, out PowerPointRelationship relationship)) return null;
-            PowerPointPartRef target = relationship.TargetPart;
-            if (!target.IsNone) {
-                if (target.Document?.ReadablePackage is { } package && package.TryGetStoredLength(target.Name, out long length)
-                    && length > PowerPointMedia.MaximumOwnedPayloadBytes) {
-                    return PowerPointEmbeddedSound.Read(SlidePart, id);
-                }
-                return target.ReadBytes();
-            }
-            return part.IsSdk ? PowerPointEmbeddedSound.Read(SlidePart, id) : null;
-        }
+        private byte[]? ReadSlideSound(string? id) => PowerPointEmbeddedSound.ReadFromPart(PartRef, id);
 
         private static OfficeXmlNode TransitionStartSound(OfficeXmlNode transition) =>
             transition.Child(TransitionPresentationNamespace, "sndAc").Child(TransitionPresentationNamespace, "stSnd");
@@ -150,11 +122,6 @@ namespace OfficeIMO.PowerPoint {
         private string[] GetTransitionSoundRelationshipIds() =>
             GetTransitionNodes(PartRef.Root).Select(GetTransitionSoundRelationshipId)
                 .Where(id => !string.IsNullOrEmpty(id)).Cast<string>().Distinct(StringComparer.Ordinal).ToArray();
-
-        private string AddSlideSound(PowerPointPartRef part, Stream audio, string contentType, string extension) =>
-            !part.IsSdk && part.Document is { } document
-                && document.TryAddPackageTransitionSound(part.Name, audio, contentType, extension, out string packageId)
-                    ? packageId : PowerPointEmbeddedSound.Add(SlidePart, audio, contentType, extension);
 
         private void RemoveUnusedSlideSounds(IEnumerable<string> relationshipIds) {
             PowerPointPartRef part = PartRef;
@@ -183,15 +150,25 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeXmlNode ReplaceSoundAction(OfficeXmlNode transition) {
-            transition.RemoveChildren(TransitionPresentationNamespace, "sndAc");
+            RemoveSoundActions(transition);
             return transition.InsertBefore(transition.CreateElement(TransitionPresentationNamespace, "sndAc"),
                 FindTerminalPresentationExtension(transition));
+        }
+
+        private static void RemoveSoundActions(OfficeXmlNode transition) {
+            foreach (OfficeXmlNode action in transition.Children(TransitionPresentationNamespace, "sndAc").ToList())
+                RemoveTransitionNode(action);
+        }
+
+        private static void RemoveTransitionNode(OfficeXmlNode node) {
+            if (node.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(node.Node);
+            else node.Remove();
         }
 
         private static IReadOnlyList<OfficeXmlNode> GetOrCreateTransitionNodes(OfficeXmlNode root) {
             List<OfficeXmlNode> existing = GetTransitionNodes(root).ToList();
             if (existing.Count != 0) return existing;
-            return new[] { root.GetOrAddChild(TransitionPresentationNamespace, "transition", PSlideView.Order) };
+            return new[] { CreateDirectTransition(root) };
         }
     }
 }

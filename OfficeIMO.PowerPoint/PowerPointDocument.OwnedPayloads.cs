@@ -19,7 +19,6 @@ public sealed partial class PowerPointDocument {
 
     private List<OfficeEmbeddedPayloadInfo>? GetPackagePayloads(CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!_sdkDeferred || IsSdkLoaded) return null;
         SemaphoreSlim gate = PayloadReadGate;
         gate.Wait(cancellationToken);
         try { return CollectPackagePayloads(cancellationToken); }
@@ -29,8 +28,12 @@ public sealed partial class PowerPointDocument {
     private List<OfficeEmbeddedPayloadInfo>? CollectPackagePayloads(CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (ReadablePackage is not { } package) return null;
+        return CollectPackagePayloads(visit => TryVisitPackageGraph(package, cancellationToken, visit));
+    }
+
+    private static List<OfficeEmbeddedPayloadInfo>? CollectPackagePayloads(Func<Action<PackageGraphRelationship>, bool> visitGraph) {
         var found = new List<OfficeEmbeddedPayloadInfo>();
-        if (!TryVisitPackageGraph(package, cancellationToken, relationship => {
+        if (!visitGraph(relationship => {
                 OfficeEmbeddedPayloadKind? kind = ClassifyPayload(relationship.Type, relationship.Part, relationship.ContentType);
                 if (kind == null) return;
                 string owner = relationship.Owner ?? "/";
@@ -49,20 +52,20 @@ public sealed partial class PowerPointDocument {
     private readonly record struct PackageGraphRelationship(string? Owner, string Id, string Type, string Part, string ContentType);
 
     private static bool TryVisitPackageGraph(OfficeOpcEditablePackage package, CancellationToken cancellationToken,
-        Action<PackageGraphRelationship> visit, string? root = null, bool validateForSave = false) {
+        Action<PackageGraphRelationship> visit, string? root = null, bool validateForSave = false, bool allowUnknownPartTypes = false) {
         if (package.PartNames.Any(name => name.EndsWith(".piece", StringComparison.OrdinalIgnoreCase) &&
             OfficeOpcPieceAssembler.HasPieceSuffix(name))) return false;
         if (validateForSave && !HasUniqueContentTypeEntries(package.ContentTypes)) return false;
         return TryVisitPackageGraph(owner => ReadEditablePackageRelationships(package, owner, strictXml: validateForSave), package.GetPartName,
-            package.GetContentType, cancellationToken, visit, root, validateForSave);
+            package.GetContentType, cancellationToken, visit, root, validateForSave, allowUnknownPartTypes);
     }
 
     private static bool TryVisitPackageGraph(OfficeOpcPackage package, CancellationToken cancellationToken,
-        Action<PackageGraphRelationship> visit, bool validateForSave = false) {
+        Action<PackageGraphRelationship> visit, bool validateForSave = false, bool allowUnknownPartTypes = false) {
         if (package.HasInterleavedParts || validateForSave && package.HasDuplicateContentTypes) return false;
         try {
             return TryVisitPackageGraph(validateForSave ? package.GetStandardRelationships : package.GetRelationships,
-                package.GetPartName, package.GetContentType, cancellationToken, visit, validateForSave: validateForSave);
+                package.GetPartName, package.GetContentType, cancellationToken, visit, validateForSave: validateForSave, allowUnknownPartTypes: allowUnknownPartTypes);
         } catch (Exception exception) when (exception is InvalidDataException or IOException or System.Xml.XmlException
             or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException) {
             // The existing SDK opener decides how to report or repair malformed relationships.
@@ -89,7 +92,8 @@ public sealed partial class PowerPointDocument {
 
     private static bool TryVisitPackageGraph(Func<string?, IReadOnlyList<OfficeOpcRelationship>?> getRelationships,
         Func<string, string?> getPartName, Func<string, string?> getContentType, CancellationToken cancellationToken,
-        Action<PackageGraphRelationship> visit, string? root = null, bool validateForSave = false) {
+        Action<PackageGraphRelationship> visit, string? root = null, bool validateForSave = false, bool allowUnknownPartTypes = false,
+        bool rejectInvalidTargets = false) {
         var visited = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         HashSet<string>? dataParts = null;
         var pending = new Queue<string?>();
@@ -112,26 +116,44 @@ public sealed partial class PowerPointDocument {
                     System.Xml.XmlConvert.VerifyNCName(relationship.Id);
                     if (!Uri.TryCreate(relationship.Type, UriKind.Absolute, out _) ||
                         relationship.Target.Length == 0 ||
-                        !Uri.TryCreate(relationship.Target, UriKind.RelativeOrAbsolute, out Uri? targetUri) ||
-                        !relationship.IsExternal && targetUri.IsAbsoluteUri) return false;
-                    if (!relationship.IsExternal && relationship.Type == PowerPointPartRef.HyperlinkRelationshipType &&
-                        (relationship.TargetPartName is not { } hyperlinkTarget ||
-                        OfficeOpcPartNames.GetRelationshipSourceDirectory(hyperlinkTarget) != null)) return false;
+                        !Uri.TryCreate(relationship.Target, UriKind.RelativeOrAbsolute, out Uri? targetUri)) return false;
+                    if (!relationship.IsExternal) {
+                        bool hyperlink = relationship.Type == PowerPointPartRef.HyperlinkRelationshipType;
+                        if (targetUri.IsAbsoluteUri || hyperlink && (relationship.TargetPartName is not { } hyperlinkTarget ||
+                            OfficeOpcPartNames.GetRelationshipSourceDirectory(hyperlinkTarget) != null)) {
+                            if (hyperlink && rejectInvalidTargets)
+                                throw new ArgumentException("An internal hyperlink must target a package part.", "target");
+                            return false;
+                        }
+                    }
                 }
                 if (relationship.IsExternal) continue;
                 bool reference = IsReferenceRelationship(relationship.Type);
                 if (reference && (!validateForSave || relationship.Type == PowerPointPartRef.HyperlinkRelationshipType)) continue;
-                if (relationship.TargetPartName is not { } target || getPartName(target) is not { } part) return false;
+                if (relationship.TargetPartName is not { } target || getPartName(target) is not { } part) {
+                    if (rejectInvalidTargets)
+                        throw new InvalidOperationException($"The relationship '{relationship.Id}' does not target an existing part.");
+                    return false;
+                }
                 string identity = OfficeOpcPackage.GetPartIdentity(part);
                 if (reference) {
                     // The SDK clones referenced media data parts, which do not contribute child relationships.
                     string? dataType = getContentType(part);
-                    if (dataType == null || !MatchesSubtypeSavePart(relationship.Type, dataType) || visited.ContainsKey(identity)) return false;
+                    if (dataType == null || !MatchesSubtypeSavePart(relationship.Type, dataType) || visited.ContainsKey(identity)) {
+                        if (rejectInvalidTargets)
+                            throw new InvalidDataException($"The media relationship '{relationship.Id}' has an incompatible target.");
+                        return false;
+                    }
                     (dataParts ??= new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance)).Add(identity);
                     visit(new PackageGraphRelationship(owner, relationship.Id, relationship.Type, part, dataType));
                     continue;
                 }
-                if (!targets.Add(identity) || dataParts?.Contains(identity) == true) return false;
+                if (dataParts?.Contains(identity) == true) {
+                    if (rejectInvalidTargets)
+                        throw new InvalidDataException($"The part '{part}' is referenced as both media and a document part.");
+                    return false;
+                }
+                if (!targets.Add(identity)) return false;
                 if (visited.TryGetValue(identity, out string? previousType)) {
                     if (previousType != relationship.Type) return false;
                 } else {
@@ -141,7 +163,11 @@ public sealed partial class PowerPointDocument {
 
                 string? contentType = getContentType(part);
                 if (contentType == null || !CanFollowPackageGraphPart(relationship.Type, contentType) ||
-                    validateForSave && !MatchesSubtypeSavePart(relationship.Type, contentType)) return false;
+                    validateForSave && !MatchesSubtypeSavePart(relationship.Type, contentType, allowUnknownPartTypes)) {
+                    if (rejectInvalidTargets)
+                        throw new InvalidDataException($"The part '{part}' has an incompatible content type for its relationship.");
+                    return false;
+                }
                 visit(new PackageGraphRelationship(owner, relationship.Id, relationship.Type, part, contentType));
             }
         }
@@ -149,13 +175,17 @@ public sealed partial class PowerPointDocument {
     }
 
     private static IReadOnlyList<OfficeOpcRelationship>? ReadEditablePackageRelationships(OfficeOpcEditablePackage package, string? owner,
-        bool strictXml = false, bool requireTransitionalTypes = false) {
+        bool strictXml = false, bool requireTransitionalTypes = false, bool rejectMalformed = false) {
         string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(owner);
         if (!package.PartExists(relationshipsPart)) return Array.Empty<OfficeOpcRelationship>();
         OfficeXmlTree tree = package.GetXml(relationshipsPart);
         const int ns = OfficeXmlNamespaces.PackageRelationships;
-        if (tree.Root == OfficeXmlTree.NoNode || !tree.IsElement(tree.Root, ns, "Relationships")) return null;
-        if (strictXml && !HasStandardRelationshipMarkup(new OfficeXmlNode(tree, tree.Root))) return null;
+        if (tree.Root == OfficeXmlTree.NoNode || !tree.IsElement(tree.Root, ns, "Relationships") ||
+            strictXml && !HasStandardRelationshipMarkup(new OfficeXmlNode(tree, tree.Root))) {
+            if (rejectMalformed)
+                throw new System.Xml.XmlException($"The part '{relationshipsPart}' contains invalid relationship markup.");
+            return null;
+        }
         var relationships = new List<OfficeOpcRelationship>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         string? directory = OfficeOpcPartNames.GetRelationshipSourceDirectory(relationshipsPart);
@@ -231,8 +261,12 @@ public sealed partial class PowerPointDocument {
         }
 
         using Stream stream = OpenPackagePayloadStream(info.PartUri, default);
+        return ReadPayloadContent(info, stream, includeSha256);
+    }
+
+    private static OfficeEmbeddedPayloadInfo ReadPayloadContent(OfficeEmbeddedPayloadInfo info, Stream stream, bool includeSha256) {
         using IncrementalHash? sha = includeSha256 ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
-        length = 0;
+        long length = 0;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
         try {
             int read;
@@ -243,7 +277,7 @@ public sealed partial class PowerPointDocument {
         } finally {
             ArrayPool<byte>.Shared.Return(buffer);
         }
-        if (sha != null) hash = BitConverter.ToString(sha.GetHashAndReset()).Replace("-", string.Empty).ToLowerInvariant();
+        string? hash = sha == null ? null : BitConverter.ToString(sha.GetHashAndReset()).Replace("-", string.Empty).ToLowerInvariant();
         return new OfficeEmbeddedPayloadInfo(info.Id, info.Kind, info.OwnerPartUri, info.RelationshipId, info.PartUri,
             info.ContentType, info.SuggestedFileName, length, hash);
     }

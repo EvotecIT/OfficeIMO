@@ -1,3 +1,5 @@
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -79,11 +81,11 @@ namespace OfficeIMO.Tests {
         public void NormalLoad_ProjectsMicrosoftCharacterRunsAndPreservesBinaryExactly() {
             byte[] source = File.ReadAllBytes(RichTextFixturePath);
             using PowerPointDocument presentation = PowerPointDocument.Load(RichTextFixturePath);
-            P.Shape shape = Assert.IsType<P.Shape>(Assert.Single(
-                Assert.Single(presentation.Slides).TextBoxes).Element);
+            P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(Assert.Single(
+                Assert.Single(presentation.Slides).TextBoxes));
             A.Paragraph[] paragraphs = shape.TextBody!.Elements<A.Paragraph>().ToArray();
-            P.SlideMaster slideMaster = presentation.Slides[0].SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.SlideMaster!;
+            var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(presentation.Slides[0]));
+            var slideMaster = new P.SlideMaster(Encoding.UTF8.GetString(master.Root.OuterXml()));
             A.Level1ParagraphProperties nativeTitle = Assert.IsType<A.Level1ParagraphProperties>(
                 slideMaster.TextStyles!.TitleStyle!.FirstChild);
             Assert.Equal(0, nativeTitle.LeftMargin!.Value);
@@ -141,7 +143,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = presentation.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(360),global::OfficeIMO.OfficeLength.Points(180));
-                P.Shape shape = Assert.IsType<P.Shape>(textBox.Element);
+                P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
                 var firstProperties = new A.ParagraphProperties(
                     new A.LineSpacing(
                         new A.SpacingPercent { Val = 125000 }),
@@ -207,6 +209,7 @@ namespace OfficeIMO.Tests {
                         new A.Text("Second paragraph")));
                 shape.TextBody = new P.TextBody(new A.BodyProperties(),
                     new A.ListStyle(), first, second);
+                PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
                 LegacyPptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
@@ -273,8 +276,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened = PowerPointDocument
                 .Load(stream);
-            P.Shape projected = Assert.IsType<P.Shape>(Assert.Single(
-                reopened.Slides[0].TextBoxes).Element);
+            P.Shape projected = PowerPointPackageFixture.ReadShapeMarkup(Assert.Single(
+                reopened.Slides[0].TextBoxes));
             A.Paragraph[] paragraphs = projected.TextBody!
                 .Elements<A.Paragraph>().ToArray();
             Assert.Equal(2, paragraphs.Length);
@@ -296,11 +299,12 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointTextBox textBox = presentation.AddSlide(PowerPointSlideLayoutType.Blank)
                 .AddTextBox("Unsafe level",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(120));
-            P.Shape shape = Assert.IsType<P.Shape>(textBox.Element);
+            P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
             A.Paragraph paragraph = Assert.Single(shape.TextBody!.Elements<A.Paragraph>());
             paragraph.ParagraphProperties ??= new A.ParagraphProperties();
             paragraph.ParagraphProperties.Level = 32767;
             paragraph.ParagraphProperties.LeftMargin = 0;
+            PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
@@ -321,10 +325,7 @@ namespace OfficeIMO.Tests {
                     PowerPointTextVerticalAlignment.Center;
                 textBox.TextDirection = PowerPointTextDirection.Vertical270;
                 textBox.TextAutoFit = PowerPointTextAutoFit.Shape;
-                A.BodyProperties body = Assert.IsType<P.Shape>(
-                    textBox.Element).TextBody!.BodyProperties!;
-                body.Wrap = A.TextWrappingValues.None;
-                body.AnchorCenter = true;
+                SetFixtureBodyFlags(textBox, "none", true);
 
                 LegacyPptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
@@ -364,8 +365,8 @@ namespace OfficeIMO.Tests {
                 projected.TextDirection);
             Assert.Equal(PowerPointTextAutoFit.Shape,
                 projected.TextAutoFit);
-            A.BodyProperties projectedBody = Assert.IsType<P.Shape>(
-                projected.Element).TextBody!.BodyProperties!;
+            A.BodyProperties projectedBody = PowerPointPackageFixture.ReadShapeMarkup(
+                projected).TextBody!.BodyProperties!;
             Assert.Equal(A.TextWrappingValues.None,
                 projectedBody.Wrap!.Value);
             Assert.True(projectedBody.AnchorCenter!.Value);
@@ -385,10 +386,7 @@ namespace OfficeIMO.Tests {
                     PowerPointTextVerticalAlignment.Center;
                 textBox.TextDirection = PowerPointTextDirection.Vertical270;
                 textBox.TextAutoFit = PowerPointTextAutoFit.Shape;
-                A.BodyProperties body = Assert.IsType<P.Shape>(
-                    textBox.Element).TextBody!.BodyProperties!;
-                body.Wrap = A.TextWrappingValues.None;
-                body.AnchorCenter = true;
+                SetFixtureBodyFlags(textBox, "none", true);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -415,10 +413,7 @@ namespace OfficeIMO.Tests {
                     PowerPointTextVerticalAlignment.Bottom;
                 textBox.TextDirection = PowerPointTextDirection.Vertical;
                 textBox.TextAutoFit = PowerPointTextAutoFit.None;
-                A.BodyProperties body = Assert.IsType<P.Shape>(
-                    textBox.Element).TextBody!.BodyProperties!;
-                body.Wrap = A.TextWrappingValues.Square;
-                body.AnchorCenter = false;
+                SetFixtureBodyFlags(textBox, "square", false);
                 Assert.True(LegacyPptWriter.TryReadTextFrameForWrite(
                     textBox, out _, out string? frameReason), frameReason);
                 using (LegacyPptPackageView view = LegacyPptPackageView.Capture(imported)) {
@@ -471,8 +466,8 @@ namespace OfficeIMO.Tests {
                 projected.TextDirection);
             Assert.Equal(PowerPointTextAutoFit.None,
                 projected.TextAutoFit);
-            A.BodyProperties projectedBody = Assert.IsType<P.Shape>(
-                projected.Element).TextBody!.BodyProperties!;
+            A.BodyProperties projectedBody = PowerPointPackageFixture.ReadShapeMarkup(
+                projected).TextBody!.BodyProperties!;
             Assert.Equal(A.TextWrappingValues.Square,
                 projectedBody.Wrap!.Value);
             Assert.False(projectedBody.AnchorCenter?.Value ?? false);
@@ -498,7 +493,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = imported.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(320),global::OfficeIMO.OfficeLength.Points(120));
-                P.Shape shape = Assert.IsType<P.Shape>(textBox.Element);
+                P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
                 shape.TextBody = new P.TextBody(
                     new A.BodyProperties(),
                     new A.ListStyle(),
@@ -516,6 +511,7 @@ namespace OfficeIMO.Tests {
                                 FontSize = 2600
                             },
                             new A.Text("Appended rich text"))));
+                PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
@@ -556,9 +552,9 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using PowerPointDocument reopened = PowerPointDocument
                 .Load(reopenedInput);
-            P.Shape reopenedShape = Assert.IsType<P.Shape>(Assert.Single(
+            P.Shape reopenedShape = PowerPointPackageFixture.ReadShapeMarkup(Assert.Single(
                 reopened.Slides[1].TextBoxes,
-                candidate => candidate.Text == "Appended rich text").Element);
+                candidate => candidate.Text == "Appended rich text"));
             A.Run reopenedRun = Assert.Single(reopenedShape.TextBody!
                 .Descendants<A.Run>());
             Assert.True(reopenedRun.RunProperties!.Bold!.Value);
@@ -593,8 +589,8 @@ namespace OfficeIMO.Tests {
             LegacyPptDocument original = LegacyPptDocument.Load(
                 RichTextFixturePath);
             using PowerPointDocument presentation = PowerPointDocument.Load(RichTextFixturePath);
-            P.Shape shape = Assert.IsType<P.Shape>(Assert.Single(
-                presentation.Slides[0].TextBoxes).Element);
+            PowerPointTextBox textBox = Assert.Single(presentation.Slides[0].TextBoxes);
+            P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
             A.Run first = shape.TextBody!.Descendants<A.Run>().First();
             first.RunProperties!.Bold = false;
             first.RunProperties.FontSize = 3000;
@@ -606,6 +602,8 @@ namespace OfficeIMO.Tests {
             shape.TextBody.Elements<A.Paragraph>().First()
                 .ParagraphProperties!.Alignment =
                 A.TextAlignmentTypeValues.Right;
+
+            PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
@@ -645,11 +643,12 @@ namespace OfficeIMO.Tests {
                 RichTextFixturePath);
             using PowerPointDocument presentation =
                 PowerPointDocument.Load(RichTextFixturePath);
-            P.SlideMaster slideMaster = presentation.Slides[0].SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.SlideMaster!;
-            A.Level1ParagraphProperties title = Assert.IsType<A.Level1ParagraphProperties>(
-                slideMaster.TextStyles!.TitleStyle!.FirstChild);
-            title.GetFirstChild<A.DefaultRunProperties>()!.FontSize = 4500;
+            var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(presentation.Slides[0]));
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            var defaults = master.Root.Child(p, "txStyles").Child(p, "titleStyle").Child(a, "lvl1pPr").Child(a, "defRPr");
+            Assert.True(defaults.Exists);
+            defaults.SetInt32Attribute("sz", 4500);
+            master.MarkEdited();
 
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
@@ -678,10 +677,12 @@ namespace OfficeIMO.Tests {
                 candidate => candidate.Text
                     == "OfficeIMO PowerPoint Basics");
             using PowerPointDocument presentation = PowerPointDocument.Load(FixturePath);
-            P.Shape title = Assert.IsType<P.Shape>(presentation.Slides[0].TextBoxes.Single(textBox =>
-                textBox.Text == "OfficeIMO PowerPoint Basics").Element);
+            PowerPointTextBox textBox = presentation.Slides[0].TextBoxes.Single(item =>
+                item.Text == "OfficeIMO PowerPoint Basics");
+            P.Shape title = PowerPointPackageFixture.ReadShapeMarkup(textBox);
             A.TabStop tab = title.TextBody!.Descendants<A.TabStop>().First();
             tab.Position = tab.Position!.Value + 15875;
+            PowerPointPackageFixture.WriteShapeMarkup(textBox, title);
 
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
@@ -721,5 +722,13 @@ namespace OfficeIMO.Tests {
             run.Start, run.Length, run.Text, run.Bold, run.Italic, run.Underline,
             run.FontIndex, run.Typeface, run.FontSizePoints, run.Color, run.ColorSchemeIndex,
             run.BaselinePositionPercent);
+
+        private static void SetFixtureBodyFlags(PowerPointTextBox box, string wrap, bool anchorCenter) {
+            var body = box.BodyElement.Child(OfficeXmlNamespaces.DrawingML, "bodyPr");
+            body.SetAttribute("wrap", wrap);
+            body.SetBooleanAttribute("anchorCtr", anchorCenter);
+            box.OwnerPartRef.MarkEdited();
+        }
+
     }
 }

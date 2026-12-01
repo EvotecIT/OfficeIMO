@@ -6,25 +6,16 @@ using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>
-/// A slide's theme, with the colour scheme of its own theme override, is read from the package without opening the SDK,
-/// and reads the same once the SDK is open.
-/// </summary>
 public class PowerPointThemeWithoutSdkTests {
     [Fact]
-    public void ASlideThemeOverrideIsReadFromThePackageAsTheSdkReadsIt() {
+    public void ASlideColorOverrideKeepsTheMasterThemeNameAndFonts() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithRedOverrideOnSecondSlide()));
 
-        OfficeTheme[] withoutSdk = presentation.Slides.Select(slide => slide.AuthoringTheme).ToArray();
-        Assert.False(presentation.IsSdkLoaded);
-        _ = presentation.OpenXmlDocument;
-        OfficeTheme[] withSdk = presentation.Slides.Select(slide => slide.AuthoringTheme).ToArray();
-
-        Assert.Equal(OfficeColor.Parse("FF0000"), withoutSdk[1].Palette.Accent1);
-        Assert.NotEqual(withoutSdk[0].Palette.Accent1, withoutSdk[1].Palette.Accent1);
-        Assert.Equal(withSdk.Select(theme => theme.Palette.Accent1), withoutSdk.Select(theme => theme.Palette.Accent1));
-        Assert.Equal(withSdk.Select(theme => theme.Fonts.Heading.Family), withoutSdk.Select(theme => theme.Fonts.Heading.Family));
-        Assert.Equal(withSdk.Select(theme => theme.Name), withoutSdk.Select(theme => theme.Name));
+        OfficeTheme[] themes = presentation.Slides.Select(slide => slide.AuthoringTheme).ToArray();
+        Assert.Equal(OfficeColor.Parse("FF0000"), themes[1].Palette.Accent1);
+        Assert.NotEqual(themes[0].Palette.Accent1, themes[1].Palette.Accent1);
+        Assert.Equal(themes[0].Fonts.Heading.Family, themes[1].Fonts.Heading.Family);
+        Assert.Equal(themes[0].Name, themes[1].Name);
     }
 
     [Fact]
@@ -34,7 +25,6 @@ public class PowerPointThemeWithoutSdkTests {
 
         run.Color = OfficeColor.Success;
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.NotNull(run.Color);
     }
 

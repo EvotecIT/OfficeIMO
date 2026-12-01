@@ -72,7 +72,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// read the live document. A node already read from the live document is returned as it is.
         /// </summary>
         private static OfficeXmlNode ToLiveNode(PowerPointDocument presentation, string partName, OfficeXmlNode node) {
-            if (node.IsNone || node.IsSdk) return node;
+            if (node.IsNone) return node;
             var path = new Stack<int>();
             OfficeXmlNode current = node;
             while (true) {

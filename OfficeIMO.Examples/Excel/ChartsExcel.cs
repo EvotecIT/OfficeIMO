@@ -1,5 +1,4 @@
 using OfficeIMO.Excel;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Examples.Excel {
     /// <summary>

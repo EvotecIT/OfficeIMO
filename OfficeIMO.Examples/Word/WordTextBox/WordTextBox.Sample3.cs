@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using OfficeIMO.Examples.Utils;
 using OfficeIMO.Word;
 

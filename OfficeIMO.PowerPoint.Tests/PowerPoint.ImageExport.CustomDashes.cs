@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             var line = slide.AddLine(OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(40));
             line.OutlineColor = OfficeColor.Parse("111111");
             line.OutlineWidth = OfficeLength.Points(2);
-            var native = Assert.IsType<Shape>(line.Element);
+            var native = PowerPointPackageFixture.ReadShapeMarkup(line);
             var outline = native.ShapeProperties!.GetFirstChild<A.Outline>()!;
             outline.RemoveAllChildren<A.PresetDash>();
             var custom = new A.CustomDash(
@@ -26,9 +26,11 @@ namespace OfficeIMO.Tests {
                 new A.DashStop { DashLength = 200000, SpaceLength = 400000 });
             if (source == "Local") outline.Append(custom);
             else {
-                A.Outline themeLine = ((A.FormatScheme)PowerPointThemeScope.For(slide.PartRef).FormatScheme.SdkElement!).GetFirstChild<A.LineStyleList>()!.Elements<A.Outline>().First();
+                A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+                A.Outline themeLine = format.LineStyleList!.Elements<A.Outline>().First();
                 themeLine.RemoveAllChildren<A.PresetDash>();
                 themeLine.InsertAfter(custom, themeLine.GetFirstChild<A.SolidFill>());
+                PowerPointPackageFixture.WriteFormatScheme(slide, format);
                 native.ShapeStyle = new ShapeStyle(
                     new A.LineReference(new A.RgbColorModelHex { Val = "111111" }) { Index = 1 },
                     new A.FillReference(new A.RgbColorModelHex { Val = "111111" }) { Index = 0 },
@@ -37,6 +39,7 @@ namespace OfficeIMO.Tests {
                 if (source == "PresetOverride") outline.Append(new A.PresetDash { Val = A.PresetLineDashValues.Solid });
             }
 
+            PowerPointPackageFixture.WriteShapeMarkup(line, native);
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
             Assert.Empty(saved.ValidateDocument());
             var savedLine = Assert.Single(saved.Slides[0].Shapes);

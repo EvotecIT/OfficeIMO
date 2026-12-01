@@ -1,24 +1,13 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>An object that works on the package and binds to its SDK element once the SDK opens.</summary>
-    internal interface IPackageSdkBinding {
-        void BindSdk();
-
-        /// <summary>
-        /// Marks the object unusable when its content was removed: its slide was removed, or (when <paramref name="sdkOpening"/>)
-        /// its element left its part. The package that held that content goes, so from then on the object throws instead
-        /// of reading it.
-        /// </summary>
-        void InvalidateRemoved(bool sdkOpening);
+    /// <summary>Tracks element wrappers whose owning slide can be removed.</summary>
+    internal interface IPackageElementLifetime {
+        void InvalidateRemoved();
     }
 
-    /// <summary>
-    /// Slides of a presentation whose SDK package is not open. Each slide part has one <see cref="PowerPointSlide"/>, which
-    /// works on the document's package; when something opens the SDK, the same objects bind to their SDK parts, so slides
-    /// a caller holds keep working.
-    /// </summary>
     public sealed partial class PowerPointDocument {
         // Slides by part identity, and the slide list in order, read again after the list changes.
         private Dictionary<string, PowerPointSlide>? _packageSlides;
@@ -29,53 +18,64 @@ namespace OfficeIMO.PowerPoint {
         /// can't be read that way. <paramref name="edit"/> also requires that it can be edited.
         /// </summary>
         private OfficeOpcEditablePackage? GetPackage(bool edit) {
-            if (_disposed || !_sdkDeferred || IsSdkLoaded || edit && _accessMode != DocumentAccessMode.ReadWrite
-                || _deferredOpenSettings?.MaxCharactersInPart > 0
+            if (_disposed || edit && _accessMode != DocumentAccessMode.ReadWrite
                 || _packageStream is not { CanRead: true, CanSeek: true } stream) {
                 return null;
             }
             if (_pendingPackage == null) {
                 stream.Position = 0;
-                _pendingPackage = OfficeOpcEditablePackage.Open(stream, leaveOpen: true);
+                _pendingPackage = OpenModelPackage(stream);
+                _validatedSlideParts = null;
                 _pendingSource = stream;
+                if (ProcessesMarkupCompatibility) ConfigurePackageMarkupCompatibility(_pendingPackage);
             }
             return _pendingPackage;
+        }
+
+        private OfficeOpcEditablePackage OpenModelPackage(Stream source) {
+            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true,
+                maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
+            try {
+                if (_loadedPackage?.HasInterleavedParts == true) {
+#if NET8_0
+                    var assembledRelationships = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
+                    AssemblePackagePieces(package, default, assembledRelationships);
+                    _assembledRelationshipParts = assembledRelationships;
+#else
+                    AssemblePackagePieces(package, default);
+#endif
+                }
+                return package;
+            } catch {
+                package.Dispose();
+                throw;
+            }
         }
 
         // Whether notes were added without the SDK, so a save counts notes the loaded package had no content type for.
         private bool _packageNotesAdded;
 
-        // Objects below the shapes (paragraphs) that work on the package and bind to the SDK when it opens.
-        private List<WeakReference<IPackageSdkBinding>>? _packageBindings;
+        // Live wrappers whose backing content may need invalidation when a slide is removed.
+        private List<WeakReference<IPackageElementLifetime>>? _packageBindings;
 
-        internal void RegisterPackageBinding(IPackageSdkBinding binding) {
-            List<WeakReference<IPackageSdkBinding>> bindings = _packageBindings ??= new List<WeakReference<IPackageSdkBinding>>();
+        internal void RegisterPackageElement(IPackageElementLifetime binding) {
+            List<WeakReference<IPackageElementLifetime>> bindings = _packageBindings ??= new List<WeakReference<IPackageElementLifetime>>();
             // Wrappers read and dropped leave dead entries; they are cleared whenever the list doubles, so it tracks the
             // wrappers still alive rather than every read.
             if (bindings.Count >= Math.Max(64, _packageBindingsPruneAt)) {
                 bindings.RemoveAll(reference => !reference.TryGetTarget(out _));
                 _packageBindingsPruneAt = Math.Max(64, bindings.Count * 2);
             }
-            bindings.Add(new WeakReference<IPackageSdkBinding>(binding));
+            bindings.Add(new WeakReference<IPackageElementLifetime>(binding));
         }
 
         private int _packageBindingsPruneAt;
 
         // Makes every object still alive whose content was removed unusable; called before the package that held it goes.
-        private void InvalidateRemovedPackageObjects(bool sdkOpening) {
+        private void InvalidateRemovedPackageObjects() {
             if (_packageBindings == null) return;
-            foreach (WeakReference<IPackageSdkBinding> reference in _packageBindings) {
-                if (reference.TryGetTarget(out IPackageSdkBinding? binding)) binding.InvalidateRemoved(sdkOpening);
-            }
-        }
-
-        // Binds every object still alive while the slides the SDK opened are as the package wrote them.
-        private void BindPackageObjects() {
-            List<WeakReference<IPackageSdkBinding>>? bindings = _packageBindings;
-            _packageBindings = null;
-            if (bindings == null) return;
-            foreach (WeakReference<IPackageSdkBinding> reference in bindings) {
-                if (reference.TryGetTarget(out IPackageSdkBinding? binding)) binding.BindSdk();
+            foreach (WeakReference<IPackageElementLifetime> reference in _packageBindings) {
+                if (reference.TryGetTarget(out IPackageElementLifetime? binding)) binding.InvalidateRemoved();
             }
         }
 
@@ -91,18 +91,15 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Records an edit made in the package, so the next save or SDK open writes it.</summary>
         internal void MarkPackageEdited() => _pendingEdits = true;
 
-        // Parts edited while the SDK held them, by name; created on first use.
-        private HashSet<string>? _sdkEditedParts;
-
-        /// <summary>Records that a part the SDK holds was edited.</summary>
-        internal void MarkSdkPartEdited(string partName) => (_sdkEditedParts ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(partName);
-
         /// <summary>A part's tree in the package read without the SDK, or null when the package can't be read that way.</summary>
-        internal OfficeXmlTree? GetPackageXml(string partName) {
-            if (GetPackage(edit: false) is not { } package || !package.PartExists(partName) || IsOverPartLimit(package, partName)) return null;
+        internal OfficeXmlTree? GetPackageXml(string partName, bool enforceCharacterLimit = true) {
+            if (GetPackage(edit: false) is not { } package || !package.PartExists(partName)) return null;
             try {
-                return package.GetXml(partName);
-            } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException) {
+                return package.GetXml(partName, enforceCharacterLimit);
+            } catch (System.Xml.XmlException) when (!enforceCharacterLimit || _deferredOpenSettings?.MaxCharactersInPart is not > 0 ||
+                !package.TryGetStoredLength(partName, out long length) || length <= _deferredOpenSettings.MaxCharactersInPart) {
+                return null;
+            } catch (InvalidDataException) {
                 return null;
             }
         }
@@ -145,7 +142,8 @@ namespace OfficeIMO.PowerPoint {
         /// when the presentation has none. Null, having changed nothing, when the slide has notes or the presentation has a
         /// notes master the model would repair.
         /// </summary>
-        internal OfficeXmlTree? TryCreatePackageNotes(string slidePart) {
+        internal OfficeXmlTree? TryCreatePackageNotes(string slidePart, bool rootedTargets = false) {
+            rootedTargets |= _rootedAuthoringTargets;
             if (GetPackage(edit: true) is not { } package) return null;
             try {
                 // A notes relationship to a part that holds no notes is replaced, as nothing reads it as notes; any other
@@ -162,15 +160,24 @@ namespace OfficeIMO.PowerPoint {
                 if (PackageSlideList.ReadPresentation(package) is not { } slides) return null;
                 string? master = FirstRelated(package, slides.Main, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster", out string? masterRelationship);
                 // A presentation without a notes master gets the default one, as the model adds it on first use.
-                if (master == null && !HasRelationshipOfType(package, slides.Main, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster")
-                    && !TryAddPackageNotesMaster(package, slides, out master, out masterRelationship)) {
-                    return null;
+                bool addMaster = master == null && !HasRelationshipOfType(package, slides.Main, NotesMasterRelationshipType);
+                bool repairTheme = master != null && FirstRelated(package, master, PowerPointPartRef.ThemeRelationshipType, out _) == null;
+                using OfficeOpcEditablePackage.Edit? edit = addMaster || repairTheme ? package.BeginEdit() : null;
+                if (addMaster) {
+                    package.GetXml(slides.Main);
+                    if (!TryAddPackageNotesMaster(package, slides, out master, out masterRelationship, out bool addedPresentationTheme)) return null;
+                    rootedTargets |= addedPresentationTheme;
+                } else if (repairTheme) {
+                    if (HasRelationshipOfType(package, master!, PowerPointPartRef.ThemeRelationshipType)) return null;
+                    byte[]? theme = ReadNotesMasterTheme(package, slides.Main, out bool addPresentationTheme);
+                    if (theme == null) return null;
+                    AddNotesMasterTheme(package, master!, theme, rootedTargets: true,
+                        defaultThemeOwner: addPresentationTheme ? slides.Main : null);
+                    rootedTargets = true;
                 }
-                if (master == null || masterRelationship == null
-                    || FirstRelated(package, master, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme", out _) == null
-                    || !package.GetXml(master).IsElement(package.GetXml(master).Root, OfficeXmlNamespaces.PresentationML, "notesMaster")) {
-                    return null;
-                }
+                if (master == null || masterRelationship == null) return null;
+                OfficeXmlTree masterTree = package.GetXml(master);
+                if (!masterTree.IsElement(masterTree.Root, OfficeXmlNamespaces.PresentationML, "notesMaster")) return null;
                 OfficeXmlTree presentation = slides.Presentation;
                 int list = presentation.FindChild(presentation.Root, OfficeXmlNamespaces.PresentationML, "notesMasterIdLst");
                 bool listed = false;
@@ -207,11 +214,12 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlTree notes = package.CreateXmlPart(notesPart, notesContentType, OfficeXmlNamespaces.PresentationML, "notes", 32);
                 WriteBlankNotes(notes);
                 package.AddRelationship(slidePart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesSlide",
-                    OfficeOpcPartNames.GetRelativeTarget(slidePart, notesPart), id: notesRelationship);
+                    rootedTargets ? notesPart : OfficeOpcPartNames.GetRelativeTarget(slidePart, notesPart), id: notesRelationship);
                 package.AddRelationship(notesPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slide",
-                    OfficeOpcPartNames.GetRelativeTarget(notesPart, slidePart), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                    rootedTargets ? slidePart : OfficeOpcPartNames.GetRelativeTarget(notesPart, slidePart), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
                 package.AddRelationship(notesPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster",
-                    OfficeOpcPartNames.GetRelativeTarget(notesPart, master), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                    rootedTargets ? master : OfficeOpcPartNames.GetRelativeTarget(notesPart, master), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                edit?.Commit();
                 _pendingRelationships = null;
                 _pendingEdits = true;
                 _packageNotesAdded = true;
@@ -340,14 +348,6 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>
-        /// Whether a stored part is larger than the SDK path would read, under the default or configured part size limit,
-        /// so the model reads it and reports it as it always has.
-        /// </summary>
-        /// <summary>Whether the package holds the part but declines to read it for its size.</summary>
-        internal bool IsPackagePartOverLimit(string partName) =>
-            GetPackage(edit: false) is { } package && package.PartExists(partName) && IsOverPartLimit(package, partName);
-
         internal bool IsOverPartLimit(OfficeOpcEditablePackage package, string partName) =>
             package.TryGetStoredLength(partName, out long length) && length > _maximumSlideXmlCharacters;
 
@@ -355,13 +355,27 @@ namespace OfficeIMO.PowerPoint {
         private PackageSlideList? _packageSlideEntries;
         private Dictionary<string, int>? _packageSlideEntryIndex;
 
-        /// <summary>The slides in order, read from the package, or null when the SDK has to read them.</summary>
+        /// <summary>The slides in order, read from the package, or null when the slide list cannot be read.</summary>
         internal List<PowerPointSlide>? GetPackageSlides() {
-            if (_packageSlideOrder != null && !IsSdkLoaded) return _packageSlideOrder;
+            if (_packageSlideOrder != null) return _packageSlideOrder;
+            if (!_disposed && _pendingPackage == null && _validatedSlideParts is { } loadedParts) {
+                var byPart = new Dictionary<string, PowerPointSlide>(loadedParts.Count, OfficeAsciiIgnoreCaseComparer.Instance);
+                var loadedOrder = new List<PowerPointSlide>(loadedParts.Count);
+                foreach (string part in loadedParts) {
+                    string identity = PartIdentity(part);
+                    if (byPart.ContainsKey(identity)) return null;
+                    var slide = new PowerPointSlide(this, part);
+                    byPart.Add(identity, slide);
+                    loadedOrder.Add(slide);
+                }
+                _validatedSlideParts = null;
+                _packageSlides = byPart;
+                return _packageSlideOrder = loadedOrder;
+            }
             if (GetPackage(edit: false) is not { } package) return null;
             PackageSlideList? list;
             try {
-                list = PackageSlideList.Read(package);
+                list = PackageSlideList.Read(package, skipBlankEntries: true);
             } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException) {
                 return null;
             }
@@ -385,11 +399,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Forgets the slide order after the slide list changed; <paramref name="removedPart"/> left the package.</summary>
-        private void PackageSlidesChanged(string? removedPart = null) {
+        private void PackageSlidesChanged(string? removedPart = null, bool retainValidatedClassicCommentParts = false) {
             _packageSlideOrder = null;
             _packageSlideEntries = null;
             _packageSlideEntryIndex = null;
-            ResetClassicCommentAddValidation();
+            if (retainValidatedClassicCommentParts) _classicCommentGraph = null;
+            else ResetClassicCommentAddValidation();
             // A slide a caller still holds stops working on the package, so it can't reach a part that later takes its name.
             if (removedPart != null && _packageSlides != null && _packageSlides.TryGetValue(PartIdentity(removedPart), out PowerPointSlide? removed)) {
                 removed.RemovedFromPackage = true;

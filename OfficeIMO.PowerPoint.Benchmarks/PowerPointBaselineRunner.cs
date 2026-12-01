@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint.Pdf;
@@ -218,10 +219,10 @@ internal static class PowerPointBaselineRunner {
                 throw new InvalidOperationException(
                     $"{operation} produced {presentation.Slides.Count} slides; expected {fixture.SlideCount}.");
             }
+            using var package = PresentationDocument.Open(new MemoryStream(result.PackageBytes, writable: false), false);
             OpenXmlValidator validator = new();
-            PowerPointBenchmarkSemanticValidator.Validate(
-                presentation.OpenXmlDocument, fixture.SlideCount, operation);
-            string[] errors = validator.Validate(presentation.OpenXmlDocument)
+            PowerPointBenchmarkSemanticValidator.Validate(package, fixture.SlideCount, operation);
+            string[] errors = validator.Validate(package)
                 .Select(error => error.Description ?? error.ToString() ?? string.Empty).ToArray();
             if (errors.Length > 0) {
                 throw new InvalidOperationException(operation +
