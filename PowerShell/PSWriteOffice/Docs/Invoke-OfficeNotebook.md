@@ -303,8 +303,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `System.String`
-- `OfficeIMO.Notebook.NotebookDocument`
+- `System.String`: A path string binds to Path.
+- `System.IO.FileInfo`: A file from Get-Item supplies FullName to LiteralPath.
+- `OfficeIMO.Notebook.NotebookDocument`: An open notebook binds to Document.
 
 ## OUTPUTS
 
