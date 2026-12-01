@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import re
 
+from sparse_wire import normalize_producer
+
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -41,7 +43,16 @@ def verify_native_inventory(recorded, current):
         raise SystemExit('Native captures for distinct cases have identical digests')
 
 
+def verify_native_mapping(folder, native, fixtures):
+    for name in native:
+        normalized = normalize_producer((folder / name).read_bytes())
+        if hashlib.sha256(normalized).hexdigest() != fixtures.get(name):
+            raise SystemExit(f'Native capture does not match the portable case: {name}')
+
+
 def main():
+    if not __debug__:
+        raise SystemExit('The fixture verifier requires validation assertions to be enabled.')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('evidence', type=Path)
     root = parser.parse_args().evidence.resolve(strict=True)
@@ -56,7 +67,10 @@ def main():
     native = read_native_manifest(root / raw_manifest)
     recorded = read_native_manifest(Path(__file__).with_name('evidence') / raw_manifest)
     verify_native_inventory(recorded, native)
-    print(f'{verify(root / "fixtures", fixtures)} portable fixture hashes and {verify(root / "native-raw", native)} native capture hashes verified')
+    portable_count = verify(root / "fixtures", fixtures)
+    native_count = verify(root / "native-raw", native)
+    verify_native_mapping(root / "native-raw", native, fixtures)
+    print(f'{portable_count} portable fixture hashes and {native_count} mapped native capture hashes verified')
     print(f'Manifest SHA-256 {sha(manifest)}')
 
 

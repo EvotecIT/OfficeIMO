@@ -78,11 +78,16 @@ def source_file(path, logical, writes):
     return dict(logical=logical, disk_blocks=physical.st_blocks, seek_extents=extents, sha256=sha(contents)), bytes(expected)
 
 
+def qualified_tools(gnu, bsd):
+    tools = {'gnu': gnu.resolve(strict=True), 'bsd': bsd.resolve(strict=True)}
+    if [sha(tools[key].read_bytes()) for key in ('gnu', 'bsd')] != [GNU_HASH, BSD_HASH]:
+        raise RuntimeError('Native tool binaries differ from the qualified GNU and Windows libarchive builds')
+    return tools
+
+
 class Replay:
     def __init__(self, gnu, bsd, output, source_work):
-        self.tools = {'gnu': gnu.resolve(strict=True), 'bsd': bsd.resolve(strict=True)}
-        if [sha(self.tools[key].read_bytes()) for key in ('gnu', 'bsd')] != [GNU_HASH, BSD_HASH]:
-            raise RuntimeError('Native tool binaries differ from the qualified GNU and Windows libarchive builds')
+        self.tools = qualified_tools(gnu, bsd)
         self.output = output.resolve()
         self.output.mkdir()
         self.fixtures = self.output / 'fixtures'
@@ -151,6 +156,8 @@ class Replay:
         for tool in self.tools:
             listing = self.run(tool, ['-tf', name], cwd=cwd)
             names = listing.stdout.decode(errors='replace').splitlines()
+            if require_exact and (listing.returncode or names != list(expected)):
+                raise RuntimeError((name, tool, listing.returncode, names, listing.stderr))
             values = {}
             for path, want in expected.items():
                 output = self.run(tool, ['-xOf', name, path], cwd=cwd)
@@ -170,8 +177,6 @@ class Replay:
                     if require_exact and (outcome.returncode or restored != expected):
                         raise RuntimeError((name, tool, outcome.returncode, {k: len(v) for k, v in restored.items()}, outcome.stderr))
             results[tool] = info
-            if extract and require_exact and (listing.returncode or names != list(expected)):
-                raise RuntimeError((name, tool, listing.returncode, names, listing.stderr))
         entry[record_key] = results
 
     def hand(self, name, version, logical, regions, stored, *, expected_names=('docs/probe.bin', 'tail.txt'), oracle=True,

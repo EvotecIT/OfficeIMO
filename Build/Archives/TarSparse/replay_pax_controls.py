@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import subprocess
 
-from replay import oracle_environment
+from replay import oracle_environment, qualified_tools
 from sparse_wire import archive, pax_records, record
 
 
@@ -64,8 +64,8 @@ def main():
     parser.add_argument("--gnu-tar", type=Path, required=True)
     parser.add_argument("--bsdtar", type=Path, required=True)
     args = parser.parse_args()
-    gnu_tar = args.gnu_tar.resolve(strict=True)
-    bsdtar = args.bsdtar.resolve(strict=True)
+    tools = qualified_tools(args.gnu_tar, args.bsdtar)
+    gnu_tar, bsdtar = tools['gnu'], tools['bsd']
     output = args.output.resolve()
     env = oracle_environment()
     write_cases(args.replay / "fixtures", output)
