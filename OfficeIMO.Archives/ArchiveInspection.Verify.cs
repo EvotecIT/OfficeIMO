@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Compression;
+using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
 
@@ -15,25 +16,24 @@ namespace OfficeIMO.Archives {
                 var selected = new ArchiveInspectionEntry[count];
                 var seen = new HashSet<int>();
                 var groups = new Dictionary<(string? Cabinet, int Folder), List<ArchiveInspectionEntry>>();
+                var outcomes = new Dictionary<int, ArchiveMemberVerification>();
                 for (int index = 0; index < count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int ordinal = ordinals == null ? index : ordinals[index];
                     if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = selected[index] = Entries[ordinal];
-                    if (!entry.CanRead) continue;
+                    // The 7z decoder checks stored pack integrity before requiring a password.
+                    if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
+                        var status = issue.Code == Rar5StructuralDiagnostic ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported;
+                        outcomes.Add(ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
+                        continue;
+                    }
                     int groupOrdinal = _rar5?.ReadGroup(ordinal)
                         ?? (Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
                     var key = (entry.CabinetName, groupOrdinal);
                     if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveInspectionEntry>());
                     group.Add(entry);
-                }
-                var outcomes = new Dictionary<int, ArchiveMemberVerification>();
-                foreach (var entry in selected) {
-                    if (entry.CanRead) continue;
-                    ArchiveInspectionDiagnostic issue = entry.Diagnostic!;
-                    var status = issue.Code == Rar5StructuralDiagnostic ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported;
-                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
                 }
                 foreach (var group in groups.Values) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -57,7 +57,15 @@ namespace OfficeIMO.Archives {
                             outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported,
                                 BZip2RandomizedBlockException.DiagnosticCode, error.Message));
                     } catch (ArchivePasswordException error) {
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, ZipArchiveContent.PasswordRequired, error.Message));
+                        bool needsSevenZipPassword = Format == ArchiveFormat.SevenZip && !error.PasswordSupplied;
+                        var status = needsSevenZipPassword ? ArchiveVerificationStatus.Unsupported : ArchiveVerificationStatus.Invalid;
+                        string code = Format == ArchiveFormat.SevenZip
+                            ? (error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired)
+                            : ZipArchiveContent.PasswordRequired;
+                        foreach (var entry in group) {
+                            string message = needsSevenZipPassword ? entry.Diagnostic?.Message ?? error.Message : error.Message;
+                            outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));
+                        }
                     }
                 }
                 var result = new ArchiveMemberVerification[count];

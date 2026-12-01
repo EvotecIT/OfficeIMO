@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel {
 
         internal ExcelCellStyleInfo GetCellStyleByIndex(uint styleIndex) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
-            return GetCellStyleByIndex(styleIndex, workbook, ExcelDocument.ReadWorkbookStyles(workbook));
+            return ReadCellStyleSnapshot(styleIndex, workbook, ExcelDocument.ReadWorkbookStyles(workbook));
         }
 
         /// <summary>Reads the stylesheet once for a render pass while giving each cell its own mutable visual style.</summary>
@@ -54,18 +54,25 @@ namespace OfficeIMO.Excel {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
             return (row, column) => TryGetExistingCell(row, column) is { } cell
-                ? GetCellStyleByIndex(cell.StyleIndex ?? 0U, workbook, stylesheet)
+                ? ReadCellStyleSnapshot(cell.StyleIndex ?? 0U, workbook, stylesheet)
                 : new ExcelCellStyleInfo();
         }
 
-        private static ExcelCellStyleInfo GetCellStyleByIndex(uint styleIndex, ExcelPartRef workbook, OfficeXmlNode stylesheet) {
+        internal static ExcelCellStyleInfo ReadCellStyleSnapshot(uint styleIndex, ExcelPartRef workbook, OfficeXmlNode stylesheet) {
             if (stylesheet.IsNone) return new ExcelCellStyleInfo { StyleIndex = styleIndex };
 
-            OfficeXmlNode format = StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
+            OfficeXmlNode format = ExcelStylesheet.StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
             uint fontId = format.UInt32Attribute("fontId") ?? 0U;
-            OfficeXmlNode font = StyleEntry(stylesheet, "fonts", "font", fontId);
-            OfficeXmlNode fill = StyleEntry(stylesheet, "fills", "fill", format.UInt32Attribute("fillId") ?? 0U);
-            OfficeXmlNode border = StyleEntry(stylesheet, "borders", "border", format.UInt32Attribute("borderId") ?? 0U);
+            OfficeXmlNode font = ExcelStylesheet.StyleEntry(stylesheet, "fonts", "font", fontId);
+            OfficeXmlNode fill = ExcelStylesheet.StyleEntry(stylesheet, "fills", "fill", format.UInt32Attribute("fillId") ?? 0U);
+            OfficeXmlNode border = ExcelStylesheet.StyleEntry(stylesheet, "borders", "border", format.UInt32Attribute("borderId") ?? 0U);
+            return ReadCellStyleSnapshot(styleIndex, workbook, stylesheet, format, font, fill, border);
+        }
+
+        internal static ExcelCellStyleInfo ReadCellStyleSnapshot(uint styleIndex, ExcelPartRef workbook, OfficeXmlNode stylesheet,
+            OfficeXmlNode format, OfficeXmlNode font, OfficeXmlNode fill, OfficeXmlNode border,
+            IReadOnlyDictionary<uint, string>? numberFormats = null) {
+            uint fontId = format.UInt32Attribute("fontId") ?? 0U;
             OfficeXmlNode alignment = ExcelStylesheet.StyleCollection(format, "alignment");
             OfficeXmlNode palette = ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(stylesheet, "colors"), "indexedColors");
             OfficeXmlNode? scheme = null;
@@ -73,7 +80,9 @@ namespace OfficeIMO.Excel {
             string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, ColorScheme, palette);
             uint.TryParse(format.Attribute("numFmtId"), System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out uint numberFormatId);
-            string? numberFormatCode = GetNumberFormatCode(stylesheet, numberFormatId);
+            string? numberFormatCode = numberFormats == null
+                ? ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId)
+                : numberFormats.TryGetValue(numberFormatId, out string? custom) ? custom : null;
             OfficeXmlNode underline = ExcelStylesheet.StyleCollection(font, "u");
             string? underlineToken = underline.Attribute("val");
             string? verticalText = ExcelStylesheet.StyleCollection(font, "vertAlign").Attribute("val");
@@ -119,14 +128,6 @@ namespace OfficeIMO.Excel {
                 WrapText = alignment.BooleanAttribute("wrapText") == true,
                 ShrinkToFit = alignment.BooleanAttribute("shrinkToFit") == true
             };
-        }
-
-        private static OfficeXmlNode StyleEntry(OfficeXmlNode stylesheet, string section, string name, uint index) {
-            foreach (OfficeXmlNode entry in ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, section), name)) {
-                if (index == 0) return entry;
-                index--;
-            }
-            return default;
         }
 
         private static IReadOnlyList<ExcelGradientFillStopInspectionInfo> CreateGradientStopSnapshots(ExcelGradientFillInfo gradient) =>
@@ -177,17 +178,6 @@ namespace OfficeIMO.Excel {
                 DiagonalUp = diagonalUp,
                 DiagonalDown = diagonalDown
             };
-        }
-
-        private static string? GetNumberFormatCode(OfficeXmlNode stylesheet, uint numberFormatId) {
-            foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "numFmts"), "numFmt")) {
-                if (uint.TryParse(format.Attribute("numFmtId"), System.Globalization.NumberStyles.None,
-                    System.Globalization.CultureInfo.InvariantCulture, out uint candidateId) && candidateId == numberFormatId) {
-                    return format.Attribute("formatCode");
-                }
-            }
-
-            return ExcelBuiltInNumberFormats.GetCode(numberFormatId);
         }
 
     }

@@ -201,7 +201,8 @@ public sealed class ArchiveReaderFormatTests {
 
     [Fact]
     public void DamagedNestedArchivesBecomeWarnings() {
-        byte[] outer = Zip(("broken.7z", SevenZip("encrypted-member.7z")), ("ok.txt", Encoding.UTF8.GetBytes("still read")));
+        byte[] damaged = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZipAes", "hand-next-crc-bad.7z"));
+        byte[] outer = Zip(("broken.7z", damaged), ("ok.txt", Encoding.UTF8.GetBytes("still read")));
         ReaderChunk[] chunks = Read(outer, "outer.zip");
         Assert.Contains(chunks, chunk => chunk.Location.Path == "outer.zip::ok.txt" && chunk.Text.Contains("still read"));
         Assert.Contains(chunks, chunk => chunk.Location.Path == "outer.zip::broken.7z" && chunk.Text.Contains("Skipped nested archive"));
