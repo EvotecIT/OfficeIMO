@@ -7,6 +7,9 @@ namespace OfficeIMO.Archives.SevenZip;
 internal sealed class SevenZipFolder {
     internal const int Copy = 0;
     private const int Delta = 3;
+    private const int X86 = 0x03030103;
+    private const int Arm = 0x03030501;
+    private const int Arm64 = 0x0a;
     internal const int Lzma = 0x030101;
     internal const int Lzma2 = 0x21;
     internal const int BZip2 = 0x040202;
@@ -14,10 +17,12 @@ internal sealed class SevenZipFolder {
     private const long MaximumFolderBytes = 256L * 1024 * 1024;
     private const string DeclaredFolderLength = "SevenZipBZip2DeclaredLength";
 
-    internal SevenZipFolder(int method, byte[] properties, int? deltaDistance, long offset, long packedSize, uint? packedCrc) {
+    internal SevenZipFolder(int method, byte[] properties, int? deltaDistance, SevenZipBranchFilter? branchFilter,
+        long offset, long packedSize, uint? packedCrc) {
         Method = method;
         Properties = properties;
         DeltaDistance = deltaDistance;
+        BranchFilter = branchFilter;
         Offset = offset;
         PackedSize = packedSize;
         PackedCrc = packedCrc;
@@ -26,6 +31,7 @@ internal sealed class SevenZipFolder {
     internal int Method { get; }
     private byte[] Properties { get; }
     internal int? DeltaDistance { get; }
+    internal SevenZipBranchFilter? BranchFilter { get; }
     internal long Offset { get; }
     internal long PackedSize { get; }
     private uint? PackedCrc { get; }
@@ -59,7 +65,7 @@ internal sealed class SevenZipFolder {
         get {
             long work = Math.Max(8192, Math.Max(PackedSize, Size));
             if (PackedCrc.HasValue) work += Math.Min(PackedSize, long.MaxValue - work);
-            if (DeltaDistance.HasValue) work += Math.Min(Size, long.MaxValue - work);
+            if (DeltaDistance.HasValue || BranchFilter.HasValue) work += Math.Min(Size, long.MaxValue - work);
             return work;
         }
     }
@@ -98,6 +104,22 @@ internal sealed class SevenZipFolder {
                 filter.Decode(output, offset, output, offset, count);
                 offset += count;
             }
+        }
+        if (BranchFilter is { } branch) {
+            if (packed.Position != packed.Length)
+                throw SevenZipInput.Invalid("The 7z packed stream does not end at its declared boundary.");
+            int written = 0;
+            var filter = new BranchFilterDecoder(branch.Kind, branch.StartOffset, (bytes, offset, count) => {
+                Buffer.BlockCopy(bytes, offset, output, written, count);
+                written += count;
+            });
+            for (int offset = 0; offset < output.Length;) {
+                token.ThrowIfCancellationRequested();
+                int count = Math.Min(65536, output.Length - offset);
+                filter.Write(output, offset, count);
+                offset += count;
+            }
+            filter.Finish();
         }
         SevenZipInput.VerifyChecksum(output, 0, output.Length, Crc, "folder", token);
         foreach (SevenZipExtent entry in Extents) {
@@ -154,7 +176,7 @@ internal sealed class SevenZipFolder {
         }
     }
 
-    internal static (int Method, byte[] Properties, int? DeltaDistance) ReadCoder(SevenZipInput input) {
+    internal static (int Method, byte[] Properties, int? DeltaDistance, SevenZipBranchFilter? BranchFilter) ReadCoder(SevenZipInput input) {
         int count = input.Count(16, "MaxSevenZipCodersPerFolder");
         if (count == 0) throw SevenZipInput.Invalid("A 7z folder declares no coders.");
         var coders = new (int Method, byte[] Properties)[count];
@@ -167,6 +189,8 @@ internal sealed class SevenZipFolder {
             ulong id = 0;
             for (int j = 0; j < length; j++) id = (id << 8) | input.Byte();
             int method = length > 4 || id > int.MaxValue ? -1 : (int)id;
+            // Coder IDs are byte strings, so a leading zero is not an alias for a branch method.
+            if ((method is X86 or Arm or Arm64) && length != (method == Arm64 ? 1 : 4)) method = -1;
             if (method == Aes) throw new NotSupportedException("Encrypted 7z archives are unsupported.");
             if ((flags & 0x10) != 0) {
                 long inputs = input.Size();
@@ -178,7 +202,7 @@ internal sealed class SevenZipFolder {
         }
         if (!simple || count > 2)
             throw new NotSupportedException("The 7z coder chain or multiple packed streams are unsupported.");
-        if (count == 1) return (coders[0].Method, coders[0].Properties, null);
+        if (count == 1) return (coders[0].Method, coders[0].Properties, null, null);
 
         // Two single-input, single-output coders have one bind pair. The bound input belongs to the final filter.
         long boundInput = input.Size();
@@ -187,11 +211,33 @@ internal sealed class SevenZipFolder {
             throw SevenZipInput.Invalid("The 7z coder chain has an invalid bind pair.");
         var filter = coders[(int)boundInput];
         var compression = coders[(int)boundOutput];
-        if (filter.Method != Delta || compression.Method is not (Copy or Lzma or Lzma2))
-            throw new NotSupportedException("The 7z coder chain is unsupported; only a final Delta filter is supported.");
-        if (filter.Properties.Length != 1)
-            throw SevenZipInput.Invalid("The 7z Delta filter needs exactly one distance byte.");
-        return (compression.Method, compression.Properties, filter.Properties[0] + 1);
+        if (compression.Method is not (Copy or Lzma or Lzma2))
+            throw new NotSupportedException("The upstream 7z coder for a filter is unsupported.");
+        if (filter.Method == Delta) {
+            if (filter.Properties.Length != 1)
+                throw SevenZipInput.Invalid("The 7z Delta filter needs exactly one distance byte.");
+            return (compression.Method, compression.Properties, filter.Properties[0] + 1, null);
+        }
+        var branch = ReadBranchFilter(filter.Method, filter.Properties);
+        return (compression.Method, compression.Properties, null, branch);
+    }
+
+    private static SevenZipBranchFilter ReadBranchFilter(int method, byte[] properties) {
+        BranchFilterKind kind = method switch {
+            X86 => BranchFilterKind.X86,
+            Arm => BranchFilterKind.Arm,
+            Arm64 => BranchFilterKind.Arm64,
+            _ => throw new NotSupportedException("The final 7z filter is unsupported.")
+        };
+        uint start = 0;
+        if (properties.Length != 0) {
+            if (method != Arm64 || properties.Length != 4)
+                throw new NotSupportedException("The 7z branch filter properties are unsupported.");
+            start = SevenZipInput.UInt32At(properties, 0);
+            if ((start & 3) != 0)
+                throw new NotSupportedException("The 7z ARM64 filter start must be four-byte aligned.");
+        }
+        return new SevenZipBranchFilter(kind, start);
     }
 
     private static void VerifyPackedChecksum(Stream source, uint expected, CancellationToken token) {
@@ -205,6 +251,16 @@ internal sealed class SevenZipFolder {
         if (OfficePngCrc32.Complete(crc) != expected) throw SevenZipInput.Invalid("The 7z packed stream checksum does not match.");
         source.Position = 0;
     }
+}
+
+internal readonly struct SevenZipBranchFilter {
+    internal SevenZipBranchFilter(BranchFilterKind kind, uint startOffset) {
+        Kind = kind;
+        StartOffset = startOffset;
+    }
+
+    internal BranchFilterKind Kind { get; }
+    internal uint StartOffset { get; }
 }
 
 internal readonly struct SevenZipExtent {

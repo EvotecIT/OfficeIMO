@@ -10,6 +10,7 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
     private readonly bool _leaveOutputOpen;
     private readonly CancellationToken _token;
     private readonly DeltaFilter? _filter;
+    private readonly BranchFilterDecoder? _branchFilter;
     private readonly byte[]? _filtered;
     private int _extentIndex;
     private Stream? _output;
@@ -28,6 +29,8 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
             _filter = new DeltaFilter(distance);
             _filtered = new byte[(int)Math.Min(65536, folder.Size)];
         }
+        if (folder.BranchFilter is { } branch)
+            _branchFilter = new BranchFilterDecoder(branch.Kind, branch.StartOffset, ConsumeFolderBytes);
     }
 
     internal override long MaximumTotal => _folder.Size;
@@ -38,6 +41,10 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
     }
 
     protected override void Consume(byte[] buffer, int offset, int count) {
+        if (_branchFilter != null) {
+            _branchFilter.Write(buffer, offset, count);
+            return;
+        }
         if (_filter == null) {
             ConsumeFolderBytes(buffer, offset, count);
             return;
@@ -78,6 +85,7 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
         _token.ThrowIfCancellationRequested();
         if (Written != _folder.Size)
             throw SevenZipInput.Invalid("The 7z output is shorter than its declared folder size.");
+        _branchFilter?.Finish();
         while (_extentIndex < _folder.Extents.Length) {
             _token.ThrowIfCancellationRequested();
             SevenZipExtent extent = _folder.Extents[_extentIndex];
