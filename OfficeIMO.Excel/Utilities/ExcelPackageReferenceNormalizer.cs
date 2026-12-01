@@ -7,13 +7,16 @@ internal static class ExcelPackageReferenceNormalizer {
     private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
     private const string ExcelExtension = "http://schemas.microsoft.com/office/excel/2006/main";
     private const string Excel2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+    private const string Chart2013 = "http://schemas.microsoft.com/office/drawing/2012/chart";
+    private const string DataLabelTextExtension = "{CE6537A1-D6FC-4F65-9D91-7224C49458BB}";
+    private const string FilteringExtension = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
 
-    internal static OfficeXmlNode Copy(OfficeXmlNode root, IReadOnlyDictionary<string, string>? names) {
+    internal static OfficeXmlNode Copy(OfficeXmlNode root, IReadOnlyDictionary<string, string>? names, bool normalizeChartNames = false) {
         OfficeXmlNode clone = root.Clone(preserveMarkup: true);
         if (names == null || names.Count == 0) return clone;
-        ReplaceFormula(clone, names);
+        ReplaceFormula(clone, names, normalizeChartNames);
         foreach (OfficeXmlNode node in Descendants(clone)) {
-            ReplaceFormula(node, names);
+            ReplaceFormula(node, names, normalizeChartNames);
             if (node.Is(Spreadsheet, "hyperlink") && node.Parent.Is(Spreadsheet, "hyperlinks")
                 && node.Attribute("location") is string location) {
                 string normalized = ExcelDocument.ReplaceSheetNameReferences(location, names);
@@ -32,10 +35,11 @@ internal static class ExcelPackageReferenceNormalizer {
         return changed;
     }
 
-    private static bool ReplaceFormula(OfficeXmlNode node, IReadOnlyDictionary<string, string> names) {
+    private static bool ReplaceFormula(OfficeXmlNode node, IReadOnlyDictionary<string, string> names, bool normalizeChartNames = false) {
         if (!IsFormula(node) || node.FirstChild.Exists) return false;
         string text = node.InnerText;
-        string normalized = ExcelDocument.ReplaceSheetNameReferences(text, names);
+        string normalized = ExcelDocument.ReplaceSheetNameReferences(text, names,
+            normalizeMappedNames: normalizeChartNames && node.Is(OfficeXmlNamespaces.Chart, "f"));
         if (normalized == text) return false;
         node.SetInnerText(normalized);
         return true;
@@ -68,7 +72,13 @@ internal static class ExcelPackageReferenceNormalizer {
         && parent.Parent.Is(Excel2010, "cfRule");
 
     private static bool IsKnownChartFormulaLocation(OfficeXmlNode node) {
-        for (OfficeXmlNode ancestor = node.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
+        OfficeXmlNode ancestor = node.Parent;
+        if (node.Is(OfficeXmlNamespaces.Chart, "strRef") && ancestor.Is(Chart2013, "tx")) {
+            OfficeXmlNode owner = GetChartExtensionOwner(ancestor);
+            if (owner.Exists) ancestor = owner;
+        }
+
+        for (; ancestor.Exists; ancestor = ancestor.Parent) {
             if (ancestor.NamespaceId == OfficeXmlNamespaces.Chart && ancestor.LocalName is not ("extLst" or "ext")) continue;
             if (ancestor.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) {
                 if (ancestor.LocalName is "Choice" or "Fallback"
@@ -78,6 +88,22 @@ internal static class ExcelPackageReferenceNormalizer {
             return false;
         }
         return true;
+    }
+
+    private static OfficeXmlNode GetChartExtensionOwner(OfficeXmlNode text) {
+        const int chart = OfficeXmlNamespaces.Chart;
+        OfficeXmlNode parent = text.Parent;
+        bool filteredTitle = parent.Is(Chart2013, "filteredSeriesTitle");
+        OfficeXmlNode extension = filteredTitle ? parent.Parent : parent;
+        OfficeXmlNode list = extension.Parent;
+        if (!extension.Is(chart, "ext") || !list.Is(chart, "extLst")) return default;
+
+        OfficeXmlNode owner = list.Parent;
+        string? uri = extension.Attribute("uri");
+        bool known = filteredTitle
+            ? owner.Is(chart, "ser") && string.Equals(uri, FilteringExtension, StringComparison.OrdinalIgnoreCase)
+            : owner.Is(chart, "dLbls") && string.Equals(uri, DataLabelTextExtension, StringComparison.OrdinalIgnoreCase);
+        return known ? owner : default;
     }
 
     private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) {

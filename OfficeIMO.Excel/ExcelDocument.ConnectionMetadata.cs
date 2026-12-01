@@ -250,6 +250,10 @@ namespace OfficeIMO.Excel {
             }
 
             using Stream stream = part.OpenRead();
+            return ReadConnectionPartText(stream);
+        }
+
+        private static string ReadConnectionPartText(Stream stream) {
             using var reader = new StreamReader(stream, Encoding.UTF8);
             var text = new StringBuilder(Math.Min(8192, MaximumWorkbookConnectionMetadataCharacters));
             var buffer = new char[4096];

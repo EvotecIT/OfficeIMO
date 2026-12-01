@@ -383,6 +383,11 @@ namespace OfficeIMO.Excel.OpenXml {
             if (connections != null) ((ConnectionsPart)_part!).Connections = connections;
         }
 
+        internal void RestoreUnloadedMetadata(byte[] bytes) {
+            Feed(bytes);
+            if (IsRootLoaded) _part!.UnloadRootElement();
+        }
+
         internal void MeasureLoadedRoot(long maximumCharacters) {
             if (_part?.RootElement is OpenXmlPartRootElement root)
                 ExcelSheet.MeasureMutationSnapshotRoot(root, maximumCharacters, maximumCharacters);

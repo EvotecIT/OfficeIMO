@@ -59,7 +59,8 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         }
         foreach (OfficeXmlNode view in worksheet.Child(Ns, "sheetViews").Children(Ns, "sheetView")) {
             foreach (OfficeXmlNode child in view.Children())
-                if (!child.Is(Ns, "pane")) context.Omitted("sheetView/" + child.LocalName);
+                if (!child.Is(Ns, "pane") && !ExcelSheet.IsNeutralSheetSelection(child))
+                    context.Omitted("sheetView/" + child.LocalName);
         }
     }
 }

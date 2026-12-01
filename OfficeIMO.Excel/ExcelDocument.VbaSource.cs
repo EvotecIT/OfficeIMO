@@ -85,6 +85,7 @@ public partial class ExcelDocument {
                 // ChangeDocumentType can replace WorkbookPart and its attached part objects.
                 EnsureMacroEnabledDocumentType();
                 bool changed = ReplaceMaterializedVbaProject(bytes, options);
+                if (changed) _macroProjectIdentity = null;
                 if (changed || addedCodeName || originalType != ReadOpenDocumentType()) MarkPackageDirty();
             } catch (Exception failure) {
                 try {

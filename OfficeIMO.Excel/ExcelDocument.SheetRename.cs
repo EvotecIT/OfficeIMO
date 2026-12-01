@@ -104,7 +104,8 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        internal static string ReplaceSheetNameReferences(string text, IReadOnlyDictionary<string, string> sheetNameMap) {
+        internal static string ReplaceSheetNameReferences(string text, IReadOnlyDictionary<string, string> sheetNameMap,
+            bool normalizeMappedNames = false) {
             if (string.IsNullOrEmpty(text) || sheetNameMap.Count == 0) {
                 return text;
             }
@@ -129,7 +130,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!inStringLiteral && TryRewriteSheetReferenceAt(text, i, sheetNameMap, out string? replacement, out int consumed)) {
+                if (!inStringLiteral && TryRewriteSheetReferenceAt(text, i, sheetNameMap, normalizeMappedNames, out string? replacement, out int consumed)) {
                     builder.Append(replacement);
                     i += consumed;
                     changed = true;
@@ -157,6 +158,7 @@ namespace OfficeIMO.Excel {
             string text,
             int startIndex,
             IReadOnlyDictionary<string, string> sheetNameMap,
+            bool normalizeMappedNames,
             out string? replacement,
             out int consumed) {
             replacement = null;
@@ -172,8 +174,8 @@ namespace OfficeIMO.Excel {
                 && text[afterSecondToken] == '!'
                 && (!firstExternal || sheetNameMap.ContainsKey(firstSheetName!))
                 && (!secondExternal || sheetNameMap.ContainsKey(secondSheetName!))) {
-                string rewrittenFirst = ResolveMappedSheetName(firstSheetName!, sheetNameMap, out bool firstChanged);
-                string rewrittenSecond = ResolveMappedSheetName(secondSheetName!, sheetNameMap, out bool secondChanged);
+                string rewrittenFirst = ResolveMappedSheetName(firstSheetName!, sheetNameMap, normalizeMappedNames, out bool firstChanged);
+                string rewrittenSecond = ResolveMappedSheetName(secondSheetName!, sheetNameMap, normalizeMappedNames, out bool secondChanged);
                 if (!firstChanged && !secondChanged) {
                     return false;
                 }
@@ -192,8 +194,8 @@ namespace OfficeIMO.Excel {
             // name. An explicit whole-token map resolves that ambiguity.
             if (!sheetNameMap.ContainsKey(firstSheetName!) &&
                 TrySplitQuotedThreeDimensionalSheetRange(firstSheetName!, out string? firstRangeSheet, out string? secondRangeSheet)) {
-                string rewrittenFirst = ResolveMappedSheetName(firstRangeSheet!, sheetNameMap, out bool firstChanged);
-                string rewrittenSecond = ResolveMappedSheetName(secondRangeSheet!, sheetNameMap, out bool secondChanged);
+                string rewrittenFirst = ResolveMappedSheetName(firstRangeSheet!, sheetNameMap, normalizeMappedNames, out bool firstChanged);
+                string rewrittenSecond = ResolveMappedSheetName(secondRangeSheet!, sheetNameMap, normalizeMappedNames, out bool secondChanged);
                 if (!firstChanged && !secondChanged) {
                     return false;
                 }
@@ -203,7 +205,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            string rewritten = ResolveMappedSheetName(firstSheetName!, sheetNameMap, out bool changed);
+            string rewritten = ResolveMappedSheetName(firstSheetName!, sheetNameMap, normalizeMappedNames, out bool changed);
             if (!changed) {
                 return false;
             }
@@ -272,9 +274,10 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static string ResolveMappedSheetName(string sheetName, IReadOnlyDictionary<string, string> sheetNameMap, out bool changed) {
+        private static string ResolveMappedSheetName(string sheetName, IReadOnlyDictionary<string, string> sheetNameMap,
+            bool normalizeMappedNames, out bool changed) {
             if (sheetNameMap.TryGetValue(sheetName, out string? mapped) && !string.IsNullOrEmpty(mapped)) {
-                changed = !string.Equals(sheetName, mapped, StringComparison.Ordinal);
+                changed = normalizeMappedNames || !string.Equals(sheetName, mapped, StringComparison.Ordinal);
                 return mapped!;
             }
 

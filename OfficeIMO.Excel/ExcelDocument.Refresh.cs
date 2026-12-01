@@ -1,5 +1,6 @@
 using OfficeIMO.Excel.OpenXml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
@@ -31,13 +32,13 @@ namespace OfficeIMO.Excel {
                     return edited;
                 }
 
-                var connectionChanges = new List<(ExcelPartRef Part, string Original, string Updated)>();
+                var connectionChanges = new List<(ExcelPartRef Part, Action Restore, string Updated)>();
                 int connectionCount = 0;
                 if (connections) {
                     foreach (ExcelPartRef part in EnumerateWorkbookConnectionParts()) {
-                        string original = ReadConnectionPartText(part);
+                        var (original, restore) = CaptureConnectionRefreshMarkup(part);
                         var (count, markup) = SetConnectionRefreshOptions(original, enabled);
-                        if (count != 0) connectionChanges.Add((part, original, markup!));
+                        if (count != 0) connectionChanges.Add((part, restore, markup!));
                         connectionCount += count;
                     }
                 }
@@ -56,7 +57,7 @@ namespace OfficeIMO.Excel {
                         pivot.Save();
                     }
                     foreach (var part in connectionChanges) {
-                        rollback.Push(() => part.Part.FeedMetadata(part.Original));
+                        rollback.Push(part.Restore);
                         part.Part.FeedMetadata(part.Updated);
                     }
                 } catch (Exception failure) {
@@ -77,6 +78,19 @@ namespace OfficeIMO.Excel {
             return new ExcelRefreshOnOpenResult(enabled, counts.PivotCaches, counts.Connections);
         }
 
+        private static (string Markup, Action Restore) CaptureConnectionRefreshMarkup(ExcelPartRef part) {
+            if (part.Kind == ExcelPartKind.Connections && part.IsRootLoaded) {
+                string markup = ReadConnectionPartText(part);
+                return (markup, () => part.FeedMetadata(markup));
+            }
+
+            // Preserve the declaration, BOM, and bytes of metadata read from the package.
+            using Stream stream = part.OpenRead();
+            byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, MaximumWorkbookConnectionMetadataCharacters * 4L + 4);
+            using var original = new MemoryStream(bytes, writable: false);
+            return (ReadConnectionPartText(original), () => part.RestoreUnloadedMetadata(bytes));
+        }
+
         private static (int PivotCaches, int Connections) RefreshOwnedPackageParts(OfficeOpcEditablePackage package,
             string owner, bool enabled, bool pivotTables, bool connections, bool? savePivotSourceData) {
             int pivots = 0, connectionCount = 0;
@@ -89,7 +103,8 @@ namespace OfficeIMO.Excel {
                 string? part = package.GetRelationshipTarget(owner, id);
                 if (part == null || !package.PartExists(part) || !seen.Add(part)) continue;
 
-                string? type = relationship.Attribute("Type");
+                string? rawType = relationship.Attribute("Type");
+                string? type = rawType == null ? null : OfficeXmlNamespaces.NormalizeRelationshipType(rawType);
                 if (pivotTables && type == RefreshPivotCacheRelationship) {
                     using var input = new MemoryStream(package.ReadPartBytes(part), writable: false);
                     PivotXml.PivotCacheDefinition? pivot = PivotXml.Element.Read<PivotXml.PivotCacheDefinition>(input, 0);

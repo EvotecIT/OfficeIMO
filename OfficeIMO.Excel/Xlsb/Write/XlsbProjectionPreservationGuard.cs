@@ -10,13 +10,17 @@ internal sealed class XlsbProjectionPreservationGuard {
     private readonly Dictionary<string, string> _preservedParts;
     private readonly Dictionary<string, string> _worksheets;
     private readonly ExcelLegacySheetBindings _bindings;
+    private readonly Dictionary<string, string> _originalSheetNames;
     private readonly Dictionary<string, HashSet<string>> _owners;
     internal Dictionary<string, string> AllocatedCodeNames { get; } = new(StringComparer.Ordinal);
 
     private XlsbProjectionPreservationGuard(ExcelDocument document) {
         _bindings = new ExcelLegacySheetBindings(document);
         _owners = ExcelWorksheetPartOwnership.Capture(document);
-        _preservedParts = CaptureParts(document, worksheets: false);
+        // Reversing a rename can change formula quoting. Use the same spelling for the captured and current chart references.
+        _originalSheetNames = _bindings.Originals.Values.Select(sheet => sheet.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
+        _preservedParts = CaptureParts(document, worksheets: false, chartNames: _originalSheetNames);
         _worksheets = CaptureParts(document, worksheets: true);
     }
 
@@ -25,7 +29,10 @@ internal sealed class XlsbProjectionPreservationGuard {
     internal void Validate(ExcelDocument document) {
         var bindings = ReadCurrent(document);
         var currentUris = new HashSet<string>(bindings.Select(binding => binding.Part.Name), StringComparer.Ordinal);
-        var actual = CaptureParts(document, worksheets: false, _bindings.GetReverseRenames(document));
+        var renames = _bindings.GetReverseRenames(document);
+        var chartNames = new Dictionary<string, string>(_originalSheetNames, StringComparer.OrdinalIgnoreCase);
+        foreach (var rename in renames) chartNames[rename.Key] = rename.Value;
+        var actual = CaptureParts(document, worksheets: false, renames, chartNames);
         bool valid = _bindings.Originals.Where(item => !item.Value.Worksheet).All(item => currentUris.Contains(item.Key))
             && _preservedParts.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
                 : _owners.TryGetValue(item.Key, out var owners) && owners.All(owner => !currentUris.Contains(owner)))
@@ -46,7 +53,8 @@ internal sealed class XlsbProjectionPreservationGuard {
     private static bool Matches(Dictionary<string, string> expected, Dictionary<string, string> actual) =>
         expected.Count == actual.Count && expected.All(item => actual.TryGetValue(item.Key, out string? value) && value == item.Value);
 
-    private static Dictionary<string, string> CaptureParts(ExcelDocument document, bool worksheets, IReadOnlyDictionary<string, string>? renames = null) {
+    private static Dictionary<string, string> CaptureParts(ExcelDocument document, bool worksheets,
+        IReadOnlyDictionary<string, string>? renames = null, IReadOnlyDictionary<string, string>? chartNames = null) {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
         var visited = new HashSet<ExcelPartRef>();
@@ -64,15 +72,17 @@ internal sealed class XlsbProjectionPreservationGuard {
             bool sharedContent = type == relationship + "styles" || type == relationship + "sharedStrings";
             bool editablePart = worksheetOwned || part.Kind == ExcelPartKind.Workbook || sharedContent;
             if (worksheets ? !editablePart : worksheetOwned || sharedContent) continue;
-            result.Add(part.Name, Fingerprint(part, worksheets, renames));
+            bool normalizeChartNames = !worksheets && part.Kind == ExcelPartKind.Chart;
+            result.Add(part.Name, Fingerprint(part, worksheets, normalizeChartNames ? chartNames : renames, normalizeChartNames));
         }
         return result;
     }
 
-    private static string Fingerprint(ExcelPartRef part, bool worksheets, IReadOnlyDictionary<string, string>? renames) {
+    private static string Fingerprint(ExcelPartRef part, bool worksheets, IReadOnlyDictionary<string, string>? renames,
+        bool normalizeChartNames = false) {
         OfficeXmlNode root = renames?.Count > 0 ? part.Root : default;
         return ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part.Kind != ExcelPartKind.Workbook,
-            writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames), writer),
+            writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames, normalizeChartNames), writer),
             includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => child.Kind != ExcelPartKind.Worksheet : null);
     }
 

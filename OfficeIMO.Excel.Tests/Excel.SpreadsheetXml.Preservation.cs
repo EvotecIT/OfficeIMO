@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Packaging;
 using System.Text;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -10,6 +11,32 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     private static readonly XNamespace Ss = "urn:schemas-microsoft-com:office:spreadsheet";
     private static readonly XNamespace X = "urn:schemas-microsoft-com:office:excel";
     private static byte[] Xml(string content) => Encoding.UTF8.GetBytes("<Workbook xmlns='" + Ss + "' xmlns:ss='" + Ss + "' xmlns:x='" + X + "'>" + content + "</Workbook>");
+
+    [Theory]
+    [InlineData("A1", false)]
+    [InlineData("B2", true)]
+    public void Xml_export_reports_only_nondefault_selection_after_xlsx_reopen(string address, bool expectOmission) {
+        byte[] source = Xml("<Worksheet ss:Name='Data'><Table/><x:WorksheetOptions>"
+            + "<x:Zoom>125</x:Zoom></x:WorksheetOptions></Worksheet>");
+        using var document = ExcelDocument.ImportSpreadsheetXml(source).Value;
+        using var workbook = new MemoryStream();
+        document.Save(workbook);
+        if (expectOmission) {
+            workbook.Position = 0;
+            using var package = SpreadsheetDocument.Open(workbook, true);
+            Worksheet worksheet = Assert.Single(package.WorkbookPart!.WorksheetParts).Worksheet;
+            var selection = worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!.GetFirstChild<Selection>()!;
+            selection.ActiveCell = address;
+            selection.SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = address };
+            worksheet.Save();
+        }
+
+        using var reopened = ExcelDocument.Load(new MemoryStream(workbook.ToArray()));
+        var export = reopened.ExportSpreadsheetXml();
+        Assert.Equal(expectOmission, export.Report.Diagnostics.Any(item => item.Code == "excel-xml-omitted"
+            && item.Message.Contains("sheetView/selection", StringComparison.Ordinal)));
+        Assert.Equal("125", XDocument.Parse(Encoding.UTF8.GetString(export.Value)).Descendants(X + "Zoom").Single().Value);
+    }
 
     [Theory]
     [InlineData(105.5, 7, 20.140625, 105.75)]

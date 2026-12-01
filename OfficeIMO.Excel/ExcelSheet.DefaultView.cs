@@ -15,10 +15,13 @@ namespace OfficeIMO.Excel {
                 || view.Attributes().Count != 1 || view.UInt32Attribute("workbookViewId") != 0U) return false;
 
             OfficeXmlNode selection = view.FirstChild;
-            return selection.IsNone || selection.Is(WorksheetMarkup, "selection") && selection.NextSibling.IsNone
-                && selection.Attributes().Count == 2 && selection.FirstChild.IsNone
-                && selection.Attribute("activeCell") == "A1" && selection.Attribute("sqref") == "A1";
+            return selection.IsNone || selection.NextSibling.IsNone && IsNeutralSheetSelection(selection);
         }
+
+        internal static bool IsNeutralSheetSelection(OfficeXmlNode selection) =>
+            selection.Is(WorksheetMarkup, "selection") && selection.Attributes().Count == 2 && selection.FirstChild.IsNone
+            && selection.InnerText.Length == 0 && !ExcelDocument.HasMiscellaneousPartChildren(selection)
+            && selection.Attribute("activeCell") == "A1" && selection.Attribute("sqref") == "A1";
 
         internal static void EnsureDefaultSheetView(OfficeXmlNode worksheet) {
             OfficeXmlNode views = worksheet.Child(WorksheetMarkup, "sheetViews");
