@@ -8,6 +8,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <summary>Lists authored archive members or verifies their complete payloads.</summary>
 /// <para>Inventory preserves source order and does not extract files. With Verify, the result records the actual integrity
 /// checks and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</para>
+/// <para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</para>
 /// <example><summary>Inspect a ZIP and verify one source ordinal.</summary>
 /// <code>Get-OfficeArchive -LiteralPath ./documents.zip
 /// Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</code></example>
@@ -29,7 +30,7 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter Verify { get; set; }
 
-    /// <summary>Distinct source ordinals from zero through the inventory count minus one, in requested order. Requires -Verify. Omit to verify every member.</summary>
+    /// <summary>Distinct source ordinals from zero through the inventory count minus one, in requested order. Requires -Verify. Omit to verify every member. A repeated or out-of-range ordinal rejects the entire selection.</summary>
     [Parameter]
     public int[]? Ordinal { get; set; }
 

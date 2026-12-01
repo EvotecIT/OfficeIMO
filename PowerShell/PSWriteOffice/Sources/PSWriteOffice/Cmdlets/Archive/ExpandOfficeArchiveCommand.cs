@@ -7,7 +7,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 
 /// <summary>Extracts verified archive members to a new directory.</summary>
 /// <para>The archive engine verifies the selected content before publishing the directory. Use WhatIf to preview
-/// the requested publication. Select members by their portable relative names.</para>
+/// the requested publication. Select members by their portable relative names. The result's Files collection lists the files that were published.</para>
 /// <example><summary>Extract two named ZIP members to a new folder.</summary>
 /// <code>Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'one.txt','notes/two.txt'</code></example>
 [Cmdlet(VerbsData.Expand, "OfficeArchive", SupportsShouldProcess = true)]

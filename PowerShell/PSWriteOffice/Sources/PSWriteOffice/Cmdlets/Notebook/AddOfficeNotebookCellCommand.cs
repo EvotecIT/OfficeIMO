@@ -14,7 +14,7 @@ public sealed class AddOfficeNotebookCellCommand : PSCmdlet {
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
     public NotebookDocument Document { get; set; } = null!;
 
-    /// <summary>Kind of cell to append. Choose Markdown, Code, or Raw.</summary>
+    /// <summary>Kind of cell to append. Choose Markdown, Code, or Raw. The command rejects the Unknown enum value.</summary>
     [Parameter(Mandatory = true, Position = 0)]
     public NotebookCellKind Kind { get; set; }
 
