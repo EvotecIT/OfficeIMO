@@ -88,24 +88,25 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
     }
 
     [Fact]
-    public void NativeExportCancellationAfterStagingStartsPreservesDestination() {
-        string source = Path.Combine(_root, "large.eml");
-        var document = CreateMessage("Large attachment");
-        document.Attachments[1].Content = new byte[16 * 1024 * 1024];
-        document.Attachments[1].Length = document.Attachments[1].Content!.Length;
-        document.Save(source);
-        var message = Assert.Single(EmailMessageReader.Read(source).Messages);
+    public async Task NativeExportCancellationAfterStagingStartsPreservesDestination() {
         string destination = Path.Combine(_root, "existing.msg");
         File.WriteAllText(destination, "keep existing destination");
         using var cancellation = new CancellationTokenSource();
-        using var watcher = new FileSystemWatcher(_root, ".officeimo-*.tmp");
-        watcher.Created += (_, _) => cancellation.Cancel();
-        watcher.EnableRaisingEvents = true;
-        Assert.ThrowsAny<OperationCanceledException>(() => message.Save(destination, overwrite: true,
-            cancellationToken: cancellation.Token));
+        var source = new ObservedContentSource(new byte[] { 1, 2, 3 }, onOpen: () => {
+            Assert.Single(Directory.EnumerateFiles(_root), path => path != destination);
+            cancellation.Cancel();
+        });
+        EmailDocument document = CreateMessage("Attachment export");
+        document.Attachments[1].Content = null;
+        document.Attachments[1].ContentSource = source;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveWithConflictPolicyAsync(
+            destination, EmailFileConflictPolicy.Replace, cancellationToken: cancellation.Token));
+
+        Assert.Equal(1, source.OpenCount);
+        Assert.Equal(1, source.DisposeCount);
         Assert.Equal("keep existing destination", File.ReadAllText(destination));
-        Assert.Empty(Directory.GetFiles(_root, ".officeimo-*.tmp"));
-        using (new FileStream(source, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+        Assert.Equal(new[] { destination }, Directory.GetFileSystemEntries(_root));
     }
 
     [Fact]
@@ -295,12 +296,17 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
 
     private sealed class ObservedContentSource : IEmailContentSource {
         private readonly byte[] _bytes;
-        internal ObservedContentSource(byte[] bytes) { _bytes = bytes; }
+        private readonly Action? _onOpen;
+        internal ObservedContentSource(byte[] bytes, Action? onOpen = null) {
+            _bytes = bytes;
+            _onOpen = onOpen;
+        }
         public long? Length => _bytes.LongLength;
         internal int OpenCount { get; private set; }
         internal int DisposeCount { get; private set; }
         public Stream OpenRead() {
             OpenCount++;
+            _onOpen?.Invoke();
             return new ObservedStream(_bytes, () => DisposeCount++);
         }
         public Task<Stream> OpenReadAsync(CancellationToken cancellationToken = default) {

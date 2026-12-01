@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectSchedulingTests {
@@ -97,6 +99,80 @@ public sealed class ProjectSchedulingTests {
         var fresh = document.CalculateSchedule(); a.Name = "Renamed";
         Assert.Throws<InvalidOperationException>(() => document.ApplySchedule(fresh));
     }
+    [Fact]
+    public void ImportedCriticalSlackUsesProjectDayLengthUnlessOptionIsExplicit() {
+        using var authored = Standard();
+        authored.Settings.MinutesPerDay = 420;
+        authored.Tasks.Add("Driving task").Duration = ProjectDuration.WorkingMinutes(900);
+        var atLimit = authored.Tasks.Add("At critical slack limit");
+        atLimit.Duration = ProjectDuration.WorkingMinutes(480);
+        var aboveLimit = authored.Tasks.Add("Above critical slack limit");
+        aboveLimit.Duration = ProjectDuration.WorkingMinutes(479);
+        foreach (var task in authored.Tasks) task.RemainingDuration = task.Duration;
+        var xml = XDocument.Parse(authored.ToXml());
+        var root = xml.Root!;
+        root.Element(root.Name.Namespace + "MinutesPerDay")!
+            .AddBeforeSelf(new XElement(root.Name.Namespace + "CriticalSlackLimit", 1));
+        using var document = ProjectDocument.Parse(xml.ToString());
+        Assert.Equal(1, document.Settings.CriticalSlackLimitDays);
+
+        var calculated = document.CalculateSchedule(new ProjectScheduleOptions { MaxCalendarDays = 30 });
+        calculated.Report.ThrowIfErrors();
+        var boundary = calculated.Tasks.Single(task => task.TaskUid == atLimit.Uid);
+        var above = calculated.Tasks.Single(task => task.TaskUid == aboveLimit.Uid);
+        Assert.Equal(420m, boundary.TotalSlackMinutes);
+        Assert.True(boundary.IsCritical);
+        Assert.Equal(421m, above.TotalSlackMinutes);
+        Assert.False(above.IsCritical);
+
+        var explicitZero = document.CalculateSchedule(new ProjectScheduleOptions { CriticalSlackMinutes = 0 });
+        explicitZero.Report.ThrowIfErrors();
+        Assert.False(explicitZero.Tasks.Single(task => task.TaskUid == atLimit.Uid).IsCritical);
+
+        document.Settings.CriticalSlackLimitDays = 2;
+        using var reopened = ProjectDocument.Parse(document.ToXml());
+        Assert.Equal(2, reopened.Settings.CriticalSlackLimitDays);
+        Assert.Throws<InvalidOperationException>(() => document.ApplySchedule(calculated));
+    }
+
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp14, "PROJECT_NATIVE_FIELD_LOSS")]
+    [InlineData(ProjectFileFormat.Mpx4, "PROJECT_MPX_FIELD_LOSS")]
+    public void ConversionReportsCriticalSlackLimitAsUnrepresented(ProjectFileFormat format, string lossCode) {
+        using var document = Standard();
+        document.Settings.CriticalSlackLimitDays = 1;
+
+        var report = document.AssessSave(new ProjectSaveOptions { Format = format });
+        report.ThrowIfErrors();
+        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == lossCode &&
+            diagnostic.Location == "/Settings/CriticalSlackLimitDays" && diagnostic.RepresentsLoss);
+    }
+
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    [InlineData(ProjectFileFormat.Mpx4)]
+    public void ConversionAcceptsTheExplicitDefaultCriticalSlackLimit(ProjectFileFormat format) {
+        using var authored = Standard();
+        var xml = XDocument.Parse(authored.ToXml());
+        var root = xml.Root!;
+        var ns = root.Name.Namespace;
+        root.Element(ns + "CurrencyCode")!.Remove();
+        root.Element(ns + "DaysPerMonth")!.Remove();
+        using var mspdi = ProjectDocument.Parse(xml.ToString());
+        mspdi.Settings.CriticalSlackLimitDays = 0;
+        using var imported = ProjectDocument.Parse(mspdi.ToXml());
+        Assert.Equal(0, imported.Settings.CriticalSlackLimitDays);
+
+        var options = new ProjectSaveOptions { Format = format };
+        imported.AssessSave(options).ThrowIfLoss();
+        using var destination = new MemoryStream();
+        imported.Save(destination, options);
+
+        using var reopened = ProjectDocument.Load(destination);
+        Assert.Equal(0, reopened.Settings.CriticalSlackLimitDays ?? 0);
+        Assert.Equal("Standard", reopened.Calendar?.Name);
+    }
+
     [Theory]
     [InlineData(ProjectDependencyType.FinishToStart, 2, 10)]
     [InlineData(ProjectDependencyType.StartToStart, 0, 10)]

@@ -85,7 +85,7 @@ public sealed class EmailStorePstMergeOptions {
     public int MaxFolderCount { get; }
     /// <summary>Maximum embedded-message nesting depth written.</summary>
     public int MaxNestedMessageDepth { get; }
-    /// <summary>Maximum retries after transient source-open or item-read I/O failures.</summary>
+    /// <summary>Maximum retries after transient source I/O failures, including deferred attachment reads for fingerprints.</summary>
     public int MaxRetries { get; }
     /// <summary>Delay between transient I/O attempts.</summary>
     public TimeSpan RetryDelay { get; }

@@ -10,6 +10,7 @@ internal sealed partial class ProjectTaskAllocation {
     private readonly Entry[] _entries;
     private readonly Action<ProjectDiagnostic> _diagnostic;
     private readonly ProjectIntervalBudget _intervalBudget;
+    private readonly bool _calculateCosts;
     private ProjectIntervalBudget.Scope? _intervalScope;
     private readonly long _preparedActualIntervals;
     private readonly decimal _requestedDuration;
@@ -38,9 +39,10 @@ internal sealed partial class ProjectTaskAllocation {
     }
     internal ProjectTaskAllocation(ProjectTask task, ProjectAssignment[] assignments, ProjectScheduleOptions options,
         Func<IEnumerable<ProjectCalendar>, ProjectCalendarMath> calendar, Action<ProjectDiagnostic> diagnostic, CancellationToken token,
-        ProjectIntervalBudget intervalBudget, IReadOnlyList<ProjectWorkingRange>? splits = null) {
+        ProjectIntervalBudget intervalBudget, IReadOnlyList<ProjectWorkingRange>? splits = null, bool calculateCosts = true) {
         _task = task; _document = task.Document; _options = options; _token = token; _diagnostic = diagnostic;
         _intervalBudget = intervalBudget;
+        _calculateCosts = calculateCosts;
         using var preparation = _intervalBudget.Open(); _intervalScope = preparation;
         var projectCalendar = _document.Calendar ?? task.Calendar ?? throw new InvalidOperationException("Assignment calculation requires a project or task calendar.");
         _taskCalendar = calendar(new[] { task.Calendar ?? projectCalendar });

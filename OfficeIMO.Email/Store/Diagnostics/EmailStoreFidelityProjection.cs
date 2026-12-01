@@ -84,6 +84,9 @@ internal static class EmailStoreFidelityProjection {
     }
 
 
+    internal static bool HasLoss(EmailStoreDiagnostic diagnostic) =>
+        ResolveLossKind(diagnostic) != OfficeConversionLossKind.None;
+
     private static OfficeConversionLossKind ResolveLossKind(EmailStoreDiagnostic diagnostic) {
         if (diagnostic.Disposition == EmailDiagnosticDisposition.Stopped) {
             return OfficeConversionLossKind.Failure;

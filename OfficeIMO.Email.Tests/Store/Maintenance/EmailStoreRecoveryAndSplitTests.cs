@@ -89,6 +89,34 @@ public sealed class EmailStoreRecoveryAndSplitTests {
     }
 
     [Fact]
+    public void Split_reserves_all_destinations_before_replacing_any_part() {
+        string root = TemporaryDirectory();
+        try {
+            string source = Path.Combine(root, "source.pst");
+            CreateSourcePst(source);
+            using EmailStoreSession session = EmailStoreSession.Open(source);
+            EmailStorePstSplitPlan plan = session.PlanPstSplit(Path.Combine(root, "locked.pst"),
+                new EmailStorePstSplitOptions(maxEstimatedBytesPerPart: 1, overwriteExisting: true));
+            Assert.True(plan.Parts.Count > 1);
+            foreach (EmailStorePstSplitPlanPart part in plan.Parts) {
+                File.WriteAllText(part.DestinationPath, Path.GetFileName(part.DestinationPath));
+            }
+
+            string lastDestination = plan.Parts[plan.Parts.Count - 1].DestinationPath;
+            using (EmailStoreSession.AcquirePstPublicationLock(lastDestination, CancellationToken.None)) {
+                IOException error = Assert.Throws<IOException>(() => session.ExecutePstSplit(plan));
+                Assert.Contains("publication lock", error.Message, StringComparison.Ordinal);
+            }
+
+            Assert.All(plan.Parts, part => Assert.Equal(Path.GetFileName(part.DestinationPath),
+                File.ReadAllText(part.DestinationPath)));
+            Assert.Equal(plan.Parts.Count + 1, Directory.GetFileSystemEntries(root).Length);
+        } finally {
+            DeleteDirectory(root);
+        }
+    }
+
+    [Fact]
     public void Split_plan_excludes_search_folder_rows_before_counting_and_partitioning() {
         string root = TemporaryDirectory();
         try {

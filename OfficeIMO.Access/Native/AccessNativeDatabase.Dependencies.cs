@@ -2,9 +2,9 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
         private void LoadDependencies() {
             List<AccessDependency> dependencies = new List<AccessDependency>();
-            AccessNamedObject[] objects = _document.Tables.Cast<AccessNamedObject>().Concat(_document.Queries).Concat(_document.Forms).Concat(_document.Reports).ToArray();
+            AccessNamedObject[] rowSources = _document.Tables.Cast<AccessNamedObject>().Concat(_document.Queries).ToArray();
             void Add(Guid source, string kind, string reference, AccessNamedObject[]? targets = null) {
-                AccessNamedObject[] matches = (targets ?? objects).Where(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, reference)).ToArray();
+                AccessNamedObject[] matches = (targets ?? rowSources).Where(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, reference)).ToArray();
                 dependencies.Add(new AccessDependency(source, kind, reference, matches.Length == 1 ? matches[0].Id : (Guid?)null));
             }
             foreach (AccessQueryDefinition query in _document.Queries) foreach (AccessQueryRecord? reference in query.NativeRecords.Where(x => x.Attribute == 5 && x.Name1 != null))

@@ -63,7 +63,7 @@ namespace OfficeIMO.Access {
         public void Dispose() { _finished = true; _current = null; _pages.Dispose(); }
     }
 
-    internal sealed class AccessNativeRow {
+    internal sealed partial class AccessNativeRow {
         private readonly AccessNativeTable _table;
         private readonly OfficeByteView _data;
         private readonly int _columnCount, _nullBytes, _variableCount, _valuesEnd;
@@ -119,6 +119,9 @@ namespace OfficeIMO.Access {
         /// <summary>Replaces one non-null field while retaining other field bytes, the null mask and offset identities.</summary>
         internal byte[] ReplacePayload(AccessNativeColumn column, byte[] replacement) {
             if (!Present(column)) throw new NotSupportedException("Native payload replacement requires an existing non-null field.");
+            return ReplaceFieldBytes(column, replacement);
+        }
+        private byte[] ReplaceFieldBytes(AccessNativeColumn column, byte[] replacement) {
             OfficeByteView previous = Payload(column);
             if (!column.Variable) {
                 if (previous.Length != replacement.Length) throw new NotSupportedException("A fixed binary replacement must retain its native width.");

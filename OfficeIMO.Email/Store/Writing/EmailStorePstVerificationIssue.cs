@@ -25,6 +25,6 @@ public sealed class EmailStorePstVerificationIssue {
     /// <summary>Stable issue code.</summary>
     public string Code { get; }
 
-    /// <summary>Value-free semantic differences. Empty when an item could not be read.</summary>
+    /// <summary>Value-free semantic differences when both documents were available for comparison.</summary>
     public IReadOnlyList<EmailSemanticDifference> Differences { get; }
 }

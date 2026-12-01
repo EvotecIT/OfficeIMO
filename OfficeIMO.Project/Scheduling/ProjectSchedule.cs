@@ -6,6 +6,8 @@ namespace OfficeIMO.Project;
 public sealed class ProjectScheduleOptions {
     /// <summary>Calculate independent assignment intervals, work, progress and costs. False retains the date-only profile.</summary>
     public bool CalculateAssignments { get; set; }
+    /// <summary>Rejects native inputs outside the qualified date-only scheduling profile. The default allows native date projections.</summary>
+    public bool RequireQualifiedNativeInput { get; set; }
     /// <summary>Redistribute an effort-driven task's remaining work across its current assignments, preserving completed work.</summary>
     public bool RedistributeEffortDrivenWork { get; set; }
     /// <summary>Move unfinished work that precedes the explicitly stored StatusDate to that boundary.</summary>
@@ -24,8 +26,15 @@ public sealed class ProjectScheduleOptions {
     public int MaxExternalDepth { get; set; } = 16;
     /// <summary>Maximum tasks retained across resolved external schedule proposals.</summary>
     public int MaxExternalTasks { get; set; } = 100000;
-    /// <summary>Total float at or below this many working minutes is critical.</summary>
-    public decimal CriticalSlackMinutes { get; set; }
+    /// <summary>Overrides the document's critical slack threshold in working minutes, including when set to zero.
+    /// The getter returns zero when no override has been set.</summary>
+    public decimal CriticalSlackMinutes {
+        get => CriticalSlackMinutesOverride ?? 0;
+        set => CriticalSlackMinutesOverride = value;
+    }
+    internal decimal? CriticalSlackMinutesOverride { get; private set; }
+
+    internal ProjectScheduleOptions Snapshot() => (ProjectScheduleOptions)MemberwiseClone();
 }
 
 /// <summary>Calculated dates and float for one task. Values never mutate the stored task during calculation.</summary>

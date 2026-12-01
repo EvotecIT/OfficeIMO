@@ -3,6 +3,11 @@ namespace OfficeIMO.Project;
 internal sealed partial class ProjectScheduler {
     private readonly ProjectDocument _document;
     private readonly ProjectScheduleOptions _options;
+    private readonly decimal _criticalSlackMinutes;
+    private readonly ProjectDependency? _explainedDependency;
+    internal ProjectDependencyLagRestriction? ExplainedRestriction { get; private set; }
+    private bool IsWeeklyNativePreview => _explainedDependency != null && _options.CalculateAssignments &&
+        _options.RequireQualifiedNativeInput && _document.NativeSource?.WeeklyAssignmentProfileQualified == true;
     private readonly CancellationToken _token;
     private readonly long _revision;
     private readonly IReadOnlyDictionary<int, DateTime>? _notBefore;
@@ -26,13 +31,14 @@ internal sealed partial class ProjectScheduler {
         internal readonly List<ProjectDependency> In = new List<ProjectDependency>(), Out = new List<ProjectDependency>();
     }
     internal ProjectScheduler(ProjectDocument document, ProjectScheduleOptions options, CancellationToken token, IReadOnlyDictionary<int, DateTime>? notBefore = null, ProjectExternalProjectContext? externalContext = null,
-        IReadOnlyDictionary<int, IReadOnlyList<ProjectWorkingRange>>? splits = null) {
+        IReadOnlyDictionary<int, IReadOnlyList<ProjectWorkingRange>>? splits = null, ProjectDependency? explainedDependency = null) {
+        _explainedDependency = explainedDependency;
         _notBefore = notBefore;
         _splits = splits;
-        _document = document; _options = new ProjectScheduleOptions { MaxCalendarDays = options.MaxCalendarDays, CriticalSlackMinutes = options.CriticalSlackMinutes,
-            CalculateAssignments = options.CalculateAssignments, RedistributeEffortDrivenWork = options.RedistributeEffortDrivenWork,
-            RescheduleRemainingAfterStatusDate = options.RescheduleRemainingAfterStatusDate, RecalculateActualCosts = options.RecalculateActualCosts, MaxIntervals = options.MaxIntervals,
-            ExternalProjectResolver = options.ExternalProjectResolver, MaxExternalProjects = options.MaxExternalProjects, MaxExternalDepth = options.MaxExternalDepth, MaxExternalTasks = options.MaxExternalTasks };
+        _document = document;
+        _options = options.Snapshot();
+        _criticalSlackMinutes = _options.CriticalSlackMinutesOverride ?? (document.Settings.CriticalSlackLimitDays ?? 0) *
+            ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Day, false, document.Settings);
         _token = token; _revision = document.Revision;
         _externalContext = externalContext ?? new ProjectExternalProjectContext(_options, token);
     }
@@ -85,21 +91,27 @@ internal sealed partial class ProjectScheduler {
         var calculated = tasks?.ToArray() ?? Array.Empty<ProjectTaskSchedule>();
         if (!_options.CalculateAssignments) CheckStoredAssignmentDates(calculated);
         var assignments = _order.Where(n => n.Plan != null).SelectMany(n => n.Plan!.Assignments).ToArray();
-        if (_options.CalculateAssignments) _document.CheckCalculatedCostReplacement(calculated, assignments, _diagnostics.Add, _token);
+        if (_options.CalculateAssignments && !IsWeeklyNativePreview)
+            _document.CheckCalculatedCostReplacement(calculated, assignments, _diagnostics.Add, _token);
         foreach (var source in _externalSources.Values) source.ValidateCurrent();
-        return new ProjectScheduleResult(_document, _revision, calculated, _diagnostics, assignments, _options.CalculateAssignments, _externalSources.Values, _options.RecalculateActualCosts);
+        return new ProjectScheduleResult(_document, _revision, calculated, _diagnostics, assignments, _options.CalculateAssignments,
+            _externalSources.Values, _options.RecalculateActualCosts);
     }
     private void Prepare() {
         var all = _document.AllTasks.ToArray();
         CheckSourceProfile();
-        var allAssignments = _document.Assignments.Where(a => a.Task != null).GroupBy(a => a.Task!).ToDictionary(g => g.Key, g => g.ToArray());
+        var allAssignments = _document.Assignments.Where(a => a.Task != null &&
+            (!IsWeeklyNativePreview || !ProjectNativeSchedulingProfile.IsWeeklyMilestonePlaceholder(a)))
+            .GroupBy(a => a.Task!).ToDictionary(g => g.Key, g => g.ToArray());
         var assignments = _document.Assignments.Where(a => a.Task != null && a.Resource?.Type == ProjectResourceType.Work)
             .GroupBy(a => a.Task!).ToDictionary(g => g.Key, g => g.ToArray());
         foreach (var task in all) {
             _token.ThrowIfCancellationRequested();
             if (task.IsSummary) {
-                if (task.ConstraintDate.HasValue || task.Deadline.HasValue ||
-                    task.ConstraintType is not null and not ProjectConstraintType.AsSoonAsPossible)
+                // Project can store the backward scheduling preference on a summary without adding a date bound.
+                bool hasSupportedPreference = task.ConstraintType is null or ProjectConstraintType.AsSoonAsPossible ||
+                    (_document.Settings.ScheduleFromStart == false && task.ConstraintType == ProjectConstraintType.AsLateAsPossible);
+                if (task.ConstraintDate.HasValue || task.Deadline.HasValue || !hasSupportedPreference)
                     Error("PROJECT_SUMMARY_BOUND_PROFILE", "Summary task constraints and deadlines are not supported by the scheduling profile.", task);
                 continue;
             }
@@ -131,7 +143,7 @@ internal sealed partial class ProjectScheduler {
             if (_options.CalculateAssignments) {
                 node.Allocation = new ProjectTaskAllocation(task, allAssignments.TryGetValue(task, out var current) ? current : Array.Empty<ProjectAssignment>(),
                     _options, CalendarMath, d => _diagnostics.Add(d), _token, _externalContext.IntervalBudget,
-                    _splits != null && _splits.TryGetValue(task.Uid, out var taskSplits) ? taskSplits : null);
+                    _splits != null && _splits.TryGetValue(task.Uid, out var taskSplits) ? taskSplits : null, calculateCosts: !IsWeeklyNativePreview);
                 if (node.Allocation.HasActuals && _document.Settings.ScheduleFromStart == false)
                     Error("PROJECT_PROGRESS_BACKWARD", "Recorded progress requires forward remaining-work scheduling.", task);
             }
@@ -173,7 +185,8 @@ internal sealed partial class ProjectScheduler {
         return node.Elapsed ? date.AddTicks(checked((long)decimal.Round(minutes * TimeSpan.TicksPerMinute, 0, MidpointRounding.AwayFromZero))) : node.Calendar.Add(date, minutes);
     }
     private DateTime Snap(Node node, DateTime date, bool forward) => node.Elapsed || node.Minutes == 0 ? date : node.Calendar.Snap(date, forward);
-    private DateTime Lag(ProjectDependency link, DateTime date, bool reverse) {
+    private DateTime Lag(ProjectDependency link, DateTime date, bool reverse) => Lag(link, date, reverse, out _);
+    private DateTime Lag(ProjectDependency link, DateTime date, bool reverse, out decimal minutes) {
         if (link.LagPercentIsEstimated)
             throw new NotSupportedException("Estimated percentage lag has unqualified application arithmetic. Explicitly select an unestimated percentage or a duration lag before calculation.");
         var successor = _nodes[link.Successor];
@@ -182,7 +195,7 @@ internal sealed partial class ProjectScheduler {
             var duration = external.Task.Duration;
             predecessorMinutes = duration.Minutes(ProjectXmlValue.MinutesPerUnit(duration.Unit, duration.IsElapsed, external.Document));
         } else { var predecessor = _nodes[link.Predecessor!]; predecessorMinutes = predecessor.Minutes; }
-        decimal minutes = link.LagPercent.HasValue ? predecessorMinutes * link.LagPercent.Value / 100m : link.Lag.HasValue
+        minutes = link.LagPercent.HasValue ? predecessorMinutes * link.LagPercent.Value / 100m : link.Lag.HasValue
             ? link.Lag.Value.Minutes(ProjectXmlValue.MinutesPerUnit(link.Lag.Value.Unit, link.Lag.Value.IsElapsed, _document)) : 0m;
         if (reverse) minutes = -minutes;
         bool elapsed = link.Lag?.IsElapsed == true || (link.LagPercent.HasValue && link.LagPercentIsElapsed);

@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
@@ -6,6 +7,17 @@ namespace OfficeIMO.Archives;
 /// <summary>Creates bounded archive inventories and verifies complete member reads without extracting files or executing installer actions.</summary>
 public static class ArchiveInspector {
     private const long MaximumInMemorySnapshotBytes = 64L * 1024 * 1024;
+    /// <summary>Snapshots a complete legacy RAR set in explicit volume order and lists its authored members.
+    /// Each stream is consumed from its current position through EOF and left open. The combined snapshot
+    /// spills to private temporary storage above 8 MiB.</summary>
+    public static ArchiveInspection OpenRarLegacyVolumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        var requested = options ?? new ArchiveInspectionOptions();
+        ArchiveLimits limits = CreateLimits(requested);
+        RarLegacyVolumeSources snapshots = RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken);
+        return new ArchiveInspection(snapshots, limits, requested.MaxDirectoryRecords, cancellationToken);
+    }
+
     /// <summary>Snapshots one package and indexes its authored members without decoding their payloads. ZIP input above 64 MiB uses private temporary storage.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The input is malformed or inconsistent.</exception>

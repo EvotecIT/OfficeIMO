@@ -2,6 +2,7 @@ using OfficeIMO.Internal;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Email;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Html;
@@ -566,6 +567,18 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfLoadOptions loadOptions = request.OutputPdfLoadOptions;
         string extension = Path.GetExtension(outputPath).ToLowerInvariant();
         switch (extension) {
+            case ".eml":
+            case ".msg": {
+                using FileStream stream = OpenStagedArtifact(stagingPath);
+                var reader = new EmailDocumentReader(new EmailReaderOptions(
+                    maxInputBytes: request.Limits.MaximumOutputBytes, includeAttachmentContent: false));
+                using EmailReadResult email = await reader.ReadDocumentAsync(stream, outputPath, cancellationToken)
+                    .ConfigureAwait(false);
+                EmailFileFormat expected = extension == ".eml" ? EmailFileFormat.Eml : EmailFileFormat.OutlookMsg;
+                if (email.Document.Format != expected || email.HasErrors)
+                    throw new InvalidDataException($"The generated {expected} email artifact could not be reopened.");
+                break;
+            }
             case ".cbz":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
                     OfficeWorkflow.ValidateCbzArtifact(stream, request.Limits.MaximumOutputBytes,

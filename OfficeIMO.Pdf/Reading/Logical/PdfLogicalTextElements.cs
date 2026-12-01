@@ -5,6 +5,8 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
 public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
+    private IReadOnlyList<PdfLogicalTextRun>? _runs;
+
     internal PdfLogicalTextBlock(
         int pageNumber,
         PdfLogicalElementKind kind,
@@ -17,7 +19,8 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
         PdfLogicalContentSourceKind sourceKind = PdfLogicalContentSourceKind.Native,
         double confidence = 1D,
         PdfLogicalVisualBounds? visualBounds = null,
-        bool isTableContent = false) {
+        bool isTableContent = false,
+        bool adoptSpanSnapshot = false) {
         PageNumber = pageNumber;
         Kind = kind;
         Text = text;
@@ -25,8 +28,10 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
         XEnd = xEnd;
         BaselineY = baselineY;
         FontSize = fontSize;
-        Spans = Array.AsReadOnly((spans ?? throw new ArgumentNullException(nameof(spans))).ToArray());
-        Runs = BuildRuns(text, Spans);
+        // Only a caller that owns the backing array can transfer an existing read-only snapshot.
+        Spans = adoptSpanSnapshot && spans is System.Collections.ObjectModel.ReadOnlyCollection<PdfTextSpan> snapshot
+            ? snapshot
+            : Array.AsReadOnly((spans ?? throw new ArgumentNullException(nameof(spans))).ToArray());
         SourceKind = sourceKind;
         Confidence = PdfInference.Clamp(confidence);
         VisualBounds = visualBounds;
@@ -61,7 +66,14 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
     /// Line text segmented into reusable semantic runs aligned with the source span styles.
     /// Whitespace synthesized by layout analysis is retained in the adjacent run.
     /// </summary>
-    public IReadOnlyList<PdfLogicalTextRun> Runs { get; }
+    public IReadOnlyList<PdfLogicalTextRun> Runs {
+        get {
+            IReadOnlyList<PdfLogicalTextRun>? runs = Volatile.Read(ref _runs);
+            if (runs is not null) return runs;
+            runs = BuildRuns(Text, Spans);
+            return Interlocked.CompareExchange(ref _runs, runs, null) ?? runs;
+        }
+    }
 
     /// <summary>Whether the block came from native PDF text or an external OCR provider.</summary>
     public PdfLogicalContentSourceKind SourceKind { get; }

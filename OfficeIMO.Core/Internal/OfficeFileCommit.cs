@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     /// <summary>
@@ -216,6 +217,21 @@ namespace OfficeIMO.Core.Internal {
             return Path.Combine(directory, $".officeimo-{Guid.NewGuid():N}{extension}");
         }
 
+        /// <summary>Atomically publishes a completed staging directory to an absent sibling path.</summary>
+        public static void CommitTemporaryDirectory(string temporaryPath, string targetPath) {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+                Directory.Move(temporaryPath, targetPath);
+                return;
+            }
+
+            bool darwin = OfficePathIdentity.IsDarwinFileSystem;
+            bool? renamed = darwin || RuntimeInformation.IsOSPlatform(OSPlatform.Linux)
+                ? TryRenameExclusiveUnix(temporaryPath, targetPath, darwin)
+                : null;
+            if (renamed == false) throw new IOException($"Destination '{targetPath}' already exists.");
+            if (renamed == null) throw new NotSupportedException("The file system does not support publishing a directory without replacing its destination.");
+        }
+
         /// <summary>Commits a completed temporary file to its destination.</summary>
         public static void CommitTemporaryFile(
             string temporaryPath,
@@ -336,13 +352,16 @@ namespace OfficeIMO.Core.Internal {
                 if (destinationMatchesExpected(backupPath) &&
                     (installedFileMatchesExpected == null || installedFileMatchesExpected(fullTargetPath))) {
                     beforeCommitFinalized?.Invoke(fullTargetPath);
+                    // The callback may have committed a companion file. Cleanup failures after it
+                    // returns cannot roll back the file that the companion now describes.
+                    targetContainsTemporary = false;
+                    preserveBackupPath = true;
                     try {
                         if (File.Exists(backupPath)) File.Delete(backupPath);
+                        preserveBackupPath = false;
                     } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
-                        preserveBackupPath = true;
                         backupCleanupFailed?.Invoke(backupPath, exception);
                     }
-                    targetContainsTemporary = false;
                     return true;
                 }
 

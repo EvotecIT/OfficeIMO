@@ -16,6 +16,22 @@ if (args.Length == 3 && (args[0] == "--edit-vba" || args[0] == "--recreate-vba")
     return;
 }
 
+if (args.Length == 3 && args[0] == "--edit-indexed-rows") {
+    OfficeIMO.Access.Verification.RowEditsProbe.SaveIndexedCopy(args[1], args[2]);
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--reject-active-writer") {
+    OfficeIMO.Access.Verification.RowEditsProbe.VerifyActiveWriterRejection(args[1], args[2]);
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--edit-rows") {
+    OfficeIMO.Access.Verification.RowEditsProbe.SaveCopies(args[1], args[2]);
+    Console.WriteLine("Public native row edits saved to independent copies. Run Test-NativeRowEdits.ps1 for Access and DAO observations.");
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--create") {
     OfficeIMO.Access.Verification.CreationProbe.Generate(args[1]);
     Console.WriteLine("Public model creation and native decode passed. Run independent creation qualification."); return;

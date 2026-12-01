@@ -4,11 +4,12 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStorePstVerificationReport {
     internal EmailStorePstVerificationReport(int attemptedItems, int matchedItems,
         int mismatchedItems, int failedItems, IReadOnlyList<EmailStorePstVerificationIssue> issues,
-        bool issuesTruncated, string? manifestPath) {
+        bool issuesTruncated, string? manifestPath, int failedFolderRoles = 0) {
         AttemptedItems = attemptedItems;
         MatchedItems = matchedItems;
         MismatchedItems = mismatchedItems;
         FailedItems = failedItems;
+        FailedFolderRoles = failedFolderRoles;
         Issues = issues;
         IssuesTruncated = issuesTruncated;
         ManifestPath = manifestPath;
@@ -26,6 +27,9 @@ public sealed class EmailStorePstVerificationReport {
     /// <summary>Number of items that could not be read or compared.</summary>
     public int FailedItems { get; }
 
+    /// <summary>Number of planned native default-folder roles the stage failed to reproduce.</summary>
+    public int FailedFolderRoles { get; }
+
     /// <summary>Bounded mismatch/failure details. Matching items are summarized rather than retained.</summary>
     public IReadOnlyList<EmailStorePstVerificationIssue> Issues { get; }
 
@@ -35,10 +39,11 @@ public sealed class EmailStorePstVerificationReport {
     /// <summary>Committed aggregate manifest path, or null when no manifest was requested.</summary>
     public string? ManifestPath { get; }
 
-    /// <summary>True when every written item was reopened and matched.</summary>
-    public bool IsSuccessful => AttemptedItems == MatchedItems && MismatchedItems == 0 && FailedItems == 0;
+    /// <summary>True when every written item and every planned native default-folder role verified.</summary>
+    public bool IsSuccessful => AttemptedItems == MatchedItems && MismatchedItems == 0 &&
+        FailedItems == 0 && FailedFolderRoles == 0;
 
     internal EmailStorePstVerificationReport WithManifestPath(string manifestPath) =>
         new EmailStorePstVerificationReport(AttemptedItems, MatchedItems, MismatchedItems,
-            FailedItems, Issues, IssuesTruncated, manifestPath);
+            FailedItems, Issues, IssuesTruncated, manifestPath, FailedFolderRoles);
 }
