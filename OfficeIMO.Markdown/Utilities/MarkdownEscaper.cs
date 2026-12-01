@@ -102,7 +102,7 @@ internal static partial class MarkdownEscaper {
         int lineStart = digitsStart;
         int spaces = 0;
         while (lineStart > 0 && text[lineStart - 1] == ' ' && spaces < 3) { lineStart--; spaces++; }
-        return lineStart == 0 || text[lineStart - 1] == '\n';
+        return lineStart == 0 || text[lineStart - 1] is '\n' or '\r';
     }
 
     private static string EscapeMarkdownLineStarts(string text, bool preserveDefinitionText = false, bool escapeIndentation = false) {

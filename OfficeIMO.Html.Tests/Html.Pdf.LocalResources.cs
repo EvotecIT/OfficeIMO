@@ -66,6 +66,17 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
     }
 
     [Fact]
+    public void ExplicitBaseUriDoesNotMoveTheLocalFileBoundary() {
+        File.WriteAllText(_page, "<html><body><img src='outside.png' width='20' height='20' alt='outside'></body></html>");
+        var documentOptions = new HtmlConversionDocumentOptions { BaseUri = new Uri(Path.Combine(_root, "anchor.html")) };
+        var options = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() };
+
+        byte[] pdf = HtmlConversionDocument.Load(_page, documentOptions).ToPdf(options).ToBytes();
+
+        Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
+    }
+
+    [Fact]
     public void BaseElementDoesNotMoveTheLocalFileBoundary() {
         File.WriteAllText(_page, "<html><head><base href='" + new Uri(Path.Combine(_root, "anchor.html")).AbsoluteUri + "'></head><body>"
             + "<img src='outside.png' width='20' height='20' alt='outside'></body></html>");

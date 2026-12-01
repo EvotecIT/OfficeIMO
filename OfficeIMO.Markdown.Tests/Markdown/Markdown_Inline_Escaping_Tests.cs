@@ -3,6 +3,19 @@ using Xunit;
 
 namespace OfficeIMO.Tests.MarkdownSuite {
     public class Markdown_Inline_Escaping_Tests {
+        [Theory]
+        [InlineData("Step\r1) Run")]
+        [InlineData("Step\r\n1) Run")]
+        [InlineData("Step\n1) Run")]
+        public void TextWithAnOrderedListMarkerAfterALineBreakStaysOneParagraph(string text) {
+            var document = MarkdownDocument.Create();
+            document.Add(new ParagraphBlock(new InlineSequence().Text(text)));
+
+            MarkdownDocument reread = MarkdownReader.Parse(document.ToMarkdown());
+
+            Assert.IsType<ParagraphBlock>(Assert.Single(reread.Blocks));
+        }
+
         [Fact]
         public void LinkTitleInParenthesesKeepsTheLinkWhenTheTitleHasBothQuotesAndAParenthesis() {
             var document = MarkdownDocument.Create();

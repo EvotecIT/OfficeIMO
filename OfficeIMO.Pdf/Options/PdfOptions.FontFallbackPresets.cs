@@ -24,12 +24,14 @@ public sealed partial class PdfCreateOptions {
     /// </remarks>
     public PdfCreateOptions UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) {
         PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+        bool keepDocumentFamily = HasEmbeddedStandardFontFamily(documentSlot);
         return UseTextFallbacks(
             features,
-            HasEmbeddedStandardFontFamily(documentSlot)
+            keepDocumentFamily
                 ? new[] { PdfStandardFont.TimesRoman, documentSlot }
                 : new[] { PdfStandardFont.TimesRoman },
-            allowSystemFontEmbedding: true);
+            allowSystemFontEmbedding: true,
+            keepDocumentFamily: keepDocumentFamily);
     }
 
     internal PdfCreateOptions UseTextFallbacks(
@@ -37,7 +39,8 @@ public sealed partial class PdfCreateOptions {
         IEnumerable<PdfStandardFont> reservedFontSlots,
         bool allowSystemFontEmbedding,
         bool preserveConfiguredFontSlots = false,
-        string? requiredText = null) {
+        string? requiredText = null,
+        bool keepDocumentFamily = false) {
         Guard.NotNull(reservedFontSlots, nameof(reservedFontSlots));
         if (!allowSystemFontEmbedding || features == PdfTextFallbackFeatures.None) {
             return this;
@@ -78,8 +81,10 @@ public sealed partial class PdfCreateOptions {
         PdfTextFallbackFeatures runFallbacks = features &
             (PdfTextFallbackFeatures.MultilingualFonts | PdfTextFallbackFeatures.SymbolAndEmojiFonts);
         PdfStandardFont effectiveDocumentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+        // A document family that is kept rather than replaced still needs the document fallback for
+        // characters it cannot draw.
         if (documentFontRequested &&
-            (configuredSlots.Contains(effectiveDocumentSlot) ||
+            (configuredSlots.Contains(effectiveDocumentSlot) || keepDocumentFamily ||
              !HasEmbeddedStandardFontFamily(effectiveDocumentSlot))) {
             runFallbacks |= PdfTextFallbackFeatures.DocumentFont;
         }

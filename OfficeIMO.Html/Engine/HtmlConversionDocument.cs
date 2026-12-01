@@ -269,6 +269,10 @@ public sealed partial class HtmlConversionDocument {
     /// <summary>Caller-provided page URI before a document <c>base</c> element is applied.</summary>
     internal Uri? FallbackBaseUri { get; }
 
+    // Local file resources are bounded by the directory of the file the document was loaded from, or by the
+    // caller's base URI for a document parsed from text. A <base> element never moves it.
+    internal Uri? LocalResourceBoundaryUri => _options.SourceFileUri ?? FallbackBaseUri;
+
     /// <summary>Policy-aware normalized HTML, or an empty string when normalization was disabled.</summary>
     public string NormalizedHtml => _normalizedHtml.Value;
 

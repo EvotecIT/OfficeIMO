@@ -475,7 +475,7 @@ public static class HtmlRenderEngine {
         HtmlUrlPolicy documentResourcePolicy = document.ResourceUrlPolicy;
         if (options.HostAllowsLocalResourcesUnderBase && document.UsesDefaultResourceUrlPolicy
             && RejectsFileUrls(documentResourcePolicy)
-            && TryGetLocalResourceRoot(document.FallbackBaseUri, out string root)) {
+            && TryGetLocalResourceRoot(document.LocalResourceBoundaryUri, out string root)) {
             documentResourcePolicy = AdmitLocalResourcesUnder(documentResourcePolicy, root);
         }
         options.ResourceUrlPolicy = HtmlUrlPolicy.Intersect(documentResourcePolicy, requestedResourcePolicy);
@@ -484,8 +484,8 @@ public static class HtmlRenderEngine {
     private static bool RejectsFileUrls(HtmlUrlPolicy policy) =>
         policy.DisallowFileUrls || policy.RestrictUrlSchemes && !policy.AllowedUrlSchemes.Contains(Uri.UriSchemeFile);
 
-    // The directory that holds a document loaded from a file, with a trailing separator. It comes from the caller's
-    // load location, never from a <base> element, so the document cannot move its own boundary.
+    // The directory that holds a document loaded from a file, with a trailing separator. It comes from the load
+    // location, never from a <base> element, so the document cannot move its own boundary.
     private static bool TryGetLocalResourceRoot(Uri? baseUri, out string root) {
         root = string.Empty;
         if (baseUri == null || !baseUri.IsAbsoluteUri || !baseUri.IsFile) return false;

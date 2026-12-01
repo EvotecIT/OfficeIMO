@@ -392,6 +392,25 @@ public partial class PdfFontFamilyTests {
     }
 
     [Fact]
+    public void PdfOptions_DocumentFontFallbackCoversCharactersTheChosenFamilyCannotDraw() {
+        if (!new PdfCreateOptions().TryUseDefaultDocumentFontFallback(requireEmbeddedFont: true)) {
+            return; // No installed document fallback font on this machine.
+        }
+        string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
+        Assert.NotNull(fontPath);
+        var options = new PdfCreateOptions { CompressContentStreams = false };
+        options.UseFontFamily(new PdfEmbeddedFontFamily("Chosen Family", File.ReadAllBytes(fontPath!)));
+        options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+
+        byte[] bytes = PdfDocument.Create(options)
+            .Paragraph(paragraph => paragraph.AddText("Latin text and \u0645\u0631\u062D\u0628\u0627"))
+            .ToBytes();
+
+        Assert.Matches(PdfTestContentText.BaseFontPattern("ChosenFamily-Regular"), Encoding.ASCII.GetString(bytes));
+        Assert.Contains("\u0645\u0631\u062D\u0628\u0627", PdfReadDocument.Open(bytes).ExtractText());
+    }
+
+    [Fact]
     public void PdfOptions_TryUseDefaultDocumentFontFallbackEmbedsUnicodeCapableGeneratedText() {
         var options = new PdfCreateOptions {
             CompressContentStreams = false
