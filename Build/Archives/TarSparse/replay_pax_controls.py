@@ -40,13 +40,15 @@ def main():
     parser.add_argument("--gnu-tar", type=Path, required=True)
     parser.add_argument("--bsdtar", type=Path, required=True)
     args = parser.parse_args()
+    gnu_tar = args.gnu_tar.resolve(strict=True)
+    bsdtar = args.bsdtar.resolve(strict=True)
     output = args.output.resolve()
     write_cases(args.replay / "fixtures", output)
     for path in sorted(output.glob("*.tar")):
         dense = path.name.startswith("hand-dense-")
         member = "dense.txt" if dense else "docs/probe.bin"
         print(sha(path.read_bytes()), path.name)
-        for tar, expected_exit in ((args.gnu_tar, 2 if dense else 0), (args.bsdtar, 0)):
+        for tar, expected_exit in ((gnu_tar, 2 if dense else 0), (bsdtar, 0)):
             listing = subprocess.run([tar, "-tf", path.name], cwd=output, capture_output=True, timeout=30)
             result = subprocess.run([tar, "-xOf", path.name, member], cwd=output, capture_output=True, timeout=30)
             expected_sha = (sha(b"Dense PAX record\n") if dense

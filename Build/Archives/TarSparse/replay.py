@@ -150,6 +150,8 @@ class Replay:
             values = {}
             for path, want in expected.items():
                 output = self.run(tool, ['-xOf', name, path], cwd=cwd)
+                if require_exact and (output.returncode != 0 or output.stdout != want):
+                    raise RuntimeError((name, tool, path, output.returncode, sha(output.stdout), sha(want), output.stderr))
                 values[path] = dict(exit=output.returncode, bytes=len(output.stdout), exact=output.stdout == want,
                                     sha256=sha(output.stdout))
             info = dict(list_exit=listing.returncode, names=names, stdout_results=values)
