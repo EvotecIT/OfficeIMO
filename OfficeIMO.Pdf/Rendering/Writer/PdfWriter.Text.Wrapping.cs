@@ -80,10 +80,11 @@ internal static partial class PdfWriter {
         PdfTextRun? pendingRelativeTabRun = null;
         int nextExplicitTabStopIndex = 0;
         double lineHeightRatio = fontSize > 0 ? lineHeight / fontSize : 1.2D;
-        // The paragraph font's space between lines beyond its own ascent and descent.
-        double baseLineGap = lineSpacing == null
-            ? lineHeight - GetAscenderForOptions(baseFont, fontSize, options) - GetDescenderForOptions(baseFont, fontSize, options)
+        // The paragraph font's ascent plus descent per point of size, for spotting faces taller than it.
+        double baseFaceRatio = lineSpacing == null && fontSize > 0D
+            ? (GetAscenderForOptions(baseFont, fontSize, options) + GetDescenderForOptions(baseFont, fontSize, options)) / fontSize
             : 0D;
+        double currentLineTallFaceHeight = 0D;
         bool currentRunContributesDescent = true;
         double completedHeight = 0;
         double currentContentHeight = lineHeight;
@@ -129,7 +130,21 @@ internal static partial class PdfWriter {
 
         void RegisterLineHeight(double runFontSize) {
             currentLineHeight = Math.Max(currentLineHeight, RunLineHeight(runFontSize) + (currentFrame?.Gap ?? 0));
+            RegisterTallFaceHeight(runFontSize);
             RegisterLineMetrics();
+        }
+
+        // Without explicit spacing a line advances by its size times the paragraph leading, and its baseline sits
+        // below the tallest ascent. A face that is taller than both that advance and the paragraph font (Arabic,
+        // Devanagari) would then run into the spacing below and touch the next paragraph, so the line also holds
+        // its ink plus the gap the paragraph font leaves under its own ink.
+        void RegisterTallFaceHeight(double runFontSize) {
+            if (lineSpacing != null || currentRunIsInline || !currentRunContributesDescent || runFontSize <= 0D) return;
+            double ink = currentRunAscent + currentRunDescent;
+            double advance = RunLineHeight(runFontSize);
+            double baseInk = baseFaceRatio * runFontSize;
+            if (ink <= advance || ink <= baseInk) return;
+            currentLineTallFaceHeight = Math.Max(currentLineTallFaceHeight, ink + Math.Max(0D, advance - baseInk));
         }
 
         void RegisterLineMetrics() {
@@ -292,6 +307,7 @@ internal static partial class PdfWriter {
                 currentLineInlineAscent = 0;
                 currentLineInlineDescent = 0;
                 currentLineHasInline = false;
+                currentLineTallFaceHeight = 0D;
                 currentContentHeight = lineHeight;
             }
             currentFrame = ResolveCurrentFrame(lines.Count - 1, completedHeight,
@@ -364,8 +380,8 @@ internal static partial class PdfWriter {
             double inlineDescent = Math.Max(currentLineInlineDescent,
                 includeCurrentRun && currentRunIsInline ? currentRunDescent : 0);
             var tab = SourceTabFrameMetrics(sourceTab);
-            return ResolveRichContentHeight(contentHeight, lineSpacing, Math.Max(textAscent, tab.Ascent), Math.Max(textDescent, tab.Descent),
-                Math.Max(bodyAscent, tab.BodyAscent), inlineAscent, inlineDescent, hasInline, baseLineGap);
+            return Math.Max(lineSpacing == null ? currentLineTallFaceHeight : 0D, ResolveRichContentHeight(contentHeight, lineSpacing, Math.Max(textAscent, tab.Ascent), Math.Max(textDescent, tab.Descent),
+                Math.Max(bodyAscent, tab.BodyAscent), inlineAscent, inlineDescent, hasInline));
         }
 
         // Exclusions need the line's occupied box; completedHeight still carries
