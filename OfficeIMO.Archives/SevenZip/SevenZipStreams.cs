@@ -13,6 +13,8 @@ internal sealed class SevenZipFolder {
     internal const int Lzma = 0x030101;
     internal const int Lzma2 = 0x21;
     internal const int BZip2 = 0x040202;
+    internal const int Deflate = 0x040108;
+    internal const int Deflate64 = 0x040109;
     private const int Bcj2 = 0x0303011b;
     private readonly SevenZipBcj2Folder? _bcj2;
     private const int Aes = 0x06f10701;
@@ -55,6 +57,8 @@ internal sealed class SevenZipFolder {
         Lzma => ArchiveCompression.Lzma,
         Lzma2 => ArchiveCompression.Lzma2,
         BZip2 => ArchiveCompression.BZip2,
+        Deflate => ArchiveCompression.Deflate,
+        Deflate64 => ArchiveCompression.Deflate64,
         Bcj2 => ArchiveCompression.Bcj2,
         _ => ArchiveCompression.Unknown
     };
@@ -71,6 +75,10 @@ internal sealed class SevenZipFolder {
                 throw SevenZipInput.Invalid("The 7z LZMA2 coder has an invalid packed size or dictionary property.");
             case BZip2 when packedSize < 14 || properties.Length != 0:
                 throw SevenZipInput.Invalid("The 7z BZip2 coder needs one complete member and empty properties.");
+            case Deflate or Deflate64 when properties.Length != 0:
+                throw new NotSupportedException("The 7z Deflate coder needs empty properties.");
+            case Deflate or Deflate64 when packedSize < 2:
+                throw SevenZipInput.Invalid("The 7z Deflate coder needs a complete packed stream.");
         }
     }
 
@@ -90,8 +98,7 @@ internal sealed class SevenZipFolder {
         ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), limitName);
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
-        _bcj2?.CheckResources(budget, token);
-        budget.Charge(Size, MinimumWork);
+        ChargeDecode(budget, token);
         var output = new byte[(int)Size];
         if (_bcj2 is { } bcj2) {
             using var destination = new MemoryStream(output, writable: true);
@@ -118,6 +125,11 @@ internal sealed class SevenZipFolder {
             case BZip2:
                 using (var destination = new MemoryStream(output, writable: true))
                     DecodeBZip2(packed, destination.Write, budget, token);
+                break;
+            case Deflate:
+            case Deflate64:
+                using (var destination = new MemoryStream(output, writable: true))
+                    DecodeDeflate(packed, destination.Write, token);
                 break;
         }
         if (DeltaDistance is int distance) {
@@ -160,8 +172,7 @@ internal sealed class SevenZipFolder {
         ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), nameof(ArchiveInspectionOptions.MaxExpandedBytes));
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
-        _bcj2?.CheckResources(budget, token);
-        budget.Charge(Size, MinimumWork);
+        ChargeDecode(budget, token);
 
         using var sink = new SevenZipFolderSink(this, openOutput, leaveOutputOpen, token);
         if (_bcj2 is { } bcj2) {
@@ -182,6 +193,8 @@ internal sealed class SevenZipFolder {
             }
         } else if (Method == BZip2) {
             DecodeBZip2(packed, sink.Write, budget, token);
+        } else if (Method is Deflate or Deflate64) {
+            DecodeDeflate(packed, sink.Write, token);
         } else {
             uint declaredDictionary = Method == Lzma
                 ? SevenZipInput.UInt32At(Properties, 1)
@@ -195,6 +208,36 @@ internal sealed class SevenZipFolder {
         if (packed.Position != packed.Length)
             throw SevenZipInput.Invalid("The 7z packed stream does not end at its declared boundary.");
         sink.Complete();
+    }
+
+    private void ChargeDecode(ArchiveBlockBudget budget, CancellationToken token) {
+        _bcj2?.CheckResources(budget, token);
+        if (Method is Deflate or Deflate64) {
+            int historySize = OfficeDeflateStreamValidator.InflateHistorySize(Size, Method == Deflate64);
+            ArchiveLimits.Check(historySize, budget.MaximumWindow, nameof(ArchiveReadOptions.MaxWindowBytes));
+        }
+        budget.Charge(Size, MinimumWork);
+    }
+
+    private void DecodeDeflate(Stream packed, Action<byte[], int, int> emit, CancellationToken token) {
+        // The inflater owns this window. The folder retains the packed stream for its boundary check.
+        var window = new SeekableReadWindowStream(packed, 0, PackedSize);
+        bool extended = Method == Deflate64;
+        using Stream inflater = extended
+            ? OfficeDeflateStreamValidator.OpenInflate64Stream(window, Size, token)
+            : OfficeDeflateStreamValidator.OpenInflateStream(window, Size, token);
+        var buffer = new byte[8192];
+        while (true) {
+            int read;
+            try {
+                read = inflater.Read(buffer, 0, buffer.Length);
+            } catch (InvalidDataException failure) {
+                throw new ArchiveCorruptionException(extended ? "7z Deflate64" : "7z Deflate", Offset,
+                    "one raw stream with exact packed and decoded lengths", failure);
+            }
+            if (read == 0) break;
+            emit(buffer, 0, read);
+        }
     }
 
     private void DecodeBZip2(Stream packed, Action<byte[], int, int> emit, ArchiveBlockBudget budget, CancellationToken token) {
@@ -224,6 +267,7 @@ internal sealed class SevenZipFolder {
             int method = length > 4 || id > int.MaxValue ? -1 : (int)id;
             // Coder IDs are byte strings, so a leading zero is not an alias for a branch method.
             if ((method is X86 or Arm or Arm64 or Bcj2) && length != (method == Arm64 ? 1 : 4)) method = -1;
+            if ((method is Deflate or Deflate64) && length != 3) method = -1;
             if (method == Aes) throw new NotSupportedException("Encrypted 7z archives are unsupported.");
             bool explicitArity = (flags & 0x10) != 0;
             long inputs = explicitArity ? input.Size() : 1;

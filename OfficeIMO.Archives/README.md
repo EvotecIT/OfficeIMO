@@ -172,8 +172,8 @@ The writer stages compressed data in memory and spills to a private temporary fi
 `ArchiveReader.ListSevenZip(stream)` returns file-table order, validated paths and
 folder ordinals. `ReadSevenZip(stream, options)` returns complete verified files.
 `ArchiveExtractor.Extract` publishes the verified files to a fresh directory.
-The managed reader supports Copy, LZMA, LZMA2, BZip2 and supported branch
-filters, including BCJ2 in solid folders.
+The managed reader supports Copy, LZMA, LZMA2, BZip2, Deflate, Deflate64, and
+branch filters including BCJ2 in solid folders.
 See [7z limits and codec coverage](SUPPORT.md#7z-reading).
 
 ## Write and read TAR and gzip

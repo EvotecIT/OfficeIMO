@@ -21,8 +21,8 @@ The invalid property and alias mutations preserve both Next Header and Start Hea
 
 - An isolated `E8` or `E9` followed by a little-endian four-byte displacement is a candidate. The relevant x86 address is the byte just after the five-byte instruction. In 2,560 isolated cases across both opcodes, all 256 high-byte values and five lower patterns were tested. An isolated operand with high byte `00` or `ff` is eligible. The forward transform adds `start + position + 5` and retains its low 25 bits sign-extended to 32 bits. The isolated inverse subtracts that base and applies the same normalization. For example, at offset 3, `e8 fc ff ff 00` becomes `e8 04 00 00 ff`. The test includes all long-operand high bytes and retained prefixes shorter than the full five-byte candidate. [Intel CALL](https://cdrdv2-public.intel.com/812383/253666-sdm-vol-2a.pdf#page=249), [Intel JMP](https://intel.github.io/SDM/instruction/JMP.html)
 - The filter scans bytes. It can act on synthetic instruction-shaped data. `0f 85` (near conditional jump) and `eb` (short jump), a noncanonical high byte and a partial tail were unchanged in the baseline. Adjacent complete E8 and E9 candidates both transformed. A sample transformed at a later offset inside an inert PE-shaped data file, proving arithmetic beyond the start of the folder.
-- An isolated-operand inverse cannot decode arbitrary BCJ. Overlap changes detection and the transformed operand. For from-zero separate XZ blocks, `e8 e9 e9 90 7f 90 00 90 e9 ff 90 90 90 90 90 90` stays unchanged. Changing only its first byte to `90` allows the later candidate to change `90` to `97` at offset 3. Other rows change multiple neighboring operand bytes. The retained 96-byte `x86-overlap.bin` and its 7z/XZ companions preserve three positive/control pairs at continuous positions. The 3,015-row isolated/overlap matrix matched 7-Zip and XZ intermediates byte-for-byte. A separate 5,000-pair seeded history matrix found 443 later-byte differences at start zero and 1,446 at start `0x800000`.
-- The follow-up resolved the observed overlap behavior. The [x86 state-machine note](X86-OVERLAP.md) gives the rejection history, conditional operand readjustment, inverse derivation, distinguishing witnesses, and evidence from 56 fitting rows and 4,613 disjoint holdout rows at 11 starts. The folder-scoped streaming contract retains history and incomplete operands across chunk boundaries, followed by one end-of-folder tail flush.
+- An isolated-operand inverse cannot decode arbitrary BCJ. Overlap changes detection and the transformed operand. For from-zero separate XZ blocks, `e8 e9 e9 90 7f 90 00 90 e9 ff 90 90 90 90 90 90` stays unchanged. Changing only its first byte to `90` allows the later candidate to change `90` to `97` at offset 3. Other rows change multiple neighboring operand bytes. The retained 96-byte `x86-overlap.bin` and its 7z/XZ companions preserve three positive/control pairs at continuous positions. The 3,015-row matrix probed each row in an isolated XZ block. A separate continuous pass over the same corpus matched the intermediate bytes from one 7z folder and one XZ block. A separate 5,000-pair seeded history matrix found 443 later-byte differences at start zero and 1,446 at start `0x800000`.
+- The follow-up resolved the observed overlap behavior. The [x86 state-machine note](X86-OVERLAP.md) gives the rejection history, conditional operand readjustment, inverse derivation, distinguishing witnesses, and evidence from 56 fitting rows and 4,517 distinct holdout rows at 11 starts. The folder-scoped streaming contract retains history and incomplete operands across chunk boundaries, followed by one end-of-folder tail flush.
 
 ## Fixed-width ARM filters
 
@@ -66,22 +66,24 @@ Run in WSL using Python 3.12.3, XZ Utils/liblzma 5.4.5 and official 7-Zip 26.06 
 | `/usr/bin/xz` | `9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e` |
 | `/lib/x86_64-linux-gnu/liblzma.so.5` | `26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d` |
 
-Copy the three Python programs and `sha256.txt` to a fresh scratch directory.
-Keep the original manifest under a separate name because the replay writes its own.
-Set `officeimo_checkout` to an OfficeIMO source checkout and `seven_zip` to the
-7-Zip executable. Run these commands from scratch.
+Copy the three Python programs and the committed `sha256.txt` to a fresh scratch directory.
+Save that manifest as `expected.sha256` before running the replay, which writes its own manifest.
+Set `officeimo_checkout` to an OfficeIMO source checkout and `seven_zip` to the 7-Zip
+executable. The scripts accept absolute paths and paths relative to the scratch directory.
+Bare executable names are resolved through `PATH`. The matrix requires the 7z and XZ fixture
+files named in the checkout's comparison manifests, including `text-x86.xz`. Run these commands from scratch.
 
 ```sh
 cp sha256.txt expected.sha256
 python3 -B probe.py --seven "$seven_zip"
 python3 -B matrix.py --seven "$seven_zip" --repo "$officeimo_checkout"
 python3 -B overlap.py --seven "$seven_zip"
+cmp expected.sha256 sha256.txt
 sha256sum --check --quiet expected.sha256
-sha256sum --check --quiet sha256.txt
 ```
 
 - `commands.txt` and `matrix-commands.txt` record exit status, oracle arguments and stdin SHA-256 where applicable.
 - `observations.json` contains raw 7z Next Headers, decoded folder topology, payload bytes, reported errors and XZ intermediates.
 - `matrix-observations.json` contains counts, selected raw oracle pairs, matrix digests, the automatic producer comparisons and existing fixture method checks.
 - `overlap-observations.json` and `overlap-commands.txt` capture the separate x86 state-machine qualification.
-- `sha256.txt` covers the 98 retained fixtures. The large generated matrix inputs are reproduced by the scripts and summarized by hash. All retained 7z samples are single-file or tiny solid folder witnesses. There were 289 logged commands across the three scripts, with additional programmatic XZ encode/decode partition checks.
+- `sha256.txt` covers the 98 retained fixtures. The large generated matrix inputs are reproduced by the scripts and summarized by hash. All retained 7z samples are single-file or tiny solid folder witnesses. There were 290 logged commands across the three scripts, with additional programmatic XZ encode/decode partition checks.
