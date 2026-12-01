@@ -21,7 +21,8 @@ namespace OfficeIMO.Word {
             bool refreshToc = !options.DateTimeFieldsOnly && (options.UpdateTablesOfContents || options.TablesOfContentsOnly);
             var state = new FieldEvaluationState();
             List<MutableFieldCandidate> candidates = EnumerateFields(document);
-            // A paginated or computed field pass evaluates the current document, including pending metadata.
+            // Computed and paginated fields can need metadata beyond their top-level instruction. Ordinary property
+            // and variable fields also read any dictionary the caller has already loaded and may have edited.
             state.IncludePendingDocumentProperties = layOut || !options.DateTimeFieldsOnly &&
                 document._ownedModel is { } model && candidates.Any(candidate => NeedsLiveDocumentProperties(model, candidate));
             state.LockedTocFields.AddRange(candidates.Where(IsLockedToc));

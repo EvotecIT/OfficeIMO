@@ -1,6 +1,5 @@
 using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
 using System.Text.RegularExpressions;

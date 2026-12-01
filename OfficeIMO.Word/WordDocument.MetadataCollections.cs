@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
@@ -228,6 +227,8 @@ namespace OfficeIMO.Word {
 
         private Dictionary<string, WordCustomProperty>? _customProperties;
 
+        internal bool HasLoadedCustomProperties => _customProperties != null;
+
         internal OfficeXmlNode GetCustomPropertiesRoot(bool create = false) {
             if (_ownedModel is { } model) {
                 OfficeXmlNode root = model.CustomPropertiesRoot(create: false);
@@ -261,6 +262,8 @@ namespace OfficeIMO.Word {
         }
 
         private Dictionary<string, string>? _documentVariables;
+
+        internal bool HasLoadedDocumentVariables => _documentVariables != null;
 
         /// <summary>
         /// Collection of bibliographic sources used in the document.
