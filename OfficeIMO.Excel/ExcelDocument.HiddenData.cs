@@ -1,11 +1,9 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -28,24 +26,17 @@ namespace OfficeIMO.Excel {
         private const string DataMashupNamespace = "http://schemas.microsoft.com/DataMashup";
 
         private OfficeHiddenDataReport CollectHiddenData(OfficeHiddenDataOptions? removal) {
-            SpreadsheetDocument package = OpenXmlDocument;
-            WorkbookPart workbookPart = package.WorkbookPart ?? throw new InvalidOperationException("WorkbookPart is missing.");
+            ExposeMaterializedWorkbookForInspection();
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             var collector = new OfficeHiddenDataCollector("Excel", removal);
 
             CollectExcelComments(collector);
             CollectExcelHiddenContent(collector);
-            CollectExcelIdentities(workbookPart, collector);
-            OfficeOpenXmlHiddenData.InspectDocumentProperties(package, collector);
-            OfficeOpenXmlHiddenData.InspectCustomProperties(package, collector, name => RemoveCustomDocumentProperty(name));
-            CollectExcelExternalLinks(workbookPart, collector);
-            CollectExcelPivotCacheSources(workbookPart, collector);
-            OfficeOpenXmlHiddenData.InspectCustomXml(workbookPart, workbookPart.CustomXmlParts, collector, part =>
-                OfficeOpenXmlHiddenData.ReadRootNamespace(part) == DataMashupNamespace
-                    ? "Power Query stores the workbook's queries here; delete the queries in Excel to remove it."
-                    : null);
-            OfficeOpenXmlHiddenData.InspectThumbnail(package, collector);
-            OfficeOpenXmlHiddenData.InspectImagesAndProvenance(package, collector);
-            OfficeOpenXmlHiddenData.InspectPrinterSettings(package, collector);
+            CollectExcelIdentities(workbook, collector);
+            CollectHiddenPackageProperties(collector);
+            CollectExcelExternalLinks(workbook, collector);
+            CollectExcelPivotCacheSources(workbook, collector);
+            CollectHiddenPackagePayloads(collector);
             return collector.Build();
         }
 
@@ -116,61 +107,70 @@ namespace OfficeIMO.Excel {
         private static string ColumnRange(int first, int last) =>
             ExcelA1.ColumnIndexToLetters(first) + ":" + ExcelA1.ColumnIndexToLetters(last);
 
-        private static void CollectExcelIdentities(WorkbookPart workbookPart, OfficeHiddenDataCollector collector) {
-            bool threadedCommentsInUse = workbookPart.WorksheetParts.Any(worksheet =>
-                worksheet.WorksheetThreadedCommentsParts.Any(comments => comments.ThreadedComments?.HasChildren == true));
-            foreach (WorkbookPersonPart part in workbookPart.WorkbookPersonParts.ToList()) {
+        private static void CollectExcelIdentities(ExcelPartRef workbook, OfficeHiddenDataCollector collector) {
+            const string personRelationship = "http://schemas.microsoft.com/office/2017/10/relationships/person";
+            const string threadedNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments";
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef[] worksheets = workbook.PartsOfKind(ExcelPartKind.Worksheet).ToArray();
+            bool threadedCommentsInUse = worksheets.SelectMany(worksheet => worksheet.PartsOfKind(ExcelPartKind.ThreadedComments))
+                .Select(part => part.Root).Any(root => root.FirstChild.Exists || HasMiscellaneousPartChildren(root));
+            foreach (ExcelPartRef part in workbook.Parts.Select(pair => pair.Part)
+                .Where(part => part.RelationshipType == personRelationship).ToArray()) {
+                OfficeXmlNode[] people = part.Root.Children().Where(person => person.Is(threadedNamespace, "person")).ToArray();
                 if (!threadedCommentsInUse) {
-                    string names = string.Join(", ", part.PersonList?.Elements<Threaded.Person>().Select(person => person.DisplayName?.Value) ?? Array.Empty<string?>());
+                    string names = string.Join(", ", people.Select(person => person.Attribute("displayName")));
                     collector.Add(OfficeHiddenDataKind.PersonalIdentities, part.Uri.ToString(), "Threaded comment authors no comment refers to", names,
-                        () => workbookPart.DeletePart(part));
+                        () => workbook.DeletePart(part));
                     continue;
                 }
-                foreach (Threaded.Person person in part.PersonList?.Elements<Threaded.Person>().ToList() ?? new List<Threaded.Person>()) {
-                    string? name = person.DisplayName?.Value;
-                    if (collector.Removal != null && name == collector.Removal.AnonymousAuthor && person.UserId == null) continue;
+                foreach (OfficeXmlNode person in people) {
+                    string? name = person.Attribute("displayName");
+                    if (collector.Removal != null && name == collector.Removal.AnonymousAuthor && !person.HasAttribute("userId")) continue;
                     collector.Add(OfficeHiddenDataKind.PersonalIdentities, part.Uri.ToString(), "Threaded comment author", name, () => {
-                        person.DisplayName = collector.Removal!.AnonymousAuthor;
-                        person.UserId = null;
-                        person.ProviderId = null;
+                        person.SetAttribute("displayName", collector.Removal!.AnonymousAuthor);
+                        person.RemoveAttribute("userId");
+                        person.RemoveAttribute("providerId");
                     }, removedOutcome: OfficeHiddenDataOutcome.Anonymized);
                 }
             }
 
-            foreach (WorksheetPart worksheetPart in workbookPart.WorksheetParts) {
-                Authors? authors = worksheetPart.WorksheetCommentsPart?.Comments?.Authors;
-                foreach (Author author in authors?.Elements<Author>().ToList() ?? new List<Author>()) {
-                    if (string.IsNullOrEmpty(author.Text)) continue;
-                    // Excel links the legacy note behind a threaded comment through a "tc={id}" author; it isn't a name.
-                    if (author.Text!.StartsWith("tc=", StringComparison.OrdinalIgnoreCase)) continue;
-                    if (collector.Removal != null && author.Text == collector.Removal.AnonymousAuthor) continue;
-                    collector.Add(OfficeHiddenDataKind.PersonalIdentities, worksheetPart.WorksheetCommentsPart!.Uri.ToString(), "Note author", author.Text,
-                        () => author.Text = collector.Removal!.AnonymousAuthor, removedOutcome: OfficeHiddenDataOutcome.Anonymized);
+            foreach (ExcelPartRef worksheet in worksheets) {
+                ExcelPartRef comments = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments);
+                OfficeXmlNode authors = comments.Root.Child(spreadsheet, "authors");
+                foreach (OfficeXmlNode author in authors.Children(spreadsheet, "author").ToList()) {
+                    string name = author.InnerText;
+                    // Excel links a note behind its threaded comment through a tc={id} author.
+                    if (name.Length == 0 || name.StartsWith("tc=", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (collector.Removal != null && name == collector.Removal.AnonymousAuthor) continue;
+                    collector.Add(OfficeHiddenDataKind.PersonalIdentities, comments.Uri.ToString(), "Note author", name,
+                        () => author.SetInnerText(collector.Removal!.AnonymousAuthor), removedOutcome: OfficeHiddenDataOutcome.Anonymized);
                 }
             }
         }
 
-        private static void CollectExcelExternalLinks(WorkbookPart workbookPart, OfficeHiddenDataCollector collector) {
-            foreach (ExternalWorkbookPart part in workbookPart.ExternalWorkbookParts) {
+        private static void CollectExcelExternalLinks(ExcelPartRef workbook, OfficeHiddenDataCollector collector) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.ExternalWorkbook)) {
                 string location = part.Uri.ToString();
-                ExternalBook? book = part.ExternalLink?.GetFirstChild<ExternalBook>();
-                string? path = part.ExternalRelationships.FirstOrDefault(relationship => relationship.Id == book?.Id?.Value)?.Uri.OriginalString;
+                OfficeXmlNode book = part.Root.Child(spreadsheet, "externalBook");
+                string? id = book.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                string? path = id == null ? null : part.GetExternalRelationshipUri(id)?.OriginalString;
                 collector.Add(OfficeHiddenDataKind.ExternalReferences, location, "External workbook link", path, null,
                     "Formulas refer to this link; break the links in Excel to remove the path.");
-                SheetDataSet? cache = book?.SheetDataSet;
-                if (cache != null && cache.HasChildren) {
+                OfficeXmlNode cache = book.Child(spreadsheet, "sheetDataSet");
+                if (cache.FirstChild.Exists || HasMiscellaneousPartChildren(cache)) {
                     collector.Add(OfficeHiddenDataKind.ExternalReferences, location, "Cached values from the external workbook", path, cache.Remove);
                 }
             }
         }
 
-        private static void CollectExcelPivotCacheSources(WorkbookPart workbookPart, OfficeHiddenDataCollector collector) {
-            foreach (PivotTableCacheDefinitionPart part in workbookPart.PivotTableCacheDefinitionParts) {
-                PivotXml.CacheSource? source = part.ReadPivotCacheDefinitionXml()?.CacheSource;
-                PivotXml.WorksheetSource? worksheetSource = source?.WorksheetSource;
-                string? relationshipId = worksheetSource?.Id;
+        private static void CollectExcelPivotCacheSources(ExcelPartRef workbook, OfficeHiddenDataCollector collector) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.PivotCacheDefinition)) {
+                OfficeXmlNode source = part.ReadPivotRoot().Child(spreadsheet, "cacheSource").Child(spreadsheet, "worksheetSource");
+                string? relationshipId = source.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 if (relationshipId == null) continue;
-                string? path = part.ExternalRelationships.FirstOrDefault(relationship => relationship.Id == relationshipId)?.Uri.OriginalString;
+                string? path = part.GetExternalRelationshipUri(relationshipId)?.OriginalString;
                 if (path == null) continue;
                 collector.Add(OfficeHiddenDataKind.ExternalReferences, part.Uri.ToString(), "Pivot cache source workbook", path, null,
                     "The pivot table refreshes from this source; change its data source in Excel to remove the path.");

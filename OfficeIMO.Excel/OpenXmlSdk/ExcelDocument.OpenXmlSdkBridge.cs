@@ -40,6 +40,24 @@ namespace OfficeIMO.Excel {
                 return ExcelPackageStructureValidator.Validate(assembled, maximumErrors);
             });
 
+        private void ExposeMaterializedWorkbookForInspection() => _ = OpenXmlDocument;
+
+        private void CollectHiddenPackageProperties(OfficeHiddenDataCollector collector) {
+            OfficeOpenXmlHiddenData.InspectDocumentProperties(_spreadSheetDocument, collector);
+            OfficeOpenXmlHiddenData.InspectCustomProperties(_spreadSheetDocument, collector, name => RemoveCustomDocumentProperty(name));
+        }
+
+        private void CollectHiddenPackagePayloads(OfficeHiddenDataCollector collector) {
+            WorkbookPart workbook = WorkbookPartRoot;
+            OfficeOpenXmlHiddenData.InspectCustomXml(workbook, workbook.CustomXmlParts, collector, part =>
+                OfficeOpenXmlHiddenData.ReadRootNamespace(part) == DataMashupNamespace
+                    ? "Power Query stores the workbook's queries here; delete the queries in Excel to remove it."
+                    : null);
+            OfficeOpenXmlHiddenData.InspectThumbnail(_spreadSheetDocument, collector);
+            OfficeOpenXmlHiddenData.InspectImagesAndProvenance(_spreadSheetDocument, collector);
+            OfficeOpenXmlHiddenData.InspectPrinterSettings(_spreadSheetDocument, collector);
+        }
+
         private OfficeVbaProjectInfo? InspectMaterializedVbaProject(bool includeSha256, long maxBytes) =>
             WorkbookPartRoot.VbaProjectPart is { } part ? OfficeOpenXmlPackagePayload.CreateVbaProjectInfo(part, includeSha256, maxBytes) : null;
 
