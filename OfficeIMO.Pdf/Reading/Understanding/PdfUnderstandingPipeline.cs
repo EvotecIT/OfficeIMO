@@ -149,6 +149,14 @@ internal sealed partial class PdfUnderstandingPipeline {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
         if (pageNumbers.Length > _maxPages) throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, _maxPages, pageNumbers.Length);
+        if (skipPaintedBorders is { Count: >= 2 } && CanOverlapPageLayout(pageNumbers, sharePageOperations) &&
+            Interlocked.CompareExchange(ref s_layoutOverlapReserved, 1, 0) == 0) {
+            try {
+                return RunPagesWithLayoutAhead(document, pageNumbers, skipPaintedBorders, cancellationToken);
+            } finally {
+                Volatile.Write(ref s_layoutOverlapReserved, 0);
+            }
+        }
         var pages = new List<PdfUnderstandingPageResult>(pageNumbers.Length);
         for (int i = 0; i < pageNumbers.Length; i++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -282,8 +290,10 @@ internal sealed partial class PdfUnderstandingPipeline {
         }
     }
 
-    private PdfUnderstandingPageResult RunPage(PdfUnderstandingPageContext context, CancellationToken cancellationToken) {
-        var trace = new List<PdfUnderstandingStageTrace>(8);
+    private PdfUnderstandingPageResult RunPage(PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>
+        RunDecodedPage(context, DecodePage(context, cancellationToken), cancellationToken);
+
+    private IReadOnlyList<PdfTextSpan> DecodePage(PdfUnderstandingPageContext context, CancellationToken cancellationToken) {
         IReadOnlyList<PdfTextSpan> runs = NotNull(_glyphDecoding.Decode(context), nameof(IPdfGlyphDecodingStage));
         cancellationToken.ThrowIfCancellationRequested();
         EnsureCount((long)runs.Count + (context.InspectionTextRecovery?.OmittedRunCount ?? 0), _limits.MaxRunsPerPage);
@@ -308,6 +318,12 @@ internal sealed partial class PdfUnderstandingPipeline {
         }
         context.DecodedRuns = runs;
         cancellationToken.ThrowIfCancellationRequested();
+        return runs;
+    }
+
+    private PdfUnderstandingPageResult RunDecodedPage(PdfUnderstandingPageContext context,
+        IReadOnlyList<PdfTextSpan> runs, CancellationToken cancellationToken) {
+        var trace = new List<PdfUnderstandingStageTrace>(8);
         trace.Add(new PdfUnderstandingStageTrace("glyph-decoding", _glyphDecoding.GetType(), 0, runs.Count));
         IReadOnlyList<PdfUnderstandingWord> words = NotNull(_wordGrouping.GroupWords(context, runs), nameof(IPdfWordGroupingStage));
         EnsureCount(words.Count, _limits.MaxWordsPerPage);
