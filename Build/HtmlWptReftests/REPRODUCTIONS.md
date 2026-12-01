@@ -157,7 +157,11 @@ paragraph and computes green.
 | Accept comma-separated language ranges | `:lang(de, nl, fr)` with `lang=fr` | `QuerySelectorAll` throws `DomException`. Color stays red. | Match the third range and compute green. |
 | Accept extended language ranges | `:lang("*-CH")` with `lang=fr-CH`, or `:lang("fr-FR")` with `lang=fr-Latn-FR` | `QuerySelectorAll` throws `DomException`. Color stays red. | Match and compute green. Recheck range matching after quoted arguments parse. |
 
-[AngleSharp conformance discussion #1441](https://github.com/AngleSharp/AngleSharp/issues/1441) ·
+[AngleSharp #1379](https://github.com/AngleSharp/AngleSharp/pull/1379) changes
+language lookup and subtag matching for arguments that already parse. The
+pinned AngleSharp 1.8.3 predates that change. All three cases also throw
+and leave the paragraph red on AngleSharp 1.8.5, which includes the fix.
+
 [WPT quoted range](https://github.com/web-platform-tests/wpt/blob/d63987ce254c38880525061eb87949f3f56716a8/css/selectors/selectors-4/lang-002.html) ·
 [WPT range list](https://github.com/web-platform-tests/wpt/blob/d63987ce254c38880525061eb87949f3f56716a8/css/selectors/selectors-4/lang-012.html) ·
 [WPT wildcard range](https://github.com/web-platform-tests/wpt/blob/d63987ce254c38880525061eb87949f3f56716a8/css/selectors/selectors-4/lang-007.html) ·

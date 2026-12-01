@@ -13,15 +13,25 @@ fi
 trap 'rmdir "$lock"' EXIT
 
 wpt="$scratch/wpt"
+repository=https://github.com/web-platform-tests/wpt.git
 revision=d63987ce254c38880525061eb87949f3f56716a8
 areas=(css/CSS2 css/css-page css/css-break css/css-tables css/css-text css/css-fonts css/css-backgrounds css/css-multicol css/selectors)
 
 if [[ ! -e "$wpt/.git" ]]; then
     git init "$wpt"
-    git -C "$wpt" remote add origin https://github.com/web-platform-tests/wpt.git
-    git -C "$wpt" sparse-checkout init --cone
-    git -C "$wpt" sparse-checkout set "${areas[@]}" css/reference css/support css/filter-effects common fonts tools docs
+fi
+
+if ! git -C "$wpt" rev-parse --verify --quiet HEAD >/dev/null; then
+    origin=$(git -C "$wpt" config --local --get remote.origin.url || true)
+    if [[ -z "$origin" ]]; then
+        git -C "$wpt" remote add origin "$repository"
+    elif [[ "$origin" != "$repository" ]]; then
+        echo "Expected a WPT origin at $repository under $wpt." >&2
+        exit 1
+    fi
+
     git -C "$wpt" fetch --depth=1 --filter=blob:none origin "$revision"
+    git -C "$wpt" sparse-checkout set --cone "${areas[@]}" css/reference css/support css/filter-effects common fonts tools docs
     git -C "$wpt" checkout --detach "$revision"
 fi
 
