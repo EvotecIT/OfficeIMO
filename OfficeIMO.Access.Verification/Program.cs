@@ -16,6 +16,11 @@ if (args.Length == 3 && (args[0] == "--edit-vba" || args[0] == "--recreate-vba")
     return;
 }
 
+if (args.Length == 3 && args[0] == "--edit-indexed-rows") {
+    OfficeIMO.Access.Verification.RowEditsProbe.SaveIndexedCopy(args[1], args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--reject-active-writer") {
     OfficeIMO.Access.Verification.RowEditsProbe.VerifyActiveWriterRejection(args[1], args[2]);
     return;

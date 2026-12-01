@@ -86,6 +86,21 @@ officeimo inspect report.docx --max-output-characters 4000
 
 `inspect` is a shortcut for `officeimo agent inspect`. The other `agent` commands search and fetch inside documents and mailboxes; see [MCP and agents](/docs/cli/mcp-and-agents/#agent-commands).
 
+## Access databases
+
+`officeimo access` opens MDB and ACCDB databases read-only. Use it to see which tables, forms, reports, macros and modules the file contains, recover one local table or attachment column, or compare the decoded inventories of two copies.
+
+```shell
+officeimo access inspect inventory.accdb
+officeimo access export-table inventory.accdb --table Items --output items.csv
+officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
+officeimo access compare original.accdb edited.accdb --table Items
+```
+
+Each command writes JSON to standard output. With `--table`, comparison includes the keys of added, removed and modified rows for a table with a compatible single-column primary key. The command exits with code 0 when comparison completes, including when it finds differences.
+
+Use a new destination for an export. CSV escapes formula-like fields, and XLSX stores text as literal cells. Attachment filenames in the export directory are generated. Use the JSON result to match each file to its source row, original name and SHA-256 hash. `--max-rows` bounds selected table scans, and `--max-attachment-bytes` bounds the total decoded attachment bytes. `--max-input-bytes` sets the byte limit and adjusts the page allowance for each input database.
+
 ## Workbook sheets and schemas
 
 ```shell

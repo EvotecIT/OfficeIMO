@@ -3270,6 +3270,166 @@
       ]
     },
     {
+      "id": "access",
+      "title": "Access",
+      "summary": "Inspect native Access databases, export selected tables or attachments, and compare database contents.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#access-databases",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo access <command> [options]"
+      ],
+      "subcommands": [
+        {
+          "name": "inspect",
+          "names": [
+            "inspect"
+          ],
+          "summary": "Inventory a native Access database as JSON.",
+          "usage": [
+            "officeimo access inspect <input> [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
+        {
+          "name": "export-table",
+          "names": [
+            "export-table"
+          ],
+          "summary": "Export one scalar table to CSV or XLSX.",
+          "usage": [
+            "officeimo access export-table <input> --table <name> --output <path.csv|path.xlsx> [--max-rows <count>] [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--table",
+              "value": "<name>"
+            },
+            {
+              "name": "--output",
+              "value": "<path.csv|path.xlsx>"
+            },
+            {
+              "name": "--max-rows",
+              "value": "<count>"
+            },
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
+        {
+          "name": "export-attachments",
+          "names": [
+            "export-attachments"
+          ],
+          "summary": "Extract one attachment column to a new directory.",
+          "usage": [
+            "officeimo access export-attachments <input> --table <name> --column <name> --output <directory> [--max-rows <count>] [--max-attachment-bytes <bytes>] [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--table",
+              "value": "<name>"
+            },
+            {
+              "name": "--column",
+              "value": "<name>"
+            },
+            {
+              "name": "--output",
+              "value": "<directory>"
+            },
+            {
+              "name": "--max-rows",
+              "value": "<count>"
+            },
+            {
+              "name": "--max-attachment-bytes",
+              "value": "<bytes>"
+            },
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
+        {
+          "name": "compare",
+          "names": [
+            "compare"
+          ],
+          "summary": "Compare two native Access databases, with an optional table-level row comparison.",
+          "usage": [
+            "officeimo access compare <baseline> <candidate> [--table <name>] [--max-rows <count>] [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--table",
+              "value": "<name>"
+            },
+            {
+              "name": "--max-rows",
+              "value": "<count>"
+            },
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--table",
+          "value": "<name>",
+          "description": "Select one local table for export or a primary-key row comparison."
+        },
+        {
+          "name": "--column",
+          "value": "<name>",
+          "description": "Select one attachment column for export."
+        },
+        {
+          "name": "--output",
+          "value": "<path.csv|path.xlsx>",
+          "description": "Create a new CSV, XLSX or attachment directory."
+        },
+        {
+          "name": "--max-rows",
+          "value": "<count>",
+          "description": "Limit each selected table scan."
+        },
+        {
+          "name": "--max-attachment-bytes",
+          "value": "<bytes>",
+          "description": "Limit total decoded attachment bytes."
+        },
+        {
+          "name": "--max-input-bytes",
+          "value": "<bytes>",
+          "description": "Limit bytes per input database."
+        }
+      ],
+      "inputFormats": [
+        "accdb",
+        "mdb"
+      ],
+      "outputFormats": [
+        "csv",
+        "xlsx"
+      ],
+      "resultFormats": [
+        "json"
+      ]
+    },
+    {
       "id": "mailbox",
       "title": "Mailbox",
       "summary": "Plan, resume and verify offline Outlook PST migration to Thunderbird Local Folders.",

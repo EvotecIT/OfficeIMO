@@ -106,6 +106,21 @@ input to 256 MiB, output to 512 MiB, and raster work to 25 million pixels per pa
 Use the `--maximum-pages`, `--maximum-input-bytes`, `--maximum-output-bytes`, and
 `--maximum-pixels-per-page` options within the ranges listed by `officeimo pdf --help`.
 
+## Access databases
+
+```shell
+officeimo access inspect inventory.accdb
+officeimo access export-table inventory.accdb --table Items --output items.xlsx
+officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
+officeimo access compare original.accdb edited.accdb --table Items
+```
+
+The commands open MDB and ACCDB files read-only. Inspection inventories decoded application objects and observed dependencies. Comparison reports inventory changes and can also report added, removed, or modified keys for a selected table with a compatible single-column primary key. A completed comparison exits with code 0 even when it finds changes.
+
+Choose a new CSV or XLSX path for a local scalar table. CSV escapes formula-like text and represents both null and empty text as blank fields. XLSX writes strings as literal cells on the Data worksheet. It also writes integers and decimals wider than 15 significant digits and dates before 1900 or with submillisecond precision as text. Use attachment export for a qualified attachment column. It creates a new directory with generated filenames and reports each file's name, byte count and hash.
+
+Use `--max-rows` to limit selected table scans and `--max-attachment-bytes` to limit the total decoded attachment bytes. Each input defaults to a limit of 64 MiB and 16,384 physical pages. An explicit `--max-input-bytes` sets the byte limit and adjusts the page allowance. The JSON result goes to standard output. Run `officeimo access --help` for the available options.
+
 ## Invoice workflows
 
 Invoice commands return versioned JSON with separate model, mapping and standards
@@ -430,6 +445,7 @@ All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are 
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
 - `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
 - `officeimo tabular` lists workbook sheets, reports reader schemas, and converts CSV, TSV, XLSX, XLSB, or XLS tabular data.
+- `officeimo access` [inspects, exports and compares native Access databases](#access-databases).
 - `officeimo query` selects values from YAML, JSON, or TOML files with wildcards, recursive descent, and filters, and prints each match's path and line and column as text or JSON.
 - `officeimo workflow` exports PDF pages, assembles mixed document sources, and creates deterministic print-sheet plans.
 - `officeimo pdf redact` plans, applies, verifies, and batch-runs source-bound PDF redaction recipes with privacy-safe JSON evidence. `batch --request` accepts the strict `officeimo.pdf.redaction.batch-request.v1` file-set contract, preserves deterministic relative-path ordering, and supports atomic-all or continue-per-item publication. Framework-dependent tool builds load optional provider assemblies only from explicit `--ocr-provider-assembly` paths and select one with `--ocr-provider`; NativeAOT hosts must register a statically linked provider through `OcrEngineCatalog`. The default tool still includes no OCR runtime or model. Use `--ocr-language`, `--ocr-min-confidence`, and repeated `--ocr-option key=value` values for non-secret configuration. Passwords are accepted only through named environment variables, and provider credentials should remain behind environment or secret-store references. Output, evidence, and manifests can never replace the PDF, recipe, decisions, or batch-request input, even with `--force`; zero-area verification of re-encrypted output accepts `--expected-output-sha256` from prior apply evidence. Signing a derivative remains an API-host responsibility because the CLI does not construct external signers.

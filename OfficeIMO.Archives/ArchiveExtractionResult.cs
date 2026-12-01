@@ -41,7 +41,9 @@ public enum ArchiveFormat {
     /// <summary>A TAR archive compressed with bzip2 (.tar.bz2, .tbz2).</summary>
     TarBZip2,
     /// <summary>A single file compressed with bzip2 (.bz2) whose content is not a TAR archive.</summary>
-    BZip2
+    BZip2,
+    /// <summary>A legacy RAR container identified by the RAR 4 marker.</summary>
+    RarLegacy
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>

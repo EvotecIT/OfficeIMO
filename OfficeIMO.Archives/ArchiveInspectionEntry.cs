@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives;
 public enum ArchiveCompression {
     /// <summary>No CAB folder compression applies, for example for external MSI source files.</summary>
     None,
-    /// <summary>Uncompressed CAB folder bytes.</summary>
+    /// <summary>Stored, uncompressed member or folder bytes.</summary>
     Store,
     /// <summary>MSZIP compressed CAB folder bytes.</summary>
     MsZip,
@@ -62,7 +62,7 @@ public sealed class ArchiveInspectionEntry {
     public string? LinkTarget { get; }
     /// <summary>Unix permission bits carried by the member, when available.</summary>
     public int? UnixMode { get; }
-    /// <summary>Declared ZIP compressed payload bytes; null for shared CAB/MSI folder compression.</summary>
+    /// <summary>Declared packed member bytes, when known independently of a containing folder.</summary>
     public long? CompressedLength { get; }
     /// <summary>ZIP DOS timestamp interpreted with zero offset, without claiming the producer timezone; null when invalid or absent.</summary>
     public System.DateTimeOffset? LastWriteTime { get; }
@@ -84,7 +84,7 @@ public sealed class ArchiveInspectionEntry {
     public int? Sequence { get; }
     /// <summary>Declared member or containing folder compression.</summary>
     public ArchiveCompression Compression { get; }
-    /// <summary>Raw CAB typeCompress field including codec parameters, or ZIP or RAR5 compression method; null when absent.</summary>
+    /// <summary>Raw CAB typeCompress field including codec parameters, or ZIP or RAR compression method; null when absent.</summary>
     public ushort? RawCompression { get; }
     /// <summary>Zero-based folder ordinal in the source cabinet.</summary>
     public int? FolderOrdinal { get; }

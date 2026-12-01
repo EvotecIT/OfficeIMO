@@ -21,7 +21,7 @@ namespace OfficeIMO.Core.Internal {
         /// <summary>Publishes a completed same-directory staging file without replacing another directory entry.</summary>
         /// <returns>True when published, false on collision, or null when both operations are unavailable.</returns>
         private static bool? TryRenameUnixIfAbsent(string sourcePath, string targetPath, bool darwin) {
-            bool? renamed = TryRenameUnixExclusively(sourcePath, targetPath, darwin, allowLinuxInvalidArgumentFallback: true);
+            bool? renamed = TryRenameExclusiveUnix(sourcePath, targetPath, darwin);
             if (renamed.HasValue) return renamed.Value;
 
             // A hard link makes the completed file visible at once. A copy would expose unfinished output.
@@ -39,10 +39,7 @@ namespace OfficeIMO.Core.Internal {
             throw UnixPublicationError(sourcePath, targetPath, linkError, darwin);
         }
 
-        /// <summary>Moves an entry using the operating system's atomic no-replacement rename.</summary>
-        /// <returns>True when moved, false on collision, or null when exclusive rename is unavailable.</returns>
-        private static bool? TryRenameUnixExclusively(string sourcePath, string targetPath, bool darwin,
-            bool allowLinuxInvalidArgumentFallback = false) {
+        private static bool? TryRenameExclusiveUnix(string sourcePath, string targetPath, bool darwin) {
             try {
                 const int linuxCurrentDirectory = -100; // AT_FDCWD
                 const uint linuxNoReplace = 1; // RENAME_NOREPLACE
@@ -56,13 +53,12 @@ namespace OfficeIMO.Core.Internal {
                     error = Marshal.GetLastWin32Error();
                 } while (error == UnixInterrupted);
                 if (error == UnixAlreadyExists) return false;
-                // Linux also uses EINVAL for invalid directory moves. Preserve that failure for directories.
-                if (IsUnixOperationUnsupported(error, darwin) ||
-                    (allowLinuxInvalidArgumentFallback && !darwin && error == UnixInvalidArgument)) return null;
-                throw UnixPublicationError(sourcePath, targetPath, error, darwin);
+                bool unsupported = IsUnixOperationUnsupported(error, darwin) || (!darwin && error == UnixInvalidArgument);
+                if (!unsupported) throw UnixPublicationError(sourcePath, targetPath, error, darwin);
             } catch (EntryPointNotFoundException) {
-                return null;
+                // Older Unix runtimes can lack exclusive rename.
             }
+            return null;
         }
 
         private static bool IsUnixOperationUnsupported(int error, bool darwin) =>

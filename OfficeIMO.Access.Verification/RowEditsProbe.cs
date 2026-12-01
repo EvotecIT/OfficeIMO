@@ -46,6 +46,40 @@ namespace OfficeIMO.Access.Verification {
             File.WriteAllText(Path.Combine(outputRoot, "row-edits.json"), JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
         }
 
+        internal static void SaveIndexedCopy(string input, string output) {
+            string inputHash = Hash(input);
+            using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
+            document.SaveEditedTableCopy(output, "A06Contacts", new[] {
+                AccessRowEdit.Update(10, new AccessRowValues {
+                    ["Label"] = "OfficeIMO updated",
+                    ["Amount"] = int.MaxValue,
+                    ["Tiny"] = byte.MaxValue,
+                    ["Small"] = short.MinValue,
+                    ["Balance"] = -123.4567m,
+                    ["Occurred"] = new DateTime(2024, 2, 29, 12, 34, 56, 123),
+                    ["Flag"] = true,
+                    ["Token"] = Guid.Parse("01234567-89ab-cdef-0123-456789abcdef"),
+                    ["SingleValue"] = -0.125f,
+                    ["DoubleValue"] = 1.234567890123d
+                }),
+                AccessRowEdit.Update(20, new AccessRowValues {
+                    ["Label"] = null,
+                    ["Amount"] = null,
+                    ["Flag"] = false
+                })
+            });
+
+            if (Hash(input) != inputHash) {
+                throw new InvalidDataException("The indexed row edit changed the source.");
+            }
+
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                profile = document.Profile.ToString(),
+                inputSha256 = inputHash,
+                outputSha256 = Hash(output)
+            }));
+        }
+
         internal static void VerifyActiveWriterRejection(string source, string destination) {
             using AccessDocument document = AccessDocument.Load(source, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
             Console.WriteLine("source-loaded");

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     /// <summary>
@@ -215,6 +216,10 @@ namespace OfficeIMO.Core.Internal {
             string extension = Path.GetExtension(fullTargetPath);
             return Path.Combine(directory, $".officeimo-{Guid.NewGuid():N}{extension}");
         }
+
+        /// <summary>Atomically publishes a completed staging directory to an absent sibling path.</summary>
+        public static void CommitTemporaryDirectory(string temporaryPath, string targetPath) =>
+            CommitTemporaryDirectoryCore(temporaryPath, targetPath, throwOnCollision: true);
 
         /// <summary>Commits a completed temporary file to its destination.</summary>
         public static void CommitTemporaryFile(

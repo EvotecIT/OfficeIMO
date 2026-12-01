@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 /// <summary>Recognizes native records that fall outside the qualified MPP14 date-only calculation profile.</summary>
-internal static class ProjectNativeSchedulingProfile {
+internal static partial class ProjectNativeSchedulingProfile {
     private const uint CriticalSlackLimit = 0x02400014;
     private const uint MultipleCriticalPaths = 0x02400039;
     private const uint SubprojectCount = 0x02400084;
