@@ -265,6 +265,46 @@ public sealed partial class YamlDocument : IDisposable {
     /// <exception cref="YamlPatchException">The patch cannot be applied; the document is unchanged.</exception>
     public YamlPatchReport ApplyMergePatch(YamlDocument patch) => YamlPatch.ApplyMergePatch(this, patch);
 
+    /// <summary>
+    /// Previews an RFC 6902 JSON Patch given as JSON or YAML text against the current first document, including pending
+    /// edits. The preview leaves the document unchanged.
+    /// </summary>
+    /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
+    /// <exception cref="YamlException"><paramref name="patch"/> cannot be parsed.</exception>
+    /// <exception cref="YamlPatchException">The patch is malformed or an operation fails.</exception>
+    public string PreviewJsonPatch(string patch) {
+        using YamlDocument operations = Parse(patch ?? throw new ArgumentNullException(nameof(patch)), YamlPatch.TextOptions);
+        return PreviewJsonPatch(operations);
+    }
+
+    /// <summary>Previews an RFC 6902 JSON Patch held in a loaded document. Both documents are only read.</summary>
+    /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="patch"/> is this document.</exception>
+    /// <exception cref="YamlPatchException">The patch is malformed or an operation fails.</exception>
+    public string PreviewJsonPatch(YamlDocument patch) => YamlPatch.PreviewJsonPatch(this, patch);
+
+    /// <summary>
+    /// Previews an RFC 7386 JSON Merge Patch given as JSON or YAML text against the current first document, including
+    /// pending edits. The preview leaves the document unchanged.
+    /// </summary>
+    /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
+    /// <exception cref="YamlException"><paramref name="patch"/> cannot be parsed.</exception>
+    /// <exception cref="YamlPatchException">The patch cannot be applied.</exception>
+    public string PreviewMergePatch(string patch) {
+        using YamlDocument values = Parse(patch ?? throw new ArgumentNullException(nameof(patch)), YamlPatch.TextOptions);
+        return PreviewMergePatch(values);
+    }
+
+    /// <summary>Previews an RFC 7386 JSON Merge Patch held in a loaded document. Both documents are only read.</summary>
+    /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="patch"/> is this document.</exception>
+    /// <exception cref="YamlPatchException">The patch cannot be applied.</exception>
+    public string PreviewMergePatch(YamlDocument patch) => YamlPatch.PreviewMergePatch(this, patch);
+
     /// <summary>Adds a document with the given root at the end of the stream, after a <c>---</c> marker when it is not the first.</summary>
     /// <returns>The new document part.</returns>
     public YamlDocumentPart AddDocument(YamlNode root) {

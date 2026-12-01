@@ -58,10 +58,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
                 if (containsOpaqueContent) formats.Add(new XComment("Keep this comment."));
                 styles.Element(Spreadsheet + "cellStyles")!.AddAfterSelf(Alternate(formats));
             }
-        }, sheet => sheet.Element(Spreadsheet + "sheetData")!.AddAfterSelf(
-            new XElement(Spreadsheet + "conditionalFormatting", new XAttribute("sqref", "A1"),
-                new XElement(Spreadsheet + "cfRule", new XAttribute("type", "expression"),
-                    new XAttribute("priority", 1), new XAttribute("dxfId", 0), new XElement(Spreadsheet + "formula", "A1>0")))));
+        }, AddExpressionRuleForFirstDifferentialFormat);
         using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
         });
@@ -79,6 +76,37 @@ public sealed partial class ExcelStylesheetTransactionTests {
         Assert.Equal("FF123456", rule.DifferentialFontColorArgb);
         Assert.Equal("A1>0", Assert.Single(rule.Formulas));
     }
+
+    [Fact]
+    public void NativeXlsbExportUsesProcessedDifferentialFontProperties() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.SetAttributeValue(XNamespace.Xmlns + "vendor", Unknown.NamespaceName);
+            styles.SetAttributeValue(Compatibility + "Ignorable", "vendor");
+            styles.SetAttributeValue(Compatibility + "ProcessContent", "vendor:format vendor:properties");
+            XElement font = new(Spreadsheet + "font", new XElement(Unknown + "properties",
+                new XElement(Spreadsheet + "b"),
+                new XElement(Spreadsheet + "color", new XAttribute("rgb", "FF123456"))));
+            XElement formats = new(Spreadsheet + "dxfs", new XAttribute("count", 1),
+                new XElement(Spreadsheet + "dxf", new XElement(Unknown + "format", font)));
+            styles.Element(Spreadsheet + "cellStyles")!.AddAfterSelf(formats);
+        }, AddExpressionRuleForFirstDifferentialFormat);
+        using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
+        });
+
+        using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        using ExcelDocument reopened = ExcelDocument.Load(output);
+        ExcelConditionalFormattingInfo rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
+        Assert.True(rule.DifferentialFontBold);
+        Assert.Equal("FF123456", rule.DifferentialFontColorArgb);
+        Assert.Equal("A1>0", Assert.Single(rule.Formulas));
+    }
+
+    private static void AddExpressionRuleForFirstDifferentialFormat(XElement sheet) =>
+        sheet.Element(Spreadsheet + "sheetData")!.AddAfterSelf(
+            new XElement(Spreadsheet + "conditionalFormatting", new XAttribute("sqref", "A1"),
+                new XElement(Spreadsheet + "cfRule", new XAttribute("type", "expression"),
+                    new XAttribute("priority", 1), new XAttribute("dxfId", 0), new XElement(Spreadsheet + "formula", "A1>0"))));
 
     [Fact]
     public void NativeXlsbExportRejectsUnsupportedRequiredStylesheetMarkup() {

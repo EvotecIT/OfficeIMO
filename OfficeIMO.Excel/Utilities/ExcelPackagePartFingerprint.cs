@@ -1,4 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
@@ -7,27 +9,34 @@ namespace OfficeIMO.Excel.Utilities;
 
 /// <summary>Fingerprints part content and relationship identities without materializing another XML string.</summary>
 internal static class ExcelPackagePartFingerprint {
-    internal static string Compute(OpenXmlPart part, bool includeContent = true, Action<XmlWriter>? writeContent = null, Func<OpenXmlPart, bool>? includeChildPart = null) {
+    internal static string Compute(OpenXmlPart part, bool includeContent = true, Action<XmlWriter>? writeContent = null,
+        Func<OpenXmlPart, bool>? includeChildPart = null) =>
+        Compute(ExcelPartRef.FromSdk(part), includeContent, writeContent,
+            includeChildPart == null ? null : child => includeChildPart((OpenXmlPart)child.SdkPart!));
+
+    internal static string Compute(ExcelPartRef part, bool includeContent = true, Action<XmlWriter>? writeContent = null,
+        Func<ExcelPartRef, bool>? includeChildPart = null) {
+        const string sharedStrings = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings";
         using var hash = SHA256.Create();
         using (var stream = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write)) {
             using (var text = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: true)) {
                 text.Write(part.ContentType); text.Write('\n');
-                foreach (var pair in part.Parts.Where(item => item.OpenXmlPart is not SharedStringTablePart && (includeChildPart == null || includeChildPart(item.OpenXmlPart)))
-                    .OrderBy(item => item.RelationshipId, StringComparer.Ordinal))
-                    text.Write(pair.RelationshipId + "|" + pair.OpenXmlPart.RelationshipType + "|" + pair.OpenXmlPart.Uri.OriginalString + "\n");
-                foreach (var relationship in part.ExternalRelationships.OrderBy(item => item.Id, StringComparer.Ordinal))
-                    text.Write(relationship.Id + "|" + relationship.RelationshipType + "|" + relationship.Uri.OriginalString + "\n");
-                foreach (var relationship in part.HyperlinkRelationships.OrderBy(item => item.Id, StringComparer.Ordinal))
-                    text.Write(relationship.Id + "|hyperlink|" + relationship.Uri.OriginalString + "\n");
+                foreach (var pair in part.Parts.Where(item => item.Part.RelationshipType != sharedStrings && (includeChildPart == null || includeChildPart(item.Part)))
+                    .OrderBy(item => item.Id, StringComparer.Ordinal))
+                    text.Write(pair.Id + "|" + pair.Part.RelationshipType + "|" + pair.Part.Name + "\n");
+                foreach (var relationship in part.FingerprintReferenceRelationships())
+                    text.Write(relationship.Id + "|" + relationship.Type + "|" + relationship.Target + "\n");
                 text.Flush();
             }
             if (includeContent) {
-                if (writeContent != null || part.RootElement != null) {
+                OfficeXmlNode root = writeContent == null ? part.Root : default;
+                if (writeContent != null || root.Exists) {
                     using var writer = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = false, OmitXmlDeclaration = true });
-                    if (writeContent != null) writeContent(writer); else part.RootElement!.WriteTo(writer);
+                    if (writeContent != null) writeContent(writer); else ExcelPartRef.WriteMarkup(root, writer);
                     writer.Flush();
                 } else {
-                    using var input = part.GetStream(FileMode.Open, FileAccess.Read); input.CopyTo(stream);
+                    using var input = part.OpenRead();
+                    input.CopyTo(stream);
                 }
             }
             stream.FlushFinalBlock();

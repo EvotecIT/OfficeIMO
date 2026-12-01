@@ -20,6 +20,9 @@ public sealed class NotebookLoadOptions {
     /// <summary>Gets or sets the maximum number of output entries in the notebook. The default is 100,000.</summary>
     public int MaxTotalOutputs { get; set; } = 100_000;
 
+    /// <summary>Rejects missing required fields, malformed known fields and repaired cell IDs when loading v4 notebooks.</summary>
+    public bool RequireValidStructure { get; set; }
+
     internal NotebookLoadOptions Snapshot() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxInputBytes, int.MaxValue);

@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Security;
 
 namespace OfficeIMO.Excel {
@@ -43,25 +45,29 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>Inspects package-level digital-signature metadata without validating cryptographic trust.</summary>
         public ExcelSignatureInfo InspectSignatures() {
+            var options = new OfficePackageSignatureInspectionOptions { VerifyDigests = false };
+            if (IsSdkDeferred && !RequiresDeferredMaterialization
+                && WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(includePendingCustomProperties: true)) is { } owned) {
+                OfficePackageSignatureInfo ownedInfo = OfficePackageSignatureService.Inspect(owned, options);
+                return new ExcelSignatureInfo(ownedInfo.HasDigitalSignatureOriginPart,
+                    ownedInfo.SignatureParts.Count, ownedInfo.HasApplicationSignatureMetadata);
+            }
+
             using var snapshot = new MemoryStream();
             CommitPendingPartStreams();
-            using (_spreadSheetDocument.Clone(snapshot)) { }
-            OfficePackageSignatureInfo shared = OfficePackageSignatureService.Inspect(
-                snapshot.ToArray(),
-                new OfficePackageSignatureInspectionOptions { VerifyDigests = false });
-            DigitalSignatureOriginPart? liveOrigin = _spreadSheetDocument.DigitalSignatureOriginPart;
-            int liveSignaturePartCount = liveOrigin?.XmlSignatureParts.Count() ?? 0;
-            return new ExcelSignatureInfo(
-                shared.HasDigitalSignatureOriginPart || liveOrigin != null,
-                Math.Max(shared.SignatureParts.Count, liveSignaturePartCount),
-                shared.HasApplicationSignatureMetadata
-                    || _spreadSheetDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null);
+            CopyMaterializedPackage(snapshot);
+            OfficePackageSignatureInfo shared = OfficePackageSignatureService.Inspect(snapshot.ToArray(), options);
+            return new ExcelSignatureInfo(shared.HasDigitalSignatureOriginPart || HasMaterializedSignatureOrigin(),
+                Math.Max(shared.SignatureParts.Count, CountMaterializedPackageSignatures()),
+                shared.HasApplicationSignatureMetadata || FindApplicationSignatureMarkup().Exists);
         }
+
+        private OfficeXmlNode FindApplicationSignatureMarkup() => GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties)
+            .Root.Child(OfficeXmlNamespaces.ExtendedProperties, "DigSig");
 
         private void ApplySignatureMutationPolicy(ExcelSaveOptions? options) {
             // A package clone exposes only what the live package does, so it is built only when there is something to report.
-            if (_spreadSheetDocument.DigitalSignatureOriginPart == null
-                && _spreadSheetDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature == null) {
+            if (!HasMaterializedSignatureOrigin() && FindApplicationSignatureMarkup().IsNone) {
                 return;
             }
 
@@ -80,14 +86,12 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            DigitalSignatureOriginPart? originPart = _spreadSheetDocument.DigitalSignatureOriginPart;
-            if (originPart != null) {
-                _spreadSheetDocument.DeletePart(originPart);
-            }
-
-            if (_spreadSheetDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null) {
-                _spreadSheetDocument.ExtendedFilePropertiesPart.Properties.DigitalSignature = null;
-                _spreadSheetDocument.ExtendedFilePropertiesPart.Properties.Save();
+            RemoveMaterializedPackageSignatureOrigin();
+            ExcelPartRef applicationProperties = GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties);
+            OfficeXmlNode signature = applicationProperties.Root.Child(OfficeXmlNamespaces.ExtendedProperties, "DigSig");
+            if (signature.Exists) {
+                signature.Remove();
+                applicationProperties.SaveRoot();
             }
         }
     }

@@ -1,6 +1,7 @@
 param(
     [string] $AssemblyDirectory = (Join-Path $PSScriptRoot '..\OfficeIMO.Excel.Tests\bin\Debug\net8.0'),
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Excel\ExcelOpenXmlValueTypes.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Excel\ExcelOpenXmlValueTypes.Generated.cs'),
+    [string] $SdkOutputPath = (Join-Path (Split-Path -Parent ([IO.Path]::GetFullPath($OutputPath))) 'OpenXmlSdk/ExcelValueTypes.OpenXmlSdkBridge.Generated.cs')
 )
 
 $typeNames = [ordered]@{
@@ -51,4 +52,5 @@ $memberNames = @{
     -OutputPath $OutputPath `
     -GeneratorName 'Build/Generate-ExcelOpenXmlValueTypes.ps1' `
     -MemberNames $memberNames `
-    -EmitTokenParsers
+    -EmitTokenParsers `
+    -SdkOutputPath $SdkOutputPath

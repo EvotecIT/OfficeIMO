@@ -264,34 +264,21 @@ namespace PSWriteOfficeTestSupport {
             [string] $Path
         )
 
-        if (-not ('DocumentFormat.OpenXml.Packaging.SpreadsheetDocument' -as [type])) {
-            $moduleAssemblyPath = (Get-Command New-OfficeExcel -Module PSWriteOffice -CommandType Cmdlet -ErrorAction Stop).ImplementingType.Assembly.Location
-            $moduleAssemblyDirectory = Split-Path -Parent $moduleAssemblyPath
-            Add-Type -Path (Join-Path $moduleAssemblyDirectory 'DocumentFormat.OpenXml.dll')
-        }
-
-        $spreadsheet = [DocumentFormat.OpenXml.Packaging.SpreadsheetDocument]::Open($Path, $true)
+        $document = Open-OfficeExcel -Path $Path
         try {
-            $slicer = $spreadsheet.WorkbookPart.AddExtendedPart(
+            $null = $document.AddWorkbookMetadataPart(
                 'http://schemas.microsoft.com/office/2007/relationships/slicerCache',
                 'application/vnd.ms-excel.slicerCache+xml',
+                '<root />',
                 '.xml')
-            $timeline = $spreadsheet.WorkbookPart.AddExtendedPart(
+            $null = $document.AddWorkbookMetadataPart(
                 'http://schemas.microsoft.com/office/2011/relationships/timelineCache',
                 'application/vnd.ms-excel.timelineCache+xml',
+                '<root />',
                 '.xml')
-
-            foreach ($part in @($slicer, $timeline)) {
-                $stream = $part.GetStream([System.IO.FileMode]::Create, [System.IO.FileAccess]::Write)
-                try {
-                    $bytes = [System.Text.Encoding]::UTF8.GetBytes('<root />')
-                    $stream.Write($bytes, 0, $bytes.Length)
-                } finally {
-                    $stream.Dispose()
-                }
-            }
+            $document.Save()
         } finally {
-            $spreadsheet.Dispose()
+            $document.Dispose()
         }
     }
 }
@@ -3959,38 +3946,13 @@ Describe 'Excel DSL surface' {
             }
         }
 
-        $spreadsheetDocumentType = Get-TestLoadedType -Name 'DocumentFormat.OpenXml.Packaging.SpreadsheetDocument'
-        $worksheetPartType = Get-TestLoadedType -Name 'DocumentFormat.OpenXml.Packaging.WorksheetPart'
-        $threadedPartType = Get-TestLoadedType -Name 'DocumentFormat.OpenXml.Packaging.WorksheetThreadedCommentsPart'
-        $threadedCommentsType = Get-TestLoadedType -Name 'DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments.ThreadedComments'
-        $threadedCommentType = Get-TestLoadedType -Name 'DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments.ThreadedComment'
-        $threadedCommentTextType = Get-TestLoadedType -Name 'DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments.ThreadedCommentText'
-
-        $openMethod = $spreadsheetDocumentType.GetMethod('Open', [type[]] @([string], [bool]))
-        $openArguments = [object[]] @($path.ToString(), $true)
-        $document = $openMethod.Invoke($null, $openArguments)
-        try {
-            $worksheetPart = @($document.WorkbookPart.WorksheetParts)[0]
-            $addPartMethod = $worksheetPartType.GetMethods() |
-                Where-Object { $_.Name -eq 'AddNewPart' -and $_.IsGenericMethodDefinition -and $_.GetParameters().Count -eq 0 } |
-                Select-Object -First 1
-            $threadedPart = $addPartMethod.MakeGenericMethod($threadedPartType).Invoke($worksheetPart, @())
-            $threadedComments = [Activator]::CreateInstance($threadedCommentsType)
-            $threadedComment = [Activator]::CreateInstance($threadedCommentType)
-            $threadedComment.Ref = 'A2'
-            $threadedComment.PersonId = '{00000000-0000-0000-0000-000000000001}'
-            $threadedComment.Id = '{00000000-0000-0000-0000-000000000002}'
-            $threadedCommentTextConstructor = $threadedCommentTextType.GetConstructor([type[]] @([string]))
-            $threadedComment.AppendChild($threadedCommentTextConstructor.Invoke([object[]] @('Modern note'))) | Out-Null
-            $threadedComments.AppendChild($threadedComment) | Out-Null
-            $threadedComments.Save($threadedPart)
-        } finally {
-            $document.Dispose()
+        Open-OfficeExcel -Path $path {
+            Add-OfficeExcelComment -Threaded -Sheet Data -Address A2 -Text 'Modern note' -Author 'Reviewer'
         }
 
         $summary = Get-OfficeDocumentInfo -Path $path -Detailed
-        @($summary.Details.Worksheets.Cells | Where-Object { $_.Comment -or $_.ThreadedComment }).Count | Should -Be 1
-        @($summary.Details.Worksheets[0].Cells | Where-Object { $_.Comment -or $_.ThreadedComment }).Count | Should -Be 1
+        @($summary.Details.Worksheets.Cells | Where-Object { $_.ThreadedComment }).Count | Should -Be 1
+        @($summary.Details.Worksheets[0].Cells | Where-Object { $_.ThreadedComment }).Count | Should -Be 1
     }
 
     It 'adds a table of contents and reads ranges with the new Excel readers' {

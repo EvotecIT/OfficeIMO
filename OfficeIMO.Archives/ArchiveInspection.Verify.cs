@@ -73,7 +73,7 @@ namespace OfficeIMO.Archives {
             const ArchiveIntegrityChecks structure = ArchiveIntegrityChecks.Structure;
             const ArchiveIntegrityChecks checksum = ArchiveIntegrityChecks.Checksum;
             if (Format == ArchiveFormat.Zip) {
-                ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal]);
+                ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal], allowDeflate64: true);
                 return structure | (scheme.ChecksCrc ? checksum : ArchiveIntegrityChecks.None)
                     | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);
             }
@@ -85,6 +85,7 @@ namespace OfficeIMO.Archives {
                 return _sevenZip.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
             if (_rar5 != null)
                 return _rar5.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
+            if (_rarLegacy != null) return structure | checksum;
             return entry.FolderChecksumFrameCount > 0 ? structure | checksum : structure;
         }
     }

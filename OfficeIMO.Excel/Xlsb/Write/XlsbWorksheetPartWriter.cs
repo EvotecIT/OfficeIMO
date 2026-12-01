@@ -2,7 +2,6 @@ using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>Rewrites a worksheet cell table while preserving all records outside it and unknown in-table metadata.</summary>
@@ -74,9 +73,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
             XlsbRecordWriter.Write(output, 129); // BrtBeginSheet
-            Worksheet worksheet = sheet.WorksheetRoot
-                ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
-            OfficeXmlNode worksheetRoot = OfficeXmlNode.FromSdk(worksheet);
+            OfficeXmlNode worksheetRoot = XlsbWorksheetMarkup.Root(sheet);
             XlsbWorksheetPropertiesWriter.Write(output,
                 XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetPropertiesProjector.ElementName), sheet.Name, codeName);
             XlsbRecordWriter.Write(output, BrtWsDim, geometry.DimensionPayload);

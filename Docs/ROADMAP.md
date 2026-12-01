@@ -634,23 +634,23 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 
 - [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
 - [ ] Read Brotli-wrapped TAR and write `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
-- [ ] Read 7z branch filters, starting with x86 BCJ, ARM and ARM64, and qualify BCJ2's multiple packed inputs. Reuse verified simple filters in xz with its own start offsets and reset rules.
-- [ ] Read 7z AES-256 payloads and encrypted headers with bounded key derivation. Add Deflate, Deflate64 and PPMd data coders and qualify split sets and bounded self-extracting archive discovery.
+- [ ] Read additional 7z branch filters and qualify BCJ2's multiple packed inputs. Reuse verified simple filters in xz with its own start offsets and reset rules.
+- [ ] Read 7z AES-256 payloads and encrypted headers with bounded key derivation. Add PPMd data coders.
 - [ ] Read legacy RAR generations with version-specific codecs, solid state and both volume naming schemes. Qualify RAR4 and RAR5 encryption, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
 - [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
 - [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
 - [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
 - [ ] Read TAR sparse members (GNU 0.0, 0.1 and 1.0).
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
-- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods and bzip2 ZIP writing through the shared codecs.
-- [ ] Read ZIP Deflate64, PPMd and legacy Shrink, Reduce and Implode. Qualify producer-generated split and multi-disk ZIP sets and prepended self-extracting stubs. Add Zstandard ZIP writing with Stored and Deflate as the defaults for existing calls.
+- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the shared codecs.
+- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify producer-generated split and multi-disk ZIP sets and prepended self-extracting stubs.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Add LZMA, LZMA2, solid folders and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
 - [ ] Read legacy LZMA-alone and Unix compress streams, multi-cabinet CAB sets and binary cpio headers.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
-Deflate64, PPMd, BCJ branch filters, 7z AES key derivation and CAB Quantum need independently verified clean-room wire briefs as described in the design. RAR encryption, RAR4, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy member streams and file-backed CAB/MSI input or selected output need a separate lifetime and verification contract.
+PPMd, additional branch filters, 7z AES key derivation and CAB Quantum need independently verified clean-room wire briefs as described in the design. Legacy RAR compression and name decoding, RAR encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy member streams and file-backed CAB/MSI input or selected output need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 
@@ -844,7 +844,7 @@ Acceptance: independently prepared schedule fixtures agree with Microsoft Projec
 
 ### P04 — Modern MPP read and preservation
 
-- [ ] Decode compact native timephased records, rate tables, enterprise/custom lookup and formula metadata, and remaining fields outside the documented scalar reader profile.
+- [ ] Extend the [MPP14 remaining-work profile](../OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to additional native timephased layouts, and decode rate tables, enterprise/custom lookup and formula metadata, and remaining fields outside the scalar reader profile.
 - [ ] Broaden producer/build and malformed-input fixtures beyond Project 2024, retaining explicit source-versus-export observations and whole-file preservation tests.
 - [ ] Extend the inert stream inventory to typed presentation, embedded-content, macro, and signature metadata. Qualify protection variants beyond the read-password/write-reservation rejection fixtures without executing content.
 - [ ] Add metadata-only/selective inspection where it measurably improves real workloads. Keep timephased series compact and bounded rather than eagerly expanding every interval into daily records.
@@ -938,7 +938,7 @@ The delivered A00–A05 baseline is maintained in the [public API examples](../O
 
 ### A06 — Native edits, structural safety and conversion
 
-The [offline row-edit copy contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers the initial unprotected Jet 4 and ACE 12 indexed table subset.
+The [offline row-edit copy contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers the Jet 4 and ACE 12 single-index subset and update-only batches on qualified ACE 12, 14, 16, and 17 tables with retained secondary indexes.
 
 - [ ] Extend row edits beyond the qualified copy subset and implement schema/object rename/add/remove, property/index/relationship edits and edit-scope rollback. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
 - [ ] Preserve untouched objects and rebuild changed storage without dangling references. Native row edits never trigger data macros implicitly; block paths whose required validation/calculation/macro semantics cannot be preserved under the explicit edit policy.
@@ -977,9 +977,11 @@ Acceptance: protection and legacy operations have independent producer/consumer 
 
 ### A10 — Reader, conversion, host and optional database integration
 
+The [audit and extraction contract](../OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction) covers CLI inspection, semantic comparison, scalar table export, and attachment extraction.
+
 - [ ] Add `OfficeIMO.Reader.Access` over the native owner, with bounded selected-table/object extraction, provenance and diagnostics. Wire native capabilities into the existing format/operation/conversion catalogs and command discovery.
-- [ ] Implement thin table-to-CSV/Excel and supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
-- [ ] Integrate qualified inspect/extract/convert/edit operations into Workflows, CLI/MCP and Studio with appropriate file authorization, previews, diagnostics and confirmation for meaningful mutations. Validate runnable UI and error/empty/protected states; qualify browser operations separately from desktop/.NET registration.
+- [ ] Expose qualified table and attachment export in the shared Workflows surfaces and implement supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
+- [ ] Extend the CLI and integrate qualified inspect/extract/convert/edit operations into Workflows, MCP and Studio with appropriate file authorization, previews, diagnostics and confirmation for meaningful mutations. Validate runnable UI and error/empty/protected states; qualify browser operations separately from desktop/.NET registration.
 - [ ] Define the optional DbaClientX Access provider/bridge for a named query or data-movement consumer. Present driver/dependency/license/architecture/host constraints for approval before production integration; reuse provider-neutral reader/transaction contracts and avoid a second native parser. If no provider is approved, native scans and document conversion still ship, and provider execution remains explicitly unavailable.
 - [ ] Prove packed owner/adapter consumers and package ordering independently. Published-package lag holds only dependent consumer steps; no version probes or local compatibility bridges are added to hosts.
 

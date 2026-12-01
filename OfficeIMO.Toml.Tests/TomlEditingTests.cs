@@ -4,6 +4,35 @@ namespace OfficeIMO.Toml.Tests;
 
 // Edit rules the oracle cannot check: what text a save writes for each kind of change.
 public class TomlEditingTests {
+
+    [Theory]
+    [InlineData("2000-01-01T00:00:00+15:00")]
+    [InlineData("0001-01-01T00:00:00+01:00")]
+    [InlineData("9999-12-31T23:59:60Z")]
+    [InlineData("0000-02-29T10:20:30Z")]
+    public void ClrDateTimeConversionReturnsFalseForUnrepresentableNativeDates(string spelling) {
+        string source = "date = " + spelling;
+        using TomlDocument document = TomlDocument.Parse(source);
+        TomlNode date = document.Select("date")!;
+
+        Assert.True(date.TryGetValue<TomlDateTime>(out TomlDateTime native));
+        Assert.Equal(spelling, native.ToString());
+        Assert.False(date.TryGetValue<DateTimeOffset>(out _));
+        Assert.False(date.TryGetValue<DateTime>(out _));
+        Assert.Equal(source, document.ToString());
+    }
+
+    [Fact]
+    public void ChangingAnExistingDateRejectsAnUninitializedTomlValue() {
+        const string source = "date = 2024-02-29";
+        using TomlDocument document = TomlDocument.Parse(source);
+
+        Assert.Throws<ArgumentException>(() => document.Set("date", default(TomlDateTime)));
+
+        Assert.Equal(TomlDateTime.FromDate(2024, 2, 29), document.Select("date")!.GetValue<TomlDateTime>());
+        Assert.Equal(source, document.ToString());
+    }
+
     private static string Edit(string toml, Action<TomlDocument> edit) {
         using TomlDocument doc = TomlDocument.Parse(toml);
         edit(doc);

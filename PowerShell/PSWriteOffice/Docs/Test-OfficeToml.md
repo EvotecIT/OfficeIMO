@@ -11,23 +11,26 @@ Tests whether TOML files or text load, without changing them.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Test-OfficeToml [-Path] <string[]> [-Untrusted] [-Detailed] [<CommonParameters>]
+Test-OfficeToml [-Path] <string[]> [-Untrusted] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Test-OfficeToml -LiteralPath <string[]> [-Untrusted] [-Detailed] [<CommonParameters>]
+Test-OfficeToml -LiteralPath <string[]> [-Untrusted] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Test-OfficeToml -Text <string> [-Untrusted] [-Detailed] [<CommonParameters>]
+Test-OfficeToml -Text <string> [-Untrusted] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Returns $true or $false for each input, as Test-Json does. Detailed returns a result with the error's
 diagnostic code, message, and 1-based line and column. Loading checks all of TOML 1.1, including duplicate keys and
 the rules for defining tables; Untrusted applies the engine's limits for files from outside.
+
+JsonSchemaPath checks the loaded document against the specified local JSON Schema. Use Detailed to inspect
+positioned schema findings.
 
 ## EXAMPLES
 
@@ -45,13 +48,35 @@ Get-ChildItem ./crates -Recurse -Filter *.toml | Test-OfficeToml -Detailed |
 ```
 
 
+### EXAMPLE 3
+```powershell
+Test-OfficeToml ./pyproject.toml -JsonSchemaPath ./pyproject.schema.json -Detailed
+```
+
+
 ## PARAMETERS
 
 ### -Detailed
-Return a result with the error code and position instead of a Boolean.
+Return a result with error positions and schema findings instead of a Boolean.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Text
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -JsonSchemaPath
+A literal FileSystem path to a local JSON Schema file.
+
+```yaml
+Type: String
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:

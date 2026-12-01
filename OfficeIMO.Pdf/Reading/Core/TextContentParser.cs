@@ -421,6 +421,7 @@ internal static partial class TextContentParser {
         System.Func<string, string?>? baseFontForResource = null,
         System.Func<string, bool>? isType3FontResource = null,
         System.Func<string, string?>? drawingFontFamilyForResource = null,
+        System.Func<string, PdfFontResource?>? drawingFontForResource = null,
         System.Func<string, int?>? fontWeightForResource = null,
         System.Func<string, int?>? fontDescriptorFlagsForResource = null,
         PdfPageOptionalContentVisibility? optionalContentVisibility = null,
@@ -1653,7 +1654,7 @@ internal static partial class TextContentParser {
                     baseFontForResource?.Invoke(font),
                     spanClipPath,
                     paintOrder,
-                    drawingFontFamilyForResource?.Invoke(font),
+                    drawingFontForResource is null ? drawingFontFamilyForResource?.Invoke(font) : null,
                     pendingLineBreaks,
                     logicalLeadingSpace,
                     logicalTrailingSpace,
@@ -1690,7 +1691,8 @@ internal static partial class TextContentParser {
                     fontWeight: fontWeightForResource?.Invoke(font),
                     fontDescriptorFlags: fontDescriptorFlagsForResource?.Invoke(font),
                     embeddedLineBreakCounts: GetEmbeddedLineBreakCounts(rawText, normalizedText.Length),
-                    adoptEvidenceArrays: true);
+                    adoptEvidenceArrays: true,
+                    drawingFontSource: drawingFontForResource?.Invoke(font));
                 if (actualTextState is null && spanCharacterAdvances is null && transformedCharacterAdvances != null) {
                     span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetLeadingTrimmedBoundaries(
                         paintedText, spanText, transformedCharacterAdvances, characterAdvanceDirection);

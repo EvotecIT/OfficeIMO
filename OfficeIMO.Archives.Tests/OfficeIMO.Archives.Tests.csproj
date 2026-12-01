@@ -8,8 +8,13 @@
   </PropertyGroup>
   <ItemGroup>
     <None Update="Fixtures/IndependentZip/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentZipDeflate64/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentSevenZip/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentSevenZipBranchFilters/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentSevenZipDeflate/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentSevenZipEnvelope/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentRar5/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/IndependentRarLegacy/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentTar/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentPackages/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/IndependentZstandard/**" CopyToOutputDirectory="PreserveNewest" />

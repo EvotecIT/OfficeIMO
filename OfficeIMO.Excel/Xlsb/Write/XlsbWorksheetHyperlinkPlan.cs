@@ -1,6 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Xlsb.Projection;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
 
@@ -8,6 +9,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>Validates worksheet hyperlinks and builds their BIFF12 records and package relationships.</summary>
     internal sealed class XlsbWorksheetHyperlinkPlan {
         private const int BrtHLink = 494;
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const string HyperlinkRelationshipSuffix = "/hyperlink";
         private const string RelationshipsNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         private const int MaximumLocationLengthExclusive = 2_084;
@@ -73,26 +75,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             bool pruneOrphanedRelationships = false,
             IReadOnlyCollection<string>? reservedRelationshipIds = null) {
             ArgumentNullException.ThrowIfNull(sheet);
-            Worksheet worksheet = sheet.WorksheetRoot
-                ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
-            Hyperlinks[] containers = worksheet.Elements<Hyperlinks>().ToArray();
-            if (containers.Length > 1) {
+            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
+            List<OfficeXmlNode> containers = worksheet.Children(Spreadsheet, "hyperlinks").ToList();
+            if (containers.Count > 1) {
                 throw new NotSupportedException($"Native XLSB generation requires at most one hyperlinks element on worksheet '{sheet.Name}'.");
             }
 
-            HyperlinkRelationship[] packageRelationships = sheet.WorksheetPart.HyperlinkRelationships.ToArray();
-            var relationshipsById = new Dictionary<string, HyperlinkRelationship>(StringComparer.Ordinal);
-            foreach (HyperlinkRelationship relationship in packageRelationships) {
+            var relationshipsById = new Dictionary<string, Uri>(StringComparer.Ordinal);
+            foreach (var relationship in ExcelPartRef.WorksheetForMetadata(sheet).Hyperlinks()) {
                 if (string.IsNullOrWhiteSpace(relationship.Id)
                     || !relationship.IsExternal
                     || relationshipsById.ContainsKey(relationship.Id)) {
                     throw new NotSupportedException($"Native XLSB generation found an invalid hyperlink relationship on worksheet '{sheet.Name}'.");
                 }
-                relationshipsById.Add(relationship.Id, relationship);
+                relationshipsById.Add(relationship.Id, relationship.Target);
             }
 
-            if (containers.Length == 0) {
-                if (packageRelationships.Length != 0 && !pruneOrphanedRelationships) {
+            if (containers.Count == 0) {
+                if (relationshipsById.Count != 0 && !pruneOrphanedRelationships) {
                     throw new NotSupportedException($"Native XLSB generation found orphaned hyperlink relationships on worksheet '{sheet.Name}'.");
                 }
                 return new XlsbWorksheetHyperlinkPlan(
@@ -100,19 +100,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     Array.Empty<XlsbHyperlinkRelationship>());
             }
 
-            Hyperlinks container = containers[0];
+            OfficeXmlNode container = containers[0];
             EnsureOnlyAttributes(container, sheet.Name);
-            Hyperlink[] hyperlinks = container.Elements<Hyperlink>().ToArray();
-            if (hyperlinks.Length != container.ChildElements.Count) ThrowUnsupportedContent(container, sheet.Name);
+            List<OfficeXmlNode> hyperlinks = container.Children(Spreadsheet, "hyperlink").ToList();
+            if (hyperlinks.Count != container.Children().Count) ThrowUnsupportedContent(container, sheet.Name);
 
             var usedRelationshipIds = new HashSet<string>(StringComparer.Ordinal);
             var emittedRelationshipIds = new HashSet<string>(
                 reservedRelationshipIds ?? Array.Empty<string>(),
                 StringComparer.Ordinal);
             var emittedIdBySourceId = new Dictionary<string, string>(StringComparer.Ordinal);
-            var records = new List<XlsbGeneratedRecord>(hyperlinks.Length);
-            foreach (Hyperlink hyperlink in hyperlinks) {
-                string sourceRelationshipId = hyperlink.Id?.Value ?? string.Empty;
+            var records = new List<XlsbGeneratedRecord>(hyperlinks.Count);
+            foreach (OfficeXmlNode hyperlink in hyperlinks) {
+                string sourceRelationshipId = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id") ?? string.Empty;
                 string emittedRelationshipId = sourceRelationshipId;
                 if (sourceRelationshipId.Length != 0) {
                     if (!relationshipsById.ContainsKey(sourceRelationshipId)) {
@@ -139,13 +139,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 .OrderBy(pair => pair.Value, StringComparer.Ordinal)
                 .Select(pair => new XlsbHyperlinkRelationship(
                     pair.Value,
-                    relationshipsById[pair.Key].Uri.OriginalString))
+                    relationshipsById[pair.Key].OriginalString))
                 .ToArray();
             return new XlsbWorksheetHyperlinkPlan(records.AsReadOnly(), Array.AsReadOnly(relationships));
         }
 
         private static byte[] CreatePayload(
-            Hyperlink hyperlink,
+            OfficeXmlNode hyperlink,
             string relationshipId,
             string sheetName) {
             EnsureOnlyAttributes(
@@ -156,16 +156,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 "location",
                 "tooltip",
                 "display");
-            if (hyperlink.HasChildren) ThrowUnsupportedContent(hyperlink, sheetName);
-            if (!TryParseRange(hyperlink.Reference?.Value, out XlsbCellRange? range)) {
-                throw new NotSupportedException($"Native XLSB generation cannot encode hyperlink range '{hyperlink.Reference?.Value}' on worksheet '{sheetName}'.");
+            if (hyperlink.FirstChild.Exists) ThrowUnsupportedContent(hyperlink, sheetName);
+            if (!TryParseRange(hyperlink.Attribute("ref"), out XlsbCellRange? range)) {
+                throw new NotSupportedException($"Native XLSB generation cannot encode hyperlink range '{hyperlink.Attribute("ref")}' on worksheet '{sheetName}'.");
             }
 
-            string location = hyperlink.Location?.Value ?? string.Empty;
+            string location = hyperlink.Attribute("location") ?? string.Empty;
             if (relationshipId.Length == 0 && string.IsNullOrWhiteSpace(location)) {
                 throw new NotSupportedException($"Native XLSB generation found a hyperlink without an external target or internal location on worksheet '{sheetName}'.");
             }
-            string tooltip = hyperlink.Tooltip?.Value ?? string.Empty;
+            string tooltip = hyperlink.Attribute("tooltip") ?? string.Empty;
             if (location.Length >= MaximumLocationLengthExclusive) {
                 throw new NotSupportedException($"Native XLSB generation requires hyperlink locations shorter than 2,084 characters on worksheet '{sheetName}'.");
             }
@@ -181,7 +181,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteWideString(payload, relationshipId);
             WriteWideString(payload, location);
             WriteWideString(payload, tooltip);
-            WriteWideString(payload, hyperlink.Display?.Value ?? string.Empty);
+            WriteWideString(payload, hyperlink.Attribute("display") ?? string.Empty);
             return payload.ToArray();
         }
 
@@ -223,16 +223,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private static void EnsureOnlyAttributes(OpenXmlElement element, string sheetName, params string[] allowedNames) {
+        private static void EnsureOnlyAttributes(OfficeXmlNode element, string sheetName, params string[] allowedNames) {
             EnsureOnlyAttributes(element, sheetName, false, allowedNames);
         }
 
         private static void EnsureOnlyAttributes(
-            OpenXmlElement element,
+            OfficeXmlNode element,
             string sheetName,
             bool allowRelationshipId,
             params string[] allowedNames) {
-            OpenXmlAttribute? unsupported = XlsbOpenXmlAttributeValidator.FindUnsupported(
+            if (ExcelDocument.HasMiscellaneousPartChildren(element)) ThrowUnsupportedContent(element, sheetName);
+            OfficeXmlAttribute? unsupported = XlsbOpenXmlAttributeValidator.FindUnsupported(
                 element,
                 allowedNames,
                 attribute => allowRelationshipId
@@ -243,7 +244,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
-        private static void ThrowUnsupportedContent(OpenXmlElement element, string sheetName) =>
+        private static void ThrowUnsupportedContent(OfficeXmlNode element, string sheetName) =>
             throw new NotSupportedException($"Native XLSB generation does not yet support child content in worksheet element '{element.LocalName}' on worksheet '{sheetName}'.");
 
         private static void WriteWideString(Stream output, string value) {

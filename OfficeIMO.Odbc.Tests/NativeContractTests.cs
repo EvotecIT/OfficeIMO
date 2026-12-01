@@ -74,7 +74,7 @@ namespace OfficeIMO.Odbc.Tests {
             DataTable table = new();
             table.Columns.Add("Value", typeof(string));
             table.Rows.Add("abc");
-            StatementHandle statement = new(0) { Reader = table.CreateDataReader(), OnRow = true };
+            StatementHandle statement = new(0, new ConnectionHandle(0)) { Reader = table.CreateDataReader(), OnRow = true };
             using (statement.Reader) {
                 Assert.True(statement.Reader.Read());
                 char output = 'x';

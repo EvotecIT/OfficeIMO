@@ -8,6 +8,7 @@ internal sealed class OneNoteRevisionStoreObjectReadResult {
 }
 
 internal static class OneNoteRevisionStoreObjectReader {
+    private const uint GlobalIdIndexLimit = 0xFFFFFFU;
     private static readonly Guid FileDataHeader = new Guid("BDE316E7-2665-4511-A4C4-8D4D0B7A9EAC");
     private static readonly Guid FileDataFooter = new Guid("71FBA722-0F79-4A0B-BB13-899256426B24");
 
@@ -28,6 +29,7 @@ internal static class OneNoteRevisionStoreObjectReader {
         private readonly HashSet<OneNoteFileNodeList> _visited = new HashSet<OneNoteFileNodeList>();
         private readonly Dictionary<OneNoteExtendedGuid, OneNoteRevisionManifest> _knownRevisions = new Dictionary<OneNoteExtendedGuid, OneNoteRevisionManifest>();
         private readonly Dictionary<ExtendedGuidKey, OneNoteJcid> _knownJcids = new Dictionary<ExtendedGuidKey, OneNoteJcid>();
+        private int _globalIdEntryCount;
         private int _nextRoleAssociationOrder;
         private long _totalAssetBytes;
 
@@ -72,6 +74,7 @@ internal static class OneNoteRevisionStoreObjectReader {
                     case (ushort)OneNoteFileNodeId.RevisionManifestStart4:
                     case (ushort)OneNoteFileNodeId.RevisionManifestStart6:
                     case (ushort)OneNoteFileNodeId.RevisionManifestStart7:
+                        frame.IsReadingTocGlobalIds = false;
                         frame.CurrentRevision = ReadRevisionManifest(node);
                         frame.CurrentRevision.ObjectSpaceId = frame.CurrentObjectSpace;
                         frame.CurrentRevision.AddRoleAssociation(frame.CurrentRevision.ContextId, frame.CurrentRevision.Role, _nextRoleAssociationOrder++);
@@ -89,10 +92,18 @@ internal static class OneNoteRevisionStoreObjectReader {
                         break;
                     case (ushort)OneNoteFileNodeId.GlobalIdTableStart:
                     case (ushort)OneNoteFileNodeId.GlobalIdTableStart2:
-                        frame.StartGlobalIdTable();
+                        frame.StartGlobalIdTable(node);
+                        break;
+                    case (ushort)OneNoteFileNodeId.GlobalIdTableEnd:
+                    case (ushort)OneNoteFileNodeId.RevisionManifestEnd:
+                        frame.IsReadingTocGlobalIds = false;
                         break;
                     case (ushort)OneNoteFileNodeId.GlobalIdTableEntry:
                         ReadGlobalIdEntry(node, frame.GlobalIds);
+                        break;
+                    case (ushort)OneNoteFileNodeId.GlobalIdTableEntry2:
+                    case (ushort)OneNoteFileNodeId.GlobalIdTableEntry3:
+                        ReadCopiedGlobalIdEntries(node, frame);
                         break;
                     case (ushort)OneNoteFileNodeId.RootObjectReference2:
                     case (ushort)OneNoteFileNodeId.RootObjectReference3:
@@ -137,10 +148,21 @@ internal static class OneNoteRevisionStoreObjectReader {
             // Each table gets its own dictionary so property sets decoded later still see the table they were declared under.
             internal Dictionary<uint, Guid> GlobalIds { get; private set; } = new Dictionary<uint, Guid>();
             internal OneNotePropertySetDecoder? PropertySetDecoder { get; set; }
+            internal Dictionary<OneNoteExtendedGuid, Dictionary<uint, Guid>>? TocGlobalIdTables { get; private set; }
+            internal bool IsReadingTocGlobalIds { get; set; }
 
-            internal void StartGlobalIdTable() {
+            internal void StartGlobalIdTable(OneNoteFileNode node) {
                 GlobalIds = new Dictionary<uint, Guid>();
                 PropertySetDecoder = null;
+                IsReadingTocGlobalIds = node.RawId == (ushort)OneNoteFileNodeId.GlobalIdTableStart;
+                if (!IsReadingTocGlobalIds || CurrentRevision is not { } revision) return;
+                // A TOC can copy entries only from a prior revision in this manifest list.
+                TocGlobalIdTables ??= new Dictionary<OneNoteExtendedGuid, Dictionary<uint, Guid>>();
+                if (TocGlobalIdTables.ContainsKey(revision.Id)) {
+                    throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_TABLE",
+                        "A table-of-contents revision defines more than one global-identification table.", node.FileOffset);
+                }
+                TocGlobalIdTables.Add(revision.Id, GlobalIds);
             }
             internal OneNoteRevisionManifest? CurrentRevision { get; set; }
             internal OneNoteExtendedGuid? CurrentObjectSpace { get; set; }
@@ -188,16 +210,58 @@ internal static class OneNoteRevisionStoreObjectReader {
             revision.AddRoleAssociation(contextId, role, _nextRoleAssociationOrder++);
         }
 
-        private static void ReadGlobalIdEntry(OneNoteFileNode node, Dictionary<uint, Guid> globalIds) {
+        private void ReadGlobalIdEntry(OneNoteFileNode node, Dictionary<uint, Guid> globalIds) {
             byte[] data = node.GetEncodedBytes(20);
             OneNoteBinary.EnsureRange(data, 0, 20);
+            ReserveGlobalIdEntries(1, node.FileOffset);
             uint index = OneNoteBinary.ReadUInt32(data, 0);
-            if (index >= 0xFFFFFFU || globalIds.ContainsKey(index)) {
-                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_INDEX", "A global-identification table index is invalid or duplicated.", node.FileOffset);
-            }
             Guid identifier = OneNoteBinary.ReadGuid(data, 4);
+            AddGlobalId(globalIds, index, identifier, node.FileOffset);
+        }
+
+        private void ReadCopiedGlobalIdEntries(OneNoteFileNode node, ListFrame frame) {
+            bool isRange = node.RawId == (ushort)OneNoteFileNodeId.GlobalIdTableEntry3;
+            byte[] data = node.GetEncodedBytes(isRange ? 12 : 8);
+            uint source = OneNoteBinary.ReadUInt32(data, 0);
+            uint count = isRange ? OneNoteBinary.ReadUInt32(data, 4) : 1;
+            uint target = OneNoteBinary.ReadUInt32(data, isRange ? 8 : 4);
+            if (source >= GlobalIdIndexLimit || target >= GlobalIdIndexLimit ||
+                count == 0 || count > GlobalIdIndexLimit - source || count > GlobalIdIndexLimit - target) {
+                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_INDEX",
+                    "A copied global-identification table index or range is invalid.", node.FileOffset);
+            }
+            if (!frame.IsReadingTocGlobalIds || frame.CurrentRevision is not { DependencyId: { } dependency } revision ||
+                dependency.Equals(revision.Id) || frame.TocGlobalIdTables == null ||
+                !frame.TocGlobalIdTables.TryGetValue(dependency, out Dictionary<uint, Guid>? dependencyIds)) {
+                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_DEPENDENCY",
+                    "A copied global-identification entry has no table in its dependency revision.", node.FileOffset);
+            }
+            ReserveGlobalIdEntries(count, node.FileOffset);
+            for (uint offset = 0; offset < count; offset++) {
+                if (!dependencyIds.TryGetValue(source + offset, out Guid identifier)) {
+                    throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_DEPENDENCY",
+                        "The dependency revision is missing a copied global-identification entry.", node.FileOffset);
+                }
+                AddGlobalId(frame.GlobalIds, target + offset, identifier, node.FileOffset);
+            }
+        }
+
+        private void ReserveGlobalIdEntries(uint count, long fileOffset) {
+            if (count > (uint)(_options.MaxFileNodes - _globalIdEntryCount)) {
+                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_LIMIT",
+                    "The expanded global-identification table entry limit was exceeded.", fileOffset);
+            }
+            _globalIdEntryCount += (int)count;
+        }
+
+        private static void AddGlobalId(Dictionary<uint, Guid> globalIds, uint index, Guid identifier, long fileOffset) {
+            if (index >= GlobalIdIndexLimit || globalIds.ContainsKey(index)) {
+                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_INDEX",
+                    "A global-identification table index is invalid or duplicated.", fileOffset);
+            }
             if (identifier == Guid.Empty) {
-                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_GUID", "A global-identification table contains an empty GUID.", node.FileOffset + 4);
+                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_GUID",
+                    "A global-identification table contains an empty GUID.", fileOffset + 4);
             }
             globalIds.Add(index, identifier);
         }

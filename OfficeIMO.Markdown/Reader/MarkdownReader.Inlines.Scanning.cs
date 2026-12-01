@@ -143,50 +143,74 @@ internal static partial class MarkdownReader {
         return allowLinks && ContainsPotentialBareAutolinkSyntax(text, options);
     }
 
+    private static readonly char[] BareAutolinkMarkerCharacters = { ':', '.', '@' };
+
+    // One pass over the text: every bare autolink form contains ':' (schemes), '.' (www.) or '@' (email),
+    // so only those positions are compared against the enabled prefixes.
     private static bool ContainsPotentialBareAutolinkSyntax(string text, MarkdownLoadOptions options) {
         if (string.IsNullOrEmpty(text)) {
             return false;
         }
 
-        if (options.AutolinkUrls
-            && (text.IndexOf("http://", StringComparison.Ordinal) >= 0
-                || text.IndexOf("https://", StringComparison.Ordinal) >= 0)) {
-            return true;
+        bool urls = options.AutolinkUrls;
+        bool www = options.AutolinkWwwUrls;
+        bool schemes = options.AutolinkBareSchemeUrls;
+        bool emails = options.AutolinkEmails;
+        if (!urls && !www && !schemes && !emails) {
+            return false;
         }
 
-        if (options.AutolinkWwwUrls) {
-            var comparison = options.AutolinkRequireLowercaseWwwPrefix
-                ? StringComparison.Ordinal
-                : StringComparison.OrdinalIgnoreCase;
-            if (text.IndexOf("www.", comparison) >= 0) {
+        var wwwComparison = options.AutolinkRequireLowercaseWwwPrefix
+            ? StringComparison.Ordinal
+            : StringComparison.OrdinalIgnoreCase;
+        var schemeComparison = options.AutolinkRequireLowercaseBareSchemePrefix
+            ? StringComparison.Ordinal
+            : StringComparison.OrdinalIgnoreCase;
+        for (int index = text.IndexOfAny(BareAutolinkMarkerCharacters); index >= 0; index = text.IndexOfAny(BareAutolinkMarkerCharacters, index + 1)) {
+            char value = text[index];
+            if (value == '@') {
+                if (emails) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if (value == '.') {
+                if (www && EndsWithAt(text, index, "www", wwwComparison)) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            bool slashes = index + 2 < text.Length && text[index + 1] == '/' && text[index + 2] == '/';
+            if (urls && slashes
+                && (EndsWithAt(text, index, "http", StringComparison.Ordinal) || EndsWithAt(text, index, "https", StringComparison.Ordinal))) {
+                return true;
+            }
+
+            if (schemes
+                && (IsEnabledBareSchemeAt(text, index, options, "mailto", "mailto:", schemeComparison)
+                    || (slashes && IsEnabledBareSchemeAt(text, index, options, "ftp", "ftp://", schemeComparison))
+                    || IsEnabledBareSchemeAt(text, index, options, "tel", "tel:", schemeComparison)
+                    || IsEnabledBareSchemeAt(text, index, options, "xmpp", "xmpp:", schemeComparison))) {
                 return true;
             }
         }
 
-        if (options.AutolinkBareSchemeUrls
-            && (ContainsEnabledBareScheme(text, options, "mailto:")
-                || ContainsEnabledBareScheme(text, options, "ftp://")
-                || ContainsEnabledBareScheme(text, options, "tel:")
-                || ContainsEnabledBareScheme(text, options, "xmpp:"))) {
-            return true;
-        }
-
-        // A plain email autolink cannot exist without an at sign. The full parser
-        // performs the precise boundary and address validation when one is present.
-        return options.AutolinkEmails && text.IndexOf('@') >= 0;
+        return false;
     }
 
-    private static bool ContainsEnabledBareScheme(
+    private static bool EndsWithAt(string text, int index, string value, StringComparison comparison) =>
+        index >= value.Length && string.Compare(text, index - value.Length, value, 0, value.Length, comparison) == 0;
+
+    private static bool IsEnabledBareSchemeAt(
         string text,
+        int colonIndex,
         MarkdownLoadOptions options,
-        string scheme) {
-        if (!IsBareSchemePrefixEnabled(options, scheme)) {
-            return false;
-        }
-
-        var comparison = options.AutolinkRequireLowercaseBareSchemePrefix
-            ? StringComparison.Ordinal
-            : StringComparison.OrdinalIgnoreCase;
-        return text.IndexOf(scheme, comparison) >= 0;
-    }
+        string name,
+        string scheme,
+        StringComparison comparison) =>
+        EndsWithAt(text, colonIndex, name, comparison) && IsBareSchemePrefixEnabled(options, scheme);
 }

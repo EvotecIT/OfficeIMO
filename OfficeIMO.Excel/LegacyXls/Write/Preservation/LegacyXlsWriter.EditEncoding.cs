@@ -104,11 +104,11 @@ internal static partial class LegacyXlsWriter {
             }
         }
         if (structure != null) foreach (var binding in structure.Bindings.Where(binding => binding.Original == null)) {
-            if (binding.Part is not DocumentFormat.OpenXml.Packaging.WorksheetPart) throw new NotSupportedException("Only new worksheets can be added through native legacy editing.");
+            if (binding.Part.Kind != ExcelPartKind.Worksheet) throw new NotSupportedException("Only new worksheets can be added through native legacy editing.");
             int index = Array.FindIndex(sheets, sheet => sheet.Name == binding.Name);
             var sheet = sheets[index];
             LegacyXlsWritePreflight.ThrowIfUnsupported(sheet, index, sharedStrings, fonts, names);
-            if (sheet.WorksheetPart.Parts.Any()) throw new NotSupportedException("New native worksheets cannot introduce relationship-backed content into a retained workbook graph.");
+            if (ExcelPartRef.Worksheet(sheet).Parts.Any()) throw new NotSupportedException("New native worksheets cannot introduce relationship-backed content into a retained workbook graph.");
             var cells = convertedBySheet.TryGetValue(binding.Name, out var existing) ? existing : new List<LegacyXlsCell>();
             cells.Sort((left, right) => left.Row == right.Row ? left.Column.CompareTo(right.Column) : left.Row.CompareTo(right.Row));
             using var output = new MemoryStream();

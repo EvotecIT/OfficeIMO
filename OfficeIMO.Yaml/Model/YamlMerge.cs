@@ -1,3 +1,5 @@
+using OfficeIMO.Json;
+
 namespace OfficeIMO.Yaml;
 
 /// <summary>
@@ -323,7 +325,14 @@ internal sealed class YamlMerge {
     private bool AssignScalar(Slot slot, YamlScalar target, YamlNode overlay, YamlScalar incoming) {
         Data(target, out YamlScalarKind kind, out string text, out string? tag);
         Data(incoming, out YamlScalarKind newKind, out string newText, out string? newTag);
-        if (kind == newKind && text == newText && tag == newTag) return false;
+        if (_options.MergePatch && newKind is YamlScalarKind.Integer or YamlScalarKind.Float) {
+            if (kind == newKind && YamlSchemaResolver.ExactNumbersEqual(target, incoming)) return false;
+            if (newKind == YamlScalarKind.Float && YamlSchemaResolver.TryParseExactNumber(incoming, out JsonExactNumber exact)) {
+                newText = exact.Mantissa.IsZero && incoming.ValueSpan[0] == '-' ? "-0.0" : YamlScalarFormat.Format(exact);
+            }
+        } else if (kind == newKind && text == newText && tag == newTag) {
+            return false;
+        }
         // A custom tag, or an integer beyond 64 bits, is copied as written rather than re-spelled.
         if (newTag is not null || (newKind == YamlScalarKind.Integer && !long.TryParse(newText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _))) {
             return Put(slot, Copy(overlay, keepAnchor: true, comments: false), slot.Current);
@@ -476,6 +485,13 @@ internal sealed class YamlMerge {
                     && (YamlSchemaResolver.Resolve(value.AsSpan(), baseSchema) != kind || !SameNumber(scalar, kind, baseSchema))) {
                     // The base schema reads the spelling differently (yes under YAML 1.1 is a string under 1.2, and 010 is
                     // 8 under 1.1 but 10 under 1.2): write the value.
+                    if (kind == YamlScalarKind.Integer && YamlSchemaResolver.TryParseBigInteger(scalar.ValueSpan, scalar.NumericSchema, out System.Numerics.BigInteger integer)) {
+                        return new YamlScalar(integer.ToString(CultureInfo.InvariantCulture), YamlStyle.Plain);
+                    }
+                    if (kind == YamlScalarKind.Float && YamlSchemaResolver.TryParseExactNumber(scalar, out JsonExactNumber exact)) {
+                        string text = exact.Mantissa.IsZero && scalar.ValueSpan[0] == '-' ? "-0.0" : YamlScalarFormat.Format(exact);
+                        return new YamlScalar(text, YamlStyle.Plain);
+                    }
                     Data(scalar, out _, out string canonical, out _);
                     return new YamlScalar(canonical, YamlStyle.Plain);
                 }
@@ -490,15 +506,9 @@ internal sealed class YamlMerge {
     private static bool SameNumber(YamlScalar scalar, YamlScalarKind kind, YamlSchema baseSchema) {
         ReadOnlySpan<char> text = scalar.ValueSpan;
         YamlSchema own = scalar.NumericSchema, target = baseSchema == YamlSchema.Failsafe ? YamlSchema.Core : baseSchema;
-        if (kind == YamlScalarKind.Integer) {
-            bool parsed = YamlSchemaResolver.TryParseInt64(text, own, out long value);
-            bool parsedThere = YamlSchemaResolver.TryParseInt64(text, target, out long valueThere);
-            return parsed == parsedThere && value == valueThere;
-        }
-        if (kind == YamlScalarKind.Float) {
-            bool parsed = YamlSchemaResolver.TryParseDouble(text, own, out double value);
-            bool parsedThere = YamlSchemaResolver.TryParseDouble(text, target, out double valueThere);
-            return parsed == parsedThere && value.Equals(valueThere);
+        if (kind is YamlScalarKind.Integer or YamlScalarKind.Float) {
+            if (own == target) return true;
+            return YamlSchemaResolver.ExactNumbersEqual(scalar, text, target, kind);
         }
         return true;
     }
@@ -649,12 +659,15 @@ internal sealed class YamlMerge {
         }
     }
 
-    private static bool Equal(YamlNode left, YamlNode right, ref int budget) {
+    private bool Equal(YamlNode left, YamlNode right, ref int budget) {
         left = left.Resolved;
         right = right.Resolved;
         if (--budget < 0) return false;
         switch (left) {
             case YamlScalar scalar when right is YamlScalar other:
+                if (_options.MergePatch && scalar.Kind is YamlScalarKind.Integer or YamlScalarKind.Float && scalar.Kind == other.Kind) {
+                    return YamlSchemaResolver.ExactNumbersEqual(scalar, other);
+                }
                 Data(scalar, out YamlScalarKind kind, out string text, out string? tag);
                 Data(other, out YamlScalarKind otherKind, out string otherText, out string? otherTag);
                 return kind == otherKind && text == otherText && tag == otherTag;

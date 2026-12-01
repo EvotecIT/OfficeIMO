@@ -80,6 +80,29 @@ public class TomlJsonSchemaTests {
         Assert.Equal(new[] { "/local", "/clock" }, document.Validate(schema).Findings.Select(f => f.InstancePath));
     }
 
+    [Theory]
+    [InlineData("nan")]
+    [InlineData("-inf")]
+    public void SchemaValidationReportsNonFiniteNumbersWithoutChangingTheLegacyProjection(string number) {
+        using TomlDocument document = TomlDocument.Parse("[[records]]\n\"bound/limit\" = " + number + "\n");
+        JsonSchema schema = JsonSchema.Parse("""
+            {"properties":{"records":{"items":{"properties":{"bound/limit":{"type":"number"}}}}}}
+            """);
+
+        JsonSchemaValidationResult result = document.Validate(schema);
+
+        Assert.False(result.IsValid);
+        JsonSchemaFinding finding = Assert.Single(result.Findings);
+        Assert.Equal("projection", finding.Keyword);
+        Assert.Equal("/records/0/bound~1limit", finding.InstancePath);
+        Assert.Equal((2, 17), (finding.Line, finding.Column));
+        Assert.Same(document.Root["records"].AsTableArray()[0]["bound/limit"], finding.Source);
+
+        JsonData legacy = document.ToJsonData().Properties[0].Value.Items[0].Properties[0].Value;
+        Assert.Equal(JsonDataKind.Number, legacy.Kind);
+        Assert.True(number == "nan" ? double.IsNaN(legacy.GetDouble()) : double.IsNegativeInfinity(legacy.GetDouble()));
+    }
+
     [Fact]
     public void DeeplyNestedEditedArraysFailToConvert() {
         TomlDocument document = TomlDocument.Create();
