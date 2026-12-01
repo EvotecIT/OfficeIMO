@@ -17,6 +17,16 @@ RARLAB RAR 7.23 (arm64 macOS) wrote `harbour.cbr` with
 `rar a -ma5 -m0 harbour.cbr ComicInfo.xml cover.png page10.png page2.png`.
 All members are stored at the root. The producer's `rar t harbour.cbr` passed.
 
+Linux RAR 6.24 wrote the same four members to `harbour-legacy.cbr` with
+`rar a -cfg- -idq -ep1 -ma4 -m0 -s- -ts- harbour-legacy.cbr page10.png ComicInfo.xml cover.png page2.png`.
+The source files had mode `0644` and modification time 1577836800 in UTC.
+`harbour-legacy-compressed.cbr` uses `-m5` with the same inputs and tests
+rejection of compressed legacy page members. Windows bsdtar extracted every
+member of both archives byte for byte against the original CBZ.
+The stored and compressed archives have SHA-256
+`cecde9903585708ecc655bcb3ee2f3c441dd049325efbe0466ba0b1486f08ba6` and
+`4233b70ed0c54859528af1d4d60af13ed2071445ece32e7fb52e30f83a38d9a8`, respectively.
+
 [RARLAB's fixture manifest](rar5-provenance.json) records the stored and
 compressed CBR commands, producer version and SHA-256 checksums. To regenerate
 the RAR samples, run `Build/Generate-Rar5Fixtures.py` with paths to the official

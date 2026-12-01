@@ -6,10 +6,10 @@ namespace OfficeIMO.Comic;
 
 /// <summary>Exports comic archives as deterministic CBZ files.</summary>
 public static partial class ComicWriter {
-    /// <summary>Reads supported comic pages from CBZ, CBT, CB7 or RAR5 CBR and writes a CBZ with the same page paths,
+    /// <summary>Reads supported comic pages from CBZ, CBT, CB7 or CBR and writes a CBZ with the same page paths,
     /// original image bytes and valid root ComicInfo metadata. The report identifies excluded files, including dot-prefixed
     /// names and files under __MACOSX. Both streams remain open. A seekable destination is replaced and rewound on success.
-    /// CBT, CB7 and RAR5 CBR export stage on disk and support explicitly raised limits. CBZ and ZIP-backed CBR retain the 128 MiB staging cap.</summary>
+    /// CBT, CB7 and RAR-backed CBR export stage on disk and support explicitly raised limits. CBZ and ZIP-backed CBR retain the 128 MiB staging cap.</summary>
     /// <exception cref="InvalidDataException">The input has an invalid page, or the staged output exceeds the byte limit.</exception>
     /// <exception cref="OfficeConversionException">A reported omission is disallowed by <paramref name="failOnLoss"/>.</exception>
     public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
