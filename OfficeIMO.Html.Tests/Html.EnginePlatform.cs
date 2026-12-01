@@ -163,16 +163,40 @@ public partial class Html {
     [Fact]
     public void HtmlSupportMatrix_CheckedInArtifactMatchesExecutableContracts() {
         string outputPath = Path.Combine(AppContext.BaseDirectory, "Docs", "officeimo.html-support-matrix.md");
+        string expected = HtmlSupportMatrixWriter.ToMarkdown() + HtmlWptMeasurementMarkdown(
+            Path.Combine(AppContext.BaseDirectory, "Build", "html-wpt-reftests.json"));
         if (string.Equals(Environment.GetEnvironmentVariable("OFFICEIMO_UPDATE_HTML_SUPPORT_MATRIX"), "1", StringComparison.Ordinal)) {
             outputPath = Environment.GetEnvironmentVariable("OFFICEIMO_HTML_SUPPORT_MATRIX_OUTPUT")
                 ?? throw new InvalidOperationException("Run Build/Export-HtmlSupportMatrix.ps1 to select the generated source path.");
-            HtmlSupportMatrixWriter.WriteMarkdown(outputPath);
+            File.WriteAllText(outputPath, expected);
         }
 
         Assert.True(File.Exists(outputPath),
             "Generated HTML support matrix is missing. Run Build/Export-HtmlSupportMatrix.ps1.");
         string actual = File.ReadAllText(outputPath).Replace("\r\n", "\n");
-        Assert.Equal(HtmlSupportMatrixWriter.ToMarkdown(), actual);
+        Assert.Equal(expected, actual);
+    }
+
+    private static string HtmlWptMeasurementMarkdown(string path) {
+        using JsonDocument measurement = JsonDocument.Parse(File.ReadAllText(path));
+        JsonElement manifest = measurement.RootElement;
+        string revision = manifest.GetProperty("wptRevision").GetString()!;
+        string platform = manifest.GetProperty("platform").GetString()!;
+        string architecture = manifest.GetProperty("architecture").GetString()!;
+        JsonElement total = manifest.GetProperty("total");
+        int passes = total.GetProperty("pass").GetInt32();
+        int failures = total.GetProperty("fail").GetInt32();
+        int errors = total.GetProperty("error").GetInt32();
+        int unsupported = total.GetProperty("unsupported").GetInt32();
+        int selected = total.GetProperty("selected").GetInt32();
+        int printCases = total.GetProperty("printCases").GetInt32();
+        string rate = (passes / (double)(passes + failures)).ToString("P2", System.Globalization.CultureInfo.InvariantCulture);
+        return "\n## Measured external rendering evidence\n\n"
+            + "Pass rate uses cases that produced a pass or fail. The selected count also includes errors and unsupported cases.\n\n"
+            + "| Workload | WPT revision | Platform | Selected | Print cases | Pass | Fail | Error | Unsupported | Pass rate |\n"
+            + "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n"
+            + $"| [Selected reftest subset](../Build/HtmlWptReftests/README.md) | `{revision}` | {platform} {architecture} | {selected} | {printCases} | {passes} | {failures} | {errors} | {unsupported} | {rate} |\n\n"
+            + "[Per-directory results and run settings](../Build/html-wpt-reftests.json) describe the static OfficeIMO rendering run.\n";
     }
 
     [Fact]
