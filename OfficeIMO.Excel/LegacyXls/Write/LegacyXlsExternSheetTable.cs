@@ -1,9 +1,11 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsExternSheetTable {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+        private const int Relationships = OfficeXmlNamespaces.Relationships;
         private const string ExternalLinkPathRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath";
 
         private ushort[]? _preservedSheetIndexes;
@@ -126,11 +128,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 BuildPayload(entries));
         }
 
-        internal static bool SupportsDeclaredExternalWorkbookLinks(WorkbookPart workbookPart, out string? reason) {
+        internal static bool SupportsDeclaredExternalWorkbookLinks(object workbookPart, out string? reason) {
             ArgumentNullException.ThrowIfNull(workbookPart);
 
             return TryCollectDeclaredExternalWorkbookReferences(
-                workbookPart,
+                ExcelPartRef.FromSdk(workbookPart),
                 new Dictionary<string, ExternalWorkbookReference>(StringComparer.OrdinalIgnoreCase),
                 out reason);
         }
@@ -189,7 +191,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static IReadOnlyList<ExternalWorkbookReference> CollectExternalWorkbookReferences(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
             var references = new Dictionary<string, ExternalWorkbookReference>(StringComparer.OrdinalIgnoreCase);
-            if (!TryCollectDeclaredExternalWorkbookReferences(document.WorkbookPartRoot, references, out string? reason)) {
+            if (!TryCollectDeclaredExternalWorkbookReferences(ExcelPartRef.Workbook(document), references, out string? reason)) {
                 throw new NotSupportedException($"Native XLS saving does not support {reason ?? "external workbook link metadata"}.");
             }
 
@@ -231,46 +233,29 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryCollectDeclaredExternalWorkbookReferences(
-            WorkbookPart workbookPart,
+            ExcelPartRef workbookPart,
             Dictionary<string, ExternalWorkbookReference> references,
             out string? reason) {
             reason = null;
-            Workbook? workbook = workbookPart.Workbook;
-            if (workbook == null) {
-                return true;
-            }
+            OfficeXmlNode workbook = workbookPart.Root;
+            if (workbook.IsNone) return true;
 
-            ExternalReferences? externalReferences = workbook.ExternalReferences;
-            List<ExternalReference> referenceElements = externalReferences?.Elements<ExternalReference>().ToList() ?? new List<ExternalReference>();
-            HashSet<OpenXmlPart> referencedParts = new HashSet<OpenXmlPart>();
-            foreach (ExternalReference referenceElement in referenceElements) {
-                string? relationshipId = referenceElement.Id?.Value;
-                if (string.IsNullOrWhiteSpace(relationshipId)) {
-                    reason = "external workbook links";
-                    return false;
-                }
-
-                OpenXmlPart part;
-                try {
-                    part = workbookPart.GetPartById(relationshipId!);
-                } catch (ArgumentOutOfRangeException) {
-                    reason = "external workbook links";
-                    return false;
-                }
-
-                if (part is not ExternalWorkbookPart externalWorkbookPart) {
+            var referencedParts = new HashSet<ExcelPartRef>();
+            OfficeXmlNode externalReferences = workbook.Child(Spreadsheet, "externalReferences");
+            foreach (OfficeXmlNode entry in externalReferences.Children(Spreadsheet, "externalReference")) {
+                string? relationshipId = entry.Attribute(Relationships, "id");
+                ExcelPartRef externalWorkbookPart = workbookPart.GetPartById(relationshipId);
+                if (externalWorkbookPart.Kind != ExcelPartKind.ExternalWorkbook) {
                     reason = "external workbook links";
                     return false;
                 }
 
                 referencedParts.Add(externalWorkbookPart);
-                if (!TryCollectDeclaredExternalWorkbookReference(externalWorkbookPart, references, out reason)) {
-                    return false;
-                }
+                if (!TryCollectDeclaredExternalWorkbookReference(externalWorkbookPart, references, out reason)) return false;
             }
 
-            foreach (ExternalWorkbookPart externalWorkbookPart in workbookPart.GetPartsOfType<ExternalWorkbookPart>()) {
-                if (!referencedParts.Contains(externalWorkbookPart)) {
+            foreach (ExcelPartRef linkedWorkbook in workbookPart.PartsOfKind(ExcelPartKind.ExternalWorkbook)) {
+                if (!referencedParts.Contains(linkedWorkbook)) {
                     reason = "external workbook links";
                     return false;
                 }
@@ -280,43 +265,42 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryCollectDeclaredExternalWorkbookReference(
-            ExternalWorkbookPart externalWorkbookPart,
+            ExcelPartRef externalWorkbookPart,
             Dictionary<string, ExternalWorkbookReference> references,
             out string? reason) {
             reason = null;
-            ExternalLink? externalLink = externalWorkbookPart.ExternalLink;
-            if (externalLink == null) {
+            OfficeXmlNode externalLink = externalWorkbookPart.Root;
+            if (externalLink.IsNone) {
                 reason = "external workbook links";
                 return false;
             }
 
-            ExternalBook? externalBook = externalLink.GetFirstChild<ExternalBook>();
-            if (externalBook == null || externalLink.ChildElements.Any(child => child is not ExternalBook)) {
+            OfficeXmlNode externalBook = externalLink.Child(Spreadsheet, "externalBook");
+            if (externalBook.IsNone || externalLink.Children().ToList().Any(child => !child.Is(Spreadsheet, "externalBook"))) {
                 reason = "external workbook link metadata";
                 return false;
             }
 
-            if (externalBook.ChildElements.Any(child => child is not DocumentFormat.OpenXml.Spreadsheet.SheetNames && child is not ExternalDefinedNames)) {
+            if (externalBook.Children().ToList().Any(child => !child.Is(Spreadsheet, "sheetNames") && !child.Is(Spreadsheet, "definedNames"))) {
                 reason = "external workbook link metadata";
                 return false;
             }
 
-            string? relationshipId = externalBook.Id?.Value;
+            string? relationshipId = externalBook.Attribute(Relationships, "id");
             if (string.IsNullOrWhiteSpace(relationshipId)) {
                 reason = "external workbook links";
                 return false;
             }
 
-            ExternalRelationship? relationship = externalWorkbookPart.ExternalRelationships
-                .FirstOrDefault(candidate => string.Equals(candidate.Id, relationshipId, StringComparison.Ordinal));
+            var relationship = externalWorkbookPart.GetExternalRelationship(relationshipId!);
             if (relationship == null
-                || !string.Equals(relationship.RelationshipType, ExternalLinkPathRelationshipType, StringComparison.Ordinal)
-                || string.IsNullOrWhiteSpace(relationship.Uri.OriginalString)) {
+                || !string.Equals(relationship.Value.Type, ExternalLinkPathRelationshipType, StringComparison.Ordinal)
+                || string.IsNullOrWhiteSpace(relationship.Value.Target.OriginalString)) {
                 reason = "external workbook links";
                 return false;
             }
 
-            string target = relationship.Uri.OriginalString;
+            string target = relationship.Value.Target.OriginalString;
             if (!IsValidExternalWorkbookToken(target)) {
                 reason = "external workbook links";
                 return false;
@@ -328,10 +312,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             List<string> sheetNames = new List<string>();
-            SheetNames? declaredSheetNames = externalBook.GetFirstChild<SheetNames>();
-            if (declaredSheetNames != null) {
-                foreach (SheetName sheetName in declaredSheetNames.Elements<SheetName>()) {
-                    string? value = sheetName.Val?.Value;
+            OfficeXmlNode declaredSheetNames = externalBook.Child(Spreadsheet, "sheetNames");
+            if (declaredSheetNames.Exists) {
+                foreach (OfficeXmlNode sheetName in declaredSheetNames.Children(Spreadsheet, "sheetName")) {
+                    string? value = sheetName.Attribute("val");
                     if (!IsValidExternalSheetToken(value)) {
                         reason = "external workbook sheet names";
                         return false;
@@ -342,19 +326,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            ExternalDefinedNames? declaredNames = externalBook.GetFirstChild<ExternalDefinedNames>();
-            if (declaredNames != null) {
-                foreach (ExternalDefinedName definedName in declaredNames.Elements<ExternalDefinedName>()) {
-                    string? name = definedName.Name?.Value;
+            OfficeXmlNode declaredNames = externalBook.Child(Spreadsheet, "definedNames");
+            if (declaredNames.Exists) {
+                foreach (OfficeXmlNode definedName in declaredNames.Children(Spreadsheet, "definedName")) {
+                    string? name = definedName.Attribute("name");
                     if (!IsValidExternalNameOperand(name ?? string.Empty) || IsBuiltInExternalDefinedName(name!)) {
                         reason = "external workbook defined names";
                         return false;
                     }
 
                     string? localSheetName = null;
-                    if (definedName.SheetId?.HasValue == true) {
-                        uint sheetId = definedName.SheetId.Value;
-                        if (sheetId >= sheetNames.Count || sheetId > ushort.MaxValue) {
+                    if (definedName.Attribute("sheetId") is string rawSheetId) {
+                        if (!uint.TryParse(rawSheetId, System.Globalization.NumberStyles.Integer,
+                                System.Globalization.CultureInfo.InvariantCulture, out uint sheetId)
+                            || sheetId >= sheetNames.Count || sheetId > ushort.MaxValue) {
                             reason = "external workbook defined names";
                             return false;
                         }
@@ -374,40 +359,24 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static IEnumerable<string> EnumerateFormulaTexts(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
-            DefinedNames? definedNames = document.WorkbookRoot.DefinedNames;
-            if (definedNames != null) {
-                foreach (DefinedName definedName in definedNames.Elements<DefinedName>()) {
-                    yield return definedName.Text ?? string.Empty;
-                }
-            }
+            IReadOnlyList<string> definedNames = document.ReadWorkbookMarkup(workbook =>
+                workbook.Child(Spreadsheet, "definedNames").Children(Spreadsheet, "definedName")
+                    .ToList().Select(name => name.InnerText).ToArray());
+            foreach (string formula in definedNames) yield return formula;
 
             foreach (ExcelSheet sheet in sheets) {
-                Worksheet? worksheet = sheet.WorksheetRoot;
-                if (worksheet == null) {
-                    continue;
+                OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+                if (worksheet.IsNone) continue;
+                OfficeXmlNode validations = worksheet.Child(Spreadsheet, "dataValidations");
+                foreach (OfficeXmlNode validation in validations.Children(Spreadsheet, "dataValidation")) {
+                    foreach (OfficeXmlNode formula in validation.Children(Spreadsheet, "formula1")) yield return formula.InnerText;
+                    foreach (OfficeXmlNode formula in validation.Children(Spreadsheet, "formula2")) yield return formula.InnerText;
                 }
-
-                DataValidations? validations = worksheet.GetFirstChild<DataValidations>();
-                if (validations != null) {
-                    foreach (DataValidation validation in validations.Elements<DataValidation>()) {
-                        foreach (Formula1 formula in validation.Elements<Formula1>()) {
-                            yield return formula.Text ?? string.Empty;
-                        }
-
-                        foreach (Formula2 formula in validation.Elements<Formula2>()) {
-                            yield return formula.Text ?? string.Empty;
-                        }
+                foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
+                    foreach (OfficeXmlNode rule in formatting.Children(Spreadsheet, "cfRule")) {
+                        foreach (OfficeXmlNode formula in rule.Children(Spreadsheet, "formula")) yield return formula.InnerText;
                     }
                 }
-
-                foreach (ConditionalFormatting conditionalFormatting in worksheet.Elements<ConditionalFormatting>()) {
-                    foreach (ConditionalFormattingRule rule in conditionalFormatting.Elements<ConditionalFormattingRule>()) {
-                        foreach (Formula formula in rule.Elements<Formula>()) {
-                            yield return formula.Text ?? string.Empty;
-                        }
-                    }
-                }
-
                 foreach (ExcelGridCell cell in ExcelWorksheetScan.FormulaCells(sheet.GetOrCreateSheetData())) {
                     yield return cell.CellFormula?.Text ?? string.Empty;
                 }
@@ -504,69 +473,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        private static IEnumerable<(int FirstSheetIndex, int LastSheetIndex)> EnumerateFormulaSheetRanges(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
-            DefinedNames? definedNames = document.WorkbookRoot.DefinedNames;
-            if (definedNames != null) {
-                foreach (DefinedName definedName in definedNames.Elements<DefinedName>()) {
-                    foreach ((int firstSheetIndex, int lastSheetIndex) in EnumerateFormulaSheetRanges(definedName.Text ?? string.Empty, sheets)) {
-                        yield return (firstSheetIndex, lastSheetIndex);
-                    }
-                }
-            }
-
-            foreach (ExcelSheet sheet in sheets) {
-                Worksheet? worksheet = sheet.WorksheetRoot;
-                if (worksheet == null) {
-                    continue;
-                }
-
-                DataValidations? validations = worksheet.GetFirstChild<DataValidations>();
-                if (validations != null) {
-                    foreach (DataValidation validation in validations.Elements<DataValidation>()) {
-                        foreach ((int firstSheetIndex, int lastSheetIndex) in EnumerateDataValidationFormulaSheetRanges(validation, sheets)) {
-                            yield return (firstSheetIndex, lastSheetIndex);
-                        }
-                    }
-                }
-
-                foreach (ConditionalFormatting conditionalFormatting in worksheet.Elements<ConditionalFormatting>()) {
-                    foreach ((int firstSheetIndex, int lastSheetIndex) in EnumerateConditionalFormattingFormulaSheetRanges(conditionalFormatting, sheets)) {
-                        yield return (firstSheetIndex, lastSheetIndex);
-                    }
-                }
-
-                foreach (ExcelGridCell cell in ExcelWorksheetScan.FormulaCells(sheet.GetOrCreateSheetData())) {
-                    string formulaText = cell.CellFormula?.Text ?? string.Empty;
-                    foreach ((int firstSheetIndex, int lastSheetIndex) in EnumerateFormulaSheetRanges(formulaText, sheets)) {
-                        yield return (firstSheetIndex, lastSheetIndex);
-                    }
-                }
-            }
-        }
-
-        private static IEnumerable<(int FirstSheetIndex, int LastSheetIndex)> EnumerateConditionalFormattingFormulaSheetRanges(ConditionalFormatting conditionalFormatting, IReadOnlyList<ExcelSheet> sheets) {
-            foreach (ConditionalFormattingRule rule in conditionalFormatting.Elements<ConditionalFormattingRule>()) {
-                foreach (Formula formula in rule.Elements<Formula>()) {
-                    foreach ((int firstSheetIndex, int lastSheetIndex) in EnumerateFormulaSheetRanges(formula.Text ?? string.Empty, sheets)) {
-                        yield return (firstSheetIndex, lastSheetIndex);
-                    }
-                }
-            }
-        }
-
-        private static IEnumerable<(int FirstSheetIndex, int LastSheetIndex)> EnumerateDataValidationFormulaSheetRanges(DataValidation validation, IReadOnlyList<ExcelSheet> sheets) {
-            foreach (Formula1 formula in validation.Elements<Formula1>()) {
-                foreach ((int firstSheetIndex, int lastSheetIndex) in EnumerateFormulaSheetRanges(formula.Text ?? string.Empty, sheets)) {
-                    yield return (firstSheetIndex, lastSheetIndex);
-                }
-            }
-
-            foreach (Formula2 formula in validation.Elements<Formula2>()) {
-                foreach ((int firstSheetIndex, int lastSheetIndex) in EnumerateFormulaSheetRanges(formula.Text ?? string.Empty, sheets)) {
-                    yield return (firstSheetIndex, lastSheetIndex);
-                }
-            }
-        }
+        private static IEnumerable<(int FirstSheetIndex, int LastSheetIndex)> EnumerateFormulaSheetRanges(
+            ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) =>
+            EnumerateFormulaTexts(document, sheets).SelectMany(formula => EnumerateFormulaSheetRanges(formula, sheets));
 
         private static IEnumerable<(int FirstSheetIndex, int LastSheetIndex)> EnumerateFormulaSheetRanges(string formulaText, IReadOnlyList<ExcelSheet> sheets) {
             if (formulaText.IndexOf('!') < 0) {

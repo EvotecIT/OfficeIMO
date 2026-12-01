@@ -310,7 +310,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (var cachePart in GetWorkbookPivotCacheDefinitionParts()) {
-                PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+                PivotXml.WorksheetSource? source = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?.WorksheetSource;
                 if (source?.Reference is string reference
                     && string.IsNullOrWhiteSpace(source.Id)
                     && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)
@@ -350,7 +350,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?
                     .Consolidation?.RangeSets?.Elements<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
                     if (string.IsNullOrWhiteSpace(rangeSet.Id)
                         && string.Equals(rangeSet.Sheet, Name, StringComparison.OrdinalIgnoreCase)
@@ -594,8 +594,8 @@ namespace OfficeIMO.Excel {
                     ValidateReferenceListDoesNotOverflow(filter.Attribute("ref"), firstRow, count);
                 }
             }
-            foreach (QueryTablePart part in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {
-                foreach (string? reference in QueryTableSortStates(OfficeXmlNode.FromSdk(part.QueryTable)).SelectMany(SortStateReferences)) {
+            foreach (ExcelPartRef part in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.WorksheetForMetadata(this))) {
+                foreach (string? reference in QueryTableSortStates(part.Root).SelectMany(SortStateReferences)) {
                     ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
                 }
             }
@@ -630,8 +630,8 @@ namespace OfficeIMO.Excel {
                 ValidateReferenceListDoesNotOverflow(reference.Text, firstRow, count);
             }
 
-            foreach (Break pageBreak in WorksheetRoot.MetadataDescendants<RowBreaks>().SelectMany(rowBreaks => rowBreaks.Elements<Break>())) {
-                if (pageBreak.Id?.Value is uint row && row <= ExcelA1.MaxRows
+            foreach (OfficeXmlNode pageBreak in StructuralPageBreakNodes(WorksheetMetadataRoot, isRowBreak: true)) {
+                if (pageBreak.UInt32Attribute("id") is uint row && row <= ExcelA1.MaxRows
                     && row >= firstRow && (long)row + count > ExcelA1.MaxRows) {
                     throw new InvalidOperationException("Inserting rows would move a page break beyond Excel's row limit.");
                 }
@@ -654,15 +654,14 @@ namespace OfficeIMO.Excel {
         }
 
         private void ValidatePivotReferenceCapacity(int firstRow, int count) {
-            foreach (DocumentFormat.OpenXml.Packaging.PivotTableCacheDefinitionPart cachePart
-                in GetWorkbookPivotCacheDefinitionParts()) {
-                PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+            foreach (ExcelPartRef cachePart in GetWorkbookPivotCacheDefinitionParts()) {
+                PivotXml.WorksheetSource? source = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?.WorksheetSource;
                 if (source != null
                     && string.IsNullOrWhiteSpace(source.Id)
                     && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)) {
                     ValidateReferenceListDoesNotOverflow(source.Reference, firstRow, count);
                 }
-                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?
                     .Consolidation?.RangeSets?.Elements<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
                     if (string.IsNullOrWhiteSpace(rangeSet.Id)
                         && string.Equals(rangeSet.Sheet, Name, StringComparison.OrdinalIgnoreCase)) {
@@ -682,9 +681,9 @@ namespace OfficeIMO.Excel {
         private void ValidateConnectionParameterCapacity(int firstRow, int count) {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
-                        if (parameter.Cell?.Value is string text
+                foreach (OfficeXmlNode connection in root.Connections) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
+                        if (parameter.Attribute("cell") is string text
                             && ExcelReference.TryParse(text, out ExcelReference? reference)
                             && ConnectionParameterTargetsCurrentSheet(connection, reference!, connectionIds)) {
                             ValidateReferenceListDoesNotOverflow(text, firstRow, count);
@@ -697,9 +696,9 @@ namespace OfficeIMO.Excel {
         private void ValidateConnectionParameterDeletion(int firstDeletedRow, int lastDeletedRow) {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
-                        if (parameter.Cell?.Value is not string reference
+                foreach (OfficeXmlNode connection in root.Connections) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
+                        if (parameter.Attribute("cell") is not string reference
                             || !ExcelReference.TryParse(reference, out ExcelReference? parsed)
                             || !ConnectionParameterTargetsCurrentSheet(connection, parsed!, connectionIds)
                             || !TryParseReference(reference, out var bounds)
@@ -968,7 +967,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ResetStructuralMutationCaches() {
-            _excelDocument.ResetStructuralMutationCaches(_worksheetPart);
+            _excelDocument.ResetStructuralMutationCaches(ExcelPartRef.WorksheetForMetadata(this));
         }
 
         internal void ResetStructuralMutationCachesLocal() {

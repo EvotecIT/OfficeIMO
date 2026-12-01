@@ -314,21 +314,45 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
             value = EntryAt(found).Value;
             return true;
         }
-        int[] merges = index.Merges;
-        for (int m = 0; m < merges.Length; m++) {
-            YamlNode source = EntryAt(merges[m]).Value.Resolved;
-            if (source is YamlMapping merged) {
-                if (merged.TryGetValueCore(key, out value)) return true;
-            } else if (source is YamlSequence list) {
-                for (int s = 0; s < list._count; s++) {
-                    if (list.ItemAt(s).Resolved is YamlMapping item && item.TryGetValueCore(key, out value)) return true;
-                }
+        if (index.Merges.Length > 0) return TryGetMergedValue(key, index.Merges, out value);
+        value = null;
+        return false;
+    }
+
+    /// <summary>Searches merge sources in depth-first precedence order, visiting each mapping at most once.</summary>
+    private bool TryGetMergedValue(string key, int[] merges, out YamlNode? value) {
+        var visited = new HashSet<YamlMapping> { this };
+        var pending = new Stack<YamlMapping>();
+        PushMergeSources(merges, pending);
+        while (pending.Count > 0) {
+            YamlMapping mapping = pending.Pop();
+            if (!visited.Add(mapping)) continue;
+
+            YamlKeyIndex index = mapping._keyIndex ??= YamlKeyIndex.Build(mapping);
+            int found = index.Find(mapping, key);
+            if (found >= 0) {
+                value = mapping.EntryAt(found).Value;
+                return true;
             }
+            mapping.PushMergeSources(index.Merges, pending);
         }
         value = null;
         return false;
     }
 
+    private void PushMergeSources(int[] merges, Stack<YamlMapping> pending) {
+        // Push sources in reverse order so earlier merge entries and sequence items are searched first.
+        for (int m = merges.Length - 1; m >= 0; m--) {
+            YamlNode source = EntryAt(merges[m]).Value.Resolved;
+            if (source is YamlMapping merged) {
+                pending.Push(merged);
+            } else if (source is YamlSequence list) {
+                for (int s = list._count - 1; s >= 0; s--) {
+                    if (list.ItemAt(s).Resolved is YamlMapping item) pending.Push(item);
+                }
+            }
+        }
+    }
 
     /// <summary>
     /// Returns the position of the own entry whose collection key (<c>[a, b]: x</c>, <c>{a: 1}: x</c>) has the given YAML

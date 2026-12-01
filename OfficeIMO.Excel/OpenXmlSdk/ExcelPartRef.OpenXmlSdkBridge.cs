@@ -1,4 +1,5 @@
 using System.Xml;
+using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -22,7 +23,32 @@ namespace OfficeIMO.Excel.OpenXml {
         Theme,
         ThemeOverride,
         Pivot,
-        Table
+        Table,
+        QueryTable,
+        WorksheetComments,
+        ThreadedComments,
+        VmlDrawing,
+        ExternalWorkbook,
+        Connections,
+        CustomXml,
+        SingleCellTable,
+        CustomXmlMappings,
+        PivotCacheDefinition,
+        PivotCacheRecords,
+        SlicerCache,
+        TimelineCache,
+        Extended,
+        ApplicationProperties,
+        CustomProperties,
+        DialogSheet,
+        ControlProperties,
+        EmbeddedObject,
+        MacroSheet,
+        InternationalMacroSheet,
+        WorkbookRevisionHeader,
+        VbaProject,
+        WorkbookStyles,
+        SharedStrings
     }
 
     /// <summary>
@@ -31,7 +57,7 @@ namespace OfficeIMO.Excel.OpenXml {
     /// the workbook is held by the Open XML SDK the part is an SDK part, passed as <see cref="object"/>; this is the only
     /// place drawing code touches SDK parts, and it goes when charts are written to OfficeIMO's own package.
     /// </summary>
-    internal readonly struct ExcelPartRef : IEquatable<ExcelPartRef> {
+    internal readonly partial struct ExcelPartRef : IEquatable<ExcelPartRef> {
         private readonly OpenXmlPart? _part;
         private readonly ExcelSheet? _worksheet;
 
@@ -83,13 +109,14 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The part name, such as <c>/xl/charts/chart1.xml</c>.</summary>
         internal string Name => _part?.Uri.OriginalString ?? string.Empty;
 
-        /// <summary>The part URI, the part's identity across relationships.</summary>
-        internal Uri? Uri => _part?.Uri;
+        /// <summary>The URI of an existing part, which identifies it across relationships.</summary>
+        internal Uri Uri => _part?.Uri ?? throw new InvalidOperationException("There is no part.");
 
         internal string ContentType => _part?.ContentType ?? string.Empty;
         internal string? RelationshipType => _part?.RelationshipType;
         internal bool IsReadOnly => _part?.OpenXmlPackage.FileOpenAccess == FileAccess.Read;
         internal bool ProcessesMarkupCompatibility => _part?.OpenXmlPackage.MarkupCompatibilityProcessSettings.ProcessMode != MarkupCompatibilityProcessMode.NoProcess;
+        internal bool HasExternalRelationships => _part?.ExternalRelationships.Any() == true;
         internal bool IsRootLoaded => _part?.IsRootElementLoaded == true;
         internal ExcelPartKind Kind => _part switch {
             WorkbookPart => ExcelPartKind.Workbook,
@@ -106,7 +133,32 @@ namespace OfficeIMO.Excel.OpenXml {
             ThemePart => ExcelPartKind.Theme,
             ThemeOverridePart => ExcelPartKind.ThemeOverride,
             PivotTablePart => ExcelPartKind.Pivot,
+            PivotTableCacheDefinitionPart => ExcelPartKind.PivotCacheDefinition,
+            PivotTableCacheRecordsPart => ExcelPartKind.PivotCacheRecords,
+            SlicerCachePart => ExcelPartKind.SlicerCache,
+            TimeLineCachePart => ExcelPartKind.TimelineCache,
             TableDefinitionPart => ExcelPartKind.Table,
+            QueryTablePart => ExcelPartKind.QueryTable,
+            WorksheetCommentsPart => ExcelPartKind.WorksheetComments,
+            WorksheetThreadedCommentsPart => ExcelPartKind.ThreadedComments,
+            VmlDrawingPart => ExcelPartKind.VmlDrawing,
+            ExternalWorkbookPart => ExcelPartKind.ExternalWorkbook,
+            ConnectionsPart => ExcelPartKind.Connections,
+            ExtendedPart => ExcelPartKind.Extended,
+            ExtendedFilePropertiesPart => ExcelPartKind.ApplicationProperties,
+            CustomFilePropertiesPart => ExcelPartKind.CustomProperties,
+            CustomXmlPart => ExcelPartKind.CustomXml,
+            SingleCellTablePart => ExcelPartKind.SingleCellTable,
+            CustomXmlMappingsPart => ExcelPartKind.CustomXmlMappings,
+            DialogsheetPart => ExcelPartKind.DialogSheet,
+            ControlPropertiesPart => ExcelPartKind.ControlProperties,
+            EmbeddedObjectPart => ExcelPartKind.EmbeddedObject,
+            MacroSheetPart => ExcelPartKind.MacroSheet,
+            InternationalMacroSheetPart => ExcelPartKind.InternationalMacroSheet,
+            WorkbookRevisionHeaderPart => ExcelPartKind.WorkbookRevisionHeader,
+            VbaProjectPart => ExcelPartKind.VbaProject,
+            WorkbookStylesPart => ExcelPartKind.WorkbookStyles,
+            SharedStringTablePart => ExcelPartKind.SharedStrings,
             _ => ExcelPartKind.Other
         };
 
@@ -165,6 +217,8 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Opens the part's bytes for reading.</summary>
         internal Stream OpenRead() => _part!.GetStream(FileMode.Open, FileAccess.Read);
 
+        internal Stream OpenWrite() => _part!.GetStream(FileMode.Create, FileAccess.Write);
+
         /// <summary>Reads the current worksheet, including changes still held in its grid.</summary>
         internal Stream OpenWorksheetSnapshot() {
             if (_part is not WorksheetPart worksheet || !ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)) {
@@ -198,6 +252,39 @@ namespace OfficeIMO.Excel.OpenXml {
         internal void Feed(byte[] data) {
             using var stream = new MemoryStream(data, writable: false);
             _part!.FeedData(stream);
+        }
+
+        /// <summary>Writes the current XML root into an existing XML writer.</summary>
+        internal static void WriteMarkup(OfficeXmlNode root, XmlWriter writer) {
+            if (root.SdkElement is OpenXmlElement sdk) {
+                sdk.WriteTo(writer);
+                return;
+            }
+            byte[] markup = root.OuterXmlPreservingMarkup();
+            using var source = new MemoryStream(markup, writable: false);
+            using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            reader.MoveToContent();
+            writer.WriteNode(reader, true);
+        }
+
+        internal bool HasDataPartReferences => _part?.DataPartReferenceRelationships.Any() == true;
+
+        internal IEnumerable<(string Id, string Type, string Target, bool External)> ReferenceRelationships() =>
+            _part == null ? Enumerable.Empty<(string, string, string, bool)>() : ReadReferenceRelationships(_part);
+
+        internal static IEnumerable<(string Id, string Type, string Target, bool External)> ReadReferenceRelationships(OpenXmlPartContainer part) {
+            foreach (ExternalRelationship relationship in part.ExternalRelationships)
+                yield return (relationship.Id, relationship.RelationshipType, relationship.Uri.OriginalString, true);
+            foreach (HyperlinkRelationship relationship in part.HyperlinkRelationships)
+                yield return (relationship.Id, relationship.RelationshipType, relationship.Uri.OriginalString, relationship.IsExternal);
+        }
+
+        internal IEnumerable<(string Id, string Type, string Target)> FingerprintReferenceRelationships() {
+            if (_part == null) yield break;
+            foreach (var relationship in _part.ExternalRelationships.OrderBy(item => item.Id, StringComparer.Ordinal))
+                yield return (relationship.Id, relationship.RelationshipType, relationship.Uri.OriginalString);
+            foreach (var relationship in _part.HyperlinkRelationships.OrderBy(item => item.Id, StringComparer.Ordinal))
+                yield return (relationship.Id, "hyperlink", relationship.Uri.OriginalString);
         }
 
         // ---- Relationships ----------------------------------------------------------------------------------------
@@ -252,6 +339,13 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelPartRef AddNewPart(ExcelPartKind kind, string? id = null) {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
+                ExcelPartKind.VmlDrawing => id == null ? _part.AddNewPart<VmlDrawingPart>() : _part.AddNewPart<VmlDrawingPart>(id),
+                ExcelPartKind.Connections => id == null ? _part.AddNewPart<ConnectionsPart>() : _part.AddNewPart<ConnectionsPart>(id),
+                ExcelPartKind.CustomXml when id == null => ((WorkbookPart)_part).AddCustomXmlPart(CustomXmlPartType.CustomXml),
+                ExcelPartKind.QueryTable => id == null ? _part.AddNewPart<QueryTablePart>() : _part.AddNewPart<QueryTablePart>(id),
+                ExcelPartKind.Pivot => id == null ? _part.AddNewPart<PivotTablePart>() : _part.AddNewPart<PivotTablePart>(id),
+                ExcelPartKind.PivotCacheDefinition => id == null ? _part.AddNewPart<PivotTableCacheDefinitionPart>() : _part.AddNewPart<PivotTableCacheDefinitionPart>(id),
+                ExcelPartKind.PivotCacheRecords => id == null ? _part.AddNewPart<PivotTableCacheRecordsPart>() : _part.AddNewPart<PivotTableCacheRecordsPart>(id),
                 ExcelPartKind.Theme => id == null ? _part.AddNewPart<ThemePart>() : _part.AddNewPart<ThemePart>(id),
                 ExcelPartKind.Chartsheet => id == null ? _part.AddNewPart<ChartsheetPart>() : _part.AddNewPart<ChartsheetPart>(id),
                 ExcelPartKind.Drawings => id == null ? _part.AddNewPart<DrawingsPart>() : _part.AddNewPart<DrawingsPart>(id),
@@ -259,10 +353,48 @@ namespace OfficeIMO.Excel.OpenXml {
                 ExcelPartKind.ExtendedChart => id == null ? _part.AddNewPart<ExtendedChartPart>() : _part.AddNewPart<ExtendedChartPart>(id),
                 ExcelPartKind.ChartStyle => id == null ? _part.AddNewPart<ChartStylePart>() : _part.AddNewPart<ChartStylePart>(id),
                 ExcelPartKind.ChartColorStyle => id == null ? _part.AddNewPart<ChartColorStylePart>() : _part.AddNewPart<ChartColorStylePart>(id),
+                ExcelPartKind.ChartDrawing => id == null ? _part.AddNewPart<ChartDrawingPart>() : _part.AddNewPart<ChartDrawingPart>(id),
+                ExcelPartKind.ThemeOverride => id == null ? _part.AddNewPart<ThemeOverridePart>() : _part.AddNewPart<ThemeOverridePart>(id),
+                ExcelPartKind.VbaProject => id == null ? _part.AddNewPart<VbaProjectPart>() : _part.AddNewPart<VbaProjectPart>(id),
                 _ => throw new NotSupportedException("Parts of kind " + kind + " are added with a content type.")
             };
             return new ExcelPartRef(added);
         }
+
+        internal ExcelPartRef AddExtendedPart(string relationshipType, string contentType, string extension, string? id = null) =>
+            new ExcelPartRef(id == null ? _part!.AddExtendedPart(relationshipType, contentType, extension)
+                : _part!.AddExtendedPart(relationshipType, contentType, extension, id));
+
+        internal ExcelPartRef AddRelatedPart(ExcelPartRef part, string? id = null) =>
+            new(id == null ? _part!.AddPart(part._part!) : _part!.AddPart(part._part!, id));
+
+        internal ExcelPartRef AddBinaryPart(ExcelPartKind kind, string contentType, string id) => kind switch {
+            ExcelPartKind.Image => new ExcelPartRef(_part!.AddNewPart<ImagePart>(contentType, id)),
+            ExcelPartKind.EmbeddedPackage => new ExcelPartRef(_part!.AddNewPart<EmbeddedPackagePart>(contentType, id)),
+            _ => throw new NotSupportedException("Unexpected binary part kind " + kind + ".")
+        };
+
+        internal void AddExternalReference(string relationshipType, Uri target, string id) =>
+            _part!.AddExternalRelationship(relationshipType, target, id);
+
+        internal void FeedMetadata(string xml) {
+            Connections? connections = _part is ConnectionsPart ? new Connections(xml) : null;
+            Feed(Encoding.UTF8.GetBytes(xml));
+            if (connections != null) ((ConnectionsPart)_part!).Connections = connections;
+        }
+
+        internal void RestoreUnloadedMetadata(byte[] bytes) {
+            Feed(bytes);
+            if (IsRootLoaded) _part!.UnloadRootElement();
+        }
+
+        internal void MeasureLoadedRoot(long maximumCharacters) {
+            if (_part?.RootElement is OpenXmlPartRootElement root)
+                ExcelSheet.MeasureMutationSnapshotRoot(root, maximumCharacters, maximumCharacters);
+        }
+
+        internal ExcelPartRef AddVmlImagePart(string contentType, string extension) =>
+            new ExcelPartRef(((VmlDrawingPart)_part!).AddImagePart(new PartTypeInfo(contentType, extension)));
 
         /// <summary>Adds an image part with the given content type to a drawing part.</summary>
         internal ExcelPartRef AddImagePart(string contentType, string? id = null) {
@@ -297,6 +429,16 @@ namespace OfficeIMO.Excel.OpenXml {
         }
 
 
+        internal IEnumerable<(string Id, Uri Target, bool IsExternal)> Hyperlinks() {
+            if (_part == null) yield break;
+            foreach (HyperlinkRelationship relationship in _part.HyperlinkRelationships) {
+                yield return (relationship.Id, relationship.Uri, relationship.IsExternal);
+            }
+        }
+
+        internal string AddExternalHyperlink(Uri target, string id) =>
+            _part!.AddHyperlinkRelationship(target, isExternal: true, id).Id;
+
         /// <summary>Whether the part has a hyperlink relationship with this id.</summary>
         internal bool HasHyperlink(string id) {
             if (_part == null) return false;
@@ -317,11 +459,21 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
+        internal void RemoveUnreferencedHyperlinks(ISet<string> referencedIds) {
+            if (_part == null) return;
+            foreach (HyperlinkRelationship relationship in _part.HyperlinkRelationships.ToArray()) {
+                if (!referencedIds.Contains(relationship.Id)) _part.DeleteReferenceRelationship(relationship);
+            }
+        }
+
         /// <summary>The target of an external relationship with this id, or null.</summary>
-        internal Uri? GetExternalRelationshipUri(string id) {
+        internal Uri? GetExternalRelationshipUri(string id) => GetExternalRelationship(id)?.Target;
+
+        /// <summary>The type and target of an external relationship with this id.</summary>
+        internal (string Type, Uri Target)? GetExternalRelationship(string id) {
             if (_part == null) return null;
             foreach (ExternalRelationship relationship in _part.ExternalRelationships) {
-                if (relationship.Id == id) return relationship.Uri;
+                if (relationship.Id == id) return (relationship.RelationshipType, relationship.Uri);
             }
             return null;
         }
@@ -444,6 +596,9 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The styles part of the workbook, or none.</summary>
         internal ExcelPartRef WorkbookStyles => _part is WorkbookPart workbook ? new ExcelPartRef(workbook.WorkbookStylesPart!) : default;
+
+        internal ExcelPartRef WorkbookSharedStrings =>
+            _part is WorkbookPart workbook ? FromSdk(workbook.SharedStringTablePart) : default;
     }
 }
 
@@ -460,17 +615,6 @@ namespace OfficeIMO.Excel {
             if (HasWorksheetCharts(OpenXml.ExcelPartRef.FromSdk(document.WorkbookPart))) {
                 _ = document.StrictRelationshipFound;
             }
-        }
-    }
-
-    public partial class ExcelDocument {
-        /// <summary>Snapshots live drawing identity before package replacement or a transactional mutation.</summary>
-        internal IReadOnlyList<ExcelDrawingHandle.ReloadSnapshot> CaptureDrawingHandlesForReload(
-            IReadOnlyDictionary<uint, WorksheetPart>? activeParts = null) {
-            activeParts ??= CaptureActiveSheetPartsForReload();
-            var parts = new Dictionary<uint, OpenXml.ExcelPartRef>(activeParts.Count);
-            foreach (KeyValuePair<uint, WorksheetPart> pair in activeParts) parts.Add(pair.Key, OpenXml.ExcelPartRef.FromSdk(pair.Value));
-            return CaptureDrawingHandles(parts);
         }
     }
 }

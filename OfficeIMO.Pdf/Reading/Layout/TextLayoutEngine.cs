@@ -381,7 +381,13 @@ internal static partial class TextLayoutEngine {
     private static string BuildLineText(List<PdfTextSpan> spans, Options? options, PdfReadingDirection direction,
         PdfTextBaselineCoordinates coordinates) {
         if (spans.Count == 1) return BuildSingleSpanLineText(spans[0]);
-        spans.Sort(static (left, right) => left.X.CompareTo(right.X));
+        // An already ordered line needs no X sort. Keep the existing sort for ties as well,
+        // since it can reorder spans that share an X position.
+        for (int index = 1; index < spans.Count; index++) {
+            if (spans[index - 1].X.CompareTo(spans[index].X) < 0) continue;
+            spans.Sort(static (left, right) => left.X.CompareTo(right.X));
+            break;
+        }
         List<PdfTextSpan> visualOrder = OrderAlongBaseline(spans, coordinates);
         // Left-to-right text without right-to-left fragments keeps its visual order, so it is read in place.
         IReadOnlyList<PdfTextSpan> textSpans = options?.ReadingDirection == PdfReadingDirection.LeftToRight ||
@@ -492,14 +498,20 @@ internal static partial class TextLayoutEngine {
     private static List<PdfTextSpan> OrderAlongBaseline(List<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
         int count = spans.Count;
         if (count <= 1) return spans;
+        double previousKey = coordinates.Along(spans[0]);
+        int orderedCount = 1;
+        for (; orderedCount < count; orderedCount++) {
+            double key = coordinates.Along(spans[orderedCount]);
+            if (previousKey.CompareTo(key) > 0) break;
+            previousKey = key;
+        }
+        // The stable key sort would keep this order, including equal positions.
+        if (orderedCount == count) return spans;
+
         var keys = new double[count];
-        bool alreadyOrdered = true;
         for (int index = 0; index < count; index++) {
             keys[index] = coordinates.Along(spans[index]);
-            if (index > 0 && keys[index - 1].CompareTo(keys[index]) > 0) alreadyOrdered = false;
         }
-        // Spans usually arrive sorted along the baseline; the stable key sort would keep them as they are.
-        if (alreadyOrdered) return spans;
         var order = new int[count];
         for (int index = 0; index < count; index++) order[index] = index;
         Array.Sort(order, (left, right) => {

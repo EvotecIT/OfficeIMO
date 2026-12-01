@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
@@ -43,17 +43,17 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (WorkbookRoot.Sheets?.Elements<Sheet>().Any(sheet => string.IsNullOrEmpty(sheet.Name?.Value) || sheet.SheetId == null || sheet.Id == null) == true) {
+            if (HasIncompleteFastPackageSheetEntries()) {
                 skipReason = "Incomplete worksheet metadata requires the standard package validation path.";
                 return false;
             }
 
-            if (WorkbookPartRoot.WorksheetParts.Any(static part => !part.IsRootElementLoaded)) {
+            if (ExcelPartRef.WorksheetParts(this).Any(static part => !part.IsRootLoaded)) {
                 skipReason = "An unmaterialized worksheet requires the extended package writer.";
                 return false;
             }
 
-            if (!FastWorkbookPackageModel.TryCreate(this, _spreadSheetDocument, out var model, out string? modelSkipReason)) {
+            if (!TryCreateMaterializedFastWorkbookModel(out var model, out string? modelSkipReason)) {
                 skipReason = modelSkipReason ?? "Workbook contains parts or worksheet features outside the simple package writer surface.";
                 return false;
             }
@@ -120,7 +120,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (WorkbookRoot.Sheets?.Elements<Sheet>().Any(sheet => string.IsNullOrEmpty(sheet.Name?.Value) || sheet.SheetId == null || sheet.Id == null) == true) {
+            if (HasIncompleteFastPackageSheetEntries()) {
                 skipReason = "Incomplete worksheet metadata requires the standard package validation path.";
                 return false;
             }
@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (!ExtendedWorkbookPackageModel.TryCreate(_spreadSheetDocument, _materializedDirectDataSetFastSaveModel, out var model, out string? modelSkipReason)) {
+            if (!TryCreateMaterializedExtendedWorkbookModel(_materializedDirectDataSetFastSaveModel, out var model, out string? modelSkipReason)) {
                 skipReason = modelSkipReason ?? "Workbook contains parts outside the extended package writer surface.";
                 return false;
             }
@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel {
                 && !_materializedDirectDataSetFastSaveModelHasMaterializedWorksheet
                 && !ExtendedWorkbookPackageWriter.WritesEveryDirectWorksheet(model)) {
                 MaterializeDirectDataSetFastSaveModelIfNeeded(ct);
-                if (!ExtendedWorkbookPackageModel.TryCreate(_spreadSheetDocument, _materializedDirectDataSetFastSaveModel, out model, out modelSkipReason)) {
+                if (!TryCreateMaterializedExtendedWorkbookModel(_materializedDirectDataSetFastSaveModel, out model, out modelSkipReason)) {
                     skipReason = modelSkipReason ?? "Workbook contains parts outside the extended package writer surface.";
                     return false;
                 }
@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel {
 
                 _materializedDirectDataSetFastSaveModel = null;
                 _materializedDirectDataSetFastSaveModelHasMaterializedWorksheet = false;
-                if (!ExtendedWorkbookPackageModel.TryCreate(_spreadSheetDocument, directDataSetModel: null, out model, out modelSkipReason)) {
+                if (!TryCreateMaterializedExtendedWorkbookModel(directDataSetModel: null, out model, out modelSkipReason)) {
                     skipReason = modelSkipReason ?? "Workbook contains parts outside the extended package writer surface after materializing direct data.";
                     return false;
                 }
@@ -242,6 +242,16 @@ namespace OfficeIMO.Excel {
             stopwatch.Restart();
         }
 
+        private bool HasIncompleteFastPackageSheetEntries() {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode sheets = ExcelPartRef.Workbook(this).Root.Child(spreadsheet, "sheets");
+            foreach (OfficeXmlNode sheet in sheets.Children(spreadsheet, "sheet")) {
+                if (string.IsNullOrEmpty(sheet.Attribute("name")) || !sheet.HasAttribute("sheetId")
+                    || sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") == null) return true;
+            }
+            return false;
+        }
+
         private static bool ShouldMaterializeMixedDirectWorkbookGlobalParts(ExtendedWorkbookPackageModel model) {
             if (model.DirectDataSetModel == null || model.DirectWorksheetModels.Count == 0) {
                 return false;
@@ -249,10 +259,10 @@ namespace OfficeIMO.Excel {
 
             int worksheetPartCount = 0;
             bool hasWorkbookGlobalPart = false;
-            foreach (var part in model.Parts) {
-                if (part.Part is WorksheetPart) {
+            foreach (ExcelPartRef part in EnumerateMaterializedSaveParts(model)) {
+                if (part.Kind == ExcelPartKind.Worksheet) {
                     worksheetPartCount++;
-                } else if (part.Part is WorkbookStylesPart || part.Part is SharedStringTablePart) {
+                } else if (part.Kind is ExcelPartKind.WorkbookStyles or ExcelPartKind.SharedStrings) {
                     hasWorkbookGlobalPart = true;
                 }
             }
@@ -273,20 +283,20 @@ namespace OfficeIMO.Excel {
             int worksheetPartCount = 0;
             bool hasNonDirectWorksheet = false;
             bool nonDirectWorksheetUsesSharedStrings = false;
-            foreach (var part in model.Parts) {
-                if (part.Part is not WorksheetPart worksheetPart) {
+            foreach (ExcelPartRef worksheetPart in EnumerateMaterializedSaveParts(model)) {
+                if (worksheetPart.Kind != ExcelPartKind.Worksheet) {
                     continue;
                 }
 
                 worksheetPartCount++;
-                if (model.DirectWorksheetModels.ContainsKey(worksheetPart)) {
+                if (TryGetMaterializedDirectWorksheet(model, worksheetPart, out _)) {
                     continue;
                 }
 
                 hasNonDirectWorksheet = true;
-                var worksheet = worksheetPart.Worksheet;
-                if (worksheet == null
-                    || !ExcelSheet.TryGetLoadedGrid(worksheetPart, out ExcelWorksheetGrid grid)
+                OfficeXmlNode worksheet = worksheetPart.Root;
+                if (worksheet.IsNone
+                    || !worksheetPart.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)
                     || !CanWriteSimpleWorksheet(worksheetPart, worksheet, grid, out _, allowDrawings: true, allowPivotTables: true)
                     || (model.DirectDataSetModel.WorkbookStyles == null && WorksheetDependsOnWorkbookGlobalParts(worksheetPart, worksheet, grid))) {
                     return false;
@@ -301,22 +311,18 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool ModelHasSharedStringPart(ExtendedWorkbookPackageModel model)
-            => model.Parts.Any(static part => part.Part is SharedStringTablePart);
+            => EnumerateMaterializedSaveParts(model).Any(static part => part.Kind == ExcelPartKind.SharedStrings);
 
-        private static bool WorksheetDependsOnWorkbookGlobalParts(WorksheetPart worksheetPart, Worksheet worksheet, ExcelWorksheetGrid grid) {
-            if (worksheetPart.TableDefinitionParts.Any()
-                || worksheetPart.PivotTableParts.Any()
-                || worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting>() != null) {
+        private static bool WorksheetDependsOnWorkbookGlobalParts(ExcelPartRef worksheetPart, OfficeXmlNode worksheet, ExcelWorksheetGrid grid) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (worksheetPart.FirstPartOfKind(ExcelPartKind.Table).Exists
+                || worksheetPart.FirstPartOfKind(ExcelPartKind.Pivot).Exists
+                || worksheet.Child(spreadsheet, "conditionalFormatting").Exists) {
                 return true;
             }
 
-            var columns = worksheet.GetFirstChild<Columns>();
-            if (columns != null) {
-                foreach (var column in columns.Elements<Column>()) {
-                    if (column.Style != null) {
-                        return true;
-                    }
-                }
+            foreach (OfficeXmlNode column in worksheet.Child(spreadsheet, "cols").Children(spreadsheet, "col")) {
+                if (column.HasAttribute("style")) return true;
             }
 
             foreach (var row in grid.Rows) {

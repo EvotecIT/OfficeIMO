@@ -185,11 +185,11 @@ namespace OfficeIMO.Excel {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
+                foreach (OfficeXmlNode connection in root.Connections) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
                         cancellationToken.ThrowIfCancellationRequested();
-                        if (parameter.Cell?.Value is not string referenceText
+                        if (parameter.Attribute("cell") is not string referenceText
                             || !ExcelReference.TryParse(referenceText, out ExcelReference? reference)
                             || !ConnectionParameterTargetsCurrentSheet(connection, reference!, connectionIds)
                             || !TryRemapConnectionParameterRows(
@@ -200,17 +200,17 @@ namespace OfficeIMO.Excel {
                         if (remappedReference == null) {
                             parameter.Remove();
                         } else {
-                            parameter.Cell = remappedReference.ToString();
+                            parameter.SetAttribute("cell", remappedReference.ToString());
                         }
                         changed = true;
                     }
 
-                    foreach (Parameters parameters in connection.Elements<Parameters>().ToList()) {
-                        uint count = (uint)parameters.Elements<Parameter>().Count();
+                    foreach (OfficeXmlNode parameters in connection.Children(ConnectionMarkup, "parameters").ToList()) {
+                        uint count = (uint)parameters.Children(ConnectionMarkup, "parameter").Count;
                         if (count == 0U) {
                             parameters.Remove();
                         } else {
-                            parameters.Count = count;
+                            parameters.SetUInt32Attribute("count", count);
                         }
                     }
                 }
@@ -222,8 +222,8 @@ namespace OfficeIMO.Excel {
         private static HashSet<uint> GetWorksheetQueryConnectionIds(
             WorksheetPart worksheetPart,
             MutationPlanScanBudget? budget = null) {
-            var result = new HashSet<uint>(InspectMutationPlanElements(ExcelPackageQueryTableParts.Enumerate(worksheetPart), budget)
-                .Select(part => part.QueryTable?.ConnectionId?.Value)
+            var result = new HashSet<uint>(InspectMutationPlanElements(ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.FromSdk(worksheetPart)), budget)
+                .Select(part => ExcelPackageQueryTableParts.ReadConnectionMarkup(part).UInt32Attribute("connectionId"))
                 .Where(id => id.HasValue)
                 .Select(id => id!.Value));
             foreach (TableDefinitionPart tablePart in InspectMutationPlanElements(worksheetPart.TableDefinitionParts, budget)) {
@@ -239,13 +239,13 @@ namespace OfficeIMO.Excel {
         }
 
         private bool ConnectionParameterTargetsCurrentSheet(
-            Connection connection,
+            OfficeXmlNode connection,
             ExcelReference reference,
             HashSet<uint> worksheetConnectionIds) {
             if (reference.IsQualified) {
                 return IsCurrentSheetQualifier(reference.Qualifier!, Name);
             }
-            return connection.Id?.Value is uint id && worksheetConnectionIds.Contains(id);
+            return connection.UInt32Attribute("id") is uint id && worksheetConnectionIds.Contains(id);
         }
 
         private static bool TryRemapConnectionParameterRows(
@@ -321,47 +321,7 @@ namespace OfficeIMO.Excel {
             RemapShiftedSelections(firstAffectedRow, rowDelta, lastDeletedRow);
             RemapShiftedNamedSheetViewFilters(firstAffectedRow, rowDelta, lastDeletedRow);
 
-            foreach (RowBreaks rowBreaks in WorksheetRoot.MetadataDescendants<RowBreaks>().ToList()) {
-                bool changed = false;
-                foreach (Break pageBreak in rowBreaks.Elements<Break>().ToList()) {
-                    // Preserve imported out-of-grid metadata without narrowing its UInt32 identifier.
-                    if (pageBreak.Id?.Value is not uint rowId || rowId == 0U || rowId > ExcelA1.MaxRows) {
-                        continue;
-                    }
-
-                    int row = checked((int)rowId);
-                    if (lastDeletedRow.HasValue && row >= firstAffectedRow && row <= lastDeletedRow.Value) {
-                        pageBreak.Remove();
-                        changed = true;
-                        continue;
-                    }
-
-                    if (row < firstAffectedRow) {
-                        continue;
-                    }
-
-                    int shiftedRow = row + rowDelta;
-                    if (shiftedRow <= 0 || shiftedRow > ExcelA1.MaxRows) {
-                        pageBreak.Remove();
-                    } else {
-                        pageBreak.Id = (uint)shiftedRow;
-                    }
-                    changed = true;
-                }
-
-                if (!changed) {
-                    continue;
-                }
-
-                uint breakCount = (uint)rowBreaks.Elements<Break>().Count();
-                if (breakCount == 0U) {
-                    rowBreaks.Remove();
-                } else {
-                    rowBreaks.Count = breakCount;
-                    rowBreaks.ManualBreakCount = (uint)rowBreaks.Elements<Break>()
-                        .Count(pageBreak => pageBreak.ManualPageBreak?.Value == true);
-                }
-            }
+            RemapStructuralPageBreaks(worksheet, isRowBreak: true, firstAffectedRow, rowDelta, lastDeletedRow);
         }
 
         private void RemapShiftedPivotLocations(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {

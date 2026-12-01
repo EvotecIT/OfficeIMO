@@ -81,7 +81,7 @@ namespace OfficeIMO.Odbc {
                     string? value = field switch { 4 => diagnostic.State, 6 => diagnostic.Message, 8 or 9 => "ISO 9075", _ => null };
                     if (value is null) return -1;
                     short units = 0;
-                    short result = NativeText.Write(value, output, wide ? capacity / 2 : capacity, &units, wide);
+                    short result = NativeText.Write(value, output, wide ? capacity / 2 : capacity, &units, wide, allowAnsiReplacement: true);
                     if (length != null) *length = checked((short)(units * (wide ? 2 : 1)));
                     return result;
                 } catch { return -1; }

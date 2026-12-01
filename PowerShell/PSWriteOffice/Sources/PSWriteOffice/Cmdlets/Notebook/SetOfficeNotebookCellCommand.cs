@@ -4,9 +4,9 @@ using OfficeIMO.Notebook;
 namespace PSWriteOffice.Cmdlets.Notebook;
 
 /// <summary>Updates cell text or a saved code-cell execution count without running code.</summary>
-/// <example><summary>Replace one cell's source and clear its execution count.</summary><code>
+/// <example><summary>Replace the second cell's source and clear its execution count.</summary><code>
 /// $notebook | Get-OfficeNotebookCell -Index 1 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
-/// </code></example>
+/// </code><para>The second cell must be a code cell.</para></example>
 [Cmdlet(VerbsCommon.Set, "OfficeNotebookCell")]
 [OutputType(typeof(NotebookCell))]
 public sealed class SetOfficeNotebookCellCommand : PSCmdlet {

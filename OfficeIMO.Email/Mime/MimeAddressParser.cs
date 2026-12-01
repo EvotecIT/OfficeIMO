@@ -48,7 +48,17 @@ internal static class MimeAddressParser {
         }
     }
 
-    private static IEnumerable<string> Split(string input, bool allowSemicolonSeparator) {
+    internal static bool HasStructuredList(string value, bool multipleMailboxesAreStructured) {
+        if (value.IndexOf(':') < 0 && (!multipleMailboxesAreStructured || value.IndexOf(',') < 0)) return false;
+        bool foundGroup = false;
+        int mailboxes = 0;
+        foreach (string mailbox in Split(value, allowSemicolonSeparator: false, () => foundGroup = true)) {
+            if (foundGroup || multipleMailboxesAreStructured && ++mailboxes > 1) return true;
+        }
+        return foundGroup;
+    }
+
+    private static IEnumerable<string> Split(string input, bool allowSemicolonSeparator, Action? onGroup = null) {
         StringBuilder current = new StringBuilder();
         bool quoted = false;
         bool escaped = false;
@@ -84,6 +94,7 @@ internal static class MimeAddressParser {
             }
             if (character == ':' && !quoted && angleDepth == 0 && commentDepth == 0 && !inGroup &&
                 IsGroupLabel(current)) {
+                onGroup?.Invoke();
                 current.Clear();
                 inGroup = true;
                 continue;

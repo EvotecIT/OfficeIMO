@@ -16,7 +16,9 @@ internal sealed partial class ProjectScheduler {
             bool hasDependencyBound = false;
             foreach (var link in node.In) {
                 var predecessor = PredecessorBounds(link, true);
-                DateTime bound = Lag(link, FromFinish(link) ? predecessor.Finish : predecessor.Start, false);
+                DateTime bound = Lag(link, FromFinish(link) ? predecessor.Finish : predecessor.Start, false, out decimal lagMinutes);
+                if (link == _explainedDependency)
+                    ExplainedRestriction = new ProjectDependencyLagRestriction(predecessor.Finish, lagMinutes, bound);
                 DateTime candidate = ToFinish(link) ? Add(node, bound, -node.Minutes) : bound;
                 start = hasDependencyBound ? Max(start, candidate) : candidate;
                 hasDependencyBound = true;
@@ -147,7 +149,7 @@ internal sealed partial class ProjectScheduler {
             if (node.Task.ConstraintType is ProjectConstraintType.MustStartOn or ProjectConstraintType.MustFinishOn) free = 0;
             else if (node.Task.ConstraintType is ProjectConstraintType.StartNoLaterThan or ProjectConstraintType.FinishNoLaterThan) free = Math.Min(free, total);
             results.Add(node.Task, new ProjectTaskSchedule(node.Task.Uid, node.Start, node.Finish, node.EarlyStart, node.EarlyFinish,
-                node.LateStart, node.LateFinish, total, free, total <= _options.CriticalSlackMinutes, false,
+                node.LateStart, node.LateFinish, total, free, total <= _criticalSlackMinutes, false,
                 ResultDuration(node.Task, node.Plan?.Duration ?? node.Minutes, node.Elapsed), node.Plan == null ? null : node.Allocation!.Totals(node.Plan),
                 node.BeforeLevelingAnchor, node.EarlyAnchor));
         }
@@ -174,18 +176,21 @@ internal sealed partial class ProjectScheduler {
         var childDuration = ProjectWork.Add(actualDuration, ProjectWork.Sum(totals.Select(c => ProjectWork.FromMinutes(c.RemainingDuration.Value))));
         bool completed = totals.All(c => c.PercentComplete == 100);
         bool hasActuals = task.ActualStart.HasValue || task.ActualFinish.HasValue || task.ActualDuration?.Value > 0 || totals.Any(c => c.HasActuals);
-        decimal fraction = childDuration.Minutes == 0 ? completed ? 1m : 0m : ProjectWorkEquation.Units(actualDuration, childDuration.Minutes).Value;
-        decimal fixedCost = task.FixedCost ?? 0m;
-        decimal actualFixed = (task.FixedCostAccrual ?? ProjectCostAccrual.Prorated) switch {
-            ProjectCostAccrual.Start => hasActuals ? fixedCost : 0m,
-            ProjectCostAccrual.End => fraction == 1m ? fixedCost : 0m,
-            _ => fixedCost * fraction
-        };
-        decimal? cost = totals.All(c => c.Cost.HasValue) ? totals.Sum(c => c.Cost!.Value) + fixedCost : (decimal?)null;
-        decimal? actualCost = totals.All(c => c.ActualCost.HasValue) ? totals.Sum(c => c.ActualCost!.Value) + actualFixed : (decimal?)null;
-        if (!_options.RecalculateActualCosts && task.ActualCost.HasValue) {
-            if (cost.HasValue && actualCost.HasValue) cost += task.ActualCost.Value - actualCost.Value;
-            actualCost = task.ActualCost;
+        decimal? cost = null, actualCost = null;
+        if (!IsWeeklyNativePreview) {
+            decimal fraction = childDuration.Minutes == 0 ? completed ? 1m : 0m : ProjectWorkEquation.Units(actualDuration, childDuration.Minutes).Value;
+            decimal fixedCost = task.FixedCost ?? 0m;
+            decimal actualFixed = (task.FixedCostAccrual ?? ProjectCostAccrual.Prorated) switch {
+                ProjectCostAccrual.Start => hasActuals ? fixedCost : 0m,
+                ProjectCostAccrual.End => fraction == 1m ? fixedCost : 0m,
+                _ => fixedCost * fraction
+            };
+            cost = totals.All(c => c.Cost.HasValue) ? totals.Sum(c => c.Cost!.Value) + fixedCost : (decimal?)null;
+            actualCost = totals.All(c => c.ActualCost.HasValue) ? totals.Sum(c => c.ActualCost!.Value) + actualFixed : (decimal?)null;
+            if (!_options.RecalculateActualCosts && task.ActualCost.HasValue) {
+                if (cost.HasValue && actualCost.HasValue) cost += task.ActualCost.Value - actualCost.Value;
+                actualCost = task.ActualCost;
+            }
         }
         decimal summaryActual = childDuration.Minutes == 0 ? completed ? duration : 0m :
             ProjectTimeUnits.ScaleMinutesByRatio(duration, actualDuration.Minutes, childDuration.Minutes);

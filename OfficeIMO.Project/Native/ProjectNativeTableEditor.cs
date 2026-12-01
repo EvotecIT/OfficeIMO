@@ -18,11 +18,13 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     private bool _dirty;
     private readonly ProjectNativeProfile _profile;
     private readonly bool _hasSecondaryStorage;
+    private readonly bool _scalarUpdatesOnly;
     private readonly SortedSet<int> _deletedRows = new SortedSet<int>();
 
     internal ProjectNativeTableEditor(OfficeCompoundFile source, Dictionary<uint, ProjectNativeValue> properties, string name, uint tableId,
-        uint uidField, long budget, CancellationToken token, ProjectNativeProfile profile) {
+        uint uidField, long budget, CancellationToken token, ProjectNativeProfile profile, bool scalarUpdatesOnly = false) {
         _prefix = profile.DataRoot + "/TBknd" + name + "/"; _budget = budget; _token = token; _profile = profile;
+        _scalarUpdatesOnly = scalarUpdatesOnly;
         _table = new ProjectNativeTable(source, "TBknd" + name, properties[0x03000000 | tableId],
             properties.TryGetValue(0x00020000 | tableId, out var map) ? map : (ProjectNativeValue?)null, int.MaxValue, token, profile);
         byte[] first = source.Streams[_prefix + "FixedMeta"];
@@ -53,7 +55,8 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
         }
         ValidateRecordRanges(_metadata, _dataWidth);
         if (_hasSecondaryStorage) ValidateRecordRanges(_secondaryMetadata, _secondaryDataWidth);
-        foreach (var row in _table.Variable) _variable.Add(row.Key, row.Value.ToDictionary(pair => pair.Key, pair => pair.Value.Copy()));
+        if (!_scalarUpdatesOnly)
+            foreach (var row in _table.Variable) _variable.Add(row.Key, row.Value.ToDictionary(pair => pair.Key, pair => pair.Value.Copy()));
     }
 
     private void ValidateRecordRanges(List<byte[]> metadata, int width) {
@@ -69,15 +72,18 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     public bool HasField(uint id) => _table.Fields.ContainsKey(id);
     public IEnumerable<int> Uids => _rows.Keys;
     public int? SourceInteger(int uid, uint id) => _sourceRecords.TryGetValue(uid, out var record) ? record.Integer(id) : null;
+    internal bool? SourceBoolean(int uid, uint id) => _sourceRecords.TryGetValue(uid, out var record) ? record.Boolean(id) : null;
     public void Integer(int uid, uint id, int value) {
         if (!_table.Fields.TryGetValue(id, out var field)) throw new NotSupportedException("Missing native field.");
         Set(uid, id, field.Size == 2 ? BitConverter.GetBytes(checked((short)value)) : BitConverter.GetBytes(value));
     }
     public void Set(int uid, uint id, byte[]? value) {
         _token.ThrowIfCancellationRequested();
-        _dirty = true;
         int row = _rows[uid];
         if (!_table.Fields.TryGetValue(id, out var field)) throw new NotSupportedException("Native field is absent from the producer map: " + id.ToString("X8"));
+        if (_scalarUpdatesOnly && (field.Source != 10 || value == null || !_sourceRecords[uid].Value(id).HasValue))
+            throw new NotSupportedException("Native scalar updates require an existing fixed value: " + id.ToString("X8"));
+        _dirty = true;
         var flags = field.Secondary ? _secondaryMetadata[row] : _metadata[row];
         if (field.Source == 10) {
             if (value != null && value.Length != field.Size) throw new InvalidDataException("Native fixed value width differs from its mapping.");
@@ -99,6 +105,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     }
 
     public void Add(int uid) {
+        EnsureCanChangeRows();
         _dirty = true;
         if (_rows.ContainsKey(uid)) throw new InvalidOperationException("Native UID already exists.");
         var first = new byte[_metadataWidth]; var second = new byte[_secondaryMetadataWidth];
@@ -116,6 +123,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
         _rows.Add(uid, _metadata.Count); _metadata.Add(first); _secondaryMetadata.Add(second);
     }
     public void AddReserved(int index) {
+        EnsureCanChangeRows();
         _dirty = true;
         var first = new byte[_metadataWidth]; var second = new byte[_secondaryMetadataWidth]; first[0] = 4;
         Put(first, 4, checked((int)_fixed.Length)); Put(second, 4, checked((int)_secondary.Length));
@@ -125,6 +133,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     }
 
     public void Delete(int uid) {
+        EnsureCanChangeRows();
         _dirty = true;
         int row = _rows[uid]; _deletedRows.Add(row);
         _variable.Remove(uid); _rows.Remove(uid);
@@ -133,6 +142,11 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     public void Export(Dictionary<string, byte[]> replacements) {
         _token.ThrowIfCancellationRequested();
         if (!_dirty) return;
+        if (_scalarUpdatesOnly) {
+            replacements[_prefix + "FixedData"] = _fixed.ToArray();
+            if (_hasSecondaryStorage) replacements[_prefix + "Fixed2Data"] = _secondary.ToArray();
+            return;
+        }
         using var variable = new MemoryStream(); using var metadata = new MemoryStream();
         Append(metadata, _variableHeader);
         int count = 0;
@@ -185,6 +199,10 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
             int offset = BitConverter.ToInt32(metadata[row], 4);
             if (offset >= 0 && (long)offset + width == data.Length) data.SetLength(offset);
         }
+    }
+
+    private void EnsureCanChangeRows() {
+        if (_scalarUpdatesOnly) throw new NotSupportedException("Native scalar updates require an unchanged row inventory.");
     }
 
     private byte[] Metadata(byte[] header, IReadOnlyList<byte[]> rows, long length) {

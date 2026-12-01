@@ -40,7 +40,7 @@ A table is one object even when the file spreads it out: `[a]`, `[a.b]` and `a.c
 
 - **Typed reads**: `GetValue<T>()` and `TryGetValue<T>()` for `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 8 and later. `AsString()` returns a string's text, or the TOML spelling of any other value. `AsTable()`, `AsArray()`, `AsTableArray()` and `AsValue()` throw an exception naming the actual kind.
 - **Paths**: `Select("tool.ruff.line-length")` returns a node or `null`. Use `["key"]` with JSON escapes for keys containing dots or brackets, and `[n]` for array items and the tables of an array of tables (`package[3].name`). `Set(path, value)` and `Remove(path)` edit by path. The grammar matches the paths `OfficeIMO.Reader.Toml` reports.
-- **Queries**: `Query(query)` returns every node a query selects, in document order, each with its `Path` and the node's `Start` position. Queries extend paths with `*` and `[*]`, `..` (any depth: `..version`), `[-1]` and filters: `package[?(@.name == 'serde')].version`, `dependencies[?(@.optional == true)]`. The grammar is the one `YamlDocument.Query` takes, so one query reads TOML, YAML and JSON (`officeimo query` runs it from the command line).
+- **Queries**: `Query(query)` returns every node a query selects, in document order, each with its `Path` and the node's `Start` position. Queries extend paths with `*` and `[*]`, `..` (any depth: `..version`), `[-1]` and filters: `package[?(@.name == 'serde')].version`, `dependencies[?(@.optional == true)]`. The grammar is the one `YamlDocument.Query` takes, so one query reads TOML, YAML and JSON (`officeimo query` runs it from the command line). Numeric literals and integers compare exactly. Floating-point scalars compare using the shortest decimal that round-trips the parsed value. Negative infinity sorts below finite numbers and positive infinity above them. NaN equals only NaN and has no strict ordering.
 - **Positions**: `Start` and `End` locate a loaded node in the text, and `KeyStart` and `KeyEnd` the key segment that names it (for a table made by dotted keys or deeper headers, its segment of the first such key). Nodes added by editing have the default position, whose `Line` is 0.
 - **Comments**: `LeadingComments` returns the comment lines directly above a node, and `TrailingComment` the comment after it. `SetComment(text)` sets, replaces or removes the comment after a key/value pair or table header.
 - **Dates and times**: `TomlDateTime` keeps all four TOML kinds (offset date-time, local date-time, local date, local time) with nanosecond precision, and converts to `DateTimeOffset`, `DateTime` and `TimeSpan`.
@@ -81,22 +81,26 @@ config.Save();
 
 ```csharp
 using var project = TomlDocument.Load("pyproject.toml");
-TomlPatchReport report = project.ApplyJsonPatch("""
+string patch = """
     [
       { "op": "test", "path": "/project/version", "value": "1.4.0" },
       { "op": "replace", "path": "/project/version", "value": "1.5.0" },
       { "op": "add", "path": "/project/dependencies/-", "value": "click" }
     ]
-    """);
+    """;
+Console.Write(project.PreviewJsonPatch(patch));
+TomlPatchReport report = project.ApplyJsonPatch(patch);
 project.ApplyMergePatch("""{ "tool": { "ruff": { "line-length": 100, "exclude": null } } }""");
 project.Save();
 ```
+
+`PreviewJsonPatch` and `PreviewMergePatch` run on a copy of the current document, including pending edits. They return a unified diff, or an empty string when the two versions have identical text.
 
 RFC 6901 pointers address tables by key and arrays and arrays of tables by index. A patch is all or nothing: a failed `test`, a pointer to nothing or an edit that cannot be made throws `TomlPatchException` and leaves the document unchanged. Objects become `[header]` tables and arrays of objects `[[header]]` arrays of tables (inline tables inside inline tables and arrays), and an array of tables takes new tables only at its end. TOML has no null, so a null value fails a JSON Patch, while a merge patch null removes the key. `TomlPatchReport` lists the added, replaced and removed paths.
 
 ### Validating with JSON Schema
 
-`Validate` checks a document against a JSON Schema (draft 2020-12 or draft 7), such as the published `pyproject.toml` or `Cargo.toml` schemas. Tables are objects, arrays of tables are arrays, and dates and times are their RFC 3339 text. Offset date-times satisfy `"format": "date-time"` and local dates satisfy `"format": "date"`; local times and local date-times have no offset, so `time` and `date-time` reject them. Findings carry the JSON Pointer, line and column of each failing value:
+`Validate` checks a document against a JSON Schema (draft 2020-12 or draft 7), such as the published `pyproject.toml` or `Cargo.toml` schemas. Tables are objects, arrays of tables are arrays, and dates and times are their RFC 3339 text. Offset date-times satisfy `"format": "date-time"` and local dates satisfy `"format": "date"`; local times and local date-times have no offset, so `time` and `date-time` reject them. Findings carry the JSON Pointer, line and column of each failing value. Non-finite numbers produce a projection finding before the schema is evaluated.
 
 ```csharp
 using OfficeIMO.Json;

@@ -152,7 +152,7 @@ internal static class HtmlRenderer {
 
     // The body builder is kept for the next render on the thread, so a render allocates its output
     // string instead of growing a builder. A render nested inside another takes a builder of its own.
-    private const int MaxRetainedBodyBuilderCapacity = 256 * 1024;
+    private const int MaxRetainedBodyBuilderCapacity = 512 * 1024;
     [ThreadStatic] private static StringBuilder? t_bodyBuilder;
 
     private static StringBuilder RentBodyBuilder() {

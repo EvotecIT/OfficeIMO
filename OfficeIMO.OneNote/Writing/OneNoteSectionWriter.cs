@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>Creates native desktop or FSSHTTP package-store <c>.one</c> section files.</summary>
@@ -39,8 +41,6 @@ internal static class OneNoteSectionWriter {
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
         byte[] data = Write(section, options);
         string fullPath = Path.GetFullPath(path);
-        string? directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-        File.WriteAllBytes(fullPath, data);
+        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length));
     }
 }

@@ -279,7 +279,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         // Narrow cuts need prose on both sides; short labels and numeric cells
         // retain the ordinary threshold and their existing row order.
         if (!horizontal && boxes.All(static box => box.Region.Lines.Any(static line =>
-                line.Words.Count >= 3 && line.Words.Count(static word => word.Text.Any(char.IsLetter)) * 2 >= line.Words.Count))) {
+                line.Words.Count >= 3 && line.Words.Count(static word => ContainsLetter(word.Text)) * 2 >= line.Words.Count))) {
             minimumGap = Math.Min(minimumGap, Math.Max(6D, Median(boxes.Select(static box => box.FontSize)) * 0.8D));
         }
         Interval[] intervals = boxes
@@ -306,6 +306,13 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         }
 
         return best;
+    }
+
+    private static bool ContainsLetter(string text) {
+        foreach (char character in text) {
+            if (char.IsLetter(character)) return true;
+        }
+        return false;
     }
 
     private static bool TryAppendSpanningEdgeRegion(

@@ -356,7 +356,7 @@ namespace OfficeIMO.Excel {
                 cellFormula.CalculateCell = true;
             }
             _excelDocument.MarkFormulaAuthored(
-                _worksheetPart,
+                _worksheetPart.Uri,
                 ExcelA1.CellReference(row, column),
                 retainedCachedValue: retainsCachedValue);
             ClearHeaderCacheForCellMutation(row, column);
@@ -475,7 +475,7 @@ namespace OfficeIMO.Excel {
                     ExcelWorksheetScan.FindFormula(topLeft)!.CalculateCell = true;
                 }
                 _excelDocument.MarkFormulaAuthored(
-                    _worksheetPart,
+                    _worksheetPart.Uri,
                     ExcelA1.CellReference(r1, c1),
                     retainedCachedValue: retainsCachedValue);
                 for (int row = r1; row <= r2; row++) {
@@ -525,7 +525,7 @@ namespace OfficeIMO.Excel {
                     ExcelWorksheetScan.FindFormula(topLeft)!.CalculateCell = true;
                 }
                 _excelDocument.MarkFormulaAuthored(
-                    _worksheetPart,
+                    _worksheetPart.Uri,
                     ExcelA1.CellReference(r1, c1),
                     retainedCachedValue: retainsCachedValue);
             });

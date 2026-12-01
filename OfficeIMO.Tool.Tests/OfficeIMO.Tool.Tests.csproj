@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Tool\OfficeIMO.Tool.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Access\OfficeIMO.Access.csproj" />
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <ProjectReference Include="..\OfficeIMO.Html\OfficeIMO.Html.csproj" />
     <ProjectReference Include="..\OfficeIMO.Html.Pdf\OfficeIMO.Html.Pdf.csproj" />
@@ -39,6 +40,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../OfficeIMO.Access.Tests/Fixtures/Application/objects-ace12.accdb" Link="Fixtures/Access/objects-ace12.accdb" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Access.Tests/Fixtures/Jet3/testV1997.mdb" Link="Fixtures/Access/testV1997.mdb" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Access.Tests/Fixtures/Readers/values-ace.accdb" Link="Fixtures/Access/values-ace.accdb" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.DjVu.Tests/Fixtures/Authored/unicode.djvu" Link="Fixtures/DjVu/unicode.djvu" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.DjVu.Tests/Fixtures/Authored/noise-small.djvu" Link="Fixtures/DjVu/noise-small.djvu" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Publisher.Tests/Fixtures/Sample.pub" Link="Fixtures/Publisher/Sample.pub" CopyToOutputDirectory="PreserveNewest" />

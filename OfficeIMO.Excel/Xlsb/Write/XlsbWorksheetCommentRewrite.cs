@@ -22,9 +22,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             XlsbProjectionPreservationGuard guard = document.NativeXlsbPreservation;
             bool commentsChanged = !guard.MatchesCaptured(model.CommentsPart);
-            bool vmlChanged = model.VmlPart == null ? native.VmlPartName != null : !guard.MatchesCaptured(model.VmlPart);
+            bool vmlChanged = model.VmlPart.IsNone ? native.VmlPartName != null : !guard.MatchesCaptured(model.VmlPart);
             if (!commentsChanged && !vmlChanged) return;
-            if (model.VmlPart == null || native.VmlPartName == null) {
+            if (model.VmlPart.IsNone || native.VmlPartName == null) {
                 throw new NotSupportedException($"Native XLSB rewriting cannot add or remove the drawing that displays the comments on worksheet '{sheet.Name}'; save as .xlsx to retain that change.");
             }
 
@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (stylesheet.IsNone) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot encode the comments on worksheet '{sheet.Name}' without a style table.");
                 }
-                var fonts = new XlsbRichTextFontTable(stylesheet, new XlsbCellTextRuns(null));
+                var fonts = new XlsbRichTextFontTable(stylesheet, new XlsbCellTextRuns(default));
                 byte[] part = XlsbWorksheetCommentWriter.CreatePart(model.Comments, fonts, native, sourceWorkbook.Stylesheet, sheet.Name);
                 if (fonts.AddedFonts.Count != 0) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot add the fonts that the edited comment formatting on worksheet '{sheet.Name}' needs; save as .xlsx to retain that formatting.");
@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 replacements[native.PartName] = part;
             }
             if (vmlChanged) {
-                if (model.VmlPart.Parts.Any() || model.VmlPart.ExternalRelationships.Any() || model.VmlPart.HyperlinkRelationships.Any()) {
+                if (ExcelDocument.HasPartRelationships(model.VmlPart, includeHyperlinks: true)) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot change a comment drawing with related parts on worksheet '{sheet.Name}'.");
                 }
                 replacements[native.VmlPartName] = model.ReadVml();

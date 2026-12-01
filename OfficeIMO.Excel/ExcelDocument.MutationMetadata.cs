@@ -1,45 +1,33 @@
-using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        private static void RewriteMutationViewReferences(
-            Worksheet? worksheet,
-            Func<ExcelReference, ExcelReference?> transform) {
-            if (worksheet == null) return;
-            foreach (OpenXmlElement view in worksheet.MetadataDescendants<OpenXmlElement>().Where(element =>
-                element is SheetView || element is CustomSheetView)) {
-                RewriteMutationSingleReferenceAttribute(view, "topLeftCell", transform, removeOnDeleted: true);
-            }
-            foreach (Pane pane in worksheet.MetadataDescendants<Pane>()) {
-                RewriteMutationSingleReferenceAttribute(pane, "topLeftCell", transform, removeOnDeleted: true);
-            }
-            foreach (Selection selection in worksheet.MetadataDescendants<Selection>()) {
-                string originalReferences = selection.SequenceOfReferences?.InnerText ?? string.Empty;
+        private static void RewriteMutationViewReferences(OfficeXmlNode worksheet, Func<ExcelReference, ExcelReference?> transform) {
+            foreach (OfficeXmlNode node in ExcelSheet.WorksheetViewReferenceNodes(worksheet)) {
+                if (node.LocalName != "selection") {
+                    if (node.Attribute("topLeftCell") is string firstCell)
+                        node.SetAttribute("topLeftCell", RewriteMutationSingleReference(firstCell, transform));
+                    continue;
+                }
+                string? originalReferences = node.Attribute("sqref");
                 string rewrittenReferences = string.IsNullOrWhiteSpace(originalReferences)
-                    ? string.Empty
-                    : RewriteReferenceList(originalReferences, transform);
-                string? originalActiveCell = selection.ActiveCell?.Value;
-                string? rewrittenActiveCell = RewriteMutationSingleReference(originalActiveCell, transform);
-                if (!string.IsNullOrWhiteSpace(originalReferences) && rewrittenReferences.Length == 0) {
-                    rewrittenReferences = rewrittenActiveCell ?? "A1";
-                }
+                    ? string.Empty : RewriteReferenceList(originalReferences!, transform);
+                string? originalActiveCell = node.Attribute("activeCell");
+                string? activeCell = RewriteMutationSingleReference(originalActiveCell, transform);
                 if (!string.IsNullOrWhiteSpace(originalReferences)) {
-                    selection.SequenceOfReferences = new ListValue<StringValue> { InnerText = rewrittenReferences };
-                }
-                if (!string.IsNullOrWhiteSpace(originalActiveCell)) {
-                    selection.ActiveCell = rewrittenActiveCell
-                        ?? rewrittenReferences.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()
-                        ?? "A1";
+                    if (rewrittenReferences.Length == 0) rewrittenReferences = activeCell ?? "A1";
+                    node.SetAttribute("sqref", rewrittenReferences);
                 }
                 string[] references = rewrittenReferences.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                if (selection.ActiveCellId != null && references.Length > 0) {
-                    uint? matchingIndex = FindContainingReferenceIndex(selection.ActiveCell?.Value, references);
-                    if (matchingIndex.HasValue) selection.ActiveCellId = matchingIndex.Value;
-                    else if (selection.ActiveCellId.Value >= (uint)references.Length) {
-                        selection.ActiveCellId = (uint)references.Length - 1U;
-                    }
+                if (!string.IsNullOrWhiteSpace(originalActiveCell)) {
+                    activeCell ??= references.FirstOrDefault() ?? "A1";
+                    node.SetAttribute("activeCell", activeCell);
+                }
+                if (node.UInt32Attribute("activeCellId") is uint activeId && references.Length > 0) {
+                    uint? matchingIndex = FindContainingReferenceIndex(activeCell, references);
+                    if (matchingIndex.HasValue) node.SetUInt32Attribute("activeCellId", matchingIndex.Value);
+                    else if (activeId >= (uint)references.Length) node.SetUInt32Attribute("activeCellId", (uint)references.Length - 1U);
                 }
             }
         }
@@ -54,204 +42,97 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
-        private static void RewriteMutationDataConsolidationReferences(
-            Worksheet? worksheet,
-            string editedSheetName,
+        private static void RewriteMutationDataConsolidationReferences(OfficeXmlNode worksheet, string editedSheetName,
             Func<ExcelReference, ExcelReference?> transform) {
-            if (worksheet == null) return;
-            bool changed = false;
-            foreach (DataReference source in worksheet.MetadataDescendants<DataReference>().ToList()) {
-                if (!string.IsNullOrWhiteSpace(source.Id?.Value)
-                    || !string.Equals(source.Sheet?.Value, editedSheetName, StringComparison.OrdinalIgnoreCase)
-                    || source.Reference?.Value is not string referenceText
-                    || !ExcelReference.TryParse(referenceText, out ExcelReference? reference)) continue;
-                ExcelReference? rewritten = transform(reference!);
-                if (rewritten == null) {
-                    source.Remove();
-                    changed = true;
-                } else if (!string.Equals(referenceText, rewritten.ToString(), StringComparison.OrdinalIgnoreCase)) {
-                    source.Reference = rewritten.ToString();
-                    changed = true;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode references in ExcelSheet.DataConsolidationCollections(worksheet).ToList()) {
+                bool changed = false;
+                foreach (OfficeXmlNode source in ExcelSheet.CompatibleRangeChildren(references, "dataRef").ToList()) {
+                    if (!string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                        || !string.Equals(source.Attribute("sheet"), editedSheetName, StringComparison.OrdinalIgnoreCase)) continue;
+                    changed |= RemapMutationMetadataReference(source, "ref", transform);
                 }
-            }
-            if (!changed) return;
-            foreach (DataReferences references in worksheet.MetadataDescendants<DataReferences>().ToList()) {
-                uint count = (uint)references.Elements<DataReference>().Count();
-                if (count == 0U) references.Remove();
-                else references.Count = count;
+                if (changed) UpdateMutationMetadataCount(references, spreadsheet, "dataRef");
             }
         }
 
-        private static void RewriteMutationScenarioInputs(
-            Worksheet? worksheet,
-            Func<ExcelReference, ExcelReference?> transform) {
-            if (worksheet == null) return;
-            foreach (Scenarios scenarios in worksheet.MetadataDescendants<Scenarios>().ToList()) {
-                List<Scenario> originalScenarios = scenarios.Elements<Scenario>().ToList();
-                var removedIndices = new HashSet<int>();
-                for (int index = 0; index < originalScenarios.Count; index++) {
-                    Scenario scenario = originalScenarios[index];
-                    bool inputsChanged = false;
-                    foreach (InputCells input in scenario.Elements<InputCells>().ToList()) {
-                        if (input.CellReference?.Value is not string inputReference) continue;
-                        string? rewritten = RewriteMutationSingleReference(inputReference, transform);
-                        if (rewritten == null) {
-                            input.Remove();
-                            inputsChanged = true;
-                        } else if (!string.Equals(inputReference, rewritten, StringComparison.OrdinalIgnoreCase)) {
-                            input.CellReference = rewritten;
-                            inputsChanged = true;
-                        }
-                    }
-                    uint inputCount = (uint)scenario.Elements<InputCells>().Count();
-                    if (inputCount == 0U) {
+        private static void RewriteMutationScenarioInputs(OfficeXmlNode worksheet, Func<ExcelReference, ExcelReference?> transform) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode scenarios in ExcelSheet.CompatibleRangeChildren(worksheet, "scenarios").ToList()) {
+                List<OfficeXmlNode> original = scenarios.Children(spreadsheet, "scenario").ToList();
+                var removed = new HashSet<int>();
+                for (int index = 0; index < original.Count; index++) {
+                    OfficeXmlNode scenario = original[index];
+                    bool changed = false;
+                    foreach (OfficeXmlNode input in scenario.Children(spreadsheet, "inputCells").ToList())
+                        changed |= RemapMutationMetadataReference(input, "r", transform);
+                    int remaining = scenario.Children(spreadsheet, "inputCells").Count;
+                    if (remaining == 0) {
                         scenario.Remove();
-                        removedIndices.Add(index);
-                    } else if (inputsChanged) {
-                        scenario.Count = inputCount;
+                        removed.Add(index);
+                    } else if (changed) {
+                        scenario.SetUInt32Attribute("count", (uint)remaining);
                     }
                 }
-                int survivingCount = originalScenarios.Count - removedIndices.Count;
-                if (survivingCount == 0) {
+                if (original.Count == removed.Count) {
                     scenarios.Remove();
-                    continue;
-                }
-                if (removedIndices.Count == 0) continue;
-                if (scenarios.Current?.Value is uint current) {
-                    scenarios.Current = RemapMutationScenarioIndex(current, originalScenarios.Count, removedIndices);
-                }
-                if (scenarios.Show?.Value is uint shown) {
-                    scenarios.Show = RemapMutationScenarioIndex(shown, originalScenarios.Count, removedIndices);
+                } else if (removed.Count > 0) {
+                    if (scenarios.UInt32Attribute("current") is uint current)
+                        scenarios.SetUInt32Attribute("current", ExcelSheet.RemapScenarioIndex(current, original.Count, removed));
+                    if (scenarios.UInt32Attribute("show") is uint shown)
+                        scenarios.SetUInt32Attribute("show", ExcelSheet.RemapScenarioIndex(shown, original.Count, removed));
                 }
             }
         }
 
-        private static uint RemapMutationScenarioIndex(uint index, int originalCount, ISet<int> removedIndices) {
-            int oldIndex = index >= (uint)originalCount ? originalCount - 1 : (int)index;
-            int newIndex = 0;
-            int lastSurvivingNewIndex = 0;
-            for (int candidate = 0; candidate < originalCount; candidate++) {
-                if (removedIndices.Contains(candidate)) continue;
-                lastSurvivingNewIndex = newIndex;
-                if (candidate >= oldIndex) return (uint)newIndex;
-                newIndex++;
+        private static void RewriteMutationCellWatchesAndSmartTags(OfficeXmlNode worksheet, Func<ExcelReference, ExcelReference?> transform) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode watches = worksheet.Child(spreadsheet, "cellWatches");
+            if (watches.Exists) {
+                foreach (OfficeXmlNode watch in watches.Children(spreadsheet, "cellWatch").ToList())
+                    RemapMutationMetadataReference(watch, "r", transform);
+                if (watches.FirstChild.IsNone && !HasMiscellaneousPartChildren(watches)) watches.Remove();
             }
-            return (uint)lastSurvivingNewIndex;
+
+            foreach (OfficeXmlNode group in ExcelSheet.SmartTagGroups(worksheet).ToList()) {
+                foreach (OfficeXmlNode container in group.Children(spreadsheet, "cellSmartTags").ToList().Prepend(group)) {
+                    foreach (OfficeXmlNode tag in container.Children(spreadsheet, "cellSmartTag").ToList())
+                        RemapMutationMetadataReference(tag, "r", transform);
+                    if (!container.Is(spreadsheet, "cellSmartTags")) continue;
+                    if (container.FirstChild.IsNone && !HasMiscellaneousPartChildren(container)) container.Remove();
+                    else if (container.HasAttribute("count"))
+                        container.SetUInt32Attribute("count", (uint)container.Children(spreadsheet, "cellSmartTag").Count);
+                }
+            }
         }
 
-        private static void RewriteMutationCellWatchesAndSmartTags(
-            Worksheet? worksheet,
+        private static void RewriteMutationWebPublishItems(OfficeXmlNode workbook, string editedSheetName,
             Func<ExcelReference, ExcelReference?> transform) {
-            if (worksheet == null) return;
-            const string SpreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-
-            CellWatches? watches = worksheet.GetFirstChild<CellWatches>();
-            if (watches != null) {
-                foreach (CellWatch watch in watches.Elements<CellWatch>().ToList()) {
-                    string? original = watch.CellReference?.Value;
-                    string? rewritten = RewriteMutationSingleReference(original, transform);
-                    if (rewritten == null) {
-                        watch.Remove();
-                    } else if (!string.Equals(original, rewritten, StringComparison.OrdinalIgnoreCase)) {
-                        watch.CellReference = rewritten;
-                    }
-                }
-                if (!watches.Elements<CellWatch>().Any()) watches.Remove();
-            }
-
-            var affectedContainers = new HashSet<OpenXmlElement>();
-            foreach (OpenXmlElement tag in worksheet.MetadataDescendants<OpenXmlElement>()
-                .Where(element => string.Equals(element.LocalName, "cellSmartTag", StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(element.NamespaceUri, SpreadsheetNamespace, StringComparison.Ordinal))
-                .ToList()) {
-                OpenXmlAttribute? attribute = tag.GetAttributes().FirstOrDefault(candidate =>
-                    string.Equals(candidate.LocalName, "r", StringComparison.OrdinalIgnoreCase));
-                if (!attribute.HasValue || string.IsNullOrEmpty(attribute.Value.LocalName)) continue;
-                string? rewritten = RewriteMutationSingleReference(attribute.Value.Value, transform);
-                if (tag.Parent is OpenXmlElement container
-                    && string.Equals(
-                        container.LocalName,
-                        "cellSmartTags",
-                        StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(container.NamespaceUri, SpreadsheetNamespace, StringComparison.Ordinal)) {
-                    affectedContainers.Add(container);
-                }
-                if (rewritten == null) {
-                    tag.Remove();
-                } else if (!string.Equals(attribute.Value.Value, rewritten, StringComparison.OrdinalIgnoreCase)) {
-                    tag.SetAttribute(new OpenXmlAttribute(
-                        attribute.Value.Prefix,
-                        attribute.Value.LocalName,
-                        attribute.Value.NamespaceUri,
-                        rewritten));
-                }
-            }
-
-            foreach (OpenXmlElement container in affectedContainers) {
-                uint count = (uint)container.ChildElements.Count(child =>
-                    string.Equals(child.LocalName, "cellSmartTag", StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(child.NamespaceUri, SpreadsheetNamespace, StringComparison.Ordinal));
-                if (count == 0U) {
-                    container.Remove();
-                    continue;
-                }
-
-                OpenXmlAttribute? countAttribute = container.GetAttributes().FirstOrDefault(candidate =>
-                    string.Equals(candidate.LocalName, "count", StringComparison.OrdinalIgnoreCase));
-                if (countAttribute.HasValue && !string.IsNullOrEmpty(countAttribute.Value.LocalName)) {
-                    container.SetAttribute(new OpenXmlAttribute(
-                        countAttribute.Value.Prefix,
-                        countAttribute.Value.LocalName,
-                        countAttribute.Value.NamespaceUri,
-                        count.ToString(CultureInfo.InvariantCulture)));
-                }
-            }
-        }
-
-        private static void RewriteMutationWebPublishItems(
-            Workbook workbook,
-            string editedSheetName,
-            Func<ExcelReference, ExcelReference?> transform) {
-            WebPublishItems? items = workbook.GetFirstChild<WebPublishItems>();
-            if (items == null) return;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode items = workbook.Child(spreadsheet, "webPublishItems");
             bool changed = false;
-            foreach (WebPublishItem item in items.Elements<WebPublishItem>().ToList()) {
-                if (item.SourceType?.Value != WebSourceValues.Range
-                    || !string.Equals(item.SourceObject?.Value, editedSheetName, StringComparison.OrdinalIgnoreCase)
-                    || item.SourceRef?.Value is not string sourceReference) continue;
-                string? rewritten = RewriteMutationSingleReference(sourceReference, transform);
-                if (rewritten == null) {
-                    item.Remove();
-                    changed = true;
-                } else if (!string.Equals(sourceReference, rewritten, StringComparison.OrdinalIgnoreCase)) {
-                    item.SourceRef = rewritten;
-                    changed = true;
+            foreach (OfficeXmlNode item in items.Children(spreadsheet, "webPublishItem").ToList()) {
+                if (item.Attribute("sourceType") == "range"
+                    && string.Equals(item.Attribute("sourceObject"), editedSheetName, StringComparison.OrdinalIgnoreCase)) {
+                    changed |= RemapMutationMetadataReference(item, "sourceRef", transform);
                 }
             }
-            if (!changed) return;
-            uint count = (uint)items.Elements<WebPublishItem>().Count();
-            if (count == 0U) items.Remove();
-            else items.Count = count;
+            if (changed) UpdateMutationMetadataCount(items, spreadsheet, "webPublishItem");
         }
 
-        private static void RewriteMutationSingleReferenceAttribute(
-            OpenXmlElement element,
-            string localName,
-            Func<ExcelReference, ExcelReference?> transform,
-            bool removeOnDeleted) {
-            OpenXmlAttribute? attribute = element.GetAttributes().FirstOrDefault(candidate =>
-                string.Equals(candidate.LocalName, localName, StringComparison.OrdinalIgnoreCase));
-            if (!attribute.HasValue || string.IsNullOrEmpty(attribute.Value.LocalName)) return;
-            string? rewritten = RewriteMutationSingleReference(attribute.Value.Value, transform);
-            if (rewritten == null) {
-                if (removeOnDeleted) element.RemoveAttribute(attribute.Value.LocalName, attribute.Value.NamespaceUri);
-                return;
-            }
-            element.SetAttribute(new OpenXmlAttribute(
-                attribute.Value.Prefix,
-                attribute.Value.LocalName,
-                attribute.Value.NamespaceUri,
-                rewritten));
+        private static void UpdateMutationMetadataCount(OfficeXmlNode owner, int namespaceId, string childName) {
+            int count = owner.Children(namespaceId, childName).Count;
+            if (owner.FirstChild.IsNone && !HasMiscellaneousPartChildren(owner)) owner.Remove();
+            else owner.SetUInt32Attribute("count", (uint)count);
+        }
+
+        private static bool RemapMutationMetadataReference(OfficeXmlNode node, string attribute, Func<ExcelReference, ExcelReference?> transform) {
+            string? original = node.Attribute(attribute);
+            string? rewritten = RewriteMutationSingleReference(original, transform);
+            if (string.Equals(original, rewritten, StringComparison.OrdinalIgnoreCase)) return false;
+            if (rewritten == null) node.Remove();
+            else node.SetAttribute(attribute, rewritten);
+            return true;
         }
 
         private static string? RewriteMutationSingleReference(

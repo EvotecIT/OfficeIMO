@@ -32,7 +32,7 @@ jobs:
   website-build:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.selected == 'true'
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-ci.yml@3ae63d59af0954407e5a04c99dfd3ba699f0206c
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-ci.yml@34edcdbb84469b623bb225cc16835106886da170
     with:
       website_root: Website
       authenticate_public_github_data: true
@@ -58,7 +58,7 @@ jobs:
       actions: read
       contents: read
       packages: read
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-run.yml@3ae63d59af0954407e5a04c99dfd3ba699f0206c
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-run.yml@34edcdbb84469b623bb225cc16835106886da170
     with:
       website_root: Website
       pipeline_config: Website/pipeline.json

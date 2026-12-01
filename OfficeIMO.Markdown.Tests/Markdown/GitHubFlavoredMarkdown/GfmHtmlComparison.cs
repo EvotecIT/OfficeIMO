@@ -30,11 +30,6 @@ internal static class GfmHtmlComparison {
             .Replace(" class=\"contains-task-list\"", string.Empty)
             .Replace(" class=\"task-list-item\"", string.Empty)
             .Replace(" class=\"task-list-item-checkbox\"", string.Empty);
-        html = Regex.Replace(
-            html,
-            "<(t[hd])\\s+align=\"(left|center|right)\">",
-            "<$1 style=\"text-align:$2\">",
-            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
         var sb = new StringBuilder(html.Length);
         bool inTag = false;

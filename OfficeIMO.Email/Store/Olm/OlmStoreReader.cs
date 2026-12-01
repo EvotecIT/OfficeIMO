@@ -144,11 +144,8 @@ internal sealed partial class OlmStoreReader {
                 nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes), _options.MaxArchiveDecodedBytes);
 
             if (!TryNormalizeArchivePath(entry.FullName, out string normalized)) {
-                _diagnostics.Add(new EmailStoreDiagnostic(
-                    "EMAIL_STORE_OLM_UNSAFE_ENTRY_PATH",
-                    "An archive entry with an unsafe path was ignored.",
-                    EmailStoreDiagnosticSeverity.Warning,
-                    entry.FullName));
+                AddIgnoredArchiveEntryDiagnostic(entry, "EMAIL_STORE_OLM_UNSAFE_ENTRY_PATH",
+                    "An archive entry with an unsafe path was ignored.", entry.FullName);
                 continue;
             }
             if (entry.Name.Length == 0) {
@@ -156,15 +153,18 @@ internal sealed partial class OlmStoreReader {
                 continue;
             }
             if (_entries.ContainsKey(normalized)) {
-                _diagnostics.Add(new EmailStoreDiagnostic(
-                    "EMAIL_STORE_OLM_DUPLICATE_ENTRY",
-                    "A duplicate archive entry path was ignored to keep attachment resolution deterministic.",
-                    EmailStoreDiagnosticSeverity.Warning,
-                    normalized));
+                AddIgnoredArchiveEntryDiagnostic(entry, "EMAIL_STORE_OLM_DUPLICATE_ENTRY",
+                    "A duplicate archive entry path was ignored to keep archive resolution deterministic.", normalized);
             } else {
                 _entries.Add(normalized, entry);
             }
         }
+    }
+
+    private void AddIgnoredArchiveEntryDiagnostic(ZipArchiveEntry entry, string code, string message, string location) {
+        _diagnostics.Add(IsXmlEntry(entry)
+            ? EmailStoreDiagnostic.CatalogOmission(code, message, location)
+            : new EmailStoreDiagnostic(code, message, EmailStoreDiagnosticSeverity.Warning, location));
     }
 
     private void IndexEmptyMessageFolder(string normalizedPath) {

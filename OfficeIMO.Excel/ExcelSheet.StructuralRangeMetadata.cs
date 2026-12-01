@@ -87,7 +87,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static uint RemapScenarioIndex(
+        internal static uint RemapScenarioIndex(
             uint index,
             int originalCount,
             ISet<int> removedIndices) {
@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> DataConsolidationCollections(OfficeXmlNode worksheet) =>
+        internal static IEnumerable<OfficeXmlNode> DataConsolidationCollections(OfficeXmlNode worksheet) =>
             CompatibleRangeChildren(worksheet, "dataConsolidate")
                 .SelectMany(consolidation => CompatibleRangeChildren(consolidation, "dataRefs"));
 
@@ -189,7 +189,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> SmartTagGroups(OfficeXmlNode worksheet) =>
+        internal static IEnumerable<OfficeXmlNode> SmartTagGroups(OfficeXmlNode worksheet) =>
             ReadCompatibleMetadataChildren(worksheet, allChoices: true)
                 .Where(group => group.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
                     && group.LocalName is "smartTags" or "cellSmartTags");
@@ -238,7 +238,7 @@ namespace OfficeIMO.Excel {
             return changed;
         }
 
-        private static IEnumerable<OfficeXmlNode> CompatibleRangeChildren(OfficeXmlNode owner, string name) =>
+        internal static IEnumerable<OfficeXmlNode> CompatibleRangeChildren(OfficeXmlNode owner, string name) =>
             ReadCompatibleMetadataChildren(owner, allChoices: true)
                 .Where(child => child.Is(OfficeXmlNamespaces.SpreadsheetML, name));
 
@@ -280,13 +280,10 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedQueryTableSortStates(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
-            var seen = new HashSet<Uri>();
-            IEnumerable<ExcelPartRef> queryParts = QueryParts(worksheet)
-                .Concat(worksheet.PartsOfKind(ExcelPartKind.Table).SelectMany(QueryParts));
-            foreach (ExcelPartRef part in queryParts) {
-                if (part.Uri is not Uri uri || !seen.Add(uri)) continue;
+            foreach (ExcelPartRef part in ExcelPackageQueryTableParts.Enumerate(worksheet)) {
                 bool changed = false;
-                foreach (OfficeXmlNode refresh in CompatibleRangeChildren(part.Root, "queryTableRefresh")) {
+                OfficeXmlNode queryTable = part.Root;
+                foreach (OfficeXmlNode refresh in CompatibleRangeChildren(queryTable, "queryTableRefresh")) {
                     changed |= RemapShiftedSortStates(refresh, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
                 if (changed) part.SaveRoot();
@@ -303,7 +300,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> WorksheetViewReferenceNodes(OfficeXmlNode worksheet) {
+        internal static IEnumerable<OfficeXmlNode> WorksheetViewReferenceNodes(OfficeXmlNode worksheet) {
             foreach (OfficeXmlNode views in ReadCompatibleMetadataChildren(worksheet, allChoices: true)) {
                 if (views.NamespaceId != OfficeXmlNamespaces.SpreadsheetML) continue;
                 string? name = views.LocalName switch {

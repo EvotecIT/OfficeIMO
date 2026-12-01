@@ -36,6 +36,7 @@ namespace OfficeIMO.Archives {
             else if (_tar != null) CopyTarMember(entry.Ordinal, sink, token);
             else if (_package != null) CopyPackageMember(entry.Ordinal, sink, token);
             else if (_rar5 != null) CopyRar5Member(entry, sink, token);
+            else if (_rarLegacy != null) CopyRarLegacyMember(entry.Ordinal, sink, token);
             else if (_sevenZip != null) CopySevenZipMember(entry, selectedBytes, sink, token);
             else {
                 var cabinet = ReserveCabinetRead(entry, out long remaining, selectedBytes);

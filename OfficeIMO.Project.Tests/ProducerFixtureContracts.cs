@@ -3,6 +3,24 @@ namespace OfficeIMO.Project.Tests;
 public class ProducerFixtureContracts {
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Project2024", name + ".xml");
 
+    [Theory]
+    [InlineData("backward.xml")]
+    [InlineData("backward.mpp")]
+    public void BackwardProducerScheduleRollsUpUndatedAsLateAsPossibleSummaries(string file) {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture(file, "Project2024Semantics"));
+        var result = project.CalculateSchedule();
+        result.Report.ThrowIfErrors();
+
+        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, result.Tasks.Select(task => task.TaskUid));
+        var summaries = result.Tasks.Where(task => task.IsSummary).ToArray();
+        Assert.Equal(new[] { 0, 1 }, summaries.Select(task => task.TaskUid));
+        Assert.All(summaries, summary => {
+            Assert.Equal(new DateTime(2026, 10, 21, 8, 0, 0), summary.Start);
+            Assert.Equal(new DateTime(2026, 10, 30, 17, 0, 0), summary.Finish);
+            Assert.Equal(0m, summary.TotalSlackMinutes);
+        });
+    }
+
     [Fact]
     public void CostResourceAmountsRemainStoredAndExposeTheApplicationImportLimit() {
         using var project = ProjectDocument.Load(Fixture("resources"));

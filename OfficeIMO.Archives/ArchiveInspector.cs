@@ -1,10 +1,23 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Archives.RarLegacy;
+using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
 
 /// <summary>Creates bounded archive inventories and verifies complete member reads without extracting files or executing installer actions.</summary>
 public static class ArchiveInspector {
     private const long MaximumInMemorySnapshotBytes = 64L * 1024 * 1024;
+    /// <summary>Snapshots a complete legacy RAR set in explicit volume order and lists its authored members.
+    /// Each stream is consumed from its current position through EOF and left open. The combined snapshot
+    /// spills to private temporary storage above 8 MiB.</summary>
+    public static ArchiveInspection OpenRarLegacyVolumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        var requested = options ?? new ArchiveInspectionOptions();
+        ArchiveLimits limits = CreateLimits(requested);
+        RarLegacyVolumeSources snapshots = RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken);
+        return new ArchiveInspection(snapshots, limits, requested.MaxDirectoryRecords, cancellationToken);
+    }
+
     /// <summary>Snapshots one package and indexes its authored members without decoding their payloads. ZIP input above 64 MiB uses private temporary storage.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The input is malformed or inconsistent.</exception>
@@ -26,15 +39,29 @@ public static class ArchiveInspector {
         CancellationToken cancellationToken = default) =>
         Open(source, options, cancellationToken, null);
 
+    /// <summary>Snapshots consecutive numeric .7z volumes starting with the .7z.001 path. The first missing suffix ends discovery.</summary>
+    public static ArchiveInspection OpenSevenZipVolumes(string firstVolumePath, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        using Stream source = SevenZipVolumeStream.Open(firstVolumePath, cancellationToken);
+        return Open(source, options, cancellationToken, null, ArchiveFormat.SevenZip);
+    }
+
+    /// <summary>Snapshots the supplied 7z volumes in order from their current positions. All part streams remain open.</summary>
+    public static ArchiveInspection OpenSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        return Open(source, options, cancellationToken, null, ArchiveFormat.SevenZip);
+    }
+
     private static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options, CancellationToken cancellationToken,
-        string? sourceName) {
+        string? sourceName, ArchiveFormat? formatHint = null) {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(source));
         var requested = options ?? new ArchiveInspectionOptions();
         var limits = CreateLimits(requested);
         int directoryRecords = requested.MaxDirectoryRecords;
         cancellationToken.ThrowIfCancellationRequested();
-        if (!source.CanSeek) return SnapshotNonseekable(source, limits, directoryRecords, cancellationToken);
+        if (!source.CanSeek) return SnapshotNonseekable(source, limits, directoryRecords, cancellationToken, formatHint);
         long originalPosition = source.Position;
         ArchiveInspection? inspection = null;
         try {
@@ -42,7 +69,7 @@ public static class ArchiveInspector {
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
             limits.Operation.AdmitInput(length);
             source.Position = 0;
-            ArchiveFormat format = ArchiveExtractor.Detect(source, cancellationToken);
+            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix);
             source.Position = 0;
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 Stream snapshot = length > MaximumInMemorySnapshotBytes
@@ -97,6 +124,7 @@ public static class ArchiveInspector {
     internal static ArchiveLimits CreateLimits(ArchiveInspectionOptions requested) {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
             OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, ZipPassword = requested.ZipPassword,
+            MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes,
             MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,
             MaxCabinetCount = requested.MaxCabinetCount, MaxEntryBytes = requested.MaxEntryBytes,
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxDecompressionWorkBytes = requested.MaxDecompressionWorkBytes,
@@ -111,7 +139,7 @@ public static class ArchiveInspector {
     }
 
     private static ArchiveInspection SnapshotNonseekable(Stream source, ArchiveLimits limits, int directoryRecords,
-        CancellationToken token) {
+        CancellationToken token, ArchiveFormat? formatHint) {
         long maximum = limits.Input;
         Stream? snapshot = new MemoryStream();
         try {
@@ -121,8 +149,10 @@ public static class ArchiveInspector {
             while (true) {
                 token.ThrowIfCancellationRequested();
                 long remaining = maximum - snapshot.Length;
-                int count = remaining >= buffer.Length ? buffer.Length : (int)remaining + 1;
+                long readBudget = Math.Min(remaining, limits.Operation.RemainingInputBytes);
+                int count = readBudget >= buffer.Length ? buffer.Length : (int)readBudget + 1;
                 int read = source.Read(buffer, 0, count);
+                token.ThrowIfCancellationRequested();
                 if (read == 0) break;
                 if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveInspectionOptions.MaxInputBytes), maximum);
                 limits.Operation.AdmitInput(read);
@@ -138,7 +168,7 @@ public static class ArchiveInspector {
             }
             token.ThrowIfCancellationRequested();
             snapshot.Position = 0;
-            ArchiveFormat format = ArchiveExtractor.Detect(snapshot, token);
+            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix);
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format);
                 snapshot = null;

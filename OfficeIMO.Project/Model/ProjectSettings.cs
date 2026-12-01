@@ -24,6 +24,10 @@ public sealed class ProjectSettings : ProjectObject {
     /// <summary>Stored schedule from start; null represents an absent source value.</summary>
     public bool? ScheduleFromStart { get => _scheduleFromStart; set => Set(ref _scheduleFromStart, value, true); }
 
+    private int? _criticalSlackLimitDays;
+    /// <summary>Stored critical slack threshold in working days; null represents an absent source value.</summary>
+    public int? CriticalSlackLimitDays { get => _criticalSlackLimitDays; set => Set(ref _criticalSlackLimitDays, value, true); }
+
     private int? _minutesPerDay = 480;
     /// <summary>Stored minutes per day; null represents an absent source value.</summary>
     public int? MinutesPerDay { get => _minutesPerDay; set => Set(ref _minutesPerDay, value, true); }
