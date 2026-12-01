@@ -301,7 +301,7 @@ journals, notes, and messages do not acquire a PST-only property model. `AddFold
 roles such as Inbox, Sent Items, Outbox, Calendar, Contacts, Tasks, Drafts, and view folders; the writer emits their
 store/default-folder EntryID properties so readers and Outlook do not have to guess from localized display names.
 
-Set `failOnDataLoss: true` when a warning should prevent the final commit. Examples include an attachment whose
+Set `failOnLoss: true` when a warning should prevent the final commit. Examples include an attachment whose
 payload was not retained, structured-storage metadata without its original compound payload, or a named property
 whose source Name-to-ID mapping was unavailable. `Diagnostics` identifies the affected item or property without
 including message or attachment content.
@@ -376,8 +376,8 @@ them with a worker-thread wrapper. Use `Commit()` when a fully synchronous workf
 This is a verified semantic rewrite, not in-place NDB allocation-map editing. PST folder and item identifiers change,
 so the report returns old/transaction-local to rewritten ID mappings. ANSI PST and OST inputs are rejected. Mandatory
 folders cannot be renamed, moved, or deleted. Dynamic search-folder definitions cannot be regenerated; unsupported
-search or writer fidelity is a blocking diagnostic while `failOnDataLoss` remains at its safe default. Applications
-may opt into a known lossy static projection with `failOnDataLoss: false`, but verification of the resulting semantic
+search or writer fidelity is a blocking diagnostic while `failOnLoss` remains at its safe default. Applications
+may opt into a known lossy static projection with `failOnLoss: false`, but verification of the resulting semantic
 contents remains enabled unless explicitly disabled. Standard source-identified default-folder roles are rewritten
 and verified as EntryID-backed roles, not merely as matching names. Items cannot be added or moved into the
 writer-owned search folder because its contents are computed rather than authored as ordinary rows. Verification also

@@ -289,15 +289,22 @@ public sealed partial class EmailStoreSession {
                 StagedSplitPart part = committed[index];
                 try {
                     if (part.DestinationExisted && part.BackupPath != null) {
-                        OfficeFileCommit.CommitTemporaryFile(part.BackupPath,
+                        OfficeFileCommit.CommitTemporaryFileAtomically(part.BackupPath,
                             part.Plan.DestinationPath, OfficeFileCommit.ConflictPolicy.Replace);
                         part.BackupPath = null;
                     } else {
-                        OfficeFileCommit.DeleteIfExists(part.Plan.DestinationPath);
+                        File.Delete(part.Plan.DestinationPath);
                     }
                 } catch (Exception rollbackException) when (
-                    rollbackException is IOException || rollbackException is UnauthorizedAccessException) {
-                    rollbackFailures.Add(rollbackException);
+                    rollbackException is IOException || rollbackException is UnauthorizedAccessException ||
+                    rollbackException is NotSupportedException) {
+                    string? retainedBackup = part.BackupPath;
+                    // Give the caller ownership of the recovery file. The outer cleanup only owns
+                    // staging files and backups that can still be discarded safely.
+                    part.BackupPath = null;
+                    string message = $"Could not roll back split destination '{part.Plan.DestinationPath}'.";
+                    if (retainedBackup != null) message += $" Its backup remains at '{retainedBackup}'.";
+                    rollbackFailures.Add(new IOException(message, rollbackException));
                 }
             }
             if (rollbackFailures.Count > 0) {
