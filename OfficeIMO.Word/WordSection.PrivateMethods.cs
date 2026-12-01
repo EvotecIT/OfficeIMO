@@ -703,20 +703,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <returns></returns>
         private List<WordEmbeddedDocument> GetEmbeddedDocumentsList() {
-            int targetSection = GetSectionOrdinal();
-            var body = _wordprocessingDocument?.MainDocumentPart?.Document?.Body;
-            if (body == null) {
-                return new List<WordEmbeddedDocument>();
-            }
-
             var embeddedDocuments = new List<WordEmbeddedDocument>();
-            foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
-                if (element is AltChunk altChunk) {
-                    var embeddedDocument = new WordEmbeddedDocument(_document, altChunk);
-                    if (section == targetSection) {
-                        embeddedDocuments.Add(embeddedDocument);
-                    }
-                }
+            foreach (OfficeXmlNode block in WordInlineCollections.SectionBlocks(this, _document)) {
+                if (block.Is(WordXml.W, "altChunk") && block.IsModelElement())
+                    embeddedDocuments.Add(new WordEmbeddedDocument(_document, block));
             }
 
             return embeddedDocuments;
@@ -769,7 +759,7 @@ namespace OfficeIMO.Word {
                         target?.AddRange(paragraphs);
                     }
                 } else if (element is AltChunk altChunk) {
-                    var embeddedDocument = new WordEmbeddedDocument(_document, altChunk);
+                    var embeddedDocument = new WordEmbeddedDocument(_document, OfficeXmlNode.FromSdk(altChunk));
                     target?.Add(embeddedDocument);
                 } else if (element is SdtBlock sdtBlock) {
                     WordElement structuredElement = ConvertStdBlockToWordElements(_document, sdtBlock);

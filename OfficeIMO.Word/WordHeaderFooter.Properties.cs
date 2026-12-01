@@ -229,7 +229,7 @@ namespace OfficeIMO.Word {
                 if (element is Paragraph paragraph) {
                     elements.AddRange(WordSection.ConvertParagraphToWordParagraphs(_document, paragraph));
                 } else if (element is AltChunk altChunk) {
-                    elements.Add(new WordEmbeddedDocument(_document, altChunk));
+                    elements.Add(new WordEmbeddedDocument(_document, OfficeXmlNode.FromSdk(altChunk)));
                 } else if (element is SdtBlock sdtBlock) {
                     elements.Add(WordSection.ConvertStdBlockToWordElements(_document, sdtBlock));
                 } else if (element is Table table) {

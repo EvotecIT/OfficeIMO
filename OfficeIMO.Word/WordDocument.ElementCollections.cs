@@ -175,15 +175,8 @@ namespace OfficeIMO.Word {
         /// Provides a list of all embedded documents within the document.
         /// </summary>
         public List<WordEmbeddedDocument> EmbeddedDocuments {
-            get {
-                List<WordEmbeddedDocument> list = new List<WordEmbeddedDocument>();
-                using (UseBodySectionSnapshot()) {
-                    foreach (var section in this.Sections) {
-                        list.AddRange(section.EmbeddedDocuments);
-                    }
-                }
-                return list;
-            }
+            get => WordInlineCollections.Body(this).ModelChildren("altChunk")
+                .Select(block => new WordEmbeddedDocument(this, block)).ToList();
         }
 
         /// <summary>

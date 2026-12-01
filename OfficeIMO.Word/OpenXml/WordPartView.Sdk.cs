@@ -69,6 +69,26 @@ internal sealed partial class WordPackageView {
         }
     }
 
+    internal static string SdkAddAlternativeFormatPart(object part, WordAlternativeFormatImportPartType type, byte[] content) {
+        var main = (MainDocumentPart)part;
+        PartTypeInfo format = type switch {
+            WordAlternativeFormatImportPartType.Html => AlternativeFormatImportPartType.Html,
+            WordAlternativeFormatImportPartType.Rtf => AlternativeFormatImportPartType.Rtf,
+            WordAlternativeFormatImportPartType.TextPlain => AlternativeFormatImportPartType.TextPlain,
+            _ => throw new InvalidOperationException("Unsupported format type")
+        };
+        AlternativeFormatImportPart target = main.AddAlternativeFormatImportPart(format);
+        try {
+            SdkReplaceContent(target, content);
+            return main.GetIdOfPart(target);
+        } catch {
+            main.DeletePart(target);
+            throw;
+        }
+    }
+
+    internal static void SdkDeletePart(object part, string id) => ((OpenXmlPart)part).DeletePart(id);
+
     internal static string SdkAddImagePart(object part, string contentType, Stream content) {
         var owner = (OpenXmlPart)part;
         ImagePart imagePart = owner switch {

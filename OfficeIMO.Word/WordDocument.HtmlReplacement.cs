@@ -1,4 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -108,40 +109,28 @@ namespace OfficeIMO.Word {
         public WordEmbeddedDocument AddEmbeddedFragmentAfter(WordParagraph paragraph,
             string htmlContent, WordAlternativeFormatImportPartType type = WordAlternativeFormatImportPartType.Html) {
             ArgumentNullException.ThrowIfNull(paragraph);
-
-            MainDocumentPart mainPart = _document.MainDocumentPart ?? throw new InvalidOperationException("The document does not contain a main document part.");
-            var fragment = CreateEmbeddedFragment(mainPart, htmlContent, type);
+            if (!ReferenceEquals(paragraph._document, this))
+                throw new InvalidOperationException("The supplied paragraph belongs to a different document.");
+            OfficeXmlNode source = paragraph.ParagraphNode;
+            if (source.Parent.IsNone) throw new InvalidOperationException("The paragraph must be attached before adding a fragment.");
+            WordPartView main = WordEmbeddedDocument.GetMainPart(this);
+            OfficeXmlNode fragment = WordEmbeddedDocument.CreateAnchor(this, main, source.Parent, htmlContent, type, out string id);
             try {
-                paragraph._paragraph.InsertAfterSelf(fragment.Anchor);
-                return new WordEmbeddedDocument(this, fragment.Anchor);
+                paragraph.MarkInlineEdit(source);
+                source.InsertAfterSelf(fragment);
+                return new WordEmbeddedDocument(this, fragment);
             } catch {
-                if (fragment.Anchor.Parent != null) {
-                    fragment.Anchor.Remove();
-                }
-                mainPart.DeletePart(fragment.Part);
+                if (fragment.Parent.Exists) fragment.Remove();
+                main.DiscardAlternativeFormatPart(id);
                 throw;
             }
         }
 
-        private static (AltChunk Anchor, AlternativeFormatImportPart Part) CreateEmbeddedFragment(MainDocumentPart mainPart,
+        private (AltChunk Anchor, AlternativeFormatImportPart Part) CreateEmbeddedFragment(MainDocumentPart mainPart,
             string htmlContent, WordAlternativeFormatImportPartType type) {
-            PartTypeInfo partTypeInfo = type switch {
-                WordAlternativeFormatImportPartType.Rtf => AlternativeFormatImportPartType.Rtf,
-                WordAlternativeFormatImportPartType.Html => AlternativeFormatImportPartType.Html,
-                WordAlternativeFormatImportPartType.TextPlain => AlternativeFormatImportPartType.TextPlain,
-                _ => throw new InvalidOperationException("Unsupported format type")
-            };
-
-            htmlContent = EmbeddedFragmentContentNormalizer.Normalize(mainPart, htmlContent, type);
-            AlternativeFormatImportPart part = mainPart.AddAlternativeFormatImportPart(partTypeInfo);
-            try {
-                using var stream = new MemoryStream(Encoding.UTF8.GetBytes(htmlContent));
-                part.FeedData(stream);
-                return (new AltChunk { Id = mainPart.GetIdOfPart(part) }, part);
-            } catch {
-                mainPart.DeletePart(part);
-                throw;
-            }
+            WordPartView main = WordPackageView.For(this).SdkPart(mainPart);
+            OfficeXmlNode anchor = WordEmbeddedDocument.CreateAnchor(this, main, main.Root.WChild("body"), htmlContent, type, out string id);
+            return ((AltChunk)anchor.SdkElement!, (AlternativeFormatImportPart)main.GetPartById(id)!.SdkPart!);
         }
 
         private static void CollectHtmlFragmentMatches(List<WordParagraph> paragraphs, string searched, StringComparison comparison,

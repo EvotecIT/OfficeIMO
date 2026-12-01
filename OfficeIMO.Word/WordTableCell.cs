@@ -197,7 +197,7 @@ namespace OfficeIMO.Word {
                 if (element.Is(W, "p")) {
                     elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
                 } else if (element.Is(W, "altChunk")) {
-                    elements.Add(new WordEmbeddedDocument(_document, (AltChunk)element.SdkElement!));
+                    elements.Add(new WordEmbeddedDocument(_document, element));
                 } else if (element.Is(W, "sdt")) {
                     elements.Add(WordDocumentTraversal.ProjectBlockControl(_document, element));
                 } else if (element.Is(W, "tbl")) {

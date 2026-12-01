@@ -23,8 +23,8 @@ internal static partial class WordDocumentTraversal {
                 case "tbl":
                     elements.Add(document.ReadOnlyTableView(child));
                     break;
-                case "altChunk" when child.SdkElement is AltChunk chunk:
-                    elements.Add(new WordEmbeddedDocument(document, chunk));
+                case "altChunk":
+                    elements.Add(new WordEmbeddedDocument(document, child));
                     break;
             }
         }

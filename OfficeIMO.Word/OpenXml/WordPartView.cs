@@ -39,6 +39,7 @@ internal sealed partial class WordPackageView {
     internal const string ImageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
     internal const string HyperlinkRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
     internal const string CustomXmlRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXml";
+    internal const string AlternativeFormatRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "aFChunk";
 
     private readonly OfficeOpcEditablePackage? _owned;
     private readonly string? _ownedMainName;
@@ -375,6 +376,40 @@ internal sealed partial class WordPartView {
         Package.Document?._ownedModel?.MarkChanged();
         Added(relationshipId);
         return partName;
+    }
+
+    internal string AddAlternativeFormatPart(WordAlternativeFormatImportPartType type, byte[] content) {
+        if (SdkPart != null) return Added(WordPackageView.SdkAddAlternativeFormatPart(SdkPart, type, content));
+        (string extension, string contentType) = type switch {
+            WordAlternativeFormatImportPartType.Html => ("htm", "text/html"),
+            WordAlternativeFormatImportPartType.Rtf => ("rtf", "application/rtf"),
+            WordAlternativeFormatImportPartType.TextPlain => ("txt", "text/plain"),
+            _ => throw new InvalidOperationException("Unsupported format type")
+        };
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string prefix = PartName.Substring(0, PartName.LastIndexOf('/') + 1) + "afchunk";
+        string target = prefix + "." + extension;
+        for (int index = 2; package.PartExists(target); index++) {
+            target = prefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "." + extension;
+        }
+
+        using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
+        package.AddDefaultContentType(extension, contentType);
+        package.CreateBinaryPart(target, package.GetContentType(target) == contentType ? null : contentType, content);
+        string id = package.AddRelationship(PartName, WordPackageView.AlternativeFormatRelationshipType, target,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        edit.Commit();
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(id);
+    }
+
+    internal void DiscardAlternativeFormatPart(string id) {
+        if (SdkPart != null) {
+            WordPackageView.SdkDeletePart(SdkPart, id);
+            Added(id);
+        } else {
+            RemoveOwnedInlineAssetRelationships(new HashSet<string>(StringComparer.Ordinal) { id });
+        }
     }
 
     internal string AddImagePart(string contentType, Stream content) {
