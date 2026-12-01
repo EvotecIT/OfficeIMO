@@ -14,9 +14,11 @@ public sealed partial class ArchiveInspection {
             string memberName = StreamCodecs.FileName(codec, source.StoredName, name);
             long size = source.Stream.Length;
             _limits.CheckEntry(size);
-            _limits.Operation.AdmitEntries(1);
+            bool lzmaAlone = codec == StreamCodec.LzmaAlone;
+            if (!lzmaAlone) _limits.Operation.AdmitEntries(1);
             _tarOffsets = new long[1];
-            return Array.AsReadOnly(new[] { TarEntry(0, memberName, size, ArchiveEntryKind.File, source.GZip?.ModificationTime, null, null, null) });
+            return Array.AsReadOnly(new[] { TarEntry(0, memberName, size, ArchiveEntryKind.File, source.GZip?.ModificationTime,
+                null, null, lzmaAlone ? InputLength : null, lzmaAlone ? ArchiveCompression.Lzma : ArchiveCompression.Store) });
         }
 
         List<TarArchiveEntry> listing = TarArchiveContent.ReadDirectory(source.Stream, _limits, token);
@@ -37,11 +39,11 @@ public sealed partial class ArchiveInspection {
     }
 
     private static ArchiveInspectionEntry TarEntry(int ordinal, string name, long size, ArchiveEntryKind kind,
-        DateTimeOffset? time, string? linkTarget, int? mode, long? compressedLength) {
+        DateTimeOffset? time, string? linkTarget, int? mode, long? compressedLength, ArchiveCompression compression = ArchiveCompression.Store) {
         ArchiveInspectionDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
             : new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
         return new ArchiveInspectionEntry(ordinal, name, null, name, size, null, null, null,
-            ArchiveCompression.Store, null, null, null, null, null, null, diagnostic, compressedLength: compressedLength,
+            compression, null, null, null, null, null, null, diagnostic, compressedLength: compressedLength,
             lastWriteTime: time, kind: kind, linkTarget: linkTarget, unixMode: mode);
     }
 

@@ -56,6 +56,10 @@ OfficeIMO.Html.Tests/Fixtures/ExcelRaster/*.webp -text -diff
 *.avif -text -diff
 *.obu -text -diff
 *.bin -text -diff
+OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers/** -text -diff
+Build/Archives/LzmaContainers/fixtures.sha256 text eol=lf
+Build/Archives/LzmaContainers/oracle.json text eol=lf
+Build/Archives/LzmaContainers/replay.py text eol=lf
 OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf -text -diff
 OfficeIMO.Studio.Tests/Run-StorageAcceptance.sh text eol=lf
 

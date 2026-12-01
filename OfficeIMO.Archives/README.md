@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4 and bzip2 as standalone files or TAR wrappers. It creates deterministic ZIP, Copy-method 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4 and bzip2 as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy-method 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -84,7 +84,7 @@ foreach (var file in result.Files)
     Console.WriteLine($"{file.RelativePath}: {file.Length} bytes");
 ```
 
-`AllowedFormats` restricts the detected format. A null allow-list permits every supported format. A gzip, Zstandard, xz, lzip, LZ4 or bzip2 wrapper is declined before decoding when both the standalone and corresponding TAR formats are disallowed. Otherwise its content is decoded once within the caller's limits, and the classified format is checked before publication.
+`AllowedFormats` restricts the detected format. A null allow-list permits every supported format. A gzip, Zstandard, xz, lzip, LZ4 or bzip2 wrapper is declined before decoding when both the standalone and corresponding TAR formats are disallowed. Otherwise its content is decoded once within the caller's limits, and the classified format is checked before publication. A `.lzma` input uses `ArchiveFormat.LzmaAlone`.
 
 The destination must be absent or empty. Member paths are checked before files are written. The extractor writes selected files into a fresh sibling staging directory, verifies complete lengths, applicable checksums and MSI alias equality, then moves the completed directory into place. A failure or cancellation removes staging and alias-comparison files and preserves an occupied destination.
 
@@ -199,6 +199,14 @@ using (var target = File.Create("data.csv.gz"))
 `ArchiveReader.ReadTar`, `ArchiveReader.ListTar` and `ArchiveExtractor.Extract` accept plain TAR and TAR compressed with gzip, Zstandard, xz, lzip, LZ4 or bzip2 (.tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2), detected from content. `ArchiveExtractor.Extract` also writes out a single Zstandard, xz or lzip file under the package name without its suffix (`.zst`, `.xz` or `.lz`), or as `content` when the package name has no such suffix, since those formats store no name. Decoded content is a TAR when its first header is checksum-valid, or when it is made only of zero blocks; a file that merely starts with zero blocks stays a file; the windows those streams declare are bounded by `MaxWindowBytes` (default 64 MiB). They read ustar, pax (`x` and `g` headers with `path`, `linkpath`, `size` and `mtime`), GNU (`L` and `K` long names, base-256 numbers) and v7 headers, check every header checksum, and require each member's content to lie inside the input. An empty pax value deletes the field: a deleted `mtime` is reported as unknown and a deleted `path` is rejected. Leading `./` segments are removed. Symbolic links, hard links and device or FIFO records are listed with their authored targets but never created: extraction fails if one is selected, so exclude them with `IncludeFile`. `ReadTar` returns only regular files. Sparse, multi-volume and non-UTF-8 pax members are rejected. The entry count, per-member and aggregate expansion, path depth and path length limits apply as they do to ZIP. A .tar.gz is decompressed into private staging bounded by `MaxExpandedBytes` plus 8 KiB per permitted entry and 1 MiB.
 
 `GZipArchive` writes RFC 1952 members with the same managed Deflate encoder and reads concatenated members, verifying each member's CRC-32 and length, an optional header CRC, and that nothing but zero padding follows the last member. `ArchiveExtractor.Extract` writes a single-file gzip under its stored name, or the package name without `.gz`; the name passes the usual path checks.
+
+## Read LZMA-alone and ZIP LZMA
+
+`ArchiveInspector.Open("file.txt.lzma")` inventories one file named `file.txt`. A path or extraction stream's `sourceName` selects LZMA-alone by its final `.lzma` suffix, in any case. The stream header has no magic signature. A name such as `site.tar.lzma` yields one file named `site.tar`.
+
+Call `LzmaAloneArchive.Decompress(source, destination)` to select the format explicitly for an unnamed stream. The complete input runs from the source's current position through EOF. The decoder verifies the framing and applies input, dictionary, output, and work limits before publishing decoded bytes. Both streams remain open. LZMA-alone carries no checksum, so inspection verification reports structural integrity.
+
+ZIP method 14 is available through the normal ZIP read, inspection, verification and extraction APIs. The member's marker flag must match its actual finish, the compressed extent must be consumed completely, and the decoded length and CRC must match. See the [supported layouts and limits](SUPPORT.md).
 
 ## Read and write bzip2
 

@@ -16,7 +16,7 @@ public enum ArchiveCompression {
     Unknown,
     /// <summary>Raw Deflate compression, including ZIP method 8 and 7z Deflate.</summary>
     Deflate,
-    /// <summary>7z LZMA compression.</summary>
+    /// <summary>LZMA1 compression, including 7z, ZIP method 14 and LZMA-alone.</summary>
     Lzma,
     /// <summary>7z LZMA2 compression.</summary>
     Lzma2,

@@ -27,7 +27,9 @@ public sealed class ArchiveReadOptions {
     /// plus its largest possible output (the block maximum for a compressed block), at least 4 KiB per block. It also
     /// charges at least 4 KiB per skippable frame or its full size when larger, the dictionary copied into every frame that uses one, and the history copied
     /// when it grows or when a long window slides. xz and lzip charge every decoded byte, 68 KiB before each block or
-    /// member decoder is created, each reset of the LZMA models, 4 KiB per xz stream and the xz stream padding they scan. LZ4 charges packed bytes, block and frame overhead,
+    /// member decoder is created, each reset of the LZMA models, 4 KiB per xz stream and the xz stream padding they scan.
+    /// ZIP LZMA and LZMA-alone charge packed and decoded work, decoder setup, model initialization and history copying.
+    /// LZ4 charges packed bytes, block and frame overhead,
     /// decoded bytes, checksum passes and retained history copies. Defaults to 2 GiB.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
     /// <summary>Maximum history window or dictionary a compressed stream may declare, checked before any history is
@@ -36,7 +38,8 @@ public sealed class ArchiveReadOptions {
     /// higher limit. It applies to the window descriptor, to the declared content size of a single-segment frame, which is
     /// that frame's window, and to the content of a supplied dictionary. Each frame starts with a buffer for its dictionary
     /// and two blocks. For xz and lzip it applies to each block's LZMA2 dictionary and each member's LZMA dictionary; the
-    /// presets up to <c>xz -9</c> (64 MiB) and <c>lzip -9</c> (32 MiB) fit the default. History grows towards the
+    /// presets up to <c>xz -9</c> (64 MiB) and <c>lzip -9</c> (32 MiB) fit the default. ZIP LZMA and LZMA-alone
+    /// apply a 4 KiB minimum and a 512 MiB managed maximum to the declared dictionary. History grows towards the
     /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.
     /// bzip2 checks the level's declared block capacity of 100,000 to 900,000 bytes.
     /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary

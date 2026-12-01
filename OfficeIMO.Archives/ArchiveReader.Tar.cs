@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.Compression;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
@@ -146,9 +147,14 @@ internal sealed class TarSource : IDisposable {
                 return new TarSource(source, null, emptyTar);
             }
         }
-        long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
         var staged = new ArchiveSpillStream();
         try {
+            if (codec == StreamCodec.LzmaAlone) {
+                LzmaMemberDecoder.DecodeAlone(source, staged, limits, budget, token);
+                staged.Position = 0;
+                return new TarSource(staged, staged, isTar: false, codec, decodeWork: budget.Work);
+            }
+            long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);

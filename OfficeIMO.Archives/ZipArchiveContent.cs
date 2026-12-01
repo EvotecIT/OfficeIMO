@@ -44,7 +44,7 @@ internal static partial class ZipArchiveContent {
         // WriteStream proves decoded EOF and the declared length, and CRC binds the emitted bytes to the record.
         var records = ReadDirectory(source, limits, token);
         foreach (OfficeArchiveSafety.ZipCentralDirectoryRecord record in records) {
-            ZipMemberScheme scheme = ZipEncryption.Describe(record, allowDeflate64: true);
+            ZipMemberScheme scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
             token.ThrowIfCancellationRequested();
             ZipEncryption.Validate(source, record, scheme);
         }
@@ -88,29 +88,30 @@ internal static partial class ZipArchiveContent {
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP central directory is malformed.");
         limits.Operation.AdmitEntries(records.Count);
-        BoundDeflate64Descriptors(records, token);
+        BoundStrictLocalExtents(records, token);
         return records;
     }
 
-    private static void BoundDeflate64Descriptors(List<OfficeArchiveSafety.ZipCentralDirectoryRecord> records, CancellationToken token) {
-        if (!records.Any(HasDeflate64Descriptor)) return;
+    private static void BoundStrictLocalExtents(List<OfficeArchiveSafety.ZipCentralDirectoryRecord> records, CancellationToken token) {
+        if (!records.Any(HasStrictLocalExtent)) return;
         // Central order can differ from physical order and aliases can refer to the same local header.
         long[] starts = records.Select(record => record.LocalHeaderOffset).Distinct().OrderBy(offset => offset).ToArray();
         for (int index = 0; index < records.Count; index++) {
             token.ThrowIfCancellationRequested();
             var record = records[index];
-            if (!HasDeflate64Descriptor(record)) continue;
+            if (!HasStrictLocalExtent(record)) continue;
             int next = Array.BinarySearch(starts, record.LocalHeaderOffset) + 1;
             if (next < starts.Length)
                 records[index] = record with { PayloadUpperBound = Math.Min(record.PayloadUpperBound, starts[next]) };
         }
     }
 
-    private static bool HasDeflate64Descriptor(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
-        record.CompressionMethod == ZipEncryption.Deflate64 && (record.Flags & 9) == 8;
+    private static bool HasStrictLocalExtent(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
+        record.CompressionMethod == ZipEncryption.Lzma && (record.Flags & 1) == 0
+        || record.CompressionMethod == ZipEncryption.Deflate64 && (record.Flags & 9) == 8;
 
     internal static ArchiveInspectionDiagnostic? Unsupported(OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, out ZipMemberScheme scheme) {
-        ArchiveInspectionDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowDeflate64: true);
+        ArchiveInspectionDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowReadOnlyMethods: true);
         if (problem == null && scheme.Encrypted && password == null)
             return new ArchiveInspectionDiagnostic(PasswordRequired, "The ZIP member is encrypted; supply ZipPassword to read it.");
         return problem;
@@ -122,7 +123,7 @@ internal static partial class ZipArchiveContent {
     /// <summary>Opens a member's decoded content with length and checksum verification.</summary>
     private static ZipMemberStream OpenMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits,
         string name, ref long work, CancellationToken token) {
-        ZipMemberScheme scheme = ZipEncryption.Describe(record, allowDeflate64: true);
+        ZipMemberScheme scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
         if (scheme.Method == ZipEncryption.Deflate64) {
             int historySize = OfficeDeflateStreamValidator.InflateHistorySize(record.UncompressedSize, deflate64: true);
             ArchiveLimits.Check(historySize, limits.Window, nameof(ArchiveReadOptions.MaxWindowBytes));
@@ -155,7 +156,7 @@ internal static partial class ZipArchiveContent {
     internal static void CopyVerified(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, string name,
         Stream destination, ref long work, CancellationToken token) {
         if (IsFramedMethod(record.CompressionMethod) && (record.Flags & 1) == 0) {
-            var scheme = ZipEncryption.Describe(record, allowDeflate64: true);
+            var scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
             using var checkedOutput = new ZipChecksumOutput(destination);
             DecodeFramedMember(source, record, scheme, limits, checkedOutput, ref work, token);
             if (checkedOutput.Crc32 != record.Crc32)

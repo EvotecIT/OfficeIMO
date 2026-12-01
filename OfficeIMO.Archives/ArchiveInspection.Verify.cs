@@ -73,7 +73,7 @@ namespace OfficeIMO.Archives {
             const ArchiveIntegrityChecks structure = ArchiveIntegrityChecks.Structure;
             const ArchiveIntegrityChecks checksum = ArchiveIntegrityChecks.Checksum;
             if (Format == ArchiveFormat.Zip) {
-                ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal], allowDeflate64: true);
+                ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal], allowReadOnlyMethods: true);
                 return structure | (scheme.ChecksCrc ? checksum : ArchiveIntegrityChecks.None)
                     | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);
             }

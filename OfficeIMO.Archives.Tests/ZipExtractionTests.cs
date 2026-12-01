@@ -207,7 +207,7 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void UnsupportedCompressionMethodDoesNotPublishAnExtractionDirectory() {
         using var fixture = new ArchiveFixtures();
-        byte[] zip = PatchHeaders(Zip(("Example.admx", "A", CompressionLevel.NoCompression)), method: 14);
+        byte[] zip = PatchHeaders(Zip(("Example.admx", "A", CompressionLevel.NoCompression)), method: 94); // MP3
         Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
