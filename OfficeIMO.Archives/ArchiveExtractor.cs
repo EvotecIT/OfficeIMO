@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 using OfficeIMO.Core.Internal.Cabinet;
 
@@ -7,7 +8,7 @@ namespace OfficeIMO.Archives;
 /// <summary>Extracts one managed archive container into a fresh directory without executing its contents.</summary>
 public static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
-    /// <summary>Verifies and extracts selected files from a ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip or LZ4 stream.
+    /// <summary>Verifies and extracts selected files from a ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip or LZ4 stream.
     /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
     /// The destination must be absent or empty. A completed staging directory is published by a same-volume move.</summary>
@@ -64,6 +65,8 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.Msi: ExtractMsi(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.SevenZip: ExtractSevenZip(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Rar5: total = StageRar5(Rar5Archive.Open(source, limits, cancellationToken), staging, limits, files, cancellationToken); break;
+                case ArchiveFormat.RarLegacy: total = StageRarLegacy(RarLegacyArchive.Open(new[] { source }, limits, cancellationToken),
+                    staging, limits, files, cancellationToken); break;
                 case ArchiveFormat.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Ar:
                 case ArchiveFormat.Cpio: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
@@ -147,7 +150,7 @@ public static partial class ArchiveExtractor {
             if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormat.Tar;
-            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, Cabinet, Windows Installer, TAR, ar, cpio, gzip, Zstandard, xz, lzip or LZ4 container.");
+            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, TAR, ar, cpio, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {
             source.Position = originalPosition;
         }
@@ -180,7 +183,7 @@ public static partial class ArchiveExtractor {
         if (CpioArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormat.Cpio; return true; }
         if (SevenZipArchive.HasSignature(bytes, length)) { format = ArchiveFormat.SevenZip; return true; }
         if (Rar5Signature.IsRar5(bytes, length)) { format = ArchiveFormat.Rar5; return true; }
-        if (Rar5Signature.IsRar4(bytes, length)) throw Rar5Signature.Legacy(0);
+        if (Rar5Signature.IsRar4(bytes, length)) { format = ArchiveFormat.RarLegacy; return true; }
         format = ArchiveFormat.Zip;
         if (length >= 4 && bytes[0] == 'M' && bytes[1] == 'S' && bytes[2] == 'C' && bytes[3] == 'F') { format = ArchiveFormat.Cab; return true; }
         byte[] compound = { 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1 };

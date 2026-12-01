@@ -37,7 +37,9 @@ public enum ArchiveFormat {
     /// <summary>An ordinary System V/GNU or BSD ar archive, including the outer container of a Debian binary package.</summary>
     Ar,
     /// <summary>A portable ASCII cpio archive using newc, crc or odc headers.</summary>
-    Cpio
+    Cpio,
+    /// <summary>A legacy RAR container identified by the RAR 4 marker.</summary>
+    RarLegacy
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>
