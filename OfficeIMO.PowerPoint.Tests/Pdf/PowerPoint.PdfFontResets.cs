@@ -23,13 +23,13 @@ public sealed class PowerPointPdfFontResetTests {
                 var cell = table.GetCell(0, 0);
                 cell.Text = "Plain"; cell.FontFamily = "Helvetica"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(18);
                 paragraph = cell.Paragraphs[0];
-                paragraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(new A.DefaultRunProperties { Bold = true, Italic = true });
+                paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties { Bold = true, Italic = true }));
                 cell.Bold = false; cell.Italic = false;
             } else {
                 var box = slide.AddTextBox("Plain",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(34),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(80));
                 box.FontFamily = "Helvetica"; box.FontSize = global::OfficeIMO.OfficeLength.Points(18);
                 paragraph = box.Paragraphs[0];
-                paragraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(new A.DefaultRunProperties { Bold = true, Italic = true });
+                paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties { Bold = true, Italic = true }));
                 if (surface == "run") { paragraph.Runs[0].Bold = false; paragraph.Runs[0].Italic = false; }
                 else { box.Bold = false; box.Italic = false; }
             }
@@ -40,7 +40,7 @@ public sealed class PowerPointPdfFontResetTests {
         Assert.Empty(reopened.ValidateDocument());
         var actual = surface == "cell" ? reopened.Slides[0].Tables.Single().GetCell(0, 0).Paragraphs[0]
             : reopened.Slides[0].TextBoxes.Single().Paragraphs[0];
-        var properties = Assert.Single(actual.Paragraph.Elements<A.Run>()).RunProperties!;
+        var properties = Assert.Single(actual.ReadFixtureParagraph().Elements<A.Run>()).RunProperties!;
         Assert.NotNull(properties.Bold); Assert.False(properties.Bold.Value);
         Assert.NotNull(properties.Italic); Assert.False(properties.Italic.Value);
         using var pdf = PdfPigDocument.Open(reopened.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

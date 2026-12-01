@@ -69,15 +69,17 @@ public sealed class PowerPointOdpReviewWaveTests {
     public void ThemeBackgroundAndAdvanceOnlyTransitionRemainExplicitLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        Slide slide = source.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide!;
+        using var fixture = new PowerPointPptxFixture(source);
+        Slide slide = fixture.Package.PresentationPart!.SlideParts.Single().Slide!;
         slide.CommonSlideData!.Background = new Background(new BackgroundStyleReference(
             new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }) { Index = 1U });
         slide.Transition = new Transition { AdvanceAfterTime = "5000" };
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         AssertLoss(conversion.Report, "slide-backgrounds");
         AssertLoss(conversion.Report, "slide-transition-timing");
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
@@ -85,13 +87,15 @@ public sealed class PowerPointOdpReviewWaveTests {
     public void SystemColorSlideBackgroundRemainsExplicitLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        Slide slide = source.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide!;
+        using var fixture = new PowerPointPptxFixture(source);
+        Slide slide = fixture.Package.PresentationPart!.SlideParts.Single().Slide!;
         slide.CommonSlideData!.Background = new Background(new BackgroundProperties(new A.SolidFill(
             new A.SystemColor { Val = A.SystemColorValues.WindowText, LastColor = "336699" })));
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         AssertLoss(conversion.Report, "slide-backgrounds");
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
@@ -104,10 +108,12 @@ public sealed class PowerPointOdpReviewWaveTests {
         paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Points(24);
         paragraph.Indent = global::OfficeIMO.OfficeLength.Points(-12);
         paragraph.SpaceBefore = global::OfficeIMO.OfficeLength.Points(8);
-        source.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideParts.Single().Slide!
             .Descendants<A.ParagraphProperties>().First().DefaultTabSize = 914400;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         AssertLoss(conversion.Report, "paragraph-layout");
     }
 
@@ -115,12 +121,14 @@ public sealed class PowerPointOdpReviewWaveTests {
     public void PowerPointDefaultTabIntervalAloneRemainsExplicitLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("A\tB",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        A.Paragraph paragraph = source.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide!
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Paragraph paragraph = fixture.Package.PresentationPart!.SlideParts.Single().Slide!
             .Descendants<A.Paragraph>().Single();
         paragraph.ParagraphProperties ??= new A.ParagraphProperties();
         paragraph.ParagraphProperties.DefaultTabSize = 914400;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         AssertLoss(conversion.Report, "paragraph-layout");
     }
 

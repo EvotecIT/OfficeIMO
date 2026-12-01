@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using Xunit;
 using P = DocumentFormat.OpenXml.Presentation;
@@ -14,23 +16,18 @@ namespace OfficeIMO.Tests {
         public void ModernComments_SaveExplicitSlideReferenceAndPreserveOtherExtensions() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            var unrelated = new P.SlideExtension(
-                new OpenXmlUnknownElement("e", "producer", "urn:producer")
-            ) { Uri = "{0159D55F-9220-4A30-8126-106DAFC44E36}" };
-            slide.SlidePart.Slide.Append(new P.SlideExtensionList(unrelated));
-            string metadata = unrelated.OuterXml;
+            OfficeXmlNode unrelated = AddProducerExtension(slide);
+            byte[] metadata = unrelated.Tree!.WriteFragment(unrelated.Node);
             var author = new PowerPointCommentAuthor("Reviewer", "R");
             PowerPointModernComment first = presentation.AddModernComment(slide, author, "First");
             first.AddReply(author, "Reply");
             presentation.AddModernComment(slide, author, "Second");
 
-            AssertSlideReference(slide);
-            Assert.Equal(metadata, unrelated.OuterXml);
+            Assert.Equal(metadata, unrelated.Tree.WriteFragment(unrelated.Node));
             using var artifact = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })), false);
             SlidePart savedSlide = artifact.PresentationPart!.SlideParts.Single();
             AssertReference(savedSlide);
-            Assert.Equal(metadata, savedSlide.Slide.SlideExtensionList!.Elements<P.SlideExtension>()
-                .Single(extension => extension.Uri!.Value == unrelated.Uri!.Value).OuterXml);
+            AssertProducerExtension(savedSlide);
             Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2021).Validate(artifact));
         }
 
@@ -43,29 +40,23 @@ namespace OfficeIMO.Tests {
             var author = new PowerPointCommentAuthor("Reviewer", "R");
             PowerPointModernComment first = presentation.AddModernComment(slide, author, "First");
             PowerPointModernComment second = presentation.AddModernComment(slide, author, "Second");
-            // A valid producer reference also exercises removal on imported documents.
-            PowerPointCommentPart part = CommentPart(slide.SlidePart);
-            if (slide.SlidePart.Slide.SlideExtensionList == null) {
-                slide.SlidePart.Slide.Append(new P.SlideExtensionList(new P.SlideExtension(
-                    new P188.CommentRelationship { Id = slide.SlidePart.GetIdOfPart(part) }) { Uri = CommentExtensionUri }));
-            }
-            P.SlideExtension? unrelated = null;
-            if (withOtherExtension) {
-                unrelated = new P.SlideExtension(new OpenXmlUnknownElement("e", "producer", "urn:producer")) {
-                    Uri = "{0159D55F-9220-4A30-8126-106DAFC44E36}" };
-                slide.SlidePart.Slide.SlideExtensionList!.Append(unrelated);
-            }
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode list = slide.PartRef.Root.Child(p, "extLst");
+            OfficeXmlNode other = withOtherExtension ? AddProducerExtension(slide) : default;
             first.Remove();
-            AssertSlideReference(slide);
+            Assert.Single(presentation.GetModernComments(slide));
+            Assert.Contains(list.Children(p, "ext").ToList(), extension => extension.Attribute("uri") == CommentExtensionUri);
             second.Remove();
-            Assert.Empty(slide.SlidePart.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointCommentPart>());
-            Assert.Empty(slide.SlidePart.Slide.Descendants<P188.CommentRelationship>());
-            if (withOtherExtension) Assert.Same(unrelated, Assert.Single(slide.SlidePart.Slide.SlideExtensionList!.ChildElements));
-            else Assert.Null(slide.SlidePart.Slide.SlideExtensionList);
+            Assert.Empty(presentation.GetModernComments(slide));
+            Assert.Empty(slide.PartRef.RelatedParts(PowerPointDocument.ModernReviewCommentsRelationship));
+            list = slide.PartRef.Root.Child(p, "extLst");
+            if (withOtherExtension) Assert.Equal(other, Assert.Single(list.Children(p, "ext").ToList()));
+            else Assert.True(list.IsNone);
             presentation.AddModernComment(slide, author, "Recreated");
-            AssertSlideReference(slide);
             using var artifact = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })), false);
-            AssertReference(artifact.PresentationPart!.SlideParts.Single());
+            SlidePart savedSlide = artifact.PresentationPart!.SlideParts.Single();
+            AssertReference(savedSlide);
+            if (withOtherExtension) AssertProducerExtension(savedSlide);
             Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2021).Validate(artifact));
         }
 
@@ -75,24 +66,61 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create()) {
                 PowerPointSlide slide = presentation.AddSlide();
                 presentation.AddModernComment(slide, new PowerPointCommentAuthor("Reviewer", "R"), "Legacy root");
-                slide.SlidePart.Slide.SlideExtensionList?.Remove();
+                PowerPointPackageFixture.SetSlideChild(slide, "extLst", null);
                 legacy = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx });
             }
             using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(legacy));
             PowerPointSlide target = reopened.Slides.Single();
-            PowerPointCommentPart original = CommentPart(target.SlidePart);
+            string original = target.PartRef.RelatedPart(PowerPointDocument.ModernReviewCommentsRelationship).Name;
             reopened.AddModernComment(target, new PowerPointCommentAuthor("Reviewer", "R"), "New root");
-            Assert.Same(original, CommentPart(target.SlidePart));
+            Assert.Equal(original, target.PartRef.RelatedPart(PowerPointDocument.ModernReviewCommentsRelationship).Name);
             Assert.Equal(new[] { "Legacy root", "New root" }, reopened.GetModernComments(target).Select(comment => comment.Text));
-            AssertSlideReference(target);
             using var artifact = PresentationDocument.Open(new MemoryStream(reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })), false);
             AssertReference(artifact.PresentationPart!.SlideParts.Single());
         }
 
+        [Fact]
+        public void ImportUsesTheUnnumberedNameForTheFirstModernCommentPart() {
+            using var fixture = PowerPointDocument.Create();
+            PowerPointSlide slide = fixture.AddSlide();
+            fixture.AddModernComment(slide, new PowerPointCommentAuthor("Reviewer", "R"), "Source comment");
+            using var source = PowerPointDocument.Load(new MemoryStream(fixture.ToBytes(), writable: false));
+            using var target = PowerPointDocument.Create();
+
+            PowerPointSlide imported = target.ImportSlide(source, 0);
+            byte[] bytes = target.ToBytes();
+
+            Assert.Equal("Source comment", Assert.Single(target.GetModernComments(imported)).Text);
+            using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+            SlidePart savedSlide = Assert.Single(saved.PresentationPart!.SlideParts);
+            Assert.Equal("/ppt/comments/modernComment.xml", CommentPart(savedSlide).Uri.OriginalString);
+            AssertReference(savedSlide);
+        }
+
+        private const string ProducerExtensionUri = "{0159D55F-9220-4A30-8126-106DAFC44E36}";
+
+        private static OfficeXmlNode AddProducerExtension(PowerPointSlide slide) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode root = slide.PartRef.Root;
+            OfficeXmlNode list = root.Child(p, "extLst");
+            if (list.IsNone) list = root.Append(root.CreateElement(p, "extLst"));
+            OfficeXmlNode extension = list.Append(list.CreateElement(p, "ext"));
+            extension.SetAttribute("uri", ProducerExtensionUri);
+            extension.Append(extension.CreateElement("urn:producer", "producer", "e"));
+            slide.PartRef.MarkEdited();
+            return extension;
+        }
+
+        private static void AssertProducerExtension(SlidePart slide) {
+            P.SlideExtension extension = Assert.Single(slide.Slide.SlideExtensionList!.Elements<P.SlideExtension>(),
+                item => item.Uri?.Value == ProducerExtensionUri);
+            OpenXmlElement producer = Assert.Single(extension.ChildElements);
+            Assert.Equal("producer", producer.LocalName);
+            Assert.Equal("urn:producer", producer.NamespaceUri);
+        }
+
         private static PowerPointCommentPart CommentPart(SlidePart slide) => Assert.Single(slide.Parts
             .Select(pair => pair.OpenXmlPart).OfType<PowerPointCommentPart>());
-
-        private static void AssertSlideReference(PowerPointSlide slide) => AssertReference(slide.SlidePart);
 
         private static void AssertReference(SlidePart slide) {
             PowerPointCommentPart part = CommentPart(slide);

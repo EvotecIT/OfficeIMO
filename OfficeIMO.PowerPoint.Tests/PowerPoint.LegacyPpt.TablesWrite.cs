@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
             Assert.True(table.BandedRows);
             Assert.False(table.BandedColumns);
             A.LeftBorderLineProperties? leftBorder = table.GetCell(1, 1)
-                .Cell.TableCellProperties?.LeftBorderLineProperties;
+                .ReadFixtureCell().TableCellProperties?.LeftBorderLineProperties;
             Assert.Equal(OfficeColor.Parse("C1121F"), table.GetCell(1, 1).BorderColor);
             Assert.Equal((int)Math.Round(1.75D * 12700D),
                 leftBorder?.Width?.Value);
@@ -166,10 +166,11 @@ namespace OfficeIMO.Tests {
                    PowerPointDocument.Create()) {
                 PowerPointTable table = source.AddSlide().AddTable(1,1);
                 table.SetCellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("2563EB"), global::OfficeIMO.OfficeLength.Points(1.25D));
-                A.TableCellProperties properties = table.GetCell(0, 0)
-                    .Cell.TableCellProperties!;
+                PowerPointTableCell cell = table.GetCell(0, 0);
+                A.TableCellProperties properties = cell.ReadFixtureCell().TableCellProperties!;
                 properties.LeftBorderLineProperties =
                     new A.LeftBorderLineProperties(new A.NoFill());
+                cell.SetFixtureCellProperties(properties);
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -185,7 +186,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument projected =
                 PowerPointDocument.Load(input);
             A.TableCellProperties projectedProperties = Assert.Single(
-                projected.Slides[0].Tables).GetCell(0, 0).Cell
+                projected.Slides[0].Tables).GetCell(0, 0).ReadFixtureCell()
                 .TableCellProperties!;
             Assert.NotNull(projectedProperties.LeftBorderLineProperties?
                 .GetFirstChild<A.NoFill>());

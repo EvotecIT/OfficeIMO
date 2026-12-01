@@ -77,22 +77,27 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeXmlTree CopyPackageTree(OfficeOpcEditablePackage package, string name) {
-            byte[] content = package.ReadPartBytes(name);
+            byte[] content = package.ReadPartBytesForSave(name);
             return OfficeXmlTree.Parse(content, content.Length, package.Namespaces);
         }
 
         private static IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart> CreatePackageSaveProjection(
-            OfficeOpcEditablePackage package, PackageSaveProjection projection) {
+            OfficeOpcEditablePackage package, PackageSaveProjection projection, bool preservePackageMetadata = false) {
             if (projection.RootRelationships is { } rootPart) {
                 OfficeXmlTree root = CopyPackageTree(package, rootPart);
                 if (projection.MainRelationshipId is { } id) {
                     int mainRelationship = FindRelationship(root, id);
                     root.SetAttribute(mainRelationship, OfficeXmlNamespaces.None, "Target", projection.Parts[projection.Main].Name!);
+                    if (preservePackageMetadata && mainRelationship != root.LastChildOf(root.Root)) {
+                        root.RemoveKeepingAdjacentMarkup(mainRelationship);
+                        root.Append(root.Root, mainRelationship);
+                    }
                 }
                 const int rel = OfficeXmlNamespaces.PackageRelationships;
                 for (int relationship = root.FindChild(root.Root, rel, "Relationship"), next; relationship != OfficeXmlTree.NoNode; relationship = next) {
                     next = root.FindNextSibling(relationship, rel, "Relationship");
-                    if (root.GetAttribute(relationship, OfficeXmlNamespaces.None, "TargetMode") == "External") root.Remove(relationship);
+                    if (!preservePackageMetadata && root.GetAttribute(relationship, OfficeXmlNamespaces.None, "TargetMode") == "External")
+                        root.Remove(relationship);
                 }
                 projection.Parts.Add(rootPart, new OfficeOpcEditablePackage.OutputPart(rootPart, root));
             }
@@ -100,17 +105,19 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlTree types = CopyPackageTree(package, catalogPart);
             const int ns = OfficeXmlNamespaces.ContentTypes;
             const int attribute = OfficeXmlNamespaces.None;
+            bool mainUsesDefault = preservePackageMetadata && projection.DestinationContentType is { } replacementType &&
+                UsesDefaultContentType(types, projection.Parts[projection.Main].Name!, replacementType);
             bool mainOverride = false;
             for (int node = types.FindChild(types.Root, ns, "Override"), next; node != OfficeXmlTree.NoNode; node = next) {
                 next = types.FindNextSibling(node, ns, "Override");
                 if (types.GetAttribute(node, attribute, "PartName") is not { } declared) continue;
                 string? part = package.GetPartName(declared);
                 if (part == null) {
-                    types.Remove(node);
+                    if (!preservePackageMetadata) types.Remove(node);
                     continue;
                 }
                 if (!projection.Parts.TryGetValue(part, out OfficeOpcEditablePackage.OutputPart output) || part == output.Name) continue;
-                if (output.Name == null) {
+                if (output.Name == null || part == projection.Main && mainUsesDefault) {
                     types.Remove(node);
                     continue;
                 }
@@ -120,7 +127,7 @@ namespace OfficeIMO.PowerPoint {
                     mainOverride = true;
                 }
             }
-            if (projection.DestinationContentType is { } contentType && !mainOverride) {
+            if (projection.DestinationContentType is { } contentType && !mainOverride && !mainUsesDefault) {
                 int added = types.CreateElement(ns, "Override");
                 types.SetAttribute(added, attribute, "PartName", projection.Parts[projection.Main].Name!);
                 types.SetAttribute(added, attribute, "ContentType", contentType);
@@ -128,6 +135,17 @@ namespace OfficeIMO.PowerPoint {
             }
             projection.Parts.Add(catalogPart, new OfficeOpcEditablePackage.OutputPart(catalogPart, types));
             return projection.Parts;
+        }
+
+        private static bool UsesDefaultContentType(OfficeXmlTree types, string partName, string contentType) {
+            const int ns = OfficeXmlNamespaces.ContentTypes, attribute = OfficeXmlNamespaces.None;
+            string extension = Path.GetExtension(partName).TrimStart('.');
+            for (int node = types.FindChild(types.Root, ns, "Default"); node != OfficeXmlTree.NoNode;
+                 node = types.FindNextSibling(node, ns, "Default")) {
+                if (string.Equals(types.GetAttribute(node, attribute, "Extension"), extension, StringComparison.OrdinalIgnoreCase))
+                    return types.AttributeEquals(node, attribute, "ContentType", contentType);
+            }
+            return false;
         }
     }
 }

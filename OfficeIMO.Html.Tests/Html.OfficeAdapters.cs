@@ -1294,17 +1294,21 @@ public partial class HtmlOfficeAdapters {
     public void PowerPointHtml_VisualReviewIncludesInheritedLayoutShapes() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
-        PowerPointTextBox layoutText = slide.AddTextBox("Layout footer",global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(24));
-        P.Shape slideShape = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!
-            .Elements<P.Shape>()
-            .Single(shape => shape.InnerText.Contains("Layout footer", StringComparison.Ordinal));
-        P.Shape layoutShape = (P.Shape)slideShape.CloneNode(true);
-        SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-        layoutPart.SlideLayout.CommonSlideData!.ShapeTree!.Append(layoutShape);
-        layoutPart.SlideLayout.Save();
-        layoutText.Remove();
+        slide.AddTextBox("Layout footer", OfficeLength.Points(24), OfficeLength.Points(200),
+            OfficeLength.Points(200), OfficeLength.Points(24));
+        using var fixture = new MemoryStream();
+        presentation.Save(fixture);
+        fixture.Position = 0;
+        using (var package = PresentationDocument.Open(fixture, true)) {
+            SlidePart slidePart = package.PresentationPart!.SlideParts.Single();
+            P.Shape layoutShape = slidePart.Slide.CommonSlideData!.ShapeTree!.Elements<P.Shape>().Single();
+            layoutShape.Remove();
+            slidePart.SlideLayoutPart!.SlideLayout.CommonSlideData!.ShapeTree!.Append(layoutShape);
+        }
+        fixture.Position = 0;
+        using var edited = PowerPointDocument.Load(fixture);
 
-        string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
+        string html = edited.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
         });
 

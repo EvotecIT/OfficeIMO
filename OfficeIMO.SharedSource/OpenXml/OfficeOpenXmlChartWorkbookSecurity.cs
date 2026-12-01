@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.OpenXml.Internal {
@@ -17,10 +17,34 @@ namespace OfficeIMO.OpenXml.Internal {
             return workbookBytes;
         }
 
-        internal static OpenSettings CreateOpenSettings() => new OpenSettings {
-            AutoSave = false,
-            MaxCharactersInPart = MaximumCharactersInPart
-        };
+        internal const int SpreadsheetNamespace = OfficeXmlNamespaces.SpreadsheetML;
+        internal const string WorksheetRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "worksheet";
+        internal const string WorksheetContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml";
+        private const string SpreadsheetContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml";
+        private const string SpreadsheetTemplateContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml";
+
+        internal static OfficeOpcPackage OpenWorkbook(IOfficeChartEmbeddedPackage package) {
+            using Stream source = package.OpenRead();
+            return OfficeOpcPackage.Open(new MemoryStream(ReadAndValidate(source), writable: false));
+        }
+
+        internal static string? GetWorkbookPart(OfficeOpcPackage workbook) {
+            string? part = workbook.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
+            if (part == null) return null;
+            workbook.RequireContentType(part, SpreadsheetContentType, SpreadsheetTemplateContentType);
+            return part;
+        }
+
+        internal static OfficeXmlNode ReadRoot(OfficeOpcPackage workbook, string part, out OfficePooledBytes content) {
+            content = workbook.ReadPart(part);
+            try {
+                OfficeXmlTree tree = OfficeXmlTree.Parse(content.Array, content.Length, workbook.Namespaces);
+                return new OfficeXmlNode(tree, tree.Root);
+            } catch {
+                content.Dispose();
+                throw;
+            }
+        }
 
         private static OfficePackageSecurityOptions CreateSecurityOptions() =>
             new OfficePackageSecurityOptions {

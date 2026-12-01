@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint;
 
@@ -11,6 +11,8 @@ namespace OfficeIMO.PowerPoint;
 /// visibility and image fields are left empty because the shape enumeration has already applied visibility.
 /// </summary>
 internal static class PowerPointSlideContentProjection {
+    private const int Drawing = OfficeXmlNamespaces.DrawingML;
+
     internal static IEnumerable<PowerPointShapeContent> ProjectShapes(PowerPointSlide slide, bool includeHidden) {
         foreach (PowerPointShape shape in slide.EnumerateShapesDeep(slide.Shapes, includeHidden)) {
             if (shape is PowerPointTextBox textBox) {
@@ -18,58 +20,64 @@ internal static class PowerPointSlideContentProjection {
                     isVisible: true, depth: 0, textBox.ShapePlaceholderType, ProjectParagraphs(textBox), null, null);
             } else if (shape is PowerPointTable table) {
                 yield return new PowerPointShapeContent(PowerPointShapeContentType.Table, null, null, null, false,
-                    isVisible: true, depth: 0, null, Array.Empty<PowerPointParagraphContent>(), ProjectTable(table, slide.SlidePart), null);
+                    isVisible: true, depth: 0, null, Array.Empty<PowerPointParagraphContent>(), ProjectTable(table, slide.PartRef), null);
             }
         }
     }
 
     /// <summary>Projects a loaded text box's paragraphs, as <see cref="PowerPointTextBox.Paragraphs"/> lists them.</summary>
     internal static IReadOnlyList<PowerPointParagraphContent> ProjectParagraphs(PowerPointTextBox textBox) =>
-        ProjectParagraphs(textBox.TextBody, textBox.OwnerSlide?.SlidePart);
+        ProjectParagraphs(textBox.BodyElement, textBox.OwnerSlide?.PartRef ?? default);
 
-    private static PowerPointTableContent ProjectTable(PowerPointTable table, SlidePart slidePart) {
-        A.Table element = table.TableElement;
-        A.TableGrid? grid = element.TableGrid;
+    private static PowerPointTableContent ProjectTable(PowerPointTable table, PowerPointPartRef slidePart) {
+        OfficeXmlNode element = table.TableNode;
+        OfficeXmlNode grid = element.Child(Drawing, "tblGrid");
         var rows = new List<PowerPointTableRowContent>();
-        foreach (A.TableRow row in element.Elements<A.TableRow>()) {
+        foreach (OfficeXmlNode row in element.Children(Drawing, "tr")) {
             var cells = new List<PowerPointTableCellContent>();
-            foreach (A.TableCell cell in row.Elements<A.TableCell>()) {
-                cells.Add(new PowerPointTableCellContent(ProjectParagraphs(cell.TextBody, slidePart)));
+            foreach (OfficeXmlNode cell in row.Children(Drawing, "tc")) {
+                cells.Add(new PowerPointTableCellContent(ProjectParagraphs(cell.Child(Drawing, "txBody"), slidePart)));
             }
             rows.Add(new PowerPointTableRowContent(cells));
         }
-        return new PowerPointTableContent(null, grid?.Elements<A.GridColumn>().Count() ?? 0,
-            element.TableProperties?.FirstRow?.Value == true, rows, hasGrid: grid != null);
+        return new PowerPointTableContent(null, grid.Children(Drawing, "gridCol").Count,
+            element.Child(Drawing, "tblPr").BooleanAttribute("firstRow") == true, rows, hasGrid: grid.Exists);
     }
 
-    private static IReadOnlyList<PowerPointParagraphContent> ProjectParagraphs(OpenXmlElement? body, SlidePart? slidePart) {
-        if (body == null) return Array.Empty<PowerPointParagraphContent>();
+    private static IReadOnlyList<PowerPointParagraphContent> ProjectParagraphs(OfficeXmlNode body, PowerPointPartRef slidePart) {
         List<PowerPointParagraphContent>? paragraphs = null;
-        foreach (A.Paragraph paragraph in body.Elements<A.Paragraph>()) {
+        foreach (OfficeXmlNode paragraph in body.Children(Drawing, "p")) {
             (paragraphs ??= new List<PowerPointParagraphContent>()).Add(ProjectParagraph(paragraph, slidePart));
         }
         return paragraphs ?? (IReadOnlyList<PowerPointParagraphContent>)Array.Empty<PowerPointParagraphContent>();
     }
 
     // Reads what PowerPointParagraph and PowerPointTextRun report for a slide paragraph without creating them.
-    private static PowerPointParagraphContent ProjectParagraph(A.Paragraph paragraph, SlidePart? slidePart) {
+    private static PowerPointParagraphContent ProjectParagraph(OfficeXmlNode paragraph, PowerPointPartRef slidePart) {
         var inlines = new List<PowerPointInlineContent>();
-        foreach (OpenXmlElement child in paragraph.ChildElements) {
-            if (child is A.Run run) {
-                A.HyperlinkOnClick? click = run.RunProperties?.GetFirstChild<A.HyperlinkOnClick>();
-                Uri? hyperlink = click == null || slidePart == null ? null : PowerPointHyperlinkResolver.Resolve(slidePart, slidePart, click);
-                inlines.Add(new PowerPointInlineContent(PowerPointParagraphInlineKind.Run, run.Text?.Text ?? string.Empty, hyperlink, null));
-            } else if (child is A.Break) {
-                inlines.Add(PowerPointInlineContent.LineBreak);
-            } else if (child is A.Field field) {
-                inlines.Add(new PowerPointInlineContent(PowerPointParagraphInlineKind.Field, field.Text?.Text ?? string.Empty,
-                    null, field.Text == null ? field.InnerText ?? string.Empty : null));
+        foreach (OfficeXmlNode child in paragraph.Children()) {
+            if (child.NamespaceId != Drawing) continue;
+            switch (child.LocalName) {
+                case "r":
+                    OfficeXmlNode click = child.Child(Drawing, "rPr").Child(Drawing, "hlinkClick");
+                    Uri? hyperlink = PowerPointHyperlinkResolver.Resolve(slidePart, slidePart, click);
+                    inlines.Add(new PowerPointInlineContent(PowerPointParagraphInlineKind.Run,
+                        child.ChildText(Drawing, "t") ?? string.Empty, hyperlink, null));
+                    break;
+                case "br":
+                    inlines.Add(PowerPointInlineContent.LineBreak);
+                    break;
+                case "fld":
+                    string? text = child.ChildText(Drawing, "t");
+                    inlines.Add(new PowerPointInlineContent(PowerPointParagraphInlineKind.Field, text ?? string.Empty,
+                        null, text == null ? child.InnerText : null));
+                    break;
             }
         }
-        A.ParagraphProperties? properties = paragraph.ParagraphProperties;
-        A.AutoNumberedBullet? numbering = properties?.GetFirstChild<A.AutoNumberedBullet>();
-        return new PowerPointParagraphContent(inlines, properties?.Level?.Value,
-            properties?.GetFirstChild<A.CharacterBullet>()?.Char?.Value, numbering != null,
-            PowerPointSlideReader.ParseNumberingScheme(numbering?.Type?.InnerText), numbering?.StartAt?.Value);
+        OfficeXmlNode properties = paragraph.Child(Drawing, "pPr");
+        OfficeXmlNode numbering = properties.Child(Drawing, "buAutoNum");
+        return new PowerPointParagraphContent(inlines, properties.Int32Attribute("lvl"),
+            properties.Child(Drawing, "buChar").Attribute("char"), numbering.Exists,
+            PowerPointSlideReader.ParseNumberingScheme(numbering.Attribute("type")), numbering.Int32Attribute("startAt"));
     }
 }

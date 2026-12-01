@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -61,24 +62,22 @@ public sealed class PowerPointPdfSlideLinkTests {
         PowerPointSlide first = presentation.AddSlide(); presentation.AddSlide();
         PowerPointTextBox box = first.AddTextBox("Inherited next",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(90));
         box.PlaceholderType = null;
-        A.Run run = box.Element.Descendants<A.Run>().Single();
+        P.Shape native = PowerPointPackageFixture.ReadShapeMarkup(box);
+        A.Run run = native.Descendants<A.Run>().Single();
         run.RunProperties ??= new A.RunProperties();
         run.RunProperties.Append(new A.HyperlinkOnClick {
             Id = string.Empty, Action = "ppaction://hlinkshowjump?jump=nextslide"
         });
-        P.Shape native = (P.Shape)box.Element;
-        native.Remove();
-        var layout = first.SlidePart.SlideLayoutPart!;
-        (master ? layout.SlideMasterPart!.SlideMaster!.CommonSlideData!.ShapeTree!
-            : layout.SlideLayout!.CommonSlideData!.ShapeTree!).Append(native);
+        var layout = PowerPointPackageFixture.LayoutPart(first);
+        PowerPointPackageFixture.AppendShape(master ? PowerPointPackageFixture.MasterPart(layout) : layout, native);
+        box.Remove();
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         for (int index = 0; index < 2; index++) {
             PowerPointTextRun inherited = reopened.Slides[index].GetInheritedShapesForExport()
                 .OfType<PowerPointTextBox>().Single(b => b.Text == "Inherited next").Paragraphs[0].Runs[0];
             Assert.Equal("#slide-" + (index + 2), inherited.Hyperlink?.OriginalString);
-            Assert.True(master ? inherited.OwnerPart is DocumentFormat.OpenXml.Packaging.SlideMasterPart
-                : inherited.OwnerPart is DocumentFormat.OpenXml.Packaging.SlideLayoutPart);
+            Assert.Equal(master ? PowerPointPartKind.SlideMaster : PowerPointPartKind.SlideLayout, inherited.OwnerPartRef.Kind);
         }
         PdfCore.PdfDocumentConversionResult conversion = reopened.ConvertToPdfWithEvidence();
         PdfCore.PdfLinkAnnotation link = Assert.Single(PdfCore.PdfInspector.Inspect(conversion.ToBytes()).LinkAnnotations);
@@ -105,13 +104,15 @@ public sealed class PowerPointPdfSlideLinkTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide first = presentation.AddSlide(), second = presentation.AddSlide();
         PowerPointTextBox box = (finalSlide ? second : first).AddTextBox("Next slide",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(90));
-        ((P.Shape)box.Element).NonVisualShapeProperties!.NonVisualDrawingProperties!.Append(
+        P.Shape native = PowerPointPackageFixture.ReadShapeMarkup(box);
+        native.NonVisualShapeProperties!.NonVisualDrawingProperties!.Append(
             new A.HyperlinkOnClick { Id = string.Empty, Action = "ppaction://hlinkshowjump?jump=nextslide" });
-        A.Run run = box.Element.Descendants<A.Run>().Single();
+        A.Run run = native.Descendants<A.Run>().Single();
         run.RunProperties ??= new A.RunProperties();
         run.RunProperties.Append(new A.HyperlinkOnClick {
             Id = string.Empty, Action = "ppaction://hlinkshowjump?jump=nextslide"
         });
+        PowerPointPackageFixture.WriteShapeMarkup(box, native);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         Assert.Equal(finalSlide ? "#slide-3" : "#slide-2",

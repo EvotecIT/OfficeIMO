@@ -5,8 +5,7 @@ using ExtractOptions = OfficeIMO.PowerPoint.PowerPointExtractionExtensions.Power
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// A presentation whose Open XML SDK package is not open yet counts its slides and extracts its text without opening
-/// it, and gives the same count and chunks as the slide model.
+/// Text extraction from a saved presentation produces the same chunks as extraction through the slide model.
 /// </summary>
 public class PowerPointTextWithoutSdkTests {
     public static IEnumerable<object[]> CorpusPresentations() => OpenXmlSlideTextReaderTests.CorpusPresentations();
@@ -34,7 +33,6 @@ public class PowerPointTextWithoutSdkTests {
         Assert.Equal(3, presentation.Slides.Count);
         List<PowerPointExtractChunk> chunks = presentation.ExtractMarkdownChunks().ToList();
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Contains(chunks, chunk => chunk.Text.Contains("Second slide"));
         Assert.Contains(chunks, chunk => chunk.Text.Contains("Speaker note"));
         AssertNoDifferences(Differences(source));
@@ -51,7 +49,6 @@ public class PowerPointTextWithoutSdkTests {
         chunking.MaxChars = 100_000;
         PowerPointExtractChunk[] chunks = pending.ToArray();
 
-        Assert.False(presentation.IsSdkLoaded);
         Assert.All(chunks, chunk => Assert.Null(chunk.Markdown));
     }
 
@@ -61,7 +58,6 @@ public class PowerPointTextWithoutSdkTests {
         using var cancellation = new CancellationTokenSource();
         using IEnumerator<PowerPointExtractChunk> chunks = presentation.ExtractMarkdownChunks(cancellationToken: cancellation.Token).GetEnumerator();
         Assert.True(chunks.MoveNext());
-        Assert.False(presentation.IsSdkLoaded);
 
         cancellation.Cancel();
 
@@ -69,17 +65,15 @@ public class PowerPointTextWithoutSdkTests {
     }
 
     [Fact]
-    public void TheCountFollowsAddedSlidesBeforeAndAfterTheSdkOpens() {
+    public void TheCountFollowsAddedSlidesAfterSaving() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
         IReadOnlyList<PowerPointSlide> slides = presentation.Slides;
         Assert.Equal(3, slides.Count);
 
         presentation.AddSlide();
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Equal(4, slides.Count);
-        _ = presentation.OpenXmlDocument;
-
-        Assert.True(presentation.IsSdkLoaded);
+        using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        Assert.Equal(4, saved.Slides.Count);
         Assert.Equal(4, slides.Count);
         Assert.Equal(4, presentation.Slides.Count);
         Assert.Equal(4, slides.Count(slide => slide != null));
@@ -103,7 +97,7 @@ public class PowerPointTextWithoutSdkTests {
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
-    // Each variant extracted from a deferred document and from one whose SDK is open; also the slide counts.
+    // Compare each extraction variant from the streamed package and the in-memory slide model.
     private static List<string> Differences(byte[] source) {
         var differences = new List<string>();
         foreach ((ExtractOptions extract, int maxChars) in Variants) {
@@ -113,9 +107,9 @@ public class PowerPointTextWithoutSdkTests {
             int modelCount = -1, streamedCount = -1;
             try {
                 using var opened = PowerPointDocument.Load(new MemoryStream(source));
-                _ = opened.OpenXmlDocument;
-                modelCount = opened.Slides.Count;
-                model = opened.ExtractMarkdownChunks(extract, chunking, "deck.pptx").Select(Describe).ToList();
+                modelCount = opened.Slides.ToArray().Length;
+                model = PowerPointExtractionExtensions.ExtractModelChunks(opened, extract, maxChars, "deck.pptx", default)
+                    .Select(Describe).ToList();
             } catch (Exception exception) {
                 modelFailure = exception;
             }

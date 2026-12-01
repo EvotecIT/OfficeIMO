@@ -27,7 +27,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
             var zero = slide.AddRectangle(OfficeLength.Points(190), OfficeLength.Points(10),
                 OfficeLength.Points(80), OfficeLength.Points(40), "Zero width");
             zero.Stroke(OfficeColor.Parse("ABCDEF"), OfficeLength.Zero);
-            var connector = slide.AddConnectionShape(A.ShapeTypeValues.StraightConnector1, 1, 2, 3, 4);
+            var connector = slide.AddConnectionShape(OfficePresetShapeType.StraightConnector1, 1, 2, 3, 4);
             connector.Stroke(OfficeColor.Parse("123456"), OfficeLength.Points(1584));
             connector.Stroke(OfficeColor.Parse("654321"));
             Assert.Equal(OfficeLength.Points(1584), connector.OutlineWidth);
@@ -38,7 +38,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
             cell.SetBorders(PowerPointTableCellBorders.Left, OfficeColor.Parse("ABCDEF"));
             cell.SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("654321"), OfficeLength.Zero, PowerPointLineDashStyle.Dash);
 
-            string before = slide.SlidePart.Slide.OuterXml;
+            string before = PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml;
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(20116801)));
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.OutlineWidth = OfficeLength.Emus(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => connector.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1)));
@@ -48,7 +48,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1), PowerPointLineDashStyle.Dash));
             Assert.Throws<ArgumentOutOfRangeException>(() => table.SetCellBorders(
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Points(1), (PowerPointLineDashStyle)int.MaxValue));
-            Assert.Equal(before, slide.SlidePart.Slide.OuterXml);
+            Assert.Equal(before, PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml);
             document.Save(output);
         }
 
@@ -87,9 +87,11 @@ public sealed class PowerPointFinalGeometryLengthTests {
                 y: OfficeLength.Points(((long)int.MaxValue + 1) / 8D)));
             Assert.Throws<ArgumentOutOfRangeException>(() => document.AddModernComment(slide, author, "Invalid",
                 y: OfficeLength.Emus(27273042316901L)));
-            Assert.Null(document.OpenXmlDocument.PresentationPart!.CommentAuthorsPart);
-            Assert.Null(slide.SlidePart.SlideCommentsPart);
-            Assert.Empty(document.OpenXmlDocument.PresentationPart.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointAuthorsPart>());
+            using (var before = PresentationDocument.Open(new MemoryStream(document.ToBytes(), writable: false), false)) {
+                Assert.Null(before.PresentationPart!.CommentAuthorsPart);
+                Assert.Null(before.PresentationPart.SlideParts.Single().SlideCommentsPart);
+                Assert.Empty(before.PresentationPart.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointAuthorsPart>());
+            }
             Assert.Empty(document.GetClassicComments(slide));
             Assert.Empty(document.GetModernComments(slide));
 
@@ -194,11 +196,11 @@ public sealed class PowerPointFinalGeometryLengthTests {
             Assert.Equal(OfficeLength.Emus(100001), exact.Top);
             Assert.Equal(OfficeLength.Emus(300007), exact.Left);
             expected = exact;
-            string before = context.Slide.SlidePart.Slide.OuterXml;
+            byte[] before = context.Slide.PartRef.Root.OuterXml();
             Assert.Throws<ArgumentOutOfRangeException>(() => context.ContentArea(horizontalMargin: OfficeLength.Emus(-1)));
             Assert.Throws<ArgumentOutOfRangeException>(() => context.ContentColumns(2, OfficeLength.Emus(-1)));
             Assert.Throws<ArgumentOutOfRangeException>(() => context.ContentGrid(2, 2, OfficeLength.Emus(-1)));
-            Assert.Equal(before, context.Slide.SlidePart.Slide.OuterXml);
+            Assert.Equal(before, context.Slide.PartRef.Root.OuterXml());
             context.Slide.AddRectangle(exact.Left, exact.Top, exact.Width, exact.Height, "Exact region");
         });
         var options = PowerPointCompositionOptions.FromBrief(PowerPointDesignBrief.FromBrand("#008C95", "geometry"));

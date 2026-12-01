@@ -21,7 +21,7 @@ public sealed partial class PowerPointDocument {
         out PackageVbaProject? project, out byte[]? bytes, bool validateForSource = false) {
         project = null;
         bytes = null;
-        if (!_sdkDeferred || IsSdkLoaded || _deferredOpenSettings?.MaxCharactersInPart > 0) return false;
+        if (_deferredOpenSettings?.MaxCharactersInPart > 0) return false;
         SemaphoreSlim gate = PayloadReadGate;
         gate.Wait();
         try {
@@ -63,8 +63,8 @@ public sealed partial class PowerPointDocument {
         bool visited;
         try {
             visited = loaded != null
-                ? TryVisitPackageGraph(loaded, default, InspectRelationship, validateForSave: validateForSource)
-                : TryVisitPackageGraph(editable!, default, InspectRelationship, validateForSave: validateForSource);
+                ? TryVisitPackageGraph(loaded, default, InspectRelationship, validateForSave: validateForSource, allowUnknownPartTypes: true)
+                : TryVisitPackageGraph(editable!, default, InspectRelationship, validateForSave: validateForSource, allowUnknownPartTypes: true);
         } catch (Exception exception) when (validateForSource && (exception is InvalidDataException or IOException or System.Xml.XmlException
             or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException)) {
             return false;

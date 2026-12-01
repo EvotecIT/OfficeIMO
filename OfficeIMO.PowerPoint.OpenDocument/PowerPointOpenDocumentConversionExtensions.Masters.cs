@@ -1,15 +1,21 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
+using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenDocument;
-using A = DocumentFormat.OpenXml.Drawing;
-using P = DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
 public static partial class PowerPointOpenDocumentConversionExtensions {
-    private static HashSet<string> ReadGeneratedPowerPointDefaults(
-        Func<PowerPointDocument, IEnumerable<string?>> read) {
+    private const string PresentationRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
+    private const string NotesMasterRelationship = PresentationRelationship + "notesMaster";
+    private const string HandoutMasterRelationship = PresentationRelationship + "handoutMaster";
+    private const string ShowPropertiesRelationship = PresentationRelationship + "presProps";
+    private const string ViewPropertiesRelationship = PresentationRelationship + "viewProps";
+    private const string ThemeOverrideRelationship = PresentationRelationship + "themeOverride";
+
+    private static HashSet<string> ReadGeneratedPowerPointDefaults(Func<PowerPointDocument, IEnumerable<string?>> read) {
         using PowerPointDocument authored = PowerPointDocument.Create();
         using PowerPointDocument imported = PowerPointDocument.CreateForImport();
         return new HashSet<string>(read(authored).Concat(read(imported))
@@ -17,357 +23,290 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
     }
 
     private static readonly Lazy<HashSet<string>> DefaultPowerPointLayoutXml = new(() =>
-        ReadGeneratedPowerPointDefaults(baseline => baseline.OpenXmlDocument.PresentationPart!.SlideMasterParts
-            .SelectMany(master => master.SlideLayoutParts)
-            .Select(layout => layout.SlideLayout?.OuterXml)));
+        ReadGeneratedPowerPointDefaults(deck => MasterParts(deck.PresentationPartRef)
+            .SelectMany(LayoutParts).Select(layout => MarkupSignature(layout.Root))));
 
     private static readonly Lazy<string?> DefaultPowerPointNotesMasterXml = new(() => {
-        using PowerPointDocument baseline = PowerPointDocument.Create(new MemoryStream(),
-            new PowerPointCreateOptions());
-        return baseline.OpenXmlDocument.PresentationPart?.NotesMasterPart?.NotesMaster?.OuterXml;
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        return MarkupSignature(deck.PresentationPartRef.RelatedPart(NotesMasterRelationship).Root, includeNamespaceDeclarations: true);
     });
 
     private static readonly Lazy<HashSet<string>> DefaultPowerPointNotesShapeProperties = new(() => {
-        using PowerPointDocument baseline = PowerPointDocument.Create(new MemoryStream(),
-            new PowerPointCreateOptions());
-        baseline.AddSlide(PowerPointSlideLayoutType.Blank);
-        baseline.Slides[0].Notes.Text = "Baseline";
-        return new HashSet<string>(baseline.OpenXmlDocument.PresentationPart!.SlideParts.Single()
-            .NotesSlidePart!.NotesSlide!.Descendants<P.ShapeProperties>()
-            .Select(properties => properties.OuterXml), StringComparer.Ordinal);
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        slide.Notes.Text = "Baseline";
+        return new HashSet<string>(slide.PartRef.RelatedPart(NotesSlideRelationship).Root
+            .ContentDescendants(Presentation, "spPr").Select(properties => MarkupSignature(properties)!), StringComparer.Ordinal);
     });
-
-    private static readonly Lazy<byte[]?> DefaultPowerPointThumbnail = new(() => {
-        using PowerPointDocument baseline = PowerPointDocument.Create(new MemoryStream(),
-            new PowerPointCreateOptions());
-        return ReadPowerPointThumbnail(baseline.OpenXmlDocument.ThumbnailPart);
-    });
-
-    private static byte[]? ReadPowerPointThumbnail(ThumbnailPart? part) {
-        if (part == null) return null;
-        const int maximumThumbnailBytes = 1024 * 1024;
-        using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
-        using MemoryStream copy = new();
-        byte[] buffer = new byte[8192];
-        int read;
-        while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) {
-            if (copy.Length + read > maximumThumbnailBytes) return null;
-            copy.Write(buffer, 0, read);
-        }
-        return copy.ToArray();
-    }
-
-    private static int CountUnmappedPowerPointThumbnail(PowerPointDocument source) {
-        ThumbnailPart? part = source.OpenXmlDocument.ThumbnailPart;
-        if (part == null) return 0;
-        byte[]? baseline = DefaultPowerPointThumbnail.Value;
-        if (baseline == null) return 1;
-        using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
-        byte[] buffer = new byte[8192];
-        int offset = 0;
-        while (offset < baseline.Length) {
-            int read = stream.Read(buffer, 0, Math.Min(buffer.Length, baseline.Length - offset));
-            if (read == 0) return 1;
-            for (int index = 0; index < read; index++) {
-                if (buffer[index] != baseline[offset + index]) return 1;
-            }
-            offset += read;
-        }
-        return stream.ReadByte() == -1 ? 0 : 1;
-    }
 
     private static readonly Lazy<string?> DefaultPowerPointHandoutMasterXml = new(() => {
-        using PowerPointDocument baseline = PowerPointDocument.Create(new MemoryStream(),
-            new PowerPointCreateOptions());
-        return baseline.OpenXmlDocument.PresentationPart?.HandoutMasterPart?.HandoutMaster?.OuterXml;
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        return MarkupSignature(deck.PresentationPartRef.RelatedPart(HandoutMasterRelationship).Root);
     });
 
     private static readonly Lazy<string?> DefaultPowerPointShowPropertiesXml = new(() => {
-        using PowerPointDocument baseline = PowerPointDocument.Create(new MemoryStream(),
-            new PowerPointCreateOptions());
-        return baseline.OpenXmlDocument.PresentationPart?.PresentationPropertiesPart?
-            .PresentationProperties?.ShowProperties?.OuterXml;
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        return MarkupSignature(ShowProperties(deck.PresentationPartRef));
     });
 
     private static readonly Lazy<string?> DefaultPowerPointViewPropertiesXml = new(() => {
-        using PowerPointDocument baseline = PowerPointDocument.Create(new MemoryStream(),
-            new PowerPointCreateOptions());
-        return baseline.OpenXmlDocument.PresentationPart?.ViewPropertiesPart?.ViewProperties?.OuterXml;
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        return MarkupSignature(deck.PresentationPartRef.RelatedPart(ViewPropertiesRelationship).Root);
     });
 
     private static readonly Lazy<HashSet<string>> DefaultPowerPointRootSettings = new(() =>
-        ReadGeneratedPowerPointDefaults(baseline => new[] {
-            PowerPointRootSettingsSignature(baseline.OpenXmlDocument.PresentationPart?.Presentation)
-        }));
+        ReadGeneratedPowerPointDefaults(deck => new[] { PowerPointRootSettingsSignature(deck.PresentationPartRef.Root) }));
 
-    private static string PowerPointRootSettingsSignature(P.Presentation? root) => root == null
-        ? string.Empty
-        : string.Join(";", root.GetAttributes()
+    private static string PowerPointRootSettingsSignature(OfficeXmlNode root) {
+        if (root.IsNone) return string.Empty;
+        OfficeXmlNode notes = root.Child(Presentation, "notesSz");
+        OfficeXmlNode defaults = root.Child(Presentation, "defaultTextStyle");
+        return string.Join(";", root.Attributes()
             .Where(attribute => attribute.LocalName is not ("firstSlideNum" or "rtl" or "showSpecialPlsOnTitleSld"))
             .Select(attribute => attribute.NamespaceUri + "|" + attribute.LocalName + "=" + attribute.Value)
             .OrderBy(value => value, StringComparer.Ordinal)) + "|first=" +
-          (root.FirstSlideNum?.Value ?? 1) + "|rtl=" +
-          (root.RightToLeft?.Value ?? false) + "|title=" +
-          (root.ShowSpecialPlaceholderOnTitleSlide?.Value ?? true) + "|notes=" +
-          (root.NotesSize?.Cx?.Value).ToString() + "," + (root.NotesSize?.Cy?.Value).ToString() +
-          "|defaultText=" + (root.DefaultTextStyle is P.DefaultTextStyle defaults &&
-              (defaults.HasAttributes || defaults.HasChildren) ? defaults.OuterXml : string.Empty) +
-          "|unsupportedChildren=" + string.Join(";", root.ChildElements
-              .Where(child => child.LocalName is "kinsoku" or "custShowLst" or "photoAlbum" or
-                  "custDataLst" or "extLst" or "modifyVerifier" or "smartTags")
-              .Select(child => child.OuterXml));
+            (root.Int32Attribute("firstSlideNum") ?? 1) + "|rtl=" +
+            (root.BooleanAttribute("rtl") ?? false) + "|title=" +
+            (root.BooleanAttribute("showSpecialPlsOnTitleSld") ?? true) + "|notes=" +
+            notes.Int64Attribute("cx") + "," + notes.Int64Attribute("cy") +
+            "|defaultText=" + (HasProperties(defaults) ? MarkupSignature(defaults) : string.Empty) +
+            "|unsupportedChildren=" + string.Join(";", root.Children().ToList()
+                .Where(child => child.LocalName is "kinsoku" or "custShowLst" or "photoAlbum" or
+                    "custDataLst" or "extLst" or "modifyVerifier" or "smartTags")
+                .Select(node => MarkupSignature(node)));
+    }
 
-    private static int CountUnmappedPowerPointRootSettings(PresentationPart? presentation) =>
-        DefaultPowerPointRootSettings.Value.Contains(PowerPointRootSettingsSignature(presentation?.Presentation)) ? 0 : 1;
+    private static int CountUnmappedPowerPointRootSettings(PowerPointPartRef presentation) =>
+        DefaultPowerPointRootSettings.Value.Contains(PowerPointRootSettingsSignature(presentation.Root)) ? 0 : 1;
 
     private static readonly Lazy<HashSet<string>> DefaultPowerPointMasterColorMaps = new(() => {
-        using PowerPointDocument baseline = PowerPointDocument.Create(new MemoryStream(),
-            new PowerPointCreateOptions());
-        return new HashSet<string>(baseline.OpenXmlDocument.PresentationPart!.SlideMasterParts
-            .Select(master => master.SlideMaster?.ColorMap?.OuterXml ?? string.Empty), StringComparer.Ordinal);
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        return new HashSet<string>(MasterParts(deck.PresentationPartRef)
+            .Select(master => MarkupSignature(master.Root.Child(Presentation, "clrMap")) ?? string.Empty), StringComparer.Ordinal);
     });
 
     private static readonly Lazy<HashSet<string>> DefaultPowerPointMasterTextStyles = new(() =>
-        ReadGeneratedPowerPointDefaults(baseline => baseline.OpenXmlDocument.PresentationPart!.SlideMasterParts
-            .Select(master => master.SlideMaster?.TextStyles?.OuterXml ?? string.Empty)));
+        ReadGeneratedPowerPointDefaults(deck => MasterParts(deck.PresentationPartRef)
+            .Select(master => MarkupSignature(master.Root.Child(Presentation, "txStyles")) ?? string.Empty)));
 
     private static readonly Lazy<HashSet<string>> DefaultPowerPointMasterMetadata = new(() =>
-        ReadGeneratedPowerPointDefaults(baseline => baseline.OpenXmlDocument.PresentationPart!.SlideMasterParts
-            .Select(master => MasterMetadataSignature(master.SlideMaster))));
+        ReadGeneratedPowerPointDefaults(deck => MasterParts(deck.PresentationPartRef).Select(master => MasterMetadataSignature(master.Root))));
 
     private static readonly Lazy<HashSet<string>> DefaultPowerPointThemes = new(() =>
-        ReadGeneratedPowerPointDefaults(baseline => {
-            PresentationPart? presentation = baseline.OpenXmlDocument.PresentationPart;
-            return new[] { presentation?.ThemePart?.Theme?.OuterXml }
-                .Concat(presentation?.SlideMasterParts.Select(master => master.ThemePart?.Theme?.OuterXml)
-                    ?? Enumerable.Empty<string?>())
-                .Concat(new[] { presentation?.NotesMasterPart?.ThemePart?.Theme?.OuterXml,
-                    presentation?.HandoutMasterPart?.ThemePart?.Theme?.OuterXml });
-        }));
+        ReadGeneratedPowerPointDefaults(deck => ThemeSignatures(deck.PresentationPartRef)));
 
-    private static int CountUnmappedPowerPointThemes(PresentationPart? presentation) {
-        if (presentation == null) return 0;
-        int changedThemes = new[] { presentation.ThemePart?.Theme?.OuterXml,
-                presentation.NotesMasterPart?.ThemePart?.Theme?.OuterXml,
-                presentation.HandoutMasterPart?.ThemePart?.Theme?.OuterXml }
-            .Concat(presentation.SlideMasterParts.Select(master => master.ThemePart?.Theme?.OuterXml))
+    private static IEnumerable<PowerPointPartRef> MasterParts(PowerPointPartRef presentation) =>
+        presentation.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType);
+
+    private static IEnumerable<PowerPointPartRef> LayoutParts(PowerPointPartRef master) =>
+        master.RelatedParts(PowerPointPartRef.SlideLayoutRelationshipType);
+
+    private static IEnumerable<string?> ThemeSignatures(PowerPointPartRef presentation) {
+        yield return ThemeSignature(presentation);
+        yield return ThemeSignature(presentation.RelatedPart(NotesMasterRelationship));
+        yield return ThemeSignature(presentation.RelatedPart(HandoutMasterRelationship));
+        foreach (PowerPointPartRef master in MasterParts(presentation)) yield return ThemeSignature(master);
+    }
+
+    private static string? ThemeSignature(PowerPointPartRef part) =>
+        MarkupSignature(part.RelatedPart(PowerPointPartRef.ThemeRelationshipType).Root);
+
+    private static int CountUnmappedPowerPointThemes(PowerPointPartRef presentation) {
+        if (presentation.IsNone) return 0;
+        int changedThemes = ThemeSignatures(presentation)
             .Count(xml => xml != null && !DefaultPowerPointThemes.Value.Contains(xml));
-        int overrides = presentation.SlideParts.Count(slide =>
-                slide.ThemeOverridePart?.ThemeOverride != null ||
-                HasAuthoredColorMapOverride(slide.Slide?.ColorMapOverride) ||
-                slide.NotesSlidePart?.ThemeOverridePart?.ThemeOverride != null ||
-                HasAuthoredColorMapOverride(slide.NotesSlidePart?.NotesSlide?.ColorMapOverride)) +
-            presentation.SlideMasterParts.Sum(master => master.SlideLayoutParts.Count(layout =>
-                layout.ThemeOverridePart?.ThemeOverride != null ||
-                HasAuthoredColorMapOverride(layout.SlideLayout?.ColorMapOverride)));
+        int overrides = presentation.RelatedParts(PowerPointPartRef.SlideRelationshipType).Count(slide =>
+            HasThemeOverride(slide) || HasThemeOverride(slide.RelatedPart(NotesSlideRelationship))) +
+            MasterParts(presentation).Sum(master => LayoutParts(master).Count(HasThemeOverride));
         return changedThemes + overrides;
     }
 
-    private static bool HasAuthoredColorMapOverride(P.ColorMapOverride? colorMap) =>
-        colorMap != null && (colorMap.HasAttributes || colorMap.ChildElements.Any(child =>
-            child is not A.MasterColorMapping));
+    private static bool HasThemeOverride(PowerPointPartRef part) {
+        OfficeXmlNode colorMap = part.Root.Child(Presentation, "clrMapOvr");
+        return part.RelatedPart(ThemeOverrideRelationship).Root.Exists || colorMap.HasAttributes ||
+            colorMap.Children().ToList().Any(child => !child.Is(Drawing, "masterClrMapping"));
+    }
 
-    private static int CountUnmappedPowerPointEmbeddedFonts(PresentationPart? presentation) =>
-        presentation?.Presentation?.Descendants()
-            .Count(element => element.LocalName == "embeddedFont") ?? 0;
+    private static int CountUnmappedPowerPointEmbeddedFonts(PowerPointPartRef presentation) =>
+        presentation.Root.ContentDescendants(Presentation, "embeddedFont").Count;
 
-    private static string MasterMetadataSignature(P.SlideMaster? master) => string.Join(";",
-        (master?.GetAttributes() ?? new List<DocumentFormat.OpenXml.OpenXmlAttribute>())
-            .Concat(master?.CommonSlideData?.GetAttributes() ?? new List<DocumentFormat.OpenXml.OpenXmlAttribute>())
+    private static string MasterMetadataSignature(OfficeXmlNode master) => string.Join(";",
+        master.Attributes().Concat(master.Child(Presentation, "cSld").Attributes())
             .Select(attribute => attribute.NamespaceUri + "|" + attribute.LocalName + "|" + attribute.Value)
             .OrderBy(value => value, StringComparer.Ordinal));
+
+    private static int CountUnmappedPowerPointNotesMaster(PowerPointPartRef presentation) {
+        OfficeXmlNode notes = presentation.RelatedPart(NotesMasterRelationship).Root;
+        return notes.IsNone || string.Equals(MarkupSignature(notes, includeNamespaceDeclarations: true),
+            DefaultPowerPointNotesMasterXml.Value, StringComparison.Ordinal) ? 0 : 1;
+    }
+
+    private static int CountUnmappedPowerPointNotesSlides(IReadOnlyList<PowerPointPartRef> slides) {
+        int count = 0;
+        foreach (PowerPointPartRef slide in slides) {
+            OfficeXmlNode notes = slide.RelatedPart(NotesSlideRelationship).Root;
+            if (notes.IsNone) continue;
+            if (SlideBackground(notes).Exists || notes.ContentDescendants(Presentation, "sp").Any(HasAuthoredNotesShape) ||
+                notes.ContentDescendants(Presentation, "cxnSp").Count != 0 ||
+                notes.ContentDescendants(Presentation, "grpSp").Count != 0 ||
+                notes.ContentDescendants(Presentation, "pic").Count != 0 ||
+                notes.ContentDescendants(Presentation, "graphicFrame").Count != 0 ||
+                notes.BooleanAttribute("showMasterSp") == false || notes.BooleanAttribute("showMasterPhAnim") == false) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static bool HasAuthoredNotesShape(OfficeXmlNode shape) {
+        OfficeXmlNode placeholder = Placeholder(shape, "nvSpPr");
+        OfficeXmlNode text = shape.Child(Presentation, "txBody");
+        OfficeXmlNode properties = shape.Child(Presentation, "spPr");
+        return placeholder.IsNone || placeholder.Attribute("type") != "body" &&
+            text.ContentDescendants(Drawing, "t").Any(node => !string.IsNullOrWhiteSpace(node.InnerText)) ||
+            properties.Exists && (HasUnmappedPowerPointShapeAppearance(properties) ||
+                HasProperties(properties) && !DefaultPowerPointNotesShapeProperties.Value.Contains(MarkupSignature(properties)!)) ||
+            shape.Child(Presentation, "style").Exists || HasProperties(text.Child(Drawing, "bodyPr")) ||
+            text.ContentDescendants(Drawing, "rPr").Any(run =>
+                run.Attributes().Any(attribute => attribute.LocalName is "b" or "i" or "sz" or "u" or "strike" or "baseline" or "cap")) ||
+            text.ContentDescendants(Drawing, "pPr").Any(paragraph => paragraph.HasAttribute("algn") || paragraph.HasAttribute("rtl"));
+    }
+
+    private static int CountUnmappedPowerPointHandoutMaster(PowerPointPartRef presentation) =>
+        CountChangedMarkup(presentation.RelatedPart(HandoutMasterRelationship).Root, DefaultPowerPointHandoutMasterXml);
+
+    private static OfficeXmlNode ShowProperties(PowerPointPartRef presentation) =>
+        presentation.RelatedPart(ShowPropertiesRelationship).Root.Child(Presentation, "showPr");
+
+    private static int CountUnmappedPowerPointShowProperties(PowerPointPartRef presentation) =>
+        CountChangedMarkup(ShowProperties(presentation), DefaultPowerPointShowPropertiesXml);
+
+    private static int CountUnmappedPowerPointDocumentProperties(PowerPointPartRef presentation) =>
+        presentation.RelatedPart(ShowPropertiesRelationship).Root.Children().ToList().Count(child => !child.Is(Presentation, "showPr"));
+
+    private static int CountUnmappedPowerPointViewProperties(PowerPointPartRef presentation) =>
+        CountChangedMarkup(presentation.RelatedPart(ViewPropertiesRelationship).Root, DefaultPowerPointViewPropertiesXml);
+
+    private static int CountChangedMarkup(OfficeXmlNode node, Lazy<string?> baseline) =>
+        node.IsNone || string.Equals(MarkupSignature(node), baseline.Value, StringComparison.Ordinal) ? 0 : 1;
+
+    private static string? MarkupSignature(OfficeXmlNode node, bool includeNamespaceDeclarations = false) {
+        if (node.IsNone) return null;
+        // Compare expanded names and content. The owned writer can spell namespace declarations differently.
+        XElement root = XElement.Parse(Encoding.UTF8.GetString(node.OuterXml()));
+        var signature = new StringBuilder();
+        using var reader = root.CreateReader();
+        while (reader.Read()) {
+            switch (reader.NodeType) {
+                case System.Xml.XmlNodeType.Element:
+                    signature.Append('<').Append('{').Append(reader.NamespaceURI).Append('}').Append(reader.LocalName);
+                    while (reader.MoveToNextAttribute()) {
+                        if (!includeNamespaceDeclarations && reader.NamespaceURI == "http://www.w3.org/2000/xmlns/") continue;
+                        signature.Append(' ').Append('{').Append(reader.NamespaceURI).Append('}').Append(reader.LocalName)
+                            .Append('=').Append(reader.Value.Length).Append(':').Append(reader.Value);
+                    }
+                    reader.MoveToElement();
+                    signature.Append('>');
+                    if (reader.IsEmptyElement) signature.Append("</>");
+                    break;
+                case System.Xml.XmlNodeType.EndElement:
+                    signature.Append("</>");
+                    break;
+                case System.Xml.XmlNodeType.Text:
+                case System.Xml.XmlNodeType.CDATA:
+                case System.Xml.XmlNodeType.SignificantWhitespace:
+                    signature.Append(reader.Value.Length).Append(':').Append(reader.Value);
+                    break;
+            }
+        }
+        return signature.ToString();
+    }
+
+    private static bool MapPowerPointMasterAndLayout(PowerPointPartRef slide, OdpPresentation target, OdpSlide targetSlide,
+        Dictionary<PowerPointPartRef, string> masterNames, Dictionary<PowerPointPartRef, string> layoutNames,
+        HashSet<PowerPointPartRef> solidMasters, ref int mappedMasters, ref int mappedLayouts, ref int mappedMasterBackgrounds,
+        ref int approximatedMasterLayouts, out bool suppressInheritedBackground) {
+        suppressInheritedBackground = false;
+        PowerPointPartRef layout = slide.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
+        PowerPointPartRef master = layout.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
+        if (master.IsNone) return false;
+        if (HasUnmappedMasterOrLayoutContent(master, layout)) approximatedMasterLayouts++;
+
+        if (!masterNames.TryGetValue(master, out string? masterName)) {
+            OdpMasterPage targetMaster = masterNames.Count == 0
+                ? target.MasterPages[0]
+                : target.AddMasterPage("Master" + (masterNames.Count + 1));
+            masterName = targetMaster.Name;
+            masterNames.Add(master, masterName);
+            if (TryGetDirectMasterBackground(master, out OdfColor color)) {
+                targetMaster.BackgroundColor = color;
+                solidMasters.Add(master);
+                mappedMasterBackgrounds++;
+            }
+        }
+        targetSlide.MasterPageName = masterName;
+        mappedMasters++;
+        if (!layoutNames.TryGetValue(layout, out string? layoutName)) {
+            layoutName = layoutNames.Count == 0
+                ? target.Layouts[0].Name
+                : target.AddLayout("Layout" + (layoutNames.Count + 1)).Name;
+            layoutNames.Add(layout, layoutName);
+        }
+        targetSlide.LayoutName = layoutName;
+        mappedLayouts++;
+        bool overrideBackground = SlideBackground(slide.Root).Exists || SlideBackground(layout.Root).Exists;
+        suppressInheritedBackground = solidMasters.Contains(master) && overrideBackground;
+        return solidMasters.Contains(master) && !overrideBackground;
+    }
+
+    private static bool HasUnmappedMasterOrLayoutContent(PowerPointPartRef master, PowerPointPartRef layout) =>
+        HasDrawingContent(master.Root) || HasDrawingContent(layout.Root) || HasAuthoredPowerPointLayoutContent(layout) ||
+        HasAuthoredPowerPointMasterContent(master) ||
+        SlideBackground(master.Root).Exists && !TryGetDirectMasterBackground(master, out _) || SlideBackground(layout.Root).Exists;
+
+    private static OfficeXmlNode SlideBackground(OfficeXmlNode root) => root.Child(Presentation, "cSld").Child(Presentation, "bg");
+
+    private static bool TryGetDirectMasterBackground(PowerPointPartRef master, out OdfColor color) {
+        OfficeXmlNode properties = SlideBackground(master.Root).Child(Presentation, "bgPr");
+        if (!properties.HasAttributes && properties.Children().Count == 1 && IsDirectRgbFill(properties.FirstChild) &&
+            OdfColor.TryParse(properties.FirstChild.FirstChild.Attribute("val"), out color)) return true;
+        color = default;
+        return false;
+    }
+
+    private static bool HasDrawingContent(OfficeXmlNode root) => root.Child(Presentation, "cSld").Child(Presentation, "spTree")
+        .Children().ToList().Any(child => !child.Is(Presentation, "nvGrpSpPr") && !child.Is(Presentation, "grpSpPr"));
+
+    private static bool HasAuthoredPowerPointMasterContent(PowerPointPartRef master) {
+        OfficeXmlNode root = master.Root;
+        return !DefaultPowerPointMasterColorMaps.Value.Contains(MarkupSignature(root.Child(Presentation, "clrMap")) ?? string.Empty) ||
+            !DefaultPowerPointMasterTextStyles.Value.Contains(MarkupSignature(root.Child(Presentation, "txStyles")) ?? string.Empty) ||
+            !DefaultPowerPointMasterMetadata.Value.Contains(MasterMetadataSignature(root)) ||
+            root.Children().ToList().Any(child => child.LocalName is "transition" or "timing" or "hf");
+    }
+
+    private static int CountUnmappedUnusedPowerPointMastersAndLayouts(PowerPointPartRef presentation,
+        IReadOnlyDictionary<PowerPointPartRef, string> usedMasters, IReadOnlyDictionary<PowerPointPartRef, string> usedLayouts) {
+        int count = 0;
+        foreach (PowerPointPartRef master in MasterParts(presentation)) {
+            if (!usedMasters.ContainsKey(master) &&
+                (HasDrawingContent(master.Root) || HasAuthoredPowerPointMasterContent(master) || SlideBackground(master.Root).Exists)) count++;
+            foreach (PowerPointPartRef layout in LayoutParts(master)) {
+                if (!usedLayouts.ContainsKey(layout) &&
+                    (HasAuthoredPowerPointLayoutContent(layout) || SlideBackground(layout.Root).Exists)) count++;
+            }
+        }
+        return count;
+    }
+
+    private static bool HasAuthoredPowerPointLayoutContent(PowerPointPartRef layout) =>
+        MarkupSignature(layout.Root) is { } source && !DefaultPowerPointLayoutXml.Value.Contains(source);
 
     private static readonly Lazy<(string Master, string Layout)> DefaultOdpMasterLayoutNames = new(() => {
         OdpPresentation baseline = OdpPresentation.Create();
         baseline.AddSlide("Baseline");
         return (baseline.MasterPages[0].Name, baseline.Layouts[0].Name);
     });
-
-    private static int CountUnmappedPowerPointNotesMaster(PresentationPart? presentation) {
-        string? sourceXml = presentation?.NotesMasterPart?.NotesMaster?.OuterXml;
-        if (sourceXml == null) return 0;
-        string? defaultXml = DefaultPowerPointNotesMasterXml.Value;
-        return defaultXml != null && string.Equals(sourceXml, defaultXml, StringComparison.Ordinal)
-            ? 0 : 1;
-    }
-
-    private static int CountUnmappedPowerPointNotesSlides(PresentationPart? presentation,
-        IReadOnlyList<P.SlideId> slideIds) {
-        if (presentation == null) return 0;
-        int count = 0;
-        foreach (P.SlideId slideId in slideIds) {
-            if (slideId.RelationshipId?.Value is not string id ||
-                presentation.GetPartById(id) is not SlidePart part ||
-                part.NotesSlidePart?.NotesSlide is not P.NotesSlide notes) continue;
-            bool authoredNotesShapes = notes.Descendants<P.Shape>().Any(shape =>
-                shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?
-                    .GetFirstChild<P.PlaceholderShape>() == null ||
-                shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?
-                    .GetFirstChild<P.PlaceholderShape>() is P.PlaceholderShape placeholder &&
-                    placeholder.Type?.Value != P.PlaceholderValues.Body &&
-                    shape.TextBody?.Descendants<A.Text>().Any(text => !string.IsNullOrWhiteSpace(text.Text)) == true ||
-                shape.ShapeProperties is P.ShapeProperties properties &&
-                    (HasUnmappedPowerPointShapeAppearance(properties) ||
-                     (properties.HasAttributes || properties.HasChildren) &&
-                     !DefaultPowerPointNotesShapeProperties.Value.Contains(properties.OuterXml)) ||
-                shape.ShapeStyle != null ||
-                shape.TextBody?.BodyProperties is A.BodyProperties body && (body.HasAttributes || body.HasChildren) ||
-                shape.TextBody?.Descendants<A.RunProperties>().Any(properties =>
-                    properties.GetAttributes().Any(attribute => attribute.LocalName is
-                        "b" or "i" or "sz" or "u" or "strike" or "baseline" or "cap")) == true ||
-                shape.TextBody?.Descendants<A.ParagraphProperties>().Any(properties =>
-                    properties.GetAttributes().Any(attribute => attribute.LocalName is "algn" or "rtl")) == true);
-            bool authoredNotesConnectionsOrGroups = notes.Descendants<P.ConnectionShape>().Any() ||
-                notes.Descendants<P.GroupShape>().Any() || notes.Descendants<P.Picture>().Any() ||
-                notes.Descendants<P.GraphicFrame>().Any();
-            if (notes.CommonSlideData?.Background != null || authoredNotesShapes ||
-                authoredNotesConnectionsOrGroups || notes.GetAttributes().Any(attribute =>
-                attribute.LocalName is "showMasterSp" or "showMasterPhAnim" &&
-                attribute.Value is "0" or "false")) count++;
-        }
-        return count;
-    }
-
-    private static int CountUnmappedPowerPointHandoutMaster(PresentationPart? presentation) {
-        string? sourceXml = presentation?.HandoutMasterPart?.HandoutMaster?.OuterXml;
-        if (sourceXml == null) return 0;
-        return string.Equals(sourceXml, DefaultPowerPointHandoutMasterXml.Value, StringComparison.Ordinal)
-            ? 0 : 1;
-    }
-
-    private static int CountUnmappedPowerPointShowProperties(PresentationPart? presentation) {
-        string? sourceXml = presentation?.PresentationPropertiesPart?.PresentationProperties?
-            .ShowProperties?.OuterXml;
-        if (sourceXml == null) return 0;
-        return string.Equals(sourceXml, DefaultPowerPointShowPropertiesXml.Value, StringComparison.Ordinal)
-            ? 0 : 1;
-    }
-
-    private static int CountUnmappedPowerPointDocumentProperties(PresentationPart? presentation) =>
-        presentation?.PresentationPropertiesPart?.PresentationProperties?.ChildElements
-            .Count(child => child is not P.ShowProperties) ?? 0;
-
-    private static int CountUnmappedPowerPointViewProperties(PresentationPart? presentation) {
-        string? sourceXml = presentation?.ViewPropertiesPart?.ViewProperties?.OuterXml;
-        if (sourceXml == null) return 0;
-        return string.Equals(sourceXml, DefaultPowerPointViewPropertiesXml.Value, StringComparison.Ordinal)
-            ? 0 : 1;
-    }
-
-    private static bool MapPowerPointMasterAndLayout(PresentationPart? presentation, SlideId? slideId,
-        OdpPresentation target, OdpSlide targetSlide,
-        Dictionary<SlideMasterPart, string> masterNames, Dictionary<SlideLayoutPart, string> layoutNames,
-        HashSet<SlideMasterPart> solidMasters,
-        ref int mappedMasters, ref int mappedLayouts, ref int mappedMasterBackgrounds,
-        ref int approximatedMasterLayouts, out bool suppressInheritedBackground) {
-        suppressInheritedBackground = false;
-        string? relationshipId = slideId?.RelationshipId?.Value;
-        if (presentation == null || relationshipId == null || relationshipId.Length == 0 ||
-            presentation.GetPartById(relationshipId) is not SlidePart slidePart) return false;
-        SlideLayoutPart? layoutPart = slidePart.SlideLayoutPart;
-        SlideMasterPart? masterPart = layoutPart?.SlideMasterPart;
-        if (masterPart == null || layoutPart == null) return false;
-        if (HasUnmappedMasterOrLayoutContent(masterPart, layoutPart)) approximatedMasterLayouts++;
-
-        if (!masterNames.TryGetValue(masterPart, out string? masterName)) {
-            OdpMasterPage targetMaster = masterNames.Count == 0
-                ? target.MasterPages[0]
-                : target.AddMasterPage("Master" + (masterNames.Count + 1));
-            masterName = targetMaster.Name;
-            masterNames.Add(masterPart, masterName);
-            if (TryGetDirectMasterBackground(masterPart, out OdfColor color)) {
-                targetMaster.BackgroundColor = color;
-                solidMasters.Add(masterPart);
-                mappedMasterBackgrounds++;
-            }
-        }
-        targetSlide.MasterPageName = masterName;
-        mappedMasters++;
-
-        if (!layoutNames.TryGetValue(layoutPart, out string? layoutName)) {
-            layoutName = layoutNames.Count == 0
-                ? target.Layouts[0].Name
-                : target.AddLayout("Layout" + (layoutNames.Count + 1)).Name;
-            layoutNames.Add(layoutPart, layoutName);
-        }
-        targetSlide.LayoutName = layoutName;
-        mappedLayouts++;
-
-        bool slideOverride = slidePart.Slide?.CommonSlideData?.Background != null;
-        bool layoutOverride = layoutPart.SlideLayout?.CommonSlideData?.Background != null;
-        suppressInheritedBackground = solidMasters.Contains(masterPart) && (slideOverride || layoutOverride);
-        return solidMasters.Contains(masterPart) && !slideOverride && !layoutOverride;
-    }
-
-    private static bool HasUnmappedMasterOrLayoutContent(SlideMasterPart masterPart, SlideLayoutPart layoutPart) =>
-        HasDrawingContent(masterPart.SlideMaster?.CommonSlideData?.ShapeTree) ||
-        HasDrawingContent(layoutPart.SlideLayout?.CommonSlideData?.ShapeTree) ||
-        HasAuthoredPowerPointLayoutContent(layoutPart) ||
-        HasAuthoredPowerPointMasterColorMap(masterPart) ||
-        HasAuthoredPowerPointMasterTextStyles(masterPart) ||
-        HasAuthoredPowerPointMasterMetadata(masterPart) ||
-        HasAuthoredPowerPointMasterBehavior(masterPart) ||
-        masterPart.SlideMaster?.CommonSlideData?.Background != null &&
-            !TryGetDirectMasterBackground(masterPart, out _) ||
-        layoutPart.SlideLayout?.CommonSlideData?.Background != null;
-
-    private static bool TryGetDirectMasterBackground(SlideMasterPart masterPart, out OdfColor color) {
-        P.BackgroundProperties? properties = masterPart.SlideMaster?.CommonSlideData?.Background?.BackgroundProperties;
-        A.SolidFill? solid = properties?.GetFirstChild<A.SolidFill>();
-        A.RgbColorModelHex? rgb = solid?.RgbColorModelHex;
-        if (properties != null && !properties.HasAttributes && properties.ChildElements.Count == 1 &&
-            solid?.ChildElements.Count == 1 && rgb?.ChildElements.Count == 0 &&
-            OdfColor.TryParse(rgb.Val?.Value, out color)) return true;
-        color = default;
-        return false;
-    }
-
-    private static bool HasDrawingContent(P.ShapeTree? tree) => tree?.ChildElements.Any(child =>
-        child is not P.NonVisualGroupShapeProperties and not P.GroupShapeProperties) == true;
-
-    private static bool HasAuthoredPowerPointMasterColorMap(SlideMasterPart masterPart) =>
-        !DefaultPowerPointMasterColorMaps.Value.Contains(masterPart.SlideMaster?.ColorMap?.OuterXml ?? string.Empty);
-
-    private static bool HasAuthoredPowerPointMasterTextStyles(SlideMasterPart masterPart) =>
-        !DefaultPowerPointMasterTextStyles.Value.Contains(masterPart.SlideMaster?.TextStyles?.OuterXml ?? string.Empty);
-
-    private static bool HasAuthoredPowerPointMasterMetadata(SlideMasterPart masterPart) =>
-        !DefaultPowerPointMasterMetadata.Value.Contains(MasterMetadataSignature(masterPart.SlideMaster));
-
-    private static bool HasAuthoredPowerPointMasterBehavior(SlideMasterPart masterPart) =>
-        masterPart.SlideMaster?.ChildElements.Any(child =>
-            child.LocalName is "transition" or "timing" or "hf") == true;
-
-    private static int CountUnmappedUnusedPowerPointMastersAndLayouts(PresentationPart? presentation,
-        IReadOnlyDictionary<SlideMasterPart, string> usedMasters,
-        IReadOnlyDictionary<SlideLayoutPart, string> usedLayouts) {
-        if (presentation == null) return 0;
-        int count = 0;
-        foreach (SlideMasterPart master in presentation.SlideMasterParts) {
-            if (!usedMasters.ContainsKey(master) &&
-                (HasDrawingContent(master.SlideMaster?.CommonSlideData?.ShapeTree) ||
-                 HasAuthoredPowerPointMasterColorMap(master) ||
-                 HasAuthoredPowerPointMasterMetadata(master) ||
-                 HasAuthoredPowerPointMasterBehavior(master) ||
-                 master.SlideMaster?.CommonSlideData?.Background != null ||
-                 HasAuthoredPowerPointMasterTextStyles(master)))
-                count++;
-            foreach (SlideLayoutPart layout in master.SlideLayoutParts) {
-                if (!usedLayouts.ContainsKey(layout) &&
-                    (HasAuthoredPowerPointLayoutContent(layout) ||
-                     layout.SlideLayout?.CommonSlideData?.Background != null)) count++;
-            }
-        }
-        return count;
-    }
-
-    private static bool HasAuthoredPowerPointLayoutContent(SlideLayoutPart layout) {
-        P.SlideLayout? source = layout.SlideLayout;
-        if (source == null) return false;
-        // The stock layouts are unedited skeletons. Any change to an unused
-        // layout's placeholder geometry, appearance, or metadata is lost.
-        return !DefaultPowerPointLayoutXml.Value.Contains(source.OuterXml);
-    }
 
     private static int CountUnmappedOdpMasterLayouts(OdpPresentation source) {
         IReadOnlyList<OdpMasterPage> masters = source.MasterPages;

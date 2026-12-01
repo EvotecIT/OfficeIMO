@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -65,11 +62,10 @@ namespace OfficeIMO.PowerPoint {
             try {
                 bool isTemplate = string.Equals(sourceExtension, ".potx", StringComparison.OrdinalIgnoreCase);
                 if (!isTemplate || !TryCreateOwnedTemplate(source, stagingPath, resolved)) {
-                    File.Copy(source, stagingPath, overwrite: false);
                     if (isTemplate) {
-                        using PresentationDocument document = PresentationDocument.Open(stagingPath, true);
-                        document.ChangeDocumentType(PresentationDocumentType.Presentation);
-                        document.Save();
+                        CopyTemplateAsPresentation(source, stagingPath);
+                    } else {
+                        File.Copy(source, stagingPath, overwrite: false);
                     }
 
                     using PowerPointDocument presentation = Load(stagingPath);
@@ -98,9 +94,9 @@ namespace OfficeIMO.PowerPoint {
             try {
                 using Stream source = File.OpenRead(inputPath);
                 if (source.Length > PowerPointLoadOptions.DefaultMaxInputBytes) return false;
-                using PowerPointDocument? template = TryOpenDeferredPackage(source, filePath: null, associatedStream: null,
+                using PowerPointDocument template = OpenPackage(source, filePath: null, associatedStream: null,
                     new PowerPointLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
-                if (template == null || template._loadedDocumentType != PresentationDocumentType.Template ||
+                if (template._loadedDocumentType != PowerPointPackageType.Template ||
                     template._loadedPackage is not { HasDuplicateContentTypes: false } package ||
                     package.GetRelationships(null).Any(edge => edge.IsExternal) || template.EditablePackage is not { } editable ||
                     !CanProjectTemplateContentTypes(editable)) return false;
@@ -127,7 +123,7 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static bool CanProjectTemplateContentTypes(OfficeOpcEditablePackage package) {
+        private static bool CanProjectTemplateContentTypes(OfficeOpcEditablePackage package, bool allowUnboundOverrides = false) {
             const int ns = OfficeXmlNamespaces.ContentTypes;
             OfficeXmlTree types = package.ContentTypes;
             var root = new OfficeXmlNode(types, types.Root);
@@ -139,7 +135,7 @@ namespace OfficeIMO.PowerPoint {
                 string key = byExtension ? "Extension" : "PartName";
                 string? name = types.GetAttribute(entry.Node, OfficeXmlNamespaces.None, key);
                 string? mediaType = types.GetAttribute(entry.Node, OfficeXmlNamespaces.None, "ContentType");
-                if (string.IsNullOrEmpty(name) || (!byExtension && !package.PartExists(name!)) || string.IsNullOrEmpty(mediaType) ||
+                if (string.IsNullOrEmpty(name) || (!byExtension && !allowUnboundOverrides && !package.PartExists(name!)) || string.IsNullOrEmpty(mediaType) ||
                     entry.FirstChild.Exists || HasRelationshipText(entry)) return false;
                 if (checkedTypes.Add(mediaType!) && new System.Net.Mime.ContentType(mediaType!).MediaType != mediaType) return false;
                 foreach (OfficeXmlAttribute attribute in entry.Attributes()) {
@@ -152,28 +148,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Removes all slides while preserving reusable template masters, layouts, themes, and assets.</summary>
         public void ClearSlides() {
             ThrowIfDisposed();
-            if (TryClearPackageSlides()) return;
-            SlideIdList? slideIdList = PresentationRoot.SlideIdList;
-            if (slideIdList != null) {
-                SlideId[] slides = slideIdList.Elements<SlideId>().ToArray();
-                var removedIds = new HashSet<string?>(slides.Select(PowerPointUtils.GetRelationshipIdValue), StringComparer.Ordinal);
-                RemoveSdkCustomShowSlideEntries(removedIds.Contains);
-                foreach (SlideId slideId in slides) {
-                    string? relationshipId = PowerPointUtils.GetRelationshipIdValue(slideId);
-                    slideId.Remove();
-                    if (string.IsNullOrWhiteSpace(relationshipId)) continue;
-                    try {
-                        OpenXmlPart part = SdkPresentationPart.GetPartById(relationshipId!);
-                        SdkPresentationPart.DeletePart(part);
-                    } catch (ArgumentOutOfRangeException) {
-                        // Damaged source templates can carry stale slide relationships; the ID is still removed.
-                    }
-                }
+            if (!TryClearPackageSlides()) {
+                throw new InvalidDataException("The presentation relationships could not be resolved while clearing the slides.");
             }
-
-            LoadedSlides.Clear();
-            SyncSectionsWithSlides();
-            PresentationRoot.Save();
         }
 
         /// <summary>Adds a slide using a layout selected from a template inventory.</summary>

@@ -217,7 +217,7 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
             saved.GetThemeColor(PowerPointThemeColor.Accent1));
         Assert.DoesNotContain("Template sample", string.Join("\n", saved.Slides.Select(Text)));
         using var source = PowerPointDocument.Load(templatePath);
-        Assert.Equal(source.OpenXmlDocument.PresentationPart!.SlideMasterParts.Count(), saved.OpenXmlDocument.PresentationPart!.SlideMasterParts.Count());
+        Assert.Equal(source.SlideMasters.Count, saved.SlideMasters.Count);
         Assert.Equal(source.GetSlideLayouts().Count, saved.GetSlideLayouts().Count);
         Assert.Equal(original, File.ReadAllBytes(templatePath));
     }

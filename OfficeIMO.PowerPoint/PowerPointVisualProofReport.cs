@@ -244,9 +244,10 @@ namespace OfficeIMO.PowerPoint {
                     IncludeNotes = true,
                     IncludeTables = true
                 }, new PowerPointExtractChunkingOptions { MaxChars = int.MaxValue }).ToList();
-            var slides = new List<PowerPointVisualSlideProof>(LoadedSlides.Count);
-            for (int index = 0; index < LoadedSlides.Count; index++) {
-                PowerPointSlide slide = LoadedSlides[index];
+            IReadOnlyList<PowerPointSlide> presentationSlides = Slides;
+            var slides = new List<PowerPointVisualSlideProof>(presentationSlides.Count);
+            for (int index = 0; index < presentationSlides.Count; index++) {
+                PowerPointSlide slide = presentationSlides[index];
                 PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot(
                     new PowerPointImageExportOptions { IncludeHiddenShapes = true });
                 byte[] png = OfficeDrawingRasterRenderer.ToPng(snapshot.Drawing);

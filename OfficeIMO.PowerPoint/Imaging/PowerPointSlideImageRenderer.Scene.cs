@@ -16,7 +16,7 @@ internal static partial class PowerPointSlideImageRenderer {
         AddBackgroundRectangle(drawing, options.BackgroundColor, fillGradient: null);
 
         PowerPointSlide? outerSlide = _renderingSlide;
-        bool outerResolved = _renderingScopeResolved, outerSdk = _renderingScopeSdk;
+        bool outerResolved = _renderingScopeResolved;
         PowerPointThemeScope outerScope = _renderingScope;
         _renderingSlide = slide;
         _renderingScopeResolved = false;
@@ -26,7 +26,6 @@ internal static partial class PowerPointSlideImageRenderer {
         } finally {
             _renderingSlide = outerSlide;
             _renderingScopeResolved = outerResolved;
-            _renderingScopeSdk = outerSdk;
             _renderingScope = outerScope;
             _styleFlagsTable = null;
         }
@@ -40,8 +39,6 @@ internal static partial class PowerPointSlideImageRenderer {
         }
 
         if (options.IncludeSlideContent) {
-            // The inherited shapes are read first: reading them may open the SDK, and the scheme is then read where the
-            // slide's content is held now.
             IReadOnlyList<PowerPointShape> inheritedShapes = slide.GetInheritedShapesForExport();
             OfficeXmlNode colorScheme = GetSlideColorScheme(slide);
             AddSlideContent(inheritedShapes, drawing, diagnostics,

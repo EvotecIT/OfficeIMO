@@ -1,3 +1,6 @@
+using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -149,7 +152,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 source.AddSlide().AddTextBox("Legacy VBA security policy");
-                SetVbaProject(source, CreateVbaTestProject(
+                source.SetVbaProject(CreateVbaTestProject(
                     "SecurityModule", "Sub Main(): End Sub"));
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -299,13 +302,9 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship relationship = slide.SlidePart
-                    .AddHyperlinkRelationship(programUri, true);
-                P.NonVisualDrawingProperties properties =
-                    ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!;
-                properties.Append(new A.HyperlinkOnClick {
-                    Id = relationship.Id,
+                string relationship = slide.PartRef.AddExternalHyperlink(programUri);
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
+                    Id = relationship,
                     Action = "ppaction://program"
                 });
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -343,10 +342,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape shape = source.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddRectangle(OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                P.NonVisualDrawingProperties properties =
-                    ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!;
-                properties.Append(new A.HyperlinkOnClick {
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
                     Id = string.Empty,
                     Action = "ppaction://macro?name=Module1.RunReport"
                 });
@@ -428,13 +424,10 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship relationship = slide.SlidePart
-                    .AddHyperlinkRelationship(new Uri(
-                        "https://example.test/preserved"), true);
-                ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!
-                    .Append(new A.HyperlinkOnClick {
-                        Id = relationship.Id,
+                string relationship = slide.PartRef.AddExternalHyperlink(new Uri(
+                        "https://example.test/preserved"));
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
+                        Id = relationship,
                         Action = runProgram ? "ppaction://program" : null
                     });
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -443,43 +436,25 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(binary, writable: false);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            imported.Slides[0].SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>()
-                .ToList()
-                .ForEach(item => item.Remove());
-            SlideLayoutPart layoutPart = imported.Slides[0].SlidePart
-                .SlideLayoutPart!;
-            DocumentFormat.OpenXml.OpenXmlPartRootElement root;
-            OpenXmlPart targetPart;
+            if (targetKind >= 2) imported.Slides[0].Notes.Text = "Speaker note";
+            PowerPointSlide importedSlide = imported.Slides[0];
+            RemoveFixtureActionNodes(importedSlide.PartRef);
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(importedSlide);
+            PowerPointPartRef targetPart;
             if (targetKind >= 2) {
-                imported.Slides[0].Notes.Text = "Speaker note";
-                NotesSlidePart notesPart = imported.Slides[0].SlidePart
-                    .NotesSlidePart!;
-                if (targetKind == 2) {
-                    root = notesPart.NotesSlide!;
-                    targetPart = notesPart;
-                } else {
-                    root = notesPart.NotesMasterPart!.NotesMaster!;
-                    targetPart = notesPart.NotesMasterPart;
-                }
+                PowerPointPartRef notesPart = importedSlide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+                targetPart = targetKind == 2 ? notesPart
+                    : notesPart.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster");
             } else {
-                if (targetKind == 0) {
-                    root = layoutPart.SlideMasterPart!.SlideMaster!;
-                    targetPart = layoutPart.SlideMasterPart;
-                } else {
-                    root = layoutPart.SlideLayout!;
-                    targetPart = layoutPart;
-                }
+                targetPart = targetKind == 0 ? PowerPointPackageFixture.MasterPart(layoutPart) : layoutPart;
             }
-            HyperlinkRelationship preservedRelationship = targetPart
-                .AddHyperlinkRelationship(
-                    new Uri("https://example.test/still-present"), true);
-            P.NonVisualDrawingProperties properties = root
-                .Descendants<P.NonVisualDrawingProperties>().First();
-            properties.Append(new A.HyperlinkOnClick {
-                Id = preservedRelationship.Id,
+            string preservedRelationship = targetPart.AddExternalHyperlink(new Uri("https://example.test/still-present"));
+            OfficeXmlNode properties = targetPart.Root.ContentDescendants(OfficeXmlNamespaces.PresentationML, "cNvPr").First();
+            properties.Append(PowerPointPackageFixture.ReadNode(new A.HyperlinkOnClick {
+                Id = preservedRelationship,
                 Action = runProgram ? "ppaction://program" : null
-            });
+            }));
+            targetPart.MarkEdited();
 
             Assert.Equal(runProgram,
                 imported.LegacyPptWillPreserveRunProgramContent);
@@ -497,31 +472,24 @@ namespace OfficeIMO.Tests {
                 source.AddSlide(PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship external = slide.SlidePart
-                    .AddHyperlinkRelationship(
-                        new Uri("https://example.test/remove"), true);
-                ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!
-                    .Append(new A.HyperlinkOnClick { Id = external.Id });
+                string external = slide.PartRef.AddExternalHyperlink(new Uri("https://example.test/remove"));
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick { Id = external });
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
             using var input = new MemoryStream(binary, writable: false);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            SlidePart slidePart = imported.Slides[0].SlidePart;
-            slidePart.Slide!.Descendants<A.HyperlinkOnClick>()
-                .ToList().ForEach(item => item.Remove());
-            HyperlinkRelationship internalJump = slidePart
-                .AddHyperlinkRelationship(
-                    new Uri("../slides/slide2.xml", UriKind.Relative),
-                    false);
-            P.NonVisualDrawingProperties properties = slidePart.Slide
-                .Descendants<P.NonVisualDrawingProperties>().First();
-            properties.Append(new A.HyperlinkOnClick {
-                Id = internalJump.Id,
+            RemoveFixtureActionNodes(imported.Slides[0].PartRef);
+            var slidePart = imported.Slides[0].PartRef;
+            string internalJump = imported.EditablePackage!.AddRelationship(slidePart.Name, PowerPointPartRef.HyperlinkRelationshipType,
+                "../slides/slide2.xml", external: false);
+            OfficeXmlNode properties = slidePart.Root.ContentDescendants(OfficeXmlNamespaces.PresentationML, "cNvPr").First();
+            properties.Append(PowerPointPackageFixture.ReadNode(new A.HyperlinkOnClick {
+                Id = internalJump,
                 Action = "ppaction://hlinksldjump"
-            });
+            }));
+            slidePart.MarkEdited();
 
             Assert.False(imported.LegacyPptWillPreserveExternalHyperlinkContent);
         }
@@ -537,12 +505,9 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship relationship = slide.SlidePart
-                    .AddHyperlinkRelationship(externalUri, true);
-                ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!
-                    .Append(new A.HyperlinkOnClick {
-                        Id = relationship.Id
+                string relationship = slide.PartRef.AddExternalHyperlink(externalUri);
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
+                        Id = relationship
                     });
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -577,12 +542,9 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship relationship = slide.SlidePart
-                    .AddHyperlinkRelationship(externalUri, true);
-                ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!
-                    .Append(new A.HyperlinkOnClick {
-                        Id = relationship.Id
+                string relationship = slide.PartRef.AddExternalHyperlink(externalUri);
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
+                        Id = relationship
                     });
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -663,12 +625,9 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship relationship = slide.SlidePart
-                    .AddHyperlinkRelationship(externalUri, true);
-                ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!
-                    .Append(new A.HyperlinkOnClick {
-                        Id = relationship.Id
+                string relationship = slide.PartRef.AddExternalHyperlink(externalUri);
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
+                        Id = relationship
                     });
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -710,12 +669,8 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape shape = first.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                first.SlidePart.AddPart(destination.SlidePart);
-                string relationshipId = first.SlidePart.GetIdOfPart(
-                    destination.SlidePart);
-                ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!
-                    .Append(new A.HyperlinkOnClick {
+                string relationshipId = first.PartRef.GetOrAddSlideRelationship(destination.PartRef);
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
                         Id = relationshipId,
                         Action = "ppaction://hlinksldjump"
                     });
@@ -754,13 +709,9 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship relationship = slide.SlidePart
-                    .AddHyperlinkRelationship(
-                        new Uri("https://example.com/malformed-list"), true);
-                ((P.Shape)shape.Element).NonVisualShapeProperties!
-                    .NonVisualDrawingProperties!
-                    .Append(new A.HyperlinkOnClick {
-                        Id = relationship.Id
+                string relationship = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/malformed-list"));
+                PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnClick {
+                        Id = relationship
                     });
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -906,7 +857,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 source.AddSlide().AddTextBox("Hidden VBA policy");
-                SetVbaProject(source, CreateVbaTestProject(
+                source.SetVbaProject(CreateVbaTestProject(
                     "HiddenModule", "Sub Main(): End Sub"));
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -1023,6 +974,14 @@ namespace OfficeIMO.Tests {
                     ["PowerPoint Document"] = stream.ToArray(),
                     ["Current User"] = currentUser
                 });
+        }
+
+
+        private static void RemoveFixtureActionNodes(PowerPointPartRef owner) {
+            foreach (OfficeXmlNode link in owner.Root.ContentDescendants(OfficeXmlNamespaces.DrawingML, "hlinkClick")) {
+                link.Remove();
+            }
+            owner.MarkEdited();
         }
 
     }

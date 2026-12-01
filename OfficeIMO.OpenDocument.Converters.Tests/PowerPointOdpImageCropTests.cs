@@ -138,17 +138,19 @@ public sealed class PowerPointOdpImageCropTests {
         using var stream = new MemoryStream(bytes);
         slide.AddImage(stream, OfficeImageFormat.Png, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)))
             .Bounds = new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
-        Picture raw = source.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide!.Descendants<Picture>().Single();
+        using var fixture = new PowerPointPptxFixture(source);
+        Picture raw = fixture.Package.PresentationPart!.SlideParts.Single().Slide!.Descendants<Picture>().Single();
         raw.BlipFill!.SourceRectangle = new A.SourceRectangle();
         raw.BlipFill.SourceRectangle.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "l", "", left));
         raw.BlipFill.SourceRectangle.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "r", "", right));
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
         Assert.Equal(bytes, image.GetImageBytes());
         Assert.Equal(240, image.Bounds.Width.ToPoints());
         AssertCropLoss(conversion.Report);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 

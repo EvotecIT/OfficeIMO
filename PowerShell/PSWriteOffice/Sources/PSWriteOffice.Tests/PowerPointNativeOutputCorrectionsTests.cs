@@ -229,7 +229,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             """);
         Assert.True(deck.Slides.Count > 1);
         AssertBacked(deck, Get<PowerPointParagraph>(runspace, "paragraph"));
-        Assert.Same(Node(Get<PowerPointTextRun>(runspace, "run")), Node(Get<PowerPointParagraph>(runspace, "paragraph").Runs[0]));
+        AssertLiveRun(Get<PowerPointTextRun>(runspace, "run"), () => new[] { Get<PowerPointParagraph>(runspace, "paragraph").Runs[0] });
         using var saved = PowerPointDocument.Load(Save(deck, "long-words.pptx"));
         var bodies = saved.Slides.SelectMany(s => s.TextBoxes).Where(b => b.Paragraphs.Any(p => p.Runs.Any(r => r.FontFamily == "Verdana"))).ToList();
         Assert.Equal(text + " small tail", string.Concat(bodies.SelectMany(b => b.Paragraphs).Select(p => p.Text)));

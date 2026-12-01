@@ -1,8 +1,5 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.PowerPoint.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
@@ -93,7 +90,7 @@ namespace OfficeIMO.PowerPoint {
                     nameof(name));
             }
             EnsureClassicAnimationTarget(shape);
-            string relationshipId = AddSlideSound(PartRef, audio, contentType, extension);
+            string relationshipId = PowerPointEmbeddedSound.AddToPackage(PartRef, audio, contentType, extension);
             try {
                 UpdateClassicAnimation(shape, animation => CopyClassicAnimation(
                     animation, playsSound: true,
@@ -134,24 +131,14 @@ namespace OfficeIMO.PowerPoint {
                 .Where(id => !string.IsNullOrEmpty(id)).Cast<string>().Distinct(StringComparer.Ordinal).ToArray();
             PowerPointClassicAnimation[] ordered = animations.OrderBy(animation => animation.Order).ToArray();
 
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode slide = part.Root;
             OfficeXmlNode timing = slide.Child(ClassicPresentationNamespace, "timing");
-            bool onlyClassic = part.IsSdk ? HasOnlySdkClassicAnimationTiming(previous) : HasOnlyPackageClassicTiming(timing, previous);
-            bool preserveOtherTiming = timing.Exists && previous.Count > 0 && !onlyClassic;
-            if (preserveOtherTiming && !part.IsSdk) {
-                // Keep complex producer sequences on the existing mixed-timing editing path.
-                _ = SlidePart;
-                part = part.Current;
-                slide = part.Root;
-                timing = slide.Child(ClassicPresentationNamespace, "timing");
-                onlyClassic = HasOnlySdkClassicAnimationTiming(previous);
-                preserveOtherTiming = timing.Exists && !onlyClassic;
-            }
+            bool onlyClassic = HasOnlyClassicTiming(timing, previous);
+            bool preserveOtherTiming = timing.Exists && !onlyClassic;
             if (preserveOtherTiming) {
-                var existing = (Timing)timing.SdkElement!;
-                if (ordered.Length > 0) CheckMixedClassicTimingIds(slide, timing, existing, previous, ordered);
-                RemoveClassicTimingNodes(existing, previous);
+                if (ordered.Length > 0) CheckMixedClassicTimingIds(slide, timing, previous, ordered);
+                RemoveClassicTimingNodes(timing, previous);
             }
 
             if (ordered.Length == 0) {
@@ -160,11 +147,10 @@ namespace OfficeIMO.PowerPoint {
                 uint firstId = preserveOtherTiming ? GetNextTimingId() : 2U;
                 var replacement = CreateClassicTimingMarkup(slide, ordered, firstId);
                 if (preserveOtherTiming) {
-                    AppendClassicTiming((Timing)timing.SdkElement!, (ChildTimeNodeList)replacement.Children.SdkElement!,
-                        replacement.Builds.SdkElement as BuildList);
+                    AppendClassicTiming(timing, replacement.Children, replacement.Builds);
                 } else {
                     timing.Remove();
-                    slide.InsertBefore(replacement.Timing, slide.Child(ClassicPresentationNamespace, "extLst"));
+                    slide.InsertBefore(replacement.Timing, FindTerminalPresentationExtension(slide));
                 }
             }
             WriteClassicAnimationMetadata(slide, ordered);
@@ -172,303 +158,8 @@ namespace OfficeIMO.PowerPoint {
             RemoveUnusedSlideSounds(previousSounds);
         }
 
-        private static void AppendClassicTiming(Timing timing,
-            ChildTimeNodeList classicNodes, BuildList? classicBuilds) {
-            TimeNodeList timeNodeList = timing
-                .GetFirstChild<TimeNodeList>()
-                ?? timing.AppendChild(new TimeNodeList());
-            ParallelTimeNode rootParallel = timeNodeList
-                .Elements<ParallelTimeNode>()
-                .FirstOrDefault(node => node.GetFirstChild<CommonTimeNode>()?
-                    .NodeType?.Value == TimeNodeValues.TmingRoot)
-                ?? timeNodeList.AppendChild(new ParallelTimeNode());
-            CommonTimeNode root = rootParallel
-                .GetFirstChild<CommonTimeNode>()
-                ?? rootParallel.AppendChild(new CommonTimeNode {
-                    Id = 1U,
-                    Duration = "indefinite",
-                    Restart = TimeNodeRestartValues.Never,
-                    NodeType = TimeNodeValues.TmingRoot
-                });
-            ChildTimeNodeList targetNodes = root
-                .GetFirstChild<ChildTimeNodeList>()
-                ?? root.AppendChild(new ChildTimeNodeList());
-            foreach (OpenXmlElement node in classicNodes.ChildElements
-                         .ToArray()) {
-                node.Remove();
-                targetNodes.Append(node);
-            }
-            if (classicBuilds == null) return;
-            BuildList targetBuilds = timing.GetFirstChild<BuildList>()
-                ?? timing.AppendChild(new BuildList());
-            foreach (OpenXmlElement build in classicBuilds.ChildElements
-                         .ToArray()) {
-                build.Remove();
-                targetBuilds.Append(build);
-            }
-        }
-
-        private static void CheckMixedClassicTimingIds(OfficeXmlNode slide, OfficeXmlNode timing, Timing existing,
-            IReadOnlyList<PowerPointClassicAnimation> previous, IReadOnlyList<PowerPointClassicAnimation> replacement) {
-            ulong count = CountClassicTimingIds(replacement);
-            if (MaximumTimingId(slide) + count <= uint.MaxValue) return;
-
-            // The ids at the top of the range can belong to classic actions that the edit will remove.
-            Timing staged = CopyClassicTimingForPreflight(existing);
-            RemoveClassicTimingNodes(staged, previous);
-            uint remaining = Math.Max(MaximumTimingId(slide, timing), MaximumTimingId(OfficeXmlNode.FromSdk(staged)));
-            if (remaining + count > uint.MaxValue) throw TimingIdsExhausted();
-        }
-
-        private static Timing CopyClassicTimingForPreflight(Timing source) {
-            var copy = (Timing)source.CloneNode(false);
-            var pending = new Stack<(OpenXmlCompositeElement Source, OpenXmlCompositeElement Target)>();
-            pending.Push((source, copy));
-            while (pending.Count > 0) {
-                (OpenXmlCompositeElement original, OpenXmlCompositeElement target) = pending.Pop();
-                foreach (OpenXmlElement child in original.ChildElements) {
-                    if (child is OpenXmlCompositeElement composite) {
-                        var detached = (OpenXmlCompositeElement)composite.CloneNode(false);
-                        target.Append(detached);
-                        pending.Push((composite, detached));
-                    } else {
-                        target.Append(child.CloneNode(true));
-                    }
-                }
-            }
-            return copy;
-        }
-
-        private static void RemoveClassicTimingNodes(Timing timing, IReadOnlyList<PowerPointClassicAnimation> animations) {
-            var candidates = timing.Descendants<AnimateEffect>().ToList();
-            foreach (PowerPointClassicAnimation animation in animations
-                         .OrderBy(item => item.Order)) {
-                AnimateEffect? effect = candidates.FirstOrDefault(item =>
-                    IsClassicTimingEffect(item, animation));
-                if (effect == null) continue;
-                OpenXmlElement? owner = effect
-                    .Ancestors<ParallelTimeNode>().FirstOrDefault();
-                candidates.Remove(effect);
-                RemoveClassicTimingCompanions(owner, animation);
-                effect.Remove();
-                if (owner != null && !HasTimingAction(owner)) {
-                    owner.Remove();
-                }
-            }
-            var builds = timing.Descendants<BuildParagraph>().ToList();
-            foreach (PowerPointClassicAnimation animation in animations
-                         .OrderBy(item => item.Order)) {
-                BuildParagraph? build = builds.FirstOrDefault(item =>
-                    IsClassicBuild(item, animation));
-                if (build == null) continue;
-                builds.Remove(build);
-                build.Remove();
-            }
-            foreach (BuildList list in timing.Descendants<BuildList>()
-                         .Where(item => !item.HasChildren).ToArray()) {
-                list.Remove();
-            }
-        }
-
-        private static bool HasTimingAction(OpenXmlElement owner) =>
-            owner.Descendants().Any(element => element is Animate
-                or AnimateColor or AnimateEffect or AnimateMotion
-                or AnimateRotation or AnimateScale or Command or Audio
-                or Video or SetBehavior);
-
-        private static void RemoveClassicTimingCompanions(
-            OpenXmlElement? owner,
-            PowerPointClassicAnimation animation) {
-            if (owner == null) return;
-            string shapeId = animation.ShapeId.ToString(
-                CultureInfo.InvariantCulture);
-            SetBehavior[] setters = owner.Descendants<SetBehavior>()
-                .Where(set => {
-                    CommonBehavior? behavior = set.CommonBehavior;
-                    ShapeTarget? target = behavior?
-                        .GetFirstChild<TargetElement>()?
-                        .GetFirstChild<ShapeTarget>();
-                    AttributeName[] attributes = behavior?
-                        .GetFirstChild<AttributeNameList>()?
-                        .Elements<AttributeName>().ToArray()
-                        ?? Array.Empty<AttributeName>();
-                    StringVariantValue? value = set.ToVariantValue?
-                        .GetFirstChild<StringVariantValue>();
-                    return string.Equals(target?.ShapeId?.Value, shapeId,
-                               StringComparison.Ordinal)
-                           && set.ChildElements.Count == 2
-                           && behavior != null
-                           && behavior.Descendants<ShapeTarget>().Count() == 1
-                           && attributes.Length == 1
-                           && string.Equals(attributes[0].Text,
-                               "style.visibility", StringComparison.Ordinal)
-                           && value != null
-                           && set.ToVariantValue!.ChildElements.Count == 1
-                           && (string.Equals(value.Val?.Value, "visible",
-                                   StringComparison.OrdinalIgnoreCase)
-                               || string.Equals(value.Val?.Value, "hidden",
-                                   StringComparison.OrdinalIgnoreCase));
-                }).ToArray();
-            foreach (SetBehavior setter in setters) {
-                setter.Remove();
-            }
-            foreach (AnimateColor color in owner.Descendants<AnimateColor>()
-                         .Where(item => IsClassicDimAction(item,
-                             animation)).ToArray()) {
-                color.Remove();
-            }
-            foreach (Audio audio in owner.Descendants<Audio>()
-                         .Where(item => IsClassicSoundAction(item,
-                             animation)).ToArray()) {
-                audio.Remove();
-            }
-            foreach (Command command in owner.Descendants<Command>()
-                         .Where(item => IsClassicStopSoundAction(item,
-                             animation)).ToArray()) {
-                command.Remove();
-            }
-        }
-
-        private static bool IsClassicHiddenAction(SetBehavior set, PowerPointClassicAnimation animation) =>
-            IsClassicHiddenAction(OfficeXmlNode.FromSdk(set), animation);
-
-        private static bool IsClassicDimAction(AnimateColor color, PowerPointClassicAnimation animation) =>
-            IsClassicDimAction(OfficeXmlNode.FromSdk(color), animation);
-
-        private static bool IsClassicSoundAction(Audio audio, PowerPointClassicAnimation animation) =>
-            IsClassicSoundAction(OfficeXmlNode.FromSdk(audio), animation);
-
-        private static bool IsClassicStopSoundAction(Command command, PowerPointClassicAnimation animation) =>
-            IsClassicStopSoundAction(OfficeXmlNode.FromSdk(command), animation);
-
-        private static bool IsClassicTimingEffect(AnimateEffect effect,
-            PowerPointClassicAnimation animation) {
-            CommonTimeNode? effectTime = effect.CommonBehavior?
-                .CommonTimeNode;
-            string? shapeId = effect.Descendants<ShapeTarget>()
-                .FirstOrDefault()?.ShapeId?.Value;
-            ParallelTimeNode? owner = effect
-                .Ancestors<ParallelTimeNode>().FirstOrDefault();
-            CommonTimeNode? ownerTime = owner?
-                .GetFirstChild<CommonTimeNode>();
-            Condition? start = ownerTime?
-                .GetFirstChild<StartConditionList>()?
-                .GetFirstChild<Condition>();
-            bool expectedAfterEffect = animation.AfterEffect !=
-                PowerPointClassicAnimationAfterEffect.None;
-            bool targetMatches = string.Equals(shapeId,
-                animation.ShapeId.ToString(CultureInfo.InvariantCulture),
-                StringComparison.Ordinal);
-            bool startMatches = animation.Automatic
-                ? start?.Event == null && string.Equals(start?.Delay?.Value,
-                    animation.DelayMilliseconds.ToString(
-                        CultureInfo.InvariantCulture),
-                    StringComparison.Ordinal)
-                : start?.Event?.Value == TriggerEventValues.OnClick;
-            return targetMatches
-                && effect.Transition?.Value ==
-                    AnimateEffectTransitionValues.In
-                && string.Equals(effect.Filter?.Value,
-                    GetClassicAnimationFilter(animation.Effect,
-                        animation.Direction), StringComparison.Ordinal)
-                && effectTime?.Duration?.Value == "500"
-                && effectTime.Fill?.Value == TimeNodeFillValues.Hold
-                && effectTime.PresetClass?.Value ==
-                    TimeNodePresetClassValues.Entrance
-                && effectTime.PresetId?.Value ==
-                    (int)(byte)animation.Effect
-                && effectTime.PresetSubtype?.Value == animation.Direction
-                && effectTime.AutoReverse?.Value == animation.Reverse
-                && effectTime.AfterEffect?.Value == expectedAfterEffect
-                && ownerTime?.Duration?.Value == "indefinite"
-                && ownerTime.Fill?.Value == TimeNodeFillValues.Hold
-                && ownerTime.NodeType?.Value == (animation.Automatic
-                    ? TimeNodeValues.AfterEffect
-                    : TimeNodeValues.ClickEffect)
-                && startMatches;
-        }
-
-        private static bool IsClassicBuild(BuildParagraph build,
-            PowerPointClassicAnimation animation) {
-            string shapeId = animation.ShapeId.ToString(
-                CultureInfo.InvariantCulture);
-            if (!string.Equals(build.ShapeId?.Value, shapeId,
-                    StringComparison.Ordinal)
-                || build.GroupId?.Value != 0U) return false;
-            if (animation.BuildType is >=
-                    PowerPointClassicAnimationBuildType.ByLevel1Paragraph
-                and <= PowerPointClassicAnimationBuildType.ByLevel5Paragraph) {
-                return build.Build?.Value == ParagraphBuildValues.Paragraph
-                    && build.BuildLevel?.Value == unchecked((uint)
-                        ((byte)animation.BuildType - 1))
-                    && build.AnimateBackground?.Value ==
-                        animation.AnimateBackground
-                    && build.Reverse?.Value == animation.Reverse
-                    && string.Equals(build.AutoAdvance?.Value,
-                        animation.Automatic
-                            ? animation.DelayMilliseconds.ToString(
-                                CultureInfo.InvariantCulture)
-                            : null,
-                        StringComparison.Ordinal);
-            }
-            return animation.BuildType ==
-                    PowerPointClassicAnimationBuildType.AsOneObject
-                && build.Build?.Value == ParagraphBuildValues.Whole
-                && build.AnimateBackground?.Value ==
-                    animation.AnimateBackground;
-        }
-
-        internal bool HasOnlyClassicAnimationTiming() {
-            IReadOnlyList<PowerPointClassicAnimation> animations = ReadClassicAnimations();
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
-            return part.IsSdk ? HasOnlySdkClassicAnimationTiming(animations)
-                : HasOnlyPackageClassicTiming(part.Root.Child(ClassicPresentationNamespace, "timing"), animations);
-        }
-
-        private bool HasOnlySdkClassicAnimationTiming(IReadOnlyList<PowerPointClassicAnimation> animations) {
-            Timing? timing = SlideRoot.Timing;
-            if (timing == null) return animations.Count == 0;
-            if (animations.Count == 0
-                || timing.Descendants<AnimateEffect>().Count() != animations.Count) {
-                return false;
-            }
-            Type[] allowedTypes = {
-                typeof(TimeNodeList), typeof(ParallelTimeNode),
-                typeof(SequenceTimeNode),
-                typeof(CommonTimeNode), typeof(ChildTimeNodeList),
-                typeof(StartConditionList), typeof(Condition),
-                typeof(EndConditionList), typeof(PreviousConditionList),
-                typeof(NextConditionList), typeof(TimeNode),
-                typeof(TargetElement), typeof(SlideTarget), typeof(ShapeTarget),
-                typeof(TextElement), typeof(ParagraphIndexRange),
-                typeof(CharRange),
-                typeof(AnimateEffect), typeof(CommonBehavior),
-                typeof(AnimateColor), typeof(ToColor),
-                typeof(A.RgbColorModelHex), typeof(A.SchemeColor),
-                typeof(Audio), typeof(CommonMediaNode), typeof(SoundTarget),
-                typeof(Command),
-                typeof(SetBehavior), typeof(ToVariantValue),
-                typeof(StringVariantValue), typeof(AttributeNameList),
-                typeof(AttributeName),
-                typeof(BuildList), typeof(BuildParagraph)
-            };
-            if (timing.Descendants().Any(element =>
-                    !allowedTypes.Contains(element.GetType()))) return false;
-            uint[] targets = timing.Descendants<AnimateEffect>()
-                .Select(effect => effect.Descendants<ShapeTarget>().FirstOrDefault()?
-                    .ShapeId?.Value)
-                .Select(value => uint.TryParse(value, NumberStyles.Integer,
-                    CultureInfo.InvariantCulture, out uint parsed)
-                    ? parsed : uint.MaxValue)
-                .ToArray();
-            return targets.SequenceEqual(animations.Select(animation =>
-                       animation.ShapeId))
-                // The SDK interop surface can contain a typed action in an unexpected position.
-                // Inspect those actions before deciding whether it is safe to replace the entire timing tree.
-                && HasOnlyClassicStandardActions(timing.Descendants()
-                    .Where(element => element is SetBehavior or AnimateColor or Audio or Command)
-                    .Select(OfficeXmlNode.FromSdk).ToArray(), animations);
-        }
+        internal bool HasOnlyClassicAnimationTiming() =>
+            HasOnlyClassicTiming(PartRef.Root.Child(ClassicPresentationNamespace, "timing"), ReadClassicAnimations());
 
         private void UpdateClassicAnimation(PowerPointShape shape,
             Func<PowerPointClassicAnimation, PowerPointClassicAnimation> update) {

@@ -1,18 +1,10 @@
-using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter;
 
 namespace OfficeIMO.PowerPoint {
-    internal enum PowerPointChartKind {
-        ClusteredColumn,
-        Line,
-        Scatter,
-        Pie,
-        Doughnut
-    }
-
     internal static partial class PowerPointUtils {
         private static readonly Lazy<byte[]> ChartStyle251Bytes =
             new(() => LoadEmbeddedResource("OfficeIMO.PowerPoint.Resources.chart-style-251.xml"));
@@ -20,582 +12,123 @@ namespace OfficeIMO.PowerPoint {
         private static readonly Lazy<byte[]> ChartColorStyle10Bytes =
             new(() => LoadEmbeddedResource("OfficeIMO.PowerPoint.Resources.chart-colors-10.xml"));
 
-        private const string ChartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
-        private const string DrawingNamespace = "http://schemas.openxmlformats.org/drawingml/2006/main";
-        private const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        internal static byte[] DefaultChartStyle => ChartStyle251Bytes.Value;
+        internal static byte[] DefaultChartColorStyle => ChartColorStyle10Bytes.Value;
 
-        internal static void PopulateChartStyle(ChartStylePart stylePart) {
-            ArgumentNullException.ThrowIfNull(stylePart);
+        internal static void PopulateChart(IOfficeChartPart part, string workbookRelationship, OfficeChartData data,
+            OfficeChartType kind) {
+            OfficeXmlNode chartSpace = part.ChartSpace;
+            chartSpace.DeclareNamespace("c", OfficeXmlNamespaces.KnownUri(NsC)!);
+            chartSpace.DeclareNamespace("a", OfficeXmlNamespaces.KnownUri(NsA)!);
+            chartSpace.DeclareNamespace("r", OfficeXmlNamespaces.KnownUri(NsR)!);
+            chartSpace.AppendVal(NsC, "date1904", Text(false));
+            chartSpace.AppendVal(NsC, "lang", "en-US");
+            chartSpace.AppendVal(NsC, "roundedCorners", Text(false));
 
-            using var stream = new MemoryStream(ChartStyle251Bytes.Value);
-            stylePart.FeedData(stream);
+            OfficeXmlNode chart = chartSpace.AppendNew(NsC, "chart");
+            chart.AppendVal(NsC, "autoTitleDeleted", Text(true));
+            OfficeXmlNode plot = chart.AppendNew(NsC, "plotArea");
+            plot.AppendNew(NsC, "layout");
+            AppendClassicChartContent(plot, data, kind);
+
+            OfficeXmlNode legend = chart.AppendNew(NsC, "legend");
+            legend.AppendVal(NsC, "legendPos", "b");
+            legend.AppendNew(NsC, "layout");
+            legend.AppendVal(NsC, "overlay", Text(false));
+            chart.AppendVal(NsC, "plotVisOnly", Text(true));
+            chart.AppendVal(NsC, "dispBlanksAs", "gap");
+            chart.AppendVal(NsC, "showDLblsOverMax", Text(false));
+
+            OfficeXmlNode externalData = chartSpace.AppendNew(NsC, "externalData");
+            externalData.SetAttribute(NsR, "id", workbookRelationship);
+            externalData.AppendVal(NsC, "autoUpdate", Text(false));
         }
 
-        internal static void PopulateChartColorStyle(ChartColorStylePart colorStylePart) {
-            ArgumentNullException.ThrowIfNull(colorStylePart);
-
-            using var stream = new MemoryStream(ChartColorStyle10Bytes.Value);
-            colorStylePart.FeedData(stream);
-        }
-
-        internal static void PopulateChart(ChartPart chartPart, string embeddedRelId, PowerPointChartData data,
-            PowerPointChartKind chartKind = PowerPointChartKind.ClusteredColumn) {
-            ArgumentNullException.ThrowIfNull(chartPart);
-            ArgumentNullException.ThrowIfNull(data);
-
-            C.ChartSpace chartSpace = new();
-            chartSpace.AddNamespaceDeclaration("c", ChartNamespace);
-            chartSpace.AddNamespaceDeclaration("a", DrawingNamespace);
-            chartSpace.AddNamespaceDeclaration("r", RelationshipNamespace);
-
-            chartSpace.Append(new C.Date1904 { Val = false });
-            chartSpace.Append(new C.EditingLanguage { Val = "en-US" });
-            chartSpace.Append(new C.RoundedCorners { Val = false });
-
-            C.Chart chart = new();
-            chart.Append(new C.AutoTitleDeleted { Val = true });
-
-            C.PlotArea plotArea = new();
-            plotArea.Append(new C.Layout());
-
-            AppendChartContent(plotArea, data, chartKind);
-
-            chart.Append(plotArea);
-            chart.Append(new C.Legend(
-                new C.LegendPosition { Val = C.LegendPositionValues.Bottom },
-                new C.Layout(),
-                new C.Overlay { Val = false }));
-            chart.Append(new C.PlotVisibleOnly { Val = true });
-            chart.Append(new C.DisplayBlanksAs { Val = C.DisplayBlanksAsValues.Gap });
-            chart.Append(new C.ShowDataLabelsOverMaximum { Val = false });
-
-            chartSpace.Append(chart);
-
-            if (!string.IsNullOrWhiteSpace(embeddedRelId)) {
-                chartSpace.Append(new C.ExternalData {
-                    Id = embeddedRelId,
-                    AutoUpdate = new C.AutoUpdate { Val = false }
-                });
-            }
-
-            chartPart.ChartSpace = chartSpace;
-        }
-
-        internal static void PopulateChart(ChartPart chartPart, string embeddedRelId, PowerPointScatterChartData data,
-            PowerPointChartKind chartKind = PowerPointChartKind.Scatter) {
-            ArgumentNullException.ThrowIfNull(chartPart);
-            ArgumentNullException.ThrowIfNull(data);
-
-            C.ChartSpace chartSpace = new();
-            chartSpace.AddNamespaceDeclaration("c", ChartNamespace);
-            chartSpace.AddNamespaceDeclaration("a", DrawingNamespace);
-            chartSpace.AddNamespaceDeclaration("r", RelationshipNamespace);
-
-            chartSpace.Append(new C.Date1904 { Val = false });
-            chartSpace.Append(new C.EditingLanguage { Val = "en-US" });
-            chartSpace.Append(new C.RoundedCorners { Val = false });
-
-            C.Chart chart = new();
-            chart.Append(new C.AutoTitleDeleted { Val = true });
-
-            C.PlotArea plotArea = new();
-            plotArea.Append(new C.Layout());
-
-            AppendChartContent(plotArea, data, chartKind);
-
-            chart.Append(plotArea);
-            chart.Append(new C.Legend(
-                new C.LegendPosition { Val = C.LegendPositionValues.Bottom },
-                new C.Layout(),
-                new C.Overlay { Val = false }));
-            chart.Append(new C.PlotVisibleOnly { Val = true });
-            chart.Append(new C.DisplayBlanksAs { Val = C.DisplayBlanksAsValues.Gap });
-            chart.Append(new C.ShowDataLabelsOverMaximum { Val = false });
-
-            chartSpace.Append(chart);
-
-            if (!string.IsNullOrWhiteSpace(embeddedRelId)) {
-                chartSpace.Append(new C.ExternalData {
-                    Id = embeddedRelId,
-                    AutoUpdate = new C.AutoUpdate { Val = false }
-                });
-            }
-
-            chartPart.ChartSpace = chartSpace;
-        }
-        private static void AppendChartContent(C.PlotArea plotArea, PowerPointChartData data, PowerPointChartKind chartKind) {
-            switch (chartKind) {
-                case PowerPointChartKind.ClusteredColumn:
-                    uint categoryAxisId;
-                    uint valueAxisId;
-                    C.BarChart barChart = CreateBarChart(data, out categoryAxisId, out valueAxisId);
-                    plotArea.Append(barChart);
-                    plotArea.Append(CreateCategoryAxis(categoryAxisId, valueAxisId));
-                    plotArea.Append(CreateValueAxis(valueAxisId, categoryAxisId));
-                    return;
-                case PowerPointChartKind.Line:
-                    uint lineCategoryAxisId;
-                    uint lineValueAxisId;
-                    C.LineChart lineChart = CreateLineChart(data, out lineCategoryAxisId, out lineValueAxisId);
-                    plotArea.Append(lineChart);
-                    plotArea.Append(CreateCategoryAxis(lineCategoryAxisId, lineValueAxisId));
-                    plotArea.Append(CreateValueAxis(lineValueAxisId, lineCategoryAxisId));
-                    return;
-                case PowerPointChartKind.Pie:
-                    plotArea.Append(CreatePieChart(data));
-                    return;
-                case PowerPointChartKind.Doughnut:
-                    plotArea.Append(CreateDoughnutChart(data));
-                    return;
+        private static void AppendClassicChartContent(OfficeXmlNode plot, OfficeChartData data, OfficeChartType kind) {
+            switch (kind) {
+                case OfficeChartType.ColumnClustered:
+                case OfficeChartType.Line:
+                    AppendClassicCategoryChart(plot, data, kind);
+                    break;
+                case OfficeChartType.Scatter:
+                    OfficeXmlNode scatter = CreateScatterChart(plot, data, out uint xAxis, out uint yAxis);
+                    SetClassicSeriesColors(scatter, kind);
+                    plot.Append(scatter);
+                    plot.Append(CreateClassicValueAxis(plot, xAxis, yAxis, "b"));
+                    plot.Append(CreateClassicValueAxis(plot, yAxis, xAxis, "l"));
+                    break;
+                case OfficeChartType.Pie:
+                    plot.Append(CreatePieChart(plot, data));
+                    break;
+                case OfficeChartType.Doughnut:
+                    plot.Append(CreateDoughnutChart(plot, data));
+                    break;
                 default:
-                    throw new NotSupportedException($"Chart kind {chartKind} is not supported.");
+                    throw new NotSupportedException($"Chart kind {kind} is not supported.");
             }
         }
 
-        private static void AppendChartContent(C.PlotArea plotArea, PowerPointScatterChartData data, PowerPointChartKind chartKind) {
-            switch (chartKind) {
-                case PowerPointChartKind.Scatter:
-                    uint xAxisId;
-                    uint yAxisId;
-                    C.ScatterChart scatterChart = CreateScatterChart(data, out xAxisId, out yAxisId);
-                    plotArea.Append(scatterChart);
-                    plotArea.Append(CreateValueAxis(xAxisId, yAxisId, C.AxisPositionValues.Bottom));
-                    plotArea.Append(CreateValueAxis(yAxisId, xAxisId, C.AxisPositionValues.Left));
-                    return;
-                default:
-                    throw new NotSupportedException($"Chart kind {chartKind} is not supported for scatter data.");
-            }
-        }
-        internal static void UpdateChartData(ChartPart chartPart, PowerPointChartData data) {
-            ArgumentNullException.ThrowIfNull(chartPart);
-            ArgumentNullException.ThrowIfNull(data);
-
-            C.ChartSpace? chartSpace = chartPart.ChartSpace;
-            C.Chart? chart = chartSpace?.GetFirstChild<C.Chart>();
-            C.PlotArea? plotArea = chart?.GetFirstChild<C.PlotArea>();
-            if (plotArea == null) {
-                throw new InvalidOperationException("Chart plot area not found.");
-            }
-
-            if (OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.GetSharedNativeChartLayers(plotArea).Take(2).Count() != 1)
-                throw new NotSupportedException("Category-only updates require a single native chart layer; use shared chart data for combinations.");
-
-            if (plotArea.GetFirstChild<C.BarChart>() is C.BarChart barChart) {
-                UpdateBarChartSeries(barChart, data);
-                return;
-            }
-
-            if (plotArea.GetFirstChild<C.LineChart>() is C.LineChart lineChart) {
-                UpdateLineChartSeries(lineChart, data);
-                return;
-            }
-
-            if (plotArea.GetFirstChild<C.AreaChart>() is C.AreaChart areaChart) {
-                UpdateAreaChartSeries(areaChart, data);
-                return;
-            }
-
-            if (plotArea.GetFirstChild<C.PieChart>() is C.PieChart pieChart) {
-                UpdatePieLikeChartSeries(pieChart, data);
-                return;
-            }
-
-            if (plotArea.GetFirstChild<C.DoughnutChart>() is C.DoughnutChart doughnutChart) {
-                UpdatePieLikeChartSeries(doughnutChart, data);
-                return;
-            }
-
-            throw new NotSupportedException("Chart type is not supported for data updates.");
-        }
-
-        internal static void UpdateChartData(ChartPart chartPart, PowerPointScatterChartData data) {
-            ArgumentNullException.ThrowIfNull(data);
-            var shared = new OfficeIMO.Drawing.OfficeChartData(
-                data.Series[0].XValues.Select(value => OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture)),
-                data.Series.Select(series => new OfficeIMO.OfficeSeries(series.Name, series.YValues, series.XValues)));
-            OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.UpdateScatterData(chartPart, shared);
-        }
-        private static C.BarChart CreateBarChart(PowerPointChartData data, out uint categoryAxisId, out uint valueAxisId) {
-            categoryAxisId = PowerPointChartAxisIdGenerator.GetNextId();
-            valueAxisId = PowerPointChartAxisIdGenerator.GetNextId();
-
-            C.BarChart barChart = new();
-            barChart.Append(new C.BarDirection { Val = C.BarDirectionValues.Column });
-            barChart.Append(new C.BarGrouping { Val = C.BarGroupingValues.Clustered });
-            barChart.Append(new C.VaryColors { Val = false });
-
-            for (int i = 0; i < data.Series.Count; i++) {
-                barChart.Append(CreateBarChartSeries(i, data.Series[i], data.Categories));
-            }
-
-            barChart.Append(CreateDefaultDataLabels());
-            barChart.Append(new C.GapWidth { Val = (UInt16Value)(uint)OfficeTheme.Default.ChartStyle.BarGapPercent });
-            barChart.Append(new C.Overlap { Val = (SByteValue)(sbyte)0 });
-            barChart.Append(new C.AxisId { Val = categoryAxisId });
-            barChart.Append(new C.AxisId { Val = valueAxisId });
-            return barChart;
-        }
-
-        private static C.BarChartSeries CreateBarChartSeries(int seriesIndex, PowerPointChartSeries series, IReadOnlyList<string> categories) {
-            int lastRow = categories.Count + 1;
-            string seriesColumn = ColumnLetter(seriesIndex + 2);
-            string seriesNameRef = $"Sheet1!${seriesColumn}$1";
-            string categoriesRef = $"Sheet1!$A$2:$A${lastRow}";
-            string valuesRef = $"Sheet1!${seriesColumn}$2:${seriesColumn}${lastRow}";
-
-            C.BarChartSeries seriesElement = new(
-                new C.Index { Val = (uint)seriesIndex },
-                new C.Order { Val = (uint)seriesIndex },
-                new C.SeriesText(CreateStringReference(seriesNameRef, new[] { series.Name })),
-                new C.InvertIfNegative { Val = false },
-                new C.CategoryAxisData(CreateStringReference(categoriesRef, categories)),
-                new C.Values(CreateNumberReference(valuesRef, series.Values))
-            );
-
-            OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.MaterializeDefaultSeriesColor(
-                seriesElement, OfficeChartType.ColumnClustered, seriesIndex);
-
-            return seriesElement;
-        }
-
-        private static C.LineChart CreateLineChart(PowerPointChartData data, out uint categoryAxisId, out uint valueAxisId) {
-            categoryAxisId = PowerPointChartAxisIdGenerator.GetNextId();
-            valueAxisId = PowerPointChartAxisIdGenerator.GetNextId();
-
-            C.LineChart lineChart = new(
-                new C.Grouping { Val = C.GroupingValues.Standard },
-                new C.VaryColors { Val = false });
-
-            for (int i = 0; i < data.Series.Count; i++) {
-                lineChart.Append(CreateLineChartSeries(i, data.Series[i], data.Categories));
-            }
-
-            lineChart.Append(CreateDefaultDataLabels());
-            lineChart.Append(new C.AxisId { Val = categoryAxisId });
-            lineChart.Append(new C.AxisId { Val = valueAxisId });
-            return lineChart;
-        }
-
-        private static C.LineChartSeries CreateLineChartSeries(int seriesIndex, PowerPointChartSeries series, IReadOnlyList<string> categories) {
-            int lastRow = categories.Count + 1;
-            string seriesColumn = ColumnLetter(seriesIndex + 2);
-            string seriesNameRef = $"Sheet1!${seriesColumn}$1";
-            string categoriesRef = $"Sheet1!$A$2:$A${lastRow}";
-            string valuesRef = $"Sheet1!${seriesColumn}$2:${seriesColumn}${lastRow}";
-
-            C.LineChartSeries seriesElement = new(
-                new C.Index { Val = (uint)seriesIndex },
-                new C.Order { Val = (uint)seriesIndex },
-                new C.SeriesText(CreateStringReference(seriesNameRef, new[] { series.Name })),
-                new C.CategoryAxisData(CreateStringReference(categoriesRef, categories)),
-                new C.Values(CreateNumberReference(valuesRef, series.Values))
-            );
-
-            OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.MaterializeDefaultSeriesColor(
-                seriesElement, OfficeChartType.Line, seriesIndex);
-
-            return seriesElement;
-        }
-
-        private static C.ScatterChart CreateScatterChart(PowerPointScatterChartData data, out uint xAxisId, out uint yAxisId) {
-            xAxisId = PowerPointChartAxisIdGenerator.GetNextId();
-            yAxisId = PowerPointChartAxisIdGenerator.GetNextId();
-
-            C.ScatterChart scatterChart = new(
-                new C.ScatterStyle { Val = C.ScatterStyleValues.LineMarker },
-                new C.VaryColors { Val = false });
-
-            for (int i = 0; i < data.Series.Count; i++) {
-                scatterChart.Append(CreateScatterChartSeries(i, data.Series[i]));
-            }
-
-            scatterChart.Append(CreateDefaultDataLabels());
-            scatterChart.Append(new C.AxisId { Val = xAxisId });
-            scatterChart.Append(new C.AxisId { Val = yAxisId });
-            return scatterChart;
-        }
-
-        private static C.ScatterChartSeries CreateScatterChartSeries(int seriesIndex, PowerPointScatterChartSeries series) {
-            string seriesNameRef = GetScatterSeriesNameReference(seriesIndex);
-            string xValuesRef = GetScatterXValuesReference(seriesIndex, series.XValues.Count);
-            string yValuesRef = GetScatterYValuesReference(seriesIndex, series.YValues.Count);
-
-            C.ScatterChartSeries seriesElement = new(
-                new C.Index { Val = (uint)seriesIndex },
-                new C.Order { Val = (uint)seriesIndex },
-                new C.SeriesText(CreateStringReference(seriesNameRef, new[] { series.Name })),
-                new C.XValues(CreateNumberReference(xValuesRef, series.XValues)),
-                new C.YValues(CreateNumberReference(yValuesRef, series.YValues))
-            );
-
-            OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.MaterializeDefaultSeriesColor(
-                seriesElement, OfficeChartType.Scatter, seriesIndex);
-
-            return seriesElement;
-        }
-        private static C.PieChart CreatePieChart(PowerPointChartData data) {
-            C.PieChart pieChart = new(
-                new C.VaryColors { Val = true });
-
-            for (int i = 0; i < data.Series.Count; i++) {
-                pieChart.Append(CreatePieChartSeries(i, data.Series[i], data.Categories));
-            }
-
-            pieChart.Append(CreateDefaultDataLabels());
-            pieChart.Append(new C.FirstSliceAngle { Val = (UInt16Value)0U });
-            return pieChart;
-        }
-
-        private static C.DoughnutChart CreateDoughnutChart(PowerPointChartData data) {
-            C.DoughnutChart doughnutChart = new(
-                new C.VaryColors { Val = true });
-
-            for (int i = 0; i < data.Series.Count; i++) {
-                doughnutChart.Append(CreatePieChartSeries(i, data.Series[i], data.Categories));
-            }
-
-            doughnutChart.Append(CreateDefaultDataLabels());
-            doughnutChart.Append(new C.FirstSliceAngle { Val = (UInt16Value)0U });
-            doughnutChart.Append(new C.HoleSize { Val = (ByteValue)50 });
-            return doughnutChart;
-        }
-
-        private static C.PieChartSeries CreatePieChartSeries(int seriesIndex, PowerPointChartSeries series, IReadOnlyList<string> categories) {
-            int lastRow = categories.Count + 1;
-            string seriesColumn = ColumnLetter(seriesIndex + 2);
-            string seriesNameRef = $"Sheet1!${seriesColumn}$1";
-            string categoriesRef = $"Sheet1!$A$2:$A${lastRow}";
-            string valuesRef = $"Sheet1!${seriesColumn}$2:${seriesColumn}${lastRow}";
-
-            C.PieChartSeries seriesElement = new(
-                new C.Index { Val = (uint)seriesIndex },
-                new C.Order { Val = (uint)seriesIndex },
-                new C.SeriesText(CreateStringReference(seriesNameRef, new[] { series.Name })),
-                new C.CategoryAxisData(CreateStringReference(categoriesRef, categories)),
-                new C.Values(CreateNumberReference(valuesRef, series.Values))
-            );
-
-            return seriesElement;
-        }
-
-        private static C.CategoryAxis CreateCategoryAxis(uint axisId, uint crossingAxisId) {
-            C.CategoryAxis axis = new(
-                new C.AxisId { Val = axisId },
-                new C.Scaling(new C.Orientation { Val = C.OrientationValues.MinMax }),
-                new C.Delete { Val = false },
-                new C.AxisPosition { Val = C.AxisPositionValues.Bottom },
-                new C.NumberingFormat { FormatCode = "General", SourceLinked = true },
-                new C.MajorTickMark { Val = C.TickMarkValues.None },
-                new C.MinorTickMark { Val = C.TickMarkValues.None },
-                new C.TickLabelPosition { Val = C.TickLabelPositionValues.NextTo },
-                new C.CrossingAxis { Val = crossingAxisId },
-                new C.Crosses { Val = C.CrossesValues.AutoZero },
-                new C.AutoLabeled { Val = true },
-                new C.LabelAlignment { Val = C.LabelAlignmentValues.Center },
-                new C.LabelOffset { Val = (UInt16Value)100U },
-                new C.NoMultiLevelLabels { Val = false }
-            );
-
-            return axis;
-        }
-
-        private static void UpdateBarChartSeries(C.BarChart barChart, PowerPointChartData data) {
-            List<C.BarChartSeries> existingSeries = barChart.Elements<C.BarChartSeries>().ToList();
-            C.BarChartSeries? template = existingSeries.LastOrDefault();
-
-            int seriesCount = data.Series.Count;
-            for (int i = 0; i < seriesCount; i++) {
-                C.BarChartSeries seriesElement;
-                if (i < existingSeries.Count) {
-                    seriesElement = existingSeries[i];
-                } else {
-                    seriesElement = template != null ? (C.BarChartSeries)template.CloneNode(true) : new C.BarChartSeries();
-                    OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.ClearAddedSeriesMetadata(seriesElement);
-                    InsertSeries(barChart, seriesElement);
-                    existingSeries.Add(seriesElement);
-                }
-
-                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.UpdateCategorySeriesData(seriesElement, i, data.Series[i].Name, data.Categories, data.Series[i].Values);
-            }
-
-            for (int i = existingSeries.Count - 1; i >= seriesCount; i--) {
-                existingSeries[i].Remove();
-            }
-        }
-
-        private static void UpdateLineChartSeries(C.LineChart lineChart, PowerPointChartData data) {
-            List<C.LineChartSeries> existingSeries = lineChart.Elements<C.LineChartSeries>().ToList();
-            C.LineChartSeries? template = existingSeries.LastOrDefault();
-
-            int seriesCount = data.Series.Count;
-            for (int i = 0; i < seriesCount; i++) {
-                C.LineChartSeries seriesElement;
-                if (i < existingSeries.Count) {
-                    seriesElement = existingSeries[i];
-                } else {
-                    seriesElement = template != null ? (C.LineChartSeries)template.CloneNode(true) : new C.LineChartSeries();
-                    OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.ClearAddedSeriesMetadata(seriesElement);
-                    InsertSeries(lineChart, seriesElement);
-                    existingSeries.Add(seriesElement);
-                }
-
-                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.UpdateCategorySeriesData(seriesElement, i, data.Series[i].Name, data.Categories, data.Series[i].Values);
-            }
-
-            for (int i = existingSeries.Count - 1; i >= seriesCount; i--) {
-                existingSeries[i].Remove();
-            }
-        }
-
-        private static void UpdateAreaChartSeries(C.AreaChart areaChart, PowerPointChartData data) {
-            List<C.AreaChartSeries> existingSeries = areaChart.Elements<C.AreaChartSeries>().ToList();
-            C.AreaChartSeries? template = existingSeries.LastOrDefault();
-
-            int seriesCount = data.Series.Count;
-            for (int i = 0; i < seriesCount; i++) {
-                C.AreaChartSeries seriesElement;
-                if (i < existingSeries.Count) {
-                    seriesElement = existingSeries[i];
-                } else {
-                    seriesElement = template != null ? (C.AreaChartSeries)template.CloneNode(true) : new C.AreaChartSeries();
-                    OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.ClearAddedSeriesMetadata(seriesElement);
-                    InsertSeries(areaChart, seriesElement);
-                    existingSeries.Add(seriesElement);
-                }
-
-                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.UpdateCategorySeriesData(seriesElement, i, data.Series[i].Name, data.Categories, data.Series[i].Values);
-            }
-
-            for (int i = existingSeries.Count - 1; i >= seriesCount; i--) {
-                existingSeries[i].Remove();
-            }
-        }
-
-        private static void UpdatePieLikeChartSeries(OpenXmlCompositeElement chart, PowerPointChartData data) {
-            List<C.PieChartSeries> existingSeries = chart.Elements<C.PieChartSeries>().ToList();
-            C.PieChartSeries? template = existingSeries.LastOrDefault();
-
-            int seriesCount = data.Series.Count;
-            for (int i = 0; i < seriesCount; i++) {
-                C.PieChartSeries seriesElement;
-                if (i < existingSeries.Count) {
-                    seriesElement = existingSeries[i];
-                } else {
-                    seriesElement = template != null ? (C.PieChartSeries)template.CloneNode(true) : new C.PieChartSeries();
-                    OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.ClearAddedSeriesMetadata(seriesElement);
-                    InsertSeries(chart, seriesElement);
-                    existingSeries.Add(seriesElement);
-                }
-
-                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.UpdateCategorySeriesData(seriesElement, i, data.Series[i].Name, data.Categories, data.Series[i].Values);
-            }
-
-            for (int i = existingSeries.Count - 1; i >= seriesCount; i--) {
-                existingSeries[i].Remove();
-            }
-        }
-
-        private static void InsertSeries(OpenXmlCompositeElement chart, OpenXmlElement series) {
-            OpenXmlElement? insertBefore = chart.ChildElements.FirstOrDefault(child =>
-                child is C.DataLabels ||
-                child is C.GapWidth ||
-                child is C.Overlap ||
-                child is C.AxisId ||
-                child is C.FirstSliceAngle ||
-                child is C.HoleSize ||
-                child is C.Marker ||
-                child is C.Smooth ||
-                child is C.SeriesLines);
-
-            if (insertBefore != null) {
-                chart.InsertBefore(series, insertBefore);
+        private static void AppendClassicCategoryChart(OfficeXmlNode plot, OfficeChartData data, OfficeChartType kind) {
+            bool bars = kind == OfficeChartType.ColumnClustered;
+            uint categoryAxis = PowerPointChartAxisIdGenerator.GetNextId();
+            uint valueAxis = PowerPointChartAxisIdGenerator.GetNextId();
+            OfficeXmlNode chart = plot.AppendNew(NsC, bars ? "barChart" : "lineChart");
+            if (bars) {
+                chart.AppendVal(NsC, "barDir", "col");
+                chart.AppendVal(NsC, "grouping", "clustered");
             } else {
+                chart.AppendVal(NsC, "grouping", "standard");
+            }
+            chart.AppendVal(NsC, "varyColors", Text(false));
+
+            for (int index = 0; index < data.Series.Count; index++) {
+                OfficeXmlNode series = bars ? CreateBarChartSeries(chart, index, data.Series[index], data.Categories)
+                    : CreateLineChartSeries(chart, index, data.Series[index], data.Categories);
+                MaterializeDefaultSeriesColor(series, kind, index);
                 chart.Append(series);
             }
+            chart.Append(CreateDefaultDataLabels(chart));
+            if (bars) {
+                chart.AppendVal(NsC, "gapWidth", Text(checked((uint)OfficeTheme.Default.ChartStyle.BarGapPercent)));
+                chart.AppendVal(NsC, "overlap", "0");
+            }
+            chart.AppendVal(NsC, "axId", Text(categoryAxis));
+            chart.AppendVal(NsC, "axId", Text(valueAxis));
+            AppendClassicCategoryAxis(plot, categoryAxis, valueAxis);
+            plot.Append(CreateClassicValueAxis(plot, valueAxis, categoryAxis, "l"));
         }
 
-        private static string GetScatterSeriesNameReference(int seriesIndex) {
-            string yColumn = ColumnLetter((seriesIndex * 2) + 2);
-            return $"Sheet1!${yColumn}$1";
+        private static void SetClassicSeriesColors(OfficeXmlNode layer, OfficeChartType kind) {
+            int index = 0;
+            foreach (OfficeXmlNode series in layer.Children(NsC, "ser")) {
+                MaterializeDefaultSeriesColor(series, kind, index++);
+            }
         }
 
-        private static string GetScatterXValuesReference(int seriesIndex, int pointCount) {
-            string xColumn = ColumnLetter((seriesIndex * 2) + 1);
-            int lastRow = pointCount + 1;
-            return $"Sheet1!${xColumn}$2:${xColumn}${lastRow}";
+        private static void AppendClassicCategoryAxis(OfficeXmlNode plot, uint id, uint crossingAxis) {
+            OfficeXmlNode axis = plot.AppendNew(NsC, "catAx");
+            axis.AppendVal(NsC, "axId", Text(id));
+            axis.AppendNew(NsC, "scaling").AppendVal(NsC, "orientation", "minMax");
+            axis.AppendVal(NsC, "delete", Text(false));
+            axis.AppendVal(NsC, "axPos", "b");
+            OfficeXmlNode format = axis.AppendNew(NsC, "numFmt");
+            format.SetAttribute("formatCode", "General");
+            format.SetAttribute("sourceLinked", Text(true));
+            axis.AppendVal(NsC, "majorTickMark", "none");
+            axis.AppendVal(NsC, "minorTickMark", "none");
+            axis.AppendVal(NsC, "tickLblPos", "nextTo");
+            axis.AppendVal(NsC, "crossAx", Text(crossingAxis));
+            axis.AppendVal(NsC, "crosses", "autoZero");
+            axis.AppendVal(NsC, "auto", Text(true));
+            axis.AppendVal(NsC, "lblAlgn", "ctr");
+            axis.AppendVal(NsC, "lblOffset", "100");
+            axis.AppendVal(NsC, "noMultiLvlLbl", Text(false));
         }
 
-        private static string GetScatterYValuesReference(int seriesIndex, int pointCount) {
-            string yColumn = ColumnLetter((seriesIndex * 2) + 2);
-            int lastRow = pointCount + 1;
-            return $"Sheet1!${yColumn}$2:${yColumn}${lastRow}";
-        }
-
-        private static C.ValueAxis CreateValueAxis(uint axisId, uint crossingAxisId) {
-            return CreateValueAxis(axisId, crossingAxisId, C.AxisPositionValues.Left);
-        }
-
-        private static C.ValueAxis CreateValueAxis(uint axisId, uint crossingAxisId,
-            C.AxisPositionValues axisPosition) {
-            C.ValueAxis axis = new(
-                new C.AxisId { Val = axisId },
-                new C.Scaling(new C.Orientation { Val = C.OrientationValues.MinMax }),
-                new C.Delete { Val = false },
-                new C.AxisPosition { Val = axisPosition },
-                new C.MajorGridlines(),
-                new C.NumberingFormat { FormatCode = "General", SourceLinked = true },
-                new C.MajorTickMark { Val = C.TickMarkValues.None },
-                new C.MinorTickMark { Val = C.TickMarkValues.None },
-                new C.TickLabelPosition { Val = C.TickLabelPositionValues.NextTo },
-                new C.CrossingAxis { Val = crossingAxisId },
-                new C.Crosses { Val = C.CrossesValues.AutoZero },
-                new C.CrossBetween { Val = C.CrossBetweenValues.Between }
-            );
-
+        private static OfficeXmlNode CreateClassicValueAxis(OfficeXmlNode plot, uint id, uint crossingAxis, string position) {
+            OfficeXmlNode axis = CreateValueAxis(plot, id, crossingAxis, position);
+            axis.Child(NsC, "numFmt").SetAttribute("sourceLinked", Text(true));
             return axis;
         }
-
-        private static C.DataLabels CreateDefaultDataLabels() {
-            return new C.DataLabels(
-                new C.ShowLegendKey { Val = false },
-                new C.ShowValue { Val = false },
-                new C.ShowCategoryName { Val = false },
-                new C.ShowSeriesName { Val = false },
-                new C.ShowPercent { Val = false },
-                new C.ShowBubbleSize { Val = false }
-            );
-        }
-
-        private static C.StringReference CreateStringReference(string formula, IReadOnlyList<string> values) {
-            C.StringCache cache = new();
-            cache.Append(new C.PointCount { Val = (uint)values.Count });
-            for (int i = 0; i < values.Count; i++) {
-                cache.Append(new C.StringPoint {
-                    Index = (uint)i,
-                    NumericValue = new C.NumericValue { Text = values[i] ?? string.Empty }
-                });
-            }
-
-            return new C.StringReference(
-                new C.Formula { Text = formula },
-                cache);
-        }
-
-        private static C.NumberReference CreateNumberReference(string formula, IReadOnlyList<double> values) {
-            C.NumberingCache cache = new();
-            cache.Append(new C.FormatCode { Text = "General" });
-            cache.Append(new C.PointCount { Val = (uint)values.Count });
-            for (int i = 0; i < values.Count; i++) {
-                cache.Append(new C.NumericPoint {
-                    Index = (uint)i,
-                    NumericValue = new C.NumericValue { Text = OfficeIMO.Core.Internal.OfficeRoundTripText.Format(values[i], CultureInfo.InvariantCulture) }
-                });
-            }
-
-            return new C.NumberReference(
-                new C.Formula { Text = formula },
-                cache);
-        }
-
     }
 }

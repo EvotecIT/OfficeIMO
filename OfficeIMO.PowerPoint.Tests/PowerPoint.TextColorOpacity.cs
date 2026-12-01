@@ -20,7 +20,7 @@ public class PowerPointTextColorOpacityTests {
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(saved.ValidateDocument());
         var actual = saved.Slides.Single().TextBoxes.Single().Paragraphs.Single().Runs.Single();
-        var properties = actual.Run.RunProperties!;
+        var properties = actual.ReadFixtureRunProperties()!;
         A.RgbColorModelHex rgb = target == "highlight"
             ? properties.GetFirstChild<A.Highlight>()!.GetFirstChild<A.RgbColorModelHex>()!
             : properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!;

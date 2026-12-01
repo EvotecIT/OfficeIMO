@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Html;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Html;
@@ -19,25 +20,31 @@ public class HtmlOfficeAdaptersPowerPointTables {
         table.StyleId = null;
         table.ApplyStyle(PowerPointTableStylePreset.Plain);
         string[] labels = { "Default", "Theme linked", "Explicit", "Master inherited" };
+        const int drawing = OfficeXmlNamespaces.DrawingML;
         for (int column = 0; column < labels.Length; column++) {
-            table.GetCell(0, column).Text = labels[column];
-            table.GetCell(0, column).Runs[0].Run.RunProperties = new A.RunProperties();
+            var cell = table.GetCell(0, column);
+            cell.Text = labels[column];
+            PowerPointTextRun run = cell.Runs[0];
+            run.PropertiesElement.Remove();
+            var element = run.Element;
+            element.InsertBefore(element.CreateElement(drawing, "rPr"), element.FirstChild);
         }
-        table.GetCell(0, 1).Runs[0].RunProperties.Append(new A.LatinFont { Typeface = "+mj-lt" });
+        table.GetCell(0, 1).Runs[0].FontFamily = "+mj-lt";
         table.GetCell(0, 2).Runs[0].FontFamily = "Explicit Family";
-        var otherStyle = slide.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster.TextStyles!.OtherStyle!;
+        var master = PowerPointThemeScope.For(slide.PartRef).Master;
+        const int pml = OfficeXmlNamespaces.PresentationML;
+        var otherStyle = master.Root.Child(pml, "txStyles").Child(pml, "otherStyle");
         // Level 0 resolves the master's Level 1 and default paragraph properties before the theme fallback.
-        foreach (var properties in otherStyle.ChildElements.OfType<A.TextParagraphPropertiesType>()
-                     .Where(properties => properties is A.Level1ParagraphProperties or A.DefaultParagraphProperties)) {
-            if (properties.GetFirstChild<A.DefaultRunProperties>() is { } defaults) {
-                defaults.RemoveAllChildren<A.LatinFont>();
-                defaults.RemoveAllChildren<A.EastAsianFont>();
-                defaults.RemoveAllChildren<A.ComplexScriptFont>();
-            }
+        foreach (string level in new[] { "lvl1pPr", "defPPr" }) {
+            var defaults = otherStyle.Child(drawing, level).Child(drawing, "defRPr");
+            defaults.RemoveChildren(drawing, "latin");
+            defaults.RemoveChildren(drawing, "ea");
+            defaults.RemoveChildren(drawing, "cs");
         }
-        otherStyle.RemoveAllChildren<A.Level2ParagraphProperties>();
-        otherStyle.Append(new A.Level2ParagraphProperties(new A.DefaultRunProperties(
-            new A.LatinFont { Typeface = "Master Family" })));
+        otherStyle.RemoveChildren(drawing, "lvl2pPr");
+        var inherited = new A.Level2ParagraphProperties(new A.DefaultRunProperties(new A.LatinFont { Typeface = "Master Family" }));
+        InsertFixtureMarkup(otherStyle.Tree!, otherStyle.Node, otherStyle.Child(drawing, "lvl3pPr").Node, inherited);
+        master.MarkEdited();
         table.GetCell(0, 3).Paragraphs[0].Level = 1;
 
         string html = presentation.ToHtml(styledProfile ? PowerPointHtmlExportOptions.CreateSemanticSlidesProfile() : null);
@@ -432,18 +439,15 @@ public class HtmlOfficeAdaptersPowerPointTables {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
         const string styleId = "{9A53DA13-207B-4877-931D-000000000240}";
-        DocumentFormat.OpenXml.Packaging.PresentationPart presentationPart = slide.SlidePart
-            .GetParentParts()
-            .OfType<DocumentFormat.OpenXml.Packaging.PresentationPart>()
-            .Single();
-        PowerPointUtils.CreateTableStylesPart(presentationPart);
-        A.TableStyleList styles = presentationPart.TableStylesPart!.TableStyleList!;
-        styles.RemoveAllChildren<A.TableStyleEntry>();
-        styles.Append(new A.TableStyleEntry(
+        var stylesPart = presentation.EnsureTableStylesPart();
+        var styles = stylesPart.Root;
+        styles.RemoveChildren(OfficeXmlNamespaces.DrawingML, "tblStyle");
+        InsertFixtureMarkup(styles.Tree!, styles.Node, OfficeXmlTree.NoNode, new A.TableStyleEntry(
             $@"<a:tblStyle xmlns:a=""http://schemas.openxmlformats.org/drawingml/2006/main"" styleId=""{styleId}"" styleName=""HTML typography"">
   <a:wholeTbl><a:tcTxStyle i=""on""><a:font><a:latin typeface=""Consolas"" /></a:font><a:srgbClr val=""112233"" /></a:tcTxStyle></a:wholeTbl>
   <a:firstRow><a:tcTxStyle b=""on""><a:font><a:latin typeface=""Arial"" /></a:font><a:srgbClr val=""AABBCC"" /></a:tcTxStyle></a:firstRow>
 </a:tblStyle>"));
+        stylesPart.MarkEdited();
 
         PowerPointTable table = slide.AddTable(2,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(100));
         table.StyleId = styleId;
@@ -454,8 +458,9 @@ public class HtmlOfficeAdaptersPowerPointTables {
         using var source = new MemoryStream(presentation.ToBytes(), writable: false);
         using PowerPointDocument readOnly = PowerPointDocument.Load(source,
             new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        string sourceTable = readOnly.Slides[0].Tables.Single().TableElement.OuterXml;
-        string sourceStyles = readOnly.OpenXmlDocument.PresentationPart!.TableStylesPart!.TableStyleList!.OuterXml;
+        byte[] sourceTable = readOnly.Slides[0].Tables.Single().TableNode.OuterXml();
+        var stylesPartAfterLoad = readOnly.PresentationPartRef.RelatedPart(PowerPointDocument.TableStylesRelationshipType);
+        byte[] sourceStyles = stylesPartAfterLoad.Root.OuterXml();
         string html = readOnly.ToHtml();
 
         Assert.Contains("font-weight:700", html, StringComparison.Ordinal);
@@ -464,8 +469,8 @@ public class HtmlOfficeAdaptersPowerPointTables {
         Assert.Contains("font-style:italic", html, StringComparison.Ordinal);
         Assert.Contains("font-family:&#39;Consolas&#39;", html, StringComparison.Ordinal);
         Assert.Contains("color:#112233", html, StringComparison.Ordinal);
-        Assert.Equal(sourceTable, readOnly.Slides[0].Tables.Single().TableElement.OuterXml);
-        Assert.Equal(sourceStyles, readOnly.OpenXmlDocument.PresentationPart!.TableStylesPart!.TableStyleList!.OuterXml);
+        Assert.Equal(sourceTable, readOnly.Slides[0].Tables.Single().TableNode.OuterXml());
+        Assert.Equal(sourceStyles, stylesPartAfterLoad.Root.OuterXml());
     }
 
     [Fact]
@@ -481,21 +486,20 @@ public class HtmlOfficeAdaptersPowerPointTables {
         table.BandedRows = false;
         table.GetCell(0, 0).Text = "Header";
         table.GetCell(1, 0).Text = "Body";
-        A.TableRow template = table.TableElement.Elements<A.TableRow>().Last();
+        var template = table.TableNode.Children(OfficeXmlNamespaces.DrawingML, "tr").Last();
         // The snapshot skips this table; its HTML metadata must still read the source style.
-        for (int row = 2; row < 4097; row++) table.TableElement.Append(template.CloneNode(true));
+        for (int row = 2; row < 4097; row++) table.TableNode.Append(template.Clone());
         table.GetCell(4096, 0).NoFill = true;
-        var presentationPart = presentation.OpenXmlDocument.PresentationPart!;
-        presentationPart.DeletePart(presentationPart.TableStylesPart!);
+        RemoveFixtureTableStyles(presentation);
         byte[] package = presentation.ToBytes();
 
         using var source = new MemoryStream(package, writable: false);
         using PowerPointDocument readOnly = PowerPointDocument.Load(source,
             new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        var readOnlyPart = readOnly.OpenXmlDocument.PresentationPart!;
-        Assert.Null(readOnlyPart.TableStylesPart);
-        string sourceTable = readOnly.Slides[0].Tables.Single().TableElement.OuterXml;
-        string[] sourceRelationships = readOnlyPart.Parts.Select(part => part.RelationshipId).OrderBy(id => id).ToArray();
+        var readOnlyPart = readOnly.PresentationPartRef;
+        Assert.True(readOnlyPart.RelatedPart(PowerPointDocument.TableStylesRelationshipType).IsNone);
+        byte[] sourceTable = readOnly.Slides[0].Tables.Single().TableNode.OuterXml();
+        string[] sourceRelationships = readOnlyPart.InternalRelationships().Select(part => part.Id).OrderBy(id => id).ToArray();
 
         string html = readOnly.ToHtml(PowerPointHtmlExportOptions.CreateVisualReviewProfile(), out OfficeConversionReport report);
 
@@ -507,9 +511,21 @@ public class HtmlOfficeAdaptersPowerPointTables {
         Assert.Contains("border-bottom:3pt solid #FFFFFF", cells[0].GetAttribute("style")!, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("background-color:#00000000", cells[cells.Length - 1].GetAttribute("style"));
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Message.Contains("4097 rows", StringComparison.Ordinal));
-        Assert.Null(readOnlyPart.TableStylesPart);
-        Assert.Equal(sourceTable, readOnly.Slides[0].Tables.Single().TableElement.OuterXml);
-        Assert.Equal(sourceRelationships, readOnlyPart.Parts.Select(part => part.RelationshipId).OrderBy(id => id).ToArray());
+        Assert.True(readOnlyPart.RelatedPart(PowerPointDocument.TableStylesRelationshipType).IsNone);
+        Assert.Equal(sourceTable, readOnly.Slides[0].Tables.Single().TableNode.OuterXml());
+        Assert.Equal(sourceRelationships, readOnlyPart.InternalRelationships().Select(part => part.Id).OrderBy(id => id).ToArray());
         Assert.Equal(package, source.ToArray());
+    }
+
+    internal static void InsertFixtureMarkup(OfficeXmlTree tree, int parent, int before, DocumentFormat.OpenXml.OpenXmlElement element) {
+        byte[] markup = Encoding.UTF8.GetBytes(element.OuterXml);
+        OfficeXmlTree source = OfficeXmlTree.Parse(markup, markup.Length, tree.Namespaces);
+        tree.InsertBefore(parent, tree.ImportFragment(source, source.Root), before);
+    }
+
+    internal static void RemoveFixtureTableStyles(PowerPointDocument presentation) {
+        var part = presentation.PresentationPartRef;
+        string id = Assert.Single(part.InternalRelationships(PowerPointDocument.TableStylesRelationshipType)).Id;
+        part.RemoveRelationshipIfUnused(id, default, deleteDetachedGraph: true);
     }
 }

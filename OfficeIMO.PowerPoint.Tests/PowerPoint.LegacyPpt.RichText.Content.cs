@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -38,8 +39,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = source.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox(string.Empty);
-                Assert.IsType<P.Shape>(textBox.Element).TextBody =
-                    new P.TextBody(new A.BodyProperties(),
+                PowerPointPackageFixture.SetTextBody(textBox, new P.TextBody(new A.BodyProperties(),
                         new A.ListStyle(), new A.Paragraph(
                             new A.Run(new A.Text("Before")),
                             new A.Break {
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                                 }
                             },
                             new A.Run(new A.Text("After")),
-                            new A.EndParagraphRunProperties()));
+                            new A.EndParagraphRunProperties())));
 
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
@@ -73,11 +73,14 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                A.Break lineBreak = Assert.Single(imported.Slides[0]
-                    .SlidePart.Slide!.Descendants<A.Break>());
-                Assert.True(lineBreak.RunProperties!.Bold!.Value);
-                lineBreak.RunProperties.Bold = false;
-                lineBreak.RunProperties.Italic = true;
+                const int a = OfficeXmlNamespaces.DrawingML;
+                var slide = imported.Slides[0].PartRef;
+                var lineBreak = Assert.Single(slide.Root.ContentDescendants(a, "br"));
+                var run = lineBreak.Child(a, "rPr");
+                Assert.True(run.BooleanAttribute("b"));
+                run.SetBooleanAttribute("b", false);
+                run.SetBooleanAttribute("i", true);
+                slide.MarkEdited();
 
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 editedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -101,8 +104,9 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                Assert.Single(imported.Slides[0].SlidePart.Slide!
-                    .Descendants<A.Break>()).Remove();
+                var slide = imported.Slides[0].PartRef;
+                Assert.Single(slide.Root.ContentDescendants(OfficeXmlNamespaces.DrawingML, "br")).Remove();
+                slide.MarkEdited();
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }

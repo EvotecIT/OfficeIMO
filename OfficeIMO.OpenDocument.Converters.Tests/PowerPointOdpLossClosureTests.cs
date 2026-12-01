@@ -12,45 +12,53 @@ public sealed class PowerPointOdpLossClosureTests {
     public void DirectEastAsianFontIsReportedBeforeStrictConversion() {
         using PowerPointDocument source = CreatePowerPoint();
         source.Slides[0].AddTextBox("Text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        A.Run run = source.OpenXmlDocument.PresentationPart!.SlideParts.Single()
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Run run = fixture.Package.PresentationPart!.SlideParts.Single()
             .Slide!.Descendants<A.Run>().Single();
         run.RunProperties = new A.RunProperties(new A.EastAsianFont { Typeface = "Noto Sans CJK JP" });
 
-        AssertPowerPointLoss(source, "text-typography");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertPowerPointLoss(loaded, "text-typography");
     }
 
     [Fact]
     public void LatinFontMetadataBeyondTypefaceIsReported() {
         using PowerPointDocument source = CreatePowerPoint();
         source.Slides[0].AddTextBox("Text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        A.Run run = source.OpenXmlDocument.PresentationPart!.SlideParts.Single()
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Run run = fixture.Package.PresentationPart!.SlideParts.Single()
             .Slide!.Descendants<A.Run>().Single();
         run.RunProperties = new A.RunProperties(new A.LatinFont {
             Typeface = "Arial", Panose = "020B0604020202020204"
         });
 
-        AssertPowerPointLoss(source, "text-typography");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertPowerPointLoss(loaded, "text-typography");
     }
 
     [Fact]
     public void PresentationDefaultTextStyleIsReported() {
         using PowerPointDocument source = CreatePowerPoint();
-        source.OpenXmlDocument.PresentationPart!.Presentation!.DefaultTextStyle =
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.Presentation!.DefaultTextStyle =
             new DefaultTextStyle(new A.Level1ParagraphProperties { LeftMargin = 914400 });
 
-        AssertPowerPointLoss(source, "presentation-settings");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertPowerPointLoss(loaded, "presentation-settings");
     }
 
     [Fact]
     public void PictureBulletIsReportedBeforeStrictConversion() {
         using PowerPointDocument source = CreatePowerPoint();
         source.Slides[0].AddTextBox("Item",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        A.Paragraph paragraph = source.OpenXmlDocument.PresentationPart!.SlideParts.Single()
+        using var fixture = new PowerPointPptxFixture(source);
+        A.Paragraph paragraph = fixture.Package.PresentationPart!.SlideParts.Single()
             .Slide!.Descendants<A.Paragraph>().Single();
         paragraph.ParagraphProperties = new A.ParagraphProperties(
             new A.PictureBullet(new A.Blip { Embed = "rId999" }));
 
-        AssertPowerPointLoss(source, "paragraph-layout");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertPowerPointLoss(loaded, "paragraph-layout");
     }
 
     [Fact]
@@ -58,19 +66,22 @@ public sealed class PowerPointOdpLossClosureTests {
         using PowerPointDocument source = CreatePowerPoint();
         source.Slides[0].Notes.Text = "Speaker note";
         source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(2), OfficeIMO.OfficeLength.Centimeters(1));
-        var slidePart = source.OpenXmlDocument.PresentationPart!.SlideParts.Single();
+        using var fixture = new PowerPointPptxFixture(source);
+        var slidePart = fixture.Package.PresentationPart!.SlideParts.Single();
         Shape drawing = slidePart.Slide!.Descendants<Shape>().Single();
         slidePart.NotesSlidePart!.NotesSlide!.CommonSlideData!.ShapeTree!
             .Append((Shape)drawing.CloneNode(true));
 
-        AssertPowerPointLoss(source, "notes-slide-appearance");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertPowerPointLoss(loaded, "notes-slide-appearance");
     }
 
     [Fact]
     public void NotesConnectorIsReportedBeforeStrictConversion() {
         using PowerPointDocument source = CreatePowerPoint();
         source.Slides[0].Notes.Text = "Speaker note";
-        var slidePart = source.OpenXmlDocument.PresentationPart!.SlideParts.Single();
+        using var fixture = new PowerPointPptxFixture(source);
+        var slidePart = fixture.Package.PresentationPart!.SlideParts.Single();
         slidePart.NotesSlidePart!.NotesSlide!.CommonSlideData!.ShapeTree!
             .Append(new ConnectionShape(
                 new NonVisualConnectionShapeProperties(
@@ -81,7 +92,8 @@ public sealed class PowerPointOdpLossClosureTests {
                     Preset = A.ShapeTypeValues.Line
                 })));
 
-        AssertPowerPointLoss(source, "notes-slide-appearance");
+        using PowerPointDocument loaded = fixture.Load();
+        AssertPowerPointLoss(loaded, "notes-slide-appearance");
     }
 
     [Fact]

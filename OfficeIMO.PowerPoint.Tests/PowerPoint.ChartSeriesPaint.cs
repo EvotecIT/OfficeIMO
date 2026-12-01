@@ -69,10 +69,12 @@ public sealed class PowerPointChartSeriesPaintTests {
         var chart = document.AddSlide().AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] { series }));
         if (byName) chart.SetSeriesLineColor("Paint", OfficeColor.Parse("FF0000"), OfficeLength.Points(3));
         else chart.SetSeriesLineColor(0, OfficeColor.Parse("FF0000"), OfficeLength.Points(3));
-        var properties = document.Slides[0].SlidePart.ChartParts.Single().ChartSpace!
+        var markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        var properties = markup
             .Descendants<DocumentFormat.OpenXml.Drawing.Charts.ChartShapeProperties>().First();
         properties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>();
         properties.AddChild(new DocumentFormat.OpenXml.Drawing.NoFill(), true);
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetSnapshot(out var native, out var reason), reason);
         var snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(native, 640, 360,
             new OfficeChartStyle(palette: new[] { OfficeColor.Green }));
