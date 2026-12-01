@@ -119,6 +119,11 @@ internal sealed partial class ThunderbirdMailboxMigration {
         string[] lossCodes = write.Diagnostics
             .Where(IsWriteLoss)
             .Select(static diagnostic => diagnostic.Code).Concat(sourceLoss).Distinct(StringComparer.Ordinal).ToArray();
+        foreach (EmailDiagnostic diagnostic in write.Diagnostics) {
+            EmailStoreDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? LossSeverity : EmailStoreDiagnosticSeverity.Warning;
+            if (diagnostic.Severity == EmailDiagnosticSeverity.Information) severity = EmailStoreDiagnosticSeverity.Information;
+            Add(diagnostic.Code, diagnostic.Message, severity, "item/" + reference.Id);
+        }
         if (write.HasErrors || write.BytesWritten == 0) {
             if (output.Position != start) {
                 output.SetLength(start);
@@ -128,11 +133,6 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 "The message writer could not create a complete EML frame.", lossCodes);
         }
         state.HasLoss |= lossCodes.Length > 0;
-        foreach (EmailDiagnostic diagnostic in write.Diagnostics) {
-            EmailStoreDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? LossSeverity : EmailStoreDiagnosticSeverity.Warning;
-            if (diagnostic.Severity == EmailDiagnosticSeverity.Information) severity = EmailStoreDiagnosticSeverity.Information;
-            Add(diagnostic.Code, diagnostic.Message, severity, "item/" + reference.Id);
-        }
         journal.Append("item", ThunderbirdMigrationJournal.Number(folderIndex),
             ThunderbirdMigrationJournal.Encode(reference.Id), ThunderbirdMigrationJournal.Number(write.BytesWritten),
             rawFingerprint, ThunderbirdMigrationJournal.Number(flags),

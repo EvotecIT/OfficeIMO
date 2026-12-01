@@ -171,6 +171,22 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED");
     }
 
+    [Fact]
+    public void PermissiveMigrationReportsWhyAnUnresolvedNativeRecipientPreventedOneMessageFromWriting() {
+        using var fixture = new MailboxFixture(unresolvedRecipient: true);
+
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
+
+        Assert.True(report.IsCommitted);
+        Assert.True(report.HasLoss);
+        Assert.Equal(2, report.InspectedItems);
+        Assert.Equal(1, report.SkippedItems);
+        var verification = Assert.IsType<EmailStoreMailboxMigrationVerification>(report.Verification);
+        Assert.True(verification.IsSuccessful);
+        Assert.Equal(1, verification.ItemCount);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml);
+    }
+
     [Theory]
     [InlineData(EmailConversionLossPolicy.Warn, EmailStoreDiagnosticSeverity.Warning)]
     [InlineData(EmailConversionLossPolicy.Allow, EmailStoreDiagnosticSeverity.Information)]
@@ -308,12 +324,12 @@ public sealed class EmailStoreMailboxMigrationTests {
     private sealed class MailboxFixture : IDisposable {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "officeimo-verified-mailbox-" + Guid.NewGuid().ToString("N"));
 
-        internal MailboxFixture(bool partialMessage = false, IReadOnlyList<string>? additionalFolders = null) {
+        internal MailboxFixture(bool partialMessage = false, IReadOnlyList<string>? additionalFolders = null, bool unresolvedRecipient = false) {
             Directory.CreateDirectory(_root);
             Source = Path.Combine(_root, "source.pst");
             Destination = Path.Combine(_root, "destination");
             try {
-                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>());
+                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>(), unresolvedRecipient);
             } catch {
                 Dispose();
                 throw;
@@ -325,7 +341,7 @@ public sealed class EmailStoreMailboxMigrationTests {
 
         public void Dispose() => Directory.Delete(_root, recursive: true);
 
-        private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders) {
+        private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders, bool unresolvedRecipient) {
             using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
             string folder = writer.AddFolder(MailboxName);
             writer.AddFolder(EmptyFolderName, folder);
@@ -345,6 +361,10 @@ public sealed class EmailStoreMailboxMigrationTests {
             EmailDocument second = CreateMessage("Second");
             second.MessageMetadata.IsRead = false;
             second.MapiProperties.Add(new MapiProperty(0x1081, MapiPropertyType.Integer32, 104));
+            if (unresolvedRecipient) {
+                var legacyAddress = new EmailAddress("/o=Example/ou=Recipients/cn=Employee") { AddressType = "EX" };
+                second.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, legacyAddress));
+            }
             writer.AddItem(folder, second);
             writer.Complete();
         }
