@@ -175,8 +175,7 @@ namespace OfficeIMO.Excel {
                     .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
                 // Shared pivot caches and drawings are cleaned up under the same workbook write lock.
-                if (workbook.Parts.Any(item => item.Part.RelationshipType is MicrosoftWorkbookSlicerCacheRelationshipType
-                    or MicrosoftWorkbookTimelineCacheRelationshipType)) {
+                if (workbook.Parts.Any(item => item.Part.Kind is ExcelPartKind.SlicerCache or ExcelPartKind.TimelineCache)) {
                     ExcelSheet removedSheet = GetWorksheetForPart(part);
                     using (Locking.EnterNoLockScope()) {
                         removedSheet.ApplyTransactionalMutation(_ => {
