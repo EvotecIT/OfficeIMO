@@ -12,6 +12,7 @@ namespace OfficeIMO.Archives {
         /// <exception cref="ArgumentException">The selection repeats an ordinal or exceeds the inventory count.</exception>
         /// <exception cref="ArgumentOutOfRangeException">An ordinal is outside the inventory.</exception>
         /// <exception cref="NotSupportedException">A selected source or compression is unsupported.</exception>
+        /// <exception cref="ArchivePasswordException">A selected encrypted ZIP or 7z member has no password.</exception>
         public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) =>
             PlanRead(ordinals, cancellationToken, out _);
 
@@ -34,14 +35,18 @@ namespace OfficeIMO.Archives {
                     var entry = Entries[ordinal];
                     ThrowIfRar5StructureInvalid(entry);
                     if (entry.Diagnostic?.Code == SevenZipAes.PasswordRequired) throw SevenZipAes.MissingPassword(entry.RawName);
+                    if (entry.Diagnostic is { Code: ZipArchiveContent.PasswordRequired } password)
+                        throw new ArchivePasswordException(entry.RawName, false, password.Message);
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     entries[index] = entry;
                     selected = checked(selected + entry.Length);
                     if (Format == ArchiveFormat.Zip) {
+                        _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);
                         work = checked(work + ZipArchiveContent.Work(_zipRecords![ordinal]));
                     } else if (_tar != null) {
+                        if (_limits.DeferTarEntrySizeLimitUntilRead) _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + TarReadExpansion(entry));
                         compressed = checked(compressed + (entry.CompressedLength ?? 0));
                         work = checked(work + entry.Length);
@@ -52,11 +57,13 @@ namespace OfficeIMO.Archives {
                     } else if (_rar5 != null) {
                         continue;
                     } else if (_rarLegacy != null) {
+                        _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);
                         work = checked(work + entry.CompressedLength.Value);
                         if (index == 0) work = checked(work + _rarLegacy.PendingFooterWork);
                     } else if (_sevenZip != null) {
+                        _limits.CheckEntry(entry.Length);
                         if (entry.FolderOrdinal is int folder && folders.Add((string.Empty, folder))) {
                             var sourceFolder = _sevenZip.Folder(folder);
                             decoded = checked(decoded + sourceFolder.Size);

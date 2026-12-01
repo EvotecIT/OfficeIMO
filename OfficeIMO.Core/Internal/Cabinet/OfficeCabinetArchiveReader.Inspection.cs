@@ -5,6 +5,8 @@ internal static partial class OfficeCabinetArchiveReader {
         IReadOnlyList<OfficeCabinetMemberInfo> Members { get; }
         byte[] ReadMember(int ordinal, long maxExpandedBytes, OfficeCabinetWorkBudget workBudget, CancellationToken token);
         byte[][] ReadFolderMembers(IReadOnlyList<int> ordinals, long maxExpandedBytes, OfficeCabinetWorkBudget workBudget, CancellationToken token);
+        void CopyFolderMembers(IReadOnlyList<int> ordinals, IReadOnlyList<Stream> staging, long maxExpandedBytes,
+            OfficeCabinetWorkBudget workBudget, CancellationToken token);
         void CopyMemberTo(int ordinal, Stream staging, long maxExpandedBytes, OfficeCabinetWorkBudget workBudget, CancellationToken token);
     }
 

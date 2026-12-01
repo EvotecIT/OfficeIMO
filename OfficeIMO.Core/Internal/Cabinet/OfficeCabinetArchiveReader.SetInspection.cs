@@ -85,6 +85,17 @@ internal static partial class OfficeCabinetArchiveReader {
         public byte[][] ReadFolderMembers(IReadOnlyList<int> ordinals, long maximum,
             OfficeCabinetWorkBudget budget, CancellationToken token) {
             if (ordinals.Count == 0) return Array.Empty<byte[]>();
+            var (folder, files) = GroupFiles(ordinals, token);
+            return Reader.ReadFolderMembers(_folders[folder].Open(maximum, budget, token), files, token);
+        }
+
+        public void CopyFolderMembers(IReadOnlyList<int> ordinals, IReadOnlyList<Stream> staging, long maximum,
+            OfficeCabinetWorkBudget budget, CancellationToken token) {
+            var (folder, files) = GroupFiles(ordinals, token);
+            Reader.CopyFolderMembers(_folders[folder].Open(maximum, budget, token), files, staging, token);
+        }
+
+        private (int Folder, FileHeader[] Files) GroupFiles(IReadOnlyList<int> ordinals, CancellationToken token) {
             var files = new FileHeader[ordinals.Count];
             int folder = GetMember(ordinals[0]).Folder;
             for (int index = 0; index < files.Length; index++) {
@@ -93,8 +104,7 @@ internal static partial class OfficeCabinetArchiveReader {
                 if (member.Folder != folder) throw new ArgumentException("Selected members must belong to one CAB folder.", nameof(ordinals));
                 files[index] = member.Header;
             }
-            FolderData frames = _folders[folder].Open(maximum, budget, token);
-            return Reader.ReadFolderMembers(frames, files, token);
+            return (folder, files);
         }
 
         public void CopyMemberTo(int ordinal, Stream staging, long maximum,

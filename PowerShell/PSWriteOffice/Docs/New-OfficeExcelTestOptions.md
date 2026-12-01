@@ -86,7 +86,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoOpenXmlValidation
-Skips native Open XML schema validation while retaining other workbook checks.
+Skips native workbook package and worksheet structure checks while retaining other workbook checks.
 
 ```yaml
 Type: SwitchParameter

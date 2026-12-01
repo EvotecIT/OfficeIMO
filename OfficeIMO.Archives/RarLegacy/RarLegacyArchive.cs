@@ -172,6 +172,7 @@ internal sealed partial class RarLegacyArchive {
         token.ThrowIfCancellationRequested();
         if (!member.CanRead)
             throw new NotSupportedException("The legacy RAR member does not contain a supported stored file.");
+        _limits.CheckEntry(member.Length);
         RejectInvalidFooter();
         ArchiveLimits.Check(member.Length, _limits.Expanded - _budget.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
         long work = PendingFooterWork;

@@ -37,6 +37,26 @@ public sealed class ArchiveCabinetSetTests {
     }
 
     [Theory]
+    [InlineData("dense")]
+    [InlineData("mszip")]
+    [InlineData("lzx")]
+    public void StagedMembersRemainVerifiedAndReadableAfterTheSetInspectionIsDisposed(string caseName) {
+        MemoryStream[] inputs = Volumes(caseName);
+        try {
+            using var inspection = ArchiveInspector.OpenCabinetVolumes(inputs);
+            int[] ordinals = Enumerable.Range(0, inspection.Entries.Count).Reverse().ToArray();
+            var plan = inspection.PlanRead(ordinals);
+            using var batch = inspection.ReadMembersToTemporaryStorage(ordinals, plan.SelectedBytes);
+            inspection.Dispose();
+            Assert.Equal(ordinals, batch.Members.Select(member => member.Entry.Ordinal));
+            Assert.Equal(plan.DecodedBytes, batch.DecodedBytes);
+            Assert.Equal(plan.DecompressionWorkBytes, batch.DecompressionWorkBytes);
+            foreach (ArchiveReadMember member in batch.Members)
+                Assert.Equal(ExpectedHash(caseName, member.Entry.RawName), Hash(member.Content));
+        } finally { foreach (MemoryStream input in inputs) input.Dispose(); }
+    }
+
+    [Theory]
     [InlineData("missing", "CAB_VOLUME_ORDER")]
     [InlineData("reversed", "CAB_VOLUME_ORDER")]
     [InlineData("set identifier", "CAB_VOLUME_ORDER")]

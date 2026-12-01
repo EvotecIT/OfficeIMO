@@ -162,6 +162,19 @@ internal sealed partial class SevenZipArchive : IDisposable {
         }
     }
 
+    /// <summary>Copies the selected extents during one verification of the complete folder.</summary>
+    internal void CopyVerifiedFolderMembersTo(int folder, IReadOnlyList<ArchiveInspectionEntry> entries,
+        Func<int, Stream> destination, long maximum, CancellationToken token) {
+        var extents = new Dictionary<int, int>(entries.Count);
+        foreach (ArchiveInspectionEntry entry in entries) {
+            token.ThrowIfCancellationRequested();
+            extents.Add(_members[entry.Ordinal].Extent, entry.Ordinal);
+        }
+        _folders[folder].DecodeTo(_source, maximum, _budget,
+            extent => extents.TryGetValue(extent, out int ordinal) ? destination(ordinal) : null,
+            leaveOutputOpen: true, token, entries[0].RawName);
+    }
+
     /// <summary>Extracts selected members into private file streams. Each selected folder is decoded once.</summary>
     internal void ExtractTo(Func<SevenZipArchiveEntry, Stream> openStagedOutput, CancellationToken token) {
         var (groups, empty) = SelectMembers(select: null, token);

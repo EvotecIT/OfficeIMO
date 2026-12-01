@@ -5415,7 +5415,7 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
     <value>Keine Rechnung ausgewählt</value>
   </data>
   <data name="Assembly.Status.Ready" xml:space="preserve">
-    <value>Fügen Sie Dokumente, Bilder, Ordner oder ZIPs in der gewünschten Reihenfolge hinzu.</value>
+    <value>Fügen Sie Dokumente, Bilder, Ordner oder Archive in der gewünschten Reihenfolge hinzu.</value>
   </data>
   <data name="Assembly.Summary.Empty" xml:space="preserve">
     <value>Noch keine Zusammenstellung ausgeführt</value>
