@@ -81,7 +81,7 @@ internal sealed partial class ProjectNativeWriter {
             int[] candidates = dependencies.Uids.Where(uid => dependencies.SourceInteger(uid, 0x0e400002) == predecessor.Uid &&
                 dependencies.SourceInteger(uid, 0x0e400005) == link.Successor.Uid).ToArray();
             if (candidates.Length != 1 || dependencies.SourceInteger(candidates[0], 0x0e400007) != (int)ProjectDependencyType.FinishToStart ||
-                dependencies.SourceInteger(candidates[0], 0x0e40000a) != DurationFormat(storedLag) ||
+                ProjectNativeCodec.NormalizeDurationFormat(dependencies.SourceInteger(candidates[0], 0x0e40000a)) != DurationFormat(storedLag) ||
                 dependencies.SourceBoolean(candidates[0], 0x0e40001c) != true)
                 throw new NotSupportedException("The existing native finish-to-start relationship row could not be verified.");
             ReplaceLagScalar(dependencies, candidates[0], 0x0e400009, Exact(Minutes(storedLag) * 10), Exact(Minutes(lag) * 10));

@@ -22,14 +22,24 @@ if (Test-Path -LiteralPath $outputDirectory) { throw 'Choose a new output direct
 if (Get-Process WINPROJ -ErrorAction SilentlyContinue) { throw 'Close Microsoft Project before generating the weekly fixture plans.' }
 
 $projectStart = [datetime]'2026-10-05T08:00:00'
+$workdayStart = '08:00'
+$lunchStart = '12:00'
+$lunchFinish = '13:00'
+$workdayFinish = '17:00'
+$hoursPerDay = 8
+$hoursPerWeek = 40
 $splitStart = [datetime]'2026-10-06T08:00:00'
 $splitFinish = [datetime]'2026-10-07T08:00:00'
 $resourceException = [datetime]'2026-10-08'
 $beforeLagMinutes = 0
-$afterLagMinutes = 480
-$workMinutes = 1920
+$afterLagMinutes = $hoursPerDay * 60
+$workMinutes = 4 * $afterLagMinutes
 $finishToStart = 1
 $missing = [Type]::Missing
+$milestoneFinishes = @{
+    flat = @([datetime]'2026-10-09T17:00:00', [datetime]'2026-10-12T17:00:00')
+    split = @([datetime]'2026-10-12T17:00:00', [datetime]'2026-10-13T17:00:00')
+}
 
 $application = New-Object -ComObject MSProject.Application
 $ownsApplication = $false
@@ -53,6 +63,33 @@ try {
         Write-Verbose "Creating the $shape Project plan."
         if (!$application.FileNew()) { throw "Microsoft Project did not create the $shape plan." }
         $project = $application.ActiveProject
+        $project.HoursPerDay = $hoursPerDay
+        $project.HoursPerWeek = $hoursPerWeek
+        $project.DefaultStartTime = $workdayStart
+        $project.DefaultFinishTime = $workdayFinish
+        if ($project.HoursPerDay -ne $hoursPerDay -or $project.HoursPerWeek -ne $hoursPerWeek) {
+            throw 'Microsoft Project did not apply the weekly fixture duration units.'
+        }
+
+        $calendar = $project.Calendar
+        if ($calendar.Exceptions.Count -ne 0 -or $calendar.WorkWeeks.Count -gt 1) {
+            throw 'The weekly fixture base calendar must have no inherited date overrides.'
+        }
+        foreach ($dayIndex in 1..7) {
+            $working = $dayIndex -in 2..6
+            if ($working) {
+                $day = $calendar.WeekDays.Item($dayIndex)
+                [void]$day.Shift3.Clear()
+                [void]$day.Shift4.Clear()
+                [void]$day.Shift5.Clear()
+                $changed = $application.BaseCalendarEditDays($calendar.Name, $missing, $missing, $dayIndex, $true, $workdayStart, $lunchStart, $lunchFinish, $workdayFinish)
+            } else {
+                $changed = $application.BaseCalendarEditDays($calendar.Name, $missing, $missing, $dayIndex, $false)
+            }
+            if (!$changed) { throw "Microsoft Project did not apply fixture calendar day $dayIndex." }
+        }
+        Write-Verbose "Calendar uses $($project.HoursPerDay) hours per day and $($project.HoursPerWeek) hours per week."
+
         $project.ProjectStart = $projectStart
         $project.CurrentDate = $projectStart
         $project.Title = "OfficeIMO weekly update $shape"
@@ -61,6 +98,7 @@ try {
         $project.Manager = 'OfficeIMO'
 
         $resource = $project.Resources.Add('Engineer')
+        $resource.BaseCalendar = $calendar.Name
         $resource.StandardRate = 100
         [void]$resource.Calendar.Exceptions.Add(1, $resourceException, $resourceException, 1, 'Resource maintenance')
         $build = $project.Tasks.Add('Weekly build')
@@ -86,7 +124,10 @@ try {
         }
 
         [void]$application.BaselineSave($true)
-        $beforeFinish = $milestone.Finish
+        $beforeFinish = [datetime]$milestone.Finish
+        if ($beforeFinish -ne $milestoneFinishes[$shape][0]) {
+            throw "Unexpected milestone finish in the $shape fixture before changing lag."
+        }
         $beforePath = Join-Path $outputDirectory "$shape-before.mpp"
         Write-Verbose "Saving $shape-before.mpp."
         if (!$application.FileSaveAs($beforePath, 0, $missing, $missing, $missing, $missing, $missing, $missing, $missing, 'MSProject.mpp')) { throw "Microsoft Project did not save $shape-before.mpp." }
@@ -94,9 +135,12 @@ try {
         $dependency = $application.ActiveProject.Tasks.Item('Weekly milestone').TaskDependencies.Item(1)
         $dependency.Lag = $afterLagMinutes
         [void]$application.CalculateProject()
-        if ($dependency.Lag -ne $afterLagMinutes -or $milestone.Finish -eq $beforeFinish -or $milestone.BaselineFinish -ne $beforeFinish) {
-            throw "The $shape fixture did not move the milestone while retaining its baseline."
+        $afterFinish = [datetime]$milestone.Finish
+        if ($dependency.Lag -ne $afterLagMinutes -or $afterFinish -ne $milestoneFinishes[$shape][1] -or
+            [datetime]$milestone.BaselineFinish -ne $beforeFinish) {
+            throw "The $shape fixture did not move the milestone to the expected finish while retaining its baseline."
         }
+        Write-Verbose "$shape milestone: $($beforeFinish.ToString('s')) to $($afterFinish.ToString('s')) with $afterLagMinutes minutes of lag."
         $afterPath = Join-Path $outputDirectory "$shape-after.mpp"
         Write-Verbose "Saving $shape-after.mpp."
         if (!$application.FileSaveAs($afterPath, 0, $missing, $missing, $missing, $missing, $missing, $missing, $missing, 'MSProject.mpp')) { throw "Microsoft Project did not save $shape-after.mpp." }
