@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import lzma
+import os
 import shlex
 import struct
 import subprocess
@@ -27,6 +28,8 @@ COMMON = ["a", "-t7z", "-mhc=off", "-mtm=off", "-mta=off", "-mtc=off", "-mmt=1"]
 
 
 def run(argv, data=None, allowed=(0,), log=True):
+    if os.path.dirname(argv[0]):
+        argv = [str(Path(argv[0]).resolve()), *argv[1:]]
     result = subprocess.run(argv, input=data, capture_output=True, cwd=FIXTURES)
     if log:
         source = f" [stdin sha256 {sha(data)}]" if data is not None else ""

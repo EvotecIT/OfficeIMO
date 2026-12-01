@@ -162,8 +162,10 @@ def holdout_cases(block_size=32):
         else:
             data = bytes(rng.choices(favoured, k=block_size))
         yield f"random-{i}", data
-    for earlier, opcode, distance, protected, relative_high, after in itertools.product(
-            OPCODES, OPCODES, (1, 2, 3, 4), (1, 0xfe, 0xf7, 0xf8), (0, 255, 0x01, 0xfe),
+    protected_offsets = [(distance, protected) for distance in (1, 2, 3) for protected in (1, 0xfe, 0xf7, 0xf8)]
+    protected_offsets.append((4, None))
+    for earlier, opcode, (distance, protected), relative_high, after in itertools.product(
+            OPCODES, OPCODES, protected_offsets, (0, 255, 0x01, 0xfe),
             (b"\x00\x00\x00\x00", b"\xff\xff\xff\xff")):
         lead = 7
         row = bytearray(b"\x90" * block_size)
@@ -171,10 +173,11 @@ def holdout_cases(block_size=32):
         branch = lead + distance
         row[branch] = opcode
         row[branch + 1:branch + 5] = bytes([0xf6, 0xff, 0xff, relative_high])
-        if distance < 4:
+        if protected is not None:
             row[lead + 4] = protected
         row[branch + 5:branch + 10] = b"\xe9" + after
-        key = f"structured-{earlier:02x}-{opcode:02x}-{distance}-{protected:02x}-{relative_high:02x}-{after.hex()}"
+        protected_label = f"{protected:02x}" if protected is not None else "none"
+        key = f"structured-{earlier:02x}-{opcode:02x}-{distance}-{protected_label}-{relative_high:02x}-{after.hex()}"
         yield key, bytes(row)
     for length in range(1, 6):
         data = b"\x90" * (block_size - length) + bytes([0xe9]) + b"\xff" * (length - 1)
@@ -217,8 +220,11 @@ def validate_holdout(z, xz, rows):
     xz_stream = p.xz_encoded(xz, "x86", data)
     xz_block, = p.xz_blocks(xz_stream)
     assert xz_block["intermediate"] == actual
+    decoded = p.run([xz, "-dc"], xz_stream).stdout
+    assert decoded == data
     summary = dict(source_sha256=p.sha(data), intermediate_sha256=p.sha(actual),
                    oracle_7z_sha256=p.sha(target.read_bytes()), bytes=len(data),
+                   oracle_xz_decoded_sha256=p.sha(decoded),
                    outcome_counts=collections.Counter(event["outcome"] for event in events))
     target.unlink()
     source.unlink()
@@ -263,7 +269,9 @@ def main():
     if args.fitting_only:
         return
     holdout = list(holdout_cases())
-    assert {row for _, row in fit_rows}.isdisjoint({row for _, row in holdout})
+    holdout_bytes = {row for _, row in holdout}
+    assert len(holdout_bytes) == len(holdout)
+    assert {row for _, row in fit_rows}.isdisjoint(holdout_bytes)
     outcomes, natural_rows, continuous = validate_holdout(args.seven, args.xz, holdout)
     report = {
         "fitting": {"rows": [record(name, row, baseline[name], 0) for name, row in fit_rows],
