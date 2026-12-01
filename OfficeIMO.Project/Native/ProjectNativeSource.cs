@@ -48,6 +48,8 @@ internal sealed class ProjectNativeSource {
     internal readonly ProjectNativeInfo Info;
     internal Dictionary<string, object?> Snapshot = new Dictionary<string, object?>();
     internal long ModelRevision;
+    internal bool SchedulingProfileInspected;
+    internal ProjectDiagnostic? SchedulingProfileIssue;
     internal bool CreatedByOfficeIMO;
     internal Guid? GeneratedIdentitySeed;
     internal IReadOnlyList<ProjectDiagnostic> UnrepresentedValues = Array.Empty<ProjectDiagnostic>();

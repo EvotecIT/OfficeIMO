@@ -933,7 +933,9 @@ The delivered A00–A05 baseline is maintained in the [public API examples](../O
 
 ### A06 — Native edits, structural safety and conversion
 
-- [ ] Implement qualified row insert/update/delete, schema/object rename/add/remove, property/index/relationship edits and edit-scope rollback. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
+The [offline row-edit copy contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers the initial unprotected Jet 4 and ACE 12 indexed table subset.
+
+- [ ] Extend row edits beyond the qualified copy subset and implement schema/object rename/add/remove, property/index/relationship edits and edit-scope rollback. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
 - [ ] Preserve untouched objects and rebuild changed storage without dangling references. Native row edits never trigger data macros implicitly; block paths whose required validation/calculation/macro semantics cannot be preserved under the explicit edit policy.
 - [ ] Add strict default assess/save/copy, exclusive offline source checks, atomic staged path commits and fault/cancellation proof. Reject stale or concurrently changed sources and active database writers without overriding database locks.
 - [ ] Convert MDB/ACCDB profiles through the common model with operation-level reports for attachments, multivalued/lookup values, unsupported types, protection, signatures and application objects. An allowed omission/flattening remains explicit in the result.

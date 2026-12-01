@@ -1,5 +1,6 @@
 param([Parameter(Mandatory)][string]$OutputRoot)
 $Events=$true
+. (Join-Path $PSScriptRoot 'Assert-NativeVbaSource.ps1')
 $ErrorActionPreference='Stop'; $application=$null; $opened=$false; $results=@()
 try {
     $application=New-Object -ComObject Access.Application; $application.Visible=$false; $application.AutomationSecurity=3
@@ -14,7 +15,7 @@ try {
             $application.DoCmd.OpenForm('BoundForm1',1); $form=$application.Forms.Item('BoundForm1')
             if(-not $form.HasModule -or $form.Module.Type -ne 1){throw 'New form code-behind is not a native class'}
             $formSource=[string]$form.Module.Lines(1,$form.Module.CountOfLines)
-            if($formSource.Replace("`r`n","`n").TrimEnd("`n") -ne [IO.File]::ReadAllText($path+'.form.expected.txt')){throw 'Native form source differs from the writer output'}
+            Assert-NativeVbaSource -Actual $formSource -Expected ([IO.File]::ReadAllText($path+'.form.expected.txt')) -Message 'Native form source differs from the writer output.'
             if($Events -and $file.EndsWith('.accdb')) {
                 if($form.OnOpen -ne '[Event Procedure]' -or $form.Controls.Item('GroupChoice1').AfterUpdate -ne '=Len("proof")' -or $form.Controls.Item('Title1').OnClick -ne '=Len("click")'){throw 'Native form event changes were not accepted'}
                 if($form.Controls.Item('DisplayName1').OnClick -ne '=Len("text-click")' -or $form.Controls.Item('DisplayName1').AfterUpdate -ne '=Len("text-update")' -or $form.Controls.Item('GroupChoice1').OnClick -ne '=Len("combo-click")'){throw 'Native text-box/combo-box event changes were not accepted'}
@@ -23,7 +24,7 @@ try {
             $application.DoCmd.OpenReport('BoundReport',1); $report=$application.Reports.Item('BoundReport')
             if(-not $report.HasModule -or $report.Module.Type -ne 1){throw 'New report code-behind is not a native class'}
             $reportSource=[string]$report.Module.Lines(1,$report.Module.CountOfLines)
-            if($reportSource.Replace("`r`n","`n").TrimEnd("`n") -ne [IO.File]::ReadAllText($path+'.report.expected.txt')){throw 'Native report source differs from the writer output'}
+            Assert-NativeVbaSource -Actual $reportSource -Expected ([IO.File]::ReadAllText($path+'.report.expected.txt')) -Message 'Native report source differs from the writer output.'
             if($Events -and $file.EndsWith('.accdb') -and $report.OnOpen -ne '[Event Procedure]'){throw 'Native report event changes were not accepted'}
             if($Events -and $file.EndsWith('.accdb') -and $report.Controls.Item('Label0').OnClick -ne '=Len("report-click")'){throw 'Native report-control event change was not accepted'}
             $application.DoCmd.Close(3,'BoundReport',2); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($report)|Out-Null
