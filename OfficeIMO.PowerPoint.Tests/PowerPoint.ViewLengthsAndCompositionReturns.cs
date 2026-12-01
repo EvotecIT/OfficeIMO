@@ -29,7 +29,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         Assert.Equal(1 + columns.Count + rows.Count, document.GetGuides().Count);
         using var output = new MemoryStream();
         document.Save(output);
-        Assert.False(document.IsSdkLoaded);
         output.Position = 0;
         using (var package = PresentationDocument.Open(output, false)) {
             var view = package.PresentationPart!.ViewPropertiesPart!.ViewProperties!;
@@ -41,7 +40,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         Assert.Equal(document.GridSpacingY, loaded.GridSpacingY);
         Assert.Equal(guide.Position, loaded.GetGuides()[0].Position);
         Assert.Equal(1 + columns.Count + rows.Count, loaded.GetGuides().Count);
-        Assert.False(loaded.IsSdkLoaded);
     }
 
     [Fact]
@@ -68,11 +66,12 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
 
         Assert.Equal(OfficeLength.Emus(321), loaded.GridSpacingX);
         Assert.False(loaded.SnapToGrid);
-        Assert.False(loaded.IsSdkLoaded);
     }
 
-    [Fact]
-    public void ViewSettingsCreateTheMissingViewPartWithoutOpeningTheSdk() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ViewSettingsCreateOrRepairTheViewPartWithoutOpeningTheSdk(bool hasEmptyViewPart) {
         using var source = PowerPointDocument.Create();
         source.AddSlide();
         byte[] bytes = source.ToBytes();
@@ -81,7 +80,12 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         input.Position = 0;
         using (PresentationDocument original = PresentationDocument.Open(input, true)) {
             var presentation = original.PresentationPart!;
-            presentation.DeletePart(presentation.ViewPropertiesPart!);
+            if (hasEmptyViewPart) {
+                using var empty = new MemoryStream();
+                presentation.ViewPropertiesPart!.FeedData(empty);
+            } else {
+                presentation.DeletePart(presentation.ViewPropertiesPart!);
+            }
         }
 
         input.Position = 0;
@@ -91,7 +95,6 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         document.AddGuide(PowerPointGuideOrientation.Vertical, OfficeLength.Emus(-222));
         byte[] saved = document.ToBytes();
 
-        Assert.False(document.IsSdkLoaded);
         using PresentationDocument native = PresentationDocument.Open(new MemoryStream(saved), false);
         var view = native.PresentationPart!.ViewPropertiesPart!.ViewProperties!;
         Assert.Equal(444L, view.GridSpacing!.Cx!.Value);
@@ -122,13 +125,12 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
 
         Assert.Throws<FormatException>(() => _ = guide.Position!.Value);
         Assert.Throws<FormatException>(() => document.GetGuides());
-        Assert.False(document.IsSdkLoaded);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InvalidViewRelationshipKeepsTheSdkOutcome(bool wrongContentType) {
+    public void InvalidViewRelationshipIsRejectedWithoutOpeningTheSdk(bool wrongContentType) {
         using var source = PowerPointDocument.Create();
         source.AddSlide();
         const string viewPart = "/ppt/viewProps.xml";
@@ -151,13 +153,9 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
             using PresentationDocument sdk = PresentationDocument.Open(new MemoryStream(damaged), false);
             _ = sdk.PresentationPart!.ViewPropertiesPart!.ViewProperties;
         });
-        Exception? actual = Record.Exception(() => {
-            using var document = PowerPointDocument.Load(new MemoryStream(damaged));
-            document.GetGuides();
-        });
-
         Assert.NotNull(expected);
-        Assert.Equal(expected.GetType(), actual?.GetType());
+        using var document = PowerPointDocument.Load(new MemoryStream(damaged));
+        Assert.Throws<InvalidDataException>(() => document.GetGuides());
     }
 
     private static byte[] RewriteViewPackage(byte[] input, Action<OfficeOpcEditablePackage> edit) {

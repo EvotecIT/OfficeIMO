@@ -1,9 +1,8 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using P = DocumentFormat.OpenXml.Presentation;
-using P188 = DocumentFormat.OpenXml.Office2021.PowerPoint.Comment;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -21,25 +20,22 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private OfficeHiddenDataReport CollectHiddenData(OfficeHiddenDataOptions? removal) {
-            PresentationDocument package = SdkDocument ?? throw new ObjectDisposedException(nameof(PowerPointDocument));
-            PresentationPart presentationPart = package.PresentationPart ?? throw new InvalidOperationException("PresentationPart is missing.");
-            var collector = new OfficeHiddenDataCollector("PowerPoint", removal);
+            if (removal != null) EnsureWritableForSave();
+            OfficeOpcEditablePackage package = ReadablePackage
+                ?? throw new InvalidDataException("The presentation package could not be read for hidden data inspection.");
+            AssemblePackagePieces(package, default);
 
+            var collector = new OfficeHiddenDataCollector("PowerPoint", removal);
             CollectPowerPointComments(collector);
             CollectPowerPointHiddenContent(collector);
             CollectPowerPointSpeakerNotes(collector);
             CollectPowerPointIdentities(collector);
-            OfficeOpenXmlHiddenData.InspectDocumentProperties(package, collector);
-            OfficeOpenXmlHiddenData.InspectCustomProperties(package, collector, null);
-            OfficeOpenXmlHiddenData.InspectCustomXml(presentationPart, presentationPart.CustomXmlParts, collector);
-            OfficeOpenXmlHiddenData.InspectThumbnail(package, collector);
-            OfficeOpenXmlHiddenData.InspectImagesAndProvenance(package, collector);
-            OfficeOpenXmlHiddenData.InspectPrinterSettings(package, collector);
+            CollectPackageHiddenData(package, collector);
             return collector.Build();
         }
 
         private void CollectPowerPointComments(OfficeHiddenDataCollector collector) {
-            foreach (PowerPointSlide slide in LoadedSlides.ToList()) {
+            foreach (PowerPointSlide slide in Slides.ToList()) {
                 string location = SlideLocation(slide);
                 foreach (PowerPointClassicComment comment in GetClassicComments(slide)) {
                     collector.Add(OfficeHiddenDataKind.Comments, location, "Comment by " + comment.Author.Name, comment.Text, comment.Remove);
@@ -53,10 +49,10 @@ namespace OfficeIMO.PowerPoint {
         private void CollectPowerPointHiddenContent(OfficeHiddenDataCollector collector) {
             double slideWidth = SlideSize.Width.ToPoints();
             double slideHeight = SlideSize.Height.ToPoints();
-            foreach (PowerPointSlide slide in LoadedSlides.ToList()) {
+            foreach (PowerPointSlide slide in Slides.ToList()) {
                 string location = SlideLocation(slide);
                 if (slide.Hidden) {
-                    collector.Add(OfficeHiddenDataKind.HiddenContent, location, "Hidden slide", null, () => RemoveSlide(LoadedSlides.IndexOf(slide)));
+                    collector.Add(OfficeHiddenDataKind.HiddenContent, location, "Hidden slide", null, () => RemoveSlide(SlideIndexOf(slide)));
                     if (collector.Removes(OfficeHiddenDataKind.HiddenContent)) continue;
                 }
 
@@ -78,19 +74,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private void CollectPowerPointSpeakerNotes(OfficeHiddenDataCollector collector) {
-            foreach (PowerPointSlide slide in LoadedSlides) {
-                SlidePart slidePart = slide.SlidePart;
-                NotesSlidePart? notes = slidePart.NotesSlidePart;
-                if (notes == null) continue;
+            foreach (PowerPointSlide slide in Slides) {
+                PowerPointPartRef owner = slide.PartRef;
+                PowerPointPartRef notes = owner.RelatedPart(NotesSlideRelationshipType);
+                if (notes.IsNone) continue;
                 slide.Notes.TryGetExistingText(out string text);
+                string? id = owner.RelationshipIdOf(notes, NotesSlideRelationshipType);
                 collector.Add(OfficeHiddenDataKind.SpeakerNotes, SlideLocation(slide), "Speaker notes", text,
-                    () => slidePart.DeletePart(notes));
+                    () => { if (id != null) owner.RemoveRelationshipIfUnused(id, owner, deleteDetachedGraph: true); });
             }
         }
 
         private void CollectPowerPointIdentities(OfficeHiddenDataCollector collector) {
             var authored = new List<(string Name, string Location, Action<PowerPointCommentAuthor> SetAuthor)>();
-            foreach (PowerPointSlide slide in LoadedSlides) {
+            foreach (PowerPointSlide slide in Slides) {
                 string location = SlideLocation(slide);
                 foreach (PowerPointClassicComment comment in GetClassicComments(slide)) authored.Add((comment.Author.Name, location, comment.SetAuthor));
                 foreach (PowerPointModernComment comment in GetModernComments(slide)) {
@@ -109,40 +106,18 @@ namespace OfficeIMO.PowerPoint {
                     }, removedOutcome: OfficeHiddenDataOutcome.Anonymized);
             }
 
-            CollectUnreferencedCommentAuthors(collector);
-        }
-
-        // Author lists can name people no comment refers to, for example after comments were deleted by another tool.
-        private void CollectUnreferencedCommentAuthors(OfficeHiddenDataCollector collector) {
-            PresentationPart presentationPart = SdkDocument!.PresentationPart!;
-            var classicIds = new HashSet<uint>(LoadedSlides.SelectMany(slide =>
-                    slide.SlidePart.SlideCommentsPart?.CommentList?.Elements<P.Comment>() ?? Enumerable.Empty<P.Comment>())
-                .Where(comment => comment.AuthorId?.Value != null)
-                .Select(comment => comment.AuthorId!.Value));
-            CommentAuthorsPart? classicPart = presentationPart.CommentAuthorsPart;
-            foreach (P.CommentAuthor author in classicPart?.CommentAuthorList?.Elements<P.CommentAuthor>().ToList() ?? new List<P.CommentAuthor>()) {
-                uint? id = author.Id?.Value;
-                if (id.HasValue && classicIds.Contains(id.Value)) continue;
-                collector.Add(OfficeHiddenDataKind.PersonalIdentities, classicPart!.Uri.ToString(), "Comment author no comment refers to", author.Name?.Value,
-                    () => { if (id.HasValue) RemoveClassicCommentAuthorIfUnused(id); else author.Remove(); });
-            }
-
-            var modernIds = new HashSet<string>(LoadedSlides.SelectMany(slide => slide.SlidePart.Parts
-                    .Select(pair => pair.OpenXmlPart).OfType<PowerPointCommentPart>())
-                .SelectMany(part => part.CommentList?.Descendants().Where(element => element is P188.Comment or P188.CommentReply) ?? Enumerable.Empty<DocumentFormat.OpenXml.OpenXmlElement>())
-                .Select(element => element is P188.Comment comment ? comment.AuthorId?.Value : ((P188.CommentReply)element).AuthorId?.Value)
-                .Where(id => id != null)!, StringComparer.OrdinalIgnoreCase);
-            foreach (PowerPointAuthorsPart part in presentationPart.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointAuthorsPart>().ToList()) {
-                foreach (P188.Author author in part.AuthorList?.Elements<P188.Author>().ToList() ?? new List<P188.Author>()) {
-                    string? id = author.Id?.Value;
-                    if (id != null && modernIds.Contains(id)) continue;
-                    collector.Add(OfficeHiddenDataKind.PersonalIdentities, part.Uri.ToString(), "Comment author no comment refers to", author.Name?.Value,
-                        () => { if (id != null) RemoveModernCommentAuthorIfUnused(id); else author.Remove(); });
-                }
-            }
+            CollectOwnedUnreferencedCommentAuthors(collector);
         }
 
         private string SlideLocation(PowerPointSlide slide) =>
-            "Slide " + (LoadedSlides.IndexOf(slide) + 1).ToString(CultureInfo.InvariantCulture);
+            "Slide " + (SlideIndexOf(slide) + 1).ToString(CultureInfo.InvariantCulture);
+
+        private int SlideIndexOf(PowerPointSlide slide) {
+            IReadOnlyList<PowerPointSlide> slides = Slides;
+            for (int index = 0; index < slides.Count; index++) {
+                if (ReferenceEquals(slides[index], slide)) return index;
+            }
+            return -1;
+        }
     }
 }

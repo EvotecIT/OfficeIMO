@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
         /// unmodeled producer sequences are retained.
         /// </summary>
         public bool RemoveAnimation(uint timingId) {
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode node = FindUniqueCommonTimeNode(part.Root, timingId);
             OfficeXmlNode behavior = node.Parent;
             OfficeXmlNode action = behavior.Parent;
@@ -109,14 +109,15 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode actionList = action.Parent;
             OfficeXmlNode common = actionList.Parent;
             OfficeXmlNode owner = common.Parent;
-            action.Remove();
-            if (actionList.Is(TimingNamespace, "childTnLst") && actionList.FirstChild.IsNone) {
+            RemoveTimingNode(action);
+            if (actionList.Is(TimingNamespace, "childTnLst") && actionList.FirstChild.IsNone &&
+                actionList.Tree?.HasTrailingMarkup(actionList.Node) != true) {
                 if (common.Is(TimingNamespace, "cTn") && owner.Is(TimingNamespace, "par") &&
                     owner.FirstChild == common && owner.LastChild == common &&
                     HasOnlyTimelineOwnerChildren(common, actionList)) {
-                    owner.Remove();
+                    RemoveTimingNode(owner);
                 } else {
-                    actionList.Remove();
+                    RemoveTimingNode(actionList);
                 }
             }
             part.MarkEdited();
@@ -124,10 +125,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool HasOnlyTimelineOwnerChildren(OfficeXmlNode common, OfficeXmlNode actions) {
+            if (common.Tree is { } tree &&
+                (tree.HasLeadingMarkup(common.Node) || tree.HasTrailingMarkup(common.Parent.Node))) return false;
             foreach (OfficeXmlNode child in common.Children()) {
                 if (child != actions && !child.Is(TimingNamespace, "stCondLst")) return false;
             }
             return true;
+        }
+
+        private static void RemoveTimingNode(OfficeXmlNode node) {
+            if (node.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(node.Node);
+            else node.Remove();
         }
 
         private uint ValidateTimelineTarget(PowerPointShape shape) {
@@ -223,7 +231,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static uint MaximumTimingId(OfficeXmlNode slide, OfficeXmlNode omittedTiming = default) {
             uint maxId = 0;
-            foreach (OfficeXmlNode node in TimingNodesNamed(slide, "cTn")) {
+            foreach (OfficeXmlNode node in TimingNodesNamed(slide, "cTn", allBranches: true)) {
                 if (omittedTiming.Exists && node.AncestorOrSelf(TimingNamespace, "timing") == omittedTiming) continue;
                 if (ReadTimingId(node) is uint id && id > maxId) maxId = id;
             }
@@ -255,7 +263,7 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        private static IEnumerable<OfficeXmlNode> TimingNodesNamed(OfficeXmlNode root, string? name) {
+        private static IEnumerable<OfficeXmlNode> TimingNodesNamed(OfficeXmlNode root, string? name, bool allBranches = false) {
             if (root.IsNone) yield break;
             bool includeTargets = name is "sldTgt" or "spTgt";
             var pending = new Stack<(OfficeXmlNode Node, string Context)>();
@@ -263,12 +271,14 @@ namespace OfficeIMO.PowerPoint {
             while (pending.Count > 0) {
                 (OfficeXmlNode node, string context) = pending.Pop();
                 if (node.Is(TimingCompatibilityNamespace, "AlternateContent")) {
-                    // With markup compatibility processing off, the SDK exposes schema-typed branch children
-                    // in their parent's context. Unknown wrappers inside a branch still hide their contents.
-                    for (OfficeXmlNode branch = node.LastChild; branch.Exists; branch = branch.PreviousSibling) {
-                        if (branch.NamespaceId == TimingCompatibilityNamespace && branch.LocalName is "Choice" or "Fallback") {
-                            PushTimingChildren(branch, context, pending);
+                    if (allBranches) {
+                        for (OfficeXmlNode branch = node.LastChild; branch.Exists; branch = branch.PreviousSibling) {
+                            if (branch.Is(TimingCompatibilityNamespace, "Choice") || branch.Is(TimingCompatibilityNamespace, "Fallback")) {
+                                PushTimingChildren(branch, context, pending);
+                            }
                         }
+                    } else {
+                        PushTimingChildren(PowerPointMarkupCompatibility.SelectBranch(node, P14Namespace), context, pending);
                     }
                 } else if (node.NamespaceId == TimingNamespace &&
                            (IsTimingChild(context, node.LocalName) || includeTargets && IsTimingTargetChild(context, node.LocalName))) {

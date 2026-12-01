@@ -11,6 +11,9 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointAutoShape(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
+        internal PowerPointAutoShape(OpenXml.PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        }
+
         /// <summary>
         ///     Gets the preset geometry type of the shape.
         /// </summary>

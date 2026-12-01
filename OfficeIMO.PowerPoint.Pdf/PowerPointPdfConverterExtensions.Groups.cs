@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Drawing;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
@@ -14,10 +13,10 @@ public static partial class PowerPointPdfConverterExtensions {
             return;
         }
 
-        TransformGroup? transform = groupShape.GroupShape.GroupShapeProperties?.TransformGroup;
-        var frame = new OfficeImageFrameTransform(transform?.Rotation?.Value / 60000D ?? 0D,
+        OfficeXmlNode transform = groupShape.XmlElement.Child(PresentationNamespace, "grpSpPr").Child(DrawingNamespace, "xfrm");
+        var frame = new OfficeImageFrameTransform(transform.Int32Attribute("rot") / 60000D ?? 0D,
             groupX + groupWidth / 2D, groupY + groupHeight / 2D,
-            transform?.HorizontalFlip?.Value == true, transform?.VerticalFlip?.Value == true);
+            transform.BooleanAttribute("flipH") == true, transform.BooleanAttribute("flipV") == true);
         if (frame.HasTransform) {
             canvas.Effect(frame.CreateDestinationTransform(), 1D, target =>
                 RenderGroupChildren(target, groupShape, groupX, groupY, groupWidth, groupHeight,
@@ -68,15 +67,15 @@ public static partial class PowerPointPdfConverterExtensions {
     private static void MapGroupChildBox(PptCore.PowerPointGroupShape groupShape,
         double groupX, double groupY, double groupWidth, double groupHeight,
         ref double x, ref double y, ref double width, ref double height) {
-        TransformGroup? transform = groupShape.GroupShape.GroupShapeProperties?.TransformGroup;
-        long? groupXEmu = transform?.Offset?.X?.Value;
-        long? groupYEmu = transform?.Offset?.Y?.Value;
-        long? groupWidthEmu = transform?.Extents?.Cx?.Value;
-        long? groupHeightEmu = transform?.Extents?.Cy?.Value;
-        long? childXEmu = transform?.ChildOffset?.X?.Value;
-        long? childYEmu = transform?.ChildOffset?.Y?.Value;
-        long? childWidthEmu = transform?.ChildExtents?.Cx?.Value;
-        long? childHeightEmu = transform?.ChildExtents?.Cy?.Value;
+        OfficeXmlNode transform = groupShape.XmlElement.Child(PresentationNamespace, "grpSpPr").Child(DrawingNamespace, "xfrm");
+        long? groupXEmu = transform.Child(DrawingNamespace, "off").Int64Attribute("x");
+        long? groupYEmu = transform.Child(DrawingNamespace, "off").Int64Attribute("y");
+        long? groupWidthEmu = transform.Child(DrawingNamespace, "ext").Int64Attribute("cx");
+        long? groupHeightEmu = transform.Child(DrawingNamespace, "ext").Int64Attribute("cy");
+        long? childXEmu = transform.Child(DrawingNamespace, "chOff").Int64Attribute("x");
+        long? childYEmu = transform.Child(DrawingNamespace, "chOff").Int64Attribute("y");
+        long? childWidthEmu = transform.Child(DrawingNamespace, "chExt").Int64Attribute("cx");
+        long? childHeightEmu = transform.Child(DrawingNamespace, "chExt").Int64Attribute("cy");
         if (!groupXEmu.HasValue || !groupYEmu.HasValue || !groupWidthEmu.HasValue || !groupHeightEmu.HasValue ||
             !childXEmu.HasValue || !childYEmu.HasValue || !childWidthEmu.HasValue || !childHeightEmu.HasValue ||
             childWidthEmu.Value == 0L || childHeightEmu.Value == 0L) {

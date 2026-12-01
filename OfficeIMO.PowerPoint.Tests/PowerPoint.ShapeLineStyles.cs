@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
@@ -152,12 +153,14 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape noFillShape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
             noFillShape.OutlineColor = OfficeColor.Parse("112233");
-            A.Outline noFillOutline = ((Shape)noFillShape.Element)
-                .ShapeProperties!.GetFirstChild<A.Outline>()!;
+            Shape noFillMarkup = PowerPointPackageFixture.ReadShapeMarkup(noFillShape);
+            A.Outline noFillOutline = noFillMarkup.ShapeProperties!.GetFirstChild<A.Outline>()!;
             noFillOutline.RemoveAllChildren<A.SolidFill>();
             noFillOutline.PrependChild(new A.NoFill());
 
+            PowerPointPackageFixture.WriteShapeMarkup(noFillShape, noFillMarkup);
             noFillShape.OutlineTransparency = 40;
+            noFillOutline = PowerPointPackageFixture.ReadShapeMarkup(noFillShape).ShapeProperties!.GetFirstChild<A.Outline>()!;
 
             Assert.NotNull(noFillOutline.GetFirstChild<A.NoFill>());
             Assert.Null(noFillOutline.GetFirstChild<A.SolidFill>());
@@ -166,8 +169,8 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape gradientShape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(130), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
             gradientShape.OutlineColor = OfficeColor.Parse("445566");
-            A.Outline gradientOutline = ((Shape)gradientShape.Element)
-                .ShapeProperties!.GetFirstChild<A.Outline>()!;
+            Shape gradientMarkup = PowerPointPackageFixture.ReadShapeMarkup(gradientShape);
+            A.Outline gradientOutline = gradientMarkup.ShapeProperties!.GetFirstChild<A.Outline>()!;
             gradientOutline.RemoveAllChildren<A.SolidFill>();
             var gradient = new A.GradientFill(
                 new A.GradientStopList(
@@ -182,14 +185,18 @@ namespace OfficeIMO.Tests {
                 new A.LinearGradientFill { Angle = 0, Scaled = true });
             gradientOutline.PrependChild(gradient);
 
+            PowerPointPackageFixture.WriteShapeMarkup(gradientShape, gradientMarkup);
             gradientShape.OutlineTransparency = 60;
+            gradientOutline = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!.GetFirstChild<A.Outline>()!;
 
             Assert.Null(gradientOutline.GetFirstChild<A.SolidFill>());
+            gradient = gradientOutline.GetFirstChild<A.GradientFill>()!;
             Assert.All(gradient.Descendants<A.GradientStop>(), stop =>
                 Assert.Equal(40000, stop.Descendants<A.Alpha>()
                     .Single().Val!.Value));
             Assert.Equal(60, gradientShape.OutlineTransparency);
             gradientShape.OutlineTransparency = null;
+            gradient = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!.GetFirstChild<A.Outline>()!.GetFirstChild<A.GradientFill>()!;
             Assert.DoesNotContain(gradient.Descendants<A.Alpha>(), _ => true);
             Assert.Empty(presentation.ValidateDocument());
         }
@@ -200,7 +207,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointAutoShape shape = presentation.AddSlide()
                 .AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            Shape nativeShape = (Shape)shape.Element;
+            Shape nativeShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             nativeShape.ShapeProperties!.GetFirstChild<A.Outline>()?.Remove();
             nativeShape.ShapeStyle = new ShapeStyle(
                 new A.LineReference(new A.SchemeColor {
@@ -220,10 +227,12 @@ namespace OfficeIMO.Tests {
                 OpenXmlCompositeElement>(reference.ChildElements.Single());
             color.Append(new A.Alpha { Val = 65000 });
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, nativeShape);
             Assert.Equal(35, shape.OutlineTransparency);
             shape.OutlineTransparency = null;
 
-            Assert.Null(color.GetFirstChild<A.Alpha>());
+            nativeShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
+            Assert.Null(nativeShape.ShapeStyle!.LineReference!.Descendants<A.Alpha>().SingleOrDefault());
             Assert.Null(nativeShape.ShapeProperties
                 .GetFirstChild<A.Outline>());
             Assert.Empty(presentation.ValidateDocument());
@@ -236,25 +245,28 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape noFillShape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            ShapeProperties noFillProperties = ((Shape)noFillShape.Element)
-                .ShapeProperties!;
+            Shape noFillMarkup = PowerPointPackageFixture.ReadShapeMarkup(noFillShape);
+            ShapeProperties noFillProperties = noFillMarkup.ShapeProperties!;
             noFillProperties.InsertAfter(new A.NoFill(),
                 noFillProperties.GetFirstChild<A.PresetGeometry>()!);
 
+            PowerPointPackageFixture.WriteShapeMarkup(noFillShape, noFillMarkup);
             noFillShape.FillTransparency = 40;
+            noFillProperties = PowerPointPackageFixture.ReadShapeMarkup(noFillShape).ShapeProperties!;
 
             Assert.NotNull(noFillProperties.GetFirstChild<A.NoFill>());
             Assert.Null(noFillProperties.GetFirstChild<A.SolidFill>());
             Assert.Null(noFillShape.FillTransparency);
             noFillShape.FillColor = OfficeColor.Parse("445566");
+            noFillProperties = PowerPointPackageFixture.ReadShapeMarkup(noFillShape).ShapeProperties!;
             Assert.Null(noFillProperties.GetFirstChild<A.NoFill>());
             Assert.Equal("445566", noFillProperties
                 .GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
 
             PowerPointAutoShape gradientShape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(130), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            ShapeProperties gradientProperties = ((Shape)gradientShape.Element)
-                .ShapeProperties!;
+            Shape gradientMarkup = PowerPointPackageFixture.ReadShapeMarkup(gradientShape);
+            ShapeProperties gradientProperties = gradientMarkup.ShapeProperties!;
             var gradient = new A.GradientFill(
                 new A.GradientStopList(
                     new A.GradientStop(
@@ -269,14 +281,18 @@ namespace OfficeIMO.Tests {
             gradientProperties.InsertAfter(gradient,
                 gradientProperties.GetFirstChild<A.PresetGeometry>()!);
 
+            PowerPointPackageFixture.WriteShapeMarkup(gradientShape, gradientMarkup);
             gradientShape.FillTransparency = 60;
+            gradientProperties = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!;
 
             Assert.Null(gradientProperties.GetFirstChild<A.SolidFill>());
+            gradient = gradientProperties.GetFirstChild<A.GradientFill>()!;
             Assert.All(gradient.Descendants<A.GradientStop>(), stop =>
                 Assert.Equal(40000, stop.Descendants<A.Alpha>()
                     .Single().Val!.Value));
             Assert.Equal(60, gradientShape.FillTransparency);
             gradientShape.FillTransparency = null;
+            gradient = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!.GetFirstChild<A.GradientFill>()!;
             Assert.DoesNotContain(gradient.Descendants<A.Alpha>(), _ => true);
             Assert.Empty(presentation.ValidateDocument());
         }
@@ -288,15 +304,12 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            ImagePart imagePart = slide.SlidePart.AddImagePart(
-                DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
-            using (var image = new MemoryStream(
-                       PdfPngTestImages.CreateRgbPng(37, 99, 235))) {
-                imagePart.FeedData(image);
-            }
-            string relationshipId = slide.SlidePart.GetIdOfPart(imagePart);
-            ShapeProperties properties = ((Shape)shape.Element)
-                .ShapeProperties!;
+            const string partName = "/ppt/media/fixture-shape-fill.png";
+            presentation.EditablePackage!.CreateBinaryPart(partName, "image/png", PdfPngTestImages.CreateRgbPng(37, 99, 235));
+            string relationshipId = presentation.EditablePackage.AddRelationship(slide.PartRef.Name,
+                OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", partName);
+            Shape native = PowerPointPackageFixture.ReadShapeMarkup(shape);
+            ShapeProperties properties = native.ShapeProperties!;
             properties.RemoveAllChildren<A.SolidFill>();
             properties.InsertAfter(new A.BlipFill(
                     new A.Blip(
@@ -308,7 +321,9 @@ namespace OfficeIMO.Tests {
                     new A.Stretch(new A.FillRectangle())),
                 properties.GetFirstChild<A.PresetGeometry>()!);
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, native);
             shape.FillTransparency = 35;
+            properties = PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!;
 
             A.Blip blip = properties.GetFirstChild<A.BlipFill>()!.Blip!;
             Assert.Equal(65000, blip.GetFirstChild<A.AlphaModulationFixed>()!
@@ -319,7 +334,8 @@ namespace OfficeIMO.Tests {
                         StringComparison.Ordinal));
             Assert.Equal(35, shape.FillTransparency);
             shape.FillTransparency = null;
-            Assert.Null(blip.GetFirstChild<A.AlphaModulationFixed>());
+            Assert.Null(PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!.GetFirstChild<A.BlipFill>()!
+                .Blip!.GetFirstChild<A.AlphaModulationFixed>());
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -331,8 +347,8 @@ namespace OfficeIMO.Tests {
                 .AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
             shape.FillColor = OfficeColor.Parse("112233");
             shape.OutlineColor = OfficeColor.Parse("445566");
-            ShapeProperties properties = ((Shape)shape.Element)
-                .ShapeProperties!;
+            Shape native = PowerPointPackageFixture.ReadShapeMarkup(shape);
+            ShapeProperties properties = native.ShapeProperties!;
             A.RgbColorModelHex fillColor = properties
                 .GetFirstChild<A.SolidFill>()!.RgbColorModelHex!;
             A.RgbColorModelHex outlineColor = properties
@@ -343,8 +359,12 @@ namespace OfficeIMO.Tests {
             outlineColor.Append(new A.Alpha { Val = 90000 },
                 new A.AlphaModulation { Val = 50000 });
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, native);
             shape.FillTransparency = 20;
             shape.OutlineTransparency = 30;
+            properties = PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!;
+            fillColor = properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!;
+            outlineColor = properties.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!;
 
             Assert.Equal(80000, Assert.Single(
                 fillColor.Elements<A.Alpha>()).Val!.Value);
@@ -369,15 +389,17 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointAutoShape shape = presentation.AddSlide()
                 .AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            ShapeProperties properties = ((Shape)shape.Element)
-                .ShapeProperties!;
+            Shape native = PowerPointPackageFixture.ReadShapeMarkup(shape);
+            ShapeProperties properties = native.ShapeProperties!;
             properties.RemoveAllChildren<A.SolidFill>();
             properties.InsertAfter(new A.GroupFill(),
                 properties.GetFirstChild<A.PresetGeometry>()!);
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, native);
             Assert.Throws<NotSupportedException>(() =>
                 shape.FillTransparency = 35);
 
+            properties = PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!;
             Assert.NotNull(properties.GetFirstChild<A.GroupFill>());
             Assert.Null(properties.GetFirstChild<A.SolidFill>());
         }

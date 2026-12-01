@@ -6,7 +6,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         private sealed record ClassicCommentPartDeletion(string Owner, string Part, string Id,
-            OfficeXmlTree Relationships, int Node, bool DeleteRelationships);
+            OfficeXmlTree Relationships, int Node, bool DeleteRelationships, bool KeepTarget = false);
 
         internal bool TryRemovePackageClassicComment(PowerPointSlide slide, string partName, OfficeXmlNode comment) {
             if (GetEditableClassicCommentPackage(slide) is not { } package || _packageSlideEntries is not { } slides) return false;
@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
                         out var mainLinks, out string? authorsPart, out OfficeXmlNode authors)) return false;
                     int authorCount = 0;
                     foreach (OfficeXmlNode entry in authors.Children(ClassicCommentNamespace, "cmAuthor")) {
-                        if (!HasTransitionalClassicCommentName(entry)) return false;
+                        if (!IsClassicCommentMarkup(entry)) return false;
                         authorCount++;
                         if (author.IsNone && ReadClassicUnsigned(entry, "id") == authorId) author = entry;
                     }
@@ -40,7 +40,7 @@ namespace OfficeIMO.PowerPoint {
                         if (!TryReadClassicCommentMutationPart(package, part, ClassicCommentsRelationship, "cmLst",
                             out _, out _, out OfficeXmlNode entries)) return false;
                         foreach (OfficeXmlNode entry in entries.Children(ClassicCommentNamespace, "cm")) {
-                            if (!HasTransitionalClassicCommentName(entry)) return false;
+                            if (!IsClassicCommentMarkup(entry)) return false;
                             if (entry.Equals(comment) || ReadClassicUnsigned(entry, "authorId") != authorId) continue;
                             uint index = ReadClassicUnsigned(entry, "idx") ?? 0U;
                             lastIndex = Math.Max(lastIndex.GetValueOrDefault(), index);
@@ -53,12 +53,18 @@ namespace OfficeIMO.PowerPoint {
                     }
                 }
 
-                if (!CanMutateClassicCommentRelationships(package, commentsDeletion, authorsDeletion)) return false;
+                if (!CanMutateClassicCommentRelationships(package, commentsDeletion, authorsDeletion)) {
+                    if (commentsDeletion == null || _classicCommentGraph?.IsShared(commentsDeletion.Part) != true) return false;
+                    commentsDeletion = commentsDeletion with { KeepTarget = true };
+                    if (!CanMutateClassicCommentRelationships(package, commentsDeletion, authorsDeletion)) return false;
+                }
             } catch (Exception exception) when (exception is XmlException or InvalidDataException or IOException or FormatException or
                 ArgumentException or NotSupportedException or InvalidOperationException or OverflowException) {
                 return false;
             }
 
+            _nonUtcClassicCommentDates?.Remove(comment);
+            _classicCommentTextWithCarriageReturns?.Remove(comment);
             comment.Remove();
             if (!author.IsNone) {
                 if (lastIndex.HasValue) author.SetUInt32Attribute("lastIdx", lastIndex.Value);
@@ -66,6 +72,7 @@ namespace OfficeIMO.PowerPoint {
             }
             if (commentsDeletion != null) DeleteClassicCommentPart(package, commentsDeletion);
             if (authorsDeletion != null) DeleteClassicCommentPart(package, authorsDeletion);
+            if (commentsDeletion?.KeepTarget == true) _classicCommentGraph = null;
             if (commentsDeletion != null || authorsDeletion != null) InvalidatePackageRelationships();
             MarkPackageEdited();
             return true;
@@ -85,8 +92,10 @@ namespace OfficeIMO.PowerPoint {
             string ownerRelationships = OfficeOpcPartNames.GetRelationshipsPartName(deletion.Owner);
             deletion.Relationships.Remove(deletion.Node);
             if (deletion.DeleteRelationships) package.DeletePart(ownerRelationships);
-            package.DeletePart(deletion.Part);
-            _classicCommentGraph!.RecordDeletion(deletion, ownerRelationships);
+            if (!deletion.KeepTarget) {
+                package.DeletePart(deletion.Part);
+                _classicCommentGraph!.RecordDeletion(deletion, ownerRelationships);
+            }
         }
     }
 }

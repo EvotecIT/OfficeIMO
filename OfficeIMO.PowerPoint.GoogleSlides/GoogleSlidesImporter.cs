@@ -2,7 +2,6 @@ using OfficeIMO.GoogleWorkspace;
 using OfficeIMO.GoogleWorkspace.Drive;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint.GoogleSlides {
     /// <summary>Imports Google presentations through Drive-exported PPTX or native Slides projection.</summary>

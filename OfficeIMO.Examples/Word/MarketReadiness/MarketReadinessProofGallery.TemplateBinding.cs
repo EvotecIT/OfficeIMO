@@ -49,7 +49,6 @@ namespace OfficeIMO.Examples.Word {
             evidence.AppendLine($"- Repeated block instances: {result.RepeatedBlockCount}");
             evidence.AppendLine($"- Conditional blocks evaluated: {result.ConditionalBlockCount}");
             evidence.AppendLine($"- Missing values: {(result.MissingValueNames.Count == 0 ? "none" : string.Join(", ", result.MissingValueNames))}");
-            evidence.AppendLine("- Artifact validation: recorded in the gallery proof manifest after generation");
             File.WriteAllText(Path.Combine(scenarioPath, "template-binding-result.md"), evidence.ToString(), Encoding.UTF8);
         }
     }

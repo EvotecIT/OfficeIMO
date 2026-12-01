@@ -76,11 +76,13 @@ public sealed partial class PowerPointDocument {
         ];
     }
 
-    private static string? PresentationExtension(string? contentType) {
+    private static string? PresentationExtension(string? contentType, bool acceptNoncanonical = false) {
         foreach ((string type, string extension) in PresentationSubtypes.ContentTypes) {
             if (string.Equals(type, contentType, StringComparison.Ordinal)) return extension;
         }
-        return null;
+        // A recognized MIME token with noncanonical casing opens as a standard presentation.
+        return acceptNoncanonical && PresentationSubtypes.ContentTypes.Any(subtype =>
+            string.Equals(subtype.ContentType, contentType, StringComparison.OrdinalIgnoreCase)) ? ".pptx" : null;
     }
 
     private static OfficeOpcRelationship? FindProvenancePart(OfficeOpcPackage package, string relationshipType, string contentType) {

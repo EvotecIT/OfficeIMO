@@ -7,6 +7,28 @@ using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.Tests {
     public class PowerPointLayoutSystem {
+        [Fact]
+        public void NativeFooterDefinitionsKeepSlideNumbersCurrentAfterReopeningAndMovingSlides() {
+            using var document = PowerPointDocument.Create();
+            document.AddSlide().AddTitle("First");
+            document.AddSlide().AddTitle("Second");
+            PowerPointLayoutNativeText body = document.CreateFooterTextBody();
+            PowerPointParagraph paragraph = Assert.Single(body.Box.Paragraphs);
+            paragraph.AddText("Evidence ");
+            PowerPointDocument.AddFooterNumber(paragraph, includeTotal: true);
+            document.SetDeckFooter(OfficeAlignment.Right, new PowerPointLayoutFooter(body));
+            byte[] initial = document.ToBytes();
+
+            using var reordered = PowerPointDocument.Load(new MemoryStream(initial, writable: false));
+            reordered.MoveSlide(1, 0);
+            byte[] saved = reordered.ToBytes();
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Second");
+            Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Evidence 1 / 2");
+            Assert.Contains(reopened.Slides[1].TextBoxes, box => box.Text == "Evidence 2 / 2");
+        }
+
         private static string TempImage(int width, int height) {
             string path = Path.Combine(Path.GetTempPath(), "officeimo-layout-" + Guid.NewGuid().ToString("N") + ".png");
             var rgba = new byte[width * height * 4];
@@ -22,7 +44,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static IEnumerable<P.Shape> Shapes(PowerPointSlide slide) =>
-            slide.SlidePart.Slide!.CommonSlideData!.ShapeTree!.Elements<P.Shape>();
+            PowerPointPackageFixture.ReadSlideMarkup(slide).CommonSlideData!.ShapeTree!.Elements<P.Shape>();
 
         private static P.PlaceholderShape? Placeholder(P.Shape shape) =>
             shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape;
@@ -37,7 +59,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NewPresentation_WritesThemeTextStylesAndPlaceholders() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            PresentationPart part = presentation.OpenXmlDocument.PresentationPart!;
+            using var package = PowerPointPackageFixture.Open(presentation);
+            PresentationPart part = package.PresentationPart!;
             SlideMasterPart master = part.SlideMasterParts.First();
             P.TextStyles styles = master.SlideMaster!.TextStyles!;
             PowerPointLayoutTheme theme = PowerPointLayoutTheme.From(OfficeTheme.Default);
@@ -68,18 +91,26 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ThemeFonts_CarryMatchingPanoseAndFamily() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            A.FontScheme scheme = presentation.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().ThemePart!.Theme!.ThemeElements!.FontScheme!;
+            using var original = PowerPointPackageFixture.Open(presentation);
+            A.FontScheme scheme = ReadFontScheme(original);
             Assert.Equal("Aptos", scheme.MajorFont!.LatinFont!.Typeface!.Value);
             Assert.Equal("020B0004020202020204", scheme.MajorFont.LatinFont.Panose!.Value);
 
             presentation.SetThemeLatinFonts("Georgia", "Segoe UI");
+            using var knownFonts = PowerPointPackageFixture.Open(presentation);
+            scheme = ReadFontScheme(knownFonts);
             Assert.Equal("02040502050405020303", scheme.MajorFont.LatinFont!.Panose!.Value);
             Assert.Equal("020B0502040204020203", scheme.MinorFont!.LatinFont!.Panose!.Value);
 
             presentation.SetThemeLatinFonts("Unknown Brand Sans", "Aptos");
+            using var unknownFont = PowerPointPackageFixture.Open(presentation);
+            scheme = ReadFontScheme(unknownFont);
             Assert.Null(scheme.MajorFont.LatinFont!.Panose);
             Assert.Equal(0x22, (byte)scheme.MajorFont.LatinFont.PitchFamily!.Value);
         }
+
+        private static A.FontScheme ReadFontScheme(PresentationDocument package) =>
+            package.PresentationPart!.SlideMasterParts.First().ThemePart!.Theme!.ThemeElements!.FontScheme!;
 
         [Fact]
         public void CreateOptionsTheme_DrivesThemePartAndTextStyles() {
@@ -153,7 +184,7 @@ namespace OfficeIMO.Tests {
                 Assert.True((table.Top + table.Height).ToPoints() <= grid.LiveBottom + 0.5, "The table runs into the footer.");
                 // Continuation rows keep the table's own row height.
                 Assert.Equal(tables[0].GetRowHeight(1), table.GetRowHeight(1));
-                A.RunProperties run = table.TableElement.Descendants<A.RunProperties>().Skip(table.ColumnCount).First();
+                A.RunProperties run = table.ReadFixtureTable().Descendants<A.RunProperties>().Skip(table.ColumnCount).First();
                 Assert.Equal((int)(presentation.LayoutTheme[PowerPointTextRole.TableBody].Size * 100), run.FontSize!.Value);
             }
         }
@@ -361,15 +392,14 @@ namespace OfficeIMO.Tests {
             slide.Blocks.Add(new PowerPointLayoutChart(OfficeChartType.Doughnut, data));
             PowerPointSlide added = PowerPointLayoutEngine.AddSlides(presentation, slide).Single();
             PowerPointChart chart = added.Charts.Single();
-            DocumentFormat.OpenXml.Drawing.Charts.ChartSpace space = chart.GetChart().Parent as DocumentFormat.OpenXml.Drawing.Charts.ChartSpace
-                ?? throw new InvalidOperationException("Chart space missing.");
+            DocumentFormat.OpenXml.Drawing.Charts.ChartSpace space = PowerPointLayoutChartRecoveryTests.ReadChartSpace(chart);
             Assert.NotNull(space.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.ShapeProperties>()?.GetFirstChild<A.NoFill>());
 
             // Every slice carries its share. One label colour serves all slices (per-slice label formatting does
             // not survive every renderer), so it must reach large-text contrast (3:1 at 14 pt bold) on each slice.
-            var dataLabels = chart.GetChart().Descendants<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>().ToList();
+            var dataLabels = space.Descendants<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>().ToList();
             Assert.Contains(dataLabels, l => l.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.ShowPercent>()?.Val?.Value == true);
-            Assert.Empty(chart.GetChart().Descendants<DocumentFormat.OpenXml.Drawing.Charts.DataLabel>());
+            Assert.Empty(space.Descendants<DocumentFormat.OpenXml.Drawing.Charts.DataLabel>());
             var run = dataLabels.SelectMany(l => l.Descendants<A.DefaultRunProperties>()).First();
             Assert.Equal(1400, run.FontSize!.Value);
             string color = run.Descendants<A.RgbColorModelHex>().Last().Val!.Value!;
@@ -428,7 +458,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(120D, height);
             Assert.Empty(reopened.ValidateDocument());
             var defaults = reopened.GetLayoutPlaceholderTextBox(layout.MasterIndex, layout.LayoutIndex, PowerPointPlaceholderType.Title)!
-                .Paragraphs[0].Paragraph.ParagraphProperties!.GetFirstChild<A.DefaultRunProperties>()!;
+                .Paragraphs[0].ReadFixtureParagraph().ParagraphProperties!.GetFirstChild<A.DefaultRunProperties>()!;
             Assert.Equal(A.TextUnderlineValues.Double, defaults.Underline!.Value);
             using var pdf = reopened.ToPdf(null, out var report);
             var drawn = Assert.Single(Pdf.PowerPointPdfTextFormattingTests.GetDrawingTextRuns(

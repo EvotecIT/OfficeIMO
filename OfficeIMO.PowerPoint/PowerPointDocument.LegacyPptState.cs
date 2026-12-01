@@ -356,8 +356,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Opens a separate read-only presentation over package bytes, for the binary writer's checks that read engine
-        /// shapes, so they don't open the SDK on the presentation being imported.
+        /// Opens a separate read-only presentation over package bytes for the binary writer's shape checks.
         /// </summary>
         internal static PowerPointDocument OpenLegacyPptProjectionReader(byte[] packageBytes) {
             ArgumentNullException.ThrowIfNull(packageBytes);

@@ -82,10 +82,15 @@ namespace OfficeIMO.PowerPoint {
 
         private static IEnumerable<OfficeXmlNode> ClassicChildren(OfficeXmlNode node) {
             foreach (OfficeXmlNode child in node.ChildNodes()) {
-                if (child.Tree is { } tree && tree.KindOf(child.Node) == OfficeXmlTreeNodeKind.Text
-                    && !tree.IsCData(child.Node) && string.IsNullOrWhiteSpace(tree.GetText(child.Node))) continue;
+                if (child.Tree is { } tree) {
+                    // Comments and instructions count as children when recognizing a simple timing list.
+                    if (tree.HasLeadingMarkup(child.Node)) yield return default;
+                    if (tree.KindOf(child.Node) == OfficeXmlTreeNodeKind.Text && !tree.IsCData(child.Node)
+                        && string.IsNullOrWhiteSpace(tree.GetText(child.Node))) continue;
+                }
                 yield return child;
             }
+            if (node.Tree is { } owned && owned.HasTrailingMarkup(node.Node)) yield return default;
         }
 
         private static string? ReadClassicTimingToken(OfficeXmlNode node, string attribute) {

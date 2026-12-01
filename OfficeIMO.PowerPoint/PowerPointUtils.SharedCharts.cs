@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
@@ -10,10 +9,6 @@ namespace OfficeIMO.PowerPoint {
             OfficeOpenXmlChartWriter.ValidateSharedWorkbookDimensions(categoryCount, seriesCount, totalPoints);
         internal static void ValidateBubbleWorkbookDimensions(int seriesCount, int maximumPoints, long totalPoints) =>
             OfficeOpenXmlChartWriter.ValidateBubbleWorkbookDimensions(seriesCount, maximumPoints, totalPoints);
-        internal static void PopulateSharedChart(ChartPart part, string relationship, OfficeChartData data, OfficeChartType kind) =>
-            OfficeOpenXmlChartWriter.PopulateSharedChart(part, relationship, data, kind);
-        internal static void UpdateSharedChartData(ChartPart part, OfficeChartData data, OfficeChartType kind) =>
-            OfficeOpenXmlChartWriter.UpdateSharedChartData(part, data, kind);
         internal static byte[] BuildBubbleChartWorkbook(OfficeChartData data) =>
             OfficeOpenXmlChartWriter.BuildWorkbook(data, OfficeChartType.Bubble);
         internal static PowerPointChartData ToPowerPointChartData(OfficeChartData data) =>

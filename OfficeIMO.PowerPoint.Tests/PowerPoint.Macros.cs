@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
                 new MemoryStream(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })));
             Assert.False(pptx.HasVbaProject);
             Assert.Equal(PresentationDocumentType.Presentation,
-                pptx.OpenXmlDocument.DocumentType);
+                PowerPointPackageFixture.DocumentType(pptx));
         }
 
         [Fact]
@@ -179,15 +179,17 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             presentation.AddSlide().AddTitle("Related VBA parts");
             presentation.SetVbaProject(project);
-            VbaDataPart dataPart = presentation.OpenXmlDocument
-                .PresentationPart!.VbaProjectPart!
-                .AddNewPart<VbaDataPart>();
-            using (var data = new MemoryStream(new byte[] { 1, 2, 3, 4 },
-                       writable: false)) {
+            using var bytes = new MemoryStream();
+            presentation.Save(bytes, new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
+            bytes.Position = 0;
+            using (var package = PresentationDocument.Open(bytes, true)) {
+                VbaDataPart dataPart = package.PresentationPart!.VbaProjectPart!.AddNewPart<VbaDataPart>();
+                using var data = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: false);
                 dataPart.FeedData(data);
             }
-
-            PowerPointFeatureReport report = presentation.InspectFeatures();
+            bytes.Position = 0;
+            using var fixture = PowerPointDocument.Load(bytes);
+            PowerPointFeatureReport report = fixture.InspectFeatures();
             PowerPointFeatureFinding macros = Assert.Single(
                 report.FindFeatures("VBA macros"));
 
@@ -202,7 +204,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument loaded = PowerPointDocument.Load(
                 new MemoryStream(bytes));
             Assert.Equal(PresentationDocumentType.MacroEnabledPresentation,
-                loaded.OpenXmlDocument.DocumentType);
+                PowerPointPackageFixture.DocumentType(loaded));
             Assert.Equal(PowerPointFileFormat.Pptm, loaded.SourceFormat);
             Assert.Equal(expectedProject, loaded.GetVbaProjectBytes());
         }
@@ -213,7 +215,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.LoadEncrypted(
                     new MemoryStream(bytes), password);
             Assert.Equal(PresentationDocumentType.MacroEnabledPresentation,
-                loaded.OpenXmlDocument.DocumentType);
+                PowerPointPackageFixture.DocumentType(loaded));
             Assert.Equal(PowerPointFileFormat.Pptm, loaded.SourceFormat);
             Assert.Equal(expectedProject, loaded.GetVbaProjectBytes());
         }
@@ -222,7 +224,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument loaded = PowerPointDocument.Load(
                 new MemoryStream(bytes));
             Assert.Equal(PresentationDocumentType.Presentation,
-                loaded.OpenXmlDocument.DocumentType);
+                PowerPointPackageFixture.DocumentType(loaded));
             Assert.Equal(PowerPointFileFormat.Pptx, loaded.SourceFormat);
             Assert.False(loaded.HasVbaProject);
         }
@@ -233,7 +235,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.LoadEncrypted(
                     new MemoryStream(bytes), password);
             Assert.Equal(PresentationDocumentType.Presentation,
-                loaded.OpenXmlDocument.DocumentType);
+                PowerPointPackageFixture.DocumentType(loaded));
             Assert.Equal(PowerPointFileFormat.Pptx, loaded.SourceFormat);
             Assert.False(loaded.HasVbaProject);
         }

@@ -17,7 +17,7 @@ public partial class PowerPoint {
         transforms.Append(new AlphaModulation { Val = 50000 });
 
         OfficeColor actual = OfficeOpenXmlThemeColorResolver.ApplyTransforms(
-            OfficeColor.FromRgba(21, 96, 130, 128), transforms);
+            OfficeColor.FromRgba(21, 96, 130, 128), PowerPointPackageFixture.ReadNode(transforms));
 
         Assert.Equal(OfficeColor.FromRgba(red, green, blue, 64), actual);
     }
@@ -29,8 +29,8 @@ public partial class PowerPoint {
         var shadeThenTint = new RgbColorModelHex(new Shade { Val = 50000 }, new Tint { Val = 40000 },
             new AlphaModulation { Val = 50000 }, new Alpha { Val = 50000 }) { Val = "156082" };
 
-        Assert.Equal(OfficeColor.FromRgba(149, 154, 158, 64), OfficeOpenXmlThemeColorResolver.ResolveColor(tintThenShade, null));
-        Assert.Equal(OfficeColor.FromRgba(204, 207, 210, 128), OfficeOpenXmlThemeColorResolver.ResolveColor(shadeThenTint, null));
+        Assert.Equal(OfficeColor.FromRgba(149, 154, 158, 64), OfficeOpenXmlThemeColorResolver.ResolveColor(PowerPointPackageFixture.ReadNode(tintThenShade), default));
+        Assert.Equal(OfficeColor.FromRgba(204, 207, 210, 128), OfficeOpenXmlThemeColorResolver.ResolveColor(PowerPointPackageFixture.ReadNode(shadeThenTint), default));
     }
 
     [Theory]
@@ -44,10 +44,10 @@ public partial class PowerPoint {
         var color = new PresetColor(new Alpha { Val = 50000 });
         color.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("val", string.Empty, token));
         Assert.Equal(OfficeColor.FromRgba(red, green, blue, 128),
-            OfficeOpenXmlThemeColorResolver.ResolveColor(color, null));
+            OfficeOpenXmlThemeColorResolver.ResolveColor(PowerPointPackageFixture.ReadNode(color), default));
         var scheme = new ColorScheme(new Accent1Color((PresetColor)color.CloneNode(true))) { Name = "Preset theme" };
         Assert.Equal(OfficeColor.FromRgba(red, green, blue, 128),
-            OfficeOpenXmlThemeColorResolver.ResolveColor(new SchemeColor { Val = SchemeColorValues.Accent1 }, scheme));
+            OfficeOpenXmlThemeColorResolver.ResolveColor(PowerPointPackageFixture.ReadNode(new SchemeColor { Val = SchemeColorValues.Accent1 }), PowerPointPackageFixture.ReadNode(scheme)));
     }
 
     [Fact]
@@ -55,8 +55,8 @@ public partial class PowerPoint {
         var complement = new RgbColorModelHex(new Complement()) { Val = "336699" };
         var inverse = new RgbColorModelHex(new Inverse()) { Val = "336699" };
 
-        Assert.Equal(OfficeColor.FromRgb(153, 102, 51), OfficeOpenXmlThemeColorResolver.ResolveColor(complement, null));
-        Assert.Equal(OfficeColor.FromRgb(204, 153, 102), OfficeOpenXmlThemeColorResolver.ResolveColor(inverse, null));
+        Assert.Equal(OfficeColor.FromRgb(153, 102, 51), OfficeOpenXmlThemeColorResolver.ResolveColor(PowerPointPackageFixture.ReadNode(complement), default));
+        Assert.Equal(OfficeColor.FromRgb(204, 153, 102), OfficeOpenXmlThemeColorResolver.ResolveColor(PowerPointPackageFixture.ReadNode(inverse), default));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public partial class PowerPoint {
         Assert.All(references, reference => Assert.Equal(
             OfficeColor.FromRgb(255, 0, 0),
             OfficeOpenXmlThemeColorResolver.ResolveColor(
-                themeFill, null, reference)));
+                PowerPointPackageFixture.ReadNode(themeFill), default, PowerPointPackageFixture.ReadNode(reference))));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public partial class PowerPoint {
         };
 
         Assert.Equal(OfficeColor.FromRgb(188, 137, 0),
-            OfficeOpenXmlThemeColorResolver.ResolveColor(color, null));
+            OfficeOpenXmlThemeColorResolver.ResolveColor(PowerPointPackageFixture.ReadNode(color), default));
     }
 
     [Fact]
@@ -109,6 +109,6 @@ public partial class PowerPoint {
         });
 
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0),
-            OfficeOpenXmlThemeColorResolver.ResolveColor(fill, scheme));
+            OfficeOpenXmlThemeColorResolver.ResolveColor(PowerPointPackageFixture.ReadNode(fill), PowerPointPackageFixture.ReadNode(scheme)));
     }
 }

@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
             get => Row.Int64Attribute("h") is { } extent ? OfficeLength.Emus(extent) : null;
             set {
                 Row.SetInt64Attribute("h", value?.ToEmus());
-                _table.OwnerPartRef.MarkEdited();
+                _row.OwnerPart.MarkEdited();
             }
         }
 
@@ -51,7 +51,7 @@ namespace OfficeIMO.PowerPoint {
         public IReadOnlyList<PowerPointTableCell> Cells {
             get {
                 var cells = new List<PowerPointTableCell>();
-                foreach (OfficeXmlNode cell in Row.Children(OfficeXmlNamespaces.DrawingML, "tc")) cells.Add(_table.CellFor(cell));
+                foreach (OfficeXmlNode cell in Row.Children(OfficeXmlNamespaces.DrawingML, "tc")) cells.Add(_table.CellFor(cell, _row));
                 return cells;
             }
         }
@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint {
 
             int index = columnIndex;
             foreach (OfficeXmlNode cell in Row.Children(OfficeXmlNamespaces.DrawingML, "tc")) {
-                if (index-- == 0) return _table.CellFor(cell);
+                if (index-- == 0) return _table.CellFor(cell, _row);
             }
             throw new ArgumentOutOfRangeException(nameof(columnIndex));
         }
