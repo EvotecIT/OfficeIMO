@@ -250,8 +250,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph cellParagraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
             WordTextBox textBox = cellParagraph.AddTextBox("Image box", WordImageTextWrapping.Square);
-            Paragraph inner = textBox.SdkTextBoxContent().Descendants<Paragraph>().First();
-            new WordParagraph(document, inner).AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24));
+            Assert.Single(textBox.Paragraphs).AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24));
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
 
