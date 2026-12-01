@@ -2,7 +2,7 @@ namespace OfficeIMO.Archives.Rar5;
 
 /// <summary>Reads byte-aligned compressed block headers and bit-bounded bodies from a member's packed range.</summary>
 internal sealed class Rar5PackedReader {
-    private readonly Stream _source;
+    private readonly Func<byte[], int, int> _read;
     private readonly CancellationToken _token;
     private readonly byte[] _buffer;
     private long _packedRemaining;
@@ -11,8 +11,8 @@ internal sealed class Rar5PackedReader {
     private uint _bits;
     private int _available;
 
-    internal Rar5PackedReader(Stream source, long packedLength, CancellationToken token) {
-        _source = source;
+    internal Rar5PackedReader(Func<byte[], int, int> read, long packedLength, CancellationToken token) {
+        _read = read;
         _buffer = new byte[(int)Math.Min(65536, packedLength)];
         _packedRemaining = packedLength;
         _token = token;
@@ -76,7 +76,7 @@ internal sealed class Rar5PackedReader {
             throw new InvalidDataException("The RAR5 compressed member ended before a complete final block.");
         if (_start == _end) {
             _token.ThrowIfCancellationRequested();
-            _end = _source.Read(_buffer, 0, (int)Math.Min(_packedRemaining, _buffer.Length));
+            _end = _read(_buffer, (int)Math.Min(_packedRemaining, _buffer.Length));
             _token.ThrowIfCancellationRequested();
             if (_end == 0) throw new InvalidDataException("The RAR5 packed data is truncated.");
             _start = 0;

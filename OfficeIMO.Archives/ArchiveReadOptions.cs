@@ -19,7 +19,8 @@ public sealed class ArchiveReadOptions {
     public int MaxEntryCount { get; set; } = 10000;
     /// <summary>Maximum declared size of any member, selected or not. Defaults to 16 MiB. Selected in-memory members are also bounded by Int32.MaxValue.</summary>
     public long MaxEntryBytes { get; set; } = DefaultMaxEntryBytes;
-    /// <summary>Maximum expanded data, including siblings in a selected solid folder. Defaults to 64 MiB.</summary>
+    /// <summary>Maximum expanded data, including a selected solid folder's siblings and required RAR5 predecessors.
+    /// Defaults to 64 MiB.</summary>
     public long MaxExpandedBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum decompression work for 7z, RAR5, Zstandard, xz, lzip and LZ4. RAR5 charges packed and decoded bytes,
     /// retained history, verification, table setup and filter processing. Zstandard charges each block before decoding it: its input
@@ -37,8 +38,8 @@ public sealed class ArchiveReadOptions {
     /// and two blocks. For xz and lzip it applies to each block's LZMA2 dictionary and each member's LZMA dictionary; the
     /// presets up to <c>xz -9</c> (64 MiB) and <c>lzip -9</c> (32 MiB) fit the default. History grows towards the
     /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.
-    /// RAR5 supports declared dictionaries up to 64 MiB. After checking that declaration, it allocates history equal to
-    /// the smaller of the dictionary and the unpacked member size.</summary>
+    /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
+    /// and the unpacked size of the required prefix.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;
     /// <summary>Maximum member path segments.</summary>
     public int MaxPathDepth { get; set; } = 64;
