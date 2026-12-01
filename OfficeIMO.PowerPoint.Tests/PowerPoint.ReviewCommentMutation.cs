@@ -156,6 +156,28 @@ namespace OfficeIMO.Tests {
             Assert.Equal(reference, actual.GetClassicComments(actual.Slides[0]).Select(comment => comment.Text));
         }
 
+        [Fact]
+        public void ClassicCommentsAddedToAnInterleavedSlideAreReadableAndSurviveReopen() {
+            using var original = PowerPointDocument.Create();
+            PowerPointSlide slide = original.AddSlide();
+            var reviewer = new PowerPointCommentAuthor("Reviewer");
+            original.AddClassicComment(slide, reviewer, "Original comment");
+            byte[] input = original.ToBytes();
+            using var package = OfficeOpcPackage.Open(new MemoryStream(input, writable: false));
+            string main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
+            string slidePart = package.GetRelatedPartName(main, OfficeOpcPackage.SlideRelationshipType)!;
+            byte[] source = MakeInterleavedCommentRelationships(input, OfficeOpcPartNames.GetRelationshipsPartName(slidePart));
+
+            using var document = PowerPointDocument.Load(new MemoryStream(source, writable: false));
+            PowerPointSlide loadedSlide = document.Slides[0];
+            document.AddClassicComment(loadedSlide, reviewer, "Added comment");
+            string[] expected = { "Original comment", "Added comment" };
+            Assert.Equal(expected, document.GetClassicComments(loadedSlide).Select(comment => comment.Text));
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
+            Assert.Equal(expected, reopened.GetClassicComments(reopened.Slides[0]).Select(comment => comment.Text));
+        }
+
         private static byte[] MakeInterleavedCommentRelationships(byte[] input, string relationshipsPart) {
             using var output = new MemoryStream();
             output.Write(input, 0, input.Length);

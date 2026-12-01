@@ -10,6 +10,8 @@ namespace OfficeIMO.PowerPoint {
         private const string Model3DRelationship = "http://schemas.microsoft.com/office/2017/06/relationships/model3d";
         private const string WebExtensionRelationship = "http://schemas.microsoft.com/office/2011/relationships/webextension";
         private const string ActiveXBinaryRelationship = "http://schemas.microsoft.com/office/2006/relationships/activeXControlBinary";
+        private const string VmlDrawingRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "vmlDrawing";
+        private const string VmlDrawingContentType = "application/vnd.openxmlformats-officedocument.vmlDrawing";
 
         private sealed record CopiedSlidePart(
             string Name, string ContentType, byte[] Bytes, IReadOnlyList<CopiedPartRelationship> Relationships, bool Opaque = false);
@@ -177,6 +179,10 @@ namespace OfficeIMO.PowerPoint {
                     return true;
                 case r + "themeOverride" when MatchesSubtypeSavePart(relationship, contentType):
                     stem = directory + "themeOverride";
+                    return true;
+                case VmlDrawingRelationshipType when contentType == VmlDrawingContentType:
+                    stem = PartDirectory(directory.TrimEnd('/')) + "drawings/vmlDrawing";
+                    extension = ".vml";
                     return true;
                 case r + "customXml" when contentType == "application/inkml+xml":
                     stem = PartDirectory(directory.TrimEnd('/')) + "ink/ink";

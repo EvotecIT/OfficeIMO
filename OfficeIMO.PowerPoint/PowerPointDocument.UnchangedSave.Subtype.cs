@@ -86,6 +86,7 @@ namespace OfficeIMO.PowerPoint {
                 case r + "tags": return type == ppt + "tags+xml";
                 case r + "theme": return type == PowerPointPackageModel.ThemeContentType;
                 case r + "themeOverride": return type == "application/vnd.openxmlformats-officedocument.themeOverride+xml";
+                case VmlDrawingRelationshipType: return type == VmlDrawingContentType;
                 case OfficeOpcPackage.CorePropertiesRelationshipType: return type == PowerPointPackageModel.CorePropertiesContentType;
                 case ExtendedPropertiesRelationshipType: return type == PowerPointPackageModel.ExtendedPropertiesContentType;
                 case DigitalSignatureOriginRelationshipType: return type == SignatureOriginContentType;

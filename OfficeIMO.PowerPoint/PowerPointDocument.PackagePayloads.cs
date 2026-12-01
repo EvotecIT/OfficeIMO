@@ -34,7 +34,8 @@ public sealed partial class PowerPointDocument {
         }
     }
 
-    private static void AssemblePackagePieces(OfficeOpcEditablePackage package, CancellationToken cancellationToken) {
+    private static void AssemblePackagePieces(OfficeOpcEditablePackage package, CancellationToken cancellationToken,
+        HashSet<string>? assembledRelationships = null) {
         string[] pieces = package.PartNames.Where(OfficeOpcPieceAssembler.HasPieceSuffix).ToArray();
         if (pieces.Length == 0) return;
         var policy = new OfficePackageSecurityOptions();
@@ -52,7 +53,11 @@ public sealed partial class PowerPointDocument {
         foreach (string name in logical.Keys) {
             if (package.PartExists(name)) throw new InvalidDataException("OPC part has both atomic and interleaved storage.");
         }
-        foreach (var part in logical) package.CreateBinaryPart(part.Key, null, part.Value);
+        foreach (var part in logical) {
+            package.CreateBinaryPart(part.Key, null, part.Value);
+            if (assembledRelationships != null && OfficeOpcPartNames.GetRelationshipSourceDirectory(part.Key) != null)
+                assembledRelationships.Add(PartIdentity(part.Key));
+        }
         foreach (string piece in pieces) package.DeletePart(piece);
     }
 
