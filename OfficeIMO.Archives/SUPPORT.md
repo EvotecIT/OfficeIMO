@@ -31,7 +31,7 @@ In-memory reading defaults to 64 MiB compressed input, 10,000 physical members, 
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
 | ZIP | Single-disk archives with stored, Deflate, or unencrypted bzip2 (method 12) or Zstandard (method 93) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `ZipPassword` is set | Prepended self-extracting stubs, PKWARE strong encryption and central-directory encryption, patched data sets, enhanced Deflate and reserved flag profiles, compression-level flags on stored members, other compression methods, multi-disk archives, ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts), unflagged non-ASCII names require an explicit `ZipLegacyCodePage`, and flagged invalid UTF-8 names are rejected; central-directory member count, ZIP64 coordinates, matching local names/flags/methods, exact Deflate framing, actual decoded EOF, declared lengths, CRC-32 (the authentication code for AE-2 members, which store no CRC) and expansion bounds are enforced; directory members must have verified empty payloads |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders | Encryption, external metadata, anti-items, BCJ2 and other filter chains, BZip2-coded or branch-filtered headers, split and self-extracting archives are unsupported. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders, numeric split volumes and opt-in prepended archives. | Encryption, external metadata, anti-items, BCJ2 and other filter chains, and BZip2-coded or branch-filtered headers are unsupported. |
 | ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
 | cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum | Links and special files remain metadata. Binary headers and chained archives are unsupported. |
 | CAB | Single cabinets with Store, MSZIP and the shared LZX decoder; passive CFFILE/folder inventory, complete member reads and grouped ordinal reads | Cabinet sets and continuation/spanning are rejected; unsupported compression is visible in inventory and rejected for reads/extraction; finite entry/folder/output bounds and available checksums are enforced during reads |
@@ -119,9 +119,26 @@ The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSe
 cover plain and encoded headers, solid LZMA and LZMA2, Delta, Copy and encryption refusal.
 The [branch-filter fixture replay](../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
 ARM64 start offsets and instructions crossing member and compression chunk boundaries.
+The [split and prepended archive replay](../Build/Archives/SevenZipEnvelope/README.md)
+covers seams in the signature, input offsets, packed data and encoded metadata.
 Set `OFFICEIMO_7Z_TOOL` to an independent 7-Zip executable to run the opt-in writer check.
 The [7z format description](https://github.com/ip7z/7zip/blob/main/DOC/7zFormat.txt)
 and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document the container and LZMA2 dictionary properties.
+
+### Split volumes and prepended 7z archives
+
+Path-based inspection and extraction open a sequence at `.7z.001` and stop
+at the first missing consecutive suffix. The numeric range is `.001` through
+`.999`. Explicit volume stream methods consume parts in caller order from
+their current positions and leave the streams open. Empty parts contribute
+zero bytes. The entire input sequence counts toward `MaxInputBytes`.
+
+Set `MaxSevenZipPrefixBytes` on read, inspection or extraction options to
+search for a 7z signature after prepended bytes. The default is zero and
+the maximum inclusive start offset is 8 MiB. The first candidate with a
+valid Start Header CRC supplies the relative coordinate origin. Its Next
+Header and payload still pass the ordinary 7z checks. The prepended bytes are
+read as data. Recovery of damaged or zero-placeholder headers is unsupported.
 
 ## RAR5 reading
 

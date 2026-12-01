@@ -1,0 +1,134 @@
+namespace OfficeIMO.Archives.Tests;
+
+public sealed class SevenZipEnvelopeTests {
+    [Fact]
+    public void OpensAndExtractsTheNativeSolidArchiveAcrossTwentyFourVolumes() {
+        string first = Fixture("native/lzma2-solid-encoded.7z.001");
+        byte[] expected = File.ReadAllBytes(Fixture("a-data.bin"));
+        using var inspection = ArchiveInspector.Open(first);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
+        Assert.Equal(ArchiveFormat.SevenZip, inspection.Format);
+        Assert.Equal(13, inspection.Entries.Count);
+        Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify(new[] { member.Ordinal }).Members).Status);
+        using var copy = new MemoryStream();
+        inspection.CopyTo(member.Ordinal, copy);
+        Assert.Equal(expected, copy.ToArray());
+
+        using var output = new ArchiveFixtures();
+        var options = new ArchiveExtractionOptions { IncludeFile = path => path == "a-data.bin" };
+        ArchiveExtractionResult extraction = ArchiveExtractor.Extract(first, output.Destination, options);
+        Assert.Equal("a-data.bin", Assert.Single(extraction.Files).RelativePath);
+        Assert.Equal(expected, File.ReadAllBytes(Path.Combine(output.Destination, "a-data.bin")));
+        Assert.Equal(inspection.InputLength, extraction.ResourceUsage.InputBytes);
+    }
+
+    [Fact]
+    public void SupportsOrderedPartStreamsAtTheirCurrentPositionsAndAnEmptyPart() {
+        byte[] source = File.ReadAllBytes(Fixture("lzma2-solid-encoded.7z"));
+        using var beginning = new MemoryStream(new byte[] { 0xff }.Concat(source.Take(7)).ToArray()) { Position = 1 };
+        using var empty = new MemoryStream();
+        using var end = new MemoryStream(source.Skip(7).ToArray());
+        var parts = new[] { beginning, empty, end };
+        var options = new ArchiveReadOptions { IncludeFile = path => path == "b-solid-neighbor.bin" };
+
+        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadSevenZipVolumes(parts, options));
+
+        Assert.Equal(File.ReadAllBytes(Fixture("b-solid-neighbor.bin")), member.Data);
+        Assert.All(parts, part => Assert.Equal(part.Length, part.Position));
+        beginning.Position = 1;
+        end.Position = 0;
+        Assert.Equal(13, ArchiveReader.ListSevenZipVolumes(parts).Count);
+        beginning.Position = 1;
+        end.Position = 0;
+        using ArchiveInspection inspection = ArchiveInspector.OpenSevenZipVolumes(parts);
+        Assert.Equal(source.Length, inspection.InputLength);
+        beginning.Position = 1;
+        end.Position = 0;
+        using var output = new ArchiveFixtures();
+        var extractionOptions = new ArchiveExtractionOptions { IncludeFile = path => path == "b-solid-neighbor.bin" };
+        ArchiveExtractor.ExtractSevenZipVolumes(parts, output.Destination, extractionOptions);
+        Assert.Equal(member.Data, File.ReadAllBytes(Path.Combine(output.Destination, member.RelativePath)));
+    }
+
+    [Fact]
+    public void MissingIntermediateVolumeLeavesNoPublishedDirectory() {
+        using var output = new ArchiveFixtures();
+        string first = Fixture("native/lzma2-solid-encoded.7z.001");
+        string third = Fixture("native/lzma2-solid-encoded.7z.003");
+        string supplied = Path.Combine(output.Root, Path.GetFileName(first));
+        File.Copy(first, supplied);
+        File.Copy(third, Path.Combine(output.Root, Path.GetFileName(third)));
+
+        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(supplied, output.Destination));
+        Assert.False(Directory.Exists(output.Destination));
+        Assert.Empty(Directory.GetDirectories(output.Root, ".officeimo-archive-*"));
+    }
+
+    [Fact]
+    public void TotalInputLimitCoversAllVolumesBeforePublishing() {
+        string first = Fixture("native/lzma2-solid-encoded.7z.001");
+        long length = new FileInfo(Fixture("lzma2-solid-encoded.7z")).Length;
+        using var output = new ArchiveFixtures();
+        var options = new ArchiveExtractionOptions { MaxInputBytes = length - 1 };
+
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveExtractor.ExtractSevenZipVolumes(first, output.Destination, options));
+
+        Assert.Equal(nameof(ArchiveExtractionOptions.MaxInputBytes), error.LimitName);
+        Assert.False(Directory.Exists(output.Destination));
+    }
+
+    [Theory]
+    [InlineData("inert-prepended.sfx.bin")]
+    [InlineData("raw-magic-decoy.7z")]
+    [InlineData("bad-start-crc-leading-decoy.7z")]
+    public void FindsTheFirstValidStartAndUsesSignatureRelativeOffsets(string file) {
+        string path = Fixture("prefix/" + file);
+        var options = new ArchiveInspectionOptions { MaxSevenZipPrefixBytes = 4096 };
+        using var inspection = ArchiveInspector.Open(path, options);
+        ArchiveInspectionEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
+        using var copy = new MemoryStream();
+        inspection.CopyTo(member.Ordinal, copy);
+        Assert.Equal(File.ReadAllBytes(Fixture("a-data.bin")), copy.ToArray());
+    }
+
+    [Fact]
+    public void DoesNotBacktrackAfterChoosingACrcValidStart() {
+        string path = Fixture("prefix/bad-next-crc-leading-decoy.7z");
+        var options = new ArchiveInspectionOptions { MaxSevenZipPrefixBytes = 4096 };
+
+        var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(path, options));
+
+        Assert.Contains("next header", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void CanExtractAPrefixedArchiveWhoseSignatureCrossesPartBoundaries() {
+        string first = Fixture("prefix/split-case.7z.001");
+        using var output = new ArchiveFixtures();
+        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(first));
+        var options = new ArchiveExtractionOptions { MaxSevenZipPrefixBytes = 70, IncludeFile = path => path == "a-data.bin" };
+
+        ArchiveExtractor.ExtractSevenZipVolumes(first, output.Destination, options);
+
+        Assert.Equal(File.ReadAllBytes(Fixture("a-data.bin")), File.ReadAllBytes(Path.Combine(output.Destination, "a-data.bin")));
+    }
+
+    [Fact]
+    public void ScanLimitIncludesTheExactSignatureStart() {
+        const int offset = 8 * 1024 * 1024;
+        byte[] archive = File.ReadAllBytes(Fixture("lzma2-solid-encoded.7z"));
+        var envelope = new byte[offset + archive.Length];
+        Buffer.BlockCopy(archive, 0, envelope, offset, archive.Length);
+        var options = new ArchiveReadOptions { MaxSevenZipPrefixBytes = offset - 1, IncludeFile = path => path == "a-data.bin" };
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadSevenZip(envelope, options));
+
+        options.MaxSevenZipPrefixBytes = offset;
+        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadSevenZip(envelope, options));
+
+        Assert.Equal(File.ReadAllBytes(Fixture("a-data.bin")), member.Data);
+    }
+
+    private static string Fixture(string name) =>
+        Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZipEnvelope", name);
+}
