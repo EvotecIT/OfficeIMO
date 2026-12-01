@@ -41,6 +41,7 @@ internal sealed partial class ArchiveLimits {
     internal bool DeferSevenZipEntrySizeLimitUntilRead { get; set; }
     internal bool DeferTarEntrySizeLimitUntilRead { get; set; }
     internal bool DeferRar5EntrySizeLimitUntilRead { get; set; }
+    internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; set; }
     internal long Input { get; }
     internal HashSet<ArchiveFormat>? AllowedFormats { get; }
     internal int Entries { get; }

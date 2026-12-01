@@ -524,6 +524,7 @@ public sealed partial class OfficeWorkflowRunner {
                         DeferSevenZipEntrySizeLimitUntilRead = true,
                         DeferTarEntrySizeLimitUntilRead = true,
                         DeferRar5EntrySizeLimitUntilRead = true,
+                        DeferRarLegacyEntrySizeLimitUntilRead = discovered && request.Options.IgnoreDiscoveredUnsupportedFiles,
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);

@@ -146,6 +146,7 @@ public static partial class ArchiveInspector {
         limits.DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead;
         limits.DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead;
         limits.DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead;
+        limits.DeferRarLegacyEntrySizeLimitUntilRead = requested.DeferRarLegacyEntrySizeLimitUntilRead;
         return limits;
     }
 

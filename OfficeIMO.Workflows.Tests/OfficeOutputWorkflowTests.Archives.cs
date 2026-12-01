@@ -5,10 +5,14 @@ namespace OfficeIMO.Workflows.Tests;
 
 public sealed partial class OfficeOutputWorkflowTests {
     [Theory]
-    [InlineData(true, false, true)]
-    [InlineData(false, false, false)]
-    [InlineData(true, true, false)]
-    public async Task CompressedLegacyRarIsSkippedOnlyWhenDiscoveredAndTheIgnoreOptionIsEnabled(bool ignore, bool explicitlySelected, bool succeeds) {
+    [InlineData(true, false, 599, null)]
+    [InlineData(true, false, 598, null)]
+    [InlineData(false, false, 599, "RAR_LEGACY_COMPRESSION")]
+    [InlineData(true, true, 599, "RAR_LEGACY_COMPRESSION")]
+    [InlineData(false, false, 598, "MaxEntryBytes")]
+    [InlineData(true, true, 598, "MaxEntryBytes")]
+    public async Task CompressedLegacyRarIsSkippedOnlyWhenDiscoveredAndTheIgnoreOptionIsEnabled(bool ignore, bool explicitlySelected,
+        int maximumEntryBytes, string? expectedError) {
         using var scope = new TestDirectory();
         string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
         string report = CreatePdf(folder, "report.pdf", "Folder report");
@@ -19,24 +23,26 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = explicitlySelected ? [report, backup] : [folder],
             OutputPath = output,
-            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = ignore }
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = ignore, MaximumArchiveEntryBytes = maximumEntryBytes }
         });
 
-        if (succeeds) {
+        if (expectedError == null) {
             Assert.True(result.Succeeded, result.Summary);
             Assert.Equal("Folder report", Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
         } else {
             Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
-            Assert.Contains("RAR_LEGACY_COMPRESSION", result.Summary, StringComparison.Ordinal);
+            Assert.Contains(expectedError, result.Summary, StringComparison.Ordinal);
             Assert.False(File.Exists(output));
         }
     }
 
     [Theory]
-    [InlineData("stored", true, "1")]
-    [InlineData("stored", false, "1")]
-    [InlineData("mixed", false, "2")]
-    public async Task StoredLegacyRarAssemblesEvenBesideDiscoveredUnsupportedMembers(string fixture, bool explicitlySelected, string entryCount) {
+    [InlineData("stored", true, 599, "1")]
+    [InlineData("stored", false, 599, "1")]
+    [InlineData("mixed", false, 599, "2")]
+    [InlineData("mixed", false, 598, null)]
+    public async Task StoredLegacyRarFollowsTheSelectedEntryLimitEvenBesideUnsupportedMembers(string fixture, bool explicitlySelected,
+        int maximumEntryBytes, string? entryCount) {
         using var scope = new TestDirectory();
         string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
         string backup = Path.Combine(folder, "backup.rar");
@@ -46,9 +52,15 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [explicitlySelected ? backup : folder],
             OutputPath = output,
-            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true }
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true, MaximumArchiveEntryBytes = maximumEntryBytes }
         });
 
+        if (entryCount == null) {
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Contains("configured uncompressed-size limit", result.Summary, StringComparison.Ordinal);
+            Assert.False(File.Exists(output));
+            return;
+        }
         Assert.True(result.Succeeded, result.Summary);
         Assert.Equal("A verified RAR5 document",
             Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
@@ -82,7 +94,7 @@ public sealed partial class OfficeOutputWorkflowTests {
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [folder], OutputPath = output,
-            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true }
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true, MaximumArchiveEntryBytes = unsafePath ? 598 : 599 }
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);

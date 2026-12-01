@@ -22,7 +22,7 @@ namespace OfficeIMO.Archives {
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = selected[index] = Entries[ordinal];
                     if (!entry.CanRead) continue;
-                    if (_sevenZip != null) _limits.CheckEntry(entry.Length);
+                    if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
                     int groupOrdinal = _rar5?.ReadGroup(ordinal)
                         ?? (Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
                     var key = (entry.CabinetName, groupOrdinal);
