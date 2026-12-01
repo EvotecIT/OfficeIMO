@@ -105,8 +105,8 @@ internal static partial class ZipArchiveContent {
     private static ZipMemberStream OpenMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits,
         string name, ref long work, CancellationToken token) {
         ZipMemberScheme scheme = ZipEncryption.Describe(record);
-        Stream decoded = scheme.Method == ZipEncryption.Zstandard
-            ? OpenZstandardMember(source, record, scheme, limits, ref work, token)
+        Stream decoded = IsFramedMethod(scheme.Method)
+            ? OpenFramedMember(source, record, scheme, limits, ref work, token)
             : ZipEncryption.Open(source, record, scheme, limits.ZipPassword, name, token);
         return new ZipMemberStream(decoded, record, scheme, name, token);
     }
@@ -132,10 +132,10 @@ internal static partial class ZipArchiveContent {
 
     internal static void CopyVerified(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, string name,
         Stream destination, ref long work, CancellationToken token) {
-        if (record.CompressionMethod == ZipEncryption.Zstandard && (record.Flags & 1) == 0) {
+        if (IsFramedMethod(record.CompressionMethod) && (record.Flags & 1) == 0) {
             var scheme = ZipEncryption.Describe(record);
-            using var checkedOutput = new ZipZstandardOutput(destination);
-            DecodeZstandardMember(source, record, scheme, limits, checkedOutput, ref work, token);
+            using var checkedOutput = new ZipChecksumOutput(destination);
+            DecodeFramedMember(source, record, scheme, limits, checkedOutput, ref work, token);
             if (checkedOutput.Crc32 != record.Crc32)
                 throw new InvalidDataException("ZIP member checksum does not match: " + name);
             return;
@@ -155,7 +155,7 @@ internal static partial class ZipArchiveContent {
         ref long work, CancellationToken token, bool fromStrictReader = false) {
         if (record.UncompressedSize > int.MaxValue) throw ArchiveLimits.Exceeded("MaxEntryBytes", int.MaxValue);
         bool smallMember = record.UncompressedSize <= ArchiveReadOptions.DefaultMaxEntryBytes;
-        if (record.CompressionMethod == ZipEncryption.Zstandard && (record.Flags & 1) == 0) {
+        if (IsFramedMethod(record.CompressionMethod) && (record.Flags & 1) == 0) {
             if (smallMember) {
                 var bytes = new byte[(int)record.UncompressedSize];
                 using var output = new MemoryStream(bytes, writable: true);

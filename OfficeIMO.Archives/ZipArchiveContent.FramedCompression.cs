@@ -5,13 +5,15 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Archives;
 
 internal static partial class ZipArchiveContent {
-    private const string DeclaredZstandardLength = "ZipZstandardDeclaredLength";
+    private const string DeclaredFramedMemberLength = "ZipFramedMemberDeclaredLength";
 
-    private static Stream OpenZstandardMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
+    private static bool IsFramedMethod(ushort method) => method is ZipEncryption.BZip2 or ZipEncryption.Zstandard;
+
+    private static Stream OpenFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
         ZipMemberScheme scheme, ArchiveLimits limits, ref long work, CancellationToken token) {
         var decoded = new ArchiveSpillStream();
         try {
-            DecodeZstandardMember(source, record, scheme, limits, decoded, ref work, token);
+            DecodeFramedMember(source, record, scheme, limits, decoded, ref work, token);
             decoded.Position = 0;
             return decoded;
         } catch {
@@ -20,18 +22,20 @@ internal static partial class ZipArchiveContent {
         }
     }
 
-    private static void DecodeZstandardMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
+    private static void DecodeFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
         ZipMemberScheme scheme, ArchiveLimits limits, Stream destination, ref long work, CancellationToken token) {
         long offset = ZipEncryption.ValidatePayload(source, record, scheme, out _);
         using var compressed = new SeekableReadWindowStream(source, offset, record.CompressedSize);
         var budget = new ArchiveBlockBudget(limits, work, expansionReserved: true);
         try {
-            var settings = new ZstandardDecoderSettings(record.UncompressedSize, DeclaredZstandardLength,
-                limits.Window, budget, null, null, token);
-            ZstandardDecodeResult result = ZstandardDecoder.Decode(compressed, destination, settings);
-            if (result.Length != record.UncompressedSize || compressed.Position != compressed.Length)
+            long decoded = scheme.Method == ZipEncryption.BZip2
+                ? BZip2Decoder.Decode(compressed, destination.Write, record.UncompressedSize, DeclaredFramedMemberLength,
+                    budget, token, allowConcatenated: false)
+                : ZstandardDecoder.Decode(compressed, destination, new ZstandardDecoderSettings(
+                    record.UncompressedSize, DeclaredFramedMemberLength, limits.Window, budget, null, null, token)).Length;
+            if (decoded != record.UncompressedSize || compressed.Position != compressed.Length)
                 throw new InvalidDataException(MemberLengthMismatch);
-        } catch (OfficeInspectionResourceLimitException error) when (error.LimitName == DeclaredZstandardLength) {
+        } catch (OfficeInspectionResourceLimitException error) when (error.LimitName == DeclaredFramedMemberLength) {
             throw new InvalidDataException(MemberLengthMismatch, error);
         } finally {
             work += budget.Work;
@@ -39,7 +43,7 @@ internal static partial class ZipArchiveContent {
     }
 
     // Verification can decode straight to Stream.Null or the caller's single private verified-copy spool.
-    private sealed class ZipZstandardOutput(Stream destination) : Stream {
+    private sealed class ZipChecksumOutput(Stream destination) : Stream {
         private uint _crc = OfficePngCrc32.Begin();
         internal uint Crc32 => OfficePngCrc32.Complete(_crc);
 
