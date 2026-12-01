@@ -58,7 +58,7 @@ internal sealed partial class SevenZipArchive {
                 }
                 folder = folders[folderIndex];
                 extent = folder.Extents[extentIndex++];
-                limits.CheckEntry(extent.Length);
+                if (!limits.DeferSevenZipEntrySizeLimitUntilRead) limits.CheckEntry(extent.Length);
             }
             string path;
             if (paths == null) path = name.Replace('\\', '/');

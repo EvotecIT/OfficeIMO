@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using OfficeIMO.Epub;
 
 namespace OfficeIMO.Comic.Tests;
@@ -51,6 +52,42 @@ public sealed class ComicReaderTests {
             using var bytes = new MemoryStream();
             source.CopyTo(bytes);
             return bytes.ToArray();
+        }
+    }
+
+    [Fact]
+    public void ImportsAndExportsExplicitRar5VolumesWithExactPageOrderAndBytes() {
+        string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
+        Stream[] volumes = Enumerable.Range(1, 4)
+            .Select(index => (Stream)File.OpenRead(Path.Combine(fixtures, $"harbour-split.part{index}.rar"))).ToArray();
+        try {
+            var imported = ComicReader.ImportRar5Volumes(volumes, "harbour-split.cbr");
+            using var epub = new MemoryStream();
+            imported.Value.Save(epub);
+            epub.Position = 0;
+            var book = EpubDocument.Load(epub);
+            Assert.Equal(new[] { "Cover", "The Signal", "The Ending" }, book.TableOfContents.Select(item => item.Label));
+
+            using var output = new MemoryStream();
+            var report = ComicWriter.ExportRar5VolumesAsCbz(volumes, output, "harbour-split.cbr", failOnLoss: true);
+            Assert.Equal(3, report.ItemsWritten);
+            using var archive = new ZipArchive(output, ZipArchiveMode.Read);
+            Assert.Equal(new[] { "cover.png", "page2.png", "page10.png", "ComicInfo.xml" },
+                archive.Entries.Select(entry => entry.FullName));
+            string[] hashes = {
+                "5513631d99693c75d81a1d9abfbe02f492e5545591952e8037fb739ea14e0c92",
+                "5b2c5f3fea6705d24e0c4a26111b4b8a8cd983f7d6143173f9de9420cc3298f3",
+                "fb7e2ab960f52e81d4ff0563bdeaefc4c0defa1a2e0e048401f1b5d2a1652668",
+                "74a41635feca19811391d85ebc738a6d184658231c9b2606acfcbeaabbe76818"
+            };
+            using SHA256 sha = SHA256.Create();
+            for (int index = 0; index < hashes.Length; index++) {
+                using Stream content = archive.Entries[index].Open();
+                Assert.Equal(hashes[index], BitConverter.ToString(sha.ComputeHash(content)).Replace("-", "").ToLowerInvariant());
+            }
+            Assert.All(volumes, volume => Assert.Equal(0, volume.Position));
+        } finally {
+            foreach (Stream volume in volumes) volume.Dispose();
         }
     }
 

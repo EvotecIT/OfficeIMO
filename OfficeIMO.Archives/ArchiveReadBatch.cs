@@ -3,8 +3,11 @@ namespace OfficeIMO.Archives;
 /// <summary>Complete selected members from one atomic grouped read. Dispose closes its streams and releases its member collection.</summary>
 public sealed class ArchiveReadBatch : IDisposable {
     private readonly List<ArchiveReadMember> _members;
-    internal ArchiveReadBatch(List<ArchiveReadMember> members, long selectedBytes, long decodedBytes, long workBytes) {
+    private IDisposable? _storage;
+    internal ArchiveReadBatch(List<ArchiveReadMember> members, long selectedBytes, long decodedBytes, long workBytes,
+        IDisposable? storage = null) {
         _members = members; Members = members.AsReadOnly();
+        _storage = storage;
         SelectedBytes = selectedBytes; DecodedBytes = decodedBytes; DecompressionWorkBytes = workBytes;
     }
     /// <summary>Complete members in the requested ordinal order. Empty after disposal.</summary>
@@ -19,6 +22,8 @@ public sealed class ArchiveReadBatch : IDisposable {
     public void Dispose() {
         foreach (ArchiveReadMember member in _members) member.Content.Dispose();
         _members.Clear();
+        _storage?.Dispose();
+        _storage = null;
     }
 }
 

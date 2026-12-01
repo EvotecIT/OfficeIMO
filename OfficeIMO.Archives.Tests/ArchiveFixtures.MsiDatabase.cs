@@ -54,6 +54,31 @@ internal sealed partial class ArchiveFixtures {
 
     internal static byte[] MsiAliasFiles(bool reverseRows, params MsiFixtureFile[] files) => MsiAliasFiles(reverseRows, null, files);
 
+    internal static byte[] MsiMetadataOnly(bool duplicateProperty = false) {
+        var schemas = new Dictionary<string, (string Name, char Kind)[]> {
+            ["Property"] = new[] { ("Property", 's'), ("Value", 's') },
+            ["CustomAction"] = new[] { ("Action", 's'), ("Type", 'i'), ("Source", 's'), ("Target", 's'), ("ExtendedType", 'I') }
+        };
+        var properties = new List<object?[]> {
+            new object?[] { "ProductName", "Metadata sample" }, new object?[] { "ProductVersion", "4.2.1" },
+            new object?[] { "Manufacturer", "Fictional publisher" }, new object?[] { "ALLUSERS", "2" }
+        };
+        if (duplicateProperty) properties.Add(new object?[] { "ProductName", "Duplicate" });
+        var rows = new Dictionary<string, object?[][]> {
+            ["Property"] = properties.ToArray(),
+            ["CustomAction"] = new[] { new object?[] { "SetLabel", 51, "LABEL", "[ProductName]", null } }
+        };
+        var streams = new List<OfficeCompoundStream> {
+            new(OfficeOlePropertySetWriter.SummaryInformationStreamName,
+                OfficeOlePropertySetWriter.CreatePropertySet((OfficeOlePropertySetWriter.SummaryInformationFormatId,
+                    OfficeOlePropertySetWriter.CreateSection(new[] {
+                        OfficeOleProperty.String(4, "Example author"),
+                        OfficeOleProperty.FileTime(12, new DateTime(2020, 3, 5, 6, 7, 8, DateTimeKind.Utc))
+                    }))))
+        };
+        return WriteMsi(schemas, rows, streams);
+    }
+
     internal static byte[] MsiAliasFiles(bool reverseRows, int? wordCount, params MsiFixtureFile[] files) =>
         MsiFiles(reverseRows, false, 1, wordCount, files);
 

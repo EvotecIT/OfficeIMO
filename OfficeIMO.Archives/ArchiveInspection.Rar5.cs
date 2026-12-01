@@ -4,6 +4,21 @@ namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
     private const string Rar5StructuralDiagnostic = "RAR5_STRUCTURE";
+    private Rar5VolumeSnapshots? _rar5VolumeSnapshots;
+
+    internal ArchiveInspection(Rar5VolumeSnapshots snapshots, ArchiveLimits limits, CancellationToken token) {
+        _limits = limits;
+        _rar5VolumeSnapshots = snapshots;
+        Format = ArchiveFormat.Rar5;
+        InputLength = snapshots.Length;
+        VolumeCount = snapshots.Volumes.Count;
+        StorageStreams = Array.Empty<ArchiveStorageStream>();
+        try {
+            _rar5 = Rar5Archive.Open(snapshots.Volumes, limits, token);
+            Entries = ReadRar5Inventory(_rar5, token);
+            token.ThrowIfCancellationRequested();
+        } catch { Dispose(); throw; }
+    }
 
     private static void ThrowIfRar5StructureInvalid(ArchiveInspectionEntry entry) {
         if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic } issue)
@@ -13,9 +28,9 @@ public sealed partial class ArchiveInspection {
     private IReadOnlyList<ArchiveInspectionEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {
         var entries = new List<ArchiveInspectionEntry>();
         long total = 0;
-        foreach (Rar5ArchiveEntry member in archive.Describe(1).Entries) {
+        foreach (Rar5ArchiveEntry member in archive.Describe(VolumeCount).Entries) {
             token.ThrowIfCancellationRequested();
-            _limits.CheckEntry(member.Length);
+            if (!_limits.DeferRar5EntrySizeLimitUntilRead) _limits.CheckEntry(member.Length);
             ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
             ArchiveInspectionDiagnostic? diagnostic = null;
             if (archive.StructuralIssue(member.Ordinal) is { } problem)
@@ -27,7 +42,8 @@ public sealed partial class ArchiveInspection {
             entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, compression,
                 (ushort)member.CompressionMethod, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
-                lastWriteTime: member.LastWriteTime, kind: member.Kind, linkTarget: member.Redirection?.Target));
+                lastWriteTime: member.LastWriteTime, kind: member.Kind, linkTarget: member.Redirection?.Target,
+                rar5SolidGroupOrdinal: archive.SharedSolidGroup(member.Ordinal)));
         }
         return entries.AsReadOnly();
     }
@@ -45,9 +61,6 @@ public sealed partial class ArchiveInspection {
         if (entry.IsDirectory) return;
         CopyRar5Selection(new[] { entry.Ordinal }, sink, token);
     }
-
-    /// <summary>Groups Reader selections only when RAR5 members share decoder state.</summary>
-    internal int? Rar5SolidGroup(int ordinal) => _rar5?.SharedSolidGroup(ordinal);
 
     private void CopyRar5Selection(IReadOnlyList<int> ordinals, Stream sink, CancellationToken token, Action<int>? verified = null) {
         Rar5Archive archive = _rar5!;

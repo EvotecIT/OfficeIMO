@@ -7,7 +7,11 @@ namespace OfficeIMO.Archives {
         /// <summary>The declared source or compression is unsupported.</summary>
         Unsupported,
         /// <summary>The member failed an integrity or consistency check.</summary>
-        Invalid
+        Invalid,
+        /// <summary>A password is needed before the member can be verified.</summary>
+        PasswordRequired,
+        /// <summary>The supplied password could not verify the member. For ZipCrypto, corruption can produce the same result.</summary>
+        PasswordRejected
     }
 
     /// <summary>Integrity evidence established by a successful verification.</summary>
@@ -26,8 +30,8 @@ namespace OfficeIMO.Archives {
     /// <summary>A structured outcome retaining the authored source identity.</summary>
     public sealed class ArchiveMemberVerification {
         internal ArchiveMemberVerification(ArchiveInspectionEntry entry, ArchiveVerificationStatus status, string? code, string? message,
-            ArchiveIntegrityChecks checks = ArchiveIntegrityChecks.None) {
-            Entry = entry; Status = status; Code = code; Message = message; IntegrityChecks = checks;
+            ArchiveIntegrityChecks checks = ArchiveIntegrityChecks.None, long? errorOffset = null) {
+            Entry = entry; Status = status; Code = code; Message = message; IntegrityChecks = checks; ErrorOffset = errorOffset;
         }
         /// <summary>The original immutable inventory entry.</summary>
         public ArchiveInspectionEntry Entry { get; }
@@ -39,6 +43,8 @@ namespace OfficeIMO.Archives {
         public string? Code { get; }
         /// <summary>Diagnostic detail, or null on success. Do not classify failures by this text.</summary>
         public string? Message { get; }
+        /// <summary>Zero-based decoder input offset where a format error was reported, when available.</summary>
+        public long? ErrorOffset { get; }
     }
 
     /// <summary>Detached outcomes and cumulative resource usage. Cancellation and resource failures throw instead of returning a partial report.</summary>

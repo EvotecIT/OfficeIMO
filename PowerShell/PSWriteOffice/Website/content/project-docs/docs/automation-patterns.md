@@ -22,6 +22,18 @@ PSWriteOffice publishes aliases for a compact DSL, but canonical commands make l
 
 For existing files, collect preflight, capability, signature, compliance, accessibility, or format-detection evidence before changing the document. Write to a new path during development and reopen the result through the same engine.
 
+## Inspect and extract archives
+
+`Get-OfficeArchive` lists members in archive order. Add `-Verify` to read selected payloads in full and run the available integrity checks. Inspect `IntegrityChecks` on each result to see which checks passed. A plain TAR can report `Verified` with only `Structure` checks. Use the inventory's zero-based `Ordinal` values to select specific members, including members that share an authored name.
+
+```powershell
+Get-Item -LiteralPath ./documents.zip | Get-OfficeArchive
+Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0
+Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'reports/monthly.csv'
+```
+
+`Expand-OfficeArchive` publishes verified content to an absent or empty destination directory. Pass exact, case-sensitive relative file paths to `-Entry`, using forward slashes even on Windows. Names with no match are skipped. The extractor validates every discovered member path before applying the selection. Omit `-Entry` to select all members. Extraction fails if a selected member has an unsupported type. To skip TAR symbolic links with valid member names, list the regular files explicitly. Use `-WhatIf` to preview publication or `-Confirm` to request confirmation before extraction.
+
 ## Treat conversion as a result
 
 Keep the source, destination, diagnostics, warnings, and any fidelity policy together. A successful file write does not by itself prove that complex layout or unsupported features were preserved.
