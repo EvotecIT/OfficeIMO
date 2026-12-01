@@ -69,7 +69,7 @@ namespace OfficeIMO.Word {
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeTableAnchors,
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterTableAnchors,
             Dictionary<string, OfficeXmlNode> appendedDeletedTables) {
-            OfficeXmlNode deletedTable = sourceEntry.Table.Clone();
+            OfficeXmlNode deletedTable = sourceEntry.Table.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceEntry.Table, deletedTable);
             RewriteTableWithTrackedText(deletedTable, trackInserted: false, options);
             RemoveEmptyWordColorAttributes(deletedTable);
@@ -103,7 +103,7 @@ namespace OfficeIMO.Word {
             }
 
             if (appendedDeletedTables.TryGetValue(sourceEntry.PartKey, out OfficeXmlNode previousAppended)) {
-                deletedTable = previousAppended.InsertAfterSelf(deletedTable);
+                deletedTable = InsertRedlineCopy(previousAppended.Parent, deletedTable, previousAppended.NextSibling);
             } else {
                 deletedTable = AppendRedlineTable(targetContainer, deletedTable);
             }
@@ -172,9 +172,9 @@ namespace OfficeIMO.Word {
 
         private static void InsertBeforeTableAnchor(OfficeXmlNode anchorTable, OfficeXmlNode deletedTable, Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeTableAnchors) {
             if (insertedBeforeTableAnchors.TryGetValue(anchorTable, out OfficeXmlNode previousInserted)) {
-                deletedTable = previousInserted.InsertAfterSelf(deletedTable);
+                deletedTable = InsertRedlineCopy(previousInserted.Parent, deletedTable, previousInserted.NextSibling);
             } else {
-                deletedTable = anchorTable.Parent.InsertBefore(deletedTable, anchorTable);
+                deletedTable = InsertRedlineCopy(anchorTable.Parent, deletedTable, anchorTable);
             }
 
             insertedBeforeTableAnchors[anchorTable] = deletedTable;
@@ -182,9 +182,9 @@ namespace OfficeIMO.Word {
 
         private static void InsertAfterTableAnchor(OfficeXmlNode anchorTable, OfficeXmlNode deletedTable, Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterTableAnchors) {
             if (insertedAfterTableAnchors.TryGetValue(anchorTable, out OfficeXmlNode previousInserted)) {
-                deletedTable = previousInserted.InsertAfterSelf(deletedTable);
+                deletedTable = InsertRedlineCopy(previousInserted.Parent, deletedTable, previousInserted.NextSibling);
             } else {
-                deletedTable = anchorTable.InsertAfterSelf(deletedTable);
+                deletedTable = InsertRedlineCopy(anchorTable.Parent, deletedTable, anchorTable.NextSibling);
             }
 
             insertedAfterTableAnchors[anchorTable] = deletedTable;
@@ -194,11 +194,11 @@ namespace OfficeIMO.Word {
             if (targetContainer.Is(W, "body")) {
                 OfficeXmlNode sectionProperties = targetContainer.Children(W, "sectPr").Last();
                 if (!sectionProperties.IsNone) {
-                    return targetContainer.InsertBefore(deletedTable, sectionProperties);
+                    return InsertRedlineCopy(targetContainer, deletedTable, sectionProperties);
                 }
             }
 
-            return targetContainer.Append(deletedTable);
+            return InsertRedlineCopy(targetContainer, deletedTable);
         }
 
         private static OfficeXmlNode GetRedlineContainerByPartKey(WordPackageView document, string partKey) {
@@ -372,9 +372,9 @@ namespace OfficeIMO.Word {
         private static void InsertNestedTableIntoCell(OfficeXmlNode targetCell, OfficeXmlNode deletedTable) {
             OfficeXmlNode trailingParagraph = targetCell.Children(W, "p").Last();
             if (!trailingParagraph.IsNone && string.IsNullOrWhiteSpace(InnerText(trailingParagraph))) {
-                targetCell.InsertBefore(deletedTable, trailingParagraph);
+                InsertRedlineCopy(targetCell, deletedTable, trailingParagraph);
             } else {
-                targetCell.Append(deletedTable);
+                InsertRedlineCopy(targetCell, deletedTable);
             }
 
             if (!targetCell.LastChild.Is(W, "p")) {

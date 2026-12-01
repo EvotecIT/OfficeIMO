@@ -78,120 +78,63 @@ namespace OfficeIMO.Word {
             WordComparisonOptions? options) {
             options ??= WordComparisonOptions.Default;
 
-            ComparedDocument source = ComparedDocument.Open(sourceDocument, options);
-            ComparedDocument target = ComparedDocument.Open(targetDocument, options);
+            WordPackageView source = WordPackageView.For(sourceDocument);
+            WordPackageView target = WordPackageView.For(targetDocument);
             WordComparisonResult result = new(sourceLabel, targetLabel);
             var numberingStyleCatalogs = new ParagraphNumberingStyleCatalogCache();
             AnalyzeKnownComparisonLimitations(
-                source.Package,
-                target.Package,
+                source,
+                target,
                 result,
                 options,
                 new ComparisonWorkBudget(MaxComparisonDisclosureWorkUnits),
                 numberingStyleCatalogs);
             var comparisonWorkBudget = new ComparisonWorkBudget(MaxComparisonTextWorkUnits);
-            AnalyzeParagraphs(source.Package, target.Package, result, options, comparisonWorkBudget);
+            AnalyzeParagraphs(source, target, result, options, comparisonWorkBudget);
             if (options.CompareFields) {
-                AnalyzeFields(source, target, result, options);
+                AnalyzeFields(sourceDocument, targetDocument, result, options);
             }
 
             if (options.CompareContentControls) {
-                AnalyzeContentControls(source.Package, target.Package, result, options);
+                AnalyzeContentControls(source, target, result, options);
             }
 
             if (options.CompareBookmarks) {
-                AnalyzeBookmarks(source.Package, target.Package, result, options);
+                AnalyzeBookmarks(source, target, result, options);
             }
 
             if (options.CompareHyperlinks) {
-                AnalyzeHyperlinks(source.Package, target.Package, result, options);
+                AnalyzeHyperlinks(source, target, result, options);
             }
 
             if (options.CompareLists) {
-                AnalyzeLists(source.Package, target.Package, result, options, numberingStyleCatalogs);
+                AnalyzeLists(source, target, result, options, numberingStyleCatalogs);
             }
 
             if (options.CompareComments) {
-                AnalyzeComments(source, target, result, options);
+                AnalyzeComments(sourceDocument, targetDocument, result, options);
             }
 
             if (options.CompareRevisions) {
-                AnalyzeRevisions(source, target, result, options);
+                AnalyzeRevisions(sourceDocument, targetDocument, result, options);
             }
 
-            AnalyzeTables(source.Package, target.Package, result, options, comparisonWorkBudget);
+            AnalyzeTables(source, target, result, options, comparisonWorkBudget);
             if (options.CompareImages) {
-                AnalyzeImages(source.Package, target.Package, result);
+                AnalyzeImages(source, target, result);
             }
 
             if (options.CompareShapes) {
-                AnalyzeShapes(source.Package, target.Package, result, options);
+                AnalyzeShapes(source, target, result, options);
             }
 
             if (options.CompareBlockOrder) {
-                AnalyzeBlockOrder(source.Package, target.Package, result, options);
+                AnalyzeBlockOrder(source, target, result, options);
             }
 
             ApplyScopeFilters(result, options);
             result.SortFindingsByDocumentOrder();
             return result;
-        }
-
-        /// <summary>
-        /// A document being compared and its package as the comparer reads it. A document that works without the SDK
-        /// keeps doing so unless it holds fields or review markup, which the engine's field and review inventories read
-        /// through the SDK; such a document opens it before any part is read, so every element read comes from one layer.
-        /// </summary>
-        private sealed class ComparedDocument {
-            private ComparedDocument(WordDocument document, WordPackageView package, bool inspectsFields, bool inspectsReview) {
-                Document = document;
-                Package = package;
-                InspectsFields = inspectsFields;
-                InspectsReview = inspectsReview;
-            }
-
-            internal WordDocument Document { get; }
-
-            internal WordPackageView Package { get; }
-
-            /// <summary>Whether the document may hold fields; one that can't has none to inspect.</summary>
-            internal bool InspectsFields { get; }
-
-            /// <summary>Whether the document may hold comments or tracked revisions; one that can't has none to inspect.</summary>
-            internal bool InspectsReview { get; }
-
-            internal static ComparedDocument Open(WordDocument document, WordComparisonOptions options) {
-                bool inspectsFields = true;
-                bool inspectsReview = true;
-                if (document.IsSdkDeferred) {
-                    WordPackageView owned = WordPackageView.For(document);
-                    inspectsFields = options.CompareFields && HasFieldMarkup(owned);
-                    inspectsReview = (options.CompareComments || options.CompareRevisions) && HasReviewMarkup(owned);
-                    if (inspectsFields || inspectsReview) {
-                        document.OpenSdkPackage(inspectsFields ? "Document comparison: fields" : "Document comparison: review markup");
-                    }
-                }
-
-                return new ComparedDocument(document, WordPackageView.For(document), inspectsFields, inspectsReview);
-            }
-
-            private static bool HasFieldMarkup(WordPackageView package) =>
-                package.Main is { } mainPart && WordFieldInventory.EnumerateFieldRoots(mainPart).Any(root =>
-                    Descendants(root.Root).Any(element => element.NamespaceId == W &&
-                        element.LocalName is "fldSimple" or "fldChar" or "instrText" or "delInstrText"));
-
-            private static bool HasReviewMarkup(WordPackageView package) {
-                if (package.Main is not { } mainPart) return false;
-                if (mainPart.FirstPart(WordPackageView.CommentsRelationshipType) != null) return true;
-                return WordFieldInventory.EnumerateFieldRoots(mainPart).Any(root =>
-                    // The review inventory reads revision markup by local name, in any namespace.
-                    Descendants(root.Root).Any(element => IsReviewMarkupName(element.LocalName)));
-            }
-
-            private static bool IsReviewMarkupName(string localName) =>
-                localName is "ins" or "del" or "moveFrom" or "moveTo" or "cellIns" or "cellDel" or "cellMerge"
-                    or "moveFromRangeStart" or "moveToRangeStart" or "commentRangeStart" or "commentReference"
-                || localName.EndsWith("Change", StringComparison.Ordinal);
         }
 
         private static void ApplyScopeFilters(WordComparisonResult result, WordComparisonOptions options) {

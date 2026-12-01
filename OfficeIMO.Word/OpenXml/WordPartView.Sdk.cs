@@ -269,24 +269,6 @@ internal sealed partial class WordPackageView {
     internal static void ReassignDrawingIds(object sdkDocument, OfficeXmlNode element) =>
         WordDrawingIdAllocator.Reassign((WordprocessingDocument)sdkDocument, (DocumentFormat.OpenXml.OpenXmlElement)element.SdkElement!);
 
-    /// <summary>
-    /// Copies <paramref name="target"/>'s package into a new document for an in-place redline, as the target stands,
-    /// with its table grid normalization state.
-    /// </summary>
-    internal static WordDocument CloneForRedline(WordDocument target) {
-        using var snapshot = new MemoryStream();
-        using (WordPackageSnapshot.Clone(target._wordprocessingDocument, snapshot)) { }
-        snapshot.Position = 0;
-        WordDocument document = WordDocument.LoadPackageSnapshot(snapshot, target._wordprocessingDocument);
-        try {
-            WordTable.CopyPackageGridNormalizationState(For(target), For(document));
-            return document;
-        } catch {
-            document.Dispose();
-            throw;
-        }
-    }
-
     // ---- Elements behind engine objects --------------------------------------------------------------------
 
     internal static OfficeXmlNode ElementOf(WordParagraph paragraph) => OfficeXmlNode.FromSdk(paragraph._paragraph);
