@@ -30,6 +30,26 @@ namespace OfficeIMO.Excel {
             });
         }
 
+        /// <summary>Reads a value of the saved pivot table whose location overlaps the range.</summary>
+        internal ExcelPivotDataLookup ReadSavedPivotDataAt(int top, int left, int bottom, int right, string dataField,
+            Dictionary<string, object?> criteria, out ExcelCellData value) {
+            value = null!;
+            ExcelPartRef selected = default;
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot)) {
+                if (!ExcelA1.TryParseRange(part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Location?.Reference ?? "", out int r1, out int c1, out int r2, out int c2)
+                    || top > r2 || bottom < r1 || left > c2 || right < c1) continue;
+                if (selected.Exists) return ExcelPivotDataLookup.NotFound;
+                selected = part;
+            }
+            if (selected.IsNone) return ExcelPivotDataLookup.NotFound;
+            try {
+                value = ReadSavedPivotData(selected, dataField, criteria);
+            } catch (NotSupportedException) {
+                return ExcelPivotDataLookup.Unsupported;
+            }
+            return ExcelPivotDataLookup.Found;
+        }
+
         private static ExcelCellData PivotLookupReferenceError() => new(ExcelCellDataKind.Error, "#REF!", cachedText: "#REF!");
 
         private ExcelCellData ReadSavedPivotData(ExcelPartRef part, string dataField, Dictionary<string, object?> criteria) {
