@@ -1,8 +1,4 @@
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using OfficeIMO.Core.Internal;
-using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {

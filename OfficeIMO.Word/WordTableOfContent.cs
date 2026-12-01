@@ -383,7 +383,7 @@ namespace OfficeIMO.Word {
         /// <param name="style">Template identifier to retrieve.</param>
         private static SdtBlock PrepareTemplate(WordDocument document, WordTableOfContentsStyle style) {
             var block = GetStyle(style);
-            document.AssignNewSdtIds(block);
+            document.AssignNewSdtIds(OfficeXmlNode.FromSdk(block));
             return block;
         }
 

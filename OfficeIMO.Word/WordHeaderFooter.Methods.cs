@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
         internal List<WordParagraph> AppendSdkPageNumberTemplate(WordDocument document, string templateName) {
             SdtBlock block = WordEmbeddedMarkup.CreateBuildingBlock(WordEmbeddedMarkup.PageNumbers, templateName, "style");
             document.EnsureContentStyleDefinitions(block);
-            document.AssignNewSdtIds(block);
+            document.AssignNewSdtIds(OfficeXmlNode.FromSdk(block));
             WordDrawingIdAllocator.Reassign(document, block);
             WordPageNumber.DeclareGalleryNamespaces(OfficeXmlNode.FromSdk(block));
             List<WordParagraph> paragraphs = WordSection.ConvertParagraphsToWordParagraphs(document,

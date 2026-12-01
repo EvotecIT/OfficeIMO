@@ -582,11 +582,11 @@ internal static class WordConverterNodes {
 
     /// <summary>The ordinary footnote with this identifier, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode FindFootnoteNode(this WordDocument? document, long? referenceId) =>
-        Wrap(WordNoteResolver.FindFootnote(Main(document), referenceId));
+        document == null ? default : WordNoteResolver.Find(document, "footnote", referenceId);
 
     /// <summary>The ordinary endnote with this identifier, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode FindEndnoteNode(this WordDocument? document, long? referenceId) =>
-        Wrap(WordNoteResolver.FindEndnote(Main(document), referenceId));
+        document == null ? default : WordNoteResolver.Find(document, "endnote", referenceId);
 
     /// <summary>Whether a <c>w:footnote</c> or <c>w:endnote</c> is an ordinary note rather than a separator story.</summary>
     internal static bool IsOrdinaryNote(OfficeXmlNode note) =>

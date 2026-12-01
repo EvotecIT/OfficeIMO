@@ -34,7 +34,8 @@ public partial class WordPageNumber {
                 OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
                 return new OfficeXmlNode(tree, tree.Root);
             })).Value;
-            if (CanInsertOwnedTemplate(model, template)) {
+            if (CanInsertOwnedTemplate(template)) {
+                document.EnsureContentStyleDefinitions(template);
                 OfficeXmlTree storyTree = root.Tree!;
                 var block = new OfficeXmlNode(storyTree, storyTree.ImportElement(template.Tree!, template.Node));
                 document.AssignNewSdtIds(block);
@@ -53,11 +54,9 @@ public partial class WordPageNumber {
         _wordParagraph = _listParagraphs[0];
     }
 
-    private static bool CanInsertOwnedTemplate(WordPackageModel model, OfficeXmlNode template) {
+    private static bool CanInsertOwnedTemplate(OfficeXmlNode template) {
         foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(template)) {
             if (node.Is(W, "sdt") || node.Is(W, "hyperlink")) return false;
-            if ((node.Is(W, "pStyle") || node.Is(W, "rStyle") || node.Is(W, "tblStyle")) &&
-                node.Attribute(W, "val") is { } style && !model.Styles.DefinesWithDependencies(style)) return false;
         }
         return true;
     }
