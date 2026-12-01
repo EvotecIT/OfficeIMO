@@ -184,7 +184,7 @@ public sealed partial class PdfContentBuilder {
     /// <summary>Adds a paragraph inside a styled panel.</summary>
     /// <param name="build">Paragraph content builder.</param>
     /// <param name="style">Panel style (padding, background, border, etc.).</param>
-    /// <param name="align">Paragraph alignment. The default, Start, is the right edge for a paragraph whose first strong character is right-to-left.</param>
+    /// <param name="align">Paragraph alignment; Left by default. Start places a paragraph whose first strong character is right-to-left at the right edge.</param>
     /// <param name="color">Optional text colour.</param>
     public PdfContentBuilder AddPanelParagraph(System.Action<PdfParagraph> build, PdfPanelStyle? style = null, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null) { _doc.PanelParagraph(build, style, align, color); return this; }
     /// <summary>Adds a styled element while preserving its paragraphs, tables, links, and semantic structure.</summary>

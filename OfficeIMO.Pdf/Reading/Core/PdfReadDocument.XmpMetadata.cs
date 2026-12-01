@@ -130,6 +130,26 @@ internal sealed partial class PdfReadDocument {
         byteOrderMark: false,
         throwOnInvalidBytes: true);
 
+    /// <summary>
+    /// Expanded names (<c>{namespace}local</c>) of the properties every <c>rdf:Description</c> declares, as child
+    /// elements or shorthand attributes; null when the packet is missing or not well formed.
+    /// </summary>
+    internal static HashSet<string>? GetXmpPropertyNames(string? rawXml) {
+        XDocument? document = TryParseXml(rawXml, CancellationToken.None);
+        if (document is null) return null;
+        XName description = XName.Get("Description", RdfNamespaceUri);
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (XElement element in document.Descendants(description)) {
+            foreach (XElement property in element.Elements()) names.Add(property.Name.ToString());
+            foreach (XAttribute attribute in element.Attributes()) {
+                if (attribute.IsNamespaceDeclaration || attribute.Name.NamespaceName.Length == 0 ||
+                    attribute.Name.NamespaceName == RdfNamespaceUri) continue;
+                names.Add(attribute.Name.ToString());
+            }
+        }
+        return names;
+    }
+
     private static XDocument? TryParseXml(string? rawXml, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(rawXml)) {

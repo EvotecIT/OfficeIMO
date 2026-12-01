@@ -10,7 +10,7 @@ internal static partial class PdfWriter {
             var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, frame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
                 frame.FirstLineWidth, frame.FirstLineX - frame.X, GetParagraphTabStopWidth(style), currentOpts,
                 style?.TabStops.ToArray(), lineSpacing: style?.LineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.UseWordJustificationSpacing == true && paragraph.Align == OfficeAlignment.Justify ? style.JustificationMode : null, cancellationToken: cancellationToken);
-            var captured = new RichParagraphBlock(paragraph.Runs, paragraph.Align, paragraph.DefaultColor, style);
+            var captured = new RichParagraphBlock(paragraph.Runs, paragraph, style);
             for (int index = 0; index < wrapped.Lines.Count; index++) {
                 if (units.Count >= MaximumTextLayoutLines) throw new InvalidDataException("Footnote flow exceeded the 100,000-fragment limit.");
                 double advance = Math.Max(wrapped.LineHeights[index], GetRichLineFrameFitHeight(wrapped.Lines[index], wrapped.LineHeights[index]));

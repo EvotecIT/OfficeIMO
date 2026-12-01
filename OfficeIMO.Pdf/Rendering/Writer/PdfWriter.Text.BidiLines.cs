@@ -35,8 +35,18 @@ internal static partial class PdfWriter {
         return levels;
     }
 
-    private static int? ResolveRichParagraphBidiLevel(List<List<RichSeg>> lines) =>
-        ResolveRichParagraphBidiLevel(lines, 0, lines.Count);
+    // Levels for rewrapped remaining lines. When the first remaining line continues a paragraph that
+    // started earlier, that paragraph keeps the level it resolved to; a level-less (left-to-right only)
+    // start becomes level 0 once right-to-left text appears in the remainder.
+    private static int?[] ResolveContinuedRichParagraphBidiLevels(List<List<RichSeg>> lines, int? continuedLevel, bool continues) {
+        int?[] levels = ResolveRichParagraphBidiLevels(lines);
+        if (!continues) return levels;
+        for (int index = 0; index < lines.Count; index++) {
+            levels[index] = continuedLevel ?? (levels[index].HasValue ? 0 : null);
+            if (lines[index].Any(segment => segment.EndsWithHardBreak)) break;
+        }
+        return levels;
+    }
 
     private static int? ResolveRichParagraphBidiLevel(List<List<RichSeg>> lines, int start, int count) {
         bool rightToLeft = false;

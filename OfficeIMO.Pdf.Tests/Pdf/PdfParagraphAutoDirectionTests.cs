@@ -34,11 +34,31 @@ public class PdfParagraphAutoDirectionTests {
         Assert.InRange(letters.Min(static letter => letter.StartBaseLine.X) - left, -Tolerance, Tolerance);
     }
 
-    private static (Letter[] Letters, double Left, double Right) Render(string text, OfficeAlignment? align) {
+    [Fact]
+    public void ParagraphContinuedOnTheNextPageKeepsItsRightToLeftStart() {
+        // The paragraph starts with Hebrew, so its Latin continuation on page 2 still ends at the right margin.
+        string text = Hebrew + string.Concat(Enumerable.Repeat(" AAAA", 4000));
+        PdfCreateOptions options = CreateOptions();
+        PdfDocument document = PdfDocument.Create(options);
+        document.AddParagraph(text);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        Assert.True(pdf.NumberOfPages > 1);
+        double right = options.PageWidth.ToPoints() - options.MarginRight.ToPoints();
+        Letter[] continuation = pdf.GetPage(2).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        Assert.InRange(right - continuation.Max(static letter => letter.EndBaseLine.X), -Tolerance, Tolerance);
+    }
+
+    private static PdfCreateOptions CreateOptions() {
         var options = new PdfCreateOptions()
             .UseFontFamily(new PdfEmbeddedFontFamily("Auto Direction",
                 ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 0x05D0, 0x05D1, 0x05D2, 0x05D3)));
         options.TextShapingMode = PdfTextShapingMode.UnicodeScalar;
+        return options;
+    }
+
+    private static (Letter[] Letters, double Left, double Right) Render(string text, OfficeAlignment? align) {
+        PdfCreateOptions options = CreateOptions();
         PdfDocument document = PdfDocument.Create(options);
         if (align.HasValue) document.AddParagraph(text, align.Value);
         else document.AddParagraph(text);

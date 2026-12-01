@@ -271,10 +271,14 @@ internal static partial class PdfRewritePreservation {
 
         CompareString(issues, "XmpMetadata.Subtype", original.Subtype, rewritten.Subtype);
         CompareString(issues, "XmpMetadata.Filter", original.Filter, rewritten.Filter);
-        // An allowed field change rewrites the packet, so its size is only stable when nothing may change.
-        bool fixedPacket = options.AllowedMetadataChanges.Count == 0;
-        CompareCounts(issues, "XmpMetadata.StreamSizeBytes", original.StreamSizeBytes, rewritten.StreamSizeBytes, fixedPacket);
-        CompareCounts(issues, "XmpMetadata.DecodedSizeBytes", original.DecodedSizeBytes, rewritten.DecodedSizeBytes, fixedPacket);
+        // An allowed field that really changed rewrites the packet, so its size can change; every property
+        // outside the allowed fields must still be there. Otherwise the packet must keep its exact size.
+        if (HasChangedAllowedXmpField(original, rewritten, options)) {
+            CompareXmpProperties(issues, original, rewritten, options);
+        } else {
+            CompareCounts(issues, "XmpMetadata.StreamSizeBytes", original.StreamSizeBytes, rewritten.StreamSizeBytes, true);
+            CompareCounts(issues, "XmpMetadata.DecodedSizeBytes", original.DecodedSizeBytes, rewritten.DecodedSizeBytes, true);
+        }
         CompareStringList(issues, "XmpMetadata.UnsupportedFilters", original.UnsupportedFilters, rewritten.UnsupportedFilters);
         CompareNullableBoolean(issues, "XmpMetadata.IsWellFormedXml", original.IsWellFormedXml, rewritten.IsWellFormedXml);
         CompareXmpMetadataField(issues, options, "Title", "Title", original.Title, rewritten.Title);
@@ -291,6 +295,34 @@ internal static partial class PdfRewritePreservation {
         CompareString(issues, "XmpMetadata.ElectronicInvoiceVersion", original.ElectronicInvoiceVersion, rewritten.ElectronicInvoiceVersion);
         CompareString(issues, "XmpMetadata.ElectronicInvoiceConformanceLevel", original.ElectronicInvoiceConformanceLevel, rewritten.ElectronicInvoiceConformanceLevel);
     }
+
+    private static bool HasChangedAllowedXmpField(PdfXmpMetadataInfo original, PdfXmpMetadataInfo rewritten, PdfRewritePreservationOptions options) {
+        bool Changed(string allowedField, string? before, string? after) =>
+            options.AllowedMetadataChanges.Contains(allowedField) && !string.Equals(before, after, StringComparison.Ordinal);
+        return Changed("Title", original.Title, rewritten.Title) ||
+            Changed("Author", original.Creator, rewritten.Creator) ||
+            Changed("Subject", original.Description, rewritten.Description) ||
+            Changed("Keywords", original.Keywords, rewritten.Keywords) ||
+            options.AllowedMetadataChanges.Contains("Keywords") && !original.Subjects.SequenceEqual(rewritten.Subjects, StringComparer.Ordinal);
+    }
+
+    private static void CompareXmpProperties(List<PdfRewritePreservationIssue> issues, PdfXmpMetadataInfo original, PdfXmpMetadataInfo rewritten, PdfRewritePreservationOptions options) {
+        System.Collections.Generic.HashSet<string>? before = PdfReadDocument.GetXmpPropertyNames(original.RawXml);
+        if (before is null) return;
+        System.Collections.Generic.HashSet<string> after = PdfReadDocument.GetXmpPropertyNames(rewritten.RawXml) ?? new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        foreach (string property in before.OrderBy(static name => name, StringComparer.Ordinal)) {
+            if (after.Contains(property) || IsAllowedXmpProperty(property, options)) continue;
+            issues.Add(CreateIssue("XmpMetadata.Properties", property, "(missing)"));
+        }
+    }
+
+    private static bool IsAllowedXmpProperty(string property, PdfRewritePreservationOptions options) => property switch {
+        "{http://purl.org/dc/elements/1.1/}title" => options.AllowedMetadataChanges.Contains("Title"),
+        "{http://purl.org/dc/elements/1.1/}creator" => options.AllowedMetadataChanges.Contains("Author"),
+        "{http://purl.org/dc/elements/1.1/}description" => options.AllowedMetadataChanges.Contains("Subject"),
+        "{http://purl.org/dc/elements/1.1/}subject" or "{http://ns.adobe.com/pdf/1.3/}Keywords" => options.AllowedMetadataChanges.Contains("Keywords"),
+        _ => false
+    };
 
     private static void CompareXmpMetadataField(List<PdfRewritePreservationIssue> issues, PdfRewritePreservationOptions options, string fieldName, string allowedMetadataFieldName, string? expected, string? actual) {
         if (options.AllowedMetadataChanges.Contains(allowedMetadataFieldName) || string.Equals(expected, actual, StringComparison.Ordinal)) {

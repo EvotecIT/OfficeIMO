@@ -159,11 +159,12 @@ internal static partial class PdfWriter {
         };
     }
 
-    // Layout has recorded every painted glyph by now, so this sees exactly what ToUnicode will be built from.
-    private static (string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)[] CollectUnmappedGlyphs(
+    // Sections whose font bytes and shaping context match share one emitted font object, and its ToUnicode
+    // map merges their usage, so a glyph is unmapped only when no program in that group gives it text.
+    // The writer calls this once before serialization and again after header, footer and watermark text is built.
+    internal static (string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)[] CollectUnmappedGlyphs(
         System.Collections.Generic.IEnumerable<PdfGeneratedFontComplianceEvidence> fontUsages) {
-        var unmapped = new System.Collections.Generic.List<(string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)>();
-        var seen = new System.Collections.Generic.HashSet<object>(ReferenceEqualityComparer.Instance);
+        var groups = new System.Collections.Generic.List<(byte[] Data, PdfCreateOptions Options, System.Collections.Generic.List<object> Programs)>();
         foreach (PdfGeneratedFontComplianceEvidence usage in fontUsages) {
             PdfTrueTypeFontProgram? trueType = null;
             PdfOpenTypeCffFontProgram? cff = null;
@@ -180,12 +181,42 @@ internal static partial class PdfWriter {
                 continue;
             }
             object? program = (object?)trueType ?? cff;
-            if (program == null || !seen.Add(program)) continue;
-            System.Collections.Generic.IReadOnlyList<int> glyphIds = trueType?.GetUnmappedUsedGlyphIds() ?? cff!.GetUnmappedUsedGlyphIds();
-            if (glyphIds.Count > 0) unmapped.Add((trueType?.FontName ?? cff!.FontName, glyphIds));
+            if (program == null) continue;
+            byte[] data = trueType?.FontDataForInspection ?? cff!.FontDataForInspection;
+            int groupIndex = groups.FindIndex(group => ReferenceEquals(group.Data, data) && SharesShapingContext(group.Options, usage.Options));
+            if (groupIndex < 0) {
+                groups.Add((data, usage.Options, new System.Collections.Generic.List<object> { program }));
+            } else if (!groups[groupIndex].Programs.Exists(existing => ReferenceEquals(existing, program))) {
+                groups[groupIndex].Programs.Add(program);
+            }
+        }
+
+        var unmapped = new System.Collections.Generic.List<(string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)>();
+        foreach ((_, _, System.Collections.Generic.List<object> programs) in groups) {
+            var glyphIds = new System.Collections.Generic.SortedSet<int>();
+            foreach (object program in programs) {
+                System.Collections.Generic.IReadOnlyList<int> candidates = program is PdfTrueTypeFontProgram trueType
+                    ? trueType.GetUnmappedUsedGlyphIds() : ((PdfOpenTypeCffFontProgram)program).GetUnmappedUsedGlyphIds();
+                foreach (int glyphId in candidates) {
+                    if (!programs.Exists(other => other is PdfTrueTypeFontProgram otherTrueType
+                        ? otherTrueType.HasUnicodeText(glyphId) : ((PdfOpenTypeCffFontProgram)other).HasUnicodeText(glyphId))) {
+                        glyphIds.Add(glyphId);
+                    }
+                }
+            }
+            if (glyphIds.Count == 0) continue;
+            object first = programs[0];
+            unmapped.Add((first is PdfTrueTypeFontProgram named ? named.FontName : ((PdfOpenTypeCffFontProgram)first).FontName, glyphIds.ToArray()));
         }
         return unmapped.ToArray();
     }
+
+    private static bool SharesShapingContext(PdfCreateOptions left, PdfCreateOptions right) =>
+        ReferenceEquals(left, right) ||
+        left.TextShapingModeSnapshot == right.TextShapingModeSnapshot &&
+        ReferenceEquals(left.TextShapingProviderSnapshot, right.TextShapingProviderSnapshot) &&
+        string.Equals(left.Language, right.Language, StringComparison.Ordinal) &&
+        left.DefaultTextFeatureSettings.Equals(right.DefaultTextFeatureSettings);
 
     private static bool UsesLayoutFontResource(LayoutResult layout, LayoutResult.Page page, byte[] pageContent, string resourceName) {
         string qualifiedName = "/" + resourceName;

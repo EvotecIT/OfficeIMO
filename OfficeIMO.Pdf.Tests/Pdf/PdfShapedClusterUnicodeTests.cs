@@ -43,6 +43,27 @@ public class PdfShapedClusterUnicodeTests {
         Assert.Contains(first.ToString(CultureInfo.InvariantCulture), exception.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void PdfUaRefusesUnmappedGlyphsInHeaderText() {
+        (int first, int second) = FindGlyphsOutsideCmap();
+        var provider = new ClusterProvider(Text, new[] {
+            Continuation(first),
+            Continuation(second)
+        });
+        var options = new PdfCreateOptions { CompressContentStreams = false }
+            .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family, LoadFont()))
+            .SetTextShapingProvider(provider)
+            .UsePdfUa(PdfComplianceProfile.PdfUa1, "en-US");
+        PdfDocument document = PdfDocument.Create(options)
+            .Header(header => header.FontFamily(Family).Text(Text))
+            .Paragraph(paragraph => paragraph.AddText("Body").SetFontFamily(Family));
+        document.Meta(title: "Shaped header");
+
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => document.ToBytes());
+
+        Assert.Contains("glyph-unicode-mapping", exception.Message, StringComparison.Ordinal);
+    }
+
     private static PdfDocument CreateDocument(IOfficeTextShapingProvider provider) {
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family, LoadFont()))

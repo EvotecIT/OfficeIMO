@@ -115,6 +115,32 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void HtmlPdfAccessibilityValidator_RenderResultReportsMissingSourceLanguage() {
+        HtmlConversionDocument source = HtmlConversionDocument.Parse("<main><h1>No language</h1></main>");
+        HtmlPdfRenderRequestResult rendered = source.RenderToPdfResult(
+            HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
+
+        HtmlPdfAccessibilityValidationResult result = HtmlPdfAccessibilityValidator.Validate(rendered);
+
+        Assert.False(result.IsValid);
+        Assert.Single(result.Issues, issue => issue.Code == "HtmlPdfAccessibilityLanguageMissing");
+    }
+
+    [Fact]
+    public void HtmlPdfAccessibilityValidator_NamesBothMissingLanguagesInOneIssue() {
+        HtmlConversionDocument source = HtmlConversionDocument.Parse("<main><h1>No language</h1></main>");
+        OfficeIMO.Pdf.PdfDocument untagged = OfficeIMO.Pdf.PdfDocument.Create(new OfficeIMO.Pdf.PdfCreateOptions());
+        untagged.AddParagraph("Untagged");
+        byte[] pdf = untagged.ToBytes();
+
+        HtmlPdfAccessibilityValidationResult result = HtmlPdfAccessibilityValidator.Validate(source, pdf);
+
+        HtmlPdfAccessibilityIssue language = Assert.Single(result.Issues, issue => issue.Code == "HtmlPdfAccessibilityLanguageMissing");
+        Assert.Contains("source", language.Message, StringComparison.Ordinal);
+        Assert.Contains("PDF catalog", language.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void HtmlPdfAccessibilityValidator_ReportsExplicitlyUntaggedOutput() {
         var options = new HtmlPdfExportOptions {
             PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions {

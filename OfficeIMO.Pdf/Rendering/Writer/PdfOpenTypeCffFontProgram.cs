@@ -429,14 +429,21 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         lock (_usageLock) {
             List<int>? unmapped = null;
             foreach (int glyphId in _usedGlyphIds) {
-                if (glyphId <= 0) continue;
-                if (_textPins.TryGetPinned(glyphId, out _) || _canonicalGlyphText.TryGet(glyphId, out _) ||
-                    _usedGlyphToUnicode.ContainsKey(glyphId) || _clusterGlyphText.ContainsKey(glyphId)) continue;
+                if (glyphId <= 0 || HasUnicodeTextUnderLock(glyphId)) continue;
                 (unmapped ??= new List<int>()).Add(glyphId);
             }
             return unmapped ?? (IReadOnlyList<int>)Array.Empty<int>();
         }
     }
+
+    /// <summary>Whether this program's usage gives the glyph ToUnicode text, so a font object sharing it maps the glyph.</summary>
+    internal bool HasUnicodeText(int glyphId) {
+        lock (_usageLock) return HasUnicodeTextUnderLock(glyphId);
+    }
+
+    private bool HasUnicodeTextUnderLock(int glyphId) =>
+        _textPins.TryGetPinned(glyphId, out _) || _canonicalGlyphText.TryGet(glyphId, out _) ||
+        _usedGlyphToUnicode.ContainsKey(glyphId) || _clusterGlyphText.ContainsKey(glyphId);
 
     internal void RecordGlyphUsage(int glyphId, int unicodeScalar) {
         lock (_usageLock) {

@@ -1485,6 +1485,14 @@ internal static partial class PdfWriter {
         if (pdfAIdentification?.Part != 4) {
             infoId = AddObject(objects, PdfInfoDictionaryBuilder.Build(title, author, subject, keywords, opts.TrappingStatus, pdfXIdentification, pdfXProductionMetadata));
         }
+        // Header, footer and watermark text records its glyphs while pages are written, after the first check.
+        if (complianceEvidence.UnmappedGlyphs.Count == 0) {
+            var unmappedGlyphs = CollectUnmappedGlyphs(complianceEvidence.FontUsages);
+            if (unmappedGlyphs.Length > 0) {
+                complianceEvidence.UnmappedGlyphs = unmappedGlyphs;
+                PdfComplianceValidator.ValidateGeneratedDocument(opts, title, complianceEvidence);
+            }
+        }
         MaterializePendingFontObjects();
 
         PdfFileVersion effectiveFileVersion = requiresPdf16FileVersion

@@ -12,12 +12,21 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     /// <summary>Tagged structure type of the paragraph's text; generated contents entries use Reference.</summary>
     internal string StructureType { get; private set; } = "P";
 
-    public RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style = null) {
+    public RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style = null)
+        : this(runs, align, defaultColor, style, logicalAlign: null) {
+    }
+
+    /// <summary>Copies runs with the alignment of <paramref name="source"/>, including its direction-following Start or End.</summary>
+    internal RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, RichParagraphBlock source, PdfParagraphStyle? style)
+        : this(runs, source.Align, source.DefaultColor, style, source.LogicalAlign) {
+    }
+
+    private RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style, OfficeAlignment? logicalAlign) {
         Guard.NotNull(runs, nameof(runs));
         align = Guard.ParagraphAlign(align, nameof(align), "Paragraph");
         var snapshot = new System.Collections.Generic.List<PdfTextRun>();
         snapshot.AddRange(runs);
-        Align = align; DefaultColor = defaultColor; Style = style?.Clone(); Runs = snapshot.AsReadOnly();
+        Align = align; LogicalAlign = logicalAlign; DefaultColor = defaultColor; Style = style?.Clone(); Runs = snapshot.AsReadOnly();
     }
 
     // Canvas items already own a captured run list; reuse it while painting prepared lines.
