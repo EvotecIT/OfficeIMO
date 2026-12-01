@@ -50,6 +50,7 @@ internal sealed class ProjectNativeSource {
     internal long ModelRevision;
     internal bool SchedulingProfileInspected;
     internal ProjectDiagnostic? SchedulingProfileIssue;
+    internal bool WeeklyAssignmentProfileQualified;
     internal bool CreatedByOfficeIMO;
     internal Guid? GeneratedIdentitySeed;
     internal IReadOnlyList<ProjectDiagnostic> UnrepresentedValues = Array.Empty<ProjectDiagnostic>();
