@@ -11,9 +11,10 @@ public sealed class ArchiveInspectionOptions {
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
 
-    /// <summary>Maximum decoder history or block capacity for RAR5, Zstandard, xz, lzip, LZ4 and bzip2. Defaults to 64 MiB.
+    /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
-    /// Listing and planning read metadata only. RAR5 supports declared dictionaries up to 64 MiB.</summary>
+    /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, the LZMA or LZMA2 history is the
+    /// smaller of the declared dictionary and the decoded input size. Listing and planning read metadata only.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum input snapshot size. Defaults to 512 MiB. ZIP snapshots spill above 64 MiB; CAB/MSI arrays also require an Int32 length.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
