@@ -44,29 +44,49 @@ namespace OfficeIMO.Odbc {
                     return statement.Fail("07002", "Bind every parameter before execution.");
                 } else parameters["@p" + i] = NativeValue.Read(binding);
             }
-            statement.Cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(statement.TimeoutSeconds));
+            var cancellation = new StatementCancellation();
+            statement.Cancellation = cancellation;
+            bool opened = false;
             try {
-                statement.Reader = snapshot.Query(statement.Sql, parameters, statement.Cancellation.Token);
-                statement.Cancellation.CancelAfter(Timeout.Infinite);
+                cancellation.Begin(statement.TimeoutSeconds);
+                try {
+                    statement.Reader = snapshot.Query(statement.Sql, parameters, cancellation.Token);
+                } finally {
+                    cancellation.End();
+                }
+                cancellation.Token.ThrowIfCancellationRequested();
                 if (statement.Reader.FieldCount > 256) {
-                    statement.CloseCursor();
                     return statement.Fail("HY001", "Result exceeds the 256 column limit.");
                 }
+                opened = true;
                 return 0;
-            } catch { statement.CloseCursor(); throw; }
+            } catch (OperationCanceledException) when (cancellation.Token.IsCancellationRequested) {
+                return cancellation.Report(statement);
+            } finally {
+                if (!opened) statement.CloseCursor();
+            }
         }
 
         private static short EnsureMetadata(StatementHandle statement) {
             if (statement.Reader is not null || statement.PreparedColumns is not null) return 0;
             if (statement.Sql is null) return statement.Fail("HY010", "Prepare a SELECT statement first.");
-            statement.Cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(statement.TimeoutSeconds));
+            using var cancellation = new StatementCancellation();
+            statement.Cancellation = cancellation;
             try {
-                IReadOnlyList<DBAClientX.SQLiteQueryColumn> columns = Snapshot(statement).QueryColumns(statement.Sql, statement.Cancellation.Token);
+                cancellation.Begin(statement.TimeoutSeconds);
+                IReadOnlyList<DBAClientX.SQLiteQueryColumn> columns;
+                try {
+                    columns = Snapshot(statement).QueryColumns(statement.Sql, cancellation.Token);
+                } finally {
+                    cancellation.End();
+                }
+                cancellation.Token.ThrowIfCancellationRequested();
                 if (columns.Count > 256) return statement.Fail("HY001", "Result exceeds the 256 column limit.");
                 statement.PreparedColumns = columns;
                 return 0;
+            } catch (OperationCanceledException) when (cancellation.Token.IsCancellationRequested) {
+                return cancellation.Report(statement);
             } finally {
-                statement.Cancellation.Dispose();
                 statement.Cancellation = null;
             }
         }
@@ -80,19 +100,26 @@ namespace OfficeIMO.Odbc {
 
         private static short Fetch(StatementHandle statement) {
             statement.OnRow = false;
-            statement.DataColumn = 0;
-            statement.DataOffset = 0;
+            statement.ResetDataRead();
             if (statement.RowsFetchedPointer != 0) *(nuint*)statement.RowsFetchedPointer = 0;
             if (statement.RowStatusPointer != 0) *(ushort*)statement.RowStatusPointer = 3;
             if (statement.Reader is not { } reader) return statement.Fail("24000", "No result cursor is open.");
-            statement.Cancellation?.Token.ThrowIfCancellationRequested();
             if (statement.MaximumRows > 0 && statement.Fetched >= statement.MaximumRows) return 100;
             bool hasRow;
-            statement.Cancellation?.CancelAfter(TimeSpan.FromSeconds(statement.TimeoutSeconds));
+            StatementCancellation? cancellation = statement.Cancellation;
             try {
-                hasRow = reader.Read();
-                statement.Cancellation?.Token.ThrowIfCancellationRequested();
-            } finally { statement.Cancellation?.CancelAfter(Timeout.Infinite); }
+                cancellation?.Begin(statement.TimeoutSeconds);
+                try {
+                    hasRow = reader.Read();
+                } finally {
+                    cancellation?.End();
+                }
+                cancellation?.Token.ThrowIfCancellationRequested();
+            } catch (OperationCanceledException) when (cancellation is not null && cancellation.Token.IsCancellationRequested) {
+                short interrupted = cancellation.Report(statement);
+                statement.CloseCursor();
+                return interrupted;
+            }
             if (!hasRow) return 100;
             if (++statement.Fetched > 100_000) return statement.Fail("HY001", "Result exceeds the 100,000 row limit.");
             statement.OnRow = true;

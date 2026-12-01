@@ -18,12 +18,14 @@ namespace OfficeIMO.Odbc {
     }
     internal sealed class ConnectionHandle(nint parent) : DriverHandle(2, parent) {
         internal WorkbookSnapshot? Snapshot;
+        internal ColumnTransfer? ColumnTransfer;
     }
     internal sealed class DescriptorHandle(nint parent, StatementHandle statement, int attribute) : DriverHandle(4, parent) {
         internal StatementHandle Statement { get; } = statement;
         internal int Attribute { get; } = attribute;
     }
-    internal sealed class StatementHandle(nint parent) : DriverHandle(3, parent) {
+    internal sealed class StatementHandle(nint parent, ConnectionHandle connection) : DriverHandle(3, parent) {
+        internal ConnectionHandle Connection { get; } = connection;
         internal Dictionary<int, nint> Descriptors { get; } = [];
         internal string? Sql;
         internal DbDataReader? Reader;
@@ -31,7 +33,7 @@ namespace OfficeIMO.Odbc {
         internal int ColumnCount => Reader?.FieldCount ?? PreparedColumns?.Count ?? 0;
         internal string ColumnName(int ordinal) => Reader is { } reader ? reader.GetName(ordinal) : PreparedColumns![ordinal].Name;
         internal short ColumnType(int ordinal) => Reader is { } reader ? NativeValue.SqlType(reader, ordinal) : NativeValue.DeclaredSqlType(PreparedColumns![ordinal].DeclaredTypeName);
-        internal CancellationTokenSource? Cancellation;
+        internal volatile StatementCancellation? Cancellation;
         internal Dictionary<ushort, ColumnBinding> Bindings { get; } = [];
         internal Dictionary<ushort, ParameterBinding> Parameters { get; } = [];
         internal ushort DataColumn;
@@ -43,6 +45,18 @@ namespace OfficeIMO.Odbc {
         internal int TimeoutSeconds = 30;
         internal nint RowsFetchedPointer;
         internal nint RowStatusPointer;
+        internal void ResetDataRead(ushort column = 0) {
+            ClearColumnTransfer();
+            DataColumn = column;
+            DataOffset = 0;
+        }
+
+        internal void ClearColumnTransfer() {
+            if (Connection.ColumnTransfer is { } transfer && ReferenceEquals(transfer.Statement, this)) {
+                Connection.ColumnTransfer = null;
+            }
+        }
+
         internal void CloseCursor() {
             try { Reader?.Dispose(); }
             finally {
@@ -50,13 +64,15 @@ namespace OfficeIMO.Odbc {
                 PreparedColumns = null;
                 Cancellation?.Dispose();
                 Cancellation = null;
-                DataColumn = 0;
-                DataOffset = 0;
+                ResetDataRead();
                 OnRow = false;
                 Fetched = 0;
             }
         }
     }
+    internal readonly record struct ColumnTransfer(StatementHandle Statement, short RequestedType, byte[] Bytes,
+        int Terminator, int Alignment, int MinimumFirstBytes);
+
     internal sealed record ColumnBinding(short Type, nint Buffer, nint Length, nint Indicator);
     internal sealed record ParameterBinding(short Type, nint Buffer, nint Length, nint Indicator, short SqlType, nuint Size, short Scale);
 
@@ -78,7 +94,10 @@ namespace OfficeIMO.Odbc {
                 if (kind != 1 && (owner is null || owner.Freed || owner.Kind != kind - 1)) return -2;
                 if (kind == 2 && All.Values.Count(handle => handle.Kind == 2) >= 32) return owner!.Fail("HY001", "Connection limit reached.");
                 DriverHandle? handle = kind switch {
-                    1 => new EnvironmentHandle(), 2 => new ConnectionHandle(parent), 3 => new StatementHandle(parent), _ => null
+                    1 => new EnvironmentHandle(),
+                    2 => new ConnectionHandle(parent),
+                    3 => new StatementHandle(parent, (ConnectionHandle)owner!),
+                    _ => null
                 };
                 if (handle is null) return owner?.Fail("HYC00", "Explicit descriptors are not supported.") ?? (short)-1;
                 id = (nint)Interlocked.Increment(ref _next);
@@ -112,9 +131,10 @@ namespace OfficeIMO.Odbc {
                 if (handle.Freed) return -2;
                 handle.Diagnostics.Clear();
                 try { return operation(typed); }
-                catch (OperationCanceledException) { return handle.Fail("HY008", "Query canceled or its execution deadline expired."); }
+                catch (OperationCanceledException) { return handle.Fail("HY008", "Operation canceled."); }
                 catch (ParameterValueException exception) { return handle.Fail(exception.State, exception.Message); }
                 catch (NotSupportedException exception) { return handle.Fail("HYC00", exception.Message); }
+                catch (System.Text.EncoderFallbackException) { return handle.Fail("22018", NativeText.AnsiConversionMessage); }
                 catch (ArgumentException exception) { return handle.Fail("HY090", exception.Message); }
                 catch (Exception exception) { return handle.Fail("HY000", "OfficeIMO could not complete the operation: " + exception.GetBaseException().Message); }
             }

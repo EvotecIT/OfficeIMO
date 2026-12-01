@@ -15,9 +15,14 @@ on:
   push:
     branches: [master]
     paths:
+      - '.github/workflows/ci-coverage.yml'
       - 'OfficeIMO.Odbc/**'
+      - 'OfficeIMO.Odbc.Tests/**'
+      - 'OfficeIMO.Odbc.Verification/**'
       - 'OfficeIMO.Excel/**'
       - 'OfficeIMO.Core/**'
+      - 'Directory.Build.*'
+      - 'global.json'
       - '.github/workflows/odbc-contracts.yml'
   workflow_dispatch:
 
@@ -51,8 +56,21 @@ jobs:
         run: dotnet publish OfficeIMO.Odbc/OfficeIMO.Odbc.csproj -c Release -r win-x64 -p:OfficeIMOOdbcNative=true -o artifacts/odbc -m:1
       - name: Build independent ADO.NET ODBC client
         run: dotnet build OfficeIMO.Odbc.Verification/OfficeIMO.Odbc.Verification.csproj -c Release -o artifacts/odbc-client -m:1
-      - name: Verify both clients through Windows ODBC manager
-        run: python OfficeIMO.Odbc.Verification/native_smoke.py --driver artifacts/odbc/OfficeIMO.Odbc.dll --ado-consumer artifacts/odbc-client/OfficeIMO.Odbc.Verification.dll
+      - name: Assemble and verify the Windows x64 candidate
+        shell: pwsh
+        run: |
+          $archive = python OfficeIMO.Odbc.Verification/package_candidate.py --publish artifacts/odbc --assets OfficeIMO.Odbc/obj/project.assets.json --output artifacts/odbc-candidate --source-revision $env:GITHUB_SHA
+          $expected = ((Get-Content -LiteralPath "$archive.sha256" -Raw) -split '\s+')[0]
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'The ODBC archive does not match its SHA-256 sidecar.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath artifacts/odbc-tested
+          python OfficeIMO.Odbc.Verification/native_smoke.py --driver artifacts/odbc-tested/OfficeIMO.Odbc.dll --ado-consumer artifacts/odbc-client/OfficeIMO.Odbc.Verification.dll
+      - uses: actions/upload-artifact@v7
+        with:
+          name: officeimo-odbc-win-x64-${{ github.sha }}
+          path: artifacts/odbc-candidate/*
+          if-no-files-found: error
 
   ci-validation:
     name: CI validation

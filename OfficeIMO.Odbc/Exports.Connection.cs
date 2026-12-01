@@ -28,10 +28,21 @@ namespace OfficeIMO.Odbc {
                 string connectionString = NativeText.Read(input, inputLength, wide);
                 string path = ConnectionSettings.WorkbookPath(connectionString);
                 using CancellationTokenSource deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-                handle.Snapshot = new WorkbookSnapshot(path, deadline.Token);
-                short result = NativeText.Write(connectionString, output, capacity, outputLength, wide);
-                if (result == 1) handle.Diagnostics.Add(new("01004", "Connection output was truncated."));
-                return result;
+                WorkbookSnapshot snapshot;
+                try {
+                    snapshot = new WorkbookSnapshot(path, deadline.Token);
+                } catch (OperationCanceledException) when (deadline.IsCancellationRequested) {
+                    return handle.Fail("HYT01", "Workbook snapshot import deadline expired.");
+                }
+                try {
+                    short result = NativeText.Write(connectionString, output, capacity, outputLength, wide);
+                    if (result == 1) handle.Diagnostics.Add(new("01004", "Connection output was truncated."));
+                    handle.Snapshot = snapshot;
+                    return result;
+                } catch {
+                    snapshot.Dispose();
+                    throw;
+                }
             });
 
         [UnmanagedCallersOnly(EntryPoint = "SQLDisconnect")]

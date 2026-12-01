@@ -4,7 +4,9 @@ using System.Text;
 namespace OfficeIMO.Odbc {
 
     internal static unsafe class NativeText {
+        internal const string AnsiConversionMessage = "The Windows ANSI code page cannot represent this value. Request Unicode data.";
         private static readonly Encoding Ansi = CreateAnsiEncoding();
+        private static readonly Encoding StrictAnsi = Encoding.GetEncoding(Ansi.CodePage, EncoderFallback.ExceptionFallback, Ansi.DecoderFallback);
         private static Encoding CreateAnsiEncoding() {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             return OperatingSystem.IsWindows() ? Encoding.GetEncoding((int)GetACP()) : Encoding.UTF8;
@@ -28,9 +30,9 @@ namespace OfficeIMO.Odbc {
         }
 
         /// <summary>Copies a terminated string; capacity and reported length are characters for wide ODBC APIs.</summary>
-        internal static short Write(string value, nint buffer, int capacity, short* length, bool wide) {
+        internal static short Write(string value, nint buffer, int capacity, short* length, bool wide, bool allowAnsiReplacement = false) {
             if (capacity < 0) throw new ArgumentException("Negative buffer length.");
-            byte[] bytes = Bytes(value, wide);
+            byte[] bytes = !wide && allowAnsiReplacement ? Ansi.GetBytes(value) : Bytes(value, wide);
             int units = wide ? bytes.Length / 2 : bytes.Length;
             if (length != null) *length = (short)Math.Min(short.MaxValue, units);
             int available = Math.Max(0, capacity - 1) * (wide ? 2 : 1);
@@ -43,6 +45,6 @@ namespace OfficeIMO.Odbc {
             return buffer != 0 && copied < bytes.Length ? (short)1 : (short)0;
         }
 
-        internal static byte[] Bytes(string value, bool wide) => (wide ? Encoding.Unicode : Ansi).GetBytes(value);
+        internal static byte[] Bytes(string value, bool wide) => (wide ? Encoding.Unicode : StrictAnsi).GetBytes(value);
     }
 }
