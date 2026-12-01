@@ -1,8 +1,7 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     // Provides public methods for manipulating a Word document.
@@ -36,12 +35,10 @@ namespace OfficeIMO.Word {
                 wordParagraph = new WordParagraph(this, newParagraph: true, newRun: false);
             }
 
-            var body = TryGetBodyRoot()
-                ?? throw new InvalidOperationException("Document body is missing.");
-
-            WordParagraph.EnsureParagraphCanBeInserted(this, OfficeXmlNode.FromSdk(body), wordParagraph,
-                "append a paragraph to the document body");
-            AppendBlockToBody(body, wordParagraph._paragraph);
+            OfficeXmlNode body = this.MainBodyNode();
+            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
+            WordParagraph.EnsureParagraphCanBeInserted(this, body, wordParagraph, "append a paragraph to the document body");
+            InsertAuthoredBodyBlock(body, wordParagraph.ParagraphNode);
             wordParagraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
             return wordParagraph;
         }
@@ -63,7 +60,7 @@ namespace OfficeIMO.Word {
             }
             if (text.IndexOfAny(WordParagraph.SimpleRunUnsupportedCharacters) < 0) {
                 var paragraph = new WordParagraph(this, newParagraph: true, newRun: true);
-                paragraph._run!.AppendChild(new Text(text) { Space = SpaceProcessingModeValues.Preserve });
+                paragraph.InlineRunNode.Append(WordConverterNodes.CreateDetachedPreservedText(text));
                 return AddParagraph(paragraph);
             }
 
@@ -74,39 +71,26 @@ namespace OfficeIMO.Word {
         /// Inserts a page break into the document.
         /// </summary>
         /// <returns>The created <see cref="WordParagraph"/> representing the page break.</returns>
-        public WordParagraph AddPageBreak() {
-            WordParagraph newWordParagraph = new WordParagraph {
-                _run = new Run(new Break() { Type = BreakValues.Page }),
-                _document = this
-            };
-            newWordParagraph._paragraph = new Paragraph(newWordParagraph._run);
-
-            AppendBlockToBody(newWordParagraph._paragraph);
-            newWordParagraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
-            return newWordParagraph;
-        }
+        public WordParagraph AddPageBreak() => AddBodyBreak("page");
 
         /// <summary>
         /// Inserts a break into the document.
         /// </summary>
         /// <param name="breakType">Type of break to insert.</param>
         /// <returns>The created <see cref="WordParagraph"/> containing the break.</returns>
-        public WordParagraph AddBreak(WordBreakType? breakType = null) {
-            breakType ??= WordBreakType.Page;
-            WordParagraph newWordParagraph = new WordParagraph {
-                _run = new Run(new Break() { Type = breakType.Value.ToOpenXml() }),
-                _document = this
-            };
-            newWordParagraph._paragraph = new Paragraph(newWordParagraph._run);
+        public WordParagraph AddBreak(WordBreakType? breakType = null) => AddBodyBreak(WordBreak.TokenFor(breakType ?? WordBreakType.Page));
 
-            var currentSection = this.Sections.LastOrDefault();
-            if (currentSection != null) {
-                currentSection.AppendParagraphToSection(newWordParagraph);
-            } else {
-                AppendBlockToBody(newWordParagraph._paragraph);
-                newWordParagraph.RefreshParent();
-            }
-            return newWordParagraph;
+        private WordParagraph AddBodyBreak(string token) {
+            if (_ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+            OfficeXmlNode body = WordInlineCollections.Body(this);
+            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
+            OfficeXmlNode paragraph = body.CreateElement(W, "p");
+            OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
+            run.Append(run.CreateElement(W, "br")).SetAttribute(W, "type", token);
+            InsertAuthoredBodyBlock(body, paragraph);
+            WordParagraph result = WordParagraph.Wrap(this, paragraph, run);
+            result.Parent = Sections.LastOrDefault();
+            return result;
         }
 
         /// <summary>
@@ -118,8 +102,8 @@ namespace OfficeIMO.Word {
             if (string.IsNullOrWhiteSpace(styleId)) {
                 return false;
             }
-            var styles = _wordprocessingDocument?.MainDocumentPart?.StyleDefinitionsPart?.Styles;
-            return styles != null && styles.OfType<DocumentFormat.OpenXml.Wordprocessing.Style>().Any(s => string.Equals(s.StyleId?.Value, styleId, StringComparison.Ordinal));
+            OfficeXmlNode styles = WordPackageView.For(this).Main?.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
+            return styles.ModelChildren("style").Any(style => string.Equals(style.WAttr("styleId"), styleId, StringComparison.Ordinal));
         }
 
         /// <summary>
@@ -379,7 +363,12 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(anchor);
             ArgumentNullException.ThrowIfNull(table);
 
-            anchor._paragraph.InsertAfterSelf(table._table);
+            if (_ownedModel != null && (table.TableNode.IsSdk || anchor.ParagraphNode.IsSdk)) OpenSdkPackage(nameof(InsertTableAfter));
+            OfficeXmlNode paragraph = anchor.ParagraphNode;
+            if (paragraph.Parent.IsNone) throw new InvalidOperationException("The paragraph has no parent.");
+            if (table.TableNode.Parent.Exists) throw new InvalidOperationException("The table already has a parent.");
+            paragraph.Parent.InsertBefore(table.TableNode, paragraph.NextSibling);
+            _ownedModel?.MarkChanged();
             return table;
         }
 
@@ -390,26 +379,24 @@ namespace OfficeIMO.Word {
         /// <param name="paragraph">Optional paragraph to insert. When <c>null</c> a new paragraph is created.</param>
         /// <returns>The inserted <see cref="WordParagraph"/>.</returns>
         public WordParagraph InsertParagraphAt(int index, WordParagraph? paragraph = null) {
-            if (paragraph is null) {
-                paragraph = new WordParagraph(this, true, false);
-            }
-
-            var body = _document.Body ?? throw new InvalidOperationException("Document body is missing.");
-            var paragraphs = body.Elements<Paragraph>().ToList();
             ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThan(index, paragraphs.Count);
-
-            if (index == paragraphs.Count) {
-                var sectPr = body.Elements<SectionProperties>().FirstOrDefault();
-                if (sectPr != null) {
-                    body.InsertBefore(paragraph._paragraph, sectPr);
-                } else {
-                    body.Append(paragraph._paragraph);
-                }
-            } else {
-                body.InsertBefore(paragraph._paragraph, paragraphs[index]);
+            if (_ownedModel != null && paragraph?.ParagraphNode.IsSdk == true) OpenSdkPackage(nameof(InsertParagraphAt));
+            OfficeXmlNode body = WordInlineCollections.Body(this);
+            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
+            OfficeXmlNode[] paragraphs = body.ModelChildren("p").ToArray();
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(index, paragraphs.Length);
+            OfficeXmlNode inserted = paragraph?.ParagraphNode ?? default;
+            if (inserted.Parent.Exists) throw new InvalidOperationException("The paragraph already has a parent.");
+            if (inserted.IsNone) {
+                inserted = body.CreateElement(W, "p");
+                inserted.Append(inserted.CreateElement(W, "pPr"));
             }
-            return paragraph;
+            WordParagraph result = paragraph ?? WordParagraph.Wrap(this, inserted);
+            WordParagraph.EnsureParagraphCanBeInserted(this, body, result, "insert a paragraph at the requested body index");
+            if (_ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+            body.InsertBefore(inserted, index == paragraphs.Length ? GetBodyInsertionBoundary(body) : paragraphs[index]);
+            _ownedModel?.MarkChanged();
+            return result;
         }
 
         /// <summary>
@@ -457,7 +444,7 @@ namespace OfficeIMO.Word {
         public void RemoveTableOfContent() {
             var toc = TableOfContent;
             if (toc is not null) {
-                if (!toc.TryRemoveOwnedTable()) toc.SdtBlock.Remove();
+                if (!toc.TryRemoveOwnedTable()) toc.SdtNode.Remove();
                 _tableOfContentIndex = null;
             }
         }
@@ -586,23 +573,7 @@ namespace OfficeIMO.Word {
         private WordSection AddSectionCore(WordSectionBreakType breakType) {
             string breakToken = breakType.ToOpenXmlToken();
             if (_ownedModel is { } model) return WordSection.AddOwnedSection(this, model, breakToken);
-            var paragraph = new Paragraph();
-            ParagraphProperties paragraphProperties = paragraph.ParagraphProperties ??= new ParagraphProperties();
-
-            SectionProperties sectionProperties = WordHeadersAndFooters.CreateSectionProperties();
-
-            paragraphProperties.AddChild(sectionProperties, true);
-            AppendBlockToBody(paragraph);
-
-
-            WordSection wordSection = new WordSection(this, paragraph);
-            // Section properties describe how their own section starts, not the following one.
-            // Let the constructor preserve the preceding section before setting the new start.
-            wordSection.BreakType = breakType;
-            PageNumberType? pageNumberType = wordSection._sectionProperties.GetFirstChild<PageNumberType>();
-            if (pageNumberType != null) pageNumberType.Start = null;
-
-            return wordSection;
+            return WordSection.AddSdkSection(this, breakType);
         }
 
         /// <summary>
@@ -693,7 +664,7 @@ namespace OfficeIMO.Word {
                 return paragraph.AddEquation(omml);
             } catch {
                 // Invalid OMML must not leave an empty paragraph behind.
-                paragraph._paragraph.Remove();
+                RemoveContentWithOwnedParts(paragraph.ParagraphNode);
                 throw;
             }
         }

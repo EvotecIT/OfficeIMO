@@ -10,13 +10,7 @@ namespace OfficeIMO.Word {
         /// <param name="breakType">Optional argument to add a specific type of break.</param>
         /// <returns>The new WordParagraph that this method creates.</returns>
         public WordParagraph AddBreak(WordBreakType? breakType = null) {
-            string? token = breakType switch {
-                null => null,
-                WordBreakType.Page => "page",
-                WordBreakType.Column => "column",
-                WordBreakType.TextWrapping => "textWrapping",
-                _ => throw new ArgumentOutOfRangeException(nameof(breakType))
-            };
+            string? token = breakType.HasValue ? WordBreak.TokenFor(breakType.Value) : null;
             return AppendInlineRun("br", token, inheritParent: true);
         }
 

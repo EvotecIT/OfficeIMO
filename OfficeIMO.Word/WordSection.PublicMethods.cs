@@ -8,6 +8,25 @@ using DocumentFormat.OpenXml.Wordprocessing;
 namespace OfficeIMO.Word {
     // Adds public operations for working with sections.
     public partial class WordSection {
+        internal static WordSection AddSdkSection(WordDocument document, WordSectionBreakType breakType) {
+            var paragraph = new Paragraph();
+            ParagraphProperties paragraphProperties = paragraph.ParagraphProperties ??= new ParagraphProperties();
+
+            SectionProperties sectionProperties = WordHeadersAndFooters.CreateSectionProperties();
+
+            paragraphProperties.AddChild(sectionProperties, true);
+            document.AppendBlockToBody(paragraph);
+
+            WordSection wordSection = new WordSection(document, paragraph);
+            // Section properties describe how their own section starts, not the following one.
+            // Let the constructor preserve the preceding section before setting the new start.
+            wordSection.BreakType = breakType;
+            PageNumberType? pageNumberType = wordSection._sectionProperties.GetFirstChild<PageNumberType>();
+            if (pageNumberType != null) pageNumberType.Start = null;
+
+            return wordSection;
+        }
+
         /// <summary>
         /// Adds a new paragraph to the section.
         /// </summary>
