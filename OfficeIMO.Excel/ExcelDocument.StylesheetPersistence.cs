@@ -188,8 +188,9 @@ namespace OfficeIMO.Excel {
 
         internal object? GetWorkbookStyleIdentity() => ReadAttachedStyles(WorkbookPartRoot);
 
-        internal static Action CaptureWorkbookStylesForRollback(WorkbookPart workbook, long remainingCharacters,
+        internal Action CaptureWorkbookStylesForRollback(long remainingCharacters,
             long maximumCharacters, out long characters) {
+            WorkbookPart workbook = WorkbookPartRoot;
             WorkbookStylesPart? part = workbook.WorkbookStylesPart;
             string? relationshipId = part == null ? null : workbook.GetIdOfPart(part);
             ExcelStylesheet? styles = ReadAttachedStyles(workbook);

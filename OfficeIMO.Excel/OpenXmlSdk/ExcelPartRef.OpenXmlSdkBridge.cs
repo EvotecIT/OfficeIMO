@@ -57,6 +57,10 @@ namespace OfficeIMO.Excel.OpenXml {
         DiagramData,
         DiagramLayout,
         DiagramPersistLayout,
+        CalculationChain,
+        NamedSheetViews,
+        Slicers,
+        Timeline,
         DiagramStyle
     }
 
@@ -179,6 +183,10 @@ namespace OfficeIMO.Excel.OpenXml {
             RdRichValuePart => ExcelPartKind.RichValues,
             RdRichValueStructurePart => ExcelPartKind.RichValueStructures,
             SharedStringTablePart => ExcelPartKind.SharedStrings,
+            CalculationChainPart => ExcelPartKind.CalculationChain,
+            NamedSheetViewsPart => ExcelPartKind.NamedSheetViews,
+            SlicersPart => ExcelPartKind.Slicers,
+            TimeLinePart => ExcelPartKind.Timeline,
             _ => ExcelPartKind.Other
         };
 
@@ -403,6 +411,12 @@ namespace OfficeIMO.Excel.OpenXml {
                 ExcelPartKind.DiagramStyle => id == null ? _part.AddNewPart<DiagramStylePart>() : _part.AddNewPart<DiagramStylePart>(id),
                 ExcelPartKind.ThemeOverride => id == null ? _part.AddNewPart<ThemeOverridePart>() : _part.AddNewPart<ThemeOverridePart>(id),
                 ExcelPartKind.VbaProject => id == null ? _part.AddNewPart<VbaProjectPart>() : _part.AddNewPart<VbaProjectPart>(id),
+                ExcelPartKind.CalculationChain => id == null ? _part.AddNewPart<CalculationChainPart>() : _part.AddNewPart<CalculationChainPart>(id),
+                ExcelPartKind.NamedSheetViews => id == null ? _part.AddNewPart<NamedSheetViewsPart>() : _part.AddNewPart<NamedSheetViewsPart>(id),
+                ExcelPartKind.Slicers => id == null ? _part.AddNewPart<SlicersPart>() : _part.AddNewPart<SlicersPart>(id),
+                ExcelPartKind.Timeline => id == null ? _part.AddNewPart<TimeLinePart>() : _part.AddNewPart<TimeLinePart>(id),
+                ExcelPartKind.SlicerCache => id == null ? _part.AddNewPart<SlicerCachePart>() : _part.AddNewPart<SlicerCachePart>(id),
+                ExcelPartKind.TimelineCache => id == null ? _part.AddNewPart<TimeLineCachePart>() : _part.AddNewPart<TimeLineCachePart>(id),
                 _ => throw new NotSupportedException("Parts of kind " + kind + " are added with a content type.")
             };
             return new ExcelPartRef(added);
@@ -437,7 +451,52 @@ namespace OfficeIMO.Excel.OpenXml {
 
         internal void MeasureLoadedRoot(long maximumCharacters) {
             if (_part?.RootElement is OpenXmlPartRootElement root)
-                ExcelSheet.MeasureMutationSnapshotRoot(root, maximumCharacters, maximumCharacters);
+                ExcelSheet.MeasureMutationSnapshotRoot(OfficeXmlNode.FromSdk(root), maximumCharacters, maximumCharacters);
+        }
+
+        internal static OfficeXmlNode CloneSnapshotRoot(OfficeXmlNode root) =>
+            OfficeXmlNode.FromSdk(((OpenXmlPartRootElement)root.SdkElement!).CloneNode(true));
+
+        internal void AttachSnapshotRoot(OfficeXmlNode root) {
+            var sdk = (OpenXmlPartRootElement)root.SdkElement!;
+            switch (_part) {
+                case WorkbookPart part: part.Workbook = (Workbook)sdk; break;
+                case ConnectionsPart part: part.Connections = (Connections)sdk; break;
+                case CellMetadataPart part: part.Metadata = (Metadata)sdk; break;
+                case RdRichValuePart part: part.RichValueData = (DocumentFormat.OpenXml.Office2019.Excel.RichData.RichValueData)sdk; break;
+                case RdRichValueStructurePart part: part.RichValueStructures = (DocumentFormat.OpenXml.Office2019.Excel.RichData.RichValueStructures)sdk; break;
+                case CalculationChainPart part: part.CalculationChain = (CalculationChain)sdk; break;
+                case DrawingsPart part: part.WorksheetDrawing = (DocumentFormat.OpenXml.Drawing.Spreadsheet.WorksheetDrawing)sdk; break;
+                case ChartPart part: part.ChartSpace = (DocumentFormat.OpenXml.Drawing.Charts.ChartSpace)sdk; break;
+                case ExtendedChartPart part: part.ChartSpace = (DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing.ChartSpace)sdk; break;
+                case WorksheetCommentsPart part: part.Comments = (Comments)sdk; break;
+                case WorksheetThreadedCommentsPart part: part.ThreadedComments = (DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments.ThreadedComments)sdk; break;
+                case NamedSheetViewsPart part: part.NamedSheetViews = (DocumentFormat.OpenXml.Office2021.Excel.NamedSheetViews.NamedSheetViews)sdk; break;
+                case TableDefinitionPart part: part.Table = (Table)sdk; break;
+                case QueryTablePart part: part.QueryTable = (QueryTable)sdk; break;
+                default: throw new InvalidOperationException("The part does not support a root snapshot.");
+            }
+        }
+
+        internal void AttachSharedStringSnapshot(byte[] xml) =>
+            ((SharedStringTablePart)_part!).SharedStringTable = new SharedStringTable(Encoding.UTF8.GetString(xml));
+
+        internal bool HasWrittenPivotSnapshot => _part!.HasWrittenPivotPayload();
+
+        internal void RestoreSnapshotPayload(byte[] bytes, bool pivot, bool wasWrittenPivot) {
+            if (pivot) _part!.ClearPivotXml();
+            Feed(bytes);
+            if (wasWrittenPivot) _part!.MarkWrittenPivotPayload();
+        }
+
+        internal ExcelWorksheetGrid LoadGridFromSnapshot(Stream source) {
+            var result = ExcelWorksheetGridReader.Load(source);
+            Worksheet metadata = result.WorksheetShell.Length > 0
+                ? new Worksheet(Encoding.UTF8.GetString(result.WorksheetShell))
+                : new Worksheet(new SheetData());
+            ((WorksheetPart)_part!).Worksheet = metadata;
+            result.Grid.Metadata = OfficeXmlNode.FromSdk(metadata);
+            return result.Grid;
         }
 
         internal ExcelPartRef AddVmlImagePart(string contentType, string extension) =>
@@ -458,6 +517,8 @@ namespace OfficeIMO.Excel.OpenXml {
 
 
         /// <summary>Removes the relationship to a related part, deleting it when nothing else relates to it.</summary>
+        internal void DeletePart(string id) => _part!.DeletePart(id);
+
         internal void DeletePart(ExcelPartRef child) {
             if (_part != null && child._part != null) _part.DeletePart(child._part);
         }

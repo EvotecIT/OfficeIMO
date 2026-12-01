@@ -80,16 +80,6 @@ namespace OfficeIMO.Excel {
             _sheetDataCache = GridAttachment.Grid = grid;
         }
 
-        private static ExcelWorksheetGrid LoadGridFromSnapshot(WorksheetPart part, Stream source) {
-            var result = ExcelWorksheetGridReader.Load(source);
-            Worksheet metadata = result.WorksheetShell.Length > 0
-                ? new Worksheet(System.Text.Encoding.UTF8.GetString(result.WorksheetShell))
-                : new Worksheet(new SheetData());
-            part.Worksheet = metadata;
-            result.Grid.Metadata = OfficeXmlNode.FromSdk(metadata);
-            return result.Grid;
-        }
-
         private void LoadWorksheetRoot() {
             WorksheetPart part = _worksheetPart;
             lock (part) {
