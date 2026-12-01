@@ -12,6 +12,8 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <example><summary>Inspect a ZIP and verify one source ordinal.</summary>
 /// <code>Get-OfficeArchive -LiteralPath ./documents.zip
 /// Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</code></example>
+/// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
+/// <inputType type="System.Management.Automation.PSObject">Supply a LiteralPath, FullName, or PSPath property.</inputType>
 [Cmdlet(VerbsCommon.Get, "OfficeArchive")]
 [OutputType(typeof(ArchiveInspectionEntry), typeof(ArchiveMemberVerification))]
 public sealed class GetOfficeArchiveCommand : OfficeCmdlet {

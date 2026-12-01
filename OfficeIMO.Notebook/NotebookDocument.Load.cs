@@ -102,6 +102,19 @@ public sealed partial class NotebookDocument {
             document.SourceCellCount = sourceCellCount;
             document._cells.AddRange(NotebookParser.ReadCells(sourceCells, document.NbFormat, document.NbFormatMinor,
                 options, projection?.MaxOutputsPerCell, cancellationToken, diagnostics));
+            if (document.NbFormat == 4) {
+                var validation = new NotebookStructureValidation(diagnostics);
+                validation.CheckSourceRoot(root, options.RequireValidStructure);
+                bool allowOpaqueMime = document.NbFormatMinor > CurrentMinor;
+                foreach (NotebookCell cell in document._cells) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    validation.CheckSourceCell(cell, options.RequireValidStructure, allowOpaqueMime, cancellationToken);
+                }
+                if (options.RequireValidStructure && diagnostics.Count != 0) {
+                    throw new OfficeConversionException("The notebook does not have the requested v4 field structure.",
+                        new OfficeConversionReport("Jupyter Notebook", "Jupyter Notebook", diagnostics: diagnostics));
+                }
+            }
             document.Diagnostics = diagnostics.AsReadOnly();
             return document;
         } catch {

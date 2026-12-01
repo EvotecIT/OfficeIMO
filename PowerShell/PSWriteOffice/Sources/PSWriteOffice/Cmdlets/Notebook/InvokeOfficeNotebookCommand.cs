@@ -36,6 +36,9 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 ///     $report.Notebook | Close-OfficeNotebook
 /// }
 /// </code></example>
+/// <inputType type="System.String">A path string binds to Path.</inputType>
+/// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
+/// <inputType type="OfficeIMO.Notebook.NotebookDocument">An open notebook binds to Document.</inputType>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeNotebook", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(NotebookExecutionReport), typeof(NotebookExecutionEvent))]
 public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
@@ -90,7 +93,7 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter]
     public SwitchParameter StreamOutput { get; set; }
 
-    /// <summary>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation.</summary>
+    /// <summary>Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation. Cells execute before the save. Malformed fields such as invalid root metadata can make the save fail even with -AllowLoss, after any cell side effects. A failed save prevents the final report. For path inputs, omit -OutputPath to get the live notebook and its results in the report, then repair invalid fields before saving.</summary>
     [Parameter, ValidateNotNullOrEmpty]
     public string? OutputPath { get; set; }
 

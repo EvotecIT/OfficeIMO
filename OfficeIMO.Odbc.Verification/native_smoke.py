@@ -14,7 +14,7 @@ import uuid
 import winreg
 
 
-def workbook(path):
+def workbook(path, amount="12.5"):
     parts = {
         "[Content_Types].xml": '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
         "_rels/.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
@@ -25,6 +25,7 @@ def workbook(path):
     sheet = parts["xl/worksheets/sheet1.xml"].replace("A1:D3", "A1:F3")
     sheet = sheet.replace('</row>', '<c r="E1" t="inlineStr"><is><t>Active</t></is></c><c r="F1" t="inlineStr"><is><t>Recorded</t></is></c></row>', 1)
     sheet = sheet.replace('</row><row r="3">', '<c r="E2" t="b"><v>1</v></c><c r="F2" t="d"><v>2026-10-12T01:02:03.1234567</v></c></row><row r="3">')
+    sheet = sheet.replace("<v>12.5</v>", f"<v>{amount}</v>")
     parts["xl/worksheets/sheet1.xml"] = sheet
     # Workbook order deliberately differs from the required catalog order.
     parts["xl/workbook.xml"] = parts["xl/workbook.xml"].replace('<sheets>', '<sheets><sheet name="Z" sheetId="2" r:id="rId2"/>').replace('</sheets>', '<sheet name="A" sheetId="3" r:id="rId3"/></sheets>')
@@ -177,6 +178,8 @@ def verify(driver_name, path, ado_consumer, hive):
             assert m.text(statement, 3) is None and m.text(statement, 4) == '42' and m.text(statement, 3) is None
             assert m.text(statement, 4) == '42'
             close()
+            if iteration == 0:
+                verify_large_result_chunks(m, statement)
             bound_integer, indicator = c.c_int(), c.c_ssize_t()
             row_status = c.c_ushort()
             m.check(m.SQLSetStmtAttrW(statement, 25, c.cast(c.byref(row_status), c.c_void_p), 0), 3, statement)
@@ -245,6 +248,19 @@ def verify(driver_name, path, ado_consumer, hive):
                 columns.append(m.text(statement, 4))
             assert columns == ["Name", "Country", "Amount", "Optional", "Active", "Recorded"]
             close()
+            # SQLColumns treats the catalog literally but still accepts table and column patterns.
+            m.check(m.SQLColumnsW(statement, path.name, -3, None, 0, "Cus%", -3, "Na_e", -3), 3, statement)
+            m.check(m.SQLFetch(statement), 3, statement)
+            assert m.text(statement, 4) == "Name" and m.SQLFetch(statement) == 100
+            close()
+            catalog_pattern = path.name.replace("_", "%")
+            m.check(m.SQLColumnsW(statement, catalog_pattern, -3, None, 0, "Cus%", -3, "Na_e", -3), 3, statement)
+            assert m.SQLFetch(statement) == 100, "SQLColumns accepted a wildcard catalog"
+            close()
+            m.check(m.SQLTablesW(statement, catalog_pattern, -3, None, 0, "Cus%", -3, None, 0), 3, statement)
+            m.check(m.SQLFetch(statement), 3, statement)
+            assert m.text(statement, 3) == "Customers" and m.SQLFetch(statement) == 100
+            close()
             m.check(m.SQLColumnsW(statement, None, 0, None, 0, "%", -3, "%", -3), 3, statement)
             keys = []
             while m.SQLFetch(statement) == 0:
@@ -256,6 +272,7 @@ def verify(driver_name, path, ado_consumer, hive):
                 m.check(m.SQLSetStmtAttrW(statement, 0, 1, 0), 3, statement)
                 execute('SELECT "Name" FROM "Customers"')
                 m.check(m.SQLFetch(statement), 3, statement)
+                m.check(m.SQLCancel(statement), 3, statement)  # No operation is running between fetches.
                 time.sleep(1.2)  # Deliberate caller time, exceeding the requested execution deadline.
                 m.check(m.SQLFetch(statement), 3, statement)
                 assert m.text(statement, 1) == "Bob"
@@ -327,6 +344,12 @@ def verify(driver_name, path, ado_consumer, hive):
             assert not worker.is_alive() and result == [-1], result
             assert m.diagnostics(3, statement)[0][0] == "HY008"
             close()
+            if iteration == 0:
+                m.check(m.SQLSetStmtAttrW(statement, 0, 1, 0), 3, statement)
+                assert m.SQLExecDirectW(statement, query, -3) == -1
+                assert m.diagnostics(3, statement)[0][0] == "HYT00", "Query deadline must have its own SQLSTATE"
+                close()
+                m.check(m.SQLSetStmtAttrW(statement, 0, 30, 0), 3, statement)
             execute('SELECT 1')
             m.check(m.SQLFetch(statement), 3, statement)
             assert m.text(statement, 1) == "1"
@@ -339,12 +362,30 @@ def verify(driver_name, path, ado_consumer, hive):
                     m.check(m.SQLDisconnect(connection), 2, connection)
                 m.check(m.SQLFreeHandle(2, connection), 2, connection)
             m.check(m.SQLFreeHandle(1, environment), 1, environment)
-    if ado_consumer:
-        subprocess.run(["dotnet", str(ado_consumer), connection_string, hive], check=True, timeout=60)
     assert original == hashlib.sha256(path.read_bytes()).digest(), "Source workbook changed"
-    print(json.dumps({"windows_odbc_manager": "passed", "unicode_and_chunking": "passed", "nulls_and_numbers": "passed",
+    if ado_consumer:
+        replacement = path.with_name("replacement.xlsx")
+        workbook(replacement, amount="42.25")
+        subprocess.run(["dotnet", str(ado_consumer), connection_string, hive, str(path), str(replacement)],
+                       check=True, timeout=60)
+        assert path.read_bytes() == replacement.read_bytes(), "The client did not install the workbook revision"
+    print(json.dumps({"windows_odbc_manager": "passed", "unicode_and_chunking": "passed", "long_chunked_results": "passed", "nulls_and_numbers": "passed",
                       "parameters_and_bound_columns": "passed", "metadata": "passed", "read_only": "passed",
-                      "native_cancellation": "passed", "reconnects": 3, "source_unchanged": True}))
+                      "native_cancellation_and_timeout": "passed", "reconnects": 3, "source_unchanged": True}))
+
+
+def verify_large_result_chunks(m, statement):
+    padding = 96 * 1024
+    m.check(m.SQLExecDirectW(statement,
+            f"SELECT Name || printf('%0*d', {padding}, 0) FROM Customers ORDER BY Name", -3), 3, statement)
+    m.check(m.SQLFetch(statement), 3, statement)
+    buffer, remaining = c.create_unicode_buffer(4), c.c_ssize_t()
+    assert m.SQLGetData(statement, 1, -8, buffer, c.sizeof(buffer), c.byref(remaining)) == 1
+    assert buffer.value == "Ali" and remaining.value == 2 * (len("Alicja Żółć") + padding)
+    m.check(m.SQLFetch(statement), 3, statement)
+    assert m.text(statement, 1, 257) == "Bob" + "0" * padding
+    assert m.SQLFetch(statement) == 100
+    m.check(m.SQLFreeStmt(statement, 0), 3, statement)
 
 
 def verify_native_widths(driver):
@@ -527,6 +568,7 @@ def verify_native_compatibility(driver, path):
         m.check(m.SQLGetData(statement, 1, -2, binary, 9, c.byref(size)), 3, statement)
         assert size.value == 9 and list(binary) == list(range(9))
         m.check(m.SQLCloseCursor(statement), 3, statement)
+        verify_ansi_result(m, statement)
         for replace in (m.SQLPrepareW, m.SQLExecDirectW):
             m.check(m.SQLPrepareW(statement, "SELECT 1", -3), 3, statement)
             assert replace(statement, "DELETE FROM Customers", -3) == -1
@@ -558,6 +600,23 @@ def verify_native_compatibility(driver, path):
     print("Native compatibility: metadata, failed prepare, fetch offsets, transactionless completion and disconnect lifetime passed.")
 
 
+def verify_ansi_result(m, statement):
+    text = "Excel text 🧪"
+    m.check(m.SQLExecDirectW(statement, f"SELECT '{text}'", -3), 3, statement)
+    m.check(m.SQLFetch(statement), 3, statement)
+    ansi = c.create_string_buffer(64)
+    try:
+        expected = text.encode("mbcs", errors="strict")
+    except UnicodeEncodeError:
+        assert m.SQLGetData(statement, 1, 1, ansi, c.sizeof(ansi), None) == -1
+        assert m.diagnostics(3, statement)[0][0] == "22018", "Unrepresentable ANSI data must fail visibly"
+        assert m.text(statement, 1) == text, "A Unicode retry must preserve the original value"
+    else:
+        m.check(m.SQLGetData(statement, 1, 1, ansi, c.sizeof(ansi), None), 3, statement)
+        assert ansi.value == expected
+    m.check(m.SQLCloseCursor(statement), 3, statement)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--driver", type=Path, required=True)
@@ -573,7 +632,7 @@ if __name__ == "__main__":
             assert override(c.c_void_p(0xFFFFFFFF80000002), c.c_void_p(int(key))) == 0
             try:
                 with tempfile.TemporaryDirectory(prefix="OfficeIMO-Odbc-") as directory:
-                    path = Path(directory) / "customers;Żółć.xlsx"
+                    path = Path(directory) / "customers_2026;Żółć.xlsx"
                     workbook(path)
                     verify_native_compatibility(args.driver, path)
                     verify(args.registered_name, path, args.ado_consumer, args.hive)
@@ -597,6 +656,7 @@ if __name__ == "__main__":
                 winreg.SetValueEx(key, "FileUsage", 0, winreg.REG_SZ, "2")
                 winreg.SetValueEx(key, "ConnectFunctions", 0, winreg.REG_SZ, "NYN")
                 winreg.SetValueEx(key, "DriverODBCVer", 0, winreg.REG_SZ, "03.00")
+                winreg.SetValueEx(key, "CPTimeout", 0, winreg.REG_SZ, "0")
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, hive + "\\" + root + r"\ODBC Drivers", 0, winreg.KEY_SET_VALUE) as key:
                 winreg.SetValueEx(key, name, 0, winreg.REG_SZ, "Installed")
             command = [sys.executable, __file__, "--driver", str(args.driver), "--registered-name", name, "--hive", hive]

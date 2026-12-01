@@ -42,33 +42,6 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void RemapColumnPageBreaks(int firstColumn, int count, bool deleting) {
-            int lastDeletedColumn = firstColumn + count - 1;
-            foreach (ColumnBreaks columnBreaks in WorksheetRoot.MetadataDescendants<ColumnBreaks>().ToList()) {
-                bool changed = false;
-                foreach (Break pageBreak in columnBreaks.Elements<Break>().ToList()) {
-                    if (pageBreak.Id?.Value is not uint columnId || columnId == 0U || columnId > ExcelA1.MaxColumns) continue;
-                    int column = checked((int)columnId);
-                    if (deleting && column >= firstColumn && column <= lastDeletedColumn) {
-                        pageBreak.Remove();
-                        changed = true;
-                    } else if (column >= firstColumn) {
-                        pageBreak.Id = checked((uint)(deleting ? column - count : column + count));
-                        changed = true;
-                    }
-                }
-                if (!changed) continue;
-                uint breakCount = (uint)columnBreaks.Elements<Break>().Count();
-                if (breakCount == 0U) {
-                    columnBreaks.Remove();
-                } else {
-                    columnBreaks.Count = breakCount;
-                    columnBreaks.ManualBreakCount = (uint)columnBreaks.Elements<Break>()
-                        .Count(pageBreak => pageBreak.ManualPageBreak?.Value == true);
-                }
-            }
-        }
-
         private void ValidateColumnCommentVmlAnchorCapacity(
             int firstColumn,
             int count,
@@ -126,9 +99,9 @@ namespace OfficeIMO.Excel {
             MutationPlanScanBudget? budget = null) {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots(budget)) {
-                foreach (Connection connection in InspectMutationPlanElements(root.Connections.Elements<Connection>(), budget)) {
-                    foreach (Parameter parameter in InspectMutationPlanElements(connection.Descendants<Parameter>(), budget)) {
-                        if (parameter.Cell?.Value is not string reference
+                foreach (OfficeXmlNode connection in InspectMutationPlanElements(root.Connections, budget)) {
+                    foreach (OfficeXmlNode parameter in InspectMutationPlanElements(EnumerateConnectionParameters(connection), budget)) {
+                        if (parameter.Attribute("cell") is not string reference
                             || !ExcelReference.TryParse(reference, out ExcelReference? parsed)
                             || !ConnectionParameterTargetsCurrentSheet(connection, parsed!, connectionIds)) continue;
                         ExcelReference? mapped;
@@ -160,10 +133,10 @@ namespace OfficeIMO.Excel {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
+                foreach (OfficeXmlNode connection in root.Connections) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
                         cancellationToken.ThrowIfCancellationRequested();
-                        if (parameter.Cell?.Value is not string reference
+                        if (parameter.Attribute("cell") is not string reference
                             || !ExcelReference.TryParse(reference, out ExcelReference? parsed)
                             || !ConnectionParameterTargetsCurrentSheet(connection, parsed!, connectionIds)) continue;
                         ExcelReference? mapped = ExcelDocument.TransformColumnReference(
@@ -173,13 +146,13 @@ namespace OfficeIMO.Excel {
                             count,
                             deleting);
                         if (mapped == null) parameter.Remove();
-                        else parameter.Cell = mapped.ToString();
+                        else parameter.SetAttribute("cell", mapped.ToString());
                         changed = true;
                     }
-                    foreach (Parameters parameters in connection.Elements<Parameters>().ToList()) {
-                        uint parameterCount = (uint)parameters.Elements<Parameter>().Count();
+                    foreach (OfficeXmlNode parameters in connection.Children(ConnectionMarkup, "parameters").ToList()) {
+                        uint parameterCount = (uint)parameters.Children(ConnectionMarkup, "parameter").Count;
                         if (parameterCount == 0U) parameters.Remove();
-                        else parameters.Count = parameterCount;
+                        else parameters.SetUInt32Attribute("count", parameterCount);
                     }
                 }
                 if (changed) root.Save();

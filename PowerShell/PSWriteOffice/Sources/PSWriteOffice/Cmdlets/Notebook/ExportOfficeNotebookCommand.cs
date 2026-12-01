@@ -17,13 +17,27 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// <example><summary>Export a PDF without showing code.</summary><code>
 /// $notebook | Export-OfficeNotebook -Path ./lab.pdf -IncludeCode:$false -Title 'Lab report'
 /// </code></example>
-/// <example><summary>Export the first saved structured table from the third cell.</summary><code>
-/// $notebook | Get-OfficeNotebookCell -Index 2 |
-///     Get-OfficeNotebookOutput |
-///     Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |
+/// <example><summary>Export the first saved inline table with rows from the third cell.</summary><code>
+/// $tableMime = 'application/vnd.dataresource+json'
+/// $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
+///     Where-Object {
+///         if (-not $_.Data.ContainsKey($tableMime)) { return $false }
+///         $resource = $_.Data[$tableMime]
+///         $schema = $fields = $rows = $resource
+///         if ($resource.ValueKind -ne 'Object' -or
+///             -not $resource.TryGetProperty('schema', [ref]$schema) -or $schema.ValueKind -ne 'Object' -or
+///             -not $schema.TryGetProperty('fields', [ref]$fields) -or $fields.ValueKind -ne 'Array' -or
+///             $fields.GetArrayLength() -eq 0 -or
+///             -not $resource.TryGetProperty('data', [ref]$rows) -or $rows.ValueKind -ne 'Array' -or
+///             $rows.GetArrayLength() -eq 0) { return $false }
+///         foreach ($row in $rows.EnumerateArray()) {
+///             if ($row.ValueKind -ne 'Object') { return $false }
+///         }
+///         $true
+///     } |
 ///     Select-Object -First 1 |
 ///     Export-OfficeNotebook -Path ./results.xlsx
-/// </code></example>
+/// </code><para>This example skips file references and tables without rows. The exporter validates the schema and cell values.</para></example>
 /// <example><summary>Extract PowerShell source without running the notebook.</summary><code>
 /// $notebook | Export-OfficeNotebook -Path ./lab.ps1 -FailOnLoss
 /// </code></example>

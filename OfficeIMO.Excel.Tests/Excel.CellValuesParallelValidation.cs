@@ -27,6 +27,23 @@ namespace OfficeIMO.Tests {
             Assert.Contains("does not match", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
 
+#if DEBUG
+        [Fact]
+        public void DebugWorksheetValidationDetectsOutOfOrderMarkup() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            var worksheet = sheet.WorksheetMetadataRoot;
+            const int spreadsheet = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
+            worksheet.InsertBefore(worksheet.CreateElement(spreadsheet, "pageMargins"), worksheet.FirstChild);
+            var policy = new ExcelExecutionPolicy { WorksheetValidation = ExcelWorksheetValidationMode.Always };
+            var error = Assert.Throws<InvalidOperationException>(() => WorksheetIntegrityValidator.Validate(sheet, policy));
+            Assert.Contains("out-of-order", error.Message, StringComparison.OrdinalIgnoreCase);
+
+            policy.UseOpenXmlValidatorInDebug = false;
+            WorksheetIntegrityValidator.Validate(sheet, policy);
+        }
+#endif
+
         [Fact]
         public void WorksheetValidationDetectsStructuralCorruption() {
             string filePath = Path.Combine(_directoryWithFiles, "WorksheetValidation.Corruption.xlsx");

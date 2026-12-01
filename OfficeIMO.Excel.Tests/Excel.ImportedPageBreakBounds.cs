@@ -38,6 +38,8 @@ namespace OfficeIMO.Tests {
                 var sheet = document.Sheets[0];
                 Assert.Equal(new[] { 2, 1048575 }, sheet.GetManualRowPageBreaks());
                 Assert.Equal(new[] { 16384 }, sheet.GetManualColumnPageBreaks());
+                ExcelPageBreak row = sheet.AddManualRowPageBreak(2, save: false);
+                ExcelPageBreak column = sheet.AddManualColumnPageBreak(16384, save: false);
                 sheet.InsertRows(1);
                 Assert.Equal(new[] { 3, 1048576 }, sheet.GetManualRowPageBreaks());
                 Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
@@ -46,7 +48,11 @@ namespace OfficeIMO.Tests {
                 sheet.InsertColumns(1);
                 Assert.Equal(new[] { 16384 }, sheet.GetManualColumnPageBreaks());
                 Assert.Throws<InvalidOperationException>(() => sheet.InsertColumns(1));
-                document.Save();
+                Assert.Equal(3, row.Index);
+                Assert.Equal(16384, column.Index);
+                document.Save(new ExcelSaveOptions { DisableFastPackageWriter = true });
+                Assert.Equal(3, row.Index);
+                Assert.Equal(16384, column.Index);
             }
 
             using var saved = SpreadsheetDocument.Open(path, false);

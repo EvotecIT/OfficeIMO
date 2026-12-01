@@ -25,6 +25,7 @@ $notebook | Get-OfficeNotebookCell -Kind Code | Select-Object -First 1 |
     Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
 ```
 
+The second cell must be a code cell.
 
 ## PARAMETERS
 

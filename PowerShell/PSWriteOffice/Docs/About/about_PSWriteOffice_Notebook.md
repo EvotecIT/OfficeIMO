@@ -26,6 +26,12 @@ Open-OfficeNotebook recognizes .ipynb, .qmd, .rmd, .nb.html, .deepnote, and
 Markdown, PowerShell scripts and Zeppelin JSON. Supply -CompanionPath for
 Jupytext if saved results should be retained from a verified .ipynb.
 Supply -DeepnoteNotebookId to select a notebook in a multi-notebook file.
+Resource limits apply when opening native notebooks and companions.
+Use -LoadOptions @{ RequireValidStructure = $true } to reject malformed
+nbformat 4 structure on open. The default save rejects malformed fields
+even with -AllowLoss. Repair invalid fields before saving, or use
+-PreserveMalformedSource with a separate -Path and -NoClobber to retain
+those fields in an archival copy.
 
 For Markdown export, -PreserveMarkdownSource keeps the spelling,
 whitespace, HTML and links in Markdown cells. This mode reports omitted
@@ -46,20 +52,15 @@ carry, including saved results and cells in other languages. Notebook
 import and export operate on stored data without executing cells.
 
 Use Invoke-OfficeNotebook to run trusted PowerShell cells. Each notebook
-runs in one PowerShell session, so later cells can use variables and
-functions defined by earlier cells. By default, the session uses a new
-runspace in the calling PowerShell process. Use -Isolation Process or
--PowerShellPath to start a separate process. Select zero-based indexes with
+runs in one child PowerShell session, so later cells can use variables and
+functions defined by earlier cells. Select zero-based indexes with
 -CellIndex. Use -IncludeUnspecifiedLanguage for cells without a language.
 
 The report includes the updated notebook. Use -OutputPath to write its
 saved outputs and execution counts to .ipynb. -StreamOutput emits live
 records ahead of the report. By default, each cell has 60 seconds to run.
-Use -TimeoutSeconds to change the limit. A timeout ends the notebook
-session and preserves output already captured. In Runspace mode, a cell
-blocked in an uninterruptible call may keep running after the timeout is
-reported. In Process mode, interruption requests worker termination and
-attempts to stop processes the worker started.
+Use -TimeoutSeconds to change the limit. A timeout ends the session and
+keeps the output captured before it stopped.
 
 ## Examples
 
@@ -99,9 +100,24 @@ $notebook | Close-OfficeNotebook
 ```powershell
 $notebook = Open-OfficeNotebook -Path ./lab.ipynb
 try {
+$tableMime = 'application/vnd.dataresource+json'
 $notebook | Get-OfficeNotebookCell -Index 2 |
 Get-OfficeNotebookOutput |
-Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |
+Where-Object {
+if (-not $_.Data.ContainsKey($tableMime)) { return $false }
+$resource = $_.Data[$tableMime]
+$schema = $fields = $rows = $resource
+if ($resource.ValueKind -ne 'Object' -or
+-not $resource.TryGetProperty('schema', [ref]$schema) -or $schema.ValueKind -ne 'Object' -or
+-not $schema.TryGetProperty('fields', [ref]$fields) -or $fields.ValueKind -ne 'Array' -or
+$fields.GetArrayLength() -eq 0 -or
+-not $resource.TryGetProperty('data', [ref]$rows) -or $rows.ValueKind -ne 'Array' -or
+$rows.GetArrayLength() -eq 0) { return $false }
+foreach ($row in $rows.EnumerateArray()) {
+if ($row.ValueKind -ne 'Object') { return $false }
+}
+$true
+} |
 Select-Object -First 1 |
 Export-OfficeNotebook -Path ./results.xlsx
 }
@@ -110,8 +126,9 @@ $notebook | Close-OfficeNotebook
 }
 ```
 
-That last example exports the first saved inline structured table from the
-third cell, if present. Use a .csv or .xlsx destination.
+That last example exports the first saved inline table with rows in the
+third cell. It skips file references and tables without rows. The exporter
+validates the schema and cell values. Use a .csv or .xlsx destination.
 
 ## See Also
 
