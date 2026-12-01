@@ -2,7 +2,7 @@ cbe20ad453d64d38150bcdf941318a4d1fece0f5909c9f027f56576e32a1ddae  fixtures/hand-
 45fdbe646d4184c7311e198807b14c0f2feeb133179f1586fd7a195349c0e0ed  fixtures/hand-0.0-baseline-unaligned-offset.tar
 35d3a065c599c820475cc7c84d8e1c4bda683a0a583445eeecab440a4251d4aa  fixtures/hand-0.0-count-mismatch.tar
 38b89d2beb2e7a1032f60caa29a304edc038fa5e0d6d078abef745c2634f9593  fixtures/hand-0.0-empty-eof-sentinel.tar
-c7c31408b36a870623514fd1121b9c87f0da6e612f3d318c31dbf4660aaf61ff  fixtures/hand-0.0-eof-sentinel-middle.tar
+ed6cca80f8fdbf150f6544cc8ad0f89d3d77523432eec2273cfa51e9bb395ffb  fixtures/hand-0.0-eof-sentinel-middle.tar
 9cf7f668d84c6e8c29b95bf6ebbb433eb6c831a97f2c3d20ee9201b0219ad5c0  fixtures/hand-0.0-fully-sparse-empty-map.tar
 c226cccad0d018e3edf7f5a7fc72956a1f675545ff173fde7d031b2b65c5fa36  fixtures/hand-0.0-fully-sparse-eof-sentinel.tar
 d0001d19620955d40127a11c12a217b4da69169a4d824091422b4f784c7b8665  fixtures/hand-0.0-interleaved-ordinary-pax.tar
@@ -28,7 +28,7 @@ e2a979d786f5f9a0a1b4d0b90a11ce05a4303964b34c7f531e28f5361ea086c1  fixtures/hand-
 007ba3eca73de99ff3d9a299a3ee52e465afc40ffd3aaf8d7509ee3a2e10db08  fixtures/hand-0.1-count-mismatch.tar
 7bffdf910db71154e7cea53dcccbf17bc2ece76586758819009065adcbc22801  fixtures/hand-0.1-empty-eof-sentinel.tar
 4a8f01f516d6f7b1f5da2a979ad70c543b377123d1c0712124b1c757e9f06101  fixtures/hand-0.1-empty-map-token.tar
-7b1b25da08cd826d4f7fce7e43c665316b9c786cc44a8654aa73880ddceaefce  fixtures/hand-0.1-eof-sentinel-middle.tar
+788b31c316b96b0bcea386c19803399d4ad1e1a1522b2b75971532c4b1dee8c0  fixtures/hand-0.1-eof-sentinel-middle.tar
 32dffbd4423a0280574afbc16939defb2a43d79937f0c6ae3ba47d30d42cb623  fixtures/hand-0.1-fully-sparse-empty-map.tar
 5e52d513e44f9f8e8a17686c318627d1545f557cd18bb1e0cc27c845aafe109a  fixtures/hand-0.1-fully-sparse-eof-sentinel.tar
 d15704e1ca08f19cf03a2ea8b4b033d49e4ad44d692b9e13622224e125d5df40  fixtures/hand-0.1-logical-size-limit.tar
@@ -56,7 +56,7 @@ bc5f59f4420a45f9bdc7882456407c5a526c214f8f6a36443ff67b0fc305899b  fixtures/hand-
 f720177ce21b5af51f11f8a5a560797053838766c6286afad70a794ffd3a4c5b  fixtures/hand-1.0-count-mismatch.tar
 d201c2bacc221e48169a0ff37bd0d8d8345c7dddabce83e5f634b9a01b0b2793  fixtures/hand-1.0-empty-eof-sentinel.tar
 fdcc293a739c482a2c606095a837d288881f16fa57c673125f7ac9554be10f87  fixtures/hand-1.0-empty-map.tar
-c2140f0bf7fb8da247dd0815b793359ae112af18a1b779ad2b029feea46efaf9  fixtures/hand-1.0-eof-sentinel-middle.tar
+9c2277c0eb37efd97cde23c22e59cf9d7fb94f600e945536adff7e663c38cca3  fixtures/hand-1.0-eof-sentinel-middle.tar
 cab769decd45d6933473c9a091bb138cc553c618ad72aa1bb98bec811d056a04  fixtures/hand-1.0-fully-sparse-empty-map.tar
 6c047518668d69f474012d72110ffa40888e4ac67b2f831eaba0ef839e7dae17  fixtures/hand-1.0-fully-sparse-eof-sentinel.tar
 c636a1edd2aba9b39f3d2dd294cc6d9d21a1f6c158e9ca6d088a863ea37af091  fixtures/hand-1.0-huge-count.tar

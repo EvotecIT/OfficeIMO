@@ -322,7 +322,7 @@
     "map": [
       [
         3,
-        5
+        512
       ],
       [
         8193,
@@ -345,7 +345,7 @@
             "bytes": 8193,
             "exact": true,
             "exit": 0,
-            "sha256": "a5fe3dfc63c93e6834eab33f726cac747318efde14dcfa6ec8f11f5b0eb62812"
+            "sha256": "ac3a559cdffe08f2e5988e893515059675b9297ef1d679d0bf792dcfd4196764"
           },
           "tail.txt": {
             "bytes": 24,
@@ -366,7 +366,7 @@
             "bytes": 8193,
             "exact": false,
             "exit": 2,
-            "sha256": "8e314899c6a06279984d4cbd74dfc8f39d9627b25eaf9fbc272b4074c04588b8"
+            "sha256": "b625be99dfee4f5c86d8c50e350804c0f919ea56a8359efb26d7ad05116d2240"
           },
           "tail.txt": {
             "bytes": 24,
@@ -377,7 +377,7 @@
         }
       }
     },
-    "sha256": "c7c31408b36a870623514fd1121b9c87f0da6e612f3d318c31dbf4660aaf61ff",
+    "sha256": "ed6cca80f8fdbf150f6544cc8ad0f89d3d77523432eec2273cfa51e9bb395ffb",
     "version": "0.0"
   },
   "hand-0.0-fully-sparse-empty-map.tar": {
@@ -2295,7 +2295,7 @@
     "map": [
       [
         3,
-        5
+        512
       ],
       [
         8193,
@@ -2318,7 +2318,7 @@
             "bytes": 8193,
             "exact": true,
             "exit": 0,
-            "sha256": "a5fe3dfc63c93e6834eab33f726cac747318efde14dcfa6ec8f11f5b0eb62812"
+            "sha256": "ac3a559cdffe08f2e5988e893515059675b9297ef1d679d0bf792dcfd4196764"
           },
           "tail.txt": {
             "bytes": 24,
@@ -2339,7 +2339,7 @@
             "bytes": 8193,
             "exact": false,
             "exit": 2,
-            "sha256": "8e314899c6a06279984d4cbd74dfc8f39d9627b25eaf9fbc272b4074c04588b8"
+            "sha256": "b625be99dfee4f5c86d8c50e350804c0f919ea56a8359efb26d7ad05116d2240"
           },
           "tail.txt": {
             "bytes": 24,
@@ -2350,7 +2350,7 @@
         }
       }
     },
-    "sha256": "7b1b25da08cd826d4f7fce7e43c665316b9c786cc44a8654aa73880ddceaefce",
+    "sha256": "788b31c316b96b0bcea386c19803399d4ad1e1a1522b2b75971532c4b1dee8c0",
     "version": "0.1"
   },
   "hand-0.1-fully-sparse-empty-map.tar": {
@@ -4306,7 +4306,7 @@
     "map": [
       [
         3,
-        5
+        512
       ],
       [
         8193,
@@ -4329,7 +4329,7 @@
             "bytes": 8193,
             "exact": true,
             "exit": 0,
-            "sha256": "a5fe3dfc63c93e6834eab33f726cac747318efde14dcfa6ec8f11f5b0eb62812"
+            "sha256": "ac3a559cdffe08f2e5988e893515059675b9297ef1d679d0bf792dcfd4196764"
           },
           "tail.txt": {
             "bytes": 24,
@@ -4350,7 +4350,7 @@
             "bytes": 8193,
             "exact": false,
             "exit": 2,
-            "sha256": "8e314899c6a06279984d4cbd74dfc8f39d9627b25eaf9fbc272b4074c04588b8"
+            "sha256": "b625be99dfee4f5c86d8c50e350804c0f919ea56a8359efb26d7ad05116d2240"
           },
           "tail.txt": {
             "bytes": 24,
@@ -4361,7 +4361,7 @@
         }
       }
     },
-    "sha256": "c2140f0bf7fb8da247dd0815b793359ae112af18a1b779ad2b029feea46efaf9",
+    "sha256": "9c2277c0eb37efd97cde23c22e59cf9d7fb94f600e945536adff7e663c38cca3",
     "version": "1.0"
   },
   "hand-1.0-fully-sparse-empty-map.tar": {

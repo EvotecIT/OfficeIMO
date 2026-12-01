@@ -268,7 +268,7 @@ def basic_controls(replay):
         good('empty-eof-sentinel', 0, [(0, 0)], b'')
         good('fully-sparse-eof-sentinel', logical, [(logical, 0)], b'')
         good('trailing-hole-no-eof-sentinel', logical, regions[:2], raw, disk=True)
-        good('eof-sentinel-middle', logical, [(3, 5), (logical, 0), (1025, 3)], raw)
+        good('eof-sentinel-middle', logical, [regions[0], regions[2], regions[1]], raw)
         good('repeat-eof-sentinel', logical, regions + [(logical, 0)], raw)
         good('zero-length-inside-hole', logical, [regions[0], (999, 0), *regions[1:]], raw)
         good('out-of-order', logical, [regions[1], regions[0], regions[2]], raw)
