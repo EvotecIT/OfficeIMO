@@ -69,7 +69,8 @@ internal sealed partial class RarLegacyArchive {
             throw Invalid("The legacy RAR member name lies outside its header.");
         ArchiveLimits.Check(nameSize, _limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
         int end = nameStart + nameSize;
-        if (end != header.Length && (flags & ExtendedTime) == 0)
+        int fieldsEnd = (flags & ExtendedTime) != 0 ? ReadExtendedTimeEnd(header, end) : end;
+        if (fieldsEnd != header.Length)
             throw new NotSupportedException("The legacy RAR file header has unsupported extra fields.");
         int depth = 1;
         for (int i = nameStart; i < end; i++) {
@@ -102,6 +103,21 @@ internal sealed partial class RarLegacyArchive {
             throw Invalid("The legacy RAR member kind disagrees with its host attributes.");
         return new FileRecord(name, packed, unpacked, U32(header, 16), U32(header, 20), host,
             attributes, header[24], method, flags, directory);
+    }
+
+    private static int ReadExtendedTimeEnd(byte[] header, int cursor) {
+        if (header.Length - cursor < 2)
+            throw Invalid("The legacy RAR extended-time descriptor is truncated.");
+        int descriptor = U16(header, cursor);
+        cursor += 2;
+        // The high nibble uses the fixed DOS modification time. Other present slots carry their own DOS value.
+        for (int shift = 12; shift >= 0; shift -= 4) {
+            int field = (descriptor >> shift) & 0x0f;
+            if ((field & 8) != 0) cursor += (shift == 12 ? 0 : 4) + (field & 3);
+        }
+        if (cursor > header.Length)
+            throw Invalid("The legacy RAR extended-time fields are truncated.");
+        return cursor;
     }
 
     private static Footer ReadFooter(byte[] header, long offset, int volumeIndex) {

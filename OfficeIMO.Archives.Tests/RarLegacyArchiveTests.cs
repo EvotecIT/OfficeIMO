@@ -60,6 +60,36 @@ public sealed class RarLegacyArchiveTests {
         Assert.Equal(SecondHash, Hash(File.ReadAllBytes(Path.Combine(output.Destination, "B.BIN"))));
     }
 
+    [Fact]
+    public void ReadsOldVolumePathsWithAPartNumberInTheSharedStem() {
+        using var output = new ArchiveFixtures();
+        string first = Path.Combine(output.Root, "backup.part1.rar");
+        string second = Path.Combine(output.Root, "backup.part1.r00");
+        File.Copy(Fixture("dos", "VOL.RAR"), first);
+        File.Copy(Fixture("dos", "VOL.R00"), second);
+
+        var options = new ArchiveExtractionOptions { IncludeFile = name => name == "B.BIN" };
+        var result = ArchiveExtractor.ExtractRarLegacyVolumes(new[] { first, second }, output.Destination, options);
+        Assert.Equal("B.BIN", Assert.Single(result.Files).RelativePath);
+        Assert.Equal(SecondHash, Hash(File.ReadAllBytes(Path.Combine(output.Destination, "B.BIN"))));
+    }
+
+    [Fact]
+    public void ReadsAStoredMemberWithCompleteExtendedTimeFields() {
+        using var source = File.OpenRead(Fixture("extended-time-624.rar"));
+        var member = Assert.Single(ArchiveReader.ReadRarLegacy(source));
+        Assert.Equal("FULL.BIN", member.RelativePath);
+        Assert.Equal(Encoding.ASCII.GetBytes("RAR4 extended time\n"), member.Data);
+    }
+
+    [Theory]
+    [InlineData("truncated-time-descriptor.rar", "extended-time descriptor")]
+    [InlineData("truncated-time-fraction.rar", "extended-time fields")]
+    public void RejectsTruncatedExtendedTimeAfterTheHeaderChecksumPasses(string fixture, string field) {
+        var failure = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(Fixture("controls", fixture)));
+        Assert.Contains(field, failure.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData("bad-volume-number.part2.rar", "volume number")]
     [InlineData("bad-continuation-name.part2.rar", "continuation does not match")]

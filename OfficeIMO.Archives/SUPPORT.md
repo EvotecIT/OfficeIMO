@@ -128,12 +128,14 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
   snapshot each stream from its current position and leave caller streams open.
 - `ExtractRarLegacyVolumes` accepts ordered streams or explicitly supplied paths. Path
   sets begin at `.part1.rar` with a consistent digit width, or at `.rar` followed by
-  `.r00`, `.r01` and later suffixes through `.r99`. The reader uses declared split and
-  successor fields and accepts exact EOF in the qualified older end-less sets.
+  `.r00`, `.r01` and later suffixes through `.r99`. Old-style paths preserve the
+  complete shared stem, including any `.part1` suffix. The reader uses declared
+  split and successor fields and accepts exact EOF in the qualified older end-less sets.
 - Inventory checks headers and preserves raw ASCII names and compression tags. Reads verify
   stored lengths, intermediate packed checksums and the complete logical member CRC-32.
   Represented footer indices are checked during inventory and optional volume CRCs are
   checked before verified data is exposed. Extraction uses portable paths and private staging.
+  The header check validates the extent of optional extended-time fields.
 - Compressed member payloads return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
   records producer files and separately checked checksum cases.

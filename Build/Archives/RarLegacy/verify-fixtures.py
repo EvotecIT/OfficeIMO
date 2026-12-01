@@ -10,6 +10,9 @@ FULL = (105600, "3198d9143bc8deede4df4fd034d55db0dd6c6dc11fe96303b77c50250a536b6
 SHORT = (71, "e08cffd7a015ccf0586157a37536c5aebad1a6696238aa4baac41dfd1cb9472d")
 CASES = {
     "stored-290.rar": {"FULL.BIN": FULL},
+    "extended-time-624.rar": {
+        "FULL.BIN": (19, "a2b66ac5438b30f91c3a5a97c032a33c48c97a9332f0c13b15191c14d0e154af"),
+    },
     "split/vol.part1.rar": {"FULL.BIN": FULL},
     "dos/VOL.RAR": {
         "A.BIN": (32711, "e11c7e74bc49bfba7de4e4334ce77ef45349d4acdb40c57b736cacdf99d4036a"),

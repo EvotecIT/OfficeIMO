@@ -50,7 +50,10 @@ internal static class RarLegacyVolumeSources {
             throw InvalidNames();
         int part = stem.LastIndexOf(".part", StringComparison.OrdinalIgnoreCase);
         string digits = part > 0 ? stem.Substring(part + 5) : string.Empty;
-        bool newNaming = digits.Length != 0 && digits.All(digit => digit is >= '0' and <= '9');
+        // An old-naming stem can itself end in .partNN. Its first successor retains that stem.
+        bool oldSuccessor = paths.Length > 1 &&
+            string.Equals(Path.GetFileName(paths[1]), stem + ".r00", StringComparison.OrdinalIgnoreCase);
+        bool newNaming = !oldSuccessor && digits.Length != 0 && digits.All(digit => digit is >= '0' and <= '9');
         if (newNaming && (digits.Length > 10 || !int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int firstPart) ||
             firstPart != 1 || paths.Length.ToString(CultureInfo.InvariantCulture).Length > digits.Length))
             throw InvalidNames();
