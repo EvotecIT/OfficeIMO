@@ -19,11 +19,12 @@ public sealed class ArchiveExtractionOptions {
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.
     /// Otherwise the decoded format is checked before publication.</summary>
     public IReadOnlyCollection<ArchiveFormat>? AllowedFormats { get; set; }
-    /// <summary>Maximum history window, dictionary or block capacity a RAR5, Zstandard, xz, lzip, LZ4 or bzip2 stream may declare. Defaults to 64 MiB, which
+    /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB, which
     /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and
     /// <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a higher limit. RAR5 supports
     /// declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary and the unpacked
-    /// size of the required prefix.</summary>
+    /// size of the required prefix. For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB.
+    /// LZMA and LZMA2 then cap history at the decoded input size.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Restores the three archived Unix execute bits on regular files on supported .NET Unix hosts.
     /// Other mode bits retain the filesystem defaults.</summary>
