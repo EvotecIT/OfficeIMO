@@ -100,7 +100,9 @@ $notebook | Close-OfficeNotebook
 $notebook = Open-OfficeNotebook -Path ./lab.ipynb
 try {
 $notebook | Get-OfficeNotebookCell -Index 2 |
-Get-OfficeNotebookOutput -Index 0 |
+Get-OfficeNotebookOutput |
+Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |
+Select-Object -First 1 |
 Export-OfficeNotebook -Path ./results.xlsx
 }
 finally {
@@ -108,8 +110,8 @@ $notebook | Close-OfficeNotebook
 }
 ```
 
-That last example exports a selected saved output containing an inline
-structured data resource. Use a .csv or .xlsx destination.
+That last example exports the first saved inline structured table from the
+third cell, if present. Use a .csv or .xlsx destination.
 
 ## See Also
 

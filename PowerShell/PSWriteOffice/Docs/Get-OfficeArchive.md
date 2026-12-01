@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-OfficeArchive
 ## SYNOPSIS
-Lists authored archive members or verifies their complete payloads.
+Lists archive members or runs the available integrity checks on their payloads.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -15,8 +15,8 @@ Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-Verif
 ```
 
 ## DESCRIPTION
-Inventory preserves source order and does not extract files. With Verify, the result records the actual integrity
-checks and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.
+Inventory preserves source order and does not extract files. With -Verify, the result reports the checks that
+passed and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.
 
 Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.
 
@@ -96,7 +96,9 @@ Accept wildcard characters: False
 ```
 
 ### -Verify
-Read and verify member payloads. Use -Ordinal to limit the selection.
+Read each selected readable payload in full and run the available integrity checks. Use -Ordinal to limit
+the selection. Inspect IntegrityChecks on each result for the checks that passed. For a plain TAR, Status can be
+Verified with only Structure checks.
 
 ```yaml
 Type: SwitchParameter

@@ -1629,11 +1629,11 @@
     {
       "name": "Clear-OfficeNotebookOutput",
       "kind": "Cmdlet",
-      "synopsis": "Clears saved results from a code cell, optionally including its execution count.",
+      "synopsis": "Clears a code cell's saved outputs and optionally its execution count.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/ClearOfficeNotebookOutputCommand.cs",
-      "sourceLine": 13,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/ClearOfficeNotebookOutputCommand.cs#L13"
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/ClearOfficeNotebookOutputCommand.cs#L14"
     },
     {
       "name": "Close-OfficeAccess",
@@ -1926,11 +1926,11 @@
     {
       "name": "Expand-OfficeArchive",
       "kind": "Cmdlet",
-      "synopsis": "Extracts verified archive members to a new directory.",
+      "synopsis": "Extracts verified archive members to a new or empty directory.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L15"
+      "sourceLine": 16,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L16"
     },
     {
       "name": "Export-OfficeCsv",
@@ -1983,8 +1983,8 @@
       "synopsis": "Exports a live notebook or a selected saved structured output, returning the conversion report.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/ExportOfficeNotebookCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/ExportOfficeNotebookCommand.cs#L28"
+      "sourceLine": 32,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/ExportOfficeNotebookCommand.cs#L32"
     },
     {
       "name": "Export-OfficePdfLayoutOverlay",
@@ -2115,7 +2115,7 @@
     {
       "name": "Get-OfficeArchive",
       "kind": "Cmdlet",
-      "synopsis": "Lists authored archive members or verifies their complete payloads.",
+      "synopsis": "Lists archive members or runs the available integrity checks on their payloads.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs",
       "sourceLine": 17,

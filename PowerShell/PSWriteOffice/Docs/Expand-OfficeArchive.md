@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Expand-OfficeArchive
 ## SYNOPSIS
-Extracts verified archive members to a new directory.
+Extracts verified archive members to a new or empty directory.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -15,8 +15,9 @@ Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalV
 ```
 
 ## DESCRIPTION
-The archive engine verifies the selected content before publishing the directory. Use WhatIf to preview
-the requested publication. Select members by their portable relative names. The result's Files collection lists the files that were published.
+The archive engine verifies the selected content before publishing the directory. Use -WhatIf to preview
+publication or -Confirm to request confirmation before extraction. Select members by their portable relative names.
+The result's Files collection lists the files that were published.
 
 ## EXAMPLES
 
@@ -45,7 +46,7 @@ Accept wildcard characters: False
 ```
 
 ### -Destination
-New output directory.
+Path to a directory that does not exist or is empty. Extraction rejects a nonempty directory.
 
 ```yaml
 Type: String
@@ -61,9 +62,11 @@ Accept wildcard characters: False
 ```
 
 ### -Entry
-One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped.
-Omit this parameter to select all members. Extraction fails when a selected member has an unsupported type.
-For TAR archives containing symbolic links, list the regular files explicitly.
+One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
+Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member
+path before applying this filter, including unselected members. Omit this parameter to select all members.
+Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
+list the regular files explicitly.
 
 ```yaml
 Type: String[]

@@ -63334,11 +63334,11 @@ cells. This keeps existing-document editing simple without forcing callers back 
       <command:verb>Clear</command:verb>
       <command:noun>OfficeNotebookOutput</command:noun>
       <maml:description>
-        <maml:para>Clears saved results from a code cell, optionally including its execution count.</maml:para>
+        <maml:para>Clears a code cell's saved outputs and optionally its execution count.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Clears saved results from a code cell, optionally including its execution count.</maml:para>
+      <maml:para>Notebook metadata, including saved widget state, is preserved. Review the notebook source and metadata before sharing.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -63346,7 +63346,7 @@ cells. This keeps existing-document editing simple without forcing callers back 
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Cell</maml:name>
           <maml:description>
-            <maml:para>Code cell containing the saved results.</maml:para>
+            <maml:para>Code cell containing the saved outputs.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
           <dev:type>
@@ -63385,7 +63385,7 @@ cells. This keeps existing-document editing simple without forcing callers back 
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Cell</maml:name>
         <maml:description>
-          <maml:para>Code cell containing the saved results.</maml:para>
+          <maml:para>Code cell containing the saved outputs.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
         <dev:type>
@@ -63440,9 +63440,9 @@ cells. This keeps existing-document editing simple without forcing callers back 
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Clear all saved results before sharing a notebook.</maml:title>
+        <maml:title>Clear code-cell outputs and execution counts and save a copy.</maml:title>
         <dev:code>$notebook | Get-OfficeNotebookCell -Kind Code | Clear-OfficeNotebookOutput -ExecutionCount&#xD;
-$notebook | Save-OfficeNotebook -Path ./notebook-for-sharing.ipynb</dev:code>
+$notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -75983,12 +75983,13 @@ the returned worksheet's Document with Close-OfficeExcel when finished.</maml:pa
       <command:verb>Expand</command:verb>
       <command:noun>OfficeArchive</command:noun>
       <maml:description>
-        <maml:para>Extracts verified archive members to a new directory.</maml:para>
+        <maml:para>Extracts verified archive members to a new or empty directory.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>The archive engine verifies the selected content before publishing the directory. Use WhatIf to preview&#xD;
-the requested publication. Select members by their portable relative names. The result's Files collection lists the files that were published.</maml:para>
+      <maml:para>The archive engine verifies the selected content before publishing the directory. Use -WhatIf to preview&#xD;
+publication or -Confirm to request confirmation before extraction. Select members by their portable relative names.&#xD;
+The result's Files collection lists the files that were published.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -76008,7 +76009,7 @@ the requested publication. Select members by their portable relative names. The 
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Destination</maml:name>
           <maml:description>
-            <maml:para>New output directory.</maml:para>
+            <maml:para>Path to a directory that does not exist or is empty. Extraction rejects a nonempty directory.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -76020,9 +76021,11 @@ the requested publication. Select members by their portable relative names. The 
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Entry</maml:name>
           <maml:description>
-            <maml:para>One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped.&#xD;
-Omit this parameter to select all members. Extraction fails when a selected member has an unsupported type.&#xD;
-For TAR archives containing symbolic links, list the regular files explicitly.</maml:para>
+            <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.&#xD;
+Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member&#xD;
+path before applying this filter, including unselected members. Omit this parameter to select all members.&#xD;
+Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,&#xD;
+list the regular files explicitly.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -76061,7 +76064,7 @@ For TAR archives containing symbolic links, list the regular files explicitly.</
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Destination</maml:name>
         <maml:description>
-          <maml:para>New output directory.</maml:para>
+          <maml:para>Path to a directory that does not exist or is empty. Extraction rejects a nonempty directory.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -76073,9 +76076,11 @@ For TAR archives containing symbolic links, list the regular files explicitly.</
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Entry</maml:name>
         <maml:description>
-          <maml:para>One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped.&#xD;
-Omit this parameter to select all members. Extraction fails when a selected member has an unsupported type.&#xD;
-For TAR archives containing symbolic links, list the regular files explicitly.</maml:para>
+          <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.&#xD;
+Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member&#xD;
+path before applying this filter, including unselected members. Omit this parameter to select all members.&#xD;
+Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,&#xD;
+list the regular files explicitly.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -85291,8 +85296,12 @@ For TAR archives containing symbolic links, list the regular files explicitly.</
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Export the first saved structured output from one code cell.</maml:title>
-        <dev:code>$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput -Index 0 | Export-OfficeNotebook -Path ./results.xlsx</dev:code>
+        <maml:title>Export the first saved structured table from the third cell.</maml:title>
+        <dev:code>$notebook | Get-OfficeNotebookCell -Index 2 |&#xD;
+    Get-OfficeNotebookOutput |&#xD;
+    Where-Object { $_.Data.ContainsKey('application/vnd.dataresource+json') } |&#xD;
+    Select-Object -First 1 |&#xD;
+    Export-OfficeNotebook -Path ./results.xlsx</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -90635,12 +90644,12 @@ and Set-OfficeYamlNode instead.</maml:para>
       <command:verb>Get</command:verb>
       <command:noun>OfficeArchive</command:noun>
       <maml:description>
-        <maml:para>Lists authored archive members or verifies their complete payloads.</maml:para>
+        <maml:para>Lists archive members or runs the available integrity checks on their payloads.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Inventory preserves source order and does not extract files. With Verify, the result records the actual integrity&#xD;
-checks and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</maml:para>
+      <maml:para>Inventory preserves source order and does not extract files. With -Verify, the result reports the checks that&#xD;
+passed and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</maml:para>
       <maml:para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</maml:para>
     </maml:description>
     <command:syntax>
@@ -90697,7 +90706,9 @@ checks and any unsupported or unreadable members. Supply additional RAR5 volumes
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Verify</maml:name>
           <maml:description>
-            <maml:para>Read and verify member payloads. Use -Ordinal to limit the selection.</maml:para>
+            <maml:para>Read each selected readable payload in full and run the available integrity checks. Use -Ordinal to limit&#xD;
+the selection. Inspect IntegrityChecks on each result for the checks that passed. For a plain TAR, Status can be&#xD;
+Verified with only Structure checks.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -90760,7 +90771,9 @@ checks and any unsupported or unreadable members. Supply additional RAR5 volumes
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Verify</maml:name>
         <maml:description>
-          <maml:para>Read and verify member payloads. Use -Ordinal to limit the selection.</maml:para>
+          <maml:para>Read each selected readable payload in full and run the available integrity checks. Use -Ordinal to limit&#xD;
+the selection. Inspect IntegrityChecks on each result for the checks that passed. For a plain TAR, Status can be&#xD;
+Verified with only Structure checks.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
