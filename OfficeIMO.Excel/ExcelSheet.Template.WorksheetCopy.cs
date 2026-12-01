@@ -74,10 +74,10 @@ namespace OfficeIMO.Excel {
             }
 
             if (!root.Is(WorksheetMarkup, "worksheet")) yield break;
-            foreach (OfficeXmlNode formula in ReadTemplateExtensionFormulas(root)) yield return formula;
+            foreach (OfficeXmlNode formula in ReadWorksheetExtensionFormulas(root)) yield return formula;
         }
 
-        private static IEnumerable<OfficeXmlNode> ReadTemplateExtensionFormulas(OfficeXmlNode worksheet) {
+        internal static IEnumerable<OfficeXmlNode> ReadWorksheetExtensionFormulas(OfficeXmlNode worksheet) {
             foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
                 OfficeXmlNode dateRange = group.Child(ExcelFormulaNamespace, "f");
                 if (dateRange.Exists) yield return dateRange;

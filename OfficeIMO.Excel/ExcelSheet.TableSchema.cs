@@ -3,9 +3,6 @@ using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Collections.ObjectModel;
 using System.Xml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -53,7 +50,7 @@ namespace OfficeIMO.Excel {
                 _excelDocument.RewriteTableNameReferences(
                     new[] { oldName, oldDisplayName },
                     resolved);
-                WorksheetRoot.Save();
+                SaveWorksheetMetadata();
                 _excelDocument.CleanupCalculationArtifacts(
                     save: false,
                     ExcelCalculationCleanupPolicy.RequestFullCalculationOnOpen);
@@ -547,11 +544,12 @@ namespace OfficeIMO.Excel {
                 StringComparer.OrdinalIgnoreCase);
             RewriteFormulaRoots(text => ExcelFormulaSyntaxTree.Parse(text).RewriteTableNames(name =>
                 aliases.Contains(name) ? newName : name));
-            foreach (PivotTableCacheDefinitionPart cachePart in WorkbookPartRoot.PivotTableCacheDefinitionParts) {
-                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotCacheDefinitionXml()?.Descendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
+            foreach (ExcelPartRef cachePart in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.PivotCacheDefinition)) {
+                if (cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>() is not { } cache) continue;
+                foreach (PivotXml.WorksheetSource source in cache.ContentDescendants<PivotXml.WorksheetSource>()) {
                     if (source.Name is string sourceName && aliases.Contains(sourceName)) source.Name = newName;
                 }
-                cachePart.ReadPivotCacheDefinitionXml()?.Save();
+                cache.Save();
             }
         }
 
@@ -624,9 +622,10 @@ namespace OfficeIMO.Excel {
         }
 
         private void RewriteFormulaRoots(Func<string, string> rewrite) {
-            RewriteFormulaLeaves(WorkbookPartRoot.Workbook, rewrite);
-            var rewrittenChartParts = new HashSet<OpenXmlPart>();
-            foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            if (RewriteFormulaLeaves(ReadSchemaFormulaLeaves(workbook.Root), rewrite)) workbook.SaveRoot();
+            var rewrittenChartParts = new HashSet<ExcelPartRef>();
+            foreach (ExcelPartRef worksheetPart in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
                 ExcelSheet owner = GetWorksheetForPart(worksheetPart);
                 foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(owner.GetOrCreateSheetData())) {
                     string text = formula.Text;
@@ -634,51 +633,73 @@ namespace OfficeIMO.Excel {
                     string updated = rewrite(text);
                     if (text != updated) formula.Text = updated;
                 }
-                RewriteFormulaLeaves(owner.WorksheetRoot, rewrite);
-                foreach (ExcelPartRef tablePart in ExcelPartRef.FromSdk(worksheetPart).PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode worksheet = owner.WorksheetMetadataRoot;
+                var formulas = ReadSchemaFormulaLeaves(worksheet).Concat(ExcelSheet.ReadWorksheetExtensionFormulas(worksheet));
+                if (RewriteFormulaLeaves(formulas, rewrite)) owner.SaveWorksheetMetadata();
+                foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
                     if (RewriteTableFormulaMarkup(tablePart.Root, rewrite)) tablePart.SaveRoot();
                 }
-                RewriteDrawingFormulaRoots(worksheetPart.DrawingsPart, rewrittenChartParts, rewrite);
-                foreach (PivotTablePart pivotPart in worksheetPart.PivotTableParts) {
+                RewriteDrawingFormulaRoots(worksheetPart.Drawings, rewrittenChartParts, rewrite);
+                foreach (ExcelPartRef pivotPart in worksheetPart.PartsOfKind(ExcelPartKind.Pivot)) {
                     // A scan for unrelated formula references must not schedule an untouched part for save.
-                    if (pivotPart.ReadPivotTableDefinitionXml(cacheLoad: false) is not { } pivot) continue;
+                    if (pivotPart.ReadPivotXml<PivotXml.PivotTableDefinition>(cacheLoad: false) is not { } pivot) continue;
                     if (PivotXml.PivotReferences.RewriteFormulas(pivot, rewrite)) pivotPart.WritePivotXml(pivot);
                 }
             }
-            foreach (ChartsheetPart chartsheetPart in WorkbookPartRoot.ChartsheetParts) {
-                RewriteDrawingFormulaRoots(chartsheetPart.DrawingsPart, rewrittenChartParts, rewrite);
+            foreach (ExcelPartRef chartsheetPart in workbook.PartsOfKind(ExcelPartKind.Chartsheet)) {
+                RewriteDrawingFormulaRoots(chartsheetPart.Drawings, rewrittenChartParts, rewrite);
             }
         }
 
         private static void RewriteDrawingFormulaRoots(
-            DrawingsPart? drawingsPart,
-            HashSet<OpenXmlPart> rewrittenParts,
+            ExcelPartRef drawing,
+            HashSet<ExcelPartRef> rewrittenParts,
             Func<string, string> rewrite) {
-            if (drawingsPart == null) return;
-            foreach (ChartPart chartPart in drawingsPart.ChartParts) {
-                if (rewrittenParts.Add(chartPart)) RewriteFormulaLeaves(chartPart.ChartSpace, rewrite);
-            }
-            foreach (ExtendedChartPart chartPart in drawingsPart.ExtendedChartParts) {
-                if (rewrittenParts.Add(chartPart)) RewriteFormulaLeaves(chartPart.ChartSpace, rewrite);
+            foreach (ExcelPartRef chart in drawing.PartsOfKind(ExcelPartKind.Chart)
+                .Concat(drawing.PartsOfKind(ExcelPartKind.ExtendedChart))) {
+                if (rewrittenParts.Add(chart) && RewriteFormulaLeaves(ReadSchemaFormulaLeaves(chart.Root), rewrite)) chart.SaveRoot();
             }
         }
 
-        private static void RewriteFormulaLeaves(OpenXmlPartRootElement? root, Func<string, string> rewrite) {
-            if (root == null) return;
+        private static bool RewriteFormulaLeaves(IEnumerable<OfficeXmlNode> formulas, Func<string, string> rewrite) {
             bool changed = false;
-            foreach (OpenXmlLeafTextElement leaf in root.Descendants<OpenXmlLeafTextElement>().Where(IsFormulaLeaf)) {
-                string rewritten = rewrite(leaf.Text);
-                if (string.Equals(rewritten, leaf.Text, StringComparison.Ordinal)) continue;
-                leaf.Text = rewritten;
+            foreach (OfficeXmlNode leaf in formulas) {
+                string text = leaf.InnerText;
+                string rewritten = rewrite(text);
+                if (string.Equals(rewritten, text, StringComparison.Ordinal)) continue;
+                leaf.SetInnerText(rewritten);
                 changed = true;
             }
-            if (changed) root.Save();
+            return changed;
         }
 
-        private static bool IsFormulaLeaf(OpenXmlLeafTextElement leaf) =>
-            string.Equals(leaf.LocalName, "f", StringComparison.OrdinalIgnoreCase)
-            || leaf.LocalName.IndexOf("formula", StringComparison.OrdinalIgnoreCase) >= 0
-            || string.Equals(leaf.LocalName, "definedName", StringComparison.OrdinalIgnoreCase);
+        private static IEnumerable<OfficeXmlNode> ReadSchemaFormulaLeaves(OfficeXmlNode root) {
+            const string chartEx = "http://schemas.microsoft.com/office/drawing/2014/chartex";
+            string rootNamespace = root.NamespaceUri;
+            var pending = new Stack<OfficeXmlNode>();
+            OfficeXmlNode node = root.FirstChild;
+            while (node.Exists) {
+                OfficeXmlNode next = node.NextSibling;
+                OfficeXmlNode child = default;
+                if (node.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                    child = ExcelSheet.GetWorksheetCompatibilityBranch(node).FirstChild;
+                } else if (node.NamespaceUri == rootNamespace && node.LocalName != "extLst") {
+                    child = node.FirstChild;
+                    if (child.IsNone && (node.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
+                            && node.LocalName is ("f" or "formula" or "formula1" or "formula2" or "definedName")
+                        || (node.NamespaceId == OfficeXmlNamespaces.Chart || rootNamespace == chartEx) && node.LocalName == "f")) {
+                        yield return node;
+                    }
+                }
+                if (child.Exists) {
+                    if (next.Exists) pending.Push(next);
+                    next = child;
+                } else if (next.IsNone && pending.Count != 0) {
+                    next = pending.Pop();
+                }
+                node = next;
+            }
+        }
 
         private static string ReplaceStructuredColumns(
             string selector,

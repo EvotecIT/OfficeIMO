@@ -214,6 +214,13 @@ namespace OfficeIMO.Excel.OpenXml {
             return Root;
         }
 
+        /// <summary>Attaches table markup for editing before the worksheet saves pending parts.</summary>
+        internal OfficeXmlNode SetTableRoot(OfficeXmlNode markup) {
+            var part = (TableDefinitionPart)_part!;
+            part.Table = new Table(Encoding.UTF8.GetString(markup.OuterXml()));
+            return OfficeXmlNode.FromSdk(part.Table);
+        }
+
         /// <summary>Opens the part's bytes for reading.</summary>
         internal Stream OpenRead() => _part!.GetStream(FileMode.Open, FileAccess.Read);
 
@@ -343,6 +350,7 @@ namespace OfficeIMO.Excel.OpenXml {
                 ExcelPartKind.VmlDrawing => id == null ? _part.AddNewPart<VmlDrawingPart>() : _part.AddNewPart<VmlDrawingPart>(id),
                 ExcelPartKind.Connections => id == null ? _part.AddNewPart<ConnectionsPart>() : _part.AddNewPart<ConnectionsPart>(id),
                 ExcelPartKind.CustomXml when id == null => ((WorkbookPart)_part).AddCustomXmlPart(CustomXmlPartType.CustomXml),
+                ExcelPartKind.Table => id == null ? _part.AddNewPart<TableDefinitionPart>() : _part.AddNewPart<TableDefinitionPart>(id),
                 ExcelPartKind.QueryTable => id == null ? _part.AddNewPart<QueryTablePart>() : _part.AddNewPart<QueryTablePart>(id),
                 ExcelPartKind.Pivot => id == null ? _part.AddNewPart<PivotTablePart>() : _part.AddNewPart<PivotTablePart>(id),
                 ExcelPartKind.PivotCacheDefinition => id == null ? _part.AddNewPart<PivotTableCacheDefinitionPart>() : _part.AddNewPart<PivotTableCacheDefinitionPart>(id),

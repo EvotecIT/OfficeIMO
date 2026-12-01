@@ -79,6 +79,7 @@ namespace OfficeIMO.Excel {
             _lastAccessedCellRowIndex = 0;
             _lastAccessedCellColumnIndex = 0;
             _cellValueSharedStringIndexCache = null;
+            _cellValueSharedStringTable = default;
             _cellValueDateStyleIndexes = null;
             _cellValueDurationStyleIndexes = null;
             _cellValueDefaultDateStyleIndex = null;

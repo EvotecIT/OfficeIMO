@@ -41,9 +41,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Installs the projected SpreadsheetML table under its source relationship id.</summary>
         internal void InstallProjectedTable(string id, OfficeXmlNode table) {
-            var part = WorksheetPart.AddNewPart<TableDefinitionPart>(id);
-            using var markup = new MemoryStream(table.OuterXml(), writable: false);
-            part.FeedData(markup);
+            ExcelPartRef.WorksheetForMetadata(this).AddNewPart(ExcelPartKind.Table, id).Feed(table.OuterXml());
         }
 
         internal void SaveWorksheetMarkupPreservingLineEndings(OfficeXmlNode worksheet) {

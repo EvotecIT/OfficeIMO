@@ -115,7 +115,7 @@ namespace OfficeIMO.Excel {
         /// Gets worksheet hyperlinks keyed by their A1 cell or range reference.
         /// </summary>
         public IReadOnlyDictionary<string, ExcelHyperlinkInfo> GetHyperlinks() {
-            OfficeXmlNode hyperlinks = SelectedHyperlinkMarkup(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
+            OfficeXmlNode hyperlinks = SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
             var result = new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
             if (hyperlinks.IsNone) return result;
 
@@ -123,7 +123,7 @@ namespace OfficeIMO.Excel {
                 .Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
                 .ToDictionary(relationship => relationship.Id, relationship => relationship.Target, StringComparer.OrdinalIgnoreCase);
             Uri? ResolveTarget(string id) => targets.TryGetValue(id, out Uri? target) ? target : null;
-            foreach (OfficeXmlNode hyperlink in SelectedHyperlinkMarkup(hyperlinks, "hyperlink")) {
+            foreach (OfficeXmlNode hyperlink in SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink")) {
                 string? reference = hyperlink.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) continue;
                 ExcelHyperlinkInfo? snapshot = Utilities.ExcelWorksheetHyperlinkResolver.CreateSnapshot(hyperlink, ResolveTarget);
@@ -258,7 +258,7 @@ namespace OfficeIMO.Excel {
 
         private OfficeXmlNode PrepareHyperlinkContainer(string reference) {
             OfficeXmlNode worksheet = WorksheetMetadataRoot;
-            OfficeXmlNode hyperlinks = SelectedHyperlinkMarkup(worksheet, "hyperlinks").FirstOrDefault();
+            OfficeXmlNode hyperlinks = SelectedWorksheetMetadataChildren(worksheet, "hyperlinks").FirstOrDefault();
             if (hyperlinks.IsNone) {
                 return worksheet.InsertBefore(worksheet.CreateElement(WorksheetMarkup, "hyperlinks"),
                     worksheet.Child(WorksheetMarkup, "tableParts"));
@@ -276,19 +276,19 @@ namespace OfficeIMO.Excel {
             hyperlink.SetAttribute("tooltip", string.IsNullOrWhiteSpace(tooltip) ? string.Empty : tooltip);
         }
 
-        private static IEnumerable<OfficeXmlNode> SelectedHyperlinkMarkup(OfficeXmlNode parent, string name, int depth = 0) {
+        internal static IEnumerable<OfficeXmlNode> SelectedWorksheetMetadataChildren(OfficeXmlNode parent, string name, int depth = 0) {
             foreach (OfficeXmlNode child in parent.Children()) {
                 if (child.Is(WorksheetMarkup, name)) {
                     yield return child;
                 } else if (depth < 32 && child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
-                    foreach (OfficeXmlNode selected in SelectedHyperlinkMarkup(GetWorksheetCompatibilityBranch(child), name, depth + 1))
+                    foreach (OfficeXmlNode selected in SelectedWorksheetMetadataChildren(GetWorksheetCompatibilityBranch(child), name, depth + 1))
                         yield return selected;
                 }
             }
         }
 
         private void RemoveHyperlinksByReference(OfficeXmlNode hyperlinks, string reference) {
-            List<OfficeXmlNode> matches = SelectedHyperlinkMarkup(hyperlinks, "hyperlink")
+            List<OfficeXmlNode> matches = SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink")
                 .Where(link => string.Equals(link.Attribute("ref"), reference, StringComparison.OrdinalIgnoreCase)).ToList();
             if (matches.Count == 0) return;
 
@@ -315,12 +315,12 @@ namespace OfficeIMO.Excel {
             int destinationFirstColumn,
             int destinationLastRow,
             int destinationLastColumn) {
-            OfficeXmlNode hyperlinks = SelectedHyperlinkMarkup(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
+            OfficeXmlNode hyperlinks = SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
             if (hyperlinks.IsNone) return;
             ExcelReference destination = ExcelReference.Parse(
                 ExcelA1.CellReference(destinationFirstRow, destinationFirstColumn) + ":" +
                 ExcelA1.CellReference(destinationLastRow, destinationLastColumn));
-            foreach (OfficeXmlNode hyperlink in SelectedHyperlinkMarkup(hyperlinks, "hyperlink").ToList()) {
+            foreach (OfficeXmlNode hyperlink in SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink").ToList()) {
                 if (hyperlink.Attribute("ref") is not string referenceText
                     || !ExcelReference.TryParse(referenceText, out ExcelReference? reference)
                     || !reference!.Intersects(destination)
@@ -334,9 +334,9 @@ namespace OfficeIMO.Excel {
             ExcelReference source,
             ExcelReference destination,
             MutationPlanScanBudget? budget) {
-            OfficeXmlNode hyperlinks = SelectedHyperlinkMarkup(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
+            OfficeXmlNode hyperlinks = SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
             if (hyperlinks.IsNone) return;
-            foreach (OfficeXmlNode hyperlink in InspectMutationPlanElements(SelectedHyperlinkMarkup(hyperlinks, "hyperlink"), budget)) {
+            foreach (OfficeXmlNode hyperlink in InspectMutationPlanElements(SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink"), budget)) {
                 if (hyperlink.Attribute("ref") is not string referenceText
                     || !ExcelReference.TryParse(referenceText, out ExcelReference? reference)) continue;
                 bool intersectsSource = reference!.Intersects(source);
