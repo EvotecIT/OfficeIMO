@@ -147,7 +147,7 @@ internal sealed partial class ProjectScheduler {
             if (node.Task.ConstraintType is ProjectConstraintType.MustStartOn or ProjectConstraintType.MustFinishOn) free = 0;
             else if (node.Task.ConstraintType is ProjectConstraintType.StartNoLaterThan or ProjectConstraintType.FinishNoLaterThan) free = Math.Min(free, total);
             results.Add(node.Task, new ProjectTaskSchedule(node.Task.Uid, node.Start, node.Finish, node.EarlyStart, node.EarlyFinish,
-                node.LateStart, node.LateFinish, total, free, total <= _options.CriticalSlackMinutes, false,
+                node.LateStart, node.LateFinish, total, free, total <= _criticalSlackMinutes, false,
                 ResultDuration(node.Task, node.Plan?.Duration ?? node.Minutes, node.Elapsed), node.Plan == null ? null : node.Allocation!.Totals(node.Plan),
                 node.BeforeLevelingAnchor, node.EarlyAnchor));
         }
