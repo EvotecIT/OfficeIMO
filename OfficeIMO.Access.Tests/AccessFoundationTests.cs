@@ -75,17 +75,27 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
-        public void NativePreservationPreflightReportsReadOnlyBlocker() {
-            string path = Fixture("jet4.mdb");
+        public void NativeSavePreflightReportsReadOnlyBlockerAndTargetLoss() {
+            string path = Fixture("Generations/extended-values.accdb");
             using AccessDocument writable = AccessDocument.Load(path);
             Assert.True(writable.Capabilities.Single(x => x.Operation == "native.preserve").IsSupported);
-            writable.AssessSave("copy.mdb").ThrowIfLoss();
+            writable.AssessSave("copy.accdb").ThrowIfLoss();
 
             using AccessDocument readOnly = AccessDocument.Load(path, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             Assert.False(readOnly.Capabilities.Single(x => x.Operation == "native.preserve").IsSupported);
-            AccessOperationReport report = readOnly.AssessSave("copy.mdb");
-            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "access.save.read-only");
-            Assert.Throws<AccessOperationNotSupportedException>(report.ThrowIfLoss);
+            AccessOperationReport sameProfile = readOnly.AssessSave("copy.accdb");
+            Assert.Contains(sameProfile.Diagnostics, diagnostic => diagnostic.Code == "access.save.read-only");
+            Assert.Throws<AccessOperationNotSupportedException>(sameProfile.ThrowIfLoss);
+
+            foreach (AccessOperationReport conversion in new[] {
+                readOnly.AssessSave("copy.mdb"),
+                readOnly.AssessSave("copy.accdb", new AccessSaveOptions { Profile = AccessFormatProfile.Ace12 })
+            }) {
+                Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "access.save.read-only");
+                Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "access.conversion.loss.extended-date");
+                Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "access.conversion.loss.large-number");
+                Assert.Throws<AccessOperationNotSupportedException>(conversion.ThrowIfLoss);
+            }
         }
 
         [Fact]

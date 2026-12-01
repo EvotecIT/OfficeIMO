@@ -110,24 +110,26 @@ namespace OfficeIMO.Access {
             AccessFormatProfile profile = options.Profile ?? (target == Format ? Profile : target == AccessFileFormat.Mdb ? AccessFormatProfile.Jet4 : AccessFormatProfile.Ace12);
             bool jet = profile == AccessFormatProfile.Jet3 || profile == AccessFormatProfile.Jet4;
             if (jet != (target == AccessFileFormat.Mdb)) throw new ArgumentException("The Access target profile and file family disagree.", nameof(options));
-            if (AccessMode == DocumentAccessMode.ReadOnly) {
-                return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
-                    new AccessDiagnostic("access.save.read-only", "This Access document is read-only and cannot be saved.", Id)
-                }));
+            bool sameProfile = target == Format && profile == Profile;
+            AccessDiagnostic? readOnlyDiagnostic = AccessMode == DocumentAccessMode.ReadOnly
+                ? new AccessDiagnostic("access.save.read-only", "This Access document is read-only and cannot be saved.", Id)
+                : null;
+            if (sameProfile && readOnlyDiagnostic != null) {
+                return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] { readOnlyDiagnostic }));
             }
-            if (Inspection != null && NativeDatabase != null && !IsModified && target == Format && profile == Profile) {
+            if (Inspection != null && NativeDatabase != null && !IsModified && sameProfile) {
                 if (Inspection.Length > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
                     new AccessDiagnostic("access.preservation.whole-file", "The immutable native snapshot is copied byte-for-byte, including unknown, compiled, signed and protected payloads. No native editing or signature validation is performed.", Id)
                 }), AccessOperationStatus.Supported);
             }
-            if (Inspection != null && _vbaMutation != null && target == Format && profile == Profile) {
+            if (Inspection != null && _vbaMutation != null && sameProfile) {
                 if (_vbaMutation.Plan.Length > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
                     new AccessDiagnostic("access.edit.vba", "The bounded native plan updates VBA streams and their qualified module catalog. Unrelated source pages and application objects are retained; old unreachable pages require separate compaction.", Id)
                 }), AccessOperationStatus.Supported);
             }
-            if (Inspection == null && target == Format && profile == Profile) {
+            if (Inspection == null && sameProfile) {
                 try {
                     if (_creationPlan == null || _creationPlanLimit != options.MaxOutputBytes) {
                         _creationPlan = AccessNativeWriter.Build(this, options.MaxOutputBytes, cancellationToken);
@@ -143,9 +145,11 @@ namespace OfficeIMO.Access {
                     return new AccessOperationReport(Id, Revision, target, profile, failures.AsReadOnly());
                 }
             }
-            List<AccessDiagnostic> diagnostics = new List<AccessDiagnostic> { new AccessDiagnostic("access.native-write.unsupported", "The requested existing-file edit or target-profile codec is not qualified. No output is produced.") };
+            List<AccessDiagnostic> diagnostics = new List<AccessDiagnostic>();
+            if (readOnlyDiagnostic != null) diagnostics.Add(readOnlyDiagnostic);
+            diagnostics.Add(new AccessDiagnostic("access.native-write.unsupported", "The requested existing-file edit or target-profile codec is not qualified. No output is produced."));
             if (target != Format) diagnostics.Add(new AccessDiagnostic("access.conversion.unsupported", "MDB/ACCDB conversion and persistence codecs are unavailable. Feature-loss diagnostics do not enable output."));
-            if (target != Format || profile != Profile) {
+            if (!sameProfile) {
                 if (Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || Properties.Values.Any(value => value is AccessOpaqueValue))
                     diagnostics.Add(new AccessDiagnostic("access.conversion.loss.opaque-properties", "The target has no qualified mapping for this database's opaque property metadata; preservation cannot be assumed.", Id));
                 foreach (AccessTable table in Tables) if (table.Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || table.Properties.Values.Any(value => value is AccessOpaqueValue) || table.Columns.Any(x => x.Properties.Values.Any(value => value is AccessOpaqueValue)))
