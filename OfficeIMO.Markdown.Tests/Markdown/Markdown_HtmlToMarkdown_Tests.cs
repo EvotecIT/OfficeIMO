@@ -34,6 +34,22 @@ public sealed class MarkdownHtmlToMarkdownTests {
             source.SaveAsMarkdownAsync(new MemoryStream(), cancellationToken: cancellation.Token));
     }
 
+    [Theory]
+    [InlineData("<p>The command line (<a href=\"tool.md\">Tool</a>) needs .NET (10 or later).</p>",
+        "The command line ([Tool](tool.md)\\) needs .NET (10 or later).")]
+    [InlineData("<p>1) stays a paragraph</p>", "1\\) stays a paragraph")]
+    [InlineData("<p>[label](target) stays text</p>", "\\[label\\](target) stays text")]
+    public void HtmlToMarkdown_EscapesParenthesesOnlyWhereMarkdownWouldReadThem(string html, string expected) {
+        using MarkdownDocument markdown = HtmlConversionDocument.Parse(html).ToMarkdown();
+
+        string text = markdown.ToMarkdown().Trim();
+
+        Assert.Equal(expected, text);
+        using MarkdownDocument reparsed = MarkdownDocument.Parse(text);
+        string reparsedHtml = reparsed.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment, Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null });
+        Assert.Equal(HtmlConversionDocument.Parse(html).ToMarkdown().ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment, Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null }), reparsedHtml);
+    }
+
     [Fact]
     public void HtmlToMarkdown_Converter_UsesDefaultOptionsWhenNull() {
         HtmlConversionDocument source = HtmlConversionDocument.Parse("<p>Hello</p>");

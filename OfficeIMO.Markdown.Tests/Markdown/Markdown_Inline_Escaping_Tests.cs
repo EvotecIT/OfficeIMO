@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             var markdown = run.RenderMarkdown();
 
-            Assert.Equal("\\[demo\\]\\(test\\)\\|back\\\\slash", markdown);
+            Assert.Equal("\\[demo\\](test)\\|back\\\\slash", markdown);
         }
 
         [Fact]
@@ -66,8 +66,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var bold = new BoldInline("[bold] (text) | back\\slash");
             var strike = new StrikethroughInline("[strike](target)|pipe\\");
 
-            Assert.Equal("**\\[bold\\] \\(text\\) \\| back\\\\slash**", bold.RenderMarkdown());
-            Assert.Equal("~~\\[strike\\]\\(target\\)\\|pipe\\\\~~", strike.RenderMarkdown());
+            Assert.Equal("**\\[bold\\] (text) \\| back\\\\slash**", bold.RenderMarkdown());
+            Assert.Equal("~~\\[strike\\](target)\\|pipe\\\\~~", strike.RenderMarkdown());
         }
     }
 }
