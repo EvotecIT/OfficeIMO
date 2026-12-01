@@ -57,22 +57,31 @@ Native Deflate64 omitted coder properties. Explicit properties validation for th
 
 ## Reproduction and fixture selection
 
-Copy `generate.py` and `SHA256SUMS` to a fresh scratch directory. Keep the
-original manifest under a separate name because the generator writes its own.
-Use Python 3, 7-Zip, and Info-ZIP `unzip` with `USE_DEFLATE64` in `PATH`.
+Copy `generate.py`, `SHA256SUMS`, `oracles.tsv`, and `native-evidence.txt` to a
+fresh scratch directory on a native Linux filesystem such as WSL ext4.
+Preserve the expected files' LF line endings for byte comparisons. The replay
+uses Python 3.12.3 with zlib 1.3, the Linux x64 build of 7-Zip 26.06, and
+Info-ZIP `unzip` 6.00 with `USE_DEFLATE64` in `PATH`.
 
 ```sh
+export LC_ALL=C
 cp SHA256SUMS expected.sha256
+cp oracles.tsv expected-oracles.tsv
+cp native-evidence.txt expected-native-evidence.txt
 python3 -B generate.py /absolute/path/to/7zz
+cmp expected.sha256 SHA256SUMS
 sha256sum --check --quiet expected.sha256
-sha256sum --check --quiet SHA256SUMS
+cmp expected-oracles.tsv oracles.tsv
+cmp expected-native-evidence.txt native-evidence.txt
 ```
 
 The run writes `fixtures/`, `oracles.tsv`, `native-evidence.txt`, and `SHA256SUMS`.
 Synthetic payloads use fixed bytes or SHA-256 digests of the little-endian
 integer counter 0..2047. The same script produces the native input files.
 Producer commands disable header compression and file time recording and use
-one worker.
+one worker. The generator assigns mode `0777` to the input files inside a
+private directory because the recorded Linux 7z headers carry those permission
+bits. Replays under `umask 022` and `umask 077` match the recorded headers.
 
 - Positive integration: `native-solid-deflate.7z` with `native-a.bin` and `native-b.bin`; `fixed-cross-block-solid.7z`; `stored-nonzero-alignment.7z`; `dynamic-one-literal-no-distances.7z`; `dynamic-single-distance-code.7z`; `fixed-nonzero-final-pad.7z`.
 - Exactness: `fixed-trailing-zero.7z`; `fixed-concatenated.7z`; `fixed-truncated-final.7z`; `fixed-empty-with-trailing-zero.7z`; `fixed-empty-declaration-nonempty-payload.7z`; `fixed-size-small-matching-prefix-crc.7z`; `fixed-size-large.7z`.

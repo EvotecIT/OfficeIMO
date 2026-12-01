@@ -236,7 +236,10 @@ class Cursor:
 
 def inspect_native(name: str, method: str, entries: list[tuple[str, bytes]]) -> str:
     for entry, data in entries:
-        (NATIVE / entry).write_bytes(data)
+        source = NATIVE / entry
+        source.write_bytes(data)
+        # The recorded archives include regular-file mode 0777 in their Unix attributes.
+        source.chmod(0o777)
     target = FIXTURES / name
     target.unlink(missing_ok=True)
     made = run_seven("a", "-t7z", f"-m0={method}", "-mhc=off", "-ms=on", "-mtm=off", "-mtc=off", "-mta=off",
@@ -291,7 +294,8 @@ def inspect_native(name: str, method: str, entries: list[tuple[str, bytes]]) -> 
 
 def main() -> None:
     FIXTURES.mkdir(exist_ok=True)
-    NATIVE.mkdir(exist_ok=True)
+    NATIVE.mkdir(mode=0o700, exist_ok=True)
+    NATIVE.chmod(0o700)
     (ROOT / "native-evidence.txt").write_text("", encoding="utf-8")
     oracle_rows = ["fixture\tzlib-raw\t7zz-test\tdeclared-folder\tzlib-decoded\tpacked-bytes\tpacked-hex-prefix\tinfozip-method9"]
 
