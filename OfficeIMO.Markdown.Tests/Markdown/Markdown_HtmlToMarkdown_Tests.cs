@@ -38,6 +38,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
     [InlineData("<p>The command line (<a href=\"tool.md\">Tool</a>) needs .NET (10 or later).</p>",
         "The command line ([Tool](tool.md)\\) needs .NET (10 or later).")]
     [InlineData("<p>1) stays a paragraph</p>", "1\\) stays a paragraph")]
+    [InlineData("<p>(4) starts the paragraph</p>", "(4) starts the paragraph")]
     [InlineData("<p>[label](target) stays text</p>", "\\[label\\](target) stays text")]
     public void HtmlToMarkdown_EscapesParenthesesOnlyWhereMarkdownWouldReadThem(string html, string expected) {
         using MarkdownDocument markdown = HtmlConversionDocument.Parse(html).ToMarkdown();

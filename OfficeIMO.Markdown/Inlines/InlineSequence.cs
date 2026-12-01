@@ -111,9 +111,20 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                 if (prev is not HardBreakInline && cur is not HardBreakInline &&
                     prev is not SoftBreakInline && cur is not SoftBreakInline) sb.Append(' ');
             }
+            int start = sb.Length;
             AppendMarkdown(sb, _inlines[i], context);
+            if (_inlines[i] is MarkdownTextRun or LineStartEscapedTextRun) DropUnneededLeadingParenthesisEscape(sb, start);
             MarkdownRenderContext.ThrowIfCancellationRequested();
         }
+    }
+
+    // Text escaping keeps a parenthesis at the start of a run escaped, because the run cannot see what precedes
+    // it: a footnote reference's ']' or a bare URL would take the parenthesis. Here the preceding output is known.
+    // At the start of the sequence or after whitespace nothing can take it, so "(4) Four" stays as written.
+    private static void DropUnneededLeadingParenthesisEscape(StringBuilder sb, int start) {
+        if (sb.Length < start + 2 || sb[start] != '\\' || sb[start + 1] is not ('(' or ')')) return;
+        if (start > 0 && !char.IsWhiteSpace(sb[start - 1])) return;
+        sb.Remove(start, 1);
     }
 
     // Only render extensions read the inline context, so it is created when one is registered.
