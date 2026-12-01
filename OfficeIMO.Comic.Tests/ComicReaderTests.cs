@@ -10,6 +10,7 @@ public sealed class ComicReaderTests {
     [InlineData("harbour.cb7", "harbour.cb7")]
     [InlineData("harbour.cbr", "harbour.cbr")]
     [InlineData("harbour-compressed.cbr", "harbour-compressed.cbr")]
+    [InlineData("harbour-solid.cbr", "harbour-solid.cbr")]
     [InlineData("harbour.cbz", "harbour.cbr")]
     [InlineData("harbour.cb7", "harbour.cbr")]
     public void ImportsProducerComicsInNumericOrderWithBookmarksAndCanvases(string fixture, string name) {

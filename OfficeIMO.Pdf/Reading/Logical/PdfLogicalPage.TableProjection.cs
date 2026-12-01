@@ -6,8 +6,8 @@ public sealed partial class PdfLogicalPage {
     /// Physical line grouping predates that enrichment, so one line can span both owners.
     /// Keep both subsets traceable to the original runs and retain their local reading order.
     /// </summary>
-    private static List<PdfUnderstandingLine> SplitTableProjectionLines(
-        List<PdfUnderstandingLine> lines,
+    private static IReadOnlyList<PdfUnderstandingLine> SplitTableProjectionLines(
+        IReadOnlyList<PdfUnderstandingLine> lines,
         IReadOnlyList<PdfUnderstandingTableCandidate> candidates,
         PdfUnderstandingPageResult analysis,
         PdfTextLayoutOptions? options,

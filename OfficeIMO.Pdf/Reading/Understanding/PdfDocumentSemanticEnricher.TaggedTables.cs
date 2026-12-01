@@ -43,6 +43,8 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (!selectedPageIndexes.TryGetValue(selectedPageNumbers[pageIndex], out List<int>? pageIndexes)) {
                 pageIndexes = new List<int>(1);
                 selectedPageIndexes.Add(selectedPageNumbers[pageIndex], pageIndexes);
+            } else {
+                (reads.RepeatedPages ??= new HashSet<int>()).Add(selectedPageNumbers[pageIndex]);
             }
             pageIndexes.Add(pageIndex);
         }
@@ -54,7 +56,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (!graph.ReachableObjectNumbers.Contains(table.ObjectNumber) || !HasResolvedRole(graph.Tagged, table, "Table")) continue;
             if (!reads.Tables.TryGetValue(table.ObjectNumber, out var read)) {
                 TaggedTableFailure? failure = TryReadTaggedTable(document, graph, table, selectedPageIndexes, pages, contentIndexes,
-                    workBudget, out List<PdfUnderstandingTableCandidate>? candidates, out List<int> touchedPages);
+                    workBudget, out List<PdfUnderstandingTableCandidate>? candidates, out HashSet<int> touchedPages);
                 read = (failure, candidates, touchedPages);
                 reads.Tables.Add(table.ObjectNumber, read);
             }
@@ -192,9 +194,10 @@ internal static partial class PdfDocumentSemanticEnricher {
         internal TaggedStructureGraph Graph { get; }
         /// <summary>Pages a tagged table names.</summary>
         internal HashSet<int> Pages { get; }
-        internal Dictionary<int, (TaggedTableFailure? Failure, List<PdfUnderstandingTableCandidate>? Candidates, List<int> TouchedPages)> Tables { get; } = new();
-        // Each page's marked-content index from the read, with the analysis it was built from; enrichment reuses it
-        // while that analysis stands. The entries are the enricher's own index type.
+        internal HashSet<int>? RepeatedPages { get; set; }
+        internal Dictionary<int, (TaggedTableFailure? Failure, List<PdfUnderstandingTableCandidate>? Candidates, HashSet<int> TouchedPages)> Tables { get; } = new();
+        // Each page's marked-content index from the read, with the analysis it was built from. Enrichment
+        // reuses the index while the same decoded runs are in use.
         internal (object?[] Indexes, PdfUnderstandingPageResult[] Pages)? ContentIndexes { get; set; }
         // Which marked content the structure tree binds to roles, built on first use.
         internal bool RolesBuilt { get; set; }
@@ -224,7 +227,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         var contentIndexes = new TaggedPageContentIndex?[selectedPageNumbers.Length];
         if (reads?.ContentIndexes is { } built && built.Indexes.Length == contentIndexes.Length) {
             for (int pageIndex = 0; pageIndex < contentIndexes.Length; pageIndex++) {
-                if (ReferenceEquals(built.Pages[pageIndex], pages[pageIndex])) contentIndexes[pageIndex] = (TaggedPageContentIndex?)built.Indexes[pageIndex];
+                if (ReferenceEquals(built.Pages[pageIndex].DecodedRuns, pages[pageIndex].DecodedRuns)) {
+                    contentIndexes[pageIndex] = (TaggedPageContentIndex?)built.Indexes[pageIndex];
+                }
             }
         }
         for (int pageIndex = 0; pageIndex < selectedPageNumbers.Length; pageIndex++) {
@@ -245,7 +250,7 @@ internal static partial class PdfDocumentSemanticEnricher {
 
             TaggedTableFailure? failure;
             List<PdfUnderstandingTableCandidate>? candidates;
-            List<int> touchedPages;
+            HashSet<int> touchedPages;
             if (reads is not null && reads.Tables.TryGetValue(table.ObjectNumber, out var read)) {
                 (failure, candidates, touchedPages) = read;
             } else {
@@ -290,28 +295,32 @@ internal static partial class PdfDocumentSemanticEnricher {
             workBudget.Consume();
             List<PdfUnderstandingTableCandidate>? additions = additionsByPage[pageIndex];
             if (additions is null || additions.Count == 0) continue;
-            TaggedPageContentIndex index = contentIndexes[pageIndex] ??=
-                new TaggedPageContentIndex(
-                    document.Pages[selectedPageNumbers[pageIndex] - 1],
-                    pages[pageIndex],
-                    workBudget);
-            HashSet<PdfTextSpan> figureRuns = CollectTaggedFigureRuns(
-                document,
-                graph,
-                selectedPageNumbers[pageIndex],
-                index,
-                workBudget);
             int pageNumber = selectedPageNumbers[pageIndex];
             PdfReadPage readPage = document.Pages[pageNumber - 1];
-            IReadOnlyList<PdfUnderstandingTableCandidate> existing = RemoveFullyAccountedGeometricTables(
-                tableCandidates[pageIndex],
-                additions,
-                figureRuns,
-                workBudget,
-                run => IsTaggedProseOutsideTables(run, additions, taggedRoles, pageNumber, readPage, workBudget));
+            IReadOnlyList<PdfUnderstandingTableCandidate> existing = tableCandidates[pageIndex];
+            if (AlreadyHasTaggedTables(existing, additions, workBudget)) {
+                // Tag-based segmentation already used precisely these candidates. There is no geometry to filter.
+                if (additions.Count == 1) continue;
+                existing = Array.Empty<PdfUnderstandingTableCandidate>();
+            } else if (existing.Count > 0) {
+                TaggedPageContentIndex index = contentIndexes[pageIndex] ??=
+                    new TaggedPageContentIndex(readPage, pages[pageIndex], workBudget);
+                HashSet<PdfTextSpan> figureRuns = CollectTaggedFigureRuns(document, graph, pageNumber, index, workBudget);
+                existing = RemoveFullyAccountedGeometricTables(
+                    existing,
+                    additions,
+                    figureRuns,
+                    workBudget,
+                    run => IsTaggedProseOutsideTables(run, additions, taggedRoles, pageNumber, readPage, workBudget));
+            }
+            if (existing.Count == 0 && additions.Count == 1) {
+                tableCandidates[pageIndex] = additions.AsReadOnly();
+                continue;
+            }
+
             IReadOnlyList<PdfUnderstandingTableCandidate> reconciled =
                 PdfUnderstandingTableCandidateReconciler.Reconcile(
-                    document.Pages[selectedPageNumbers[pageIndex] - 1],
+                    readPage,
                     existing,
                     additions,
                     workBudget.Consume,
@@ -324,6 +333,18 @@ internal static partial class PdfDocumentSemanticEnricher {
             }
             tableCandidates[pageIndex] = reconciled;
         }
+    }
+
+    private static bool AlreadyHasTaggedTables(
+        IReadOnlyList<PdfUnderstandingTableCandidate> existing,
+        List<PdfUnderstandingTableCandidate> additions,
+        PdfUnderstandingWorkBudget workBudget) {
+        if (existing.Count != additions.Count) return false;
+        for (int index = 0; index < existing.Count; index++) {
+            workBudget.Consume();
+            if (!ReferenceEquals(existing[index], additions[index])) return false;
+        }
+        return true;
     }
 
     /// <summary>
@@ -339,9 +360,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         TaggedPageContentIndex?[] contentIndexes,
         PdfUnderstandingWorkBudget workBudget,
         out List<PdfUnderstandingTableCandidate>? candidates,
-        out List<int> touchedPages) {
+        out HashSet<int> touchedPages) {
         candidates = null;
-        touchedPages = new List<int>();
+        touchedPages = new HashSet<int>();
         if (!TryGetTaggedTableRows(graph, table, workBudget, out List<TaggedTableRowSource> rows)) {
             return new TaggedTableFailure(PdfTaggedTableFallbackReason.UnsupportedStructure,
                 "The Table element contains children other than THead, TBody, TFoot, TR, TH and TD, or a child that does not name its parent.");
@@ -355,21 +376,24 @@ internal static partial class PdfDocumentSemanticEnricher {
         // page's copy becomes that page's first row.
         var pagedRows = new List<TaggedGridRow>(grid.Count);
         var pendingHeaders = new List<TaggedGridRow>();
+        var seenRowPages = new HashSet<int>();
+        var rowPages = new List<int>();
         int previousPage = 0;
         for (int rowIndex = 0; rowIndex < grid.Count; rowIndex++) {
             TaggedGridRow row = grid[rowIndex];
-            var rowPages = new List<int>(1);
+            seenRowPages.Clear();
+            rowPages.Clear();
             foreach (TaggedGridCell cell in row.Cells) {
                 if (!TryCollectStructureMarkedContent(document, graph, cell.Element, excludeCaptionSubtrees: false, workBudget, out PageMarkedContent[] content)) {
                     return new TaggedTableFailure(PdfTaggedTableFallbackReason.UnsupportedStructure,
                         "A table cell has a descendant that is unreachable or does not name its parent.");
                 }
-                cell.Content = content;
+                cell.SetContent(content, workBudget);
                 for (int contentIndex = 0; contentIndex < content.Length; contentIndex++) {
                     workBudget.Consume();
                     int page = content[contentIndex].PageNumber;
-                    if (!touchedPages.Contains(page)) touchedPages.Add(page);
-                    if (!rowPages.Contains(page)) rowPages.Add(page);
+                    touchedPages.Add(page);
+                    if (seenRowPages.Add(page)) rowPages.Add(page);
                 }
             }
             rowPages.Sort();
@@ -399,24 +423,18 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
         if (pendingHeaders.Count > 0) {
             // Each page's repeated header rows go, in structure order, before that page's first body row.
-            var headersByPage = new SortedDictionary<int, List<TaggedGridRow>>();
-            foreach (TaggedGridRow repeated in pendingHeaders) {
-                workBudget.Consume();
-                if (!headersByPage.TryGetValue(repeated.PageNumber, out List<TaggedGridRow>? pageHeaders)) {
-                    pageHeaders = new List<TaggedGridRow>();
-                    headersByPage.Add(repeated.PageNumber, pageHeaders);
-                }
-                pageHeaders.Add(repeated);
-            }
-            foreach (List<TaggedGridRow> pageHeaders in headersByPage.Values) pageHeaders.Sort(static (left, right) => left.GridIndex.CompareTo(right.GridIndex));
+            workBudget.Consume(pendingHeaders.Count);
+            pendingHeaders.Sort(static (left, right) => {
+                int page = left.PageNumber.CompareTo(right.PageNumber);
+                return page != 0 ? page : left.GridIndex.CompareTo(right.GridIndex);
+            });
             var ordered = new List<TaggedGridRow>(pagedRows.Count + pendingHeaders.Count);
             int lastPage = 0;
+            int nextHeader = 0;
             void EmitHeadersThrough(int page) {
-                foreach (KeyValuePair<int, List<TaggedGridRow>> pageHeaders in headersByPage) {
-                    if (pageHeaders.Key <= lastPage) continue;
-                    if (pageHeaders.Key > page) break;
-                    workBudget.Consume(pageHeaders.Value.Count);
-                    ordered.AddRange(pageHeaders.Value);
+                while (nextHeader < pendingHeaders.Count && pendingHeaders[nextHeader].PageNumber <= page) {
+                    workBudget.Consume();
+                    ordered.Add(pendingHeaders[nextHeader++]);
                 }
             }
             foreach (TaggedGridRow row in pagedRows) {
@@ -443,11 +461,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             TaggedPageContentIndex index = contentIndexes[pageIndex] ??=
                 new TaggedPageContentIndex(document.Pages[row.PageNumber - 1], pages[pageIndex], workBudget);
             foreach (TaggedGridCell cell in row.Cells) {
-                MarkedContentKey[] keys = cell.ContentOn(row.PageNumber)
-                    .Distinct()
-                    .ToArray();
-                workBudget.Consume(keys.Length + 1L);
-                if (!index.TryBuildCell(keys, out TaggedTableCell? resolved)) {
+                if (!index.TryBuildCell(cell.ContentForPage(row.PageNumber), out TaggedTableCell? resolved)) {
                     return new TaggedTableFailure(PdfTaggedTableFallbackReason.UnresolvedContent,
                         "A cell refers to marked content that page " + row.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                         " does not contain as text.");
@@ -567,13 +581,6 @@ internal static partial class PdfDocumentSemanticEnricher {
         List<TaggedGridRow> grid,
         List<TaggedGridRow> keptRows,
         PdfUnderstandingWorkBudget workBudget) {
-        // Pages on which each grid row is kept (header copies keep one grid row on several pages).
-        var keptPages = new Dictionary<int, HashSet<int>>();
-        foreach (TaggedGridRow row in keptRows) {
-            workBudget.Consume();
-            if (!keptPages.TryGetValue(row.GridIndex, out HashSet<int>? pages)) keptPages.Add(row.GridIndex, pages = new HashSet<int>());
-            pages.Add(row.PageNumber);
-        }
         var seen = new HashSet<(int GridIndex, int Column)>();
         var origins = new List<(TaggedGridRow Row, TaggedGridCell Cell)>();
         foreach (TaggedGridRow row in grid) {
@@ -582,14 +589,51 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (cell.RowSpan > 1 && seen.Add((row.GridIndex, cell.Column))) origins.Add((row, cell));
             }
         }
+        if (origins.Count == 0 || keptRows.Count == 0) return;
+
+        // Header copies can share a grid index across pages and can precede earlier grid rows
+        // in a page's reading order. Keep the retained positions to select the same first anchor.
+        var positionsByGridIndex = new Dictionary<int, List<int>>();
+        for (int position = 0; position < keptRows.Count; position++) {
+            workBudget.Consume();
+            int gridIndex = keptRows[position].GridIndex;
+            if (!positionsByGridIndex.TryGetValue(gridIndex, out List<int>? positions)) {
+                positions = new List<int>(1);
+                positionsByGridIndex.Add(gridIndex, positions);
+            }
+            positions.Add(position);
+        }
+        int[] gridIndexes = positionsByGridIndex.Keys.ToArray();
+        Array.Sort(gridIndexes);
+        var originPages = new HashSet<int>();
+        var anchorByPage = new Dictionary<int, int>();
         foreach ((TaggedGridRow origin, TaggedGridCell cell) in origins) {
+            workBudget.Consume();
             long end = (long)origin.GridIndex + cell.RowSpan;
-            keptPages.TryGetValue(origin.GridIndex, out HashSet<int>? originPages);
-            var anchoredPages = new HashSet<int>();
-            foreach (TaggedGridRow target in keptRows) {
+            originPages.Clear();
+            if (positionsByGridIndex.TryGetValue(origin.GridIndex, out List<int>? originPositions)) {
+                foreach (int position in originPositions) {
+                    workBudget.Consume();
+                    originPages.Add(keptRows[position].PageNumber);
+                }
+            }
+
+            anchorByPage.Clear();
+            int first = Array.BinarySearch(gridIndexes, origin.GridIndex + 1);
+            if (first < 0) first = ~first;
+            for (int index = first; index < gridIndexes.Length && gridIndexes[index] < end; index++) {
+                foreach (int position in positionsByGridIndex[gridIndexes[index]]) {
+                    workBudget.Consume();
+                    int pageNumber = keptRows[position].PageNumber;
+                    if (originPages.Contains(pageNumber)) continue;
+                    if (!anchorByPage.TryGetValue(pageNumber, out int earlier) || position < earlier) {
+                        anchorByPage[pageNumber] = position;
+                    }
+                }
+            }
+            foreach (int position in anchorByPage.Values) {
                 workBudget.Consume();
-                if (target.GridIndex <= origin.GridIndex || target.GridIndex >= end) continue;
-                if (originPages?.Contains(target.PageNumber) == true || !anchoredPages.Add(target.PageNumber)) continue;
+                TaggedGridRow target = keptRows[position];
                 target.Cells.Add(new TaggedGridCell(
                     cell.Element,
                     cell.Column,
@@ -675,14 +719,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         int headerPageNumber = first.PageNumber;
         PdfReadPage headerPage = document.Pages[headerPageNumber - 1];
         IReadOnlyList<PdfTextSpan> spans = headerPage.GetTextSpans(workBudget.CancellationToken);
-        var runsByKey = new Dictionary<MarkedContentKey, List<PdfTextSpan>>();
-        foreach (PdfTextSpan span in spans) {
-            workBudget.Consume();
-            if (span.MarkedContentId is not int mcid) continue;
-            var key = new MarkedContentKey(span.ContentStreamObjectNumber, mcid);
-            if (!runsByKey.TryGetValue(key, out List<PdfTextSpan>? runs)) runsByKey.Add(key, runs = new List<PdfTextSpan>());
-            runs.Add(span);
-        }
+        var markedRuns = new MarkedRunIndex(headerPage, spans, workBudget);
         var headerRows = new List<string[]>();
         foreach (TaggedGridRow header in grid.Where(row => row.IsHeader && row.PageNumber == headerPageNumber)) {
             var texts = new string[columnCount];
@@ -692,7 +729,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (column < 0) continue;
                 var cellRuns = new HashSet<PdfTextSpan>();
                 foreach (MarkedContentKey key in cell.ContentOn(header.PageNumber)) {
-                    if (TryResolveMarkedRuns(runsByKey, headerPage, key, workBudget, out IReadOnlyList<PdfTextSpan> keyRuns)) {
+                    if (markedRuns.TryResolve(key, workBudget, out IReadOnlyList<PdfTextSpan> keyRuns)) {
                         cellRuns.UnionWith(keyRuns);
                     }
                 }
@@ -759,6 +796,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         columnCount = 0;
         // Rows still covered by a cell above, per column.
         var covered = new List<int>();
+        bool precedingRowsAreHeaders = true;
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
             TaggedTableRowSource source = rows[rowIndex];
             var row = new TaggedGridRow(source.IsHeader, rowIndex);
@@ -789,8 +827,9 @@ internal static partial class PdfDocumentSemanticEnricher {
             for (int index = 0; index < covered.Count; index++) {
                 if (covered[index] > 0) covered[index]--;
             }
-            if (row.Cells.Count > 0 && !source.IsHeader && row.Cells.All(static cell => cell.IsHeader) && grid.All(static previous => previous.Cells.Count == 0 || previous.IsHeader)) {
-                row.IsHeader = true;
+            if (row.Cells.Count > 0 && !source.IsHeader) {
+                row.IsHeader = precedingRowsAreHeaders && row.Cells.All(static cell => cell.IsHeader);
+                precedingRowsAreHeaders = row.IsHeader;
             }
             grid.Add(row);
         }
@@ -802,19 +841,21 @@ internal static partial class PdfDocumentSemanticEnricher {
         TaggedStructureGraph graph,
         PdfStructureElementInfo table,
         TaggedTableFailure failure,
-        List<int> touchedPages,
+        HashSet<int> touchedPages,
         Dictionary<int, List<int>> selectedPageIndexes,
         List<PdfTaggedTableDiagnostic>?[] diagnostics,
         PdfUnderstandingWorkBudget workBudget) {
         // Validation can stop before every row's content is read, and a table spanning pages carries no
         // /Pg of its own, so add the pages named by its descendants and their marked-content references.
-        var pagesToReport = new List<int>(touchedPages);
+        var pagesToReport = new HashSet<int>(touchedPages);
         foreach (int pageObject in CollectTablePageObjects(graph, table, workBudget)) {
-            if (document.GetPageNumberForObject(pageObject, workBudget.CancellationToken) is int page &&
-                !pagesToReport.Contains(page)) pagesToReport.Add(page);
+            if (document.GetPageNumberForObject(pageObject, workBudget.CancellationToken) is int page) {
+                pagesToReport.Add(page);
+            }
         }
-        pagesToReport.Sort();
-        foreach (int pageNumber in pagesToReport) {
+        int[] orderedPages = pagesToReport.ToArray();
+        Array.Sort(orderedPages);
+        foreach (int pageNumber in orderedPages) {
             workBudget.Consume();
             if (!selectedPageIndexes.TryGetValue(pageNumber, out List<int>? pageIndexes)) continue;
             foreach (int pageIndex in pageIndexes) {
@@ -825,11 +866,11 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 
     /// <summary>Page objects named by a table and its reachable descendants, tolerating broken parent links.</summary>
-    private static List<int> CollectTablePageObjects(
+    private static HashSet<int> CollectTablePageObjects(
         TaggedStructureGraph graph,
         PdfStructureElementInfo table,
         PdfUnderstandingWorkBudget workBudget) {
-        var pages = new List<int>();
+        var pages = new HashSet<int>();
         var visited = new HashSet<int>();
         var pending = new Stack<PdfStructureElementInfo>();
         pending.Push(table);
@@ -837,10 +878,10 @@ internal static partial class PdfDocumentSemanticEnricher {
             workBudget.Consume();
             PdfStructureElementInfo current = pending.Pop();
             if (!visited.Add(current.ObjectNumber)) continue;
-            if (current.PageObjectNumber is int page && !pages.Contains(page)) pages.Add(page);
+            if (current.PageObjectNumber is int page) pages.Add(page);
             foreach (PdfMarkedContentReference reference in current.MarkedContentReferences) {
                 workBudget.Consume();
-                if (reference.PageObjectNumber is int referencePage && !pages.Contains(referencePage)) pages.Add(referencePage);
+                if (reference.PageObjectNumber is int referencePage) pages.Add(referencePage);
             }
             foreach (int child in current.ChildElementObjectNumbers) {
                 workBudget.Consume();
@@ -931,8 +972,6 @@ internal static partial class PdfDocumentSemanticEnricher {
         var spanningRight = Enumerable.Repeat(double.NegativeInfinity, columnCount).ToArray();
         double yTop = double.NegativeInfinity;
         double yBottom = double.PositiveInfinity;
-        var rowPositions = new Dictionary<TaggedGridRow, int>(sourceRows.Count);
-        for (int rowIndex = 0; rowIndex < sourceRows.Count; rowIndex++) rowPositions.Add(sourceRows[rowIndex], rowIndex);
 
         for (int rowIndex = 0; rowIndex < sourceRows.Count; rowIndex++) {
             TaggedGridRow row = sourceRows[rowIndex];
@@ -1100,7 +1139,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 workBudget.Consume();
                 PageMarkedContent item = content[contentIndexValue];
                 if (item.PageNumber != pageNumber ||
-                    !contentIndex.TryResolveRuns(item.Key, out IReadOnlyList<PdfTextSpan> runs)) continue;
+                    !contentIndex.MarkedRuns.TryResolve(item.Key, workBudget, out IReadOnlyList<PdfTextSpan> runs)) continue;
                 for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
                     workBudget.Consume();
                     result.Add(runs[runIndex]);
@@ -1170,7 +1209,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         private readonly PdfUnderstandingWorkBudget _workBudget;
         private readonly Action<long> _consumeWork;
         private readonly Action _throwIfCancellationRequested;
-        private readonly Dictionary<MarkedContentKey, List<PdfTextSpan>> _runsByKey = new();
+        internal MarkedRunIndex MarkedRuns { get; }
         private Dictionary<int, int?>? _textlessPageContent;
         // Built on the first cell: the page line holding each run (and any further ones), and the line
         // baselines in ascending order with each one's line index.
@@ -1196,28 +1235,21 @@ internal static partial class PdfDocumentSemanticEnricher {
             _workBudget = workBudget;
             _consumeWork = workBudget.Consume;
             _throwIfCancellationRequested = workBudget.ThrowIfCancellationRequested;
-            for (int runIndex = 0; runIndex < page.DecodedRuns.Count; runIndex++) {
-                workBudget.Consume();
-                PdfTextSpan run = page.DecodedRuns[runIndex];
-                if (!run.MarkedContentId.HasValue) continue;
-                var key = new MarkedContentKey(run.ContentStreamObjectNumber, run.MarkedContentId.Value);
-                if (!_runsByKey.TryGetValue(key, out List<PdfTextSpan>? runs)) {
-                    runs = new List<PdfTextSpan>();
-                    _runsByKey.Add(key, runs);
-                }
-                runs.Add(run);
-            }
+            MarkedRuns = new MarkedRunIndex(readPage, page.DecodedRuns, workBudget);
         }
 
         internal bool TryBuildCell(
-            IReadOnlyList<MarkedContentKey> keys,
+            IReadOnlyList<PageMarkedContent> content,
             out TaggedTableCell? cell) {
             _cellRuns.Clear();
             _cellRunSet.Clear();
-            for (int keyIndex = 0; keyIndex < keys.Count; keyIndex++) {
+            // The structure collector has already made page/key pairs unique.
+            _workBudget.Consume(content.Count + 1L);
+            for (int index = 0; index < content.Count; index++) {
                 _workBudget.Consume();
-                if (!TryResolveRuns(keys[keyIndex], out IReadOnlyList<PdfTextSpan>? runs)) {
-                    if (IsTextlessPageContent(keys[keyIndex])) continue;
+                MarkedContentKey key = content[index].Key;
+                if (!MarkedRuns.TryResolve(key, _workBudget, out IReadOnlyList<PdfTextSpan> runs)) {
+                    if (IsTextlessPageContent(key)) continue;
                     cell = default;
                     return false;
                 }
@@ -1236,17 +1268,14 @@ internal static partial class PdfDocumentSemanticEnricher {
                 _workBudget.Consume();
                 orderedRuns[orderedRunIndex] = _cellRuns[orderedRunIndex];
             }
-            Array.Sort(orderedRuns, (left, right) => {
-                _workBudget.Consume();
-                int baseline = right.Y.CompareTo(left.Y);
-                return baseline != 0 ? baseline : left.X.CompareTo(right.X);
-            });
-            List<TextLayoutEngine.TextLine> layoutLines = TextLayoutEngine.BuildLines(
-                orderedRuns,
-                SingleColumnLines,
-                _consumeWork,
-                _throwIfCancellationRequested);
-            string text = JoinLineTexts(layoutLines);
+            if (orderedRuns.Length > 1) {
+                Array.Sort(orderedRuns, (left, right) => {
+                    _workBudget.Consume();
+                    int baseline = right.Y.CompareTo(left.Y);
+                    return baseline != 0 ? baseline : left.X.CompareTo(right.X);
+                });
+            }
+            string text = ReadCellText(orderedRuns);
             if (text.Length == 0) {
                 cell = null;
                 return orderedRuns.All(static run => string.IsNullOrWhiteSpace(run.Text));
@@ -1274,11 +1303,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     lineText = text;
                 } else {
                     lineRuns = _lineRuns.ToArray();
-                    lineText = JoinLineTexts(TextLayoutEngine.BuildLines(
-                        lineRuns,
-                        SingleColumnLines,
-                        _consumeWork,
-                        _throwIfCancellationRequested));
+                    lineText = ReadCellText(lineRuns);
                     if (lineText.Length == 0) continue;
                 }
                 PdfDoubleAggregate left = default, right = default, baseline = default, fontSize = default, rotation = default, advance = default;
@@ -1349,8 +1374,17 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (_cellRunSet.Add(run)) _cellRuns.Add(run);
         }
 
-        /// <summary>The lines' texts joined by spaces and trimmed, as one cell value.</summary>
-        private static string JoinLineTexts(List<TextLayoutEngine.TextLine> lines) {
+        /// <summary>Builds a cell value with the same text and spacing rules as page lines.</summary>
+        private string ReadCellText(PdfTextSpan[] runs) {
+            if (runs.Length == 1) {
+                _workBudget.Consume();
+                _workBudget.ThrowIfCancellationRequested();
+                string text = TextLayoutEngine.BuildSingleSpanLineText(runs[0]).Trim();
+                _workBudget.ThrowIfCancellationRequested();
+                return text;
+            }
+            List<TextLayoutEngine.TextLine> lines = TextLayoutEngine.BuildLines(
+                runs, SingleColumnLines, _consumeWork, _throwIfCancellationRequested);
             if (lines.Count == 1) return lines[0].Text.Trim();
             var builder = new System.Text.StringBuilder();
             for (int index = 0; index < lines.Count; index++) {
@@ -1453,51 +1487,12 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
 
         private bool IsTextlessPageContent(MarkedContentKey key) {
-            if (!_readPage.IsPageContentStreamObjectNumber(key.ContentStreamObjectNumber)) return false;
+            if (!MarkedRuns.IsPageStream(key.ContentStreamObjectNumber, _workBudget)) return false;
             _textlessPageContent ??= _readPage.GetTextlessPageMarkedContent(
                 () => _workBudget.Consume(), _workBudget.CancellationToken);
             return _textlessPageContent.TryGetValue(key.MarkedContentId, out int? stream) &&
                 (!key.ContentStreamObjectNumber.HasValue || key.ContentStreamObjectNumber == stream);
         }
-
-        internal bool TryResolveRuns(
-            MarkedContentKey key,
-            out IReadOnlyList<PdfTextSpan> runs) =>
-            TryResolveMarkedRuns(_runsByKey, _readPage, key, _workBudget, out runs);
-    }
-
-    /// <summary>
-    /// Finds the runs for a marked-content key: the exact stream first, otherwise the one compatible
-    /// page-stream match, so the same MCID in a Form XObject never lends its text to page content.
-    /// </summary>
-    private static bool TryResolveMarkedRuns(
-        Dictionary<MarkedContentKey, List<PdfTextSpan>> runsByKey,
-        PdfReadPage readPage,
-        MarkedContentKey key,
-        PdfUnderstandingWorkBudget workBudget,
-        out IReadOnlyList<PdfTextSpan> runs) {
-        if (runsByKey.TryGetValue(key, out List<PdfTextSpan>? exact)) {
-            runs = exact;
-            return exact.Count > 0;
-        }
-
-        List<PdfTextSpan>? match = null;
-        foreach (KeyValuePair<MarkedContentKey, List<PdfTextSpan>> candidate in runsByKey) {
-            workBudget.Consume();
-            if (candidate.Key.MarkedContentId != key.MarkedContentId) continue;
-            bool compatible = key.ContentStreamObjectNumber.HasValue
-                ? candidate.Key.ContentStreamObjectNumber is null &&
-                  readPage.IsPageContentStreamObjectNumber(key.ContentStreamObjectNumber)
-                : readPage.IsPageContentStreamObjectNumber(candidate.Key.ContentStreamObjectNumber);
-            if (!compatible) continue;
-            if (match is not null) {
-                runs = Array.Empty<PdfTextSpan>();
-                return false;
-            }
-            match = candidate.Value;
-        }
-        runs = match is null ? Array.Empty<PdfTextSpan>() : match;
-        return runs.Count > 0;
     }
 
     private readonly record struct TaggedTableRowSource(
@@ -1521,9 +1516,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         internal TaggedGridRow CopyForPage(int pageNumber) {
             var copy = new TaggedGridRow(IsHeader, GridIndex) { PageNumber = pageNumber };
             foreach (TaggedGridCell cell in Cells) {
-                copy.Cells.Add(new TaggedGridCell(cell.Element, cell.Column, cell.RowSpan, cell.ColumnSpan, cell.IsHeader) {
-                    Content = cell.Content
-                });
+                copy.Cells.Add(cell.CopyForPage(pageNumber));
             }
             return copy;
         }
@@ -1542,13 +1535,46 @@ internal static partial class PdfDocumentSemanticEnricher {
         internal int RowSpan { get; }
         internal int ColumnSpan { get; }
         internal bool IsHeader { get; }
-        internal PageMarkedContent[] Content { get; set; } = Array.Empty<PageMarkedContent>();
-        internal IEnumerable<MarkedContentKey> ContentOn(int pageNumber) {
-            foreach (PageMarkedContent item in Content) {
-                if (item.PageNumber == pageNumber) yield return item.Key;
+        internal TaggedTableCell? Resolved { get; set; }
+
+        private IReadOnlyList<PageMarkedContent> _content = Array.Empty<PageMarkedContent>();
+        private Dictionary<int, List<PageMarkedContent>>? _contentByPage;
+
+        internal void SetContent(PageMarkedContent[] content, PdfUnderstandingWorkBudget workBudget) {
+            _content = content;
+            for (int index = 1; index < content.Length; index++) {
+                workBudget.Consume();
+                if (content[index].PageNumber == content[0].PageNumber) continue;
+                // Repeated headers can own content on many pages. Partition once and give each copy its own slice.
+                _contentByPage = new Dictionary<int, List<PageMarkedContent>>();
+                foreach (PageMarkedContent item in content) {
+                    workBudget.Consume();
+                    if (!_contentByPage.TryGetValue(item.PageNumber, out List<PageMarkedContent>? pageContent)) {
+                        _contentByPage.Add(item.PageNumber, pageContent = new List<PageMarkedContent>());
+                    }
+                    pageContent.Add(item);
+                }
+                _content = Array.Empty<PageMarkedContent>();
+                break;
             }
         }
-        internal TaggedTableCell? Resolved { get; set; }
+
+        internal TaggedGridCell CopyForPage(int pageNumber) =>
+            new TaggedGridCell(Element, Column, RowSpan, ColumnSpan, IsHeader) { _content = ContentForPage(pageNumber) };
+
+        internal IReadOnlyList<PageMarkedContent> ContentForPage(int pageNumber) {
+            if (_contentByPage is not null) {
+                return _contentByPage.TryGetValue(pageNumber, out List<PageMarkedContent>? pageContent)
+                    ? pageContent
+                    : Array.Empty<PageMarkedContent>();
+            }
+            return _content.Count > 0 && _content[0].PageNumber == pageNumber ? _content : Array.Empty<PageMarkedContent>();
+        }
+
+        internal IEnumerable<MarkedContentKey> ContentOn(int pageNumber) {
+            IReadOnlyList<PageMarkedContent> content = ContentForPage(pageNumber);
+            for (int index = 0; index < content.Count; index++) yield return content[index].Key;
+        }
     }
 
     private readonly record struct TaggedTableCell(

@@ -116,7 +116,7 @@ internal static partial class PdfDocumentReadEngine {
                 if (page.WithTablesFromTags is not { } withTables) continue;
                 int pageNumber = pageNumbers[pageIndex];
                 IReadOnlyList<PdfUnderstandingTableCandidate>? tables = fallBack[pageIndex] ||
-                    Array.IndexOf(pageNumbers, pageNumber) != Array.LastIndexOf(pageNumbers, pageNumber)
+                    taggedTables!.RepeatedPages?.Contains(pageNumber) == true
                     ? null
                     : PdfDocumentSemanticEnricher.GetTaggedTables(taggedTables!, pageNumber);
                 // A tagged table that lays the page out (a title in a cell, a single row, prose cells) leaves the page

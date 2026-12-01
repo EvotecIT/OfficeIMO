@@ -104,20 +104,18 @@ public sealed partial class ArchiveInspection {
         ArchiveReadPlan plan = PlanRead(ordinals, token);
         ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
         ArchiveLimits.Check(plan.SelectedBytes, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-        ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - (_package?.Work ?? _rar5?.Work ?? _tarWorkBytes),
+        ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - (_package?.Work ?? _tarWorkBytes),
             nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 
         var members = new List<ArchiveReadMember>(plan.Entries.Count);
-        long rar5WorkBefore = _rar5?.Work ?? 0;
         try {
             foreach (ArchiveInspectionEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
                 members.Add(new ArchiveReadMember(entry, OpenRead(entry.Ordinal, token)));
             }
             token.ThrowIfCancellationRequested();
-            long work = _rar5 == null ? plan.DecompressionWorkBytes : _rar5.Work - rar5WorkBefore;
-            return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, work);
+            return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
         } catch {
             foreach (ArchiveReadMember member in members) member.Content.Dispose();
             throw;

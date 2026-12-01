@@ -16,7 +16,9 @@ The [archive support matrix](../OfficeIMO.Archives/SUPPORT.md) records the
 supported profiles and limits. Formats share passive inventory by source
 ordinal, grouped read planning, verification results, private staging and
 portable extraction paths. CAB/MSI and 7z verify complete selected folders.
-RAR5 verifies stored split pieces and complete members. Version-0 compressed reads verify exact block boundaries and checksums over filtered output.
+RAR5 verifies ordered packed parts and complete logical members. Version-0
+compressed reads verify exact block boundaries and any checksums over filtered
+output. Solid reads also verify the required predecessors.
 Complete in-memory reads retain their documented array limits.
 
 ZIP and gzip use a managed Deflate decoder with 32 KiB of history. CAB and other
@@ -86,11 +88,11 @@ algorithm version 0. It covers methods 1–5 and dictionaries through 64 MiB.
 The [interoperability evidence](officeimo.rar5-interoperability.md) ties the
 compressed wire rules to reproducible fixtures and expected output.
 
-The decoder belongs inside the existing RAR5 reader. Inspection, verified
-copying and extraction share the same limits and integrity checks. Verify
-declared length and member checksums before publication. Larger dictionaries,
-solid history, compressed volume sets and algorithm version 1 require separate
-evidence.
+The [solid and split specification](officeimo.rar5-solid-split-specification.md)
+extends that profile to dependent members and explicitly ordered volume sets.
+The existing RAR5 reader owns the group history and logical packed stream.
+Inspection, verified copying and extraction share the same limits and integrity
+checks. Larger dictionaries and algorithm version 1 require separate evidence.
 
 ## Delivery evidence
 

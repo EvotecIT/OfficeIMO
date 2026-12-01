@@ -1,15 +1,21 @@
+using OfficeIMO.Archives.Rar5;
+
 namespace OfficeIMO.Archives {
     public sealed partial class ArchiveInspection {
         /// <summary>Plans a grouped read from immutable inventory without decoding, checking payload checksums,
-        /// consuming quotas or reserving future capacity. Full shared CAB and 7z folders count once; separate OpenRead
-        /// calls repeat their containing-folder cost. Ordinals must be distinct and readable, as for ReadMembers.
+        /// consuming quotas or reserving future capacity. Shared CAB and 7z folders and required RAR5 solid prefixes
+        /// count once each. Separate OpenRead calls repeat their processing cost. Ordinals must be distinct and readable.
         /// The detached plan survives inspection disposal; actual reads still enforce their current limits.</summary>
         /// <param name="ordinals">Distinct source ordinals in the desired result order.</param>
         /// <param name="cancellationToken">Cancellation while validating and summing the selection.</param>
         /// <exception cref="ArgumentException">The selection repeats an ordinal or exceeds the inventory count.</exception>
         /// <exception cref="ArgumentOutOfRangeException">An ordinal is outside the inventory.</exception>
         /// <exception cref="NotSupportedException">A selected source or compression is unsupported.</exception>
-        public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) {
+        public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) =>
+            PlanRead(ordinals, cancellationToken, out _);
+
+        private ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken,
+            out Rar5Archive.ReadSelection? rar5Plan) {
             lock (_gate) {
                 ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
                 ArgumentNullException.ThrowIfNull(ordinals);
@@ -24,6 +30,7 @@ namespace OfficeIMO.Archives {
                     if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = Entries[ordinal];
+                    ThrowIfRar5StructureInvalid(entry);
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     entries[index] = entry;
                     selected = checked(selected + entry.Length);
@@ -40,9 +47,7 @@ namespace OfficeIMO.Archives {
                         compressed = checked(compressed + entry.Length);
                         work = checked(work + _package.WorkFor(ordinal));
                     } else if (_rar5 != null) {
-                        decoded = checked(decoded + entry.Length);
-                        compressed = checked(compressed + (entry.CompressedLength ?? 0));
-                        if (!entry.IsDirectory) work = checked(work + _rar5.ReadWork(ordinal));
+                        continue;
                     } else if (_sevenZip != null) {
                         if (entry.FolderOrdinal is int folder && folders.Add((string.Empty, folder))) {
                             var sourceFolder = _sevenZip.Folder(folder);
@@ -59,6 +64,12 @@ namespace OfficeIMO.Archives {
                         work = checked(work + member.FolderDecompressionWorkBytes);
                         frames = checked(frames + member.FolderFrameCount);
                     }
+                }
+                rar5Plan = _rar5?.PlanSelection(entries.Select(entry => entry.Ordinal).ToArray(), cancellationToken);
+                if (rar5Plan != null) {
+                    decoded = rar5Plan.Expanded;
+                    compressed = rar5Plan.Packed;
+                    work = rar5Plan.MinimumWork;
                 }
                 cancellationToken.ThrowIfCancellationRequested();
                 return new ArchiveReadPlan(entries, selected, decoded, compressed, work,

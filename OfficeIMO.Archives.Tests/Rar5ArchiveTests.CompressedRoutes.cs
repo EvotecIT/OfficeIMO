@@ -38,15 +38,46 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(41, budget.Usage.ExpandedBytes);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SolidRar5DocumentsShareOneDecodedPrefixInReader(bool corruptTail) {
+        byte[] data = Fixture("solid-tables-and-state.rar");
+        if (corruptTail) CorruptSolidTailChecksum(data);
+        foreach (string name in new[] { "a", "z" }) {
+            byte[] originalName = Encoding.ASCII.GetBytes(name + ".bin");
+            ReplaceNameAndRefreshHeader(data, Find(data, originalName), originalName, name + ".txt");
+        }
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 11, MaxSelectedBytes = 11 });
+        var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
+            .AddArchiveHandler(new ArchiveTraversalOptions { OperationBudget = budget }).Build();
+        using var input = new MemoryStream(data, writable: false);
+        var chunks = reader.Enumerate(input, "documents.rar", new ReaderOptions { ComputeHashes = false }).ToArray();
+        Assert.Collection(chunks, first => Assert.Equal("abcdefde", first.Text.TrimEnd('\r', '\n')),
+            last => {
+                if (corruptTail) {
+                    Assert.Equal("documents.rar::z.txt", last.Location.Path);
+                    Assert.Contains("InvalidDataException", last.Text, StringComparison.Ordinal);
+                } else {
+                    Assert.Equal("fdZ", last.Text.TrimEnd('\r', '\n'));
+                }
+            });
+        Assert.Equal(11, budget.Usage.SelectedBytes);
+        Assert.Equal(11, budget.Usage.ExpandedBytes);
+    }
+
     [Fact]
     public void CancellationDuringThePackedReadStopsTheDecoderBeforeItWritesMemberBytes() {
         using var cancellation = new CancellationTokenSource();
         using var source = new CancelOnNextReadStream(Fixture("producer-m3.rar"), cancellation);
         var options = new ArchiveReadOptions();
         var archive = Rar5Archive.Open(source, options.Limits(), cancellation.Token);
+        Rar5Archive.ReadSelection plan = archive.PlanSelection(new[] { 0 }, cancellation.Token);
+        archive.AdmitSelection(plan, cancellation.Token);
         source.CancelAfterNextRead = true;
         using var output = new MemoryStream();
-        Assert.ThrowsAny<OperationCanceledException>(() => archive.CopyVerifiedMemberTo(0, output, cancellation.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => archive.CopySelectedPayloads(plan,
+            (_, copy) => copy(output), cancellation.Token));
         Assert.Equal(0, output.Length);
     }
 
