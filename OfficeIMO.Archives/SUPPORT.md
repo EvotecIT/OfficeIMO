@@ -31,7 +31,7 @@ In-memory reading defaults to 64 MiB compressed input, 10,000 physical members, 
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
 | ZIP | Single-disk archives with stored, Deflate, or unencrypted bzip2 (method 12) or Zstandard (method 93) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `ZipPassword` is set | Prepended self-extracting stubs, PKWARE strong encryption and central-directory encryption, patched data sets, enhanced Deflate and reserved flag profiles, compression-level flags on stored members, other compression methods, multi-disk archives, ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts), unflagged non-ASCII names require an explicit `ZipLegacyCodePage`, and flagged invalid UTF-8 names are rejected; central-directory member count, ZIP64 coordinates, matching local names/flags/methods, exact Deflate framing, actual decoded EOF, declared lengths, CRC-32 (the authentication code for AE-2 members, which store no CRC) and expansion bounds are enforced; directory members must have verified empty payloads |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders | Encryption, external metadata, anti-items, BCJ2 and other filter chains, BZip2-coded or branch-filtered headers, split and self-extracting archives are unsupported. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders. AES payloads and headers in the profiles below. | External metadata, anti-items, BCJ2 and other filter chains, BZip2-coded, Deflate-coded or branch-filtered headers, split and self-extracting archives are unsupported. |
 | ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
 | cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum | Links and special files remain metadata. Binary headers and chained archives are unsupported. |
 | CAB | Single cabinets with Store, MSZIP and the shared LZX decoder; passive CFFILE/folder inventory, complete member reads and grouped ordinal reads | Cabinet sets and continuation/spanning are rejected; unsupported compression is visible in inventory and rejected for reads/extraction; finite entry/folder/output bounds and available checksums are enforced during reads |
@@ -111,6 +111,8 @@ at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work
 LZMA and LZMA2 probability-table initialization and resets. A folder can apply Delta
 after Copy, LZMA or LZMA2. A data folder can instead apply x86 BCJ, ARM or ARM64.
 The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
+Deflate and Deflate64 data folders require one complete raw stream. Their history is capped at
+32 KiB and 64 KiB respectively and also observes `MaxWindowBytes`.
 The writer emits plain headers and one Copy stream per nonempty file.
 Extraction preserves authored modification times and unfiltered empty directories.
 Unix execute bits can be restored on supported Unix runtimes.
@@ -119,6 +121,8 @@ The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSe
 cover plain and encoded headers, solid LZMA and LZMA2, Delta and Copy.
 The [branch-filter fixture replay](../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
 ARM64 start offsets and instructions crossing member and compression chunk boundaries.
+The [Deflate fixture replay](../Build/Archives/SevenZipDeflate/README.md) covers solid substream boundaries,
+exact packed and decoded lengths, and the Deflate64 length and distance extensions.
 Set `OFFICEIMO_7Z_TOOL` to an independent 7-Zip executable to run the opt-in writer check.
 The [7z format description](https://github.com/ip7z/7zip/blob/main/DOC/7zFormat.txt)
 and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document the container and LZMA2 dictionary properties.
