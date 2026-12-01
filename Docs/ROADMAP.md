@@ -635,7 +635,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
 - [ ] Read Brotli-wrapped TAR and write `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
 - [ ] Read additional 7z branch filters and qualify BCJ2's multiple packed inputs. Reuse verified simple filters in xz with its own start offsets and reset rules.
-- [ ] Read 7z AES-256 payloads and encrypted headers with bounded key derivation. Add Deflate, Deflate64 and PPMd data coders and qualify split sets and bounded self-extracting archive discovery.
+- [ ] Read 7z AES-256 payloads and encrypted headers with bounded key derivation. Add PPMd data coders and qualify split sets and bounded self-extracting archive discovery.
 - [ ] Read legacy RAR generations with version-specific codecs, solid state and both volume naming schemes. Qualify RAR4 and RAR5 encryption, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
 - [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
 - [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
@@ -650,7 +650,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
-Deflate64, PPMd, BCJ branch filters, 7z AES key derivation and CAB Quantum need independently verified clean-room wire briefs as described in the design. RAR encryption, RAR4, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy member streams and file-backed CAB/MSI input or selected output need a separate lifetime and verification contract.
+PPMd, additional branch filters, 7z AES key derivation and CAB Quantum need independently verified clean-room wire briefs as described in the design. RAR encryption, RAR4, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy member streams and file-backed CAB/MSI input or selected output need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 
