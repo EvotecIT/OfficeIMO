@@ -28,8 +28,7 @@ public partial class WordDocument {
         OfficeXmlNode[] stories = roots.ToArray();
         var appearances = new Dictionary<ThemeTextRole, OfficeXmlNode>();
         OfficeXmlNode context = OfficeXmlNode.None.CreateElement(W, "styles");
-        var boldByRun = new Dictionary<OfficeXmlNode, AppliedThemeBold>();
-        Dictionary<OfficeXmlNode, AppliedThemeBold>? previousBold = ResolveAppliedThemeBold();
+        Dictionary<OfficeXmlNode, AppliedThemeBold> boldByRun = ResolveAppliedThemeBold();
 
         using IDisposable formattingScope = WordRunFormatting.BeginConversionScope();
         // Resolve authored roles and fonts before changing document defaults or the native font scheme.
@@ -47,9 +46,10 @@ public partial class WordDocument {
                 foreach (OfficeXmlNode run in paragraph.DescendantElements(excludeUnknownContent: true)
                     .Where(node => node.Is(W, "r") && node.Ancestor(W, "p") == paragraph).ToArray()) {
                     if (!run.Elements().Any(child => child.NamespaceId == W && child.LocalName is "t" or "sym" or "tab")) continue;
-                    AppliedThemeBold prior = previousBold != null && previousBold.TryGetValue(run, out AppliedThemeBold cached) ? cached : default;
+                    boldByRun.TryGetValue(run, out AppliedThemeBold prior);
                     AppliedThemeBold owned = ApplyThemeRun(paragraph, run, role, appearance, sourceStyles, fonts, fontScheme, theme, prior);
                     if (owned.Latin.HasValue || owned.Complex.HasValue) boldByRun[TrackRetainedNode(run)] = owned;
+                    else boldByRun.Remove(run);
                 }
             }
         }
@@ -130,7 +130,7 @@ public partial class WordDocument {
     }
 
     private static void SetThemeShading(OfficeXmlNode properties, OfficeXmlChildOrder order, string fill) {
-        OfficeXmlNode shading = WordXmlEdits.ReplaceChild(properties, "shd", order, "clear");
+        OfficeXmlNode shading = WordXmlEdits.ReplaceChildPreservingMarkup(properties, "shd", order, "clear");
         shading.SetAttribute(W, "color", "auto");
         shading.SetAttribute(W, "fill", fill);
     }

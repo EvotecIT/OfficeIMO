@@ -19,8 +19,9 @@ public partial class WordDocument {
         }
         if (role == ThemeTextRole.Title || role == ThemeTextRole.Footer) {
             OfficeThemeRule rule = role == ThemeTextRole.Title ? theme.TextStyle.TitleRule : theme.Footer.Rule;
-            OfficeXmlNode borders = properties.GetOrAddChild(W, "pBdr", WPPrView.Order);
-            OfficeXmlNode border = WordXmlEdits.ReplaceChild(borders, role == ThemeTextRole.Title ? "bottom" : "top",
+            OfficeXmlNode borders = properties.WChild("pBdr");
+            if (borders.IsNone) borders = WordXmlEdits.ReplaceChildPreservingMarkup(properties, "pBdr", WPPrView.Order);
+            OfficeXmlNode border = WordXmlEdits.ReplaceChildPreservingMarkup(borders, role == ThemeTextRole.Title ? "bottom" : "top",
                 ThemeBorderOrder, rule.IsVisible ? "single" : "nil");
             border.SetAttribute(W, "color", rule.Color.Resolve(theme).ToRgbHex());
             border.SetAttribute(W, "sz", WordThemeDefaults.EighthPoints(rule.Width.ToPoints()).ToString(CultureInfo.InvariantCulture));

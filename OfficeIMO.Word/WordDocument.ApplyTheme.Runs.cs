@@ -11,9 +11,9 @@ public partial class WordDocument {
     private readonly record struct AppliedThemeBold(bool? Latin, bool? Complex);
     private Dictionary<OfficeXmlNode, AppliedThemeBold>? _appliedThemeBold;
 
-    private Dictionary<OfficeXmlNode, AppliedThemeBold>? ResolveAppliedThemeBold() {
-        if (_appliedThemeBold == null) return null;
+    private Dictionary<OfficeXmlNode, AppliedThemeBold> ResolveAppliedThemeBold() {
         var current = new Dictionary<OfficeXmlNode, AppliedThemeBold>();
+        if (_appliedThemeBold == null) return current;
         foreach (var pair in _appliedThemeBold) {
             OfficeXmlNode run = ReadRetainedNode(pair.Key);
             if (run.Exists) current[run] = pair.Value;
@@ -88,7 +88,7 @@ public partial class WordDocument {
         OfficeXmlNode direct = properties.WChild(name);
         bool owned = previous.HasValue && direct.Exists && direct.OnOff() == previous.Value;
         if (direct.Exists && !owned) return null;
-        if (owned) direct.Remove();
+        if (owned) direct.RemoveKeepingLeadingMarkup();
         bool heading = role >= ThemeTextRole.Heading1 && role <= ThemeTextRole.Heading9 || role == ThemeTextRole.Title;
         IEnumerable<OfficeXmlNode> authoredCharacters = characterStyles.Where(style => !heading || !IsThemeHeadingCharacter(style.WAttr("styleId")));
         IEnumerable<OfficeXmlNode> authoredParagraphs = paragraphStyles.Where(style => !heading || BuiltInThemeStyleId(style) is not { } builtIn ||

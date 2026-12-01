@@ -87,7 +87,7 @@ internal static partial class WordThemeDefaults {
     }
 
     internal static void SetVisualChild(OfficeXmlNode target, OfficeXmlNode value, OfficeXmlChildOrder order) {
-        target.RemoveChildren(value.NamespaceId, value.LocalName);
-        target.InsertOrdered(value.Clone(), order);
+        target.RemoveChildren(value.NamespaceId, value.LocalName, keepLeadingMarkup: true);
+        WordXmlEdits.InsertOrderedPreservingExtensions(target, value.Clone(), order);
     }
 }

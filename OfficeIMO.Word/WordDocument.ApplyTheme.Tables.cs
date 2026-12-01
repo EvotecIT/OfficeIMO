@@ -38,10 +38,10 @@ public partial class WordDocument {
             foreach (OfficeXmlNode cell in cells) {
                 OfficeXmlNode cellProperties = cell.GetOrPrependChild(W, "tcPr");
                 SetThemeShading(cellProperties, WTcPrView.Order, fill);
-                WordXmlEdits.RemoveChild(cellProperties, "tcBorders");
+                cellProperties.WChild("tcBorders").RemoveKeepingLeadingMarkup();
                 if (isHeader) WordThemeDefaults.SetVisualChild(cellProperties, header.WChild("tcPr").WChild("tcBorders"), WTcPrView.Order);
 
-                OfficeXmlNode margins = WordXmlEdits.ReplaceChild(cellProperties, "tcMar", WTcPrView.Order);
+                OfficeXmlNode margins = WordXmlEdits.ReplaceChildPreservingMarkup(cellProperties, "tcMar", WTcPrView.Order);
                 foreach (string side in new[] { "top", "left", "bottom", "right" }) {
                     OfficeXmlNode margin = margins.Append(margins.CreateElement(W, side));
                     if (padding.WChild(side).WAttr("w") is { } width) margin.SetAttribute(W, "w", width);
