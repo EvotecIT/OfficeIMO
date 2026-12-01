@@ -1,35 +1,29 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
         /// <summary>Resolves the body section containing this paragraph, including paragraphs in nested tables.</summary>
         internal WordSection? GetBodySection() => FindBodySection(_document, ParagraphNode);
 
-        private static object? ResolveParent(WordDocument document, Paragraph paragraph) {
-            if (document == null || paragraph == null) {
+        private static object? ResolveParent(WordDocument document, OfficeXmlNode paragraph) {
+            if (document == null || paragraph.IsNone) {
                 return null;
             }
 
-            var textBox = FindTextBox(document, OfficeXmlNode.FromSdk(paragraph));
+            var textBox = FindTextBox(document, paragraph);
             if (textBox != null) {
                 return textBox;
             }
 
-            var tableCell = paragraph.Ancestors<TableCell>().FirstOrDefault();
-            if (tableCell != null) {
+            OfficeXmlNode tableCell = paragraph.Ancestor(W, "tc");
+            if (tableCell.Exists) {
                 return CreateWordTableCell(document, tableCell);
             }
 
-            var topLevel = GetTopLevelContainer(paragraph);
-            return topLevel switch {
-                Header header => FindHeader(document, header),
-                Footer footer => FindFooter(document, footer),
-                Body => FindSection(document, paragraph),
-                _ => null
-            };
+            OfficeXmlNode topLevel = GetTopLevelContainer(paragraph);
+            if (topLevel.Is(W, "hdr") || topLevel.Is(W, "ftr")) return FindRunningStory(document, topLevel);
+            return topLevel.Is(W, "body") ? FindSection(document, paragraph) : null;
         }
 
         private static WordTextBox? FindTextBox(WordDocument document, OfficeXmlNode paragraph) {
@@ -43,35 +37,35 @@ namespace OfficeIMO.Word {
             return occurrence.IsNone ? null : new WordTextBox(Wrap(document, hostParagraph, hostRun), occurrence);
         }
 
-        private static WordTableCell? CreateWordTableCell(WordDocument document, TableCell tableCell) {
-            var row = tableCell.Ancestors<TableRow>().FirstOrDefault();
-            var table = tableCell.Ancestors<Table>().FirstOrDefault();
+        private static WordTableCell? CreateWordTableCell(WordDocument document, OfficeXmlNode tableCell) {
+            OfficeXmlNode row = tableCell.Ancestor(W, "tr");
+            OfficeXmlNode table = tableCell.Ancestor(W, "tbl");
 
-            if (row == null || table == null) {
+            if (row.IsNone || table.IsNone) {
                 return null;
             }
 
-            var wordTable = new WordTable(document, table, initializeChildren: false);
-            var wordRow = new WordTableRow(wordTable, OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(row), document);
-            return new WordTableCell(document, wordTable, wordRow, OfficeXmlNode.FromSdk(tableCell));
+            var wordTable = new WordTable(document, table);
+            var wordRow = new WordTableRow(wordTable, row, document);
+            return new WordTableCell(document, wordTable, wordRow, tableCell);
         }
 
-        private static WordSection? FindSection(WordDocument document, Paragraph paragraph) {
-            WordSection? bodySection = FindBodySection(document, OfficeXmlNode.FromSdk(paragraph));
+        private static WordSection? FindSection(WordDocument document, OfficeXmlNode paragraph) {
+            WordSection? bodySection = FindBodySection(document, paragraph);
             if (bodySection != null) {
                 return bodySection;
             }
 
-            var sectionProps = GetSectionPropertiesForElement(paragraph);
-            if (sectionProps != null) {
+            OfficeXmlNode sectionProps = GetSectionPropertiesForElement(paragraph);
+            if (sectionProps.Exists) {
                 foreach (var section in document.Sections) {
-                    if (ReferenceEquals(section._sectionProperties, sectionProps)) {
+                    if (section.SectionNode == sectionProps) {
                         return section;
                     }
                 }
 
                 foreach (var section in document.Sections) {
-                    if (AreSectionsEquivalent(section._sectionProperties, sectionProps)) {
+                    if (AreSectionsEquivalent(section.SectionNode, sectionProps)) {
                         return section;
                     }
                 }
@@ -102,64 +96,56 @@ namespace OfficeIMO.Word {
             return null;
         }
 
-        private bool TryResolveOwnedBodyParent(out WordSection? section) {
-            section = null;
-            if (OwnedModel == null) return false;
-            OfficeXmlNode paragraph = ParagraphNode;
-            foreach (OfficeXmlNode ancestor in paragraph.Ancestors()) {
-                if (ancestor.NamespaceId != W) continue;
-                if (ancestor.LocalName is "tc" or "txbxContent") return false;
-                if (ancestor.LocalName == "body") {
-                    section = FindBodySection(_document, paragraph);
-                    return true;
+        private static WordHeaderFooter? FindRunningStory(WordDocument document, OfficeXmlNode root) {
+            foreach (WordSection section in document.Sections) {
+                if (root.Is(W, "hdr")) {
+                    if (section.Headers.Default?.StoryRoot == root) return section.Headers.Default;
+                    if (section.Headers.Even?.StoryRoot == root) return section.Headers.Even;
+                    if (section.Headers.First?.StoryRoot == root) return section.Headers.First;
+                } else {
+                    if (section.Footers.Default?.StoryRoot == root) return section.Footers.Default;
+                    if (section.Footers.Even?.StoryRoot == root) return section.Footers.Even;
+                    if (section.Footers.First?.StoryRoot == root) return section.Footers.First;
                 }
             }
-            return false;
-        }
-
-        private static OpenXmlElement? GetBodyChildContainer(OpenXmlElement element) {
-            OpenXmlElement? current = element;
-            while (current != null && current.Parent is not Body) {
-                current = current.Parent;
-            }
-
-            return current;
-        }
-
-        private static WordHeader? FindHeader(WordDocument document, Header header) {
-            foreach (var section in document.Sections) {
-                if (section.Headers.Default != null && ReferenceEquals(section.Headers.Default._header, header)) {
-                    return section.Headers.Default;
-                }
-
-                if (section.Headers.Even != null && ReferenceEquals(section.Headers.Even._header, header)) {
-                    return section.Headers.Even;
-                }
-
-                if (section.Headers.First != null && ReferenceEquals(section.Headers.First._header, header)) {
-                    return section.Headers.First;
-                }
-            }
-
             return null;
         }
 
-        private static WordFooter? FindFooter(WordDocument document, Footer footer) {
-            foreach (var section in document.Sections) {
-                if (section.Footers.Default != null && ReferenceEquals(section.Footers.Default._footer, footer)) {
-                    return section.Footers.Default;
-                }
+        private static OfficeXmlNode GetTopLevelContainer(OfficeXmlNode node) {
+            while (node.Parent.Exists && !node.Is(W, "body") && !node.Is(W, "hdr") && !node.Is(W, "ftr")) node = node.Parent;
+            return node;
+        }
 
-                if (section.Footers.Even != null && ReferenceEquals(section.Footers.Even._footer, footer)) {
-                    return section.Footers.Even;
+        private static OfficeXmlNode GetSectionPropertiesForElement(OfficeXmlNode node) {
+            OfficeXmlNode body = GetTopLevelContainer(node);
+            if (!body.Is(W, "body")) return default;
+            if (body == node) {
+                for (OfficeXmlNode child = body.LastChild; child.Exists; child = child.PreviousSibling) {
+                    OfficeXmlNode boundary = SectionBoundary(child);
+                    if (boundary.Exists) return boundary;
                 }
-
-                if (section.Footers.First != null && ReferenceEquals(section.Footers.First._footer, footer)) {
-                    return section.Footers.First;
-                }
+                return default;
             }
 
-            return null;
+            while (node.Parent != body) node = node.Parent;
+            for (; node.Exists; node = node.NextSibling) {
+                OfficeXmlNode boundary = SectionBoundary(node);
+                if (boundary.Exists) return boundary;
+            }
+            return body.WElements("sectPr").LastOrDefault();
+        }
+
+        private static OfficeXmlNode SectionBoundary(OfficeXmlNode node) =>
+            node.Is(W, "p") ? node.WChild("pPr").WChild("sectPr") : node.Is(W, "sectPr") ? node : default;
+
+        private static bool AreSectionsEquivalent(OfficeXmlNode left, OfficeXmlNode right) =>
+            left == right || left.Exists && right.Exists && left.OuterXml().SequenceEqual(right.OuterXml());
+
+        private static string DescribeContainer(OfficeXmlNode container) {
+            if (container.Is(W, "body")) return "the document body";
+            if (container.Is(W, "hdr")) return "a document header";
+            if (container.Is(W, "ftr")) return "a document footer";
+            return container.IsNone ? "an unknown container" : container.LocalName;
         }
     }
 }

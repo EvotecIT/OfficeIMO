@@ -24,8 +24,19 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the bookmark associated with this paragraph, if present.
         /// </summary>
-        public WordBookmark? Bookmark =>
-            _bookmarkStart is not null ? new WordBookmark(_document, _paragraph, _bookmarkStart) : null;
+        public WordBookmark? Bookmark {
+            get {
+                OfficeXmlNode start = OwnedModel != null
+                    ? new OfficeXmlNode(_ownedTree!, _ownedBookmarkNode)
+                    : OfficeXmlNode.FromSdk(_bookmarkStart);
+                return start.Exists ? new WordBookmark(_document, ParagraphNode, start) : null;
+            }
+        }
+
+        internal void RememberBookmark(OfficeXmlNode start) {
+            if (start.Tree != null) _ownedBookmarkNode = start.Node;
+            else _bookmarkStart = (BookmarkStart?)start.SdkElement;
+        }
 
         private OfficeXmlNode InlineEquationNode => !_ownedEquation.IsNone
             ? _document.ReadRetainedNode(_ownedEquation)

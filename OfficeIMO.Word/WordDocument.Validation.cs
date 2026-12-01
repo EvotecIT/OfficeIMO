@@ -143,7 +143,7 @@ namespace OfficeIMO.Word {
             RefreshGeneratedTableOfContent();
             WordCustomProperties.Write(this);
             if (_documentVariables != null) WordDocumentVariables.Write(this);
-            new WordBibliography(this, true);
+            _bibliography?.Write(this);
             // Identifiers written outside the allocators since the last save are picked up again on the next add.
             InvalidateIdentifierState();
         }

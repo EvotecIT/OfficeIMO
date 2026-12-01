@@ -51,6 +51,7 @@ public partial class WordDocument {
             }, captureSourcePackageSecurity: false, detectXml: false);
             WordTable.CopyPackageGridNormalizationState(WordPackageView.For(this), WordPackageView.For(copy));
             copy._generatedTableOfContent = _generatedTableOfContent?.CopyToOwnedSnapshot(copy);
+            _bibliography?.WriteSnapshot(copy);
             return copy;
         }
 
@@ -68,6 +69,7 @@ public partial class WordDocument {
                 _generatedTableOfContent.CopyGeneratedRefreshStateTo(clone._generatedTableOfContent);
             }
         }
+        _bibliography?.WriteSnapshot(clone);
         return clone;
     }
 }

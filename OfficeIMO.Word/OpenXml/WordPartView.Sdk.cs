@@ -57,6 +57,18 @@ internal sealed partial class WordPackageView {
         stream.Write(bytes, 0, bytes.Length);
     }
 
+    internal static string SdkAddBibliographyPart(object part, byte[] content) {
+        var main = (MainDocumentPart)part;
+        CustomXmlPart bibliography = main.AddCustomXmlPart(CustomXmlPartType.Bibliography);
+        try {
+            SdkReplaceContent(bibliography, content);
+            return bibliography.Uri.ToString();
+        } catch {
+            main.DeletePart(bibliography);
+            throw;
+        }
+    }
+
     internal static string SdkAddImagePart(object part, string contentType, Stream content) {
         var owner = (OpenXmlPart)part;
         ImagePart imagePart = owner switch {

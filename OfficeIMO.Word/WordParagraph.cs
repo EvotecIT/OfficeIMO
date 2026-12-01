@@ -151,21 +151,7 @@ namespace OfficeIMO.Word {
         }
 
         internal void RefreshParent() {
-            if (OwnedModel != null && FindTextBox(_document, ParagraphNode) is { } textBox) {
-                Parent = textBox;
-                return;
-            }
-            if (TryResolveOwnedBodyParent(out WordSection? section)) {
-                Parent = section;
-                return;
-            }
-            if (_document != null && _paragraph != null) {
-                _parentElement = ResolveParent(_document, _paragraph);
-            } else {
-                _parentElement = null;
-            }
-
-            _parentEvaluated = true;
+            Parent = _document != null ? ResolveParent(_document, ParagraphNode) : null;
         }
 
         internal void InvalidateParent() {

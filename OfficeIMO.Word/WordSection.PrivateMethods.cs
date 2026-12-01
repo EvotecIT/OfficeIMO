@@ -688,15 +688,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal static List<WordTable> GetTablesOfAllSections(WordDocument document) {
             var list = new List<WordTable>();
-            var body = document._wordprocessingDocument?.MainDocumentPart?.Document?.Body;
-            if (body == null || document.Sections.Count == 0) {
+            OfficeXmlNode body = WordInlineCollections.Body(document);
+            if (body.IsNone || document.Sections.Count == 0) {
                 return list;
             }
-
-            foreach (var element in body.ChildElements) {
-                if (element is Table table) {
-                    list.Add(new WordTable(document, table));
-                }
+            foreach (OfficeXmlNode table in body.ModelChildren("tbl")) {
+                list.Add(new WordTable(document, table));
             }
             return list;
         }

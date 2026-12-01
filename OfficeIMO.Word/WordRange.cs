@@ -39,6 +39,54 @@ namespace OfficeIMO.Word {
         // Fields open at each paragraph start, recorded by the search that found this range or filled on first use.
         private IReadOnlyDictionary<OfficeXmlNode, int>? _fieldDepths;
 
+        internal static WordRange FromBookmark(WordDocument document, OfficeXmlNode startMarker, OfficeXmlNode endMarker) {
+            if (startMarker.Tree != null) {
+                if (document.IsDisposed) document.OpenSdkPackageAfterDispose();
+                else _ = document._wordprocessingDocument;
+                startMarker = document.ReadRetainedNode(startMarker);
+                endMarker = document.ReadRetainedNode(endMarker);
+            }
+
+            var anchor = startMarker.SdkElement as BookmarkStart
+                ?? throw new InvalidOperationException("The bookmark is no longer part of the document.");
+            (Paragraph startParagraph, int start) = LocateMarker(anchor, isStart: true);
+            BookmarkEnd? end = endMarker.SdkElement as BookmarkEnd;
+            (Paragraph endParagraph, int endOffset) = end != null ? LocateMarker(end, isStart: false) : (startParagraph, start);
+            bool endFirst = ReferenceEquals(startParagraph, endParagraph)
+                ? endOffset < start
+                : WordRange.GetParagraphsBetween(startParagraph, endParagraph) == null;
+            if (endFirst) (endParagraph, endOffset) = (startParagraph, start);
+            return new WordRange(document, startParagraph, start, endParagraph, endOffset, anchor);
+        }
+
+        private static (Paragraph Paragraph, int Offset) LocateMarker(OpenXmlElement marker, bool isStart) {
+            Paragraph? paragraph = marker.Ancestors<Paragraph>().FirstOrDefault();
+            if (paragraph != null) {
+                var positions = new Dictionary<OpenXmlElement, int>();
+                int index = 0;
+                foreach (OpenXmlElement element in paragraph.Descendants()) positions[element] = index++;
+                int markerPosition = positions[marker];
+                int offset = 0;
+                foreach (WordTextAtom atom in WordTextMap.Build(OfficeXmlNode.FromSdk(paragraph)).Atoms) {
+                    if (positions[(OpenXmlElement)atom.Element.SdkElement!] < markerPosition) offset = atom.End;
+                }
+                return (paragraph, offset);
+            }
+
+            // A marker between paragraphs starts at the next paragraph or ends at the previous one.
+            for (OpenXmlElement current = marker; current.Parent != null; current = current.Parent) {
+                IEnumerable<OpenXmlElement> siblings = isStart ? current.ElementsAfter() : current.ElementsBefore().Reverse();
+                foreach (OpenXmlElement sibling in siblings) {
+                    Paragraph? found = sibling as Paragraph ?? (isStart
+                        ? sibling.Descendants<Paragraph>().FirstOrDefault()
+                        : sibling.Descendants<Paragraph>().LastOrDefault());
+                    if (found != null) return (found, isStart ? 0 : WordTextMap.Build(OfficeXmlNode.FromSdk(found)).Text.Length);
+                }
+                if (current.Parent is Body or Header or Footer or Footnote or Endnote or Comment) break;
+            }
+            throw new InvalidOperationException("The bookmark is not next to any paragraph.");
+        }
+
         internal WordRange(WordDocument document, Paragraph startParagraph, int start, Paragraph endParagraph, int end,
             BookmarkStart? anchor = null, IReadOnlyDictionary<OfficeXmlNode, int>? fieldDepths = null) {
             _document = document;
@@ -174,7 +222,8 @@ namespace OfficeIMO.Word {
             string id = _document.GetNextBookmarkId().ToString(System.Globalization.CultureInfo.InvariantCulture);
             var start = new BookmarkStart { Name = name, Id = id };
             InsertMarkers(start, new BookmarkEnd { Id = id }, null);
-            return new WordBookmark(_document, start.Ancestors<Paragraph>().FirstOrDefault() ?? _startParagraph, start);
+            return new WordBookmark(_document, OfficeXmlNode.FromSdk(start.Ancestors<Paragraph>().FirstOrDefault() ?? _startParagraph),
+                OfficeXmlNode.FromSdk(start));
         }
 
         /// <summary>Adds a comment on the range.</summary>

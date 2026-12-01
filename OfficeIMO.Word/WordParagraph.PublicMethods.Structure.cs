@@ -1,15 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using System.Reflection;
-using System.Xml.Linq;
-using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using V = DocumentFormat.OpenXml.Vml;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
 
 namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.
@@ -93,10 +83,17 @@ namespace OfficeIMO.Word {
         /// <returns>The inserted WordParagraph.</returns>
         public WordParagraph AddParagraph(WordParagraph? wordParagraph = null) {
             if (wordParagraph == null) return CreateParagraphAfterSelf();
-            EnsureParagraphCanBeInserted(this._document, this._paragraph, wordParagraph,
-                "insert a paragraph after the current paragraph", this);
-
-            this._paragraph.InsertAfterSelf(wordParagraph._paragraph);
+            EnsureParagraphCanBeInserted(_document, ParagraphNode, wordParagraph, "insert a paragraph after the current paragraph");
+            OfficeXmlNode source = ParagraphNode;
+            OfficeXmlNode content = wordParagraph.ParagraphNode;
+            if (source.Tree != content.Tree || source.IsSdk != content.IsSdk) {
+                // A standalone paragraph and its existing runs still share the SDK's detached objects.
+                WordConverterNodes.ResolveParagraphInsertNodes(this, wordParagraph, out source, out content);
+            }
+            if (source.Parent.IsNone) throw new InvalidOperationException("The paragraph must be attached before adding a sibling.");
+            if (content.Parent.Exists) throw new InvalidOperationException("The supplied paragraph is already attached.");
+            source.InsertAfterSelf(content);
+            MarkInlineEdit(source);
             wordParagraph.RefreshParent();
             return wordParagraph;
         }
@@ -137,31 +134,22 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Cannot add a paragraph using a section from a different document.");
             }
 
-            var owningSection = GetSectionForParagraph(this._document, this);
+            var owningSection = FindBodySection(_document, ParagraphNode);
             if (owningSection != null) {
                 if (!ReferenceEquals(owningSection, section)) {
                     throw new InvalidOperationException("The provided section does not match the section of the current paragraph.");
                 }
             } else {
-                var currentSection = GetSectionPropertiesForElement(this._paragraph);
-                if (currentSection != null && !AreSectionsEquivalent(currentSection, section._sectionProperties)) {
+                OfficeXmlNode currentSection = GetSectionPropertiesForElement(ParagraphNode);
+                if (currentSection.Exists && !AreSectionsEquivalent(currentSection, section.SectionNode)) {
                     throw new InvalidOperationException("The provided section does not match the section of the current paragraph.");
                 }
             }
 
-            if (paragraph is null) {
-                paragraph = new WordParagraph(section._document, true, false);
-            } else {
-                EnsureParagraphCanBeInserted(this._document, this._paragraph, paragraph,
-                    "insert a paragraph after the current paragraph", this);
-            }
-
-            this._paragraph.InsertAfterSelf(paragraph._paragraph);
-            paragraph.RefreshParent();
-            return paragraph;
+            return AddParagraph(paragraph);
         }
 
-        internal static void EnsureParagraphCanBeInserted(WordDocument document, OpenXmlElement anchorElement, WordParagraph candidate, string operationDescription, WordParagraph? anchorParagraph = null) {
+        internal static void EnsureParagraphCanBeInserted(WordDocument document, OfficeXmlNode anchor, WordParagraph candidate, string operationDescription) {
             ArgumentNullException.ThrowIfNull(candidate);
 
             if (candidate._document != null && !ReferenceEquals(candidate._document, document)) {
@@ -173,154 +161,27 @@ namespace OfficeIMO.Word {
                 candidate.InvalidateParent();
             }
 
-            if (candidate._paragraph.Parent == null) {
-                return;
-            }
+            OfficeXmlNode node = candidate.ParagraphNode;
+            if (node.Parent.IsNone) return;
 
-            var anchorContainer = GetTopLevelContainer(anchorElement);
-            var candidateContainer = GetTopLevelContainer(candidate._paragraph);
-
-            if (!ReferenceEquals(anchorContainer, candidateContainer)) {
+            OfficeXmlNode anchorContainer = GetTopLevelContainer(anchor);
+            OfficeXmlNode candidateContainer = GetTopLevelContainer(node);
+            if (anchorContainer != candidateContainer) {
                 throw new InvalidOperationException($"Cannot {operationDescription} because the supplied paragraph resides in '{DescribeContainer(candidateContainer)}' while the target is in '{DescribeContainer(anchorContainer)}'. Provide a paragraph from the same section or clone it first.");
             }
 
-            if (anchorContainer is Body) {
-                WordSection? anchorSection = anchorParagraph != null
-                    ? GetSectionForParagraph(document, anchorParagraph)
-                    : document.Sections.LastOrDefault();
-                WordSection? candidateSection = GetSectionForParagraph(document, candidate);
-
-                if (anchorSection != null && candidateSection != null) {
-                    if (!ReferenceEquals(anchorSection, candidateSection)) {
-                        throw new InvalidOperationException($"Cannot {operationDescription} because the supplied paragraph originates from a different section. Provide a paragraph from the same section or clone it first.");
-                    }
-                    return;
-                }
-
-                var anchorSectionProps = GetSectionPropertiesForElement(anchorElement);
-                var candidateSectionProps = GetSectionPropertiesForElement(candidate._paragraph);
-                if (!AreSectionsEquivalent(anchorSectionProps, candidateSectionProps)) {
+            if (anchorContainer.Is(W, "body")) {
+                WordSection? anchorSection = anchor == anchorContainer ? document.Sections.LastOrDefault() : FindBodySection(document, anchor);
+                WordSection? candidateSection = FindBodySection(document, node);
+                bool sameSection = anchorSection != null && candidateSection != null
+                    ? ReferenceEquals(anchorSection, candidateSection)
+                    : AreSectionsEquivalent(GetSectionPropertiesForElement(anchor), GetSectionPropertiesForElement(node));
+                if (!sameSection) {
                     throw new InvalidOperationException($"Cannot {operationDescription} because the supplied paragraph originates from a different section. Provide a paragraph from the same section or clone it first.");
                 }
             }
 
             candidate.InvalidateParent();
-        }
-
-        private static SectionProperties? GetSectionPropertiesForElement(OpenXmlElement element) {
-            var topLevel = GetTopLevelContainer(element);
-            if (topLevel is null) {
-                return null;
-            }
-
-            if (topLevel is Body bodyElement) {
-                OpenXmlElement? bodyChild = GetBodyChildContainer(element);
-                if (bodyChild?.Parent is Body owningBody) {
-                    return GetSectionPropertiesForBodyChild(owningBody, bodyChild);
-                }
-
-                return GetLastSectionProperties(bodyElement);
-            }
-
-            if (topLevel.Parent is Body body) {
-                return GetSectionPropertiesForBodyChild(body, topLevel);
-            }
-
-            return null;
-        }
-
-        private static SectionProperties? GetSectionPropertiesForBodyChild(Body body, OpenXmlElement bodyChild) {
-            SectionProperties? ownBoundary = GetSectionBoundaryProperties(bodyChild);
-            if (ownBoundary != null) {
-                return ownBoundary;
-            }
-
-            bool foundElement = false;
-            foreach (var child in body.ChildElements) {
-                if (ReferenceEquals(child, bodyChild)) {
-                    foundElement = true;
-                    continue;
-                }
-
-                if (foundElement) {
-                    SectionProperties? nextBoundary = GetSectionBoundaryProperties(child);
-                    if (nextBoundary != null) {
-                        return nextBoundary;
-                    }
-                }
-            }
-
-            return body.Elements<SectionProperties>().LastOrDefault();
-        }
-
-        private static SectionProperties? GetSectionBoundaryProperties(OpenXmlElement element) {
-            return element switch {
-                Paragraph paragraph => paragraph.ParagraphProperties?.SectionProperties,
-                SectionProperties sectionProperties => sectionProperties,
-                _ => null
-            };
-        }
-
-        private static SectionProperties? GetLastSectionProperties(Body body) {
-            SectionProperties? last = null;
-            foreach (var child in body.ChildElements) {
-                switch (child) {
-                    case Paragraph paragraph:
-                        var sp = paragraph.ParagraphProperties?.SectionProperties;
-                        if (sp != null) {
-                            last = sp;
-                        }
-                        break;
-                    case SectionProperties sectionProperties:
-                        last = sectionProperties;
-                        break;
-                }
-            }
-
-            return last ?? body.Elements<SectionProperties>().LastOrDefault();
-        }
-
-        private static OpenXmlElement? GetTopLevelContainer(OpenXmlElement element) {
-            OpenXmlElement? current = element;
-            while (current.Parent != null && current is not Body && current is not Header && current is not Footer) {
-                current = current.Parent;
-            }
-            return current;
-        }
-
-        private static bool AreSectionsEquivalent(SectionProperties? left, SectionProperties? right) {
-            if (left == null || right == null) {
-                return left == right;
-            }
-
-            if (ReferenceEquals(left, right)) {
-                return true;
-            }
-
-            return string.Equals(left.OuterXml, right.OuterXml, StringComparison.Ordinal);
-        }
-
-        private static string DescribeContainer(OpenXmlElement? container) {
-            if (container is null) {
-                return "an unknown container";
-            }
-
-            return container switch {
-                Body => "the document body",
-                Header => "a document header",
-                Footer => "a document footer",
-                _ => container.GetType().Name
-            };
-        }
-
-        private static WordSection? GetSectionForParagraph(WordDocument document, WordParagraph paragraph) {
-            foreach (var section in document.Sections) {
-                if (section.Paragraphs.Any(p => ReferenceEquals(p._paragraph, paragraph._paragraph))) {
-                    return section;
-                }
-            }
-
-            return null;
         }
 
         /// <summary>

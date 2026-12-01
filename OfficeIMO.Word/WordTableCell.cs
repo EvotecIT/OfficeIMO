@@ -156,20 +156,27 @@ namespace OfficeIMO.Word {
                 return attached;
             }
 
-            // Moving an existing paragraph uses the SDK's document and section checks and keeps its public handle.
-            if (paragraph != null) _document.OpenSdkPackage("Adding an existing paragraph to a table cell");
             OfficeXmlNode cell = CellNode;
             paragraph ??= new WordParagraph(_document, newParagraph: true, newRun: false);
-            WordParagraph.EnsureParagraphCanBeInserted(_document, (TableCell)cell.SdkElement!, paragraph,
+            WordParagraph.EnsureParagraphCanBeInserted(_document, cell, paragraph,
                 "append a paragraph to the table cell");
+            OfficeXmlNode content = paragraph.ParagraphNode;
+            if (cell.Tree != content.Tree || cell.IsSdk != content.IsSdk) {
+                _document.OpenSdkPackage("Adding a detached SDK paragraph to a table cell");
+                cell = CellNode;
+                content = paragraph.ParagraphNode;
+            }
+            if (content.Parent.Exists && (!removeExistingParagraphs || content.Parent != cell || !content.IsModelElement())) {
+                throw new InvalidOperationException("The paragraph is already attached.");
+            }
             RemoveExisting(cell);
-            cell.InsertBefore(paragraph.ParagraphNode, WordTableXml.TerminalExtension(cell));
+            cell.InsertBefore(content, WordTableXml.TerminalExtension(cell));
             paragraph.Parent = this;
             return paragraph;
 
             void RemoveExisting(OfficeXmlNode owner) {
                 if (!removeExistingParagraphs) return;
-                foreach (OfficeXmlNode child in owner.ModelChildren("p").ToArray()) child.Remove();
+                foreach (OfficeXmlNode child in owner.ModelChildren("p").ToArray()) child.RemoveKeepingLeadingMarkup();
             }
         }
 

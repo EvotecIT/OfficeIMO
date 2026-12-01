@@ -265,14 +265,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of bibliographic sources used in the document.
         /// </summary>
-        public Dictionary<string, WordBibliographySource> BibliographySources {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _bibliographySources;
-            }
-        }
+        public Dictionary<string, WordBibliographySource> BibliographySources =>
+            (_bibliography ??= WordBibliography.Read(this)).Sources;
 
-        private readonly Dictionary<string, WordBibliographySource> _bibliographySources = new Dictionary<string, WordBibliographySource>();
+        private WordBibliography? _bibliography;
 
         /// <summary>
         /// Provides basic statistics for the document.

@@ -310,17 +310,7 @@ namespace OfficeIMO.Word {
                 return;
             }
 
-            var visitedParagraphs = new HashSet<Paragraph>();
-            foreach (var paragraph in paragraphs) {
-                if (!visitedParagraphs.Add(paragraph._paragraph) ||
-                    !WordElementWalker.DescendantsContain(paragraph._paragraph, static node => node is BookmarkStart)) {
-                    continue;
-                }
-
-                foreach (BookmarkStart bookmarkStart in paragraph._paragraph.Descendants<BookmarkStart>()) {
-                    list.Add(new WordBookmark(paragraph._document, paragraph._paragraph, bookmarkStart));
-                }
-            }
+            WordBookmark.Collect(paragraphs, list);
         }
 
         private static void AddBookmarksFromHeaderFooter(WordHeaderFooter? headerFooter, List<WordBookmark> list) {

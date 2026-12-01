@@ -38,6 +38,7 @@ internal sealed partial class WordPackageView {
     internal const string CommentsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments";
     internal const string ImageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
     internal const string HyperlinkRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
+    internal const string CustomXmlRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXml";
 
     private readonly OfficeOpcEditablePackage? _owned;
     private readonly string? _ownedMainName;
@@ -356,6 +357,24 @@ internal sealed partial class WordPartView {
         }
         _root = default;
         _rootRead = false;
+    }
+
+    internal string AddBibliographyPart(byte[] content) {
+        if (SdkPart != null) return WordPackageView.SdkAddBibliographyPart(SdkPart, content);
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        const string contentType = "application/xml";
+        string partName = "/customXml/item.xml";
+        for (int index = 2; package.PartExists(partName); index++) {
+            partName = "/customXml/item" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
+        }
+        using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
+        package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, content);
+        string relationshipId = package.AddRelationship(PartName, WordPackageView.CustomXmlRelationshipType, partName,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        edit.Commit();
+        Package.Document?._ownedModel?.MarkChanged();
+        Added(relationshipId);
+        return partName;
     }
 
     internal string AddImagePart(string contentType, Stream content) {

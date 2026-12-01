@@ -18,9 +18,12 @@ namespace OfficeIMO.Word {
 
                 if (ReferenceEquals(wordParagraph._document, this) && ReferenceEquals(wordParagraph._ownedTree, model.Document)) {
                     OfficeXmlNode paragraph = wordParagraph.ParagraphNode;
-                    if (!paragraph.IsNone && paragraph.Parent.IsNone) {
-                        WordOwnedEdits.PrepareBodyEdit(model);
+                    if (paragraph.Exists) {
                         var ownedBody = new OfficeXmlNode(model.Document, model.Body);
+                        WordParagraph.EnsureParagraphCanBeInserted(this, ownedBody, wordParagraph,
+                            "append a paragraph to the document body");
+                        WordOwnedEdits.PrepareBodyEdit(model);
+                        if (paragraph.Parent.Exists) paragraph.RemoveKeepingLeadingMarkup();
                         ownedBody.InsertBefore(paragraph, GetBodyInsertionBoundary(ownedBody));
                         model.MarkChanged();
                         wordParagraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
@@ -36,7 +39,7 @@ namespace OfficeIMO.Word {
             var body = TryGetBodyRoot()
                 ?? throw new InvalidOperationException("Document body is missing.");
 
-            WordParagraph.EnsureParagraphCanBeInserted(this, body, wordParagraph,
+            WordParagraph.EnsureParagraphCanBeInserted(this, OfficeXmlNode.FromSdk(body), wordParagraph,
                 "append a paragraph to the document body");
             AppendBlockToBody(body, wordParagraph._paragraph);
             wordParagraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;

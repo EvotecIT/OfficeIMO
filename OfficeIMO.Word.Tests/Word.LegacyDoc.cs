@@ -420,10 +420,14 @@ namespace OfficeIMO.Tests {
 
             WordTable outerTable = Assert.Single(result.Document.Tables);
             WordTable nestedTable = Assert.Single(outerTable.Rows[0].Cells[0].NestedTables);
-            BookmarkStart bookmarkStart = Assert.IsType<BookmarkStart>(nestedTable._table.PreviousSibling());
-            BookmarkEnd bookmarkEnd = Assert.IsType<BookmarkEnd>(nestedTable._table.NextSibling());
-            Assert.Equal("NestedTableBookmark", bookmarkStart.Name?.Value);
-            Assert.Equal(bookmarkStart.Id?.Value, bookmarkEnd.Id?.Value);
+            var bookmarkStart = nestedTable.TableNode.PreviousSibling;
+            var bookmarkEnd = nestedTable.TableNode.NextSibling;
+            const int w = OfficeIMO.Word.OpenXml.WordXml.W;
+            Assert.True(bookmarkStart.Is(w, "bookmarkStart"));
+            Assert.True(bookmarkEnd.Is(w, "bookmarkEnd"));
+            Assert.Equal("NestedTableBookmark", bookmarkStart.Attribute(w, "name"));
+            string id = Assert.IsType<string>(bookmarkStart.Attribute(w, "id"));
+            Assert.Equal(id, bookmarkEnd.Attribute(w, "id"));
         }
 
         [Fact]

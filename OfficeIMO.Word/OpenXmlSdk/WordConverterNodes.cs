@@ -690,8 +690,18 @@ internal static class WordConverterNodes {
 
     /// <summary>Writes a copy of the document's package to <paramref name="destination"/>, unchanged and without saving.</summary>
     internal static void ClonePackage(this WordDocument document, Stream destination) {
+        if (document._ownedModel is { } model) {
+            model.Save(destination);
+            return;
+        }
         using (document._wordprocessingDocument.Clone(destination, true)) {
         }
+    }
+
+    internal static void ResolveParagraphInsertNodes(WordParagraph anchor, WordParagraph content,
+        out OfficeXmlNode anchorNode, out OfficeXmlNode contentNode) {
+        anchorNode = Wrap(anchor._paragraph);
+        contentNode = Wrap(content._paragraph);
     }
 
     /// <summary>Whether a package read failed on a part relationship layout the package reader rejects.</summary>

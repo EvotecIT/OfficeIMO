@@ -6,7 +6,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-public sealed class WordDocumentSettingsRoundTripTests {
+public sealed partial class WordDocumentSettingsRoundTripTests {
     private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static readonly XNamespace W14 = "http://schemas.microsoft.com/office/word/2010/wordml";
     private static readonly XNamespace Vml = "urn:schemas-microsoft-com:vml";

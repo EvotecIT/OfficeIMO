@@ -15,7 +15,8 @@ namespace OfficeIMO.Word {
             if (_lastBookmarkId is not int last) {
                 last = 0;
                 foreach (OfficeXmlNode root in EnumerateBookmarkStoryRoots()) {
-                    foreach (OfficeXmlNode element in root.DescendantElements(excludeUnknownContent: true)) {
+                    // Reserve IDs in unprojected markup as well as in the active document model.
+                    foreach (OfficeXmlNode element in root.DescendantElements()) {
                         if (element.NamespaceId != WordXml.W || element.LocalName is not ("bookmarkStart" or "bookmarkEnd")) continue;
                         if (int.TryParse(element.WAttr("id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) && id > last)
                             last = id;

@@ -68,8 +68,11 @@ namespace OfficeIMO.Word {
             if (IsRetiredRunningStory(source)) return default;
             if (!IsDisposed || DisposedReadModel is not { } copy) return source.NodeCount == 0 ? default : node;
             OfficeXmlTree? target = GetDisposedWordTree(copy, source);
-            return target == null || ReferenceEquals(target, source)
-                ? node : new OfficeXmlNode(target, DisposedCopyNode(source, node.Node));
+            if (target == null || ReferenceEquals(target, source)) return node;
+            int mapped = DisposedCopyNode(source, node.Node);
+            if (FindSdkWordNodeMap(target) is { } mappedElements)
+                return mapped >= 0 && mapped < mappedElements.Length ? OfficeXmlNode.FromSdk(mappedElements[mapped]) : default;
+            return new OfficeXmlNode(target, mapped);
         }
 
         /// <summary>The copy's element that stands where <paramref name="node"/> stood in the disposed document, or NoNode.</summary>
@@ -256,10 +259,6 @@ namespace OfficeIMO.Word {
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
 
-            if (WordOwnedSave.DeclaresBibliography(model)) {
-                OpenSdkPackage("Save: bibliography sources");
-                return false;
-            }
             if (!PrepareOwnedDocumentForSave(model)) return false;
             if (!model.IsChanged) {
                 bytes = changeType ? WordOwnedSave.CopyWithMainContentType(model.SourceBytes, model.MainPartName, outputContentType!) : model.SourceBytes;
@@ -295,6 +294,7 @@ namespace OfficeIMO.Word {
             if (!ReferenceEquals(_ownedModel, model)) return false;
             if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
             if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
+            _bibliography?.Write(this);
             if (!ReferenceEquals(_ownedModel, model)) return false;
             WordOwnedSave.PrepareForSave(model);
             return true;

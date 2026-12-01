@@ -28,17 +28,6 @@ internal static class WordOwnedSave {
         return output.ToArray();
     }
 
-    private const string BibliographyContentType = "application/bibliography+xml";
-
-    internal static bool DeclaresBibliography(WordPackageModel model) {
-        OfficeXmlTree types = model.Package.ContentTypes;
-        for (int child = types.FirstChildOf(types.Root); child != OfficeXmlTree.NoNode; child = types.NextSiblingOf(child)) {
-            if (types.KindOf(child) == OfficeXmlTreeNodeKind.Element
-                && types.AttributeEquals(child, OfficeXmlNamespaces.None, "ContentType", BibliographyContentType)) return true;
-        }
-        return false;
-    }
-
     private const string NumberingRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "numbering";
 
     internal static IEnumerable<string> RelatedParts(WordPackageModel model, params string[] types) =>

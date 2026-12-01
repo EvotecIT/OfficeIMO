@@ -1,9 +1,7 @@
-using System.Runtime.CompilerServices;
 using System.Globalization;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using DocumentFormat.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -125,18 +123,14 @@ namespace OfficeIMO.Word {
 
         private readonly WordTable _wordTable;
         private readonly WordDocument _document;
-        private readonly ConditionalWeakTable<object, WordTableCell> _cellCache = new();
+        private readonly WordNodeWrapperCache<WordTableCell> _cellCache = new(static cell => cell.CellNode);
 
-        internal void TrackCell(WordTableCell cell) {
-            if (cell.CellNode.SdkElement is { } element && !_cellCache.TryGetValue(element, out _))
-                _cellCache.Add(element, cell);
-        }
+        internal void TrackCell(WordTableCell cell) => _cellCache.Remember(cell);
 
         private WordTableCell GetOrCreateCell(OfficeXmlNode cell) {
-            if (cell.SdkElement is not { } element) return new WordTableCell(_document, _wordTable, this, cell);
-            if (_cellCache.TryGetValue(element, out WordTableCell? existing)) return existing;
+            if (_cellCache.Find(cell) is { } existing) return existing;
             var wordCell = new WordTableCell(_document, _wordTable, this, cell);
-            _cellCache.Add(element, wordCell);
+            _cellCache.Remember(wordCell);
             return wordCell;
         }
 

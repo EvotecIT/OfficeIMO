@@ -199,31 +199,35 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal Table _table => (Table)TableNode.SdkElement!;
+        internal Table _table {
+            get {
+                if (TableNode.Tree != null) {
+                    if (_document.IsDisposed) _document.OpenSdkPackageAfterDispose();
+                    else _ = _document._wordprocessingDocument;
+                }
+                return (Table)TableNode.SdkElement!;
+            }
+        }
         private readonly OfficeXmlNode _tableNode;
         internal OfficeXmlNode TableNode => _document.ReadRetainedNode(_tableNode);
         // Conversion views read valid omitted properties without provisioning the
         // editing defaults used by ordinary public table wrappers.
         internal bool IsReadOnlyView { get; }
-        private readonly ConditionalWeakTable<object, WordTableRow> _rowCache = new();
+        private readonly WordNodeWrapperCache<WordTableRow> _rowCache = new(static row => row.RowNode);
         // Multiple wrappers can point to the same table. Share the index so edits through any
         // wrapper invalidate it. Direct package access makes structural edits unobservable.
         private static readonly ConditionalWeakTable<Table, List<OfficeXmlNode>> IndexedRows = new();
 
-        internal void TrackRow(WordTableRow row) {
-            if (row.RowNode.SdkElement is { } element && !_rowCache.TryGetValue(element, out _))
-                _rowCache.Add(element, row);
-        }
+        internal void TrackRow(WordTableRow row) => _rowCache.Remember(row);
 
         private IEnumerable<WordTableRow> EnumerateRows() {
             foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) yield return GetOrCreateRow(row);
         }
 
         private WordTableRow GetOrCreateRow(OfficeXmlNode row) {
-            if (row.SdkElement is not { } element) return new WordTableRow(this, row, _document);
-            if (_rowCache.TryGetValue(element, out WordTableRow? existing)) return existing;
+            if (_rowCache.Find(row) is { } existing) return existing;
             var wordRow = new WordTableRow(this, row, _document);
-            _rowCache.Add(element, wordRow);
+            _rowCache.Remember(wordRow);
             return wordRow;
         }
 

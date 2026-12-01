@@ -289,7 +289,6 @@ namespace OfficeIMO.Word {
             new WordBuiltinDocumentProperties(this);
             _ = CustomProperties;
             _ = DocumentVariables;
-            new WordBibliography(this);
             //CustomProperties customDocumentProperties = new CustomProperties(this);
             LoadSections();
         }
