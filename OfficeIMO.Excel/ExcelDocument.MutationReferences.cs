@@ -230,16 +230,16 @@ namespace OfficeIMO.Excel {
                     unqualifiedTargetsEdited: false,
                     transform);
             }
-            foreach (PivotTableCacheDefinitionPart cachePart in WorkbookPartRoot.PivotTableCacheDefinitionParts) {
+            foreach (ExcelPartRef cachePart in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.PivotCacheDefinition)) {
                 bool cacheSourceChanged = false;
-                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
+                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.ContentDescendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
                     if (!string.Equals(source.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
                         || !ExcelReference.TryParse(source.Reference, out ExcelReference? parsed)) continue;
                     ExcelReference? rewritten = transform(parsed!);
                     source.Reference = rewritten?.ToString() ?? "#REF!";
                     cacheSourceChanged = true;
                 }
-                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.ContentDescendants<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
                     if (!string.Equals(rangeSet.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
                         || !string.IsNullOrWhiteSpace(rangeSet.Id)
                         || !ExcelReference.TryParse(rangeSet.Reference, out ExcelReference? parsed)) continue;

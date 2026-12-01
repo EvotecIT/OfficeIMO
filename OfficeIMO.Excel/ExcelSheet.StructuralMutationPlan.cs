@@ -418,10 +418,10 @@ namespace OfficeIMO.Excel {
                     pivots++;
                 }
             }
-            foreach (PivotTableCacheDefinitionPart cachePart in GetWorkbookPivotCacheDefinitionParts()) {
+            foreach (ExcelPartRef cachePart in GetWorkbookPivotCacheDefinitionParts()) {
                 budget.Consume();
                 var rangeSets = new List<PivotXml.RangeSet>();
-                foreach (PivotXml.Element _ in cachePart.ReadPivotCacheDefinitionXml()?.Descendants()
+                foreach (PivotXml.Element _ in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.Descendants()
                     ?? Enumerable.Empty<PivotXml.Element>()) {
                     budget.Consume();
                     if (_ is PivotXml.RangeSet rangeSet) {
@@ -710,14 +710,14 @@ namespace OfficeIMO.Excel {
         }
 
         private bool PivotSourceChangesForPlan(
-            PivotTableCacheDefinitionPart cachePart,
+            ExcelPartRef cachePart,
             IReadOnlyList<PivotXml.RangeSet> rangeSets,
             int firstRow,
             int lastRow,
             int count,
             ExcelRowMutationKind kind,
             MutationPlanScanBudget budget) {
-            PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+            PivotXml.WorksheetSource? source = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?.WorksheetSource;
             if (source != null
                 && string.IsNullOrWhiteSpace(source.Id)
                 && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)

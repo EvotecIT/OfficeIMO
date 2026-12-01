@@ -310,7 +310,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (var cachePart in GetWorkbookPivotCacheDefinitionParts()) {
-                PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+                PivotXml.WorksheetSource? source = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?.WorksheetSource;
                 if (source?.Reference is string reference
                     && string.IsNullOrWhiteSpace(source.Id)
                     && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)
@@ -350,7 +350,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?
                     .Consolidation?.RangeSets?.Elements<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
                     if (string.IsNullOrWhiteSpace(rangeSet.Id)
                         && string.Equals(rangeSet.Sheet, Name, StringComparison.OrdinalIgnoreCase)
@@ -654,15 +654,14 @@ namespace OfficeIMO.Excel {
         }
 
         private void ValidatePivotReferenceCapacity(int firstRow, int count) {
-            foreach (DocumentFormat.OpenXml.Packaging.PivotTableCacheDefinitionPart cachePart
-                in GetWorkbookPivotCacheDefinitionParts()) {
-                PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+            foreach (ExcelPartRef cachePart in GetWorkbookPivotCacheDefinitionParts()) {
+                PivotXml.WorksheetSource? source = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?.WorksheetSource;
                 if (source != null
                     && string.IsNullOrWhiteSpace(source.Id)
                     && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)) {
                     ValidateReferenceListDoesNotOverflow(source.Reference, firstRow, count);
                 }
-                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?
                     .Consolidation?.RangeSets?.Elements<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
                     if (string.IsNullOrWhiteSpace(rangeSet.Id)
                         && string.Equals(rangeSet.Sheet, Name, StringComparison.OrdinalIgnoreCase)) {
