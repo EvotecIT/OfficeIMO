@@ -843,18 +843,18 @@ namespace OfficeIMO.Word {
                 if (child.NamespaceId == SectionNamespace) {
                     string name = child.LocalName;
                     if (name is "pgSz" or "pgMar") {
-                        if (boundary.Child(SectionNamespace, name).IsNone) boundary.Append(child.Clone());
+                        if (boundary.Child(SectionNamespace, name).IsNone) boundary.Append(child.Clone(preserveMarkup: true));
                     } else if (moveParts) {
                         if (name is "footnotePr" or "endnotePr") {
-                            boundary.InsertOrdered(child.Clone(), WSectPrView.Order);
+                            boundary.InsertOrdered(child.Clone(preserveMarkup: true), WSectPrView.Order);
                             child.RemoveChildren(SectionNamespace, "numRestart");
                         } else {
-                            boundary.Append(child.Clone());
+                            boundary.Append(child.Clone(preserveMarkup: true));
                             if (name is "headerReference" or "footerReference" or "titlePg") child.Remove();
                         }
                     }
                 } else if (moveParts) {
-                    boundary.Append(child.Clone());
+                    boundary.Append(child.Clone(preserveMarkup: true));
                 }
                 child = next;
             }

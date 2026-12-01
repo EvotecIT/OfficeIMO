@@ -1,14 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.OpenXml;
-using System.Reflection;
-using System.Xml.Linq;
-using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using V = DocumentFormat.OpenXml.Vml;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
 
 namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.

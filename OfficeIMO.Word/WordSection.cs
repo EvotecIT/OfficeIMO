@@ -625,7 +625,7 @@ namespace OfficeIMO.Word {
             }
 
             this._margins = new WordMargins(wordDocument, this);
-            this.Borders = new WordBorders(wordDocument, this);
+            this.Borders = new WordBorders(this);
             this._pageSizes = new WordPageSizes(wordDocument, this);
         }
 
@@ -670,7 +670,7 @@ namespace OfficeIMO.Word {
 
 
             this._margins = new WordMargins(wordDocument, this);
-            this.Borders = new WordBorders(wordDocument, this);
+            this.Borders = new WordBorders(this);
             this._pageSizes = new WordPageSizes(wordDocument, this);
             wordDocument.Sections.Add(this);
         }

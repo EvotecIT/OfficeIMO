@@ -119,7 +119,7 @@ public partial class WordSection {
         _document = document;
         _ownedSectionNode = section;
         _margins = new WordMargins(document, this);
-        Borders = new WordBorders(document, this);
+        Borders = new WordBorders(this);
         _pageSizes = new WordPageSizes(document, this);
     }
 

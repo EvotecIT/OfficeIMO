@@ -1,13 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using System.Reflection;
-using System.Xml.Linq;
-using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using V = DocumentFormat.OpenXml.Vml;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.
@@ -46,16 +39,17 @@ namespace OfficeIMO.Word {
         /// <param name="space">The space the line takes up.</param>
         /// <returns>The new Paragraph after the line.</returns>
         public WordParagraph AddHorizontalLine(WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1) {
-            lineType ??= WordBorderStyle.Single;
-            var paragraphProperties = _paragraph!.ParagraphProperties ??= new ParagraphProperties();
-            paragraphProperties.ParagraphBorders = new ParagraphBorders {
-                BottomBorder = new BottomBorder() {
-                    Val = lineType.Value.ToOpenXml(),
-                    Size = size,
-                    Space = space,
-                    Color = color != null ? color.Value.ToRgbHex() : "auto"
-                }
-            };
+            OfficeXmlNode options = EditParagraphProperties();
+            OfficeXmlNode borders = options.GetOrAddChild(W, "pBdr", WPPrView.Order);
+            foreach (OfficeXmlNode edge in borders.Elements().Where(edge => edge.NamespaceId == W &&
+                         edge.LocalName is "top" or "left" or "bottom" or "right" or "between" or "bar").ToArray()) {
+                edge.RemoveKeepingLeadingMarkup();
+            }
+            OfficeXmlNode bottom = borders.InsertBefore(borders.CreateElement(W, "bottom"), borders.FirstChild);
+            bottom.SetAttribute(W, "val", (lineType ?? WordBorderStyle.Single).ToOpenXmlToken());
+            bottom.SetAttribute(W, "sz", OfficeXmlViewValues.Format(size));
+            bottom.SetAttribute(W, "space", OfficeXmlViewValues.Format(space));
+            bottom.SetAttribute(W, "color", color?.ToRgbHex() ?? "auto");
             return this;
         }
 
