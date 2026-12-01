@@ -87,6 +87,20 @@ public sealed class ThunderbirdSummaryReaderTests {
     }
 
     [Fact]
+    public void UnterminatedGroupFollowedByAnotherGroupIsIgnored() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=Kept)] }\n" +
+            "@$${1{@[1(^81=Half written)]\n" +
+            "@$${2{@[2(^81=Next)]{1:^80 2}@$$}2}@\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        Assert.Equal(new[] { "Kept", "Next" }, summary.Messages.Select(message => message.Subject));
+        Assert.Contains(summary.Diagnostics, diagnostic => diagnostic.Code == "THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE");
+    }
+
+    [Fact]
     public void RejectsDataWithoutMorkHeader() {
         var exception = Assert.Throws<ThunderbirdSummaryFormatException>(() => Read("From sender@example.com\n"));
 
@@ -182,17 +196,19 @@ public sealed class ThunderbirdSummaryReaderTests {
         string text = Header +
             "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(82=threadParent)(83=ns:msg:db:table:kind:msgs)\n" +
             "  (84=msgThreadId)(9E=ns:msg:db:row:scope:dbfolderinfo:all)(9F=ns:msg:db:table:kind:dbfolderinfo)\n" +
-            "  (A0=numMsgs)(A5=highWaterKey)>\n" +
-            "{1:^9E {(k^9F:c)} [1:^9E(^A0=FFFFFFFF00000000)(^A5=100000000)] }\n" +
-            "{1:^80 {(k^83:c)} [1(^81=One)(^82=100000000)(^84=FFFFFFFF)] }\n";
+            "  (A0=numMsgs)(A5=highWaterKey)(A6=folderSize)(A7=size)>\n" +
+            "{1:^9E {(k^9F:c)} [1:^9E(^A0=FFFFFFFF00000000)(^A5=100000000)(^A6=FFFFFFFFFFFFFFFF)] }\n" +
+            "{1:^80 {(k^83:c)} [1(^81=One)(^82=100000000)(^84=FFFFFFFF)(^A7=8000000000000000)] }\n";
 
         ThunderbirdSummary summary = Read(text);
 
         ThunderbirdSummaryFolderInfo folder = Assert.IsType<ThunderbirdSummaryFolderInfo>(summary.FolderInfo);
         Assert.Null(folder.MessageCount);
         Assert.Null(folder.HighWaterMessageKey);
+        Assert.Null(folder.FolderSize);
         ThunderbirdSummaryMessage message = Assert.Single(summary.Messages);
         Assert.Null(message.ThreadParentKey);
+        Assert.Null(message.Size);
         Assert.Equal(uint.MaxValue, message.ThreadId);
     }
 

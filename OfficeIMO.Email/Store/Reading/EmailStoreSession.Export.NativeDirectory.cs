@@ -20,7 +20,8 @@ public sealed partial class EmailStoreSession {
         var emlxWriter = new EmailStoreEmlxWriter(options.EmlxOptions);
         var enumeration = new EmailStoreEnumerationOptions(options.FolderId, options.IncludeDescendants,
             options.IncludeAssociatedItems, options.IncludeOrphanedItems,
-            options.MaxItems == int.MaxValue ? int.MaxValue : options.MaxItems + 1);
+            // Skipped search-folder references must not use up the one-past-the-limit probe that detects truncation.
+            options.SkipSearchFolders || options.MaxItems == int.MaxValue ? int.MaxValue : options.MaxItems + 1);
         bool truncated = false;
         bool maildirFlagsCouldNotBeWritten = false;
         var maildirInfoSuffixSupport = new Dictionary<string, bool>(StringComparer.Ordinal);

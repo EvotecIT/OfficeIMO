@@ -268,7 +268,9 @@ public sealed class ThunderbirdSummary {
     internal static long? ReadHexLong(IReadOnlyDictionary<string, string> cells, string column) {
         string? value = Get(cells, column);
         if (string.IsNullOrWhiteSpace(value)) return null;
-        return long.TryParse(value!.Trim(), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out long parsed)
+        // A hex string with the top bit set parses as a negative long; no counted field can be negative.
+        return long.TryParse(value!.Trim(), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out long parsed) &&
+            parsed >= 0
             ? parsed
             : null;
     }

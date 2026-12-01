@@ -282,6 +282,23 @@ public sealed class EmailStoreMailboxConversionTests {
         }
     }
 
+    [Fact]
+    public void SkippedSearchReferencesDoNotHideMaildirTruncation() {
+        string root = CreateRoot();
+        try {
+            using EmailStoreSession session = CreateSession(new SearchFolderBackend(searchFirst: true));
+            string destination = Path.Combine(root, "out");
+
+            EmailStoreMailboxConversionReport report = session.ConvertMailbox(destination, EmailStoreMailboxFormat.Maildir,
+                options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Allow, maxItems: 1));
+
+            Assert.Equal(1, report.SucceededCount);
+            Assert.True(report.WasTruncated);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
         System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, binder: null,
@@ -299,20 +316,22 @@ public sealed class EmailStoreMailboxConversionTests {
         private readonly EmailDocument _document = Message("Stored in inbox", FirstDate, read: true, flagged: false);
         private readonly EmailStoreItemReference[] _references;
 
-        internal SearchFolderBackend() {
-            _references = new[] {
-                new EmailStoreItemReference("normal", "inbox", false, false, new EmailStoreItemSummary(_document, false, false)),
-                new EmailStoreItemReference("search", "search-folder", false, false, new EmailStoreItemSummary(_document, false, false))
+        internal SearchFolderBackend(bool searchFirst = false) {
+            var search = new EmailStoreItemReference("search", "search-folder", false, false, new EmailStoreItemSummary(_document, false, false));
+            var normal = new EmailStoreItemReference("normal", "inbox", false, false, new EmailStoreItemSummary(_document, false, false));
+            _references = searchFirst
+                ? new[] { search, normal, new EmailStoreItemReference("second", "inbox", false, false, new EmailStoreItemSummary(_document, false, false)) }
+                : new[] { normal, search };
+            Folders = new[] {
+                new EmailStoreFolderInfo("inbox", null, "Inbox", itemCount: searchFirst ? 2 : 1),
+                new EmailStoreFolderInfo("search-folder", null, "Search Folder", itemCount: 1, isSearchFolder: true)
             };
         }
 
         public EmailStoreFormat Format => EmailStoreFormat.Pst;
         public string? DisplayName => "Search folder conversion";
         public long SourceLength => 0;
-        public IReadOnlyList<EmailStoreFolderInfo> Folders { get; } = new[] {
-            new EmailStoreFolderInfo("inbox", null, "Inbox", itemCount: 1),
-            new EmailStoreFolderInfo("search-folder", null, "Search Folder", itemCount: 1, isSearchFolder: true)
-        };
+        public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
         public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,

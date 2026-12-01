@@ -80,12 +80,17 @@ internal sealed class MorkParser {
         string groupId = Encoding.ASCII.GetString(_data, idStart, idEnd - idStart);
         int contentStart = idEnd + 2;
         int close = FindGroupEnd(contentStart);
-        if (close < 0) {
+        // Groups do not nest: a new start marker before this group's end means this group was never committed.
+        if (close < 0 || StartsWithAt("@$${", close)) {
             if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " has no end marker; its changes were ignored, as Thunderbird does for an interrupted write."),
                 EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
-            _position = _data.Length;
-            return false;
+            if (close < 0) {
+                _position = _data.Length;
+                return false;
+            }
+            _position = close;
+            return true;
         }
         if (StartsWithAt("@$$}~~}@", close)) {
             _position = close + 8;
@@ -96,8 +101,8 @@ internal sealed class MorkParser {
     }
 
     /// <summary>
-    /// Finds the next group end marker outside comments and cell values, so marker-like text inside either cannot
-    /// commit or abort a group early.
+    /// Finds the next group end or start marker outside comments and cell values, so marker-like text inside either
+    /// cannot commit or abort a group early.
     /// </summary>
     private int FindGroupEnd(int start) {
         int index = start;
@@ -115,7 +120,7 @@ internal sealed class MorkParser {
                 index++;
                 continue;
             }
-            if (StartsWithAt("@$$}", index)) return index;
+            if (StartsWithAt("@$$}", index) || StartsWithAt("@$${", index)) return index;
             index++;
         }
         return -1;
