@@ -99,7 +99,10 @@ internal sealed partial class ProjectNativeWriter {
 
     private void Build() {
         ValidateIdentities();
-        WriteTasks(); WriteResources(); WriteAssignments(); WriteCalendars(); WriteDependencies(); WriteDefinitions(); WriteProperties();
+        bool wroteQualifiedLagUpdate = TryWriteQualifiedLagUpdate();
+        if (!wroteQualifiedLagUpdate) {
+            WriteTasks(); WriteResources(); WriteAssignments(); WriteCalendars(); WriteDependencies(); WriteDefinitions(); WriteProperties();
+        }
         foreach (var prior in _document.NativeSource?.UnrepresentedValues ?? Array.Empty<ProjectDiagnostic>()) {
             bool sourceLoss = prior.Code == "PROJECT_MPX_CONVERSION_LOSS" || prior.Code == "PROJECT_MPX_COMMENT_LOSS";
             bool present = prior.Location == "/" || sourceLoss || _current.ContainsKey(prior.Location) || _keys.TryGetValue(Group(prior.Location), out var keys) &&
@@ -115,8 +118,8 @@ internal sealed partial class ProjectNativeWriter {
                 "This modeled value has no qualified native writer. It cannot be represented by this operation.", key,
                 _new ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Failure));
         }
-        if (!_new && StructureChanged) Loss("PROJECT_NATIVE_STRUCTURAL_OPAQUE", "Structural edits retain opaque presentation, calculation, and auxiliary records. References inside those records are not remapped.", "/");
-        if (!_new && ScheduleChanged) Loss("PROJECT_NATIVE_STORED_TOTALS", "Mapped schedule edits retain producer work/cost curves and calculated totals. Recalculate and verify them in Project.", "/");
+        if (!_new && !wroteQualifiedLagUpdate && StructureChanged) Loss("PROJECT_NATIVE_STRUCTURAL_OPAQUE", "Structural edits retain opaque presentation, calculation, and auxiliary records. References inside those records are not remapped.", "/");
+        if (!_new && !wroteQualifiedLagUpdate && ScheduleChanged) Loss("PROJECT_NATIVE_STORED_TOTALS", "Mapped schedule edits retain producer work/cost curves and calculated totals. Recalculate and verify them in Project.", "/");
         if (!_new && _document.NativeInfo!.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_INVALIDATED", "Changing signed native content invalidates its existing signature; the signature is not renewed.", "/");
         if (_new && _document.NativeSource != null)
             Omission("PROJECT_NATIVE_GENERATION_LOSS", "Conversion creates the selected native generation from modeled values. Unmodeled source records, presentation, macros, signatures, and embedded content are omitted.", "/");
