@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using DocumentFormat.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
@@ -939,17 +941,37 @@ internal static class WordConverterNodes {
 
     // ---- Word.Html (build) ---
 
+    private static readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<int, List<object>>> OwnedAnnotations = new();
+
     /// <summary>Attaches an in-memory annotation object to the element; it isn't written to the document.</summary>
-    internal static void AddAnnotation(this OfficeXmlNode element, object annotation) =>
-        ((OpenXmlElement)element.SdkElement!).AddAnnotation(annotation);
+    internal static void AddAnnotation(this OfficeXmlNode element, object annotation) {
+        if (element.Tree is not { } tree) {
+            ((OpenXmlElement)element.SdkElement!).AddAnnotation(annotation);
+            return;
+        }
+        Dictionary<int, List<object>> annotations = OwnedAnnotations.GetOrCreateValue(tree);
+        if (!annotations.TryGetValue(element.Node, out List<object>? nodeAnnotations)) {
+            nodeAnnotations = new List<object>();
+            annotations.Add(element.Node, nodeAnnotations);
+        }
+        nodeAnnotations.Add(annotation);
+    }
 
     /// <summary>The element's first annotation of type <typeparamref name="T"/>, or null.</summary>
-    internal static T? Annotation<T>(this OfficeXmlNode element) where T : class =>
-        (element.SdkElement as OpenXmlElement)?.Annotation<T>();
+    internal static T? Annotation<T>(this OfficeXmlNode element) where T : class => element.Tree is { } tree
+        ? OwnedAnnotations.TryGetValue(tree, out var annotations) && annotations.TryGetValue(element.Node, out var nodeAnnotations)
+            ? nodeAnnotations.OfType<T>().FirstOrDefault() : null
+        : (element.SdkElement as OpenXmlElement)?.Annotation<T>();
 
     /// <summary>Removes the element's annotations of type <typeparamref name="T"/>.</summary>
-    internal static void RemoveAnnotations<T>(this OfficeXmlNode element) where T : class =>
-        (element.SdkElement as OpenXmlElement)?.RemoveAnnotations<T>();
+    internal static void RemoveAnnotations<T>(this OfficeXmlNode element) where T : class {
+        if (element.Tree is not { } tree) {
+            (element.SdkElement as OpenXmlElement)?.RemoveAnnotations<T>();
+        } else if (OwnedAnnotations.TryGetValue(tree, out var annotations) && annotations.TryGetValue(element.Node, out var nodeAnnotations)) {
+            nodeAnnotations.RemoveAll(annotation => annotation is T);
+            if (nodeAnnotations.Count == 0) annotations.Remove(element.Node);
+        }
+    }
 
     /// <summary>The Word elements for generated block elements (paragraphs, tables, content controls), in order.</summary>
     internal static IReadOnlyList<WordElement> WrapBlockElements(WordDocument document, IEnumerable<OfficeXmlNode> blocks,

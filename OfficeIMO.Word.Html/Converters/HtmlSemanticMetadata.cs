@@ -85,7 +85,7 @@ namespace OfficeIMO.Word.Html {
             var tagValue = TimeDateTimeTagPrefix + Uri.EscapeDataString(dateTime);
             OfficeXmlNode metadataRun = run.NextModelSibling("r");
             if (!IsTimeDateTimeMetadataRun(metadataRun)) {
-                OfficeXmlNode created = WordConverterNodes.CreateDetachedRun();
+                OfficeXmlNode created = run.Parent.CreateElement(WordXml.W, "r");
                 OfficeXmlNode properties = created.Append(created.CreateElement(WordXml.W, "rPr"));
                 properties.Append(properties.CreateElement(WordXml.W, "vanish"));
                 metadataRun = run.InsertAfterSelf(created);
@@ -93,11 +93,10 @@ namespace OfficeIMO.Word.Html {
 
             OfficeXmlNode text = metadataRun.ModelChild("t");
             if (text.IsNone) {
-                metadataRun.Append(WordConverterNodes.CreateDetachedPreservedText(tagValue));
-            } else {
-                text.SetInnerText(tagValue);
-                text.SetAttribute(WordXml.Xml, "space", "preserve");
+                text = metadataRun.Append(metadataRun.CreateElement(WordXml.W, "t"));
             }
+            text.SetInnerText(tagValue);
+            text.SetAttribute(WordXml.Xml, "space", "preserve");
         }
 
         private static bool TryGetTimeDateTimeMetadata(OfficeXmlNode run, out string dateTime) {
@@ -144,3 +143,4 @@ namespace OfficeIMO.Word.Html {
         }
     }
 }
+
