@@ -5,14 +5,17 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Sequential, delete-on-close source-to-destination verification mappings.</summary>
 internal sealed class PstConversionMappingJournal : IDisposable {
     private const int MaximumStringBytes = 16 * 1024 * 1024;
+    private const int FingerprintBytes = 32;
     private readonly string _path;
     private readonly FileStream _stream;
     private readonly BinaryWriter _writer;
+    private readonly bool _includeSourceFingerprint;
     private bool _deleteOnDispose;
     private bool _reading;
     private bool _disposed;
 
-    internal PstConversionMappingJournal(string destinationPath) {
+    internal PstConversionMappingJournal(string destinationPath, bool includeSourceFingerprint = false) {
+        _includeSourceFingerprint = includeSourceFingerprint;
         _path = OfficeFileCommit.CreateTemporaryPath(destinationPath);
         _stream = new FileStream(_path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read,
             64 * 1024, FileOptions.SequentialScan | FileOptions.DeleteOnClose);
@@ -52,8 +55,11 @@ internal sealed class PstConversionMappingJournal : IDisposable {
     internal void DeleteOnDispose() => _deleteOnDispose = true;
 
     internal void Add(int ordinal, EmailStoreItemReference source, string destinationFolderId,
-        string destinationItemId) {
+        string destinationItemId, byte[]? sourceFingerprint = null) {
         if (_reading) throw new InvalidOperationException("The conversion mapping journal is already being read.");
+        if (_includeSourceFingerprint ? sourceFingerprint?.Length != FingerprintBytes : sourceFingerprint != null) {
+            throw new InvalidOperationException("The source fingerprint does not match the journal format.");
+        }
         _writer.Write(ordinal);
         byte flags = 0;
         if (source.IsAssociated) flags |= 1;
@@ -63,6 +69,7 @@ internal sealed class PstConversionMappingJournal : IDisposable {
         _writer.Write(source.FolderId);
         _writer.Write(destinationFolderId);
         _writer.Write(destinationItemId);
+        if (sourceFingerprint != null) _writer.Write(sourceFingerprint);
         Count = checked(Count + 1);
     }
 
@@ -80,10 +87,13 @@ internal sealed class PstConversionMappingJournal : IDisposable {
                 string sourceFolderId = ReadBoundedString(reader);
                 string destinationFolderId = ReadBoundedString(reader);
                 string destinationItemId = ReadBoundedString(reader);
+                byte[]? sourceFingerprint = _includeSourceFingerprint ? reader.ReadBytes(FingerprintBytes) : null;
+                if (sourceFingerprint != null && sourceFingerprint.Length != FingerprintBytes)
+                    throw new InvalidDataException("A conversion mapping fingerprint is truncated.");
                 var source = new EmailStoreItemReference(sourceId, sourceFolderId,
                     (flags & 1) != 0, (flags & 2) != 0);
                 yield return new PstConversionItemMap(ordinal, source,
-                    destinationFolderId, destinationItemId);
+                    destinationFolderId, destinationItemId, sourceFingerprint);
             }
             if (_stream.Position != _stream.Length) {
                 throw new InvalidDataException("The conversion mapping journal has trailing data.");
@@ -114,14 +124,16 @@ internal sealed class PstConversionMappingJournal : IDisposable {
 
 internal sealed class PstConversionItemMap {
     internal PstConversionItemMap(int ordinal, EmailStoreItemReference source,
-        string destinationFolderId, string destinationItemId) {
+        string destinationFolderId, string destinationItemId, byte[]? sourceFingerprint) {
         Ordinal = ordinal;
         Source = source;
         DestinationFolderId = destinationFolderId;
         DestinationItemId = destinationItemId;
+        SourceFingerprint = sourceFingerprint;
     }
     internal int Ordinal { get; }
     internal EmailStoreItemReference Source { get; }
     internal string DestinationFolderId { get; }
     internal string DestinationItemId { get; }
+    internal byte[]? SourceFingerprint { get; }
 }

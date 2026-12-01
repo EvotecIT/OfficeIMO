@@ -1,8 +1,17 @@
 namespace OfficeIMO.Email;
 
 internal static partial class MimeWriter {
+    private static string? FormatSubjectHeader(string? subject) =>
+        string.IsNullOrWhiteSpace(subject) ? null : string.Concat("Subject: ", EncodeHeaderText(subject!));
+
+    internal static byte[] SerializeSubjectHeader(string? subject) {
+        string? header = FormatSubjectHeader(subject);
+        return header == null ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(string.Concat(header, "\r\n"));
+    }
+
     private static void WriteEnvelopeHeaders(Stream output, EmailDocument document, EmailWriterOptions options) {
-        if (!string.IsNullOrWhiteSpace(document.Subject)) WriteLine(output, string.Concat("Subject: ", EncodeHeaderText(document.Subject!)));
+        string? subject = FormatSubjectHeader(document.Subject);
+        if (subject != null) WriteLine(output, subject);
         WriteAddressHeader(output, document, document.From, "From");
         WriteAddressHeader(output, document, document.Sender, "Sender");
         WriteRecipientHeader(output, document, EmailRecipientKind.To, "To");

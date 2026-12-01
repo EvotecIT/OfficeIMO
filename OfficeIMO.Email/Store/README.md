@@ -301,7 +301,7 @@ journals, notes, and messages do not acquire a PST-only property model. `AddFold
 roles such as Inbox, Sent Items, Outbox, Calendar, Contacts, Tasks, Drafts, and view folders; the writer emits their
 store/default-folder EntryID properties so readers and Outlook do not have to guess from localized display names.
 
-Set `failOnDataLoss: true` when a warning should prevent the final commit. Examples include an attachment whose
+Set `failOnLoss: true` when a warning should prevent the final commit. Examples include an attachment whose
 payload was not retained, structured-storage metadata without its original compound payload, or a named property
 whose source Name-to-ID mapping was unavailable. `Diagnostics` identifies the affected item or property without
 including message or attachment content.
@@ -376,8 +376,8 @@ them with a worker-thread wrapper. Use `Commit()` when a fully synchronous workf
 This is a verified semantic rewrite, not in-place NDB allocation-map editing. PST folder and item identifiers change,
 so the report returns old/transaction-local to rewritten ID mappings. ANSI PST and OST inputs are rejected. Mandatory
 folders cannot be renamed, moved, or deleted. Dynamic search-folder definitions cannot be regenerated; unsupported
-search or writer fidelity is a blocking diagnostic while `failOnDataLoss` remains at its safe default. Applications
-may opt into a known lossy static projection with `failOnDataLoss: false`, but verification of the resulting semantic
+search or writer fidelity is a blocking diagnostic while `failOnLoss` remains at its safe default. Applications
+may opt into a known lossy static projection with `failOnLoss: false`, but verification of the resulting semantic
 contents remains enabled unless explicitly disabled. Standard source-identified default-folder roles are rewritten
 and verified as EntryID-backed roles, not merely as matching names. Items cannot be added or moved into the
 writer-owned search folder because its contents are computed rather than authored as ordinary rows. Verification also
@@ -394,7 +394,7 @@ EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
     conversionOptions: new EmailStorePstConversionOptions(
         includeAssociatedItems: true,
         includeOrphanedItems: true,
-        failOnDataLoss: true,
+        failOnLoss: true,
         checkpointPath: "mailbox-converted.pst.checkpoint",
         checkpointIntervalItems: 1_000,
         partialResultPolicy: EmailStorePartialResultPolicy.RetainResumableState));
@@ -402,8 +402,10 @@ EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
 
 The same API accepts every format supported by `EmailStoreSession`. Search-folder results can be copied as static
 folders, but their dynamic query definitions are not regenerated. Content that was never cached in an OST cannot
-be recovered from the offline file. The conversion report separates converted and skipped items and combines
-reader, conversion, and writer diagnostics.
+be recovered from the offline file. The report includes inspected, converted, and skipped item counts, together
+with reader, conversion, and writer diagnostics. `WasTruncated` means the item limit left more source references
+unprocessed. A run that exhausts the selection exactly at the limit is complete. `FailOnLoss` blocks publication
+when the limit truncates a conversion or source diagnostics identify unreadable content.
 
 A migration checkpoint atomically carries the PST writer state, privacy-safe exact source identity, source catalog,
 options fingerprint, folder mapping, item counts, provenance journal, and verification progress. Resume rechecks the
@@ -411,11 +413,18 @@ complete source before continuing, rejects same-length byte changes and option/d
 own working files to committed lengths, and skips the already committed deterministic source prefix without duplicating
 items. The same contract is exercised for PST, OST, OLM, EMLX, Mbox, and mailbox-directory inputs. Choose
 `DiscardIncompleteState` instead when cancellation or failure must delete the checkpoint and writer-owned staging files.
+If an older checkpoint mapped an ordinary folder into a built-in PST folder, resume reports that conflict.
+Use `EmailStoreConverter.DeletePstConversionCheckpoint` to discard the incompatible checkpoint before restarting.
 
 Conversion verification is enabled by default. The writer produces a same-directory staging PST, reopens it, and
-compares every written item under the semantic migration profile before committing the destination. With
-`failOnDataLoss: true`, a mismatch leaves an existing destination and manifest unchanged. The default uses an
-ephemeral HMAC key. An optional TSV manifest can use a caller-supplied HMAC key for repeatable auditing; it contains
+compares every written item under the semantic migration profile before committing the destination. Check both the
+migration disposition and the verification result to establish whether the selection was covered and the written
+items matched. Conversion, merge, and split operations using the same local application-data profile reserve their
+output entries against one another. If a destination or requested manifest is busy, publication fails and can be
+retried. The writer installs a requested manifest before committing the PST.
+If the PST commit fails, it attempts to restore the prior manifest or remove the newly created one. Verification uses an
+ephemeral HMAC key by default.
+An optional TSV manifest can use a caller-supplied HMAC key for repeatable auditing. It contains
 ordinals, statuses, keyed digests, an aggregate digest, and keyed HMAC tokens for differing canonical paths—never
 subjects, addresses, filenames, content, arbitrary named-property names, raw difference paths, or store IDs.
 
@@ -440,10 +449,13 @@ EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
 
 Folder modes preserve isolated source roots, merge equal folder paths, or flatten items. Deduplication uses a
 bounded on-disk hash index and a keyed semantic content fingerprint; associated items remain in a separate domain.
-Transient source-open and item-read I/O failures are retried. Permanently unreadable sources/items are reported
-according to the continuation policy. A destination writer or dedup-index failure aborts the atomic merge instead
-of continuing from uncertain state. Reports contain aggregate counts, source outcomes, bounded diagnostics, and
-privacy-safe progress.
+Transient source-open and item-read I/O failures are retried, including deferred attachment reads for fingerprints.
+Permanently unreadable sources and items follow the continuation policy. Writer and deduplication index failures
+abort publication. Merge reopens the staged PST and compares each written item with its source fingerprint.
+An unreadable, missing, or incorrectly filed item or an unverifiable default-folder role blocks publication.
+Merge can publish readable items with semantic differences. In that case, `Verification.IsSuccessful` is false
+and `HasLoss` is true. The report's `WasTruncated` indicates that the item budget limited the merge. Each source
+report identifies whether the limit stopped or prevented enumeration of that source.
 
 ## Read Outlook folder-associated data and reminders
 

@@ -154,7 +154,7 @@ internal sealed partial class OfficeImoMcpTools {
     public async Task<CallToolResult> ConvertAsync(
         [Description("Path to one supported local document.")] string path,
         [Description("Destination file path. Existing files are protected unless overwrite is true.")] string outputPath,
-        [Description("Output format: markdown, json, or a route destination extension such as pdf, docx, xlsx, pptx, odt, ods, or odp.")] string format = "markdown",
+        [Description("Output format: markdown, json, or a route destination extension such as pdf, docx, xlsx, pptx, odt, ods, odp, eml, or msg.")] string format = "markdown",
         [Description("Whether an existing destination may be replaced.")] bool overwrite = false,
         [Description("Typed iWork representation and acceptance options. Defaults reject partial output and incomplete previews; PDF always requires complete editable output.")] IWorkConversionOptions? iworkOptions = null,
         [Description("Maximum captured input bytes for route and iWork conversions.")] long maximumInputBytes = 256L * 1024L * 1024L,

@@ -29,6 +29,8 @@ conversion catalog; the default output is a sibling PDF. Existing output is refu
 reading DOC input. --require-no-loss rejects source and output fidelity losses before publishing; it is
 not available for DOC, DOCX, TXT, XLSX or PPTX to PDF.
 Email PDF renders the message with its headers, styled body, inline images and attachment list.
+MSG to EML reports omitted Outlook-specific metadata. Use --require-no-loss to refuse that omission.
+Other reported fidelity losses block MSG to EML and TNEF (winmail.dat) to MSG.
 EPUB PDF renders styled chapters in reading order and includes a navigation outline.
 Use --text-only to select the Reader text projection for email or EPUB.
 Draw PDF output keeps source page dimensions and uses print-visible layers by default.

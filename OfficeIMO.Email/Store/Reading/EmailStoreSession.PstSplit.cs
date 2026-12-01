@@ -138,7 +138,7 @@ public sealed partial class EmailStoreSession {
                 cancellationToken.ThrowIfCancellationRequested();
                 staged.Add(WriteAndVerifySplitPart(part, plan.Options, cancellationToken));
             }
-            CommitSplitSet(staged, plan.Options.OverwriteExisting);
+            CommitSplitSet(staged, plan.Options.OverwriteExisting, cancellationToken);
             var reports = staged.Select(item => item.ToCommittedReport()).ToArray();
             return new EmailStorePstSplitReport(plan, reports,
                 plan.Diagnostics.Concat(reports.SelectMany(report => report.NativeDiagnostics)).ToArray());
@@ -242,7 +242,7 @@ public sealed partial class EmailStoreSession {
                     "A planned split part did not contain any writable selected items.");
                 writeReport = writer.Complete(cancellationToken);
                 diagnostics.AddRange(writeReport.NativeDiagnostics);
-                verification = VerifyPstConversion(stagingPath, mappings,
+                verification = VerifyPstConversion(writeReport, mappings,
                     conversionOptions, diagnostics, manifestStagingPath: null, cancellationToken);
             }
             if (!verification.IsSuccessful) throw new InvalidDataException(
@@ -261,7 +261,8 @@ public sealed partial class EmailStoreSession {
     }
 
     private static void CommitSplitSet(IReadOnlyList<StagedSplitPart> staged,
-        bool overwriteExisting) {
+        bool overwriteExisting, CancellationToken cancellationToken) {
+        using var publication = new PstPublicationLocks(staged.Select(static part => part.Plan.DestinationPath), cancellationToken);
         foreach (StagedSplitPart part in staged) {
             part.DestinationExisted = File.Exists(part.Plan.DestinationPath);
             if (part.DestinationExisted) {
@@ -282,25 +283,26 @@ public sealed partial class EmailStoreSession {
                 part.StagingPath = string.Empty;
                 committed.Add(part);
             }
-            foreach (StagedSplitPart part in staged) {
-                OfficeFileCommit.DeleteIfExists(part.BackupPath);
-                part.BackupPath = null;
-            }
         } catch (Exception commitException) {
             var rollbackFailures = new List<Exception>();
             for (int index = committed.Count - 1; index >= 0; index--) {
                 StagedSplitPart part = committed[index];
                 try {
                     if (part.DestinationExisted && part.BackupPath != null) {
-                        OfficeFileCommit.CommitTemporaryFile(part.BackupPath,
+                        OfficeFileCommit.CommitTemporaryFileAtomically(part.BackupPath,
                             part.Plan.DestinationPath, OfficeFileCommit.ConflictPolicy.Replace);
                         part.BackupPath = null;
                     } else {
-                        OfficeFileCommit.DeleteIfExists(part.Plan.DestinationPath);
+                        File.Delete(part.Plan.DestinationPath);
                     }
-                } catch (Exception rollbackException) when (
-                    rollbackException is IOException || rollbackException is UnauthorizedAccessException) {
-                    rollbackFailures.Add(rollbackException);
+                } catch (Exception rollbackException) {
+                    string? retainedBackup = part.BackupPath;
+                    // Give the caller ownership of the recovery file. The outer cleanup only owns
+                    // staging files and backups that can still be discarded safely.
+                    part.BackupPath = null;
+                    string message = $"Could not roll back split destination '{part.Plan.DestinationPath}'.";
+                    if (retainedBackup != null) message += $" The backup was staged at '{retainedBackup}'.";
+                    rollbackFailures.Add(new IOException(message, rollbackException));
                 }
             }
             if (rollbackFailures.Count > 0) {
@@ -310,6 +312,10 @@ public sealed partial class EmailStoreSession {
                     rollbackFailures);
             }
             throw;
+        }
+        foreach (StagedSplitPart part in staged) {
+            OfficeFileCommit.DeleteIfExists(part.BackupPath);
+            part.BackupPath = null;
         }
     }
 

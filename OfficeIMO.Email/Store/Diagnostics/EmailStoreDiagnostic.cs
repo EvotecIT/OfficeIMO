@@ -12,6 +12,21 @@ public enum EmailStoreDiagnosticSeverity {
 
 /// <summary>Structured diagnostic emitted while reading a mailbox store.</summary>
 public sealed class EmailStoreDiagnostic {
+    private const string SourceCatalogOperation = "enumerate-source-catalog";
+
+    internal static EmailStoreDiagnostic CatalogOmission(string code, string message, string? location = null,
+        EmailStoreDiagnosticSeverity severity = EmailStoreDiagnosticSeverity.Warning,
+        EmailDataLossRisk risk = EmailDataLossRisk.Possible,
+        EmailDiagnosticDisposition disposition = EmailDiagnosticDisposition.Skipped) =>
+        new EmailStoreDiagnostic(code, message, severity, location, SourceCatalogOperation,
+            byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
+            disposition, risk, suggestedAction: null);
+
+    internal bool IndicatesIncompleteCatalog => Severity == EmailStoreDiagnosticSeverity.Error ||
+        Code == "EMAIL_STORE_DIAGNOSTICS_TRUNCATED" ||
+        (Operation == SourceCatalogOperation &&
+            (Disposition == EmailDiagnosticDisposition.Skipped || Disposition == EmailDiagnosticDisposition.Stopped));
+
     /// <summary>Creates a non-sensitive actionable diagnostic for a bounded Store stop or skip.</summary>
     public static EmailStoreDiagnostic FromLimit(EmailStoreLimitExceededException exception, string operation,
         string? location = null, EmailDiagnosticDisposition disposition = EmailDiagnosticDisposition.Stopped,
