@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Indexes stored members in one ar or ASCII cpio container. The caller owns the seekable source.</summary>
+/// <summary>Indexes stored members in one ar or cpio container. The caller owns the seekable source.</summary>
 internal sealed class PackageArchiveIndex {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly Stream _source;

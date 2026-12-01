@@ -237,7 +237,7 @@ namespace OfficeIMO.Excel {
                 return widths;
             }
 
-            var catalog = AutoFitStyleCatalog.Read(ExcelPartRef.Workbook(_excelDocument).WorkbookStyles.Root);
+            var catalog = AutoFitStyleCatalog.Read(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument)));
             var defaultFont = GetWorkbookDefaultFontInfo();
             var measurer = new AutoFitWidthMeasurer(catalog, defaultFont);
 

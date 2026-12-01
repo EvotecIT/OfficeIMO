@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
-            Assert.Equal(2, legacy.CellFormats.Count);
+            Assert.Equal(3, legacy.CellFormats.Count);
             Assert.True(legacy.CellFormats[0].IsStyle);
             Assert.False(legacy.CellFormats[1].IsStyle);
             Assert.Equal(0, legacy.CellFormats[1].ParentStyleIndex);
@@ -44,6 +44,8 @@ namespace OfficeIMO.Tests {
             Cell inheritedCell = cells["A1"];
             Assert.Equal(new DateTime(2024, 2, 3).ToOADate().ToString(CultureInfo.InvariantCulture), inheritedCell.CellValue!.Text);
             Assert.NotNull(inheritedCell.StyleIndex);
+            Assert.Equal(inheritedCell.StyleIndex!.Value, cells["A2"].StyleIndex!.Value);
+            Assert.NotEqual(inheritedCell.StyleIndex.Value, cells["A3"].StyleIndex?.Value);
             CellFormat inheritedFormat = workbookPart.WorkbookStylesPart!.Stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)inheritedCell.StyleIndex!.Value);
 
             NumberingFormat inheritedNumberFormat = Assert.Single(workbookPart.WorkbookStylesPart.Stylesheet.NumberingFormats!.Elements<NumberingFormat>(),
@@ -137,11 +139,18 @@ namespace OfficeIMO.Tests {
                     parentStyleIndex: 0,
                     applyNumberFormat: false,
                     applyFont: false));
+                WriteRecord(stream, 0x00e0, BuildXfPayload(
+                    0,
+                    parentStyleIndex: 0,
+                    applyNumberFormat: true,
+                    applyFont: false));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 
                 int sheetOffset = checked((int)stream.Position);
                 WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x10, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
                 WriteRecord(stream, 0x0203, BuildNumberPayload(0, 0, new DateTime(2024, 2, 3).ToOADate(), styleIndex: 1));
+                WriteRecord(stream, 0x0203, BuildNumberPayload(1, 0, new DateTime(2024, 2, 4).ToOADate(), styleIndex: 1));
+                WriteRecord(stream, 0x0203, BuildNumberPayload(2, 0, 3, styleIndex: 2));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 
                 byte[] bytes = stream.ToArray();

@@ -1,3 +1,5 @@
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Xml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -66,7 +68,7 @@ namespace OfficeIMO.Excel {
                 var workbook = workbookPart.Workbook ?? throw new InvalidOperationException("Workbook is missing.");
                 // Style snapshots are part of cell presentation; without it the stylesheet DOM is not needed.
                 var styleContext = includeCellPresentation
-                    ? StyleInspectionContext.Create(workbookPart, workbookPart.WorkbookStylesPart?.Stylesheet)
+                    ? new StyleInspectionContext(ExcelPartRef.FromSdk(workbookPart))
                     : null;
                 // Shared-string items are only needed for rich-text runs; loading them parses the whole table.
                 var sharedStringTablePart = includeCellPresentation ? workbookPart.SharedStringTablePart : null;
@@ -466,72 +468,8 @@ namespace OfficeIMO.Excel {
             }
         }
         /// <summary>Returns the style snapshot for a cell format, built once per style index and shared by its cells.</summary>
-        private static ExcelCellStyleInfo? BuildCellStyleSnapshot(StyleInspectionContext context, uint? styleIndex) {
-            if (!styleIndex.HasValue) {
-                return null;
-            }
-
-            return context.GetOrAddStyleSnapshot(styleIndex.Value, static (ctx, index) => BuildCellStyleSnapshotCore(ctx, index));
-        }
-
-        private static ExcelCellStyleInfo? BuildCellStyleSnapshotCore(StyleInspectionContext context, uint styleIndex) {
-            var cellFormat = context.GetCellFormat(styleIndex);
-            if (cellFormat == null) {
-                return null;
-            }
-
-            var numberFormatId = cellFormat.NumberFormatId?.Value ?? 0U;
-            var font = context.GetFont(cellFormat.FontId?.Value ?? 0U);
-            var fill = context.GetFill(cellFormat.FillId?.Value ?? 0U);
-            var border = context.GetBorder(cellFormat.BorderId?.Value ?? 0U);
-            bool hasSimpleGradient = context.TryGetSimpleGradientFill(fill, out ExcelGradientFillInfo gradient);
-
-            return new ExcelCellStyleInfo {
-                StyleIndex = styleIndex,
-                NumberFormatId = numberFormatId,
-                NumberFormatCode = context.GetNumberFormatCode(numberFormatId),
-                IsDateLike = context.IsDateLike(numberFormatId),
-                Bold = ExcelOpenXmlFontProperty.IsEnabled(font?.Bold),
-                Italic = ExcelOpenXmlFontProperty.IsEnabled(font?.Italic),
-                Underline = ExcelOpenXmlFontProperty.IsUnderlineEnabled(font?.Underline),
-                UnderlineStyle = font?.Underline == null
-                    ? null
-                    : (font.Underline.Val?.Value ?? UnderlineValues.Single).ToOfficeEnum(),
-                Strikethrough = ExcelOpenXmlFontProperty.IsEnabled(font?.Strike),
-                VerticalTextAlignment = font?.VerticalTextAlignment?.Val?.Value.ToOfficeEnum(),
-                FontName = font?.FontName?.Val?.Value,
-                IsFontFamilyExplicit = (cellFormat.FontId?.Value ?? 0U) != 0U,
-                FontSize = font?.FontSize?.Val?.Value is double fontSize ? OfficeLength.Points(fontSize) : null,
-                FontColorArgb = context.GetColorArgb(font?.Color),
-                FillColorArgb = context.GetFillColorArgb(fill),
-                FillPatternType = context.GetFillPatternType(fill),
-                FillPatternForegroundColorArgb = context.GetFillPatternForegroundColorArgb(fill),
-                FillPatternBackgroundColorArgb = context.GetFillPatternBackgroundColorArgb(fill),
-                FillGradientUnsupported = fill?.GradientFill != null && !hasSimpleGradient,
-                FillGradientStartColorArgb = hasSimpleGradient ? gradient.StartColorArgb : null,
-                FillGradientEndColorArgb = hasSimpleGradient ? gradient.EndColorArgb : null,
-                FillGradientStops = hasSimpleGradient ? CreateGradientStopSnapshots(gradient) : Array.Empty<ExcelGradientFillStopInspectionInfo>(),
-                FillGradientDegree = hasSimpleGradient ? gradient.Degree : null,
-                Border = BuildBorderSnapshot(context, border),
-                HorizontalAlignment = cellFormat.Alignment?.Horizontal?.InnerText,
-                VerticalAlignment = cellFormat.Alignment?.Vertical?.InnerText,
-                TextRotation = ToTextRotation(cellFormat.Alignment?.TextRotation?.Value),
-                TextIndent = cellFormat.Alignment?.Indent?.Value,
-                WrapText = cellFormat.Alignment?.WrapText?.Value == true,
-                ShrinkToFit = cellFormat.Alignment?.ShrinkToFit?.Value == true,
-            };
-        }
-
-        private static int? ToTextRotation(uint? value) {
-            if (!value.HasValue) {
-                return null;
-            }
-
-            return value.Value <= int.MaxValue ? (int)value.Value : (int?)null;
-        }
-
-        private static IReadOnlyList<ExcelGradientFillStopInspectionInfo> CreateGradientStopSnapshots(ExcelGradientFillInfo gradient) =>
-            gradient.Stops.Select(stop => new ExcelGradientFillStopInspectionInfo(stop.Offset, stop.ColorArgb)).ToArray();
+        private static ExcelCellStyleInfo? BuildCellStyleSnapshot(StyleInspectionContext context, uint? styleIndex) =>
+            styleIndex.HasValue ? context.GetStyle(styleIndex.Value) : null;
 
         private static ExcelAutoFilterInspectionInfo? BuildAutoFilterSnapshot(AutoFilter? autoFilter) {
             var reference = autoFilter?.Reference?.Value;
@@ -691,59 +629,6 @@ namespace OfficeIMO.Excel {
             return string.IsNullOrWhiteSpace(attribute.Value) ? null : attribute.Value;
         }
 
-        private static ExcelCellBorderInfo? BuildBorderSnapshot(StyleInspectionContext context, Border? border) {
-            if (border == null) {
-                return null;
-            }
-
-            var left = BuildBorderSideSnapshot(context, border.LeftBorder);
-            var right = BuildBorderSideSnapshot(context, border.RightBorder);
-            var top = BuildBorderSideSnapshot(context, border.TopBorder);
-            var bottom = BuildBorderSideSnapshot(context, border.BottomBorder);
-            var diagonal = BuildBorderSideSnapshot(context, border.DiagonalBorder);
-            bool diagonalUp = border.DiagonalUp?.Value == true;
-            bool diagonalDown = border.DiagonalDown?.Value == true;
-
-            if (left == null && right == null && top == null && bottom == null && (!diagonalUp && !diagonalDown || diagonal == null)) {
-                return null;
-            }
-
-            return new ExcelCellBorderInfo {
-                Left = left,
-                Right = right,
-                Top = top,
-                Bottom = bottom,
-                Diagonal = diagonal,
-                DiagonalUp = diagonalUp,
-                DiagonalDown = diagonalDown,
-            };
-        }
-
-        private static ExcelBorderSideInfo? BuildBorderSideSnapshot(StyleInspectionContext context, BorderPropertiesType? borderSide) {
-            if (borderSide == null) {
-                return null;
-            }
-
-            var style = ExtractBorderStyle(borderSide);
-
-            var colorArgb = context.GetColorArgb(borderSide.GetFirstChild<Color>());
-
-            if (string.IsNullOrWhiteSpace(style) && string.IsNullOrWhiteSpace(colorArgb)) {
-                return null;
-            }
-
-            return new ExcelBorderSideInfo {
-                Style = style,
-                ColorArgb = colorArgb,
-            };
-        }
-
-        private static string? ExtractBorderStyle(BorderPropertiesType borderSide) {
-            // The attribute text is kept as written, including values outside the schema enumeration.
-            string? value = borderSide.Style?.InnerText;
-            return string.IsNullOrWhiteSpace(value) ? null : value!.Trim().ToLowerInvariant();
-        }
-
         private static int ConvertToInt(DoubleValue? value) {
             if (value == null || !value.HasValue) {
                 return 0;
@@ -766,132 +651,50 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class StyleInspectionContext {
-            private readonly IReadOnlyList<CellFormat> _cellFormats;
-            private readonly IReadOnlyList<Font> _fonts;
-            private readonly IReadOnlyList<Fill> _fills;
-            private readonly IReadOnlyList<Border> _borders;
-            private readonly Dictionary<uint, string> _numberFormats;
-            private readonly WorkbookPart? _workbookPart;
+            private readonly ExcelPartRef _workbook;
+            private readonly OfficeXmlNode _stylesheet;
+            private readonly OfficeXmlNode[] _formats;
+            private readonly OfficeXmlNode[] _fonts;
+            private readonly OfficeXmlNode[] _fills;
+            private readonly OfficeXmlNode[] _borders;
+            private readonly Dictionary<uint, string> _numberFormats = new();
+            private readonly Dictionary<uint, ExcelCellStyleInfo> _snapshots = new();
 
-            private StyleInspectionContext(
-                WorkbookPart? workbookPart,
-                IReadOnlyList<CellFormat> cellFormats,
-                IReadOnlyList<Font> fonts,
-                IReadOnlyList<Fill> fills,
-                IReadOnlyList<Border> borders,
-                Dictionary<uint, string> numberFormats) {
-                _workbookPart = workbookPart;
-                _cellFormats = cellFormats;
-                _fonts = fonts;
-                _fills = fills;
-                _borders = borders;
-                _numberFormats = numberFormats;
-            }
-
-            internal static StyleInspectionContext Create(WorkbookPart? workbookPart, Stylesheet? stylesheet) {
-                var numberFormats = new Dictionary<uint, string>();
-                if (stylesheet?.NumberingFormats != null) {
-                    foreach (var numberingFormat in stylesheet.NumberingFormats.Elements<NumberingFormat>()) {
-                        if (numberingFormat.NumberFormatId?.Value is uint id && numberingFormat.FormatCode?.Value is string code) {
-                            numberFormats[id] = code;
-                        }
-                    }
+            internal StyleInspectionContext(ExcelPartRef workbook) {
+                _workbook = workbook;
+                _stylesheet = ReadWorkbookStyles(workbook);
+                _formats = Index("cellXfs", "xf");
+                _fonts = Index("fonts", "font");
+                _fills = Index("fills", "fill");
+                _borders = Index("borders", "border");
+                foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(_stylesheet, "numFmts"), "numFmt")) {
+                    if (format.UInt32Attribute("numFmtId") is uint id && format.Attribute("formatCode") is string code)
+                        _numberFormats[id] = code;
                 }
-
-                return new StyleInspectionContext(
-                    workbookPart,
-                    stylesheet?.CellFormats?.Elements<CellFormat>().ToList() ?? new List<CellFormat>(),
-                    stylesheet?.Fonts?.Elements<Font>().ToList() ?? new List<Font>(),
-                    stylesheet?.Fills?.Elements<Fill>().ToList() ?? new List<Fill>(),
-                    stylesheet?.Borders?.Elements<Border>().ToList() ?? new List<Border>(),
-                    numberFormats);
             }
 
-            private readonly Dictionary<uint, ExcelCellStyleInfo?> _styleSnapshots = new();
-
-            internal ExcelCellStyleInfo? GetOrAddStyleSnapshot(uint styleIndex, Func<StyleInspectionContext, uint, ExcelCellStyleInfo?> build) {
-                if (!_styleSnapshots.TryGetValue(styleIndex, out ExcelCellStyleInfo? snapshot)) {
-                    snapshot = build(this, styleIndex);
-                    _styleSnapshots[styleIndex] = snapshot;
-                }
-                return snapshot;
+            internal ExcelCellStyleInfo? GetStyle(uint index) {
+                if (index >= (uint)_formats.Length) return null;
+                if (_snapshots.TryGetValue(index, out ExcelCellStyleInfo? existing)) return existing;
+                OfficeXmlNode format = _formats[(int)index];
+                ExcelCellStyleInfo style = ExcelSheet.ReadCellStyleSnapshot(index, _workbook, _stylesheet, format,
+                    At(_fonts, format.UInt32Attribute("fontId") ?? 0U),
+                    At(_fills, format.UInt32Attribute("fillId") ?? 0U),
+                    At(_borders, format.UInt32Attribute("borderId") ?? 0U),
+                    _numberFormats);
+                style.IsDateLike = IsBuiltInDate(style.NumberFormatId) || ExcelNumberFormatClassifier.LooksLikeDateFormat(style.NumberFormatCode);
+                _snapshots.Add(index, style);
+                return style;
             }
 
-            internal CellFormat? GetCellFormat(uint styleIndex) {
-                return styleIndex < _cellFormats.Count ? _cellFormats[(int)styleIndex] : null;
-            }
+            private OfficeXmlNode[] Index(string collection, string entry) =>
+                ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(_stylesheet, collection), entry).ToArray();
 
-            internal Font? GetFont(uint fontId) {
-                return fontId < _fonts.Count ? _fonts[(int)fontId] : null;
-            }
+            private static OfficeXmlNode At(OfficeXmlNode[] entries, uint index) =>
+                index < (uint)entries.Length ? entries[(int)index] : default;
 
-            internal Fill? GetFill(uint fillId) {
-                return fillId < _fills.Count ? _fills[(int)fillId] : null;
-            }
-
-            internal Border? GetBorder(uint borderId) {
-                return borderId < _borders.Count ? _borders[(int)borderId] : null;
-            }
-
-            internal string? GetNumberFormatCode(uint numberFormatId) {
-                string? code;
-                return _numberFormats.TryGetValue(numberFormatId, out code) ? code : null;
-            }
-
-            internal bool IsDateLike(uint numberFormatId) {
-                return IsBuiltInDate(numberFormatId)
-                    || (_numberFormats.TryGetValue(numberFormatId, out var code) && ExcelNumberFormatClassifier.LooksLikeDateFormat(code));
-            }
-
-            internal string? GetColorArgb(OpenXmlElement? colorElement) {
-                return ExcelThemeColorResolver.Resolve(colorElement, _workbookPart);
-            }
-
-            internal string? GetFillColorArgb(Fill? fill) {
-                var patternFill = fill?.PatternFill;
-                if (patternFill == null) {
-                    return null;
-                }
-
-                if (patternFill.PatternType?.Value == PatternValues.Solid) {
-                    return GetColorArgb(patternFill.ForegroundColor) ?? GetColorArgb(patternFill.BackgroundColor);
-                }
-
-                return GetColorArgb(patternFill.BackgroundColor);
-            }
-
-            internal string? GetFillPatternType(Fill? fill) {
-                var patternFill = fill?.PatternFill;
-                if (patternFill?.PatternType?.Value == null) {
-                    return fill?.GradientFill != null ? "gradient" : null;
-                }
-
-                if (patternFill.PatternType.Value == PatternValues.None) {
-                    return null;
-                }
-
-                string text = patternFill.PatternType.InnerText ?? string.Empty;
-                return string.IsNullOrEmpty(text) ? string.Empty : char.ToLowerInvariant(text[0]) + text.Substring(1);
-            }
-
-            internal string? GetFillPatternForegroundColorArgb(Fill? fill) {
-                var patternFill = fill?.PatternFill;
-                return patternFill == null ? null : GetColorArgb(patternFill.ForegroundColor);
-            }
-
-            internal string? GetFillPatternBackgroundColorArgb(Fill? fill) {
-                var patternFill = fill?.PatternFill;
-                return patternFill == null ? null : GetColorArgb(patternFill.BackgroundColor);
-            }
-
-            internal bool TryGetSimpleGradientFill(Fill? fill, out ExcelGradientFillInfo gradient) =>
-                ExcelGradientFillResolver.TryResolveSimpleLinearGradient(fill, _workbookPart, out gradient);
-
-            private static bool IsBuiltInDate(uint id) {
-                return id is 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22
-                    or 27 or 30 or 36 or 45 or 46 or 47;
-            }
-
+            private static bool IsBuiltInDate(uint id) =>
+                id is 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 27 or 30 or 36 or 45 or 46 or 47;
         }
     }
 }

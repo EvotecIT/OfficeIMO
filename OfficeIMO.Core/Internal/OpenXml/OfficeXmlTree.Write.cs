@@ -65,8 +65,10 @@ internal sealed partial class OfficeXmlTree {
             PushDeclarations(writer, node);
             prefix = Namespaces.GetName(record.Name).Prefix!;
             if (selfClosing && hasChildren) {
-                // "<a/>" gains content: drop the "/" and close the tag.
-                writer.WriteRaw(_source!, span.StartTagStart, span.StartTagEnd - 2 - span.StartTagStart);
+                // A self-closing tag that gains children no longer needs the empty-tag separator.
+                int end = span.StartTagEnd - 2;
+                if (spaceBeforeEmptyElementClose && _source![end - 1] == (byte)' ') end--;
+                writer.WriteRaw(_source!, span.StartTagStart, end - span.StartTagStart);
                 writer.WriteByte((byte)'>');
             } else {
                 writer.WriteRaw(_source!, span.StartTagStart, span.StartTagEnd - span.StartTagStart);

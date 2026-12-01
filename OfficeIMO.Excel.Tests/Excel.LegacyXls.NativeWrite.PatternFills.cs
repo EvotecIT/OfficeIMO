@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Gray125");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#EEEEEE"));
 
-                    Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("FFABCDEF", backgroundColor);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Fill projectedFill = projectedStylesheet.Fills!.Elements<Fill>().ElementAt((int)projectedFormat.FillId!.Value);
                 Assert.Equal(PatternValues.Gray125, projectedFill.PatternFill!.PatternType!.Value);

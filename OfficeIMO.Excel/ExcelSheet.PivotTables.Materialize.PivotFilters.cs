@@ -1,5 +1,5 @@
 using System.Globalization;
-using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -107,8 +107,8 @@ namespace OfficeIMO.Excel {
                         throw new NotSupportedException("The numeric label field has no saved pivot format.");
                     numberFormatId = pivotFields[field].NumberFormatId ?? 0;
                     if (numberFormatId != 0) {
-                        var workbook = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(_excelDocument);
-                        if (!BuildNumberFormatCodeMap(workbook.WorkbookStyles.Root).TryGetValue(numberFormatId, out numberFormatCode)
+                        var workbook = ExcelPartRef.Workbook(_excelDocument);
+                        if (!BuildNumberFormatCodeMap(ExcelDocument.ReadWorkbookStyles(workbook)).TryGetValue(numberFormatId, out numberFormatCode)
                             || numberFormatCode is not ("#,##0" or "#,##0.00" or "#,##0.000" or "0.00" or "0.0" or "0.0%" or "0.00%" or "0.000"
                                 or "$#,##0" or "\\$#,##0" or "$#,##0.00" or "\\$#,##0.00"
                                 or "#,##0.00;(#,##0.00)" or "#,##0.00;\\(#,##0.00\\)"))
