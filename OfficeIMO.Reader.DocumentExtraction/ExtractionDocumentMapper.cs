@@ -206,13 +206,17 @@ internal sealed class ExtractionDocumentMapper {
             AddImage(pairedImage, CurrentSection(), location, block.Text);
             return;
         }
-        if (string.IsNullOrWhiteSpace(block.Text)) return;
+        string? role = MapRole(kind);
+        bool isListItem = role == ListItemRole;
+        if (string.IsNullOrWhiteSpace(block.Text)) {
+            // An empty paragraph between list items still separates them into two lists.
+            if (!isListItem) _lists.Clear();
+            return;
+        }
         // A block that shares a table's anchor is that table's text projection (a Word table block, a worksheet
         // block); the structured table is emitted instead.
         if (!string.IsNullOrEmpty(location.BlockAnchor) && _tableAnchors.Contains(location.BlockAnchor!)) return;
 
-        string? role = MapRole(kind);
-        bool isListItem = role == ListItemRole;
         // The marker is part of the item text so numbering stays visible to consumers that read text only.
         string text = isListItem && !string.IsNullOrEmpty(block.Marker) && !StartsWithMarker(block.Text, block.Marker!)
             ? block.Marker + " " + block.Text
@@ -321,14 +325,15 @@ internal sealed class ExtractionDocumentMapper {
         }
     }
 
-    // Word and PowerPoint name a link "<paragraph anchor>-link-<run>". When that paragraph is another block (one of
-    // several paragraphs in a PowerPoint text box share the shape's source block), the link is not this block's.
+    // Word and PowerPoint name a link "<paragraph anchor>-link-<run>"; OpenDocument gives a link its paragraph's anchor,
+    // which names the story (none for the body, "styles.xml#<page>/header" for a header). Source block indexes restart
+    // per story and one PowerPoint shape holds several paragraphs, so when the link names a block, it must be this one.
     private bool OwnedBy(OfficeDocumentLink link, ReaderLocation location) {
         string? anchor = link.Location.BlockAnchor;
         int separator = anchor?.LastIndexOf("-link-", StringComparison.Ordinal) ?? -1;
-        if (separator <= 0) return true;
-        string owner = anchor!.Substring(0, separator);
-        return !_blockAnchors.Contains(owner) || string.Equals(owner, location.BlockAnchor, StringComparison.Ordinal);
+        string? owner = separator > 0 ? anchor!.Substring(0, separator) : anchor;
+        if (string.IsNullOrEmpty(owner)) return string.IsNullOrEmpty(location.BlockAnchor);
+        return !_blockAnchors.Contains(owner!) || string.Equals(owner, location.BlockAnchor, StringComparison.Ordinal);
     }
 
     private void AddTable(ReaderTable table, ReaderLocation? location) {

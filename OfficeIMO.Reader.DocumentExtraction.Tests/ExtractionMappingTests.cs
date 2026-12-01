@@ -110,6 +110,20 @@ public sealed class ExtractionMappingTests {
         Assert.Equal("- Child", Text(Assert.Single(child.Elements)));
     }
 
+    [Fact]
+    public void AnEmptyParagraphSeparatesTwoLists() {
+        OfficeDocumentBlock first = Block("list-item", "First", level: 0);
+        first.Marker = "-";
+        OfficeDocumentBlock second = Block("list-item", "Second", level: 0);
+        second.Marker = "-";
+
+        ExtractionDocument document = Result(ReaderInputKind.Word, first, Block("paragraph", ""), second).ToExtractionDocument("doc");
+
+        ExtractionDocumentSection root = Assert.Single(document.Sections);
+        Assert.Equal(2, root.Elements.Count);
+        Assert.All(root.Elements, list => Assert.Single(Assert.IsType<ExtractionDocumentSection>(list).Elements));
+    }
+
     [Theory]
     [InlineData("paragraph", null)]
     [InlineData("title", "title")]
@@ -197,6 +211,28 @@ public sealed class ExtractionMappingTests {
 
         Assert.Null(content[0].Content!.Annotations);
         Assert.Equal("https://example.test/docs", Assert.Single(content[1].Content!.Annotations!).AdditionalProperties!["uri"]);
+    }
+
+    [Fact]
+    public void LinksStayInTheStoryOfTheirParagraph() {
+        // OpenDocument restarts source block indexes per story and gives header paragraphs a story anchor.
+        OfficeDocumentBlock body = Block("paragraph", "Docs");
+        body.Location.SourceBlockIndex = 0;
+        OfficeDocumentBlock header = Block("header", "Docs");
+        header.Location.SourceBlockIndex = 0;
+        header.Location.BlockAnchor = "styles.xml#Standard/header";
+        OfficeDocumentReadResult result = Result(ReaderInputKind.OpenDocument, body, header);
+        result.Links = new[] {
+            new OfficeDocumentLink {
+                Kind = "uri", Text = "Docs", Uri = "https://example.test/header",
+                Location = new ReaderLocation { SourceBlockIndex = 0, BlockAnchor = "styles.xml#Standard/header" }
+            }
+        };
+
+        ExtractionDocumentElement[] content = result.ToExtractionDocument("doc").EnumerateContent().ToArray();
+
+        Assert.Null(content[0].Content!.Annotations);
+        Assert.Equal("https://example.test/header", Assert.Single(content[1].Content!.Annotations!).AdditionalProperties!["uri"]);
     }
 
     [Fact]
