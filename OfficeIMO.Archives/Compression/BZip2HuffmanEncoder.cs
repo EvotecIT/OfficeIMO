@@ -16,6 +16,14 @@ internal sealed class BZip2HuffmanEncoder {
 
     internal void Count(int symbol) => _frequencies[symbol]++;
 
+    internal static int MaximumEncodedBits(int symbolCount) {
+        int selectors = (symbolCount + SelectorGroupSize - 1) / SelectorGroupSize;
+        // Each table has a five-bit starting width and at most one two-bit change per symbol.
+        int table = 5 + 3 * AlphabetCapacity;
+        // Adjacent widths for an alphabet of at most 258 symbols use at most nine bits per token.
+        return 3 + 15 + selectors + 2 * table + 9 * symbolCount;
+    }
+
     internal void Write(BZip2BitEncoder output, ushort[] symbols, int count, int alphabetSize, CancellationToken token) {
         BuildTable(alphabetSize);
         int selectors = (count + SelectorGroupSize - 1) / SelectorGroupSize;
