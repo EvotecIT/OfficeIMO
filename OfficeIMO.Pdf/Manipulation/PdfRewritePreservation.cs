@@ -271,8 +271,10 @@ internal static partial class PdfRewritePreservation {
 
         CompareString(issues, "XmpMetadata.Subtype", original.Subtype, rewritten.Subtype);
         CompareString(issues, "XmpMetadata.Filter", original.Filter, rewritten.Filter);
-        CompareCounts(issues, "XmpMetadata.StreamSizeBytes", original.StreamSizeBytes, rewritten.StreamSizeBytes, true);
-        CompareCounts(issues, "XmpMetadata.DecodedSizeBytes", original.DecodedSizeBytes, rewritten.DecodedSizeBytes, true);
+        // An allowed field change rewrites the packet, so its size is only stable when nothing may change.
+        bool fixedPacket = options.AllowedMetadataChanges.Count == 0;
+        CompareCounts(issues, "XmpMetadata.StreamSizeBytes", original.StreamSizeBytes, rewritten.StreamSizeBytes, fixedPacket);
+        CompareCounts(issues, "XmpMetadata.DecodedSizeBytes", original.DecodedSizeBytes, rewritten.DecodedSizeBytes, fixedPacket);
         CompareStringList(issues, "XmpMetadata.UnsupportedFilters", original.UnsupportedFilters, rewritten.UnsupportedFilters);
         CompareNullableBoolean(issues, "XmpMetadata.IsWellFormedXml", original.IsWellFormedXml, rewritten.IsWellFormedXml);
         CompareXmpMetadataField(issues, options, "Title", "Title", original.Title, rewritten.Title);
