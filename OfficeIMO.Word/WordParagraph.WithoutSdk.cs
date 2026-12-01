@@ -177,20 +177,18 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Applies a built-in style when the document already defines it, with what it depends on; a style to add, or a
-        /// heading that may have to refresh a table of contents, is left to the SDK path.
+        /// Applies a built-in style and prepares any table-of-contents refresh on the owned package.
         /// </summary>
         private bool TrySetOwnedStyle(WordParagraphStyles? value) {
             WordPackageModel? model = OwnedModel;
             if (model == null) return false;
             if (value == null) return true;
-            string? styleId = _document.TryUseBuiltInStyleWithoutSdk(model, value.Value.ToStringStyle());
-            if (styleId == null) return false;
-            bool heading = value.Value >= WordParagraphStyles.Heading1 && value.Value <= WordParagraphStyles.Heading9;
-            if (heading && !_document.TryHeadingModifiedWithoutSdk(model)) return false;
+            string styleId = _document.UseBuiltInStyle(value.Value.ToStringStyle());
             if (!TryEditOwnedParagraphProperties(out OfficeXmlTree tree, out int properties)) return false;
             int style = tree.GetOrInsertChild(properties, W, "pStyle", WPPrView.Order);
             tree.SetAttribute(style, W, "val", styleId);
+            bool heading = value.Value >= WordParagraphStyles.Heading1 && value.Value <= WordParagraphStyles.Heading9;
+            if (heading && !_document.TryHeadingModifiedWithoutSdk(model)) _document.HeadingModified();
             return true;
         }
 

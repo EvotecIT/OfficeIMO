@@ -170,7 +170,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Does what <see cref="HeadingModified"/> does after a heading style is applied, when that is nothing: a settings
         /// part without a field update requested on open, and no content control or field in the body that could be a table
-        /// of contents. Returns false for the SDK path to handle it.
+        /// of contents. Returns false when the full notification may be needed.
         /// </summary>
         internal bool TryHeadingModifiedWithoutSdk(WordPackageModel model) {
             if (_deferHeadingModified) {

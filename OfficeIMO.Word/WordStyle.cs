@@ -85,7 +85,7 @@ public sealed class WordStyle {
         set {
             EnsureEditable();
             if (string.IsNullOrWhiteSpace(value)) {
-                WordXmlEdits.RemoveChild(Node, "basedOn");
+                Node.WChild("basedOn").RemoveKeepingLeadingMarkup();
                 return;
             }
             // A loaded document can already contain a cycle elsewhere in the chain, so stop at the first repeat.
@@ -145,8 +145,8 @@ public sealed class WordStyle {
         get => Node.WChild("qFormat").Exists;
         set {
             EnsureEditable();
-            if (value) WordXmlEdits.ReplaceChild(Node, "qFormat", StyleOrder);
-            else WordXmlEdits.RemoveChild(Node, "qFormat");
+            if (value) ReplaceProperty(Node, "qFormat", StyleOrder);
+            else Node.WChild("qFormat").RemoveKeepingLeadingMarkup();
         }
     }
 
@@ -164,7 +164,7 @@ public sealed class WordStyle {
             OfficeXmlNode run = EnsureRun();
             RemoveChildren(run, "rFonts");
             if (string.IsNullOrWhiteSpace(value)) { PruneRun(); return; }
-            WordThemeDefaults.SetLiteralFonts(WordXmlEdits.ReplaceChild(run, "rFonts", WRPrView.Order), value!);
+            WordThemeDefaults.SetLiteralFonts(ReplaceProperty(run, "rFonts", WRPrView.Order), value!);
         }
     }
 
@@ -177,7 +177,7 @@ public sealed class WordStyle {
             if (!value.HasValue) { PruneRun(); return; }
             string role = value.Value == WordThemeFont.Major ? "major" : "minor";
             string? family = _document.Theme.GetFont(value.Value);
-            OfficeXmlNode fonts = WordXmlEdits.ReplaceChild(run, "rFonts", WRPrView.Order);
+            OfficeXmlNode fonts = ReplaceProperty(run, "rFonts", WRPrView.Order);
             fonts.SetAttribute(W, "asciiTheme", role + "HAnsi");
             fonts.SetAttribute(W, "hAnsiTheme", role + "HAnsi");
             fonts.SetAttribute(W, "eastAsiaTheme", role + "EastAsia");
@@ -219,7 +219,7 @@ public sealed class WordStyle {
             OfficeXmlNode run = EnsureRun();
             RemoveChildren(run, "color");
             if (!value.HasValue) { PruneRun(); return; }
-            OfficeXmlNode color = WordXmlEdits.ReplaceChild(run, "color", WRPrView.Order);
+            OfficeXmlNode color = ReplaceProperty(run, "color", WRPrView.Order);
             color.SetAttribute(W, "themeColor", value.Value.ToOpenXmlToken());
             color.SetAttribute(W, "val", WordRunFormatting.ResolveColorHex(color, _document) ?? "auto");
         }
@@ -336,7 +336,7 @@ public sealed class WordStyle {
             return WordLineSpacing.Read(spacing.WAttr("line"), spacing.WAttr("lineRule"));
         }
         set {
-            OfficeXmlNode spacing = EnsureParagraph().GetOrAddChild(W, "spacing", WPPrView.Order);
+            OfficeXmlNode spacing = GetOrAddProperty(EnsureParagraph(), "spacing", WPPrView.Order);
             SetAttribute(spacing, "line", value?.ToNativeValue().ToString(CultureInfo.InvariantCulture));
             SetAttribute(spacing, "lineRule", value?.Rule.ToOpenXmlToken());
             PruneParagraph();
@@ -407,11 +407,11 @@ public sealed class WordStyle {
         set {
             OfficeXmlNode paragraph = EnsureParagraph();
             if (value.HasValue) {
-                OfficeXmlNode shading = WordXmlEdits.ReplaceChild(paragraph, "shd", WPPrView.Order, "clear");
+                OfficeXmlNode shading = ReplaceProperty(paragraph, "shd", WPPrView.Order, "clear");
                 shading.SetAttribute(W, "color", "auto");
                 shading.SetAttribute(W, "fill", value.Value.ToRgbHex());
             } else {
-                WordXmlEdits.RemoveChild(paragraph, "shd");
+                paragraph.WChild("shd").RemoveKeepingLeadingMarkup();
             }
             PruneParagraph();
         }
@@ -424,7 +424,10 @@ public sealed class WordStyle {
             RequireParagraphFormatting();
             return new WordParagraphBorders(
                 ReadParagraph,
-                createOrReplace => createOrReplace ? EnsureParagraph() : ReadParagraph());
+                createOrReplace => {
+                    EnsureEditable();
+                    return createOrReplace ? GetOrAddProperty(Node, "pPr", StyleOrder) : ReadParagraph();
+                });
         }
     }
 
@@ -449,9 +452,9 @@ public sealed class WordStyle {
         if (level is < 0 or > 8) throw new ArgumentOutOfRangeException(nameof(level), "List level must be between 0 and 8.");
         OfficeXmlNode paragraph = EnsureParagraph();
         if (list == null) {
-            WordXmlEdits.RemoveChild(paragraph, "numPr");
+            paragraph.WChild("numPr").RemoveKeepingLeadingMarkup();
         } else {
-            OfficeXmlNode numbering = WordXmlEdits.ReplaceChild(paragraph, "numPr", WPPrView.Order);
+            OfficeXmlNode numbering = ReplaceProperty(paragraph, "numPr", WPPrView.Order);
             if (level > 0) WriteNamedValue(numbering, "ilvl", level.ToString(CultureInfo.InvariantCulture), NumberingOrder);
             WriteNamedValue(numbering, "numId", list.NumberId.ToString(CultureInfo.InvariantCulture), NumberingOrder);
         }
@@ -478,13 +481,13 @@ public sealed class WordStyle {
         if (Type != WordStyleType.Table) throw new InvalidOperationException($"'{StyleId}' is not a table style.");
         EnsureEditable();
         uint width = WordBorderLengths.ToSize(size) ?? 0;
-        OfficeXmlNode table = Node.GetOrAddChild(W, "tblPr", StyleOrder);
+        OfficeXmlNode table = GetOrAddProperty(Node, "tblPr", StyleOrder);
         RemoveChildren(table, "tblBorders");
         if (style != WordBorderStyle.None) {
             string token = style.ToOpenXmlToken();
             string hex = color.ToRgbHex();
             string sizeText = width.ToString(CultureInfo.InvariantCulture);
-            OfficeXmlNode borders = WordXmlEdits.ReplaceChild(table, "tblBorders", WTblPrView.Order);
+            OfficeXmlNode borders = ReplaceProperty(table, "tblBorders", WTblPrView.Order);
             foreach (string name in new[] { "top", "left", "bottom", "right", "insideH", "insideV" }) {
                 OfficeXmlNode border = borders.Append(borders.CreateElement(W, name));
                 border.SetAttribute(W, "val", token);
@@ -499,6 +502,7 @@ public sealed class WordStyle {
     // Shared plumbing --------------------------------------------------------------------------------------------
 
     internal void EnsureEditable() {
+        if (_document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
         if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
         if (Node.Parent.IsNone) throw new InvalidOperationException($"The style '{StyleId}' was removed from the document.");
         _document.MarkStyleDefinitionsEdited();
@@ -509,12 +513,12 @@ public sealed class WordStyle {
     private OfficeXmlNode EnsureRun() {
         if (Type == WordStyleType.Numbering) throw new InvalidOperationException($"Numbering style '{StyleId}' has no text formatting.");
         EnsureEditable();
-        return Node.GetOrAddChild(W, "rPr", StyleOrder);
+        return GetOrAddProperty(Node, "rPr", StyleOrder);
     }
 
     private void PruneRun() {
         OfficeXmlNode run = ReadRun();
-        if (run.Exists && run.FirstChild.IsNone && !HasAttributes(run)) run.Remove();
+        if (IsEmptyProperty(run)) run.RemoveKeepingLeadingMarkup();
     }
 
     private void SetRunOnOff(string name, string? complex, bool? value) {
@@ -531,7 +535,7 @@ public sealed class WordStyle {
 
     private static void WriteRunValue(OfficeXmlNode run, string name, string? value) {
         RemoveChildren(run, name);
-        if (value != null) WordXmlEdits.ReplaceChild(run, name, WRPrView.Order, value);
+        if (value != null) ReplaceProperty(run, name, WRPrView.Order, value);
     }
 
     private OfficeXmlNode ReadParagraph() => Node.WChild("pPr");
@@ -544,7 +548,7 @@ public sealed class WordStyle {
     private OfficeXmlNode EnsureParagraph() {
         RequireParagraphFormatting();
         EnsureEditable();
-        return Node.GetOrAddChild(W, "pPr", StyleOrder);
+        return GetOrAddProperty(Node, "pPr", StyleOrder);
     }
 
     private void PruneParagraph() {
@@ -552,9 +556,9 @@ public sealed class WordStyle {
         if (paragraph.IsNone) return;
         foreach (string name in new[] { "ind", "spacing" }) {
             OfficeXmlNode child = paragraph.WChild(name);
-            if (child.Exists && child.FirstChild.IsNone && !HasAttributes(child)) child.Remove();
+            if (IsEmptyProperty(child)) child.RemoveKeepingLeadingMarkup();
         }
-        if (paragraph.FirstChild.IsNone && !HasAttributes(paragraph)) paragraph.Remove();
+        if (IsEmptyProperty(paragraph)) paragraph.RemoveKeepingLeadingMarkup();
     }
 
     private void SetParagraphOnOff(string name, bool? value) {
@@ -563,7 +567,7 @@ public sealed class WordStyle {
     }
 
     private void SetParagraphLength(string name, string attribute, OfficeLength? value, string? mutuallyExclusive = null) {
-        OfficeXmlNode properties = EnsureParagraph().GetOrAddChild(W, name, WPPrView.Order);
+        OfficeXmlNode properties = GetOrAddProperty(EnsureParagraph(), name, WPPrView.Order);
         SetAttribute(properties, attribute, Twips(value));
         if (value.HasValue && mutuallyExclusive != null) properties.RemoveAttribute(W, mutuallyExclusive);
         PruneParagraph();
@@ -572,13 +576,13 @@ public sealed class WordStyle {
     private static void WriteOnOff(OfficeXmlNode root, string name, bool? value, OfficeXmlChildOrder order) {
         RemoveChildren(root, name);
         if (!value.HasValue) return;
-        OfficeXmlNode flag = WordXmlEdits.ReplaceChild(root, name, order);
+        OfficeXmlNode flag = ReplaceProperty(root, name, order);
         if (!value.Value) flag.SetAttribute(W, "val", "false");
     }
 
     private static void WriteNamedValue(OfficeXmlNode root, string name, string? value, OfficeXmlChildOrder order) {
-        if (value == null) WordXmlEdits.RemoveChild(root, name);
-        else WordXmlEdits.ReplaceChild(root, name, order, value);
+        if (value == null) root.WChild(name).RemoveKeepingLeadingMarkup();
+        else ReplaceProperty(root, name, order, value);
     }
 
     private static void SetAttribute(OfficeXmlNode node, string name, string? value) {
@@ -587,10 +591,39 @@ public sealed class WordStyle {
     }
 
     private static void RemoveChildren(OfficeXmlNode root, string name) {
-        foreach (OfficeXmlNode node in root.ModelChildren(name).ToArray()) node.Remove();
+        foreach (OfficeXmlNode node in root.ModelChildren(name).ToArray()) node.RemoveKeepingLeadingMarkup();
     }
 
-    private static bool HasAttributes(OfficeXmlNode node) => WordXmlNodes.AnyAttribute(node, static (_, _, _) => true);
+    private static bool IsEmptyProperty(OfficeXmlNode node) =>
+        node.Exists && node.FirstChild.IsNone && !WordXmlNodes.AnyAttribute(node, static (_, _, _) => true) &&
+        !WordXml.HasInlineAnnotations(node);
+
+    private static OfficeXmlNode GetOrAddProperty(OfficeXmlNode parent, string name, OfficeXmlChildOrder order) {
+        OfficeXmlNode node = parent.WChild(name);
+        return node.Exists ? node : InsertProperty(parent, parent.CreateElement(W, name), order);
+    }
+
+    private static OfficeXmlNode ReplaceProperty(OfficeXmlNode parent, string name, OfficeXmlChildOrder order, string? value = null) {
+        OfficeXmlNode old = parent.WChild(name);
+        OfficeXmlNode replacement = parent.CreateElement(W, name);
+        if (value != null) replacement.SetAttribute(W, "val", value);
+        if (old.IsNone) return InsertProperty(parent, replacement, order);
+        OfficeXmlNode inserted = parent.InsertBefore(replacement, old);
+        old.RemoveKeepingLeadingMarkup();
+        return inserted;
+    }
+
+    private static OfficeXmlNode InsertProperty(OfficeXmlNode parent, OfficeXmlNode child, OfficeXmlChildOrder order) {
+        int rank = order.RankOf(child.NamespaceId, child.LocalName);
+        OfficeXmlNode trailingMarkup = default;
+        foreach (OfficeXmlNode sibling in parent.Elements()) {
+            int siblingRank = order.RankOf(sibling.NamespaceId, sibling.LocalName);
+            if (siblingRank > rank) return parent.InsertBefore(child, sibling);
+            if (siblingRank >= 0) trailingMarkup = default;
+            else if (trailingMarkup.IsNone) trailingMarkup = sibling;
+        }
+        return parent.InsertBefore(child, trailingMarkup);
+    }
 
     private static WordThemeFont? ReadThemeFont(OfficeXmlNode fonts) {
         string? token = fonts.WAttr("asciiTheme") ?? fonts.WAttr("hAnsiTheme");

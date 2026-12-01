@@ -82,7 +82,8 @@ internal static class WordInlineStyles {
         } catch (ArgumentOutOfRangeException) {
             return default;
         }
-        return ParseLibraryStyle(markup);
+        OfficeXmlNode parsed = ParseLibraryStyle(markup);
+        return parsed.Is(WordXml.W, "style") && parsed.WAttr("styleId") == id ? parsed : default;
     }
 
     private static OfficeXmlNode ParseLibraryStyle(byte[] markup) {

@@ -7,6 +7,7 @@ namespace OfficeIMO.Word {
     // Generates the style definitions part.
     public partial class WordDocument {
         internal OfficeXmlNode GetStyleDefinitionsRoot(bool create = false) {
+            if (create && IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
             if (create && FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
             if ((_ownedModel ?? DisposedReadModel) is { } model) {
                 OfficeXmlNode root = model.StylesRoot(create);

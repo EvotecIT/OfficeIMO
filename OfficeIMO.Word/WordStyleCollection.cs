@@ -71,6 +71,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     /// <returns><see langword="true"/> when the style existed and was removed.</returns>
     /// <exception cref="InvalidOperationException">The style is the default style of its type.</exception>
     public bool Remove(string styleId) {
+        if (_document.IsDisposed) return false;
         OfficeXmlNode styles = _document.GetStyleDefinitionsRoot();
         OfficeXmlNode style = default;
         foreach (OfficeXmlNode candidate in styles.Children(WordXml.W, "style")) {
