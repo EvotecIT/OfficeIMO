@@ -20,15 +20,19 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void ValidateDocument_ReportsMissingPlotAreaInCurrentChart() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ValidateDocument_ReportsMissingPlotAreaInCurrentChart(bool addInternalHyperlink) {
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Results").AddChart(OfficeChartType.Pie,
                 new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) }),
                 new ExcelChartOptions { Row = 1, Column = 1 });
 
-            var chart = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null)
-                .DrawingsPart!.ChartParts.Single();
+            var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null);
+            var chart = worksheet.DrawingsPart!.ChartParts.Single();
+            if (addInternalHyperlink)
+                worksheet.AddHyperlinkRelationship(new Uri(chart.Uri.OriginalString, UriKind.Relative), isExternal: false);
             Assert.Empty(document.ValidateDocument());
             chart.ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.PlotArea>().Single().Remove();
 

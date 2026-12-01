@@ -8,6 +8,8 @@ namespace OfficeIMO.Excel {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int Relationships = OfficeXmlNamespaces.Relationships;
         private const string RelationshipPrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
+        private const string ChartRelationship = RelationshipPrefix + "chart";
+        private const string QueryTableRelationship = RelationshipPrefix + "queryTable";
         private readonly int _maximumErrors;
         private readonly CancellationToken _cancellationToken;
         private readonly Func<string, bool>? _supportsCompatibilityNamespace;
@@ -119,6 +121,8 @@ namespace OfficeIMO.Excel {
         private void ValidateRelationships(OfficeOpcPackage package) {
             var parts = new Queue<string?>();
             var seen = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
+            var charts = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
+            var queryTables = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             parts.Enqueue(null);
             while (!Full && parts.Count > 0) {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -128,12 +132,20 @@ namespace OfficeIMO.Excel {
                         && relationship.Target.StartsWith("#", StringComparison.Ordinal))) continue;
                     if (relationship.TargetPartName is not string target || !package.PartExists(target)) {
                         Report("relationship-target", owner, null, $"Relationship '{relationship.Id}' has no existing internal target.");
-                    } else if (seen.Add(target)) {
-                        if (package.GetContentType(target) == null)
-                            Report("content-type", target, null, "The package declares no content type for this part.");
-                        else if (_validateDocumentMarkup)
+                    } else {
+                        if (seen.Add(target)) {
+                            if (package.GetContentType(target) == null)
+                                Report("content-type", target, null, "The package declares no content type for this part.");
+                            parts.Enqueue(target);
+                        }
+
+                        // A part can be reached through a hyperlink before its typed relationship is read.
+                        if (!Full && _validateDocumentMarkup && (relationship.Type switch {
+                            ChartRelationship => charts.Add(target),
+                            QueryTableRelationship => queryTables.Add(target),
+                            _ => false
+                        }) && package.GetContentType(target) != null)
                             ValidateRelatedMarkup(package, relationship.Type, target);
-                        parts.Enqueue(target);
                     }
                     if (Full) return;
                 }
@@ -142,7 +154,7 @@ namespace OfficeIMO.Excel {
 
         private void ValidateRelatedMarkup(OfficeOpcPackage package, string relationshipType, string partName) {
             switch (relationshipType) {
-                case RelationshipPrefix + "chart":
+                case ChartRelationship:
                     using (OfficePooledBytes bytes = package.ReadPart(partName)) {
                         const int chartNamespace = OfficeXmlNamespaces.Chart;
                         OfficeXmlNode root = ReadRoot(package, bytes);
@@ -160,7 +172,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
                     break;
-                case RelationshipPrefix + "queryTable":
+                case QueryTableRelationship:
                     using (OfficePooledBytes bytes = package.ReadPart(partName)) {
                         OfficeXmlNode root = ReadRoot(package, bytes);
                         if (!root.Is(Spreadsheet, "queryTable")) {
