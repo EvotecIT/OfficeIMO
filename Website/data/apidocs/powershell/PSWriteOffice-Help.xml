@@ -133429,7 +133429,7 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoOpenXmlValidation</maml:name>
           <maml:description>
-            <maml:para>Skips native Open XML schema validation while retaining other workbook checks.</maml:para>
+            <maml:para>Skips native workbook package and worksheet structure checks while retaining other workbook checks.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -133489,7 +133489,7 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoOpenXmlValidation</maml:name>
         <maml:description>
-          <maml:para>Skips native Open XML schema validation while retaining other workbook checks.</maml:para>
+          <maml:para>Skips native workbook package and worksheet structure checks while retaining other workbook checks.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -134260,6 +134260,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
             <command:parameterValue required="false" variableLength="false">RichMarkdown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">PortableMarkdown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Html</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HtmlWhenSized</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>MarkdownImageRenderingMode</maml:name>
@@ -134496,6 +134497,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <command:parameterValue required="false" variableLength="false">RichMarkdown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">PortableMarkdown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Html</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HtmlWhenSized</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>MarkdownImageRenderingMode</maml:name>
@@ -136725,6 +136727,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
             <command:parameterValue required="false" variableLength="false">RichMarkdown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">PortableMarkdown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Html</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HtmlWhenSized</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>MarkdownImageRenderingMode</maml:name>
@@ -136880,6 +136883,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <command:parameterValue required="false" variableLength="false">RichMarkdown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">PortableMarkdown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Html</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HtmlWhenSized</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>MarkdownImageRenderingMode</maml:name>
@@ -178347,6 +178351,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
             <command:parameterValue required="false" variableLength="false">RichMarkdown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">PortableMarkdown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Html</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HtmlWhenSized</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>MarkdownImageRenderingMode</maml:name>
@@ -178478,6 +178483,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
           <command:parameterValue required="false" variableLength="false">RichMarkdown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">PortableMarkdown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Html</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HtmlWhenSized</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>MarkdownImageRenderingMode</maml:name>
@@ -214078,6 +214084,8 @@ in the OfficeIMO documentation for the coverage of each condition.</maml:para>
       <maml:para>Returns $true or $false for each input, as Test-Json does. Detailed returns a result with the error's
 diagnostic code, message, and 1-based line and column. Loading checks all of TOML 1.1, including duplicate keys and
 the rules for defining tables; Untrusted applies the engine's limits for files from outside.</maml:para>
+      <maml:para>JsonSchemaPath checks the loaded document against the specified local JSON Schema. Use Detailed to inspect
+positioned schema findings.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -214085,11 +214093,23 @@ the rules for defining tables; Untrusted applies the engine's limits for files f
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Detailed</maml:name>
           <maml:description>
-            <maml:para>Return a result with the error code and position instead of a Boolean.</maml:para>
+            <maml:para>Return a result with error positions and schema findings instead of a Boolean.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>JsonSchemaPath</maml:name>
+          <maml:description>
+            <maml:para>A literal FileSystem path to a local JSON Schema file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -214124,11 +214144,23 @@ the rules for defining tables; Untrusted applies the engine's limits for files f
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Detailed</maml:name>
           <maml:description>
-            <maml:para>Return a result with the error code and position instead of a Boolean.</maml:para>
+            <maml:para>Return a result with error positions and schema findings instead of a Boolean.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>JsonSchemaPath</maml:name>
+          <maml:description>
+            <maml:para>A literal FileSystem path to a local JSON Schema file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -214163,11 +214195,23 @@ the rules for defining tables; Untrusted applies the engine's limits for files f
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Detailed</maml:name>
           <maml:description>
-            <maml:para>Return a result with the error code and position instead of a Boolean.</maml:para>
+            <maml:para>Return a result with error positions and schema findings instead of a Boolean.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>JsonSchemaPath</maml:name>
+          <maml:description>
+            <maml:para>A literal FileSystem path to a local JSON Schema file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -214202,11 +214246,23 @@ the rules for defining tables; Untrusted applies the engine's limits for files f
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Detailed</maml:name>
         <maml:description>
-          <maml:para>Return a result with the error code and position instead of a Boolean.</maml:para>
+          <maml:para>Return a result with error positions and schema findings instead of a Boolean.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>JsonSchemaPath</maml:name>
+        <maml:description>
+          <maml:para>A literal FileSystem path to a local JSON Schema file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -214304,6 +214360,13 @@ the rules for defining tables; Untrusted applies the engine's limits for files f
           <maml:para></maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>Validate project settings with a local JSON Schema.</maml:title>
+        <dev:code>Test-OfficeToml ./pyproject.toml -JsonSchemaPath ./pyproject.schema.json -Detailed</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks />
   </command:command>
@@ -214320,6 +214383,8 @@ the rules for defining tables; Untrusted applies the engine's limits for files f
       <maml:para>Returns $true or $false for each input, as Test-Json does. Detailed returns a result with the error's
 diagnostic code, message, 1-based line and column, and the warnings the engine recorded while loading. Strict applies the
 specification's exact rules, and Untrusted the engine's limits for files from outside.</maml:para>
+      <maml:para>JsonSchemaPath checks every document in the stream against the specified local JSON Schema. Use Detailed
+to inspect each document result. Use Schema to select how YAML resolves scalar types.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -214327,11 +214392,23 @@ specification's exact rules, and Untrusted the engine's limits for files from ou
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Detailed</maml:name>
           <maml:description>
-            <maml:para>Return a result with the error position and the load warnings instead of a Boolean.</maml:para>
+            <maml:para>Return a result with error positions, load warnings and schema findings instead of a Boolean.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>JsonSchemaPath</maml:name>
+          <maml:description>
+            <maml:para>A literal FileSystem path to a local JSON Schema file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -214408,11 +214485,23 @@ specification's exact rules, and Untrusted the engine's limits for files from ou
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Detailed</maml:name>
           <maml:description>
-            <maml:para>Return a result with the error position and the load warnings instead of a Boolean.</maml:para>
+            <maml:para>Return a result with error positions, load warnings and schema findings instead of a Boolean.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>JsonSchemaPath</maml:name>
+          <maml:description>
+            <maml:para>A literal FileSystem path to a local JSON Schema file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -214489,11 +214578,23 @@ specification's exact rules, and Untrusted the engine's limits for files from ou
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Detailed</maml:name>
           <maml:description>
-            <maml:para>Return a result with the error position and the load warnings instead of a Boolean.</maml:para>
+            <maml:para>Return a result with error positions, load warnings and schema findings instead of a Boolean.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>JsonSchemaPath</maml:name>
+          <maml:description>
+            <maml:para>A literal FileSystem path to a local JSON Schema file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -214570,11 +214671,23 @@ specification's exact rules, and Untrusted the engine's limits for files from ou
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Detailed</maml:name>
         <maml:description>
-          <maml:para>Return a result with the error position and the load warnings instead of a Boolean.</maml:para>
+          <maml:para>Return a result with error positions, load warnings and schema findings instead of a Boolean.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>JsonSchemaPath</maml:name>
+        <maml:description>
+          <maml:para>A literal FileSystem path to a local JSON Schema file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -214710,6 +214823,13 @@ specification's exact rules, and Untrusted the engine's limits for files from ou
         <dev:code>Get-ChildItem ./deploy -Recurse -Filter *.yaml | Test-OfficeYaml -Detailed |
                 Where-Object { -not $_.IsValid } |
                 Select-Object -Property Path, Line, Column, Code, Message</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Validate a multi-document YAML file with a local JSON Schema.</maml:title>
+        <dev:code>Test-OfficeYaml ./release.yaml -JsonSchemaPath ./release.schema.json -Detailed</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -218257,6 +218377,19 @@ error is written and the document is unchanged.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Preview</maml:name>
+          <maml:description>
+            <maml:para>Return a unified diff without changing the document. An unchanged preview produces no output.
+Preview selects diff output even when PassThru is also specified.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="MergePatch">
         <maml:name>Update-OfficeToml</maml:name>
@@ -218288,6 +218421,19 @@ error is written and the document is unchanged.</maml:para>
           <maml:name>PassThru</maml:name>
           <maml:description>
             <maml:para>Return the report of added, replaced and removed paths.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Preview</maml:name>
+          <maml:description>
+            <maml:para>Return a unified diff without changing the document. An unchanged preview produces no output.
+Preview selects diff output even when PassThru is also specified.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -218347,6 +218493,19 @@ error is written and the document is unchanged.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Preview</maml:name>
+        <maml:description>
+          <maml:para>Return a unified diff without changing the document. An unchanged preview produces no output.
+Preview selects diff output even when PassThru is also specified.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -218359,6 +218518,11 @@ error is written and the document is unchanged.</maml:para>
       <command:returnValue>
         <dev:type>
           <maml:name>OfficeIMO.Toml.TomlPatchReport</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -218383,6 +218547,13 @@ error is written and the document is unchanged.</maml:para>
       <command:example>
         <maml:title>Change a setting and remove another with a merge patch.</maml:title>
         <dev:code>Update-OfficeToml -Document $document -MergePatch @{ tool = @{ ruff = @{ 'line-length' = 100; exclude = $null } } } -PassThru</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Preview the changes a patch would make to the configuration file.</maml:title>
+        <dev:code>Update-OfficeToml -Document $document -MergePatch @{ project = @{ version = '1.5.0' } } -Preview</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -219472,6 +219643,19 @@ document is unchanged. Patches address the first document of a multi-document st
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Preview</maml:name>
+          <maml:description>
+            <maml:para>Return a unified diff without changing the document. An unchanged preview produces no output.
+Preview selects diff output even when PassThru is also specified.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="MergePatch">
         <maml:name>Update-OfficeYaml</maml:name>
@@ -219503,6 +219687,19 @@ document is unchanged. Patches address the first document of a multi-document st
           <maml:name>PassThru</maml:name>
           <maml:description>
             <maml:para>Return the report of added, replaced and removed paths.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Preview</maml:name>
+          <maml:description>
+            <maml:para>Return a unified diff without changing the document. An unchanged preview produces no output.
+Preview selects diff output even when PassThru is also specified.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -219562,6 +219759,19 @@ document is unchanged. Patches address the first document of a multi-document st
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Preview</maml:name>
+        <maml:description>
+          <maml:para>Return a unified diff without changing the document. An unchanged preview produces no output.
+Preview selects diff output even when PassThru is also specified.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -219574,6 +219784,11 @@ document is unchanged. Patches address the first document of a multi-document st
       <command:returnValue>
         <dev:type>
           <maml:name>OfficeIMO.Yaml.YamlPatchReport</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -219605,6 +219820,13 @@ document is unchanged. Patches address the first document of a multi-document st
       <command:example>
         <maml:title>Override values and remove a key with a merge patch.</maml:title>
         <dev:code>Update-OfficeYaml -Document $document -MergePatch @{ image = @{ tag = '1.27.2' }; podAnnotations = $null }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Preview the changes a patch would make to the configuration file.</maml:title>
+        <dev:code>Update-OfficeYaml -Document $document -MergePatch @{ replicas = 3 } -Preview</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

@@ -5087,8 +5087,8 @@
       "synopsis": "Tests whether TOML files or text load, without changing them.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Toml/TestOfficeTomlCommand.cs",
-      "sourceLine": 21,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Toml/TestOfficeTomlCommand.cs#L21"
+      "sourceLine": 27,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Toml/TestOfficeTomlCommand.cs#L27"
     },
     {
       "name": "Test-OfficeYaml",
@@ -5096,8 +5096,8 @@
       "synopsis": "Tests whether YAML files or text load, without changing them.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Yaml/TestOfficeYamlCommand.cs",
-      "sourceLine": 21,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/TestOfficeYamlCommand.cs#L21"
+      "sourceLine": 27,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/TestOfficeYamlCommand.cs#L27"
     },
     {
       "name": "Unprotect-OfficeDocument",
@@ -5168,8 +5168,8 @@
       "synopsis": "Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live TOML document.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Toml/UpdateOfficeTomlCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Toml/UpdateOfficeTomlCommand.cs#L28"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Toml/UpdateOfficeTomlCommand.cs#L30"
     },
     {
       "name": "Update-OfficeWordField",
@@ -5204,8 +5204,8 @@
       "synopsis": "Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live YAML document.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Yaml/UpdateOfficeYamlCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/UpdateOfficeYamlCommand.cs#L28"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/UpdateOfficeYamlCommand.cs#L30"
     }
   ]
 }
