@@ -34,9 +34,11 @@ public sealed partial class PdfReadPage {
         context.ThrowIfCancellationRequested();
         bool strict = context.ImagePlacements.Count == 0;
         if (!strict && !collectLattice) return Array.Empty<PdfTableRuling>();
-        (double width, double height) = GetVisualPageSize();
+        var (pageBox, rotation, userUnit) = GetVisualMapping();
+        (double width, double height) = PdfVisualCoordinateMapper.GetVisualSize(pageBox, rotation, userUnit);
         var pageContentBudget = new PageContentBudget(this, context.CancellationToken);
-        Matrix2D transform = GetVisualPageTransform();
+        Matrix2D transform = PdfVisualCoordinateMapper.CreateTransform(pageBox, rotation, userUnit);
+        Matrix2D? inverseTransform = null;
         PdfDictionary? resources = ResolveDictionary(GetInheritedValue("Resources"));
         PdfContentSource content = GetContentStreamSequence(pageContentBudget).Source;
         if (content.Length == 0) return Array.Empty<PdfTableRuling>();
@@ -223,8 +225,10 @@ public sealed partial class PdfReadPage {
         }
 
         (double X, double Y) ToReadingPoint(double x, double y) {
-            (double X, double Y) user = PdfVisualCoordinateMapper.TransformVisualPointToUser(
-                GetPageBoundaryBox(), GetRotationDegrees(), x, y, GetEffectiveUserUnit());
+            // Both collectors use the same page mapping for every endpoint. Resolve its inverse only if
+            // a ruling actually needs to be projected.
+            Matrix2D inverse = inverseTransform ??= PdfVisualCoordinateMapper.InvertVisualTransform(transform);
+            (double X, double Y) user = inverse.Transform(x, height - y);
             return context.ReadingFrame is null ? user : context.ReadingFrame.ToFrame(user.X, user.Y);
         }
     }
