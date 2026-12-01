@@ -67,6 +67,16 @@ public sealed class WordUntypedMarkupWalks {
         Assert.Equal("Body", Assert.IsType<WordParagraph>(element).Text);
     }
 
+    [Fact]
+    public void ABlockContentControlInAParagraphIsNotReadAsAnInlineControl() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("Body");
+        paragraph._paragraph.AppendChild(new W.SdtBlock(new W.SdtProperties(new W.Tag { Val = "block" }), new W.SdtContentBlock()));
+
+        Assert.DoesNotContain(document.Sections[0].Paragraphs, p => p.IsStructuredDocumentTag);
+        Assert.Equal("Body", Assert.Single(document.Sections[0].Paragraphs).Text);
+    }
+
     [Theory]
     [InlineData("rPr")]
     [InlineData("pPr")]

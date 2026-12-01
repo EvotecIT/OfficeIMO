@@ -250,6 +250,7 @@ namespace OfficeIMO.Word {
                             // Comment range anchors are structural; the visible final-view marker is carried by CommentReference.
                             break;
                         case "sdt":
+                            if (!WordConverterNodes.IsInlineContentControl(element)) break;
                             if (splitPaginationMarkers && ProcessInlineContentControl(element, hyperlinkContext)) {
                                 return;
                             }
