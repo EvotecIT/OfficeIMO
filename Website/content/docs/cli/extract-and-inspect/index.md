@@ -1,6 +1,6 @@
 ---
 title: "Extract and Inspect Documents"
-description: "Extract Markdown or JSON from documents and folders with officeimo read, inspect files as JSON, read workbook schemas and query YAML, JSON and TOML."
+description: "Extract Markdown or JSON from documents, inspect files and workbook schemas, query structured data, and validate or patch YAML and TOML."
 layout: docs
 ---
 
@@ -123,6 +123,24 @@ officeimo query manifests.yaml '$[?(@.kind == "Service")].metadata.name' --forma
 One query grammar reads all three formats. A path such as `spec.replicas` or `package[0].name` selects one value; `*` and `[*]` select every value or item, `..name` finds a key at any depth, `[-1]` counts from the end, and `[?(...)]` keeps the items whose condition holds: `==`, `!=`, `<`, `<=`, `>`, `>=` between `@` paths and literals, a bare `@.key` to test that a key exists, and `&&`, `||`, `!` and parentheses. Numbers compare as numbers, so `@.port == 8080` matches `port: 8080` but not `port: "8080"`. In a multi-document YAML stream, `$[*]` or `$[?(...)]` picks documents.
 
 The text output has one line per match: the path, the `line:column` where the value starts, and the value, with collections as compact JSON. `--format json` writes an array of `path`, `line`, `column`, `kind` and `value`. Every path selects the same node again with `YamlDocument.Select` or `TomlDocument.Select`. The format follows the extension (`.yaml`, `.yml`, `.json`, `.toml`); `--input-format` overrides it.
+
+## Validate and patch YAML and TOML
+
+Use a local JSON Schema to check a TOML file or every document in a YAML stream.
+
+```shell
+officeimo config validate values.yaml --schema values.schema.json --format json
+officeimo config validate settings.toml --schema settings.schema.json
+```
+
+To change a value, put an RFC 6902 JSON Patch in a file. For example, `set-port.json` can contain `[{"op":"replace","path":"/server/port","value":8443}]` for a TOML file with an existing `port` under `[server]`.
+
+```shell
+officeimo config patch settings.toml --patch set-port.json --schema settings.schema.json
+officeimo config patch settings.toml --patch set-port.json --schema settings.schema.json --write
+```
+
+The first command prints a unified diff without writing. Add `--write` to save the change after validation. The write fails if the input changed after the command read it. Use `--merge` for JSON Merge Patch. Patch paths address the first document in a YAML stream. When you supply `--schema`, every resulting document must pass validation before the command shows or saves the patch.
 
 ## Mail data
 
