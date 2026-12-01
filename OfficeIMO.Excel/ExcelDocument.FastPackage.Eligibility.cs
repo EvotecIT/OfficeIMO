@@ -63,6 +63,21 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
+            var attributes = new List<OfficeXmlAttribute>();
+            OfficeXmlNode dimension = worksheet.Child(spreadsheet, "dimension");
+            OfficeXmlNode columns = worksheet.Child(spreadsheet, "cols");
+            if (worksheet.HasAttributes || grid.Root.HasAttributes || columns.HasAttributes
+                || HasUnsupportedFastSaveAttributes(dimension, attributes, DimensionAttributes)) {
+                skipReason = "Worksheet contains attributes outside the simple writer surface.";
+                return false;
+            }
+            foreach (OfficeXmlNode column in columns.Children(spreadsheet, "col")) {
+                if (HasUnsupportedFastSaveAttributes(column, attributes, ColumnAttributes)) {
+                    skipReason = "Worksheet contains column formatting outside the simple writer surface.";
+                    return false;
+                }
+            }
+
             foreach (OfficeXmlNode child in worksheet.Children()) {
                 if (child.NamespaceId != spreadsheet || IsMaterializedUnknownElement(child)
                     || !SimpleWorksheetElements.Contains(child.LocalName) && !(allowDrawings && child.LocalName == "drawing")) {
@@ -123,7 +138,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (ExcelGridRow row in grid.Rows) {
-                if (!IsSimpleRow(row)) {
+                if (row.CustomFormat == true || row.StyleIndex != null || HasUnsupportedFastSaveAttributes(row.Markup, attributes, RowAttributes)) {
                     skipReason = "Worksheet contains row formatting outside the simple writer surface.";
                     return false;
                 }
@@ -141,6 +156,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 foreach (ExcelGridCell cell in row.MarkupCells) {
+                    if (HasUnsupportedFastSaveAttributes(cell.Markup, attributes, CellAttributes)) {
+                        skipReason = "Worksheet contains cell attributes outside the simple writer surface.";
+                        return false;
+                    }
                     foreach (OfficeXmlNode child in cell.Markup.Children()) {
                         if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
                             || child.LocalName is not ("f" or "v" or "is")
@@ -214,19 +233,22 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool IsSimpleRow(ExcelGridRow row) {
-            foreach (var attribute in row.Markup.Attributes()) {
-                if (!string.Equals(attribute.LocalName, "r", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "hidden", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "ht", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "customHeight", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "outlineLevel", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "collapsed", StringComparison.Ordinal)) {
-                    return false;
-                }
-            }
+        private static readonly HashSet<string> DimensionAttributes = new(StringComparer.Ordinal) { "ref" };
+        private static readonly HashSet<string> RowAttributes = new(StringComparer.Ordinal) {
+            "r", "hidden", "ht", "customHeight", "outlineLevel", "collapsed"
+        };
+        private static readonly HashSet<string> ColumnAttributes = new(StringComparer.Ordinal) {
+            "min", "max", "width", "bestFit", "customWidth", "hidden", "style", "outlineLevel", "collapsed", "phonetic"
+        };
+        private static readonly HashSet<string> CellAttributes = new(StringComparer.Ordinal) { "r", "s", "t" };
 
-            return row.CustomFormat != true && row.StyleIndex == null;
+        private static bool HasUnsupportedFastSaveAttributes(OfficeXmlNode node, List<OfficeXmlAttribute> attributes, ISet<string> allowed) {
+            attributes.Clear();
+            node.CollectAttributes(attributes);
+            foreach (OfficeXmlAttribute attribute in attributes) {
+                if (attribute.NamespaceUri.Length != 0 || !allowed.Contains(attribute.LocalName)) return true;
+            }
+            return false;
         }
     }
 }
