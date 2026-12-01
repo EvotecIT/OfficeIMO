@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
         /// level or visibility therefore states the default width explicitly, without <c>customWidth</c>.
         /// </remarks>
         internal double GetDefaultStoredColumnWidth() {
-            OfficeXmlNode format = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr");
+            OfficeXmlNode format = WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr");
             if (ReadLayoutDouble(format, "defaultColWidth") is double configured && configured > 0D) {
                 return configured;
             }
@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private void ChangeDefaultColumnWidth(Action change) {
             change();
-            OfficeXmlNode columns = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
+            OfficeXmlNode columns = WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
             if (columns.IsNone) return;
 
             double current = GetDefaultStoredColumnWidth();
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
         }
 
         private OfficeXmlNode GetWorksheetColumns(bool insertAtStart = true) {
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             OfficeXmlNode columns = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
             if (columns.Exists) return columns;
 

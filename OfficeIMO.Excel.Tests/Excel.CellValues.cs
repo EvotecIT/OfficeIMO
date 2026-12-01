@@ -396,11 +396,9 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(5, 1).SetValue("Later");
                 sheet.Cell(2, 1).SetValue("Target");
 
-                WorksheetPart wsPart = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First();
-                SheetData sheetData = wsPart.Worksheet.GetFirstChild<SheetData>()!;
-                Row row2 = sheetData.Elements<Row>().First(row => row.RowIndex?.Value == 2U);
-                row2.Remove();
-                sheetData.Append(row2);
+                ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
+                ExcelGridRow row2 = grid.Rows.Single(row => row.RowIndex == 2U);
+                grid.Append(row2);
 
                 Assert.True(sheet.TryGetCellText(5, 1, out _));
                 Assert.True(sheet.TryGetCellText(2, 1, out var text));
@@ -422,10 +420,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 3).SetValue("Later");
                 sheet.Cell(1, 1).SetValue("Target");
 
-                WorksheetPart wsPart = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First();
-                Row row1 = wsPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().First(row => row.RowIndex?.Value == 1U);
-                Cell cellA1 = row1.Elements<Cell>().First(cell => cell.CellReference?.Value == "A1");
-                cellA1.Remove();
+                ExcelGridRow row1 = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
+                ExcelGridCell cellA1 = row1.Cells().Single(cell => cell.Reference == "A1");
                 row1.Append(cellA1);
 
                 Assert.True(sheet.TryGetCellText(1, 3, out _));
@@ -532,7 +528,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_FindFirst_UsesFreshWorksheetStateAfterDirectOpenXmlMutation() {
+        public void Test_FindFirst_UsesFreshWorksheetStateAfterGridMutation() {
             string filePath = Path.Combine(_directoryWithFiles, "CellValuesFindFirstDirectMutation.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
@@ -543,20 +539,20 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("A2", sheet.FindFirst("Beta"));
                 Assert.Null(sheet.FindFirst("Gamma"));
 
-                var worksheet = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First().Worksheet;
-                var betaCell = worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A2");
-                betaCell.DataType = CellValues.InlineString;
-                betaCell.CellValue = null;
-                betaCell.InlineString = new InlineString(new Text("Delta"));
+                ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
+                ExcelGridCell betaCell = sheet.TryGetExistingCell(2, 1)!;
+                betaCell.ValueText = null;
+                betaCell.ValueType = ExcelCellValueType.InlineString;
+                betaCell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text("Delta")).OuterXml);
 
-                var sheetData = worksheet.GetFirstChild<SheetData>()!;
-                var row = new Row { RowIndex = 3 };
-                row.Append(new Cell {
-                    CellReference = "A3",
-                    DataType = CellValues.InlineString,
-                    InlineString = new InlineString(new Text("Gamma"))
+                ExcelGridRow row = grid.AppendRow();
+                row.RowIndex = 3U;
+                row.Append(new ExcelGridCell {
+                    Reference = "A3",
+                    ValueType = ExcelCellValueType.InlineString,
+                    InlineString = ExcelGridMarkup.Parse(new InlineString(new Text("Gamma")).OuterXml)
                 });
-                sheetData.Append(row);
+                sheet.MarkRequiresSavePreparation();
 
                 Assert.Null(sheet.FindFirst("Beta"));
                 Assert.Equal("A2", sheet.FindFirst("Delta"));
@@ -623,20 +619,18 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                var worksheet = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First().Worksheet;
-                var sheetData = worksheet.GetFirstChild<SheetData>()!;
-                var row = new Row { RowIndex = 1 };
-                row.Append(new Cell {
-                    CellReference = "A1",
-                    DataType = CellValues.InlineString,
-                    InlineString = new InlineString(new Text("Status New"))
+                ExcelGridRow row = sheet.GetWorksheetGridIncludingPendingCells().AppendRow();
+                row.RowIndex = 1U;
+                row.Append(new ExcelGridCell {
+                    Reference = "A1",
+                    ValueType = ExcelCellValueType.InlineString,
+                    InlineString = ExcelGridMarkup.Parse(new InlineString(new Text("Status New")).OuterXml)
                 });
-                row.Append(new Cell {
-                    CellReference = "B1",
-                    DataType = CellValues.InlineString,
-                    InlineString = new InlineString(new Run(new Text("Status ")), new Run(new Text("New")))
+                row.Append(new ExcelGridCell {
+                    Reference = "B1",
+                    ValueType = ExcelCellValueType.InlineString,
+                    InlineString = ExcelGridMarkup.Parse(new InlineString(new Run(new Text("Status ")), new Run(new Text("New"))).OuterXml)
                 });
-                sheetData.Append(row);
 
                 Assert.Equal(2, sheet.ReplaceAll("new", "Processed"));
                 Assert.True(sheet.TryGetCellText(1, 1, out var first));
@@ -657,21 +651,19 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                var worksheet = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First().Worksheet;
-                var sheetData = worksheet.GetFirstChild<SheetData>()!;
-                var row = new Row { RowIndex = 1 };
-                var cell = new Cell {
-                    CellReference = "A1",
-                    DataType = CellValues.String,
-                    CellFormula = new CellFormula("CONCAT(\"ReviewTarget\",\"\")")
+                ExcelGridRow row = sheet.GetWorksheetGridIncludingPendingCells().AppendRow();
+                row.RowIndex = 1U;
+                var cell = new ExcelGridCell {
+                    Reference = "A1",
+                    ValueType = ExcelCellValueType.String,
+                    CellFormula = new ExcelGridFormula("CONCAT(\"ReviewTarget\",\"\")")
                 };
                 row.Append(cell);
-                sheetData.Append(row);
 
                 Assert.Equal(0, sheet.ReplaceAll("ReviewTarget", "Changed"));
-                Assert.Equal(CellValues.String, cell.DataType!.Value);
+                Assert.Equal(ExcelCellValueType.String, cell.ValueType);
                 Assert.Equal("CONCAT(\"ReviewTarget\",\"\")", cell.CellFormula!.Text);
-                Assert.Null(cell.CellValue);
+                Assert.Null(cell.ValueText);
                 document.Save();
             }
 
@@ -686,21 +678,19 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                var worksheet = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.First().Worksheet;
-                var sheetData = worksheet.GetFirstChild<SheetData>()!;
-                var row = new Row { RowIndex = 1 };
-                var cell = new Cell {
-                    CellReference = "A1",
-                    CellFormula = new CellFormula("CONCAT(\"ReviewTarget\",\"\")")
+                ExcelGridRow row = sheet.GetWorksheetGridIncludingPendingCells().AppendRow();
+                row.RowIndex = 1U;
+                var cell = new ExcelGridCell {
+                    Reference = "A1",
+                    CellFormula = new ExcelGridFormula("CONCAT(\"ReviewTarget\",\"\")")
                 };
                 row.Append(cell);
-                sheetData.Append(row);
 
                 Assert.True(sheet.TryGetCellText(1, 1, out string? text));
                 Assert.Equal("CONCAT(\"ReviewTarget\",\"\")", text);
                 Assert.Equal(0, sheet.ReplaceAll("ReviewTarget", "Changed"));
                 Assert.Equal("CONCAT(\"ReviewTarget\",\"\")", cell.CellFormula!.Text);
-                Assert.Null(cell.CellValue);
+                Assert.Null(cell.ValueText);
                 document.Save();
             }
 

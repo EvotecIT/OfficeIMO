@@ -408,7 +408,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool HasWorksheetAutoFilter(ExcelSheet sheet) {
-            return sheet.WorksheetPart.Worksheet?.Elements<AutoFilter>().Any() == true;
+            return sheet.WorksheetRoot?.Elements<AutoFilter>().Any() == true;
         }
 
         private static bool SupportsDefinedNamePayload(string name, byte[] formula, out string? reason) {

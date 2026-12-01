@@ -39,7 +39,8 @@ namespace OfficeIMO.Excel {
             return new ExcelSheet(this, _spreadSheetDocument, sheetElement);
         }
 
-        private void ResetWorksheetForDirectDataSetMaterialization(WorksheetPart worksheetPart) {
+        private void ResetWorksheetForDirectDataSetMaterialization(ExcelSheet sheet) {
+            WorksheetPart worksheetPart = sheet.WorksheetPart;
             foreach (var tablePart in worksheetPart.TableDefinitionParts.ToList()) {
                 string? tableName = tablePart.Table?.Name?.Value;
                 if (!string.IsNullOrWhiteSpace(tableName)) {
@@ -50,7 +51,7 @@ namespace OfficeIMO.Excel {
                 worksheetPart.DeletePart(tablePart);
             }
 
-            worksheetPart.Worksheet = new Worksheet(ExcelSheet.CreateDefaultSheetViews(), new SheetData());
+            sheet.ResetWorksheet(new Worksheet(ExcelSheet.CreateDefaultSheetViews(), new SheetData()));
         }
 
         private bool TryWriteDirectDataSetPackage(
@@ -453,7 +454,8 @@ namespace OfficeIMO.Excel {
                         break;
                     case SheetDimension:
                         break;
-                    case SheetData sheetData:
+                    case SheetData:
+                        ExcelWorksheetGrid sheetData = sheet.GetOrCreateSheetData();
                         rowAttributes = bufferedSheet ? CaptureDirectRowAttributes(sheetData) : null;
                         if (!TryCaptureDirectWorksheetOverlayCells(sheet, sheetModel, sheetData, _spreadSheetDocument.WorkbookPart?.WorkbookStylesPart?.Stylesheet, allowUnsupportedOverlayStyles, out overlayCells, out skipReason)) {
                             return false;
@@ -556,17 +558,17 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static IReadOnlyDictionary<int, string>? CaptureDirectRowAttributes(SheetData sheetData) {
+        private static IReadOnlyDictionary<int, string>? CaptureDirectRowAttributes(ExcelWorksheetGrid sheetData) {
             Dictionary<int, string>? rows = null;
-            foreach (Row row in sheetData.Elements<Row>()) {
+            foreach (ExcelGridRow row in sheetData.Rows) {
                 string? text = null;
-                foreach (OpenXmlAttribute attribute in row.GetAttributes()) {
+                foreach (var attribute in row.Markup.Attributes()) {
                     if (attribute.LocalName != "r" && attribute.LocalName != "spans") {
                         text += " " + attribute.LocalName + "=\"" + EscapeXmlAttribute(attribute.Value ?? string.Empty) + "\"";
                     }
                 }
 
-                if (text != null && row.RowIndex?.Value is uint rowIndex) {
+                if (text != null && row.RowIndex is uint rowIndex) {
                     (rows ??= new Dictionary<int, string>())[(int)rowIndex] = text;
                 }
             }
@@ -577,7 +579,7 @@ namespace OfficeIMO.Excel {
         private static bool TryCaptureDirectWorksheetOverlayCells(
             ExcelSheet sheet,
             DirectDataSetSheetModel sheetModel,
-            SheetData sheetData,
+            ExcelWorksheetGrid sheetData,
             Stylesheet? stylesheet,
             bool allowUnsupportedOverlayStyles,
             out IReadOnlyList<DirectOverlayCell> overlayCells,
@@ -588,11 +590,11 @@ namespace OfficeIMO.Excel {
             List<DirectOverlayCell>? cells = null;
             Dictionary<uint, DirectOverlayStyleResolution>? styleResolutionCache = null;
             int nextRowIndex = 1;
-            foreach (var row in sheetData.Elements<Row>()) {
-                int rowIndex = row.RowIndex?.Value is uint explicitRow ? checked((int)explicitRow) : nextRowIndex;
+            foreach (var row in sheetData.Rows) {
+                int rowIndex = row.RowIndex is uint explicitRow ? checked((int)explicitRow) : nextRowIndex;
                 nextRowIndex = checked(rowIndex + 1);
                 int nextColumnIndex = 1;
-                foreach (var cell in row.Elements<Cell>()) {
+                foreach (var cell in row.Cells()) {
                     if (!TryGetCellCoordinates(cell, rowIndex, nextColumnIndex, out int cellRow, out int cellColumn)) {
                         continue;
                     }
@@ -615,7 +617,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     cells ??= new List<DirectOverlayCell>();
-                    cells.Add(new DirectOverlayCell(cellRow, cellColumn, value, cell.StyleIndex?.Value, numberFormat));
+                    cells.Add(new DirectOverlayCell(cellRow, cellColumn, value, cell.StyleIndex, numberFormat));
                 }
             }
 
@@ -625,12 +627,12 @@ namespace OfficeIMO.Excel {
 
         private static bool TryResolveDirectOverlayNumberFormat(
             Stylesheet? stylesheet,
-            Cell cell,
+            ExcelGridCell cell,
             bool allowUnsupportedOverlayStyles,
             ref Dictionary<uint, DirectOverlayStyleResolution>? styleResolutionCache,
             out string? numberFormat) {
             numberFormat = null;
-            if (cell.StyleIndex?.Value is not uint styleIndex) {
+            if (cell.StyleIndex is not uint styleIndex) {
                 return true;
             }
 
@@ -695,10 +697,10 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool TryGetCellCoordinates(Cell cell, int fallbackRow, int fallbackColumn, out int row, out int column) {
+        private static bool TryGetCellCoordinates(ExcelGridCell cell, int fallbackRow, int fallbackColumn, out int row, out int column) {
             row = 0;
             column = 0;
-            string? reference = cell.CellReference?.Value;
+            string? reference = cell.Reference;
             if (!string.IsNullOrWhiteSpace(reference)) {
                 try {
                     (row, column) = ExcelA1.ParseCellRef(reference!);
@@ -713,37 +715,35 @@ namespace OfficeIMO.Excel {
             return row > 0 && column > 0;
         }
 
-        private static object? ReadDirectOverlayCellValue(ExcelSheet sheet, Cell cell) {
+        private static object? ReadDirectOverlayCellValue(ExcelSheet sheet, ExcelGridCell cell) {
             if (cell.CellFormula != null) {
-                return new DirectFormulaCellValue(cell.CellFormula.Text ?? string.Empty, cell.CellFormula.OuterXml, cell.CellValue?.Text);
+                return new DirectFormulaCellValue(cell.CellFormula.Text ?? string.Empty, Utf8NoBom.GetString(cell.CellFormula.Markup.OuterXmlPreservingMarkup()), cell.ValueText);
             }
 
-            string? text = cell.CellValue?.Text;
-            var dataType = cell.DataType?.Value;
-            if (dataType == CellValues.Boolean) {
+            string? text = cell.ValueText;
+            var dataType = cell.ValueType;
+            if (dataType == ExcelCellValueType.Boolean) {
                 return string.Equals(text, "1", StringComparison.Ordinal)
                        || string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
             }
 
-            if (dataType == null || dataType == CellValues.Number) {
+            if (dataType == null || dataType == ExcelCellValueType.Number) {
                 if (!string.IsNullOrWhiteSpace(text)) {
-                    return new DirectTypedCellValue(cell.DataType?.InnerText ?? "n", text);
+                    return new DirectTypedCellValue(cell.ValueType?.ToOpenXmlToken() ?? "n", text);
                 }
 
                 return text;
             }
 
-            if (dataType == CellValues.Error || dataType == CellValues.Date || dataType == CellValues.InlineString) {
-                string dataTypeText = cell.DataType?.InnerText
-                                      ?? (dataType == CellValues.Error
+            if (dataType == ExcelCellValueType.Error || dataType == ExcelCellValueType.Date || dataType == ExcelCellValueType.InlineString) {
+                string dataTypeText = cell.ValueType?.ToOpenXmlToken()
+                                      ?? (dataType == ExcelCellValueType.Error
                                           ? "e"
-                                          : dataType == CellValues.Date
+                                          : dataType == ExcelCellValueType.Date
                                               ? "d"
                                               : "inlineStr");
-                string? inlineXml = cell.InlineString == null ? null
-                    : cell.InlineString.InnerText.IndexOf('\r') >= 0
-                        ? ExcelXmlPartWriter.SerializePreservingLineEndings(cell.InlineString.WriteTo)
-                        : cell.InlineString.OuterXml;
+                string? inlineXml = cell.InlineString.Exists
+                    ? Utf8NoBom.GetString(cell.InlineString.OuterXmlPreservingMarkup()) : null;
                 return new DirectTypedCellValue(dataTypeText, text, inlineXml);
             }
 

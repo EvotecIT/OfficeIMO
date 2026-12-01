@@ -298,8 +298,28 @@ namespace OfficeIMO.Excel {
                 skipReason = "Part '" + part.Uri + "' contains unknown Open XML elements.";
                 return false;
             }
+            if (part is WorksheetPart worksheet
+                && ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)
+                && HasUnknownGridElements(grid)) {
+                skipReason = "Part '" + part.Uri + "' contains unknown Open XML elements.";
+                return false;
+            }
 
             return true;
+        }
+
+        private static bool HasUnknownGridElements(ExcelWorksheetGrid grid) {
+            const int spreadsheet = Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
+            if (ExcelGridMarkup.ChildCount(grid.Root) != grid.Rows.Count) return true;
+            foreach (ExcelGridRow row in grid.Rows) {
+                if (ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count) return true;
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    foreach (var element in cell.Markup.Children()) {
+                        if (element.NamespaceId != spreadsheet || element.LocalName is not ("f" or "v" or "is" or "extLst")) return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private static bool TryCopyRawSupportedPart(OpenXmlPart part, string path, out ExtendedPartModel model) {

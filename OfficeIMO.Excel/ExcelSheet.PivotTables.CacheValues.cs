@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel {
         private PivotFieldValue GetPivotFieldValue(int row, int column, ExcelPivotGrouping? grouping) {
             string text = TryGetCellText(row, column, out string cellText) ? cellText : string.Empty;
             var cell = TryGetExistingCell(row, column);
-            if (cell?.DataType?.Value == CellValues.Error)
+            if (cell?.ValueType == ExcelCellValueType.Error)
                 return PivotFieldValue.FromError(text);
             if (string.IsNullOrEmpty(text)) {
                 return PivotFieldValue.Blank();
@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (snapshot.Value is double number) {
-                if (TryGetPivotDateValueFromStyle(cell?.StyleIndex?.Value, number, out var styledDate)) {
+                if (TryGetPivotDateValueFromStyle(cell?.StyleIndex, number, out var styledDate)) {
                     return PivotFieldValue.FromDate(grouping == null
                         ? ExcelPivotCacheDateCodec.FromSerial(number, _excelDocument.DateSystem) : styledDate);
                 }
@@ -65,7 +65,7 @@ namespace OfficeIMO.Excel {
         internal bool IsPivotDateSourceValue(int row, int column) {
             ExcelCellData snapshot = GetCellValueSnapshot(row, column);
             return snapshot.Value is double serial
-                && TryGetPivotDateValueFromStyle(TryGetExistingCell(row, column)?.StyleIndex?.Value, serial, out _);
+                && TryGetPivotDateValueFromStyle(TryGetExistingCell(row, column)?.StyleIndex, serial, out _);
         }
 
         private PivotFieldValue GetPivotFieldValue(object? value) {

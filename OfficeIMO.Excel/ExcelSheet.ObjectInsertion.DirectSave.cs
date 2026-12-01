@@ -139,17 +139,21 @@ namespace OfficeIMO.Excel {
             }
 
             return ReadWorksheetObject(worksheet => {
-                foreach (OfficeXmlNode child in worksheet.Children()) {
-                    if (child.Is(WorksheetMarkup, "sheetViews") && IsNeutralSheetViews(child)) continue;
-                    if (!child.Is(WorksheetMarkup, "sheetData")) return false;
-
-                    foreach (OfficeXmlNode row in child.Children(WorksheetMarkup, "row")) {
-                        if (row.Child(WorksheetMarkup, "c").Exists) return false;
-                    }
+                if (!IsNeutralDirectTabularWorksheet(worksheet)) return false;
+                foreach (OfficeXmlNode row in worksheet.Child(WorksheetMarkup, "sheetData").Children(WorksheetMarkup, "row")) {
+                    if (row.Child(WorksheetMarkup, "c").Exists) return false;
                 }
-
                 return true;
-            }, includePendingCells: true);
+            }, includePendingCells: true,
+                readGrid: grid => IsNeutralDirectTabularWorksheet(grid.Metadata) && !grid.Rows.Any(RowHasCells));
+        }
+
+        private static bool IsNeutralDirectTabularWorksheet(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (child.Is(WorksheetMarkup, "sheetViews") && IsNeutralSheetViews(child)) continue;
+                if (!child.Is(WorksheetMarkup, "sheetData")) return false;
+            }
+            return true;
         }
 
         private bool IsOnlyVisibleWorksheetWithoutParts() {

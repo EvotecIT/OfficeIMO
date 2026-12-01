@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (child is not SheetData sheetData) {
+                if (child is not SheetData) {
                     return false;
                 }
 
@@ -134,7 +134,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                if (!TryReadHeadersIfSheetDataContainsOnlyHeaderRow(sheetData, columnCount, out headers)) {
+                if (!TryReadHeadersIfSheetDataContainsOnlyHeaderRow(GetOrCreateSheetData(), columnCount, out headers)) {
                     return false;
                 }
 
@@ -144,12 +144,12 @@ namespace OfficeIMO.Excel {
             return foundSheetData;
         }
 
-        private bool TryReadHeadersIfSheetDataContainsOnlyHeaderRow(SheetData sheetData, int columnCount, out string[] headers) {
+        private bool TryReadHeadersIfSheetDataContainsOnlyHeaderRow(ExcelWorksheetGrid sheetData, int columnCount, out string[] headers) {
             headers = new string[columnCount];
-            Row? headerRow = null;
-            foreach (var row in sheetData.Elements<Row>()) {
+            ExcelGridRow? headerRow = null;
+            foreach (var row in sheetData.Rows) {
                 if (row.RowIndex == null || row.RowIndex.Value != 1U) {
-                    if (row.Elements<Cell>().Any()) {
+                    if (row.Cells().Any()) {
                         return false;
                     }
 
@@ -171,13 +171,13 @@ namespace OfficeIMO.Excel {
                 ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 : null;
             int cellCount = 0;
-            foreach (var cell in headerRow.Elements<Cell>()) {
+            foreach (var cell in headerRow.Cells()) {
                 cellCount++;
                 if (cellCount > columnCount) {
                     return false;
                 }
 
-                string? reference = cell.CellReference?.Value;
+                string? reference = cell.Reference;
                 if (string.IsNullOrEmpty(reference)
                     || ExcelA1.ParseColumnIndexFromCellReferenceFast(reference) != cellCount) {
                     return false;

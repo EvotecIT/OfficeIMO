@@ -1,3 +1,6 @@
+using System.Text;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -69,7 +72,7 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
             bool preserveFormula = existed && exists && previous!.CacheMetadata == current!.CacheMetadata
                 && (previous.IsFormula && current.IsFormula || previous.Text == current.Text && previous.Kind == current.Kind);
             bool cacheOnly = preserveFormula && previous!.IsFormula && previous.Style == current!.Style;
-            edits.Add(new LegacyXlsCellEdit(name, key.Item2, exists ? (Cell)current!.Cell.CloneNode(true) : null,
+            edits.Add(new LegacyXlsCellEdit(name, key.Item2, exists ? (ExcelGridCell)current!.Cell.Clone() : null,
                 cacheOnly, preserveFormula, existed && exists && previous!.Style == current!.Style));
             if (!existed || !exists || previous!.Metadata != current!.Metadata || previous.Style != current.Style || previous.IsFormula || current.IsFormula || current.Formatting.Length != 0) { literalOnly = false; continue; }
             var change = new LegacyXlsLiteralEdit(name, key.Item2, current.Text, current.Kind);
@@ -81,9 +84,9 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
     }
 
     private static string CaptureCalculation(ExcelDocument document) => (document.WorkbookRoot.CalculationProperties?.OuterXml ?? string.Empty)
-        + string.Join("\0", document.Sheets.Where(sheet => sheet.WorksheetPart.Worksheet?.GetFirstChild<SheetCalculationProperties>() != null)
+        + string.Join("\0", document.Sheets.Where(sheet => sheet.WorksheetRoot?.GetFirstChild<SheetCalculationProperties>() != null)
             .OrderBy(sheet => sheet.WorksheetPart.Uri.OriginalString, StringComparer.Ordinal)
-            .Select(sheet => sheet.WorksheetPart.Uri.OriginalString + sheet.WorksheetPart.Worksheet!.GetFirstChild<SheetCalculationProperties>()!.OuterXml));
+            .Select(sheet => sheet.WorksheetPart.Uri.OriginalString + sheet.WorksheetRoot.GetFirstChild<SheetCalculationProperties>()!.OuterXml));
 
     // Compare values rather than a dirty flag: import can populate pending properties before this baseline.
     private static string CaptureCustomProperties(ExcelDocument document) => string.Join("\0",
@@ -103,10 +106,12 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
             var part = queue.Dequeue(); if (!visited.Add(part)) continue;
             foreach (var item in part.Parts) queue.Enqueue(item.OpenXmlPart);
             if (part is SharedStringTablePart or WorkbookStylesPart) continue;
+            ExcelWorksheetGrid? grid = part is WorksheetPart sheetPart
+                ? document.GetWorksheetForPart(sheetPart).GetOrCreateSheetData() : null;
             OpenXmlElement? root = part.RootElement;
             result.Add(part.Uri.OriginalString, ExcelPackagePartFingerprint.Compute(part,
                 writeContent: root == null ? null : writer => {
-                    if (root is Worksheet worksheet) WriteWorksheetMetadata(writer, worksheet, cancellationToken, renames);
+                    if (root is Worksheet worksheet) WriteWorksheetMetadata(writer, worksheet, grid!, cancellationToken, renames);
                     else if (root is Workbook workbook) {
                         var copy = (Workbook)NormalizeReferences(workbook, renames);
                         copy.Sheets = null; copy.DefinedNames = null; copy.CalculationProperties = null; copy.WriteTo(writer);
@@ -116,18 +121,26 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
         return result;
     }
 
-    private static void WriteWorksheetMetadata(XmlWriter writer, Worksheet worksheet, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? renames) {
+    private static void WriteWorksheetMetadata(XmlWriter writer, Worksheet worksheet, ExcelWorksheetGrid grid, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? renames) {
         writer.WriteStartElement("worksheetSnapshot"); WriteAttributes(writer, worksheet, false);
         foreach (var child in worksheet.ChildElements) {
             if (child is SheetCalculationProperties) continue;
             if (child is not SheetData data) { NormalizeReferences(child, renames).WriteTo(writer); continue; }
             writer.WriteStartElement("data"); WriteAttributes(writer, data, false);
-            foreach (var row in data.ChildElements) {
+            foreach (ExcelGridRow row in grid.Rows) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (row is not Row typedRow) { row.WriteTo(writer); continue; }
-                var metadata = (Row)typedRow.CloneNode(true);
-                metadata.RemoveAllChildren<Cell>(); metadata.RowIndex = null; metadata.Spans = null;
-                if (metadata.HasAttributes || metadata.HasChildren) { metadata.RowIndex = typedRow.RowIndex?.Value; metadata.WriteTo(writer); }
+                OfficeXmlNode metadata = row.Markup.Clone();
+                for (OfficeXmlNode childNode = metadata.FirstChild; childNode.Exists;) {
+                    OfficeXmlNode next = childNode.NextSibling;
+                    if (childNode.Is(OfficeXmlNamespaces.SpreadsheetML, "c")) childNode.Remove();
+                    childNode = next;
+                }
+                metadata.RemoveAttribute("r");
+                metadata.RemoveAttribute("spans");
+                if (metadata.HasAttributes || metadata.FirstChild.Exists) {
+                    metadata.SetUInt32Attribute("r", row.RowIndex);
+                    writer.WriteRaw(Encoding.UTF8.GetString(metadata.OuterXmlPreservingMarkup()));
+                }
             }
             writer.WriteEndElement();
         }
@@ -150,31 +163,34 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
         var styles = new Dictionary<uint, string>();
         string Style(uint index) { if (!styles.TryGetValue(index, out var value)) styles.Add(index, value = CaptureStyle(document, index)); return value; }
         foreach (var sheet in document.Sheets)
-            foreach (var cell in sheet.WorksheetPart.Worksheet!.Descendants<Cell>()) {
+            foreach (var cell in ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())) {
                 cancellationToken.ThrowIfCancellationRequested();
-                LegacyXlsWritePreflight.ValidateCellScalars(sheet, OfficeXmlNode.FromSdk(cell));
-                string address = cell.CellReference?.Value ?? throw new NotSupportedException("Native XLS preservation requires explicit cell addresses.");
-                var type = cell.DataType?.Value;
-                string kind = type == CellValues.SharedString || type == CellValues.InlineString || type == CellValues.String ? "text"
-                    : type == CellValues.Boolean ? "boolean" : type == CellValues.Error ? "error" : type == CellValues.Date ? "date" : "number";
-                cells.Add((sheet.WorksheetPart.Uri.OriginalString, address), new CellValueSnapshot(type == CellValues.SharedString && int.TryParse(cell.CellValue?.Text, out int stringIndex) ? sharedText.Get(stringIndex) ?? string.Empty : sheet.GetCellText(cell), kind, cell.CellFormula != null, GetTextFormatting(cell, sharedItems, formats), CaptureCellMetadata((Cell)NormalizeReferences(cell, renames)), Style(cell.StyleIndex?.Value ?? 0), cell, sheet.Name, CaptureFormulaCacheMetadata((Cell)NormalizeReferences(cell, renames))));
+                LegacyXlsWritePreflight.ValidateCellScalars(sheet, cell.Markup);
+                string address = cell.Reference ?? throw new NotSupportedException("Native XLS preservation requires explicit cell addresses.");
+                var type = cell.ValueType;
+                string kind = type == ExcelCellValueType.SharedString || type == ExcelCellValueType.InlineString || type == ExcelCellValueType.String ? "text"
+                    : type == ExcelCellValueType.Boolean ? "boolean" : type == ExcelCellValueType.Error ? "error" : type == ExcelCellValueType.Date ? "date" : "number";
+                cells.Add((sheet.WorksheetPart.Uri.OriginalString, address), new CellValueSnapshot(type == ExcelCellValueType.SharedString && int.TryParse(cell.ValueText, out int stringIndex) ? sharedText.Get(stringIndex) ?? string.Empty : sheet.GetCellText(cell), kind, cell.CellFormula != null, GetTextFormatting(cell, sharedItems, formats), CaptureCellMetadata(NormalizeCellReferences(cell, renames)), Style(cell.StyleIndex ?? 0), cell, sheet.Name, CaptureFormulaCacheMetadata(NormalizeCellReferences(cell, renames))));
             }
         return cells;
     }
 
-    private static string GetTextFormatting(Cell cell, SharedStringItem[] sharedItems, Dictionary<int, string> formats) {
-        OpenXmlElement? value = cell.InlineString;
+    private static string GetTextFormatting(ExcelGridCell cell, SharedStringItem[] sharedItems, Dictionary<int, string> formats) {
+        OfficeXmlNode value = cell.InlineString;
         int? sharedIndex = null;
-        if (cell.DataType?.Value == CellValues.SharedString && int.TryParse(cell.CellValue?.Text, out int index) && index >= 0 && index < sharedItems.Length) {
+        if (cell.ValueType == ExcelCellValueType.SharedString && int.TryParse(cell.ValueText, out int index) && index >= 0 && index < sharedItems.Length) {
             if (formats.TryGetValue(index, out string? existing)) return existing;
-            sharedIndex = index; value = sharedItems[index];
+            sharedIndex = index;
+            value = ExcelGridMarkup.Parse(sharedItems[index].OuterXml);
         }
-        if (value == null) return string.Empty;
-        var result = new System.Text.StringBuilder();
-        foreach (var child in value.ChildElements.Where(item => item is not Text)) {
-            var clone = child.CloneNode(true);
-            foreach (var text in clone.Descendants<Text>().ToArray()) text.Remove();
-            result.Append(clone.OuterXml);
+        if (value.IsNone) return string.Empty;
+        const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+        var result = new StringBuilder();
+        foreach (OfficeXmlNode child in value.Children()) {
+            if (child.Is(spreadsheet, "t")) continue;
+            OfficeXmlNode clone = child.Clone();
+            foreach (OfficeXmlNode text in clone.Descendants(spreadsheet, "t")) text.Remove();
+            result.Append(Encoding.UTF8.GetString(clone.OuterXmlPreservingMarkup()));
         }
         string format = result.ToString();
         if (sharedIndex.HasValue) formats[sharedIndex.Value] = format;
@@ -194,18 +210,26 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
         return xf.OuterXml + Components(xf) + parent?.OuterXml + (parent == null ? string.Empty : Components(parent));
     }
 
-    private static string CaptureCellMetadata(Cell cell) {
-        var clone = (Cell)cell.CloneNode(true); clone.RemoveAllChildren<CellValue>(); clone.RemoveAllChildren<InlineString>(); clone.DataType = null;
-        return clone.OuterXml;
+    private static ExcelGridCell NormalizeCellReferences(ExcelGridCell cell, IReadOnlyDictionary<string, string>? names) {
+        if (names == null || names.Count == 0 || cell.CellFormula == null) return cell;
+        ExcelGridCell copy = cell.Clone();
+        ExcelGridFormula formula = copy.CellFormula!;
+        formula.Text = ExcelDocument.ReplaceSheetNameReferences(formula.Text, names);
+        return copy;
     }
 
-    private static string CaptureFormulaCacheMetadata(Cell cell) {
-        var clone = (Cell)cell.CloneNode(true); clone.CellValue = null; clone.InlineString = null; clone.DataType = null; clone.ValueMetaIndex = null; clone.StyleIndex = null;
+    private static string CaptureCellMetadata(ExcelGridCell cell) {
+        var clone = cell.Clone(); clone.ValueText = null; clone.InlineString = default; clone.ValueType = null;
+        return Encoding.UTF8.GetString(clone.Markup.OuterXmlPreservingMarkup());
+    }
+
+    private static string CaptureFormulaCacheMetadata(ExcelGridCell cell) {
+        var clone = cell.Clone(); clone.ValueText = null; clone.InlineString = default; clone.ValueType = null; clone.ValueMetadataIndex = null; clone.StyleIndex = null;
         if (clone.CellFormula != null) clone.CellFormula.CalculateCell = null;
-        return clone.OuterXml;
+        return Encoding.UTF8.GetString(clone.Markup.OuterXmlPreservingMarkup());
     }
 
-    private sealed record CellValueSnapshot(string Text, string Kind, bool IsFormula, string Formatting, string Metadata, string Style, Cell Cell, string SheetName, string CacheMetadata);
+    private sealed record CellValueSnapshot(string Text, string Kind, bool IsFormula, string Formatting, string Metadata, string Style, ExcelGridCell Cell, string SheetName, string CacheMetadata);
 }
 
 internal sealed record LegacyXlsLiteralEdit(string Sheet, string Cell, string Text, string Kind);

@@ -72,26 +72,26 @@ namespace OfficeIMO.Excel {
         private static void ApplyDerivedCellFormat(
             WorkbookStylesPart stylesPart,
             Stylesheet stylesheet,
-            Cell cell,
+            ExcelGridCell cell,
             string operation,
             string? argument,
             Action derive) {
             StyleBatch writer = WriterFor(stylesheet);
-            uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+            uint baseIndex = cell.StyleIndex ?? 0U;
             if (writer.TryGetDerivedFormat(baseIndex, operation, argument, out uint index)) {
                 cell.StyleIndex = index;
                 return;
             }
 
             derive();
-            if (cell.StyleIndex?.Value is uint derived) {
+            if (cell.StyleIndex is uint derived) {
                 writer.SetDerivedFormat(baseIndex, operation, argument, derived);
             }
             SaveStylesheet(stylesPart);
         }
 
-        private static void ApplyCellFormatOverride(Stylesheet stylesheet, Cell cell, Action<CellFormat> mutate) {
-            var baseFormat = GetWritableBaseCellFormat(stylesheet, cell.StyleIndex?.Value ?? 0U);
+        private static void ApplyCellFormatOverride(Stylesheet stylesheet, ExcelGridCell cell, Action<CellFormat> mutate) {
+            var baseFormat = GetWritableBaseCellFormat(stylesheet, cell.StyleIndex ?? 0U);
             mutate(baseFormat);
             cell.StyleIndex = AppendOrReuseCellFormat(stylesheet, baseFormat);
         }

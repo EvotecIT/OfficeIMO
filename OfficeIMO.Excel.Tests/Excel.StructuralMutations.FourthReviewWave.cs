@@ -201,39 +201,38 @@ namespace OfficeIMO.Tests {
         private static ExcelSheet CreateHorizontalSharedFormulaSheet(ExcelDocument document) {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue(1);
-            Row row = Assert.Single(sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>());
-            row.Append(
-                new Cell {
-                    CellReference = "B1",
-                    CellFormula = new CellFormula("$A1*2") {
-                        FormulaType = CellFormulaValues.Shared,
-                        SharedIndex = 91U,
-                        Reference = "B1:D1"
-                    }
-                },
-                new Cell {
-                    CellReference = "C1",
-                    CellFormula = new CellFormula {
-                        FormulaType = CellFormulaValues.Shared,
-                        SharedIndex = 91U
-                    }
-                },
-                new Cell {
-                    CellReference = "D1",
-                    CellFormula = new CellFormula {
-                        FormulaType = CellFormulaValues.Shared,
-                        SharedIndex = 91U
-                    }
-                });
+            ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
+            row.Append(new ExcelGridCell {
+                Reference = "B1",
+                CellFormula = new ExcelGridFormula("$A1*2") {
+                    FormulaType = ExcelFormulaKind.Shared,
+                    SharedIndex = 91U,
+                    Reference = "B1:D1"
+                }
+            });
+            row.Append(new ExcelGridCell {
+                Reference = "C1",
+                CellFormula = new ExcelGridFormula {
+                    FormulaType = ExcelFormulaKind.Shared,
+                    SharedIndex = 91U
+                }
+            });
+            row.Append(new ExcelGridCell {
+                Reference = "D1",
+                CellFormula = new ExcelGridFormula {
+                    FormulaType = ExcelFormulaKind.Shared,
+                    SharedIndex = 91U
+                }
+            });
             return sheet;
         }
 
         private static void AssertMaterializedSurvivingFormulas(ExcelSheet sheet) {
-            Cell[] cells = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
+            ExcelGridCell[] cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Where(cell => cell.CellFormula != null)
-                .OrderBy(cell => cell.CellReference?.Value)
+                .OrderBy(cell => cell.Reference)
                 .ToArray();
-            Assert.Equal(new[] { "B1", "C1" }, cells.Select(cell => cell.CellReference!.Value).ToArray());
+            Assert.Equal(new[] { "B1", "C1" }, cells.Select(cell => cell.Reference!).ToArray());
             Assert.Equal(new[] { "$A1*2", "$A1*2" }, cells.Select(cell => cell.CellFormula!.Text).ToArray());
             Assert.All(cells, cell => {
                 Assert.Null(cell.CellFormula!.FormulaType);

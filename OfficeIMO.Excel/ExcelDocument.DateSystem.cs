@@ -105,8 +105,24 @@ namespace OfficeIMO.Excel {
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             StylesCache styles = StylesCache.Build(workbook);
             if (styles.HasDateStyles) {
-                foreach (ExcelPartRef worksheet in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
-                    if (ShiftDateSerials(worksheet.Root, styles, target)) worksheet.SaveRoot();
+                long offset = DateSystemOffset(target);
+                foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
+                    ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
+                    foreach (ExcelGridRow row in grid.Rows) {
+                        for (int position = 0; position < row.CompactCount; position++) {
+                            ref ExcelStoredCell cell = ref row.CompactCellAt(position);
+                            if (cell.Type is ExcelStoredCellType.Absent or ExcelStoredCellType.Number
+                                && cell.HasStyle && styles.IsDateLike(cell.Style)
+                                && ShiftSerialText(cell.Value, offset) is string shifted) {
+                                cell.Value = shifted;
+                            }
+                        }
+                        foreach (ExcelGridCell cell in row.MarkupCells) {
+                            if (cell.Markup.Attribute("t") is not (null or "n") || cell.CellFormula != null
+                                || cell.StyleIndex is not uint index || !styles.IsDateLike(index)) continue;
+                            if (ShiftSerialText(cell.ValueText, offset) is string shifted) cell.ValueText = shifted;
+                        }
+                    }
                 }
             }
 
@@ -126,8 +142,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool ShiftDateSerials(OfficeXmlNode worksheet, StylesCache styles, ExcelDateSystem target) {
-            long offset = target == ExcelDateSystem.NineteenFour
-                ? -(long)ExcelDateSystemConverter.Date1904OffsetDays : (long)ExcelDateSystemConverter.Date1904OffsetDays;
+            long offset = DateSystemOffset(target);
             bool changed = false;
             foreach (OfficeXmlNode data in worksheet.Children(WorkbookDateNamespace, "sheetData")) {
                 foreach (OfficeXmlNode row in data.Children(WorkbookDateNamespace, "row")) {
@@ -136,9 +151,8 @@ namespace OfficeIMO.Excel {
                             || cell.UInt32Attribute("s") is not uint index || !styles.IsDateLike(index)) continue;
 
                         OfficeXmlNode value = cell.Child(WorkbookDateNamespace, "v");
-                        if (value.Exists && OfficeRoundTripText.TryParse(value.InnerText, NumberStyles.Float,
-                            CultureInfo.InvariantCulture, out double serial)) {
-                            value.SetInnerText(InvariantNumberText.Get(ExcelDateSystemConverter.ShiftSerialDays(serial, offset)));
+                        if (value.Exists && ShiftSerialText(value.InnerText, offset) is string shifted) {
+                            value.SetInnerText(shifted);
                             changed = true;
                         }
                     }
@@ -146,5 +160,12 @@ namespace OfficeIMO.Excel {
             }
             return changed;
         }
+
+        private static long DateSystemOffset(ExcelDateSystem target) => target == ExcelDateSystem.NineteenFour
+            ? -(long)ExcelDateSystemConverter.Date1904OffsetDays : (long)ExcelDateSystemConverter.Date1904OffsetDays;
+
+        private static string? ShiftSerialText(string? text, long offset) =>
+            text != null && OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double serial)
+                ? InvariantNumberText.Get(ExcelDateSystemConverter.ShiftSerialDays(serial, offset)) : null;
     }
 }

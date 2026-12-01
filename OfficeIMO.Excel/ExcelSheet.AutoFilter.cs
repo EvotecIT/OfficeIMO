@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryFindAutoFilter(string range, out OfficeXmlNode filter, out ExcelPartRef tablePart) {
-            filter = WorksheetGridRoot.Child(FilterNamespace, "autoFilter");
+            filter = WorksheetMetadataRoot.Child(FilterNamespace, "autoFilter");
             if (filter.Exists && AutoFilterRangesMatch(filter.Attribute("ref"), range)) {
                 tablePart = default;
                 return true;
@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel {
             return new ExcelAutoFilter(this, range);
 
             bool Apply() {
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 OfficeXmlNode worksheetFilter = worksheet.Child(FilterNamespace, "autoFilter");
                 foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
                     OfficeXmlNode table = part.Root;
@@ -278,7 +278,7 @@ namespace OfficeIMO.Excel {
                 filterRange = candidateFilterRange;
             }
 
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             OfficeXmlNode worksheetFilter = worksheet.Child(FilterNamespace, "autoFilter");
             if (table.Exists) {
                 if (AutoFilterRangesOverlap(worksheetFilter.Attribute("ref"), table.Attribute("ref"))) worksheetFilter.Remove();

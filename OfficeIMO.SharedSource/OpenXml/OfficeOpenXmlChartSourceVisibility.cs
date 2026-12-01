@@ -72,12 +72,16 @@ namespace OfficeIMO.OpenXml.Internal {
         private static readonly int[] VisibleColumnPrefix = new int[16385];
         private readonly int[] _columnPrefix;
 
-        internal OfficeOpenXmlChartHiddenCells(OfficeXmlNode worksheet) {
+        internal OfficeOpenXmlChartHiddenCells(OfficeXmlNode worksheet)
+            : this(worksheet, worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData")) {
+        }
+
+        internal OfficeOpenXmlChartHiddenCells(OfficeXmlNode worksheet, OfficeXmlNode sheetData) {
             const int s = OfficeXmlNamespaces.SpreadsheetML;
             // Attributes on unrecognized or ordinary visible rows do not need a numeric parse.
             _rowsHiddenByDefault = IsTrue(worksheet.Child(s, "sheetFormatPr").Attribute("zeroHeight"));
             var rows = new List<uint>();
-            foreach (OfficeXmlNode row in worksheet.Child(s, "sheetData").Children(s, "row")) {
+            foreach (OfficeXmlNode row in sheetData.Children(s, "row")) {
                 if (IsTrue(row.Attribute("hidden")) == _rowsHiddenByDefault) continue;
                 if (uint.TryParse(row.Attribute("r"), NumberStyles.None, CultureInfo.InvariantCulture, out uint index)) rows.Add(index);
             }

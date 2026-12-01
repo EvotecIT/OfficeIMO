@@ -55,8 +55,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void AddUnrenderedDrawingShapes(WorksheetPart worksheetPart, string sheetName, ref int count, List<string> details) {
-            IReadOnlyList<ExcelWorksheetDrawingObjectInfo> drawings = ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(worksheetPart);
+        private static void AddUnrenderedDrawingShapes(ExcelSheet sheet, string sheetName, ref int count, List<string> details) {
+            IReadOnlyList<ExcelWorksheetDrawingObjectInfo> drawings = ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet);
             if (drawings.Count == 0) {
                 return;
             }
@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (!TryGetWorksheetUsedRange(OfficeXmlNode.FromSdk(worksheetPart.Worksheet), out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+            if (!TryGetWorksheetUsedRange(targetSheet, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                 reason = $"target sheet '{sheetName}' has no exported cells in the default PDF range.";
                 return false;
             }
@@ -179,20 +179,21 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool TryGetWorksheetUsedRange(OfficeXmlNode worksheet, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) {
+        private static bool TryGetWorksheetUsedRange(ExcelSheet sheet, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) {
             firstRow = int.MaxValue;
             firstColumn = int.MaxValue;
             lastRow = 0;
             lastColumn = 0;
 
-            foreach (OfficeXmlNode row in worksheet.Child(ReportWorksheetMarkup, "sheetData").Children(ReportWorksheetMarkup, "row")) {
-                foreach (OfficeXmlNode cell in row.Children(ReportWorksheetMarkup, "c")) {
-                    if (!ExcelA1.TryParseCellReferenceFast(cell.Attribute("r"), out int rowIndex, out int column)) continue;
-                    firstRow = Math.Min(firstRow, rowIndex);
-                    firstColumn = Math.Min(firstColumn, column);
-                    lastRow = Math.Max(lastRow, rowIndex);
-                    lastColumn = Math.Max(lastColumn, column);
+            foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(sheet.GetOrCreateSheetData())) {
+                string? reference = cell.Reference;
+                if (!ExcelA1.TryParseCellReferenceFast(reference, out int row, out int column)) {
+                    continue;
                 }
+                firstRow = Math.Min(firstRow, row);
+                firstColumn = Math.Min(firstColumn, column);
+                lastRow = Math.Max(lastRow, row);
+                lastColumn = Math.Max(lastColumn, column);
             }
 
             return lastRow > 0 && lastColumn > 0;

@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
         /// <param name="saveWorksheet">False when the package writer reads the worksheet in memory.</param>
         internal void Preflight(bool saveWorksheet = true) {
             WriteLock(() => {
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
                 CleanupHyperlinkArtifacts();
                 if (!HasPreflightCandidates(worksheet, part)) return;

@@ -220,8 +220,9 @@ namespace OfficeIMO.Tests
 
             Assert.Throws<InvalidOperationException>(() => first.DeleteRows(1));
 
-            CellFormula[] firstFormulas = first.WorksheetPart.Worksheet.Descendants<CellFormula>().ToArray();
-            Assert.All(firstFormulas, formula => Assert.Equal(CellFormulaValues.Shared, formula.FormulaType!.Value));
+            ExcelGridFormula[] firstFormulas = ExcelWorksheetScan.CellFormulas(first.GetOrCreateSheetData()).ToArray();
+            Assert.Equal(2, firstFormulas.Length);
+            Assert.All(firstFormulas, formula => Assert.Equal(ExcelFormulaKind.Shared, formula.FormulaType!.Value));
             Assert.Equal(31U, firstFormulas[0].SharedIndex!.Value);
             Assert.Equal(31U, firstFormulas[1].SharedIndex!.Value);
             Assert.Equal("A2*2", firstFormulas[0].Text);
@@ -266,21 +267,21 @@ namespace OfficeIMO.Tests
             ExcelSheet sheet,
             uint sharedIndex,
             string anchorReference) {
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            Row firstRow = sheetData.Elements<Row>().Single(row => row.RowIndex?.Value == 2U);
-            Row secondRow = sheetData.Elements<Row>().Single(row => row.RowIndex?.Value == 3U);
-            firstRow.Append(new Cell {
-                CellReference = "B2",
-                CellFormula = new CellFormula("A2*2") {
-                    FormulaType = CellFormulaValues.Shared,
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            ExcelGridRow firstRow = grid.Rows.Single(row => row.RowIndex == 2U);
+            ExcelGridRow secondRow = grid.Rows.Single(row => row.RowIndex == 3U);
+            firstRow.Append(new ExcelGridCell {
+                Reference = "B2",
+                CellFormula = new ExcelGridFormula("A2*2") {
+                    FormulaType = ExcelFormulaKind.Shared,
                     SharedIndex = sharedIndex,
                     Reference = anchorReference
                 }
             });
-            secondRow.Append(new Cell {
-                CellReference = "B3",
-                CellFormula = new CellFormula {
-                    FormulaType = CellFormulaValues.Shared,
+            secondRow.Append(new ExcelGridCell {
+                Reference = "B3",
+                CellFormula = new ExcelGridFormula {
+                    FormulaType = ExcelFormulaKind.Shared,
                     SharedIndex = sharedIndex
                 }
             });

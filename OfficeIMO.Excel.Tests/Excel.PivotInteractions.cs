@@ -281,8 +281,8 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 2).SetNumberFormat("yyyy-mm-dd");
             sheet.Cell(2, 3).SetValue(10d);
             Assert.Equal(1, document.Calculate());
-            Cell formulaCell = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Cell>(), cell => cell.CellReference?.Value == "B2");
-            formulaCell.DataType = null;
+            ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell => cell.Reference == "B2");
+            formulaCell.ValueType = null;
             sheet.WorksheetPart.Worksheet.Save();
             sheet.AddPivotTable("A1:C2", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum) } });
             document.AddPivotTimelineCache("SalesPivot", "OrderDate");

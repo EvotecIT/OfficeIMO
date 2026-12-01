@@ -594,32 +594,36 @@ namespace OfficeIMO.Excel {
                 AddDifference(differences, maxDifferences, new ExcelWorkbookDifference("UsedRange", "Used ranges differ.", left.Name, leftValue: leftRange, rightValue: rightRange));
             }
 
-            var rightCells = (rightWorksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>())
-                .Where(cell => !string.IsNullOrWhiteSpace(cell.CellReference?.Value))
-                .ToDictionary(cell => cell.CellReference!.Value!, StringComparer.OrdinalIgnoreCase);
 
-            foreach (Cell leftCell in leftWorksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>()) {
+            var rightCells = ExcelWorksheetScan.ReadCells(right.GetOrCreateSheetData())
+                .Select(cell => (Reference: cell.Reference, Cell: cell))
+                .Where(item => !string.IsNullOrWhiteSpace(item.Reference))
+                .ToDictionary(item => item.Reference!, item => item.Cell, StringComparer.OrdinalIgnoreCase);
+            SharedStringCache leftStrings = left.BuildCellTextSharedStringSnapshot();
+            SharedStringCache rightStrings = right.BuildCellTextSharedStringSnapshot();
+
+            foreach (ExcelWorksheetScan.CellValueView leftCell in ExcelWorksheetScan.ReadCells(left.GetOrCreateSheetData())) {
                 if (differences.Count >= maxDifferences) break;
-                string? address = leftCell.CellReference?.Value;
+                string? address = leftCell.Reference;
                 if (string.IsNullOrWhiteSpace(address)) continue;
 
-                rightCells.TryGetValue(address!, out Cell? rightCell);
-                if (rightCell != null) {
-                    rightCells.Remove(address!);
-                }
-                string leftValue = left.GetCellText(leftCell);
-                string rightValue = rightCell == null ? string.Empty : right.GetCellText(rightCell);
-                string? leftFormula = leftCell.CellFormula?.Text;
-                string? rightFormula = rightCell?.CellFormula?.Text;
+
+                bool hasRightCell = rightCells.TryGetValue(address!, out var rightCell);
+                if (hasRightCell) rightCells.Remove(address!);
+                string leftValue = left.GetCellText(leftCell, leftStrings);
+                string rightValue = hasRightCell ? right.GetCellText(rightCell, rightStrings) : string.Empty;
+                string? leftFormula = leftCell.FormulaText;
+                string? rightFormula = hasRightCell ? rightCell.FormulaText : null;
                 if (!string.Equals(leftValue, rightValue, StringComparison.Ordinal) || !string.Equals(leftFormula, rightFormula, StringComparison.Ordinal)) {
                     AddDifference(differences, maxDifferences, new ExcelWorkbookDifference("Cell", "Cell value or formula differs.", left.Name, address, leftFormula ?? leftValue, rightFormula ?? rightValue));
                 }
             }
 
-            foreach (KeyValuePair<string, Cell> rightOnly in rightCells) {
+
+            foreach (var rightOnly in rightCells) {
                 if (differences.Count >= maxDifferences) break;
-                string rightValue = right.GetCellText(rightOnly.Value);
-                string? rightFormula = rightOnly.Value.CellFormula?.Text;
+                string rightValue = right.GetCellText(rightOnly.Value, rightStrings);
+                string? rightFormula = rightOnly.Value.FormulaText;
                 AddDifference(differences, maxDifferences, new ExcelWorkbookDifference("Cell", "Cell exists only in right workbook.", left.Name, rightOnly.Key, string.Empty, rightFormula ?? rightValue));
             }
         }

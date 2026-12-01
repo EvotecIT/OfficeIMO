@@ -256,15 +256,10 @@ namespace OfficeIMO.Excel {
 
         private const int HeaderNamespace = OfficeXmlNamespaces.SpreadsheetML;
 
-        private OfficeXmlNode FindHeaderRow(int headerRowIndex) {
-            int inferredRow = 0;
-            foreach (OfficeXmlNode row in WorksheetGridRoot.Child(HeaderNamespace, "sheetData").Children(HeaderNamespace, "row")) {
-                if (ExcelWorksheetCoordinates.GetRowIndex(row, ref inferredRow) == headerRowIndex) return row;
-            }
-            return default;
-        }
+        private ExcelGridRow? FindHeaderRow(int index) => GetOrCreateSheetData().FindRow(index);
 
-        private int CountHeaderRowCells(int headerRowIndex) => FindHeaderRow(headerRowIndex).Children(HeaderNamespace, "c").Count;
+        private int CountHeaderRowCells(int index) => FindHeaderRow(index) is ExcelGridRow row
+            ? row.CompactCount + row.MarkupCells.Count : 0;
 
         private bool TryBuildHeaderMapFromWorksheetDom(int headerRowIndex, int firstColumn, int lastColumn, ExcelReaderOptions options, out Dictionary<string, int> map) {
             map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -275,15 +270,16 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            OfficeXmlNode headerRow = FindHeaderRow(headerRowIndex);
+            ExcelGridRow? headerRow = FindHeaderRow(headerRowIndex);
             int columnCount = lastColumn - firstColumn + 1;
             var headerValues = new object?[columnCount];
-            if (headerRow.Exists) {
+            if (headerRow != null) {
                 int nextColumnIndex = 1;
                 var headerCells = new OfficeXmlNode[columnCount];
                 int maxSharedStringIndex = -1;
-                foreach (OfficeXmlNode cell in headerRow.Children(HeaderNamespace, "c")) {
-                    int columnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell.Attribute("r"), ref nextColumnIndex);
+                foreach (ExcelGridCell source in headerRow.Cells()) {
+                    OfficeXmlNode cell = source.Markup;
+                    int columnIndex = ExcelWorksheetCoordinates.GetColumnIndex(source.Reference, ref nextColumnIndex);
                     if (columnIndex < firstColumn || columnIndex > lastColumn) continue;
 
                     headerCells[columnIndex - firstColumn] = cell;

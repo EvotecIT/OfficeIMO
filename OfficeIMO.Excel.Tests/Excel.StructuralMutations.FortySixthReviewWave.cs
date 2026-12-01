@@ -11,15 +11,15 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue(1d);
             sheet.Cell(1, 2).SetFormula("A1+1");
             sheet.Cell(1, 3).SetFormula("UNSUPPORTED(A1)");
-            Cell supported = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B1");
-            Cell unsupported = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "C1");
-            supported.CellValue = new CellValue("2");
-            supported.DataType = CellValues.Number;
+            ExcelGridCell supported = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B1");
+            ExcelGridCell unsupported = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "C1");
+            supported.ValueText = "2";
+            supported.ValueType = ExcelCellValueType.Number;
             supported.CellFormula!.CalculateCell = false;
-            unsupported.CellValue = new CellValue("99");
-            unsupported.DataType = CellValues.Number;
+            unsupported.ValueText = "99";
+            unsupported.ValueType = ExcelCellValueType.Number;
             unsupported.CellFormula!.CalculateCell = false;
             document.MarkFormulaSheetRecalculated(
                 sheet.WorksheetPart.Uri,

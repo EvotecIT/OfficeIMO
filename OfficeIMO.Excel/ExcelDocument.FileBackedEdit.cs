@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
@@ -141,6 +140,7 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             PrepareWorkbookForSave(options);
             var carriageReturnParts = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
+            var worksheetGrids = CollectLoadedWorksheetGrids();
             PackagePropertiesSnapshot properties = PackagePropertiesSnapshot.Capture(this);
             long temporaryLimit = ResolveFileBackedTemporaryPackageLimit(options);
             string temporaryPath = string.Empty;
@@ -158,7 +158,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
-                if (carriageReturnParts.Count != 0) {
+                if (carriageReturnParts.Count != 0 || worksheetGrids.Count != 0) {
                     string rewrittenPath = string.Empty;
                     try {
                         using (var stagedSource = new FileStream(
@@ -177,10 +177,11 @@ namespace OfficeIMO.Excel {
                             temporaryLimit,
                             leaveOpen: true,
                             cancellationToken)) {
-                            RewritePackageWithPreservedCarriageReturns(
+                            RewritePackageWithOwnedParts(
                                 stagedSource,
                                 bounded,
-                                carriageReturnParts);
+                                carriageReturnParts,
+                                worksheetGrids);
                         }
 
                         cancellationToken.ThrowIfCancellationRequested();
@@ -206,6 +207,8 @@ namespace OfficeIMO.Excel {
 
                 ReplaceTargetFile(temporaryPath, targetPath);
                 temporaryPath = string.Empty;
+                // The staged file includes the owned grid. The temporary stream the live package still uses does not.
+                _fileBackedPackageSnapshotIsStale |= worksheetGrids.Count != 0;
                 MarkPackageClean(packageBytes: null);
                 FilePath = targetPath;
                 LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("File-backed package finalization avoided managed package materialization.");

@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel {
             WriteLock(() => FillRangeGradientCore(r1, c1, r2, c2, fromColor, toColor, degree));
         }
 
-        private void ApplyGradientBackground(Cell cell, OfficeColor fromColor, OfficeColor toColor, double degree) {
+        private void ApplyGradientBackground(ExcelGridCell cell, OfficeColor fromColor, OfficeColor toColor, double degree) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<DocumentFormat.OpenXml.Packaging.WorkbookStylesPart>();
             var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
@@ -60,8 +60,8 @@ namespace OfficeIMO.Excel {
 
             for (int row = firstRow; row <= lastRow; row++) {
                 for (int column = firstColumn; column <= lastColumn; column++) {
-                    Cell cell = GetCell(row, column);
-                    uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                    ExcelGridCell cell = GetCell(row, column);
+                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     cell.StyleIndex = GetOrAddCellFormatOverride(styleIndexes, stylesheet, baseStyleIndex, format => {
                         format.FillId = fillId;
                         format.ApplyFill = true;

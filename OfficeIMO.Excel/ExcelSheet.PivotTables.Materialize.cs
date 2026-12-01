@@ -157,13 +157,13 @@ namespace OfficeIMO.Excel {
                     else if (value != null) CellValue(row, column, value.Value);
                     if (plan.NumberFormatCells.TryGetValue((row - plan.Top, column - plan.Left), out uint formatId)) {
                         var cell = GetCell(row, column);
-                        uint style = cell.StyleIndex?.Value ?? 0U;
+                        uint style = cell.StyleIndex ?? 0U;
                         if (!numberStyles.TryGetValue((style, formatId), out uint numberStyle))
                             numberStyles.Add((style, formatId), numberStyle = GetOrCreateBuiltInNumberFormatStyleIndex(style, formatId));
                         cell.StyleIndex = numberStyle;
                     } else if (plan.DateCells.Contains((row - plan.Top, column - plan.Left))) {
                         var cell = GetCell(row, column);
-                        uint style = cell.StyleIndex?.Value ?? 0U;
+                        uint style = cell.StyleIndex ?? 0U;
                         if (existingDateStyles?.IsDateLike(style) != true) {
                             if (!dateStyles.TryGetValue(style, out uint dateStyle))
                                 dateStyles.Add(style, dateStyle = GetOrCreateBuiltInNumberFormatStyleIndex(style, 22));
@@ -269,7 +269,7 @@ namespace OfficeIMO.Excel {
                 token.ThrowIfCancellationRequested();
                 for (int column = c1; column <= c2; column++) {
                     var cell = sourceSheet.TryGetExistingCell(row, column);
-                    if (cell?.CellFormula != null && cell.CellValue == null)
+                    if (cell?.CellFormula != null && cell.ValueText == null)
                         throw new InvalidOperationException("Pivot source formulas must have saved cached values before materialization.");
                 }
             }

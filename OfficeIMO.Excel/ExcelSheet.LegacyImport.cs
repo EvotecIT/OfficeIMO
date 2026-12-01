@@ -8,7 +8,7 @@ public partial class ExcelSheet {
     internal void SetImportedRowGeometry(int rowIndex, double? customHeight, bool hidden) {
         if (rowIndex <= 0) return;
         WriteLockConditional(() => {
-            Row row = GetOrCreateRowElement(GetOrCreateSheetData(), rowIndex);
+            ExcelGridRow row = GetOrCreateRowElement(GetOrCreateSheetData(), rowIndex);
             if (customHeight.HasValue) {
                 if (customHeight.Value == 0d) {
                     row.Height = 0d;
@@ -16,7 +16,7 @@ public partial class ExcelSheet {
                 } else {
                     SetRowHeightCore(row, customHeight.Value, roundToHundredths: false);
                 }
-                UpdateSheetFormat(customHeightSet: row.CustomHeight?.Value == true);
+                UpdateSheetFormat(customHeightSet: row.CustomHeight == true);
             }
             row.Hidden = hidden;
         });
@@ -79,7 +79,7 @@ public partial class ExcelSheet {
     internal void SetImportedFormula(int row, int column, string formula, object? cachedValue, bool isError) {
         WriteLockConditional(() => {
             CellFormulaCore(row, column, formula);
-            Cell cell = GetCell(row, column);
+            ExcelGridCell cell = GetCell(row, column);
             ExcelWorksheetScan.RemoveInlineString(cell);
             if (cachedValue == null) return;
             FormulaArgumentValue cached = isError ? FormulaArgumentValue.Error((string)cachedValue!)

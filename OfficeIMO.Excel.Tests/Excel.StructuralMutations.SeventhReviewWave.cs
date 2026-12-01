@@ -133,9 +133,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.SetArrayFormula("A1:A2", "ROW(A1:A2)");
-            Cell owner = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A1");
-            owner.SetAttribute(new OpenXmlAttribute("", "cm", "", uint.MaxValue.ToString()));
+            ExcelGridCell owner = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A1");
+            owner.CellMetadataIndex = uint.MaxValue;
 
             ExcelFormulaCellInfo formula = Assert.Single(sheet.GetFormulaCells());
 

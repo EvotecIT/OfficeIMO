@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -34,10 +35,9 @@ namespace OfficeIMO.Excel {
             Dictionary<string, string> tableNameMap = CopyWorksheetTables(
                 sourceSheet.WorksheetPart,
                 targetSheet.WorksheetPart,
-                rewriteCopiedTableReferences: false,
                 preserveTableFormulas: false,
                 differentialFormatMap: styleMap.DifferentialFormats);
-            targetSheet.WorksheetPart.Worksheet!.Save();
+            targetSheet.WorksheetRoot.Save();
             return new WorksheetPackageCopyResult(targetSheet, tableNameMap);
         }
 
@@ -105,19 +105,20 @@ namespace OfficeIMO.Excel {
                 }
 
                 WorksheetPart copiedPart = WorkbookPartRoot.AddNewPart<WorksheetPart>();
-                copiedPart.Worksheet = (Worksheet)sourcePart.Worksheet!.CloneNode(true);
+                copiedPart.Worksheet = (Worksheet)sourceSheet.WorksheetRoot.CloneNode(true);
+                ExcelWorksheetGrid copiedGrid = sourceSheet.GetOrCreateSheetData().Clone();
                 CarryDefaultWidthColumns(sourceDocument, sourcePart.Worksheet, copiedPart.Worksheet);
                 BindCopiedSheetViewsToWorkbookViews(copiedPart.Worksheet);
-                RewriteSharedStringCellsToInlineStrings(copiedPart.Worksheet, sourceDocument.WorkbookPartRoot.SharedStringTablePart);
+                RewriteSharedStringCellsToInlineStrings(copiedGrid, sourceDocument.WorkbookPartRoot.SharedStringTablePart);
                 WorksheetStyleCopyMap styleMap = WorksheetStyleCopyMap.Empty;
                 if (!adoptedSourceIndexes) {
                     BindCopiedWorksheetColors(sourceDocument.WorkbookPartRoot, WorkbookPartRoot, copiedPart.Worksheet);
-                    styleMap = RemapCopiedWorksheetStyles(sourceDocument.WorkbookPartRoot, WorkbookPartRoot, copiedPart.Worksheet);
+                    styleMap = RemapCopiedWorksheetStyles(sourceDocument.WorkbookPartRoot, WorkbookPartRoot, copiedPart.Worksheet, copiedGrid);
                     RemapCopiedWorksheetDifferentialFormats(copiedPart.Worksheet, styleMap.DifferentialFormats);
-                    ConvertCopiedWorksheetDateSerials(copiedPart.Worksheet, sourceDocument.DateSystem, DateSystem);
+                    ConvertCopiedWorksheetDateSerials(copiedPart.Worksheet, copiedGrid, sourceDocument.DateSystem, DateSystem);
                 }
 
-                StripCopiedCellMetadataReferences(copiedPart.Worksheet);
+                StripCopiedCellMetadataReferences(copiedGrid);
                 CopyRelationshipBackedWorksheetFeatures(sourceDocument, sourceSheet, copiedPart);
                 RemoveUnsupportedRelationshipBackedWorksheetFeatures(copiedPart.Worksheet);
                 IReadOnlyDictionary<int, int> externalReferenceMap = copyExternalWorkbookReferences
@@ -127,12 +128,13 @@ namespace OfficeIMO.Excel {
                     sourcePart,
                     copiedPart,
                     differentialFormatMap: styleMap.DifferentialFormats);
-                bool copiedFormulas = copiedPart.Worksheet.Descendants<CellFormula>()
+                bool copiedFormulas = ExcelWorksheetScan.CellFormulas(copiedGrid)
                     .Any(formula => !string.IsNullOrWhiteSpace(formula.Text));
 
                 Sheet sheet = AppendWorksheetElement(copiedPart, validatedName);
                 CopyWorksheetVisibility(sourceSheet.SheetElement, sheet);
                 var targetSheet = new ExcelSheet(this, _spreadSheetDocument, sheet);
+                targetSheet.AttachWorksheetGrid(copiedGrid);
                 MarkSheetCacheDirty();
                 var sheetNameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
                     [sourceSheet.Name] = targetSheet.Name
@@ -156,7 +158,7 @@ namespace OfficeIMO.Excel {
 
                 sourceSheet.CopyInCellImagesTo(targetSheet, inCellImageContext);
 
-                copiedPart.Worksheet.Save();
+                targetSheet.SaveWorksheetMetadata();
                 if (copiedFormulas) {
                     MarkRequiresSavePreflight();
                 } else {
@@ -236,41 +238,31 @@ namespace OfficeIMO.Excel {
                 _copiedAssets.Add(sourcePart, targetPart);
         }
 
-        private static void RewriteSharedStringCellsToInlineStrings(Worksheet worksheet, SharedStringTablePart? sharedStringTablePart) {
+        private static void RewriteSharedStringCellsToInlineStrings(ExcelWorksheetGrid grid, SharedStringTablePart? sharedStringTablePart) {
             SharedStringTable? table = sharedStringTablePart?.SharedStringTable;
             if (table == null) {
                 return;
             }
 
             var sharedItems = table.Elements<SharedStringItem>().ToList();
-            foreach (Cell cell in worksheet.Descendants<Cell>()) {
-                CellValue? oldValue = cell.CellValue;
-                if (cell.DataType?.Value != CellValues.SharedString || oldValue?.Text == null) {
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
+                string? oldValue = cell.ValueText;
+                if (cell.ValueType != ExcelCellValueType.SharedString || oldValue == null) {
                     continue;
                 }
 
-                if (!int.TryParse(oldValue.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) ||
+                if (!int.TryParse(oldValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) ||
                     index < 0 ||
                     index >= sharedItems.Count) {
                     continue;
                 }
 
-                SharedStringItem item = sharedItems[index];
-                var inline = new InlineString();
-                foreach (OpenXmlElement child in item.ChildElements) {
-                    inline.Append(child.CloneNode(true));
-                }
-
-                if (cell.InlineString == null) {
-                    // Both value forms occupy the same position after a formula and
-                    // before extensions. Replacing the node avoids rebuilding SDK
-                    // schema metadata for two separate property assignments per cell.
-                    cell.ReplaceChild(inline, oldValue);
-                } else {
-                    oldValue.Remove();
-                    cell.InlineString = inline;
-                }
-                cell.DataType = CellValues.InlineString;
+                OfficeXmlNode item = ExcelGridMarkup.Parse(sharedItems[index].OuterXml);
+                cell.ValueText = null;
+                cell.InlineString = default;
+                OfficeXmlNode inline = cell.GetOrCreateInlineString();
+                foreach (OfficeXmlNode child in item.Children()) inline.Append(child);
+                cell.ValueType = ExcelCellValueType.InlineString;
             }
         }
 
@@ -319,7 +311,7 @@ namespace OfficeIMO.Excel {
             return referenceMap;
         }
 
-        private void ConvertCopiedWorksheetDateSerials(Worksheet worksheet, ExcelDateSystem sourceDateSystem, ExcelDateSystem targetDateSystem) {
+        private void ConvertCopiedWorksheetDateSerials(Worksheet worksheet, ExcelWorksheetGrid grid, ExcelDateSystem sourceDateSystem, ExcelDateSystem targetDateSystem) {
             if (sourceDateSystem == targetDateSystem || _spreadSheetDocument == null) {
                 return;
             }
@@ -332,29 +324,28 @@ namespace OfficeIMO.Excel {
             long offset = targetDateSystem == ExcelDateSystem.NineteenFour
                 ? -(long)ExcelDateSystemConverter.Date1904OffsetDays
                 : (long)ExcelDateSystemConverter.Date1904OffsetDays;
-            Dictionary<int, uint> rowStyleIndexes = BuildRowStyleIndexMap(worksheet);
+            Dictionary<int, uint> rowStyleIndexes = BuildRowStyleIndexMap(grid);
             (int Min, int Max, uint StyleIndex)[] columnStyleIndexes = BuildColumnStyleIndexRanges(worksheet);
 
-            foreach (Cell cell in worksheet.Descendants<Cell>()) {
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
                 if (cell.CellFormula != null || !IsDateSystemShiftCell(cell, styles, GetEffectiveStyleIndex(cell, rowStyleIndexes, columnStyleIndexes))) {
                     continue;
                 }
 
-                string? text = cell.CellValue?.Text;
+                string? text = cell.ValueText;
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double serial)) {
                     continue;
                 }
 
-                cell.CellValue = new CellValue(InvariantNumberText.Get(ExcelDateSystemConverter.ShiftSerialDays(serial, offset)));
+                cell.ValueText = InvariantNumberText.Get(ExcelDateSystemConverter.ShiftSerialDays(serial, offset));
             }
         }
 
-        private static Dictionary<int, uint> BuildRowStyleIndexMap(Worksheet worksheet) {
+        private static Dictionary<int, uint> BuildRowStyleIndexMap(ExcelWorksheetGrid grid) {
             var rowStyles = new Dictionary<int, uint>();
-            foreach (Row row in worksheet.Descendants<Row>()) {
-                IList<OpenXmlAttribute> attributes = row.GetAttributes();
-                string rowIndexText = GetUnqualifiedAttributeValue(attributes, "r");
-                string styleIndexText = GetUnqualifiedAttributeValue(attributes, "s");
+            foreach (ExcelGridRow row in grid.Rows) {
+                string? rowIndexText = row.Markup.Attribute("r");
+                string? styleIndexText = row.Markup.Attribute("s");
                 if (!int.TryParse(rowIndexText, NumberStyles.None, CultureInfo.InvariantCulture, out int rowIndex)
                     || rowIndex < 1
                     || !uint.TryParse(styleIndexText, NumberStyles.None, CultureInfo.InvariantCulture, out uint styleIndex)
@@ -366,17 +357,6 @@ namespace OfficeIMO.Excel {
             }
 
             return rowStyles;
-        }
-
-        private static string GetUnqualifiedAttributeValue(IList<OpenXmlAttribute> attributes, string localName) {
-            for (int i = 0; i < attributes.Count; i++) {
-                OpenXmlAttribute attribute = attributes[i];
-                if (attribute.LocalName == localName && string.IsNullOrEmpty(attribute.NamespaceUri)) {
-                    return attribute.Value ?? string.Empty;
-                }
-            }
-
-            return string.Empty;
         }
 
         private static (int Min, int Max, uint StyleIndex)[] BuildColumnStyleIndexRanges(Worksheet worksheet) {
@@ -391,14 +371,14 @@ namespace OfficeIMO.Excel {
         }
 
         private static uint? GetEffectiveStyleIndex(
-            Cell cell,
+            ExcelGridCell cell,
             IReadOnlyDictionary<int, uint> rowStyleIndexes,
             IReadOnlyList<(int Min, int Max, uint StyleIndex)> columnStyleIndexes) {
-            if (cell.StyleIndex?.Value is uint cellStyleIndex) {
+            if (cell.StyleIndex is uint cellStyleIndex) {
                 return cellStyleIndex;
             }
 
-            string? reference = cell.CellReference?.Value;
+            string? reference = cell.Reference;
             if (string.IsNullOrWhiteSpace(reference)) {
                 return null;
             }
@@ -417,19 +397,19 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
-        private static bool IsDateSystemShiftCell(Cell cell, StylesCache styles, uint? styleIndex) {
+        private static bool IsDateSystemShiftCell(ExcelGridCell cell, StylesCache styles, uint? styleIndex) {
             if (!styleIndex.HasValue || !styles.IsDateSystemShiftStyle(styleIndex.Value)) {
                 return false;
             }
 
-            CellValues? dataType = cell.DataType?.Value;
-            return dataType == null || dataType == CellValues.Number;
+            ExcelCellValueType? dataType = cell.ValueType;
+            return dataType == null || dataType == ExcelCellValueType.Number;
         }
 
-        private static void StripCopiedCellMetadataReferences(Worksheet worksheet) {
-            foreach (Cell cell in worksheet.Descendants<Cell>()) {
-                cell.RemoveAttribute("cm", string.Empty);
-                cell.RemoveAttribute("vm", string.Empty);
+        private static void StripCopiedCellMetadataReferences(ExcelWorksheetGrid grid) {
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
+                cell.CellMetadataIndex = null;
+                cell.ValueMetadataIndex = null;
             }
         }
 
@@ -449,20 +429,20 @@ namespace OfficeIMO.Excel {
             return styleMap;
         }
 
-        private static WorksheetStyleCopyMap RemapCopiedWorksheetStyles(WorkbookPart sourceWorkbookPart, WorkbookPart targetWorkbookPart, Worksheet worksheet) {
+        private static WorksheetStyleCopyMap RemapCopiedWorksheetStyles(WorkbookPart sourceWorkbookPart, WorkbookPart targetWorkbookPart, Worksheet worksheet, ExcelWorksheetGrid grid) {
             WorksheetStyleCopyMap styleMap = MergeSourceWorkbookStyles(sourceWorkbookPart, targetWorkbookPart);
             if (ReferenceEquals(styleMap, WorksheetStyleCopyMap.Empty)) {
                 return styleMap;
             }
 
             IReadOnlyDictionary<uint, uint> cellFormatMap = styleMap.CellFormats;
-            var inheritedStyleCells = BuildInheritedStyleCellSet(worksheet);
+            var inheritedStyleCells = BuildInheritedStyleCellSet(worksheet, grid);
 
-            foreach (Cell cell in worksheet.Descendants<Cell>()) {
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
                 uint? oldStyleIndex = ReadCopiedStyleIndex(cell.StyleIndex);
                 if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
                     cell.StyleIndex = newStyleIndex;
-                } else if (cell.StyleIndex == null
+                } else if (!cell.Markup.HasAttribute("s")
                     && !CellHasInheritedRowOrColumnStyle(cell, inheritedStyleCells)
                     && cellFormatMap.TryGetValue(0U, out uint newDefaultStyleIndex)
                     && newDefaultStyleIndex != 0U) {
@@ -470,7 +450,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (Row row in worksheet.Descendants<Row>()) {
+            foreach (ExcelGridRow row in grid.Rows) {
                 uint? oldStyleIndex = ReadCopiedStyleIndex(row.StyleIndex);
                 if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
                     row.StyleIndex = newStyleIndex;

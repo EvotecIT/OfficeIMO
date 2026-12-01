@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Remaps zero-based worksheet AutoFilter criteria through a complete-column edit.</summary>
         internal void RemapWorksheetAutoFilterColumns(int firstColumn, int count, bool deleting) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode autoFilter = WorksheetGridRoot.Child(spreadsheet, "autoFilter");
+            OfficeXmlNode autoFilter = WorksheetMetadataRoot.Child(spreadsheet, "autoFilter");
             if (autoFilter.Attribute("ref") is not string filterReference
                 || !ExcelReference.TryParse(filterReference, out ExcelReference? parsed)) return;
             parsed!.GetBounds(out _, out int filterFirstColumn, out _, out int filterLastColumn);

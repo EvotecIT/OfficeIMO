@@ -72,21 +72,23 @@ namespace OfficeIMO.Excel {
                 MaterializeDeferredDataSetImport();
                 WorksheetPart sourcePart = sourceSheet.WorksheetPart;
                 WorksheetPart copiedPart = WorkbookPartRoot.AddNewPart<WorksheetPart>();
-                copiedPart.Worksheet = (Worksheet)sourcePart.Worksheet!.CloneNode(true);
+                copiedPart.Worksheet = (Worksheet)sourceSheet.WorksheetRoot.CloneNode(true);
                 CarryDefaultWidthColumns(this, sourcePart.Worksheet, copiedPart.Worksheet);
                 CopyRelationshipBackedWorksheetFeatures(this, sourceSheet, copiedPart);
                 RemoveUnsupportedRelationshipBackedWorksheetFeatures(copiedPart.Worksheet);
                 Dictionary<string, string> tableNameMap = CopyWorksheetTables(sourcePart, copiedPart);
+                Sheet sheet = AppendWorksheetElement(copiedPart, validatedName);
+                CopyWorksheetVisibility(sourceSheet.SheetElement, sheet);
+                var target = new ExcelSheet(this, _spreadSheetDocument, sheet);
+                target.AttachWorksheetGrid(sourceSheet.GetOrCreateSheetData().Clone());
                 RewriteCopiedWorksheetReferences(copiedPart, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
                     [sourceSheet.Name] = validatedName
                 }, tableNameMap, targetSheetName: validatedName);
-                copiedPart.Worksheet.Save();
+                target.SaveWorksheetMetadata();
 
-                Sheet sheet = AppendWorksheetElement(copiedPart, validatedName);
-                CopyWorksheetVisibility(sourceSheet.SheetElement, sheet);
                 MarkSheetCacheDirty();
                 WorkbookRoot.Save();
-                return new WorksheetPackageCopyResult(new ExcelSheet(this, _spreadSheetDocument, sheet), tableNameMap);
+                return new WorksheetPackageCopyResult(target, tableNameMap);
             });
         }
 
@@ -161,7 +163,7 @@ namespace OfficeIMO.Excel {
                 RewriteCopiedWorksheetReferences(copiedSheet.WorksheetPart, sheetMap, result.TableNameMap);
                 if (externalReferenceMap.Count > 0) {
                     RewriteCopiedWorksheetExternalReferences(copiedSheet.WorksheetPart, externalReferenceMap);
-                    copiedSheet.WorksheetPart.Worksheet!.Save();
+                    copiedSheet.WorksheetRoot.Save();
                 }
 
                 CopyReferencedDefinedNamesFromSource(sourceDocument, copiedSheet, sheetMap, result.TableNameMap, externalReferenceMap, layoutFormulasOnly: true);
@@ -459,7 +461,6 @@ namespace OfficeIMO.Excel {
         private Dictionary<string, string> CopyWorksheetTables(
             WorksheetPart sourcePart,
             WorksheetPart copiedPart,
-            bool rewriteCopiedTableReferences = false,
             bool preserveTableFormulas = true,
             IReadOnlyDictionary<uint, uint>? differentialFormatMap = null) {
             TableParts? copiedTableParts = null;
@@ -504,15 +505,7 @@ namespace OfficeIMO.Excel {
                 copiedTableParts.Append(new TablePart { Id = copiedPart.GetIdOfPart(copiedTablePart) });
             }
 
-            if (rewriteCopiedTableReferences && tableNameMap.Count > 0) {
-                RewriteStructuredTableReferences(copiedPart.Worksheet!, tableNameMap);
-            }
-
             foreach (Table copiedTable in copiedTables) {
-                if (rewriteCopiedTableReferences && tableNameMap.Count > 0) {
-                    RewriteStructuredTableReferences(copiedTable, tableNameMap);
-                }
-
                 copiedTable.Save();
             }
 
@@ -597,12 +590,12 @@ namespace OfficeIMO.Excel {
             return tableParts;
         }
 
-        private static void RewriteCopiedWorksheetExternalReferences(WorksheetPart worksheetPart, IReadOnlyDictionary<int, int> externalReferenceMap) {
+        private void RewriteCopiedWorksheetExternalReferences(WorksheetPart worksheetPart, IReadOnlyDictionary<int, int> externalReferenceMap) {
             if (externalReferenceMap.Count == 0) {
                 return;
             }
 
-            foreach (CellFormula formula in worksheetPart.Worksheet!.Descendants<CellFormula>()) {
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(GetWorksheetForPart(worksheetPart).GetOrCreateSheetData())) {
                 formula.Text = RewriteExternalWorkbookReferenceIndexes(formula.Text, externalReferenceMap);
             }
 
@@ -816,13 +809,12 @@ namespace OfficeIMO.Excel {
             }
 
             int targetEndRow = targetStartRow + rowsToCopy - 1;
-            Worksheet? worksheet = targetSheet.WorksheetPart.Worksheet;
-            SheetData? sheetData = worksheet?.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid sheetData = targetSheet.GetOrCreateSheetData();
             if (sheetData == null) {
                 return;
             }
 
-            foreach (Row row in sheetData.Elements<Row>()) {
+            foreach (ExcelGridRow row in sheetData.Rows) {
                 if (row.RowIndex == null) {
                     continue;
                 }
@@ -836,8 +828,8 @@ namespace OfficeIMO.Excel {
                     break;
                 }
 
-                foreach (Cell cell in row.Elements<Cell>()) {
-                    string? reference = cell.CellReference?.Value;
+                foreach (ExcelGridCell cell in row.Cells()) {
+                    string? reference = cell.Reference;
                     if (string.IsNullOrEmpty(reference) || !cellsToWrite.Contains(reference!)) {
                         continue;
                     }
@@ -849,16 +841,16 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool CellHasContent(Cell cell) {
+        private static bool CellHasContent(ExcelGridCell cell) {
             if (cell.CellFormula != null) {
                 return true;
             }
 
-            if (cell.CellValue != null && !string.IsNullOrEmpty(cell.CellValue.Text)) {
+            if (cell.ValueText != null && !string.IsNullOrEmpty(cell.ValueText)) {
                 return true;
             }
 
-            return cell.InlineString != null;
+            return cell.InlineString.Exists;
         }
 
         private int[] BuildMergeColumnMap(

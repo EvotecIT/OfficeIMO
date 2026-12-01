@@ -121,7 +121,8 @@ namespace OfficeIMO.Excel {
                 return null;
             }
             if (!hiddenCellsBySheet.TryGetValue(sheet, out OfficeOpenXmlChartHiddenCells? hidden)) {
-                hidden = ExcelPartRef.CreateHiddenCells(sheet);
+                var grid = sheet.GetOrCreateSheetData();
+                hidden = new OfficeOpenXmlChartHiddenCells(grid.Metadata, grid.Root);
                 hiddenCellsBySheet.Add(sheet, hidden);
             }
             return hidden.GetVisibleOffsets((uint)firstRow, (uint)lastRow, (uint)firstColumn, (uint)lastColumn);

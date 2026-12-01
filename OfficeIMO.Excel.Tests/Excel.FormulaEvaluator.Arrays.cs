@@ -126,13 +126,12 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Arrays");
             sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
             sheet.Cell(2, 1).SetFormula("UNSUPPORTED()");
-            var cells = document.WorkbookPartRoot.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().ToArray();
+            var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToArray();
             foreach (var cell in cells) {
-                cell.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue(cell.CellReference == "A1" ? "12" : "2");
-                cell.DataType = cachedAsText
-                    ? DocumentFormat.OpenXml.Spreadsheet.CellValues.String
-                    : DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+                cell.ValueText = cell.Reference == "A1" ? "12" : "2";
+                cell.ValueType = cachedAsText ? ExcelCellValueType.String : ExcelCellValueType.Number;
             }
+            Assert.Equal(2, cells.Length);
             sheet.SetArrayFormula("G1:G2", "SORT(A1:A2)");
             Assert.Equal(0, document.Calculate());
         }
@@ -147,11 +146,9 @@ namespace OfficeIMO.Tests {
             var sheet = crossSheet ? document.AddSheet("Sort") : source;
             sheet.Cell(1, 2).SetFormula(crossSheet ? "Inputs!A1+1" : "A1+1");
             sheet.Cell(2, 2).SetValue(2d);
-            var cachedSource = document.WorkbookPartRoot.WorksheetParts
-                .SelectMany(part => part.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>())
-                .Single(cell => cell.CellFormula?.Text == "UNSUPPORTED()");
-            cachedSource.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("12");
-            cachedSource.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            var cachedSource = source.TryGetExistingCell(1, 1)!;
+            cachedSource.ValueText = "12";
+            cachedSource.ValueType = ExcelCellValueType.Number;
             sheet.SetArrayFormula("G1:G2", "SORT(B1:B2)");
 
             Assert.Equal(1, document.Calculate());
@@ -166,11 +163,9 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Sort");
             sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
             sheet.Cell(2, 1).SetValue(2d);
-            var cachedSource = document.WorkbookPartRoot.WorksheetParts.Single().Worksheet
-                .Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>()
-                .Single(cell => cell.CellReference == "A1");
-            cachedSource.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("12");
-            cachedSource.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            var cachedSource = sheet.TryGetExistingCell(1, 1)!;
+            cachedSource.ValueText = "12";
+            cachedSource.ValueType = ExcelCellValueType.Number;
             sheet.SetArrayFormula("G1:G2", "SORT(A1:A2>5)");
 
             Assert.Equal(0, document.Calculate());
@@ -184,11 +179,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Sort");
             sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
-            var cachedSource = document.WorkbookPartRoot.WorksheetParts.Single().Worksheet
-                .Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>()
-                .Single(cell => cell.CellReference == "A1");
-            cachedSource.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("12");
-            cachedSource.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            var cachedSource = sheet.TryGetExistingCell(1, 1)!;
+            cachedSource.ValueText = "12";
+            cachedSource.ValueType = ExcelCellValueType.Number;
             if (dynamicSpill)
                 sheet.SetDynamicArrayFormula("D1", "SEQUENCE(2,1,A1+1)");
             else
@@ -205,15 +198,15 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Arrays");
                 sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
-                var cell = document.WorkbookPartRoot.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
-                cell.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("#N/A");
-                cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.String;
+                var cell = sheet.TryGetExistingCell(1, 1)!;
+                cell.ValueText = "#N/A";
+                cell.ValueType = ExcelCellValueType.String;
                 sheet.SetArrayFormula("G1:G1", "FILTER(A1:A1,TRUE)");
                 Assert.Equal(1, document.Calculate());
                 document.Save();
             }
-            using var reopened = ExcelDocument.Load(path);
-            var output = reopened.WorkbookPartRoot.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(cell => cell.CellReference == "G1");
+            using var reopened = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, false);
+            var output = reopened.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(cell => cell.CellReference == "G1");
             Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.CellValues.String, output.DataType!.Value);
             Assert.Equal("#N/A", output.CellValue!.Text);
         }
