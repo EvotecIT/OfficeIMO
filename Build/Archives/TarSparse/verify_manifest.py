@@ -45,7 +45,10 @@ def verify_native_inventory(recorded, current):
 
 def verify_native_mapping(folder, native, fixtures):
     for name in native:
-        normalized = normalize_producer((folder / name).read_bytes())
+        try:
+            normalized = normalize_producer((folder / name).read_bytes())
+        except ValueError as error:
+            raise SystemExit(f'Invalid native capture {name}: {error}') from error
         if hashlib.sha256(normalized).hexdigest() != fixtures.get(name):
             raise SystemExit(f'Native capture does not match the portable case: {name}')
 
