@@ -358,6 +358,33 @@ public sealed class TarArchiveTests {
     }
 
     [Fact]
+    public void GnuIncrementalDirectoryAndNegativeBase256TimeRetainTheirMeaning() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTar", "gnu-incremental.tar");
+        using var source = File.OpenRead(path);
+        var records = ArchiveReader.ListTar(source);
+        var directory = Assert.Single(records, entry => entry.Kind == ArchiveEntryKind.Directory);
+        Assert.Equal("docs", directory.Name);
+        Assert.All(records, entry => Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(-1), entry.LastWriteTime));
+        Assert.Equal(new[] { "docs/hello.txt", "docs/zażółć.txt" },
+            records.Where(entry => entry.Kind == ArchiveEntryKind.File).Select(entry => entry.Name));
+    }
+
+    [Theory]
+    [InlineData("gnu-ustar.tar", "docs/hello.txt", "Hello from an independent TAR producer.\n", 0)]
+    [InlineData("windows-tar-ustar.tar", "docs/hello.txt", "Hello from an independent TAR producer.\n", 0)]
+    [InlineData("gnu-pax.tar", "docs/zażółć.txt", "Polish filename.\n", 123)]
+    public void NativeTarProducerPreservesPathPayloadAndTimestamp(string fixture, string name, string expected, int milliseconds) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTar", fixture);
+        using var archive = ArchiveInspector.Open(path);
+        Assert.Equal(name, Assert.Single(archive.GetPortablePaths()));
+        using var source = File.OpenRead(path);
+        var entry = Assert.Single(ArchiveReader.ListTar(source));
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1704164645).AddMilliseconds(milliseconds), entry.LastWriteTime);
+        using var content = new StreamReader(archive.OpenRead(0), Encoding.UTF8);
+        Assert.Equal(expected, content.ReadToEnd());
+    }
+
+    [Fact]
     public void IndependentMultiMemberGZipIsConcatenated() {
         using var output = new MemoryStream();
         var result = GZipArchive.Decompress(File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTar", "gzip-multimember.gz")), output);

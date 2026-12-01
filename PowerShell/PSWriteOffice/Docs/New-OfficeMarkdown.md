@@ -96,7 +96,7 @@ Image serialization used when publishing a block.
 Type: MarkdownImageRenderingMode
 Parameter Sets: Content
 Aliases: None
-Possible values: RichMarkdown, PortableMarkdown, Html
+Possible values: RichMarkdown, PortableMarkdown, Html, HtmlWhenSized
 
 Required: False
 Position: named

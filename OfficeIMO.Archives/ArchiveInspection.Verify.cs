@@ -23,12 +23,17 @@ namespace OfficeIMO.Archives {
                     if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = selected[index] = Entries[ordinal];
-                    // The 7z decoder checks stored pack integrity before requiring a password.
+                    // Verify stored 7z pack integrity before requiring a password.
                     if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
-                        var status = issue.Code == Rar5StructuralDiagnostic ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported;
+                        var status = issue.Code switch {
+                            Rar5StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
+                            ZipArchiveContent.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
+                            _ => ArchiveVerificationStatus.Unsupported
+                        };
                         outcomes.Add(ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
                         continue;
                     }
+                    if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
                     int groupOrdinal = _rar5?.ReadGroup(ordinal)
                         ?? (Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
                     var key = (entry.CabinetName, groupOrdinal);
@@ -50,20 +55,23 @@ namespace OfficeIMO.Archives {
                     } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
                         foreach (var entry in group) {
                             if (!outcomes.ContainsKey(entry.Ordinal))
-                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, "ARCHIVE_INTEGRITY", error.Message));
+                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
+                                    "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
                         }
                     } catch (BZip2RandomizedBlockException error) {
                         foreach (var entry in group)
                             outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported,
                                 BZip2RandomizedBlockException.DiagnosticCode, error.Message));
                     } catch (ArchivePasswordException error) {
-                        bool needsSevenZipPassword = Format == ArchiveFormat.SevenZip && !error.PasswordSupplied;
-                        var status = needsSevenZipPassword ? ArchiveVerificationStatus.Unsupported : ArchiveVerificationStatus.Invalid;
-                        string code = Format == ArchiveFormat.SevenZip
+                        bool sevenZip = Format == ArchiveFormat.SevenZip;
+                        var status = sevenZip
+                            ? (error.PasswordSupplied ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
+                            : (error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
+                        string code = sevenZip
                             ? (error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired)
-                            : ZipArchiveContent.PasswordRequired;
+                            : (error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired);
                         foreach (var entry in group) {
-                            string message = needsSevenZipPassword ? entry.Diagnostic?.Message ?? error.Message : error.Message;
+                            string message = sevenZip && !error.PasswordSupplied ? entry.Diagnostic?.Message ?? error.Message : error.Message;
                             outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));
                         }
                     }

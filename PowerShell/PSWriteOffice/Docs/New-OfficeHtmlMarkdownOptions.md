@@ -131,7 +131,7 @@ How the Markdown writer serializes images.
 Type: MarkdownImageRenderingMode
 Parameter Sets: Default
 Aliases: None
-Possible values: RichMarkdown, PortableMarkdown, Html
+Possible values: RichMarkdown, PortableMarkdown, Html, HtmlWhenSized
 
 Required: False
 Position: named

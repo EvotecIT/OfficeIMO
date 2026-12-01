@@ -8409,6 +8409,109 @@
       "notes": "Cross-format options factories are named New-OfficeDocument{Purpose}Options. Flattens the Structural, TextIntegrity and Verification groups of OfficeProvenanceAssessmentOptions; Max* limits are named Maximum*, and the verifier Timeout (TimeSpan) is -VerificationTimeoutSeconds. Text-integrity inspection, embedded-asset processing and the typographic-space and variation-selector findings are on by default; the No* switches turn them off. -C2paToolPath and -SignalDetector stay on Get-OfficeDocumentProvenance."
     },
     {
+      "name": "Get-OfficeArchive",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Lists authored archive members or verifies their complete payloads.",
+      "outputType": "ArchiveInspectionEntry",
+      "outputTypes": [
+        "ArchiveInspectionEntry",
+        "ArchiveMemberVerification"
+      ],
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "AdditionalVolume",
+              "type": "string[]"
+            },
+            {
+              "name": "Verify",
+              "type": "switch"
+            },
+            {
+              "name": "Ordinal",
+              "type": "int[]"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveInspectionOptions"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "List archive members",
+          "description": "Pass a ZIP file from Get-Item to inventory it in source order.",
+          "code": "Get-Item -LiteralPath ./documents.zip | Get-OfficeArchive"
+        },
+        {
+          "title": "Verify a selected member",
+          "description": "Check the complete payload of the first archive member.",
+          "code": "Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0"
+        }
+      ]
+    },
+    {
+      "name": "Expand-OfficeArchive",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Extracts verified archive members to a new directory.",
+      "outputType": "ArchiveExtractionResult",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Destination",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "AdditionalVolume",
+              "type": "string[]"
+            },
+            {
+              "name": "Entry",
+              "type": "string[]"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Extract an archive",
+          "description": "Verify the files before publishing them to an absent or empty directory.",
+          "code": "Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked"
+        },
+        {
+          "title": "Extract a selected member",
+          "description": "Use the case-sensitive relative path to select one file.",
+          "code": "Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'reports/monthly.csv'"
+        }
+      ]
+    },
+    {
       "name": "Get-OfficeHiddenData",
       "alias": null,
       "status": "new",

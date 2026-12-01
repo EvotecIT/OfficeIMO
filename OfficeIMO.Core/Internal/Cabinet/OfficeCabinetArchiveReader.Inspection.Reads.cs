@@ -19,23 +19,37 @@ internal static partial class OfficeCabinetArchiveReader {
         internal byte[][] ReadFolderMembers(IReadOnlyList<int> ordinals, long maxExpandedBytes,
             OfficeCabinetWorkBudget workBudget, CancellationToken token) {
             if (ordinals.Count == 0) return Array.Empty<byte[]>();
+            var (folder, files) = GroupFiles(ordinals, token);
+            return CreateReader(maxExpandedBytes, workBudget, token)
+                .ReadFolderMembers(folder, _directory.DataReserve, files, maxExpandedBytes);
+        }
+
+        /// <summary>Copies ranges of a single verified folder to private staging, including overlapping members.</summary>
+        internal void CopyFolderMembers(IReadOnlyList<int> ordinals, IReadOnlyList<Stream> staging, long maxExpandedBytes,
+            OfficeCabinetWorkBudget workBudget, CancellationToken token) {
+            var (folder, files) = GroupFiles(ordinals, token);
+            CreateReader(maxExpandedBytes, workBudget, token)
+                .CopyFolderMembers(folder, _directory.DataReserve, files, staging, maxExpandedBytes);
+        }
+
+        private (FolderHeader Folder, FileHeader[] Files) GroupFiles(IReadOnlyList<int> ordinals, CancellationToken token) {
             int folderIndex = -1;
+            var files = new FileHeader[ordinals.Count];
             for (int index = 0; index < ordinals.Count; index++) {
                 token.ThrowIfCancellationRequested();
                 int ordinal = ordinals[index];
                 if (ordinal < 0 || ordinal >= Members.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
-                int currentFolder = _directory.Files[ordinal].FolderIndex;
+                FileHeader file = _directory.Files[ordinal];
+                int currentFolder = file.FolderIndex;
                 if (folderIndex >= 0 && currentFolder != folderIndex)
                     throw new ArgumentException("Selected members must belong to one CAB folder.", nameof(ordinals));
                 folderIndex = currentFolder;
+                files[index] = file;
             }
-            var reader = new Reader(_data, maxExpandedBytes, _maxEntryBytes, _maxEntries, token, workBudget);
-            reader._length = _directory.Length;
-            var files = new FileHeader[ordinals.Count];
-            for (int index = 0; index < files.Length; index++) files[index] = _directory.Files[ordinals[index]];
-            byte[][] result = reader.ReadFolderMembers(_directory.Folders[folderIndex], _directory.DataReserve, files, maxExpandedBytes);
-            token.ThrowIfCancellationRequested();
-            return result;
+            return (_directory.Folders[folderIndex], files);
         }
+
+        private Reader CreateReader(long maxExpandedBytes, OfficeCabinetWorkBudget workBudget, CancellationToken token) =>
+            new Reader(_data, maxExpandedBytes, _maxEntryBytes, _maxEntries, token, workBudget) { _length = _directory.Length };
     }
 }
