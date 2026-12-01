@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
@@ -47,75 +46,6 @@ namespace OfficeIMO.Word {
         public bool HasColumnSeparator {
             get => SectionNode.Child(SectionNamespace, "cols").Attribute(SectionNamespace, "sep") is "true" or "1" or "on";
             set => EditSectionColumns().SetAttribute(SectionNamespace, "sep", value ? "true" : "false");
-        }
-
-        /// <summary>
-        /// Gets or sets the footnote properties for the section.
-        /// </summary>
-        internal FootnoteProperties FootnoteProperties {
-            get {
-                var fp = _sectionProperties.GetFirstChild<FootnoteProperties>();
-                if (fp == null) {
-                    fp = new FootnoteProperties();
-                    _sectionProperties.InsertAt(fp, 0);
-                }
-                return fp;
-            }
-            set {
-                var existing = _sectionProperties.GetFirstChild<FootnoteProperties>();
-                existing?.Remove();
-                if (value != null) {
-                    _sectionProperties.InsertAt(value, 0);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the endnote properties for the section.
-        /// </summary>
-        internal EndnoteProperties EndnoteProperties {
-            get {
-                var ep = _sectionProperties.GetFirstChild<EndnoteProperties>();
-                if (ep == null) {
-                    ep = new EndnoteProperties();
-                    _sectionProperties.InsertAt(ep, 0);
-                }
-                return ep;
-            }
-            set {
-                var existing = _sectionProperties.GetFirstChild<EndnoteProperties>();
-                existing?.Remove();
-                if (value != null) {
-                    var refNode = _sectionProperties.Elements<FooterReference>().Cast<OpenXmlElement>()
-                        .Concat(_sectionProperties.Elements<HeaderReference>()).LastOrDefault();
-                    if (refNode != null) {
-                        _sectionProperties.InsertAfter(value, refNode);
-                    } else {
-                        _sectionProperties.InsertAt(value, 0);
-                    }
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the page numbering configuration for the section.
-        /// </summary>
-        internal PageNumberType PageNumberType {
-            get {
-                var pn = _sectionProperties.GetFirstChild<PageNumberType>();
-                if (pn == null) {
-                    pn = new PageNumberType();
-                    _sectionProperties.AddChild(pn, true);
-                }
-                return pn;
-            }
-            set {
-                var existing = _sectionProperties.GetFirstChild<PageNumberType>();
-                existing?.Remove();
-                if (value != null) {
-                    _sectionProperties.AddChild(value, true);
-                }
-            }
         }
     }
 }

@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
     /// that removes files from a list.
     /// </summary>
     public class WordOpenXmlSdkRatchet {
-        private const int Baseline = 150;
+        private const int Baseline = 143;
         private const int PackagingBaseline = 8;
         private readonly ITestOutputHelper _output;
 
