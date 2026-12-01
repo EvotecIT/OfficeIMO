@@ -15,7 +15,7 @@
 | `ArchiveReader.ReadTar` / `ListTar` | TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress | Header checksums, numeric fields, extended headers and content bounds are verified; `ReadTar` applies extraction path checks and returns selected regular files, `ListTar` returns every member's metadata including link targets. |
 | `GZipArchive.Decompress` / `Compress` / `CreateWriter` | gzip | Concatenated members, per-member CRC-32 and length, optional header CRC; output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes` and charged as selected bytes; writing uses the deterministic managed Deflate encoder. |
 | `ZstandardArchive.Decompress` / `DecompressWithDictionary` | Zstandard | RFC 8878 frames, concatenated and skippable frames, raw, RLE and compressed blocks, trained and raw-content dictionaries; content size and XXH64 checksum verified. Windows, including a single-segment frame's content size, and dictionary content are bounded by `MaxWindowBytes` (default 64 MiB); output by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`, charged as selected bytes. Malformed input raises `ArchiveCorruptionException` with the offset. |
-| `XzArchive.Decompress` | xz | Concatenated streams and stream padding; LZMA2 and delta filters; CRC-32, CRC-64 and SHA-256 checks, block sizes, index and footer verified. Branch/call/jump filters and other check types are unsupported. Dictionaries are bounded by `MaxWindowBytes`; output as for Zstandard. |
+| `XzArchive.Decompress` | xz | Concatenated streams and stream padding. Blocks use LZMA2 with up to three Delta, x86, ARM or ARM64 filters, each reset per block. Verifies CRC-32, CRC-64 and SHA-256 checks after inverse filtering and checks block sizes, index and footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters and other check types are unsupported. Dictionaries are bounded by `MaxWindowBytes`. Output limits match Zstandard. |
 | `LzipArchive.Decompress` | lzip | Version 1 members, concatenated; CRC-32, data size and member size verified; trailing data rejected. Dictionaries are bounded by `MaxWindowBytes`; output as for Zstandard. |
 | `Lz4Archive.Decompress` / `Compress` / `CreateWriter` | LZ4 | Modern frames, independent and linked blocks, concatenation and skippable frames, and optional block and content checksums. History is bounded to 64 KiB. Legacy framing and preset dictionary IDs are unsupported. The writer emits deterministic independent 64 KiB blocks, with block and content checksums. |
 | `ZstandardArchive.Compress` / `CreateWriter` | Zstandard | Deterministic checksummed frames with a 64 KiB window, raw and RLE blocks, and block-local matches with predefined entropy tables. |
@@ -32,9 +32,9 @@ In-memory reading defaults to 64 MiB compressed input, 10,000 members, 16 MiB pe
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
 | ZIP | Single-disk archives with stored, Deflate, or unencrypted Deflate64 (method 9), bzip2 (method 12) or Zstandard (method 93) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `ZipPassword` is set | Prepended self-extracting stubs, PKWARE strong encryption and central-directory encryption, patched data sets, reserved flag profiles, compression-level flags on stored members, other compression methods, multi-disk archives, and ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts) are unsupported. Unflagged non-ASCII names require an explicit `ZipLegacyCodePage`. Invalid flagged UTF-8 names are rejected. Reads check central-directory counts, ZIP64 coordinates, matching local metadata, exact stream framing, EOF, length, CRC-32 or AE-2 authentication, and expansion bounds. Directory members must have verified empty payloads. |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders, numeric split volumes and opt-in prepended archives. | Encryption, external metadata, anti-items, BCJ2 and other filter chains, and encoded headers using BZip2, Deflate, Deflate64 or branch filters are unsupported. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. Encoded headers, UTF-16 names, independent and solid folders, numeric split volumes and opt-in prepended archives. AES payloads and headers in the profiles below. | External metadata, anti-items, BCJ2 and other filter chains, and encoded headers using BZip2, Deflate, Deflate64 or branch filters are unsupported. |
 | ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
-| cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum | Links and special files remain metadata. Binary headers and chained archives are unsupported. |
+| cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum. Reads GNU/V7 binary headers with either word byte order | Links and special files remain metadata. Binary records allow up to 2,147,483,647 body bytes within caller limits. Chained archives are unsupported. [Binary header format and independent fixtures](../Build/Archives/BinaryCpio/WIRE.md). |
 | CAB | Single cabinets with Store, MSZIP and the shared LZX decoder; passive CFFILE/folder inventory, complete member reads and grouped ordinal reads | Cabinet sets and continuation/spanning are rejected; unsupported compression is visible in inventory and rejected for reads/extraction; finite entry/folder/output bounds and available checksums are enforced during reads |
 | TAR | POSIX ustar and pax (`x`, `g`), GNU (`L`, `K`, base-256 numbers, `D` directories) and v7 headers; regular files, directories, symbolic and hard links and device records; gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress wrapping detected from content. Decoder limits include `MaxWindowBytes` | Sparse (`S`, `GNU.sparse.*`), multi-volume (`M`, `N`) and unknown member types are rejected, as are non-UTF-8 names and pax `hdrcharset` values other than UTF-8. Duplicate member names are collisions, not later-member updates. A lone zero block or EOF at a header boundary ends the archive |
 | gzip | RFC 1952 Deflate members, concatenated members, FEXTRA, FNAME, FCOMMENT and FHCRC | Other compression methods, reserved flags and non-zero trailing data are rejected |
@@ -114,7 +114,7 @@ metadata and leaves file payloads alone.
 Sizes, entry counts and expansion obey the reader or extraction limits.
 A decoded folder is capped at 256 MiB and combined encoded-header metadata
 at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work accounting includes compressed input, decoded output and
-LZMA and LZMA2 probability-table initialization and resets. The reader rejects encrypted headers and payloads. A folder can apply Delta
+LZMA and LZMA2 probability-table initialization and resets. A folder can apply Delta
 after Copy, LZMA or LZMA2. A data folder can instead apply x86 BCJ, ARM or ARM64.
 The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
 Deflate and Deflate64 data folders require one complete raw stream. Their history is capped at
@@ -124,7 +124,7 @@ Extraction preserves authored modification times and unfiltered empty directorie
 Unix execute bits can be restored on supported Unix runtimes.
 
 The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZip/manifest.json)
-cover plain and encoded headers, solid LZMA and LZMA2, Delta, Copy and encryption refusal.
+cover plain and encoded headers, solid LZMA and LZMA2, Delta and Copy.
 The [branch-filter fixture replay](../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
 ARM64 start offsets and instructions crossing member and compression chunk boundaries.
 The [split and prepended archive replay](../Build/Archives/SevenZipEnvelope/README.md)
@@ -134,6 +134,36 @@ exact packed and decoded lengths, and the Deflate64 length and distance extensio
 Set `OFFICEIMO_7Z_TOOL` to an independent 7-Zip executable to run the opt-in writer check.
 The [7z format description](https://github.com/ip7z/7zip/blob/main/DOC/7zFormat.txt)
 and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document the container and LZMA2 dictionary properties.
+
+### 7z AES reading
+
+The [AES wire specification and independent fixtures](../Build/Archives/SevenZipAes/FIXTURES.md)
+cover native encrypted headers, solid files, SHA-256 derivation and ambiguous checksum failures.
+
+Set `SevenZipPassword` on archive read, inspection or extraction options.
+An empty string supplies an empty password. A clear header exposes inventory
+without a credential. An encrypted header needs the password before names
+are available. A single password is used throughout an operation.
+
+Data folders support 7z AES-256-CBC alone or followed by Copy, LZMA, LZMA2
+or BZip2. Encrypted headers support AES alone or followed by LZMA. Selected
+solid folders verify every declared CRC, including those of unselected
+members. Encrypted data requires decoded CRC coverage for all nonempty
+members. An encrypted header requires full decoded CRC coverage. The CRCs
+check decoded bytes. The format has no authentication tag.
+
+The encrypted packed extent must match its declared logical length padded
+to a complete AES block. Decrypted data passes to the decoder in bounded
+chunks. Ordinary key derivation accepts powers up to 20, with up to 2^22
+rounds, 128 MiB of key-derivation input and 64 derivations per archive open.
+Folders with the same power and salt reuse the key during that open and
+start decryption with their individual IVs. Power 63 uses the format's direct
+key spelling. Passwords are limited to 1,024 UTF-16 code units. Key work counts towards
+`MaxDecompressionWorkBytes`.
+
+The [independent AES fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZipAes/README.md)
+cover stored and compressed payloads, solid folders, encrypted headers,
+salt and IV spellings, empty passwords and ciphertext boundaries.
 
 ### Split volumes and prepended 7z archives
 
