@@ -59,6 +59,35 @@ public sealed class NotebookStructureTests {
     }
 
     [Theory]
+    [InlineData(5, "text/plain")]
+    [InlineData(99, "application/octet-stream")]
+    public void AppendingAParsedOutputUsesAuthoredValidationAndRetainsValidRawData(int minor, string mime) {
+        string input = FormattableString.Invariant($$$"""
+            {"nbformat":4,"nbformat_minor":{{{minor}}},"metadata":{},"cells":[
+              {"id":"analysis","cell_type":"code","source":"","metadata":{},"execution_count":null,"outputs":[
+                {"output_type":"display_data","metadata":{},"data":{"{{{mime}}}":42}},
+                {"output_type":"display_data","metadata":{"vendor":{"caption":"recorded"}},"data":{"text/plain":["one\n","two"]}}
+              ]}
+            ]}
+            """);
+        using NotebookDocument notebook = NotebookDocument.Load(Encoding.UTF8.GetBytes(input));
+        NotebookCell cell = Assert.Single(notebook.Cells);
+        var archive = new NotebookSaveOptions { PreserveMalformedSource = true };
+        cell.AddOutput(cell.Outputs[1]);
+        using (JsonDocument saved = JsonDocument.Parse(notebook.ToBytes(archive))) {
+            JsonElement outputs = saved.RootElement.GetProperty("cells")[0].GetProperty("outputs");
+            Assert.Equal(42, outputs[0].GetProperty("data").GetProperty(mime).GetInt32());
+            Assert.Equal("recorded", outputs[2].GetProperty("metadata").GetProperty("vendor").GetProperty("caption").GetString());
+            Assert.Equal("two", outputs[2].GetProperty("data").GetProperty("text/plain")[1].GetString());
+        }
+
+        cell.AddOutput(cell.Outputs[0]);
+        OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() => notebook.ToBytes(archive));
+        OfficeDiagnostic finding = Assert.Single(failure.Report.Diagnostics);
+        Assert.Equal($"cells[0].outputs[3].data[\"{mime}\"]", finding.Location);
+    }
+
+    [Theory]
     [InlineData("kernelspec", "42", "metadata.kernelspec")]
     [InlineData("kernelspec", "{\"name\":\"python3\"}", "metadata.kernelspec.display_name")]
     [InlineData("language_info", "{\"name\":false}", "metadata.language_info.name")]
@@ -128,9 +157,72 @@ public sealed class NotebookStructureTests {
     public void FutureMinorVersionPreservesOpaqueSourceMimeValues() {
         var options = new NotebookLoadOptions { RequireValidStructure = true };
         using NotebookDocument future = NotebookDocument.Load(NotebookWithOpaqueMime(99), options);
+
+        future.Cells[1].SetAttachment("note.txt", new Dictionary<string, JsonElement> {
+            ["text/plain"] = JsonSerializer.SerializeToElement("notes")
+        });
+
         using NotebookDocument reopened = NotebookDocument.Load(future.ToBytes(), options);
         Assert.Equal(99, reopened.NbFormatMinor);
         AssertOpaqueMimeValues(reopened);
+        Assert.Equal("notes", reopened.Cells[1].Attachments["note.txt"]["text/plain"].GetString());
+    }
+
+    [Fact]
+    public void ArchivalSaveKeepsUntouchedMalformedAttachmentBundlesWhenAnotherAttachmentIsEdited() {
+        const string input = """
+            {"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[
+              {"id":"notes","cell_type":"markdown","source":"","metadata":{},
+               "attachments":{"note.txt":{"text/plain":"old"},"broken.txt":42}}
+            ]}
+            """;
+        using NotebookDocument notebook = NotebookDocument.Load(Encoding.UTF8.GetBytes(input));
+        NotebookCell cell = Assert.Single(notebook.Cells);
+        cell.SetAttachment("note.txt", new Dictionary<string, JsonElement> {
+            ["text/plain"] = JsonSerializer.SerializeToElement("edited")
+        });
+        var archive = new NotebookSaveOptions { PreserveMalformedSource = true };
+
+        OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() => notebook.ToBytes());
+        Assert.Contains(failure.Report.Diagnostics, finding => finding.Location == "cells[0].attachments[\"broken.txt\"]");
+        using JsonDocument saved = JsonDocument.Parse(notebook.ToBytes(archive));
+        JsonElement attachments = saved.RootElement.GetProperty("cells")[0].GetProperty("attachments");
+        Assert.Equal("edited", attachments.GetProperty("note.txt").GetProperty("text/plain").GetString());
+        Assert.Equal(42, attachments.GetProperty("broken.txt").GetInt32());
+
+        cell.SetAttachment("broken.txt", new Dictionary<string, JsonElement> {
+            ["text/plain"] = JsonSerializer.SerializeToElement(42)
+        });
+        OfficeConversionException edited = Assert.Throws<OfficeConversionException>(() => notebook.ToBytes(archive));
+        Assert.Contains(edited.Report.Diagnostics, finding => finding.Location == "cells[0].attachments[\"broken.txt\"][\"text/plain\"]");
+    }
+
+    [Fact]
+    public void DiagnosticLocationKeepsItsCellAndMimePathForALongUnicodeAttachmentName() {
+        string attachmentName = new string('\u017c', 96) + ".txt";
+        byte[] source = JsonSerializer.SerializeToUtf8Bytes(new {
+            nbformat = 4,
+            nbformat_minor = 5,
+            metadata = new { },
+            cells = new[] {
+                new {
+                    id = "notes",
+                    cell_type = "markdown",
+                    source = "",
+                    metadata = new { },
+                    attachments = new Dictionary<string, Dictionary<string, int>> {
+                        [attachmentName] = new() { ["text/plain"] = 42 }
+                    }
+                }
+            }
+        });
+
+        using NotebookDocument notebook = NotebookDocument.Load(source);
+        OfficeDiagnostic finding = Assert.Single(notebook.Diagnostics);
+        string location = Assert.IsType<string>(finding.Location);
+        Assert.StartsWith("cells[0].attachments[\"", location, StringComparison.Ordinal);
+        Assert.EndsWith("[\"text/plain\"]", location, StringComparison.Ordinal);
+        Assert.InRange(location.Length, 1, 512);
     }
 
     private static byte[] NotebookWithOpaqueMime(int minor) {

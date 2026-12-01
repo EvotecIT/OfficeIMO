@@ -101,6 +101,7 @@ public sealed partial class NotebookOutput {
 
     internal JsonElement Original { get; }
     internal bool Legacy { get; }
+    internal bool IsDetachedSource { get; private set; }
 
     internal string GetText(int maxChars, out bool truncated) => _text != null
         ? NotebookJson.LimitText(_text, maxChars, out truncated)
@@ -108,5 +109,7 @@ public sealed partial class NotebookOutput {
 
     internal NotebookOutput Detach() => Original.ValueKind == JsonValueKind.Undefined ? this
         : new NotebookOutput(Kind, OriginalKind, Original.Clone(), Name, default, Text, ErrorName, ErrorValue,
-            default, Traceback, ExecutionCount, NotebookJson.CopyMap(Data), NotebookJson.CopyMap(Metadata), Legacy);
+            default, Traceback, ExecutionCount, NotebookJson.CopyMap(Data), NotebookJson.CopyMap(Metadata), Legacy) {
+            IsDetachedSource = true
+        };
 }
