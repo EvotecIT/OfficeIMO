@@ -3,7 +3,7 @@
 [![nuget version](https://img.shields.io/nuget/v/OfficeIMO.Access)](https://www.nuget.org/packages/OfficeIMO.Access)
 [![nuget downloads](https://img.shields.io/nuget/dt/OfficeIMO.Access?label=nuget%20downloads)](https://www.nuget.org/packages/OfficeIMO.Access)
 
-Read Access databases and create new ones in .NET without Microsoft Access, DAO, OLE DB or a database provider. `OfficeIMO.Access` reads Jet 3 and Jet 4 `.mdb` and ACE `.accdb` files, creates fresh Jet 4 and ACE 12 table databases, and inspects and edits VBA projects, through one typed `AccessDocument`. Reading never runs SQL, VBA, macros or linked-table connections.
+Read Access databases, edit qualified tables to a new file, and create new databases in .NET without Microsoft Access, DAO, OLE DB or a database provider. `OfficeIMO.Access` reads Jet 3 and Jet 4 `.mdb` and ACE `.accdb` files, creates fresh Jet 4 and ACE 12 table databases, and inspects and edits VBA projects, through one typed `AccessDocument`. Reading never runs SQL, VBA, macros or linked-table connections.
 
 ## Install
 
@@ -35,12 +35,13 @@ database.Save("Contacts.accdb");
 ```
 <!-- /powerforge:code -->
 
-`AssessSave` reports anything the target format can't carry before the file is written.
+`AssessSave` checks the requested save against the current operation contract and reports known target-format losses before writing.
 
 ## What it does
 
 - **Read tables** with schemas, properties, indexes, relationships and forward-only rows, including binary and structured fields.
 - **Inspect** saved queries, linked tables, forms, reports, macros and modules without running them.
+- **Edit rows** offline in a qualified indexed Jet 4 or ACE 12 table and save the complete batch to a new file.
 - **Edit VBA** projects in qualified Jet 4 and ACE databases.
 - **Create** new `.mdb` and `.accdb` table databases, reproducibly, without a seed file.
 - **Preserve** an unchanged database when you save it again.
@@ -50,7 +51,7 @@ The [Access guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/office
 
 ## Limits
 
-Execution of SQL and VBA is out of scope; [DbaClientX](https://github.com/EvotecIT/DbaClientX) can execute queries where that is wanted. Reading, preservation, editing, creation and conversion are qualified separately in the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Access/SUPPORT.md), and the [Access design](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-design.md) explains the model.
+File operations keep SQL, VBA, macros, and linked tables inert. The roadmap tracks an optional Access provider for DbaClientX. Reading, preservation, editing, creation and conversion are qualified separately in the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Access/SUPPORT.md), and the [Access design](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-design.md) explains the model.
 
 ## Learn more
 

@@ -47,9 +47,14 @@
       "boundary": "Immutable native snapshot copied without byte changes to the same family/profile, including opaque/protected/compiled content. Source identity is checked; signature validity and protected-content decoding are not assessed."
     },
     {
+      "operation": "native.rows.edit-copy",
+      "supported": true,
+      "boundary": "Offline insert/update/delete to an absent same-profile path for one qualified unprotected Jet4/ACE12 local table with a single ascending Int32 primary key and Int32/Short Text fields. Exclusive source check and atomic output. Source and unrelated native objects are preserved."
+    },
+    {
       "operation": "native.edit",
       "supported": false,
-      "boundary": "General native row/schema editing is unqualified. VBA source and ordinary-module persistence use the separate vba.edit contract."
+      "boundary": "General native row/schema editing and same-source row save are unqualified. See native.rows.edit-copy for the offline subset."
     },
     {
       "operation": "native.convert",
