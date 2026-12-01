@@ -132,6 +132,10 @@ public sealed class NotebookWriterTests {
             new OneNoteNotebookReaderOptions { IncludeRecycleBin = true });
 
         Assert.DoesNotContain(currentOnly.SectionGroups, group => group.IsRecycleBin);
+        Assert.False(currentOnly.IsContentComplete);
+        Assert.Equal("ONENOTE_WRITE_INCOMPLETE_NOTEBOOK", Assert.Throws<OneNoteFormatException>(
+            () => OneNotePackageWriter.Write(currentOnly)).Code);
+        Assert.True(withRecycleBin.IsContentComplete);
         OneNoteSectionGroup recycleBin = Assert.Single(withRecycleBin.SectionGroups, group => group.IsRecycleBin);
         Assert.Equal("OneNote_RecycleBin", recycleBin.Name);
         Assert.Empty(recycleBin.Sections);
@@ -139,18 +143,30 @@ public sealed class NotebookWriterTests {
         Assert.DoesNotContain(withRecycleBin.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_TOC_GROUP_MISSING");
     }
 
-    [Fact]
-    public void DirectoryWriterCreatesNativeHierarchyAndRefusesExistingContent() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DirectoryWriterCreatesNativeHierarchyAndRefusesExistingContent(bool createEmptyDirectory) {
         string root = Path.Combine(Path.GetTempPath(), "OfficeIMO-OneNote-" + Guid.NewGuid().ToString("N"));
         try {
             OneNoteNotebook original = CreateNotebook();
+            if (createEmptyDirectory) Directory.CreateDirectory(root);
             OneNoteNotebookWriter.Write(original, root);
 
-            OneNoteNotebook result = OneNoteNotebookReader.Read(Path.Combine(root, "Open Notebook.onetoc2"));
+            string alternateToc = Path.Combine(root, "Alternate.ONETOC2");
+            var alternate = new OneNoteNotebook();
+            OneNoteTableOfContentsWriter.Write(alternate, alternateToc);
+            OneNoteNotebook result = OneNoteNotebookReader.Read(root);
             Assert.Equal(original.Id, result.Id);
             Assert.Equal("Root page", Assert.Single(Assert.Single(result.Sections).Pages).Title);
             Assert.True(File.Exists(Path.Combine(root, "Group", "Open Notebook.onetoc2")));
             Assert.Throws<IOException>(() => OneNoteNotebookWriter.Write(CreateNotebook(), root));
+            File.Delete(Path.Combine(root, "Open Notebook.onetoc2"));
+            Assert.Equal(alternate.Id, OneNoteNotebookReader.Read(root).Id);
+            OneNoteTableOfContentsWriter.Write(new OneNoteNotebook(), Path.Combine(root, "Second.onetoc2"));
+            Assert.Equal("ONENOTE_ROOT_TOC_AMBIGUOUS", Assert.Throws<OneNoteFormatException>(
+                () => OneNoteNotebookReader.Read(root)).Code);
+            Assert.Equal(alternate.Id, OneNoteNotebookReader.Read(alternateToc).Id);
         } finally {
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }

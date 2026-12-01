@@ -191,21 +191,33 @@
       "OfficeIMO.PowerPoint.GoogleSlides",
       "OfficeIMO.Word.GoogleDocs"
     ],
-    "onenote-package-consumers": [
+    "document-package-consumers": [
       "OfficeIMO.Core",
       "OfficeIMO.Html",
       "OfficeIMO.Html.AngleSharp",
       "OfficeIMO.Html.Core",
       "OfficeIMO.Markdown",
+      "OfficeIMO.Markdown.Html",
       "OfficeIMO.Markdown.Pdf",
+      "OfficeIMO.Notebook",
+      "OfficeIMO.Notebook.Html",
+      "OfficeIMO.Notebook.Import",
+      "OfficeIMO.Notebook.Markdown",
+      "OfficeIMO.Notebook.Pdf",
+      "OfficeIMO.NotebookOpml.PackageSmoke",
       "OfficeIMO.OneNote",
       "OfficeIMO.OneNote.Html",
       "OfficeIMO.OneNote.Markdown",
       "OfficeIMO.OneNote.PackageSmoke",
       "OfficeIMO.OneNote.Pdf",
+      "OfficeIMO.Opml",
       "OfficeIMO.Pdf",
       "OfficeIMO.Reader.Core",
-      "OfficeIMO.Reader.OneNote"
+      "OfficeIMO.Reader.Notebook",
+      "OfficeIMO.Reader.OneNote",
+      "OfficeIMO.Reader.Opml",
+      "OfficeIMO.Toml",
+      "OfficeIMO.Yaml"
     ],
     "opendocument-schema": [
       "OfficeIMO.OpenDocument.Converters.Tests",

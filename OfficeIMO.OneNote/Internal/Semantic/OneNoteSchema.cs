@@ -36,6 +36,7 @@ internal static class OneNoteSchema {
     internal const uint TextExtendedAscii = 0x1C003498;
     internal const uint ChildGraphSpaceElementNodes = 0x2C001D63;
     internal const uint VersionHistoryGraphSpaceContextNodes = 0x3400347B;
+    internal const uint HasVersionPages = 0x08003462;
     internal const uint CachedTitleString = 0x1C001CF3;
     internal const uint CachedTitleStringFromPage = 0x1C001D3C;
     internal const uint NotebookManagementEntityGuid = 0x1C001C30;

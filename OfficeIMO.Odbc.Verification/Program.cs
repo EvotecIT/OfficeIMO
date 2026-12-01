@@ -2,7 +2,9 @@ using System.Data.Odbc;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-if (args.Length != 2) throw new ArgumentException("Expected connection string and private verification registry hive.");
+if (args.Length != 4) {
+    throw new ArgumentException("Expected connection string, private verification registry hive, workbook and replacement workbook.");
+}
 using RegistryKey hive = Registry.CurrentUser.OpenSubKey(args[1]) ?? throw new InvalidOperationException("Missing verification hive.");
 if (Native.RegOverridePredefKey(unchecked((nint)(long)0xffffffff80000002), hive.Handle.DangerousGetHandle()) != 0)
     throw new InvalidOperationException("Cannot redirect the verification process's registry.");
@@ -28,7 +30,15 @@ try {
     command.Parameters.Clear();
     command.CommandText = "SELECT \"Optional\" FROM \"Customers\" WHERE \"Name\" = 'Bob'";
     using (OdbcDataReader reader = command.ExecuteReader()) Require(reader.Read() && reader.IsDBNull(0), "Null value");
-    Console.WriteLine("System.Data.Odbc: parameterized queries, typed rows, nulls and schema discovery passed.");
+    command.CommandText = "SELECT Amount FROM Customers WHERE Country = 'Poland'";
+    File.Copy(args[3], args[2], overwrite: true);
+    Require((double)command.ExecuteScalar()! == 12.5, "An open connection continues to read the original snapshot.");
+    connection.Close();
+    connection.Open();
+    using OdbcCommand reopened = connection.CreateCommand();
+    reopened.CommandText = command.CommandText;
+    Require((double)reopened.ExecuteScalar()! == 42.25, "Reopening an unchanged connection string sees the changed workbook.");
+    Console.WriteLine("System.Data.Odbc: parameterized queries, typed rows, nulls, schema discovery and changed-workbook reopen passed.");
 } finally {
     if (Native.RegOverridePredefKey(unchecked((nint)(long)0xffffffff80000002), 0) != 0)
         throw new InvalidOperationException("Cannot restore the verification process's registry mapping.");

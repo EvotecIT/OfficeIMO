@@ -24,6 +24,7 @@ Updates cell text or a saved code-cell execution count without running code.
 $notebook | Get-OfficeNotebookCell -Index 1 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
 ```
 
+The second cell must be a code cell.
 
 ## PARAMETERS
 
