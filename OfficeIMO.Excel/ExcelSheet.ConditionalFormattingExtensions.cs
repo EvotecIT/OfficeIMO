@@ -41,13 +41,14 @@ namespace OfficeIMO.Excel {
             string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, ColorScheme, palette);
             string? BarColor(string name) => dataBar.Child(Spreadsheet2010Namespace, name).Attribute("rgb");
 
+            OfficeXmlNode owner = FindConditionalRuleOwner(rule);
             var info = new ExcelConditionalFormattingInfo {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 ExtensionId = rule.Attribute("id"),
                 OwnerSheet = this,
-                OwnerContainer = rule.Parent,
+                OwnerContainer = owner,
                 BackingRule = rule,
-                HasPreservedUnknownMarkup = HasUnprojectedConditionalFormattingMarkup(rule, rule.Parent),
+                HasPreservedUnknownMarkup = HasUnprojectedConditionalFormattingMarkup(rule, owner),
                 Range = range,
                 Type = NormalizeConditionalFormatType(rule.Attribute("type")),
                 Operator = NormalizeConditionalFormatOperator(rule.Attribute("operator")),
@@ -160,7 +161,9 @@ namespace OfficeIMO.Excel {
         private static bool HasUnprojectedConditionalFormattingMarkup(OfficeXmlNode rule, OfficeXmlNode container) {
             if (HasUnknownConditionalAttributes(rule) || HasUnknownConditionalAttributes(container)
                 || FindRuleExtension(rule).Exists || FindRuleExtension(container).Exists) return true;
-            if (container.Children().ToList().Any(IsUnknownConditionalMarkup)) return true;
+            foreach (OfficeXmlNode child in container.Children()) {
+                if (IsUnknownConditionalMarkup(child)) return true;
+            }
             var pending = new Stack<OfficeXmlNode>();
             pending.Push(rule.FirstChild);
             while (pending.Count != 0) {

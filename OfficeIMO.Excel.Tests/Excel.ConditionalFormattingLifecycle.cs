@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -9,6 +11,67 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Fact]
+        public void ConditionalFormattingLifecycle_UsesTheOwnerOfASelectedCompatibilityRule() {
+            using var package = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                document.AddSheet("Data").Cell("A1").SetValue(1);
+                document.Save(package);
+            }
+
+            const string partName = "xl/worksheets/sheet1.xml";
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            using (var zip = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = zip.GetEntry(partName)!;
+                XElement worksheet;
+                using (Stream input = entry.Open()) worksheet = XElement.Load(input);
+                XNamespace main = worksheet.Name.Namespace;
+                XElement Rule(string formula) => new XElement(main + "cfRule", new XAttribute("type", "expression"),
+                    new XAttribute("priority", 1), new XElement(main + "formula", formula));
+                XElement Alternate(XElement chosen, XElement fallback) => new XElement(mc + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"),
+                    new XElement(mc + "Choice", new XAttribute("Requires", "x14"), chosen),
+                    new XElement(mc + "Fallback", fallback));
+                worksheet.Add(Alternate(
+                    new XElement(main + "conditionalFormatting", new XAttribute("sqref", "A2"), Alternate(Rule("1=1"), Rule("2=2"))),
+                    new XElement(main + "conditionalFormatting", new XAttribute("sqref", "D2"), Rule("3=3"))));
+                entry.Delete();
+                using Stream output = zip.CreateEntry(partName).Open();
+                worksheet.Save(output, SaveOptions.DisableFormatting);
+            }
+
+            package.Position = 0;
+            using var edited = new MemoryStream();
+            using (var document = ExcelDocument.Load(package)) {
+                ExcelSheet sheet = document.Sheets[0];
+                ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules());
+                Assert.Equal(new[] { "1=1" }, rule.Formulas);
+                rule.Range = "B2";
+                sheet.UpdateConditionalFormattingRule(rule);
+                Assert.Equal("B2", Assert.Single(sheet.GetConditionalFormattingRules()).Range);
+
+                sheet.CloneConditionalFormattingRule(rule, "C4", priority: 2);
+                sheet.InsertRows(2, 1);
+                Assert.Equal(new[] { "B3", "C5" }, sheet.GetConditionalFormattingRules().Select(ruleInfo => ruleInfo.Range).ToArray());
+                sheet.RemoveConditionalFormattingRule(sheet.GetConditionalFormattingRules().Single(ruleInfo => ruleInfo.Range == "B3"));
+                Assert.Equal("C5", Assert.Single(sheet.GetConditionalFormattingRules()).Range);
+                document.Save(edited);
+            }
+
+            edited.Position = 0;
+            using var savedPackage = new ZipArchive(edited, ZipArchiveMode.Read);
+            using Stream part = savedPackage.GetEntry(partName)!.Open();
+            XElement saved = XElement.Load(part);
+            XNamespace schema = saved.Name.Namespace;
+            Assert.Equal("C5", (string?)Assert.Single(saved.Elements(schema + "conditionalFormatting")).Attribute("sqref"));
+            XElement wrapper = Assert.Single(saved.Elements(mc + "AlternateContent"));
+            XElement inactive = Assert.Single(wrapper.Element(mc + "Fallback")!.Elements(schema + "conditionalFormatting"));
+            Assert.Equal("D2", (string?)inactive.Attribute("sqref"));
+            Assert.Equal("3=3", Assert.Single(inactive.Descendants(schema + "formula")).Value);
+            XElement selected = Assert.Single(wrapper.Element(mc + "Choice")!.Elements(schema + "conditionalFormatting"));
+            Assert.Equal("2=2", Assert.Single(selected.Descendants(schema + "formula")).Value);
+        }
+
         [Fact]
         public void ConditionalFormattingLifecycle_UnifiesStandardAndOfficeExtensionRules() {
             string path = Path.Combine(_directoryWithFiles, "ConditionalFormattingLifecycle.xlsx");

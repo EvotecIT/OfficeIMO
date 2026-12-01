@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -46,9 +47,8 @@ namespace OfficeIMO.Excel {
                 bool extended = backing.Is(Spreadsheet2010Namespace, "cfRule");
                 OfficeXmlNode owner = rule.OwnerContainer;
                 if (ConditionalOwnerRange(owner, extended) != range && ReadConditionalRuleChildren(owner, extended).Skip(1).Any()) {
-                    OfficeXmlNode split = CloneConditionalOwner(owner, range, extended);
-                    backing.Remove();
-                    InsertConditionalRuleInOwner(split, backing, extended);
+                    OfficeXmlNode split = CloneConditionalOwner(owner, backing, range, extended);
+                    backing.RemoveKeepingLeadingMarkup();
                     owner = owner.InsertAfterSelf(split);
                     backing = ReadConditionalRuleChildren(owner, extended).First();
                     rule.OwnerContainer = owner;
@@ -71,11 +71,10 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
                 bool extended = backing.Is(Spreadsheet2010Namespace, "cfRule");
-                OfficeXmlNode clone = backing.Clone(preserveMarkup: true);
+                OfficeXmlNode container = CloneConditionalOwner(rule.OwnerContainer, backing, range, extended);
+                OfficeXmlNode clone = ReadConditionalRuleChildren(container, extended).First();
                 SetConditionalFormattingPriority(clone, priority ?? GetNextConditionalFormattingPriority());
                 if (extended) clone.SetAttribute("id", BracedGuid());
-                OfficeXmlNode container = CloneConditionalOwner(backing.Parent, range, extended);
-                InsertConditionalRuleInOwner(container, clone, extended);
                 OfficeXmlNode attached = extended ? GetOrCreateOffice2010ConditionalFormattings().Append(container)
                     : InsertConditionalFormattingMarkup(WorksheetMetadataRoot, container);
                 result = ReadConditionalRuleMarkup(ReadConditionalRuleChildren(attached, extended).First(), range);
@@ -88,7 +87,7 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(rule);
             WriteLock(() => {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
-                OfficeXmlNode container = backing.Parent;
+                OfficeXmlNode container = rule.OwnerContainer;
                 bool extended = backing.Is(Spreadsheet2010Namespace, "cfRule");
                 backing.RemoveKeepingLeadingMarkup();
                 if (!ReadConditionalRuleChildren(container, extended).Any()
@@ -218,13 +217,16 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode ConditionalChild(OfficeXmlNode parent, string name, bool extended) =>
             extended ? parent.Child(Spreadsheet2010Namespace, name) : parent.Child(WorksheetMarkup, name);
 
-        private static List<OfficeXmlNode> ConditionalChildren(OfficeXmlNode parent, string name, bool extended) =>
-            parent.Children().ToList().Where(child => extended ? child.Is(Spreadsheet2010Namespace, name) : child.Is(WorksheetMarkup, name)).ToList();
+        private static IEnumerable<OfficeXmlNode> ConditionalChildren(OfficeXmlNode parent, string name, bool extended) {
+            foreach (OfficeXmlNode child in parent.Children()) {
+                if (extended ? child.Is(Spreadsheet2010Namespace, name) : child.Is(WorksheetMarkup, name)) yield return child;
+            }
+        }
 
         private static void SynchronizeConditionalThresholds(OfficeXmlNode visual, IReadOnlyList<ExcelConditionalFormatThreshold>? thresholds,
             IReadOnlyList<ExcelConditionalIconSetThreshold>? icons, bool extended) {
             int count = thresholds?.Count ?? icons?.Count ?? 0;
-            List<OfficeXmlNode> elements = ConditionalChildren(visual, "cfvo", extended);
+            List<OfficeXmlNode> elements = ConditionalChildren(visual, "cfvo", extended).ToList();
             if (elements.Count != count) {
                 foreach (OfficeXmlNode element in elements) element.RemoveKeepingLeadingMarkup();
                 elements.Clear();
@@ -253,7 +255,7 @@ namespace OfficeIMO.Excel {
 
         private static void SynchronizeConditionalColors(OfficeXmlNode scale, IReadOnlyList<string> colors, bool extended) {
             if (colors.Count == 0) return;
-            List<OfficeXmlNode> existing = ConditionalChildren(scale, "color", extended);
+            List<OfficeXmlNode> existing = ConditionalChildren(scale, "color", extended).ToList();
             if (existing.Count != colors.Count) {
                 if (colors.Any(string.IsNullOrWhiteSpace)) {
                     throw new ArgumentException("Imported theme, indexed, or automatic color slots can only be preserved in their original positions.", nameof(colors));
@@ -289,7 +291,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void SynchronizeOffice2010CustomIcons(OfficeXmlNode iconSet, IReadOnlyList<ExcelConditionalFormatIcon> icons) {
-            List<OfficeXmlNode> existing = ConditionalChildren(iconSet, "cfIcon", extended: true);
+            List<OfficeXmlNode> existing = ConditionalChildren(iconSet, "cfIcon", extended: true).ToList();
             if (existing.Count != icons.Count) {
                 foreach (OfficeXmlNode icon in existing) icon.RemoveKeepingLeadingMarkup();
                 existing.Clear();
@@ -324,10 +326,26 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode owner = rule.OwnerContainer;
             ExcelSheet? sourceSheet = rule.OwnerSheet;
             if (sourceSheet == null || !ReferenceEquals(sourceSheet.Document, Document) || sourceSheet.SheetEntryMarkup != SheetEntryMarkup
-                || backing.IsNone || owner.IsNone || backing.Parent != owner || !owner.IsInside(WorksheetMetadataRoot)) {
+                || backing.IsNone || owner.IsNone || FindConditionalRuleOwner(backing) != owner || !owner.IsInside(WorksheetMetadataRoot)) {
                 throw new InvalidOperationException("The conditional-formatting rule is detached or belongs to another worksheet.");
             }
             return backing;
+        }
+
+        private static OfficeXmlNode FindConditionalRuleOwner(OfficeXmlNode rule) {
+            OfficeXmlNode owner = rule.Parent;
+            if (rule.Is(Spreadsheet2010Namespace, "cfRule")) {
+                return owner.Is(Spreadsheet2010Namespace, "conditionalFormatting") ? owner : default;
+            }
+
+            for (int depth = 0; owner.Exists && depth <= 32; depth++) {
+                if (owner.Is(WorksheetMarkup, "conditionalFormatting")) return owner;
+                OfficeXmlNode compatibility = owner.Parent;
+                if (!compatibility.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")
+                    || GetWorksheetCompatibilityBranch(compatibility) != owner) break;
+                owner = compatibility.Parent;
+            }
+            return default;
         }
 
         private IEnumerable<OfficeXmlNode> EnumerateAttachedConditionalFormattingRules() {
@@ -352,15 +370,17 @@ namespace OfficeIMO.Excel {
             target.SetInnerText(range);
         }
 
-        private static OfficeXmlNode CloneConditionalOwner(OfficeXmlNode owner, string range, bool extended) {
+        private static OfficeXmlNode CloneConditionalOwner(OfficeXmlNode owner, OfficeXmlNode rule, string range, bool extended) {
+            int ruleIndex = ReadConditionalRuleChildren(owner, extended).TakeWhile(candidate => candidate != rule).Count();
             OfficeXmlNode clone = owner.Clone(preserveMarkup: true);
-            foreach (OfficeXmlNode rule in ReadConditionalRuleChildren(clone, extended).ToList()) rule.RemoveKeepingLeadingMarkup();
+            List<OfficeXmlNode> rules = ReadConditionalRuleChildren(clone, extended).ToList();
+            OfficeXmlNode keep = rules[ruleIndex];
+            foreach (OfficeXmlNode candidate in rules) {
+                if (candidate != keep) candidate.RemoveKeepingLeadingMarkup();
+            }
             SetConditionalOwnerRange(clone, range, extended);
             return clone;
         }
-
-        private static void InsertConditionalRuleInOwner(OfficeXmlNode owner, OfficeXmlNode rule, bool extended) =>
-            owner.InsertBefore(rule, extended ? owner.Child(ExcelFormulaNamespace, "sqref") : FindRuleExtension(owner));
 
         private void CleanupEmptyConditionalFormattingOwners() {
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings").ToList()) {

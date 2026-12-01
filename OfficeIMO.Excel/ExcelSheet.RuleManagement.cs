@@ -167,12 +167,13 @@ namespace OfficeIMO.Excel {
             bool solid = pattern.Attribute("patternType") == "solid";
             string? fontName = ExcelStylesheet.StyleCollection(font, "name").Attribute("val");
             double? fontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val");
+            OfficeXmlNode owner = FindConditionalRuleOwner(rule);
             var info = new ExcelConditionalFormattingInfo {
                 Source = ExcelConditionalFormattingSource.Standard,
                 OwnerSheet = this,
-                OwnerContainer = rule.Parent,
+                OwnerContainer = owner,
                 BackingRule = rule,
-                HasPreservedUnknownMarkup = HasUnprojectedConditionalFormattingMarkup(rule, rule.Parent),
+                HasPreservedUnknownMarkup = HasUnprojectedConditionalFormattingMarkup(rule, owner),
                 Range = range,
                 Type = NormalizeConditionalFormatType(rule.Attribute("type")),
                 Operator = NormalizeConditionalFormatOperator(rule.Attribute("operator")),
