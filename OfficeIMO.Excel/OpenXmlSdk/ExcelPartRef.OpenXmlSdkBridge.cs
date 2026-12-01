@@ -339,6 +339,9 @@ namespace OfficeIMO.Excel.OpenXml {
                 ExcelPartKind.Connections => id == null ? _part.AddNewPart<ConnectionsPart>() : _part.AddNewPart<ConnectionsPart>(id),
                 ExcelPartKind.CustomXml when id == null => ((WorkbookPart)_part).AddCustomXmlPart(CustomXmlPartType.CustomXml),
                 ExcelPartKind.QueryTable => id == null ? _part.AddNewPart<QueryTablePart>() : _part.AddNewPart<QueryTablePart>(id),
+                ExcelPartKind.Pivot => id == null ? _part.AddNewPart<PivotTablePart>() : _part.AddNewPart<PivotTablePart>(id),
+                ExcelPartKind.PivotCacheDefinition => id == null ? _part.AddNewPart<PivotTableCacheDefinitionPart>() : _part.AddNewPart<PivotTableCacheDefinitionPart>(id),
+                ExcelPartKind.PivotCacheRecords => id == null ? _part.AddNewPart<PivotTableCacheRecordsPart>() : _part.AddNewPart<PivotTableCacheRecordsPart>(id),
                 ExcelPartKind.Theme => id == null ? _part.AddNewPart<ThemePart>() : _part.AddNewPart<ThemePart>(id),
                 ExcelPartKind.Chartsheet => id == null ? _part.AddNewPart<ChartsheetPart>() : _part.AddNewPart<ChartsheetPart>(id),
                 ExcelPartKind.Drawings => id == null ? _part.AddNewPart<DrawingsPart>() : _part.AddNewPart<DrawingsPart>(id),
@@ -358,7 +361,8 @@ namespace OfficeIMO.Excel.OpenXml {
             new ExcelPartRef(id == null ? _part!.AddExtendedPart(relationshipType, contentType, extension)
                 : _part!.AddExtendedPart(relationshipType, contentType, extension, id));
 
-        internal ExcelPartRef AddRelatedPart(ExcelPartRef part, string id) => new(_part!.AddPart(part._part!, id));
+        internal ExcelPartRef AddRelatedPart(ExcelPartRef part, string? id = null) =>
+            new(id == null ? _part!.AddPart(part._part!) : _part!.AddPart(part._part!, id));
 
         internal ExcelPartRef AddBinaryPart(ExcelPartKind kind, string contentType, string id) => kind switch {
             ExcelPartKind.Image => new ExcelPartRef(_part!.AddNewPart<ImagePart>(contentType, id)),
