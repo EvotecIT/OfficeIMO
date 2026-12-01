@@ -368,6 +368,7 @@ public sealed partial class PdfReadPage {
                 lock (RootInvokedResourceNamesSync) {
                     if (!_rootInvokedResourceNamesInitialized) {
                         _rootInvokedResourceNames = rootInvokedNames;
+                        _rootInvocationsFromStrictTextDecode = true;
                         _rootInvokedResourceNamesInitialized = true;
                     }
                 }

@@ -5,6 +5,55 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed partial class PdfUnderstandingPipelineTests {
     [Theory]
+    [InlineData(1, 2, 13L, 14L)]
+    [InlineData(2, 1, 18L, 32L)]
+    public void StructuredRead_ReportsLimitFromFirstFailingSelectedTaggedPage(
+        int firstPage, int secondPage, long expectedLimit, long expectedActual) {
+        using var created = PdfDocument.Create(
+            new PdfCreateOptions { CompressContentStreams = false }.EnableTaggedPdfCatalogMarkers());
+        for (int page = 1; page <= 4; page++) {
+            if (page > 1) created.PageBreak();
+            int pageNumber = page;
+            created.Canvas(canvas => {
+                canvas.Structure(PdfCanvasStructureRole.Table, table => table
+                    .Structure(PdfCanvasStructureRole.TableRow, row => row
+                        .Structure(PdfCanvasStructureRole.TableHeaderCell, cell => Place(cell, "Metric", 40, 40))
+                        .Structure(PdfCanvasStructureRole.TableHeaderCell, cell => Place(cell, "Value", 160, 40)))
+                    .Structure(PdfCanvasStructureRole.TableRow, row => row
+                        .Structure(PdfCanvasStructureRole.TableCell, cell => Place(cell, "Quality", 40, 60))
+                        .Structure(PdfCanvasStructureRole.TableCell, cell => Place(cell, "High", 160, 60))));
+                canvas.Structure(PdfCanvasStructureRole.Paragraph, paragraph => {
+                    if (pageNumber == 1) {
+                        // This paragraph exceeds the word limit only after grouping.
+                        Place(paragraph, "one two three four five six seven eight nine ten", 40, 120, 420);
+                    } else if (pageNumber == 2) {
+                        // This page exceeds the run limit during decoding.
+                        for (int line = 0; line < 28; line++) Place(paragraph, "dense", 40, 120 + line * 16);
+                    } else {
+                        Place(paragraph, "ordinary text", 40, 120);
+                    }
+                });
+            });
+        }
+
+        using var document = PdfDocument.Load(created.ToBytes());
+        PdfReadLimitException failure = Assert.Throws<PdfReadLimitException>(() => document.Read(new PdfLoadOptions {
+            IncludeImages = false,
+            IncludeFormWidgets = false,
+            PageSelection = PdfPageSelection.From(firstPage, secondPage, 3, 4),
+            Pipeline = new PdfUnderstandingPipelineOptions { MaxRunsPerPage = 18, MaxWordsPerPage = 13 }
+        }));
+
+        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, failure.Kind);
+        Assert.Equal(expectedLimit, failure.Limit);
+        Assert.Equal(expectedActual, failure.Actual);
+
+        static void Place(PdfPageCanvas canvas, string text, double x, double y, double width = 100D) =>
+            canvas.Text(text, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y),
+                global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(16D));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void StructuredRead_ResolvesTaggedTableCellsWithinTheirContentStreams(bool ambiguousPageReference) {
