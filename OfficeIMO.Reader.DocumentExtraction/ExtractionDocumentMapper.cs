@@ -296,13 +296,18 @@ internal sealed class ExtractionDocumentMapper {
         foreach (IGrouping<string, OfficeDocumentLink> group in candidates.GroupBy(link => link.Text!, StringComparer.Ordinal)
                      .OrderByDescending(group => group.Key.Length)) {
             List<int> occurrences = new();
+            bool straddles = false;
             for (int index = text.IndexOf(group.Key, StringComparison.Ordinal); index >= 0;
                  index = text.IndexOf(group.Key, index + group.Key.Length, StringComparison.Ordinal)) {
                 int end = index + group.Key.Length;
-                if (!claimed.Any(span => index < span.End && span.Start < end)) occurrences.Add(index);
+                // Links do not nest, so an occurrence inside a placed link is not this link. One that only partly
+                // overlaps a placed link could be either, so the text no longer identifies the span.
+                if (claimed.Any(span => index >= span.Start && end <= span.End)) continue;
+                if (claimed.Any(span => index < span.End && span.Start < end)) straddles = true;
+                occurrences.Add(index);
             }
             List<OfficeDocumentLink> sameText = group.ToList();
-            if (occurrences.Count != sameText.Count) continue;
+            if (straddles || occurrences.Count != sameText.Count) continue;
             for (int i = 0; i < sameText.Count; i++) {
                 starts[sameText[i]] = occurrences[i];
                 claimed.Add((occurrences[i], occurrences[i] + group.Key.Length));

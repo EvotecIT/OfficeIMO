@@ -147,6 +147,16 @@ public sealed class ExtractionFixtureTests {
     }
 
     [Fact]
+    public async Task HtmlLinkNamedByItsLabelIsNotAttachedToOtherText() {
+        const string html = "<html><body><p>Download: <a aria-label=\"Download\" href=\"https://example.test/guide\">Get the PDF</a></p></body></html>";
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(html), "label.html");
+
+        Assert.Null(Assert.Single(extracted.EnumerateContent()).Content!.Annotations);
+        Assert.Single(Assert.IsType<List<Dictionary<string, object?>>>(extracted.Metadata[OfficeIMOExtractionPropertyNames.Links]));
+    }
+
+    [Fact]
     public async Task WordHyperlinksAreAttachedToTheirParagraph() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {

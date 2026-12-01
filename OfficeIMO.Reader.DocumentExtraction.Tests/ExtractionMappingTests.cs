@@ -227,6 +227,23 @@ public sealed class ExtractionMappingTests {
     }
 
     [Fact]
+    public void LinkTextThatPartlyOverlapsAPlacedLinkIsNotAttached() {
+        // "Docs API" first occurs across the end of the placed "API Docs" link, so its own position is not certain.
+        OfficeDocumentBlock paragraph = Block("paragraph", "Read API Docs API and Docs API");
+        paragraph.Location.SourceBlockIndex = 1;
+        OfficeDocumentReadResult result = Result(ReaderInputKind.Html, paragraph);
+        result.Links = new[] {
+            new OfficeDocumentLink { Kind = "uri", Text = "API Docs", Uri = "https://example.test/api", Location = new ReaderLocation { SourceBlockIndex = 1 } },
+            new OfficeDocumentLink { Kind = "uri", Text = "Docs API", Uri = "https://example.test/docs", Location = new ReaderLocation { SourceBlockIndex = 1 } }
+        };
+
+        ExtractionDocument document = result.ToExtractionDocument("doc");
+
+        AIAnnotation annotation = Assert.Single(Assert.Single(document.EnumerateContent()).Content!.Annotations!);
+        Assert.Equal("https://example.test/api", annotation.AdditionalProperties!["uri"]);
+    }
+
+    [Fact]
     public void LinksGoToTheParagraphNamedInTheirAnchor() {
         OfficeDocumentBlock Paragraph(string anchor) {
             OfficeDocumentBlock block = Block("paragraph", "Docs");
