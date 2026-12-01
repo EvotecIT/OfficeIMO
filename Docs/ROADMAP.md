@@ -500,6 +500,16 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 - [ ] Complete opt-in supported-platform static timing and resource evidence using comparable current/control workloads. Preserve failed measurements and keep host-dependent evidence separate from ordinary correctness CI. Broader accessibility, unfamiliar-page and runtime criteria remain outside the selected static publication contract; selecting that smaller boundary does not complete the wider goals.
 - [ ] Decide the scripted-runtime route before porting any runtime code to `master`. Upstream Jint's browser host would replace the worker and the AngleSharp, AngleSharp.Js and Jint forks once a Jint 5 release publishes it; until then the parked runtime stays on `feature/html-engine`. Static work develops on `master` through short-lived branches.
 
+### OfficeIMO.Html rendering gaps from selected reftests
+
+- [ ] Resolve [float clearance after adjoining margins](../Build/HtmlWptReftests/REPRODUCTIONS.md#float-clearance-after-adjoining-margins) before laying out the following block, including when a parent would otherwise collapse margins with it.
+- [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
+- [ ] [Balance unconstrained columns before a spanner](../Build/HtmlWptReftests/REPRODUCTIONS.md#column-balancing-before-a-spanner), including with `column-fill:auto`.
+- [ ] Retain [collapsed table border geometry next to short empty rows](../Build/HtmlWptReftests/REPRODUCTIONS.md#collapsed-table-border-next-to-a-short-empty-row).
+- [ ] Preserve [bidirectional ordering across an empty inline element](../Build/HtmlWptReftests/REPRODUCTIONS.md#empty-inline-element-in-bidirectional-text).
+- [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
+- [ ] Retain the [trailing blank page after body and child breaks](../Build/HtmlWptReftests/REPRODUCTIONS.md#trailing-page-after-body-and-child-breaks) when both levels request a page break.
+
 ### Planned PR boundaries
 
 “Extraction candidate” means the implementation has supporting evidence and a plausible standalone owner; it is not a claim that a current-master PR has passed CI or review. Rebuild and validate the extracted graph, since integration-branch test results cannot establish that omitted prerequisites are unnecessary.

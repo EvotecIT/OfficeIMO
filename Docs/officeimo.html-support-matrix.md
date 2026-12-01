@@ -547,3 +547,13 @@ The exact cases and feature forms below describe each selected evidence claim. T
 | Typography | `HtmlRenderTextDecorationLineUnsupported` | Warning | Overline is omitted in a specialized text context outside ordinary horizontal geometry. | Use ordinary horizontal text or accept the reported overline omission. |
 | Typography | `HtmlRenderTextDecorationThicknessApproximated` | Warning | Decoration geometry uses a reported approximation for font metrics, specialized text, pattern ink, positioning, skipping or shadow paint. | Use explicit lengths with ordinary horizontal text and continuous solid paint, or inspect and accept the named approximation. |
 | Typography | `HtmlRenderTextIndentValueUnsupported` | Warning | A text-indent value could not be rendered; inherited indentation was used. | Use a supported length, percentage or calculation without hanging or each-line keywords. |
+
+## Measured external rendering evidence
+
+Pass rate uses cases that produced a pass or fail. The selected count also includes errors and unsupported cases.
+
+| Workload | WPT revision | Platform | Selected | Print cases | Pass | Fail | Error | Unsupported | Pass rate |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Selected reftest subset](../Build/HtmlWptReftests/README.md) | `d63987ce254c38880525061eb87949f3f56716a8` | macOS 27.2.1 Arm64 | 11222 | 340 | 3526 | 6557 | 18 | 1121 | 34.97 % |
+
+[Per-directory results and run settings](../Build/html-wpt-reftests.json) describe the static OfficeIMO rendering run.
