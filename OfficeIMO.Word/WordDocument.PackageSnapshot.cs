@@ -5,6 +5,13 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 public partial class WordDocument {
+    private byte[] CreateSdkSplitSnapshot() {
+        if (FileOpenAccess != FileAccess.Read) PreSaving();
+        using var stream = new MemoryStream();
+        using (WordPackageSnapshot.Clone(_wordprocessingDocument, stream)) { }
+        return stream.ToArray();
+    }
+
     /// <summary>Reopens snapshot bytes without resetting the source package's XML limits or compatibility policy.</summary>
     internal static WordDocument LoadPackageSnapshot(Stream snapshot, WordprocessingDocument source) =>
         LoadFromStream(snapshot, new WordLoadOptions {

@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-
 namespace OfficeIMO.Word {
     public partial class WordDocument {
         /// <summary>
@@ -43,23 +41,18 @@ namespace OfficeIMO.Word {
         /// password-protected documents can be copied too.
         /// </summary>
         internal byte[] CreatePackageSnapshot() {
-            if (_ownedModel is { } owned && !AutoUpdateToc && _generatedTableOfContent == null) {
-                if (!IsOwnedReadOnly) {
+            if (_ownedModel is { } owned) {
+                if (IsOwnedReadOnly) return owned.CurrentBytes();
+                if (AutoUpdateToc || _generatedTableOfContent != null) {
+                    if (PrepareOwnedDocumentForSave(owned)) return owned.CurrentBytes();
+                } else {
                     WordCustomProperties.Write(this);
                     if (_documentVariables != null) WordDocumentVariables.Write(this);
                     _bibliography?.Write(this);
+                    return owned.CurrentBytes();
                 }
-                return owned.CurrentBytes();
             }
-            if (FileOpenAccess != FileAccess.Read) {
-                PreSaving();
-            }
-
-            using var stream = new MemoryStream();
-            using (WordPackageSnapshot.Clone(_wordprocessingDocument, stream)) {
-            }
-
-            return stream.ToArray();
+            return CreateSdkSplitSnapshot();
         }
     }
 }

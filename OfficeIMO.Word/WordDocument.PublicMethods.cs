@@ -446,15 +446,7 @@ namespace OfficeIMO.Word {
             bool insertAtTop = false) {
             WordTableOfContent wordTableContent = new WordTableOfContent(this, tableOfContentStyle, minLevel, maxLevel);
             if (title != null) wordTableContent.Text = title;
-            if (!wordTableContent.TryPositionOwnedTable(insertAtTop ? 0 : (int?)null, out int index)) {
-                var body = _document.Body ?? throw new InvalidOperationException("Document body is missing.");
-                if (insertAtTop) {
-                    wordTableContent.SdtBlock.Remove();
-                    body.PrependChild(wordTableContent.SdtBlock);
-                }
-                index = body.ChildElements.ToList().IndexOf(wordTableContent.SdtBlock);
-            }
-            _tableOfContentIndex = index;
+            _tableOfContentIndex = wordTableContent.PositionInBody(insertAtTop ? 0 : (int?)null);
             _tableOfContentStyle = tableOfContentStyle;
             return wordTableContent;
         }
@@ -477,18 +469,10 @@ namespace OfficeIMO.Word {
         public WordTableOfContent RegenerateTableOfContent() {
             var toc = TableOfContent;
             var style = _tableOfContentStyle ?? WordTableOfContentsStyle.Template1;
-            var body = _document.Body ?? throw new InvalidOperationException("Document body is missing.");
-            int index = _tableOfContentIndex ?? (toc != null ? body.ChildElements.ToList().IndexOf(toc.SdtBlock) : -1);
+            int index = _tableOfContentIndex ?? toc?.PositionInBody(null) ?? -1;
             RemoveTableOfContent();
             var newToc = new WordTableOfContent(this, style);
-            if (index >= 0 && index < body.ChildElements.Count - 1) {
-                var block = newToc.SdtBlock;
-                block.Remove();
-                body.InsertAt(block, index);
-                _tableOfContentIndex = index;
-            } else {
-                _tableOfContentIndex = body.ChildElements.ToList().IndexOf(newToc.SdtBlock);
-            }
+            _tableOfContentIndex = newToc.PositionInBody(index);
             return newToc;
         }
 

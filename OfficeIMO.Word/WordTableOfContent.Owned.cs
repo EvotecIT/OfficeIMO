@@ -155,24 +155,25 @@ public partial class WordTableOfContent {
 
     internal bool BelongsToBody(OfficeXmlNode body) => body.Exists && SdtNode.AncestorOrSelf(TocNamespace, "body") == body;
 
-    internal bool TryPositionOwnedTable(int? targetIndex, out int index) {
-        index = -1;
-        if (_document._ownedModel == null || _ownedSdt.IsNone || _removed) return false;
-        OfficeXmlNode body = _ownedSdt.Parent;
+    internal int PositionInBody(int? targetIndex) {
+        OfficeXmlNode control = SdtNode;
+        OfficeXmlNode body = control.Parent;
+        if (_removed || !body.Is(TocNamespace, "body")) return -1;
         if (targetIndex is int requested && requested >= 0) {
             OfficeXmlNode reference = GetBodyChild(body, requested);
-            if (reference.Exists && reference.NextSibling.Exists && reference != _ownedSdt) {
-                _ownedSdt.Remove();
+            if (reference.Exists && reference.NextSibling.Exists && reference != control) {
+                control.Remove();
                 reference = GetBodyChild(body, requested);
-                body.InsertBefore(_ownedSdt, reference);
+                control = body.InsertBefore(control, reference);
                 RecordOwnedTocEdit();
             }
         }
+        int index = 0;
         foreach (OfficeXmlNode child in body.Children()) {
+            if (child == control) return index;
             index++;
-            if (child == _ownedSdt) break;
         }
-        return true;
+        return -1;
     }
 
     private static OfficeXmlNode GetBodyChild(OfficeXmlNode body, int index) {
