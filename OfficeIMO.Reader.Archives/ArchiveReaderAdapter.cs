@@ -115,6 +115,7 @@ internal static partial class ArchiveReaderAdapter {
             case ArchiveFormat.BZip2:
             case ArchiveFormat.SevenZip:
             case ArchiveFormat.Rar5:
+            case ArchiveFormat.RarLegacy:
             case ArchiveFormat.Cab:
             case ArchiveFormat.Ar:
             case ArchiveFormat.Cpio:
