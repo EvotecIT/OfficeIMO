@@ -20,6 +20,8 @@ public sealed partial class ArchiveInspection {
             long remainingExpansion = _limits.Expanded - _readBytes;
             ArchiveLimits.Check(_tar != null ? plan.SelectedBytes : plan.DecodedBytes, remainingExpansion,
                 nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+            ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - DecompressionWorkBytes,
+                nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
             _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
             cancellationToken.ThrowIfCancellationRequested();
             if (plan.Entries.Count == 0) return new ArchiveReadBatch(new List<ArchiveReadMember>(), 0, 0, 0);

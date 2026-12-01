@@ -30,7 +30,11 @@ namespace OfficeIMO.Archives {
                 foreach (var entry in selected) {
                     if (entry.CanRead) continue;
                     ArchiveInspectionDiagnostic issue = entry.Diagnostic!;
-                    var status = issue.Code == Rar5StructuralDiagnostic ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported;
+                    var status = issue.Code switch {
+                        Rar5StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
+                        ZipArchiveContent.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
+                        _ => ArchiveVerificationStatus.Unsupported
+                    };
                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
                 }
                 foreach (var group in groups.Values) {
@@ -48,10 +52,14 @@ namespace OfficeIMO.Archives {
                     } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
                         foreach (var entry in group) {
                             if (!outcomes.ContainsKey(entry.Ordinal))
-                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, "ARCHIVE_INTEGRITY", error.Message));
+                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
+                                    "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
                         }
                     } catch (ArchivePasswordException error) {
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, ZipArchiveContent.PasswordRequired, error.Message));
+                        ArchiveVerificationStatus status = error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected
+                            : ArchiveVerificationStatus.PasswordRequired;
+                        string code = error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired;
+                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, error.Message));
                     }
                 }
                 var result = new ArchiveMemberVerification[count];

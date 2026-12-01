@@ -152,6 +152,12 @@ public sealed class PdfPageImageExportResult {
 
 /// <summary>Safety and expansion options for heterogeneous PDF assembly.</summary>
 public sealed class PdfAssemblyOptions {
+    /// <summary>File suffixes recognized as document bundles by PDF assembly.</summary>
+    public static IReadOnlyList<string> ArchiveSuffixes { get; } = Array.AsReadOnly(new[] {
+        ".zip", ".7z", ".rar", ".tar", ".tar.gz", ".tgz", ".tar.zst", ".tzst",
+        ".tar.xz", ".txz", ".tar.lz", ".tlz", ".tar.lz4"
+    });
+
     /// <summary>Includes nested files when a source is a folder.</summary>
     public bool IncludeSubdirectories { get; set; } = true;
 
@@ -161,19 +167,19 @@ public sealed class PdfAssemblyOptions {
     /// <summary>Maximum normalized source count.</summary>
     public int MaximumSourceCount { get; set; } = 250;
 
-    /// <summary>Maximum aggregate folder files and ZIP entries inspected before filtering.</summary>
+    /// <summary>Maximum aggregate folder files and archive entries inspected before filtering.</summary>
     public int MaximumDiscoveredEntries { get; set; } = 10_000;
 
-    /// <summary>Maximum number of entries inspected in one ZIP source.</summary>
+    /// <summary>Maximum number of entries inspected in one archive source.</summary>
     public int MaximumArchiveEntries { get; set; } = 1_000;
 
-    /// <summary>Maximum uncompressed byte count for one ZIP entry.</summary>
+    /// <summary>Maximum uncompressed byte count for one archive entry.</summary>
     public long MaximumArchiveEntryBytes { get; set; } = 256L * 1024L * 1024L;
 
-    /// <summary>Maximum aggregate uncompressed byte count across all ZIP sources.</summary>
+    /// <summary>Maximum aggregate uncompressed byte count across all archive sources.</summary>
     public long MaximumArchiveBytes { get; set; } = 512L * 1024L * 1024L;
 
-    /// <summary>Maximum accepted uncompressed-to-compressed ratio for one non-empty ZIP entry.</summary>
+    /// <summary>Maximum accepted uncompressed-to-compressed ratio for a non-empty member or its shared compression group.</summary>
     public double MaximumArchiveCompressionRatio { get; set; } = 500D;
 
     /// <summary>Image-to-page settings.</summary>
@@ -210,12 +216,12 @@ public sealed class PdfAssemblyOptions {
     }
 }
 
-/// <summary>Request to assemble PDFs, images, Office documents, folders, and ZIPs into one PDF.</summary>
+/// <summary>Request to assemble PDFs, images, Office documents, folders, and supported archive bundles into one PDF.</summary>
 public sealed class PdfAssemblyRequest {
     /// <summary>Caller-provided request identifier.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-    /// <summary>Ordered files, folders, or ZIP archives.</summary>
+    /// <summary>Ordered files, folders, or supported archive bundles.</summary>
     public required IReadOnlyList<string> Sources { get; set; }
 
     /// <summary>Optional provider streams keyed by their original entries in <see cref="Sources"/>.</summary>

@@ -31,6 +31,30 @@ public sealed class ArchiveStagedSelectionTests {
     }
 
     [Fact]
+    public void MissingAndIncorrectZipPasswordsHaveDistinctVerificationOutcomes() {
+        using var source = new MemoryStream();
+        ZipArchiveWriter.Create(source, new[] { ArchiveWriteEntry.File("private.txt", Encoding.UTF8.GetBytes("test content")) },
+            new ZipArchiveWriterOptions { WinZipAesPassword = "fixture password" });
+        using var missing = ArchiveInspector.Open(source);
+        Assert.False(Assert.Throws<ArchivePasswordException>(() => missing.ReadMembersToTemporaryStorage(new[] { 0 }, 64)).PasswordSupplied);
+        Assert.Equal(ArchiveVerificationStatus.PasswordRequired, Assert.Single(missing.Verify().Members).Status);
+        using var wrong = ArchiveInspector.Open(source, new ArchiveInspectionOptions { ZipPassword = "incorrect" });
+        Assert.Equal(ArchiveVerificationStatus.PasswordRejected, Assert.Single(wrong.Verify().Members).Status);
+    }
+
+    [Fact]
+    public void DiskBackedZipPrechecksTotalLocalWork() {
+        using var source = new MemoryStream();
+        ZipArchiveWriter.Create(source, new[] {
+            ArchiveWriteEntry.File("first", new byte[64]), ArchiveWriteEntry.File("second", new byte[64])
+        }, new ZipArchiveWriterOptions { Compression = ZipCompressionMethod.Stored });
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxDecompressionWorkBytes = 200 });
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembersToTemporaryStorage(new[] { 0, 1 }, 128));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes), error.LimitName);
+        Assert.Equal(0, inspection.ReadBytes);
+    }
+
+    [Fact]
     public void DiskBackedCabinetSelectionRejectsAnOversizedSpoolBeforeAnyDecoding() {
         byte[] source = ArchiveFixtures.StoredCab(("one", Encoding.UTF8.GetBytes("abc")), ("two", Encoding.UTF8.GetBytes("defg")));
         int[] ordinals = { 1, 0 };

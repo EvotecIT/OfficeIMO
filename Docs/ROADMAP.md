@@ -627,8 +627,8 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 
 - [ ] Qualify native Windows Shell production of Polish-filename ZIPs on a suitable Windows target with the [opt-in qualification runner](../Build/Archives/README.md#verified-cabmsi-copy-evidence), retaining the fixture, producer/Windows version, input hash, raw encoding policy and complete expected member bytes. Qualify interactive Explorer UI behavior separately. Keep both distinct from required Windows runtime CI, the existing Windows-labelled ASCII corpus and CPython CP1250 fixtures.
 - [ ] Extend named native MSI/CAB producer profiles beyond the qualified makecab and 7-Zip MSI inputs, retaining exact package/fixture hashes and complete expected bytes. Keep installed .NET Framework 4.7.2 runtime evidence distinct from the net472 consumer qualified on .NET Framework 4.8.
-- [ ] Extend the [independent TAR corpus](../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json) with archives from GNU tar itself (ustar, pax and gnu formats, including base-256 sizes and `D` directories) and Windows `tar.exe`, and run the opt-in `unzip`/`tar`/`gzip`/`python3` output check on Linux and Windows hosts. The current corpus covers bsdtar, CPython's GNU-format writer and Apple gzip on macOS.
-- [ ] Qualify ZIP64 members of 4 GiB and more written by `ZipArchiveWriter` (staged and data-descriptor modes) against Info-ZIP, 7-Zip and the .NET runtime reader, and measure the managed Deflate encoder's throughput and ratio against the runtime's zlib on representative payloads.
+- [ ] Extend the [independent TAR corpus](../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json) with GNU base-256 member sizes and run the opt-in `unzip`/`tar`/`gzip`/`python3` output checks on Linux and Windows hosts.
+- [ ] Measure the managed Deflate encoder's throughput and ratio against the runtime's zlib on representative payloads.
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
@@ -641,11 +641,11 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
 - [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the supported codec implementations.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
-- [ ] Add LZMA2, solid folders and encoded headers to the deterministic 7z writer.
+- [ ] Add solid folders and encoded headers to the deterministic 7z writer.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
-bzip2, Deflate64, PPMd, BCJ branch filters, 7z AES key derivation and CAB Quantum wait for the specification decision recorded in the design. RAR encryption, RAR4, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB, RAR writing, and installer execution remain deferred. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy member streams and file-backed CAB/MSI input or selected output need a separate lifetime and verification contract.
+bzip2, Deflate64, PPMd, BCJ branch filters, 7z AES key derivation and CAB Quantum wait for the specification decision recorded in the design. RAR encryption, RAR4, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB, RAR writing, and installer execution remain deferred. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 

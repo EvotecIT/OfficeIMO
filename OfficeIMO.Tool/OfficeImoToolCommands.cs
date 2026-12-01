@@ -1,5 +1,6 @@
 using OfficeIMO.Tool.Commands.Accessibility;
 using OfficeIMO.Tool.Commands.Agent;
+using OfficeIMO.Tool.Commands.Archive;
 using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Tool.Commands.HiddenData;
 using OfficeIMO.Tool.Commands.Html;
@@ -56,6 +57,21 @@ internal static class OfficeImoToolCommands {
     private static readonly string[] HiddenDataFormats = ["docx", "xlsx", "pptx", "vsdx", "odt", "ods", "odp", "epub", "pdf", "jpeg", "png", "webp", "gif", "tiff"];
 
     internal static IReadOnlyList<OfficeImoToolCommandGroup> Groups { get; } = [
+        new() {
+            Id = "archive",
+            Title = "Archive",
+            Summary = "List, verify or extract supported archives using the managed archive engine.",
+            Synopsis = "<list|verify|extract> <path> [options]",
+            Run = static (args, _, output, error, token) => ArchiveCommand.RunAsync(args, output, error, token),
+            Help = [ArchiveCommand.Usage],
+            Subcommands = new Dictionary<string, string>(StringComparer.Ordinal) {
+                ["list"] = "Read the archive inventory.",
+                ["verify"] = "Verify selected members or the full inventory.",
+                ["extract"] = "Extract verified files to a new directory."
+            },
+            InputFormats = static () => ["zip", "7z", "rar", "tar", "gz", "zst", "xz", "lz", "lz4", "cab", "msi", "ar", "cpio"],
+            ResultFormats = ["json"]
+        },
         new() {
             Id = "convert",
             Title = "Convert",
@@ -220,7 +236,7 @@ internal static class OfficeImoToolCommands {
                 ["compare"] = "Compare two PDFs and write an HTML difference report.",
                 ["optimize-images"] = "Analyze or reduce the images in Word documents.",
                 ["export-pages"] = "Render PDF pages to PNG, JPEG, WebP, TIFF or SVG images.",
-                ["assemble"] = "Combine documents, folders and ZIP archives into one PDF.",
+                ["assemble"] = "Combine documents, folders and supported archive bundles into one PDF.",
                 ["print-plan"] = "Plan how a PDF lays out on printed sheets without printing.",
                 ["batch"] = "Convert many files with per-file results, retries and optional checkpoints.",
                 ["job plan"] = "Show what a saved job would convert.",

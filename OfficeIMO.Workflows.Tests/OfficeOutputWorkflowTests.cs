@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using OfficeIMO.Archives;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
@@ -1135,6 +1136,35 @@ public sealed class OfficeOutputWorkflowTests {
 
         Assert.True(result.Succeeded, result.Summary);
         Assert.Equal("Contained payload", PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Single().ExtractText().Trim());
+    }
+
+    [Theory]
+    [InlineData(".tar.zst")]
+    [InlineData(".7z")]
+    public async Task ManagedArchiveBundlesAssembleVerifiedDocumentsInPathOrder(string suffix) {
+        using var scope = new TestDirectory();
+        string second = CreatePdf(scope.Path, "second.pdf", "Second document");
+        string first = CreatePdf(scope.Path, "first.pdf", "First document");
+        string archive = Path.Combine(scope.Path, "bundle" + suffix);
+        ArchiveWriteEntry[] entries = [
+            ArchiveWriteEntry.File("pages/20.pdf", File.ReadAllBytes(second)),
+            ArchiveWriteEntry.File("pages/10.pdf", File.ReadAllBytes(first)),
+            ArchiveWriteEntry.File("notes.bin", [1, 2, 3])
+        ];
+        if (suffix == ".7z") {
+            SevenZipArchiveWriter.Create(archive, entries, new SevenZipArchiveWriterOptions { Compression = SevenZipCompressionMethod.Lzma2 });
+        } else {
+            TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions { Compression = TarCompression.Zstandard });
+        }
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [archive], OutputPath = output
+        });
+
+        Assert.True(result.Succeeded, result.Summary);
+        Assert.Equal(new[] { "First document", "Second document" },
+            PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Select(page => page.ExtractText().Trim()));
     }
 
     [Fact]

@@ -21,6 +21,7 @@ internal sealed class ArchiveBatchSpool : IDisposable {
     internal Stream Destination(int ordinal) => _streams[ordinal];
 
     internal List<ArchiveReadMember> Complete(IReadOnlyList<ArchiveInspectionEntry> entries, CancellationToken token) {
+        _file.Flush();
         var members = new List<ArchiveReadMember>(entries.Count);
         foreach (ArchiveInspectionEntry entry in entries) {
             token.ThrowIfCancellationRequested();

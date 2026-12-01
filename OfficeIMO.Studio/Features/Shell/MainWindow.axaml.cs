@@ -508,12 +508,12 @@ public sealed partial class MainWindow : Window {
             AllowMultiple = true,
             FileTypeFilter = [
                 new FilePickerFileType(_services.Localizer.Get("Picker.SupportedFiles")) {
-                    Patterns = StudioPickerPatterns.CaseInsensitive("*.docx", "*.xlsx", "*.pptx", "*.pdf", "*.html", "*.htm",
+                    Patterns = StudioPickerPatterns.CaseInsensitive(["*.docx", "*.xlsx", "*.pptx", "*.pdf", "*.html", "*.htm",
                         "*.pages", "*.numbers", "*.key",
                         "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.tif", "*.tiff",
-                        "*.webp", "*.ico", "*.pcx", "*.zip",
+                        "*.webp", "*.ico", "*.pcx",
                         "*.mobi", "*.prc", "*.pdb", "*.azw", "*.azw3", "*.cbz", "*.cbt", "*.cb7", "*.cbr",
-                        "*.fb2", "*.fb2.zip")
+                        "*.fb2", "*.fb2.zip", .. PdfAssemblyOptions.ArchiveSuffixes.Select(suffix => "*" + suffix)])
                 }
             ]
         });

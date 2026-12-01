@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using System.IO.Compression;
 using System.Security.Cryptography;
+using OfficeIMO.Archives;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Html;
 using OfficeIMO.Internal;
@@ -10,6 +10,9 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
     private const int AssemblyInputBufferSize = 81920;
+    private static bool IsAssemblyArchive(string path) =>
+        PdfAssemblyOptions.ArchiveSuffixes.Any(suffix => path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
     private static readonly HashSet<string> AssemblyImageExtensions = new(StringComparer.OrdinalIgnoreCase) {
         ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".ico", ".pcx", ".heic", ".heif", ".hif"
     };
@@ -314,6 +317,11 @@ public sealed partial class OfficeWorkflowRunner {
         var sources = new List<AssemblySource>();
         long expandedInputBytes = 0L;
         long archiveBytes = 0L;
+        long archiveLimit = Math.Min(request.Options.MaximumArchiveBytes, request.Limits.MaximumInputBytes);
+        var archiveBudget = new ArchiveOperationBudget(new ArchiveOperationLimits {
+            MaxInputBytes = long.MaxValue, MaxEntryCount = request.Options.MaximumDiscoveredEntries,
+            MaxExpandedBytes = archiveLimit, MaxSelectedBytes = archiveLimit
+        });
         int archiveIndex = 0;
         int discoveredEntryCount = 0;
         foreach (string input in request.Sources) {
@@ -379,8 +387,7 @@ public sealed partial class OfficeWorkflowRunner {
             string physicalRoot,
             IReadOnlyDictionary<string, byte[]>? dependencySnapshots = null) {
             cancellationToken.ThrowIfCancellationRequested();
-            string extension = Path.GetExtension(path);
-            if (string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase)) {
+            if (IsAssemblyArchive(path)) {
                 archiveIndex++;
                 ExpandArchive(path, origin, archiveIndex, physicalRoot);
                 return;
@@ -400,94 +407,69 @@ public sealed partial class OfficeWorkflowRunner {
                 AssemblyInputBufferSize);
             long archiveFileBytes = archiveStream.Length;
             EnforceInputLimit(archivePath, archiveFileBytes, request.Limits);
+            int remainingDiscoveryCapacity = request.Options.MaximumDiscoveredEntries - discoveredEntryCount;
+            if (remainingDiscoveryCapacity <= 0)
+                throw DiscoveryLimit();
+            int preflightLimit = Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity);
+            long expandedBeforeOpen = archiveBudget.Usage.ExpandedBytes;
+            using ArchiveInspection archive = OpenBundle();
+            if (archive.Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar5 or ArchiveFormat.SevenZip or ArchiveFormat.Tar
+                or ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4))
+                throw new NotSupportedException("The selected document bundle format is not supported.");
+            discoveredEntryCount = checked(discoveredEntryCount + archive.Entries.Count);
+            IReadOnlyList<string?> portablePaths = archive.GetPortablePaths(cancellationToken, normalizeContainedZipPaths: true);
+            if (archive.Format is ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz
+                or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4)
+                CheckRatio(archive.ResourceUsage.ExpandedBytes - expandedBeforeOpen, archiveFileBytes);
+
             string destinationRoot = Path.Combine(extractionRoot, "archive-" + index.ToString("D4", System.Globalization.CultureInfo.InvariantCulture));
             Directory.CreateDirectory(destinationRoot);
             string physicalDestinationRoot = OfficeWorkflowPathIdentity.ResolvePhysicalPath(destinationRoot);
-            string canonicalDestinationRoot = Path.GetFullPath(destinationRoot)
-                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            StringComparison destinationComparison = OfficeWorkflowPathIdentity.GetComparison(destinationRoot);
-            int remainingDiscoveryCapacity = request.Options.MaximumDiscoveredEntries - discoveredEntryCount;
-            int preflightLimit = Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity);
-            OfficeArchiveSafety.ZipCentralDirectoryScanResult preflight =
-                OfficeArchiveSafety.ScanZipCentralDirectory(archiveStream, archiveStream.Length, preflightLimit);
-            if (!preflight.IsValid) {
-                throw new InvalidDataException(preflight.Error ?? "The ZIP central directory is malformed.");
-            }
-            if (preflight.LimitExceeded) {
-                if (preflight.EntryCount > request.Options.MaximumArchiveEntries) {
-                    throw new InvalidDataException(
-                        $"Archive '{Path.GetFileName(archivePath)}' declares {preflight.EntryCount:N0} entries, above the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.");
-                }
-                throw new InvalidOperationException(
-                    $"Discovered entry count exceeds the configured {request.Options.MaximumDiscoveredEntries:N0}-item limit.");
-            }
-            discoveredEntryCount = checked(discoveredEntryCount + checked((int)preflight.EntryCount));
-
-            using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read, leaveOpen: false);
-            if (archive.Entries.Count > request.Options.MaximumArchiveEntries) {
-                throw new InvalidDataException(
-                    $"Archive '{Path.GetFileName(archivePath)}' contains {archive.Entries.Count:N0} entries, above the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.");
-            }
-            if (archive.Entries.Count != preflight.EntryCount) {
-                throw new InvalidDataException("The ZIP entry count changed after bounded central-directory preflight.");
-            }
 
             var extractedFiles = new List<string>();
             var archiveSources = new List<AssemblySource>();
             var archiveDependencyOnlyEntries = new List<(string Path, string DisplayName)>();
-            int observedArchiveEntries = 0;
-            foreach (ZipArchiveEntry entry in archive.Entries
-                         .OrderBy(static item => item.FullName, StringComparer.OrdinalIgnoreCase)
-                         .ThenBy(static item => item.FullName, StringComparer.Ordinal)) {
+            var selection = new List<(int Ordinal, string Path, AssemblySourceKind? Kind, OfficeWorkflowRoute? Route)>();
+            foreach (ArchiveInspectionEntry entry in archive.Entries
+                         .OrderBy(item => portablePaths[item.Ordinal], StringComparer.OrdinalIgnoreCase)
+                         .ThenBy(item => portablePaths[item.Ordinal], StringComparer.Ordinal)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                observedArchiveEntries = checked(observedArchiveEntries + 1);
-                if (observedArchiveEntries > preflight.EntryCount ||
-                    observedArchiveEntries > request.Options.MaximumArchiveEntries) {
-                    throw new InvalidDataException("The ZIP produced more entries than its bounded central-directory preflight declared.");
-                }
-                if (string.IsNullOrEmpty(entry.Name)) continue;
-                string extension = Path.GetExtension(entry.Name);
-                if (string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase)) {
-                    throw new InvalidDataException("Nested ZIP archives are not expanded.");
-                }
-                string normalizedName = entry.FullName.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
-                bool isAssemblySource = TryClassifyAssemblySource(entry.Name, out AssemblySourceKind kind, out OfficeWorkflowRoute? route);
-                bool isPotentialHtmlDependency = OfficeHtmlResourceResolver.IsSupportedDependency(entry.Name);
+                if (entry.IsDirectory) continue;
+                string path = portablePaths[entry.Ordinal]!;
+                if (IsAssemblyArchive(path)) throw new InvalidDataException("Nested archive bundles are not expanded.");
+                string name = Path.GetFileName(path);
+                bool isAssemblySource = TryClassifyAssemblySource(name, out AssemblySourceKind kind, out OfficeWorkflowRoute? route);
+                bool isPotentialHtmlDependency = OfficeHtmlResourceResolver.IsSupportedDependency(name);
                 if (!isAssemblySource && !isPotentialHtmlDependency && !request.Options.IgnoreDiscoveredUnsupportedFiles) {
-                    throw new NotSupportedException("No PDF assembly intake route is available for archive entry '" + entry.FullName + "'.");
+                    throw new NotSupportedException("No PDF assembly intake route is available for archive entry '" + path + "'.");
                 }
                 if (!isAssemblySource && !isPotentialHtmlDependency) continue;
-                if (entry.Length > request.Options.MaximumArchiveEntryBytes) {
-                    throw new InvalidDataException("An archive entry exceeds the configured uncompressed-size limit.");
-                }
-                if (entry.Length > 0L) {
-                    if (entry.CompressedLength == 0L || (double)entry.Length / entry.CompressedLength > request.Options.MaximumArchiveCompressionRatio) {
-                        throw new InvalidDataException("An archive entry exceeds the configured compression-ratio limit.");
-                    }
-                }
+                if (entry.Kind != ArchiveEntryKind.File)
+                    throw new InvalidDataException("An assembly archive entry is a link or other special member: " + path);
+                if (entry.FolderCompressedBytes is long packedFolder) CheckRatio(entry.FolderExpandedBytes!.Value, packedFolder);
+                else if (entry.CompressedLength is long packedMember) CheckRatio(entry.Length, packedMember);
                 archiveBytes = checked(archiveBytes + entry.Length);
-                if (archiveBytes > request.Options.MaximumArchiveBytes || archiveBytes > request.Limits.MaximumInputBytes) {
+                if (archiveBytes > archiveLimit) {
                     throw new InvalidDataException("Expanded archive content exceeds the configured aggregate input limit.");
                 }
-
-                string destination = Path.GetFullPath(Path.Combine(destinationRoot, normalizedName));
-                if (!destination.StartsWith(canonicalDestinationRoot, destinationComparison)) {
-                    throw new InvalidDataException("An archive entry resolves outside its extraction directory.");
-                }
+                selection.Add((entry.Ordinal, path, isAssemblySource ? kind : null, route));
+            }
+            using ArchiveReadBatch verified = archive.ReadMembersToTemporaryStorage(selection.Select(item => item.Ordinal).ToArray(),
+                archiveLimit, cancellationToken);
+            for (int selectedIndex = 0; selectedIndex < selection.Count; selectedIndex++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                var (_, path, kind, route) = selection[selectedIndex];
+                string destination = Path.Combine(destinationRoot, path.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                using (Stream source = entry.Open())
                 using (FileStream target = new(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
-                    CopyBounded(source, target, entry.Length, request.Options.MaximumArchiveEntryBytes, cancellationToken);
+                    CopyVerified(verified.Members[selectedIndex].Content, target, cancellationToken);
                 }
                 extractedFiles.Add(destination);
-                if (isAssemblySource) {
-                    archiveSources.Add(CaptureSource(destination, origin, entry.FullName, kind, route, physicalDestinationRoot));
+                if (kind.HasValue) {
+                    archiveSources.Add(CaptureSource(destination, origin, path, kind.Value, route, physicalDestinationRoot));
                 } else {
-                    archiveDependencyOnlyEntries.Add((destination, entry.FullName));
+                    archiveDependencyOnlyEntries.Add((destination, path));
                 }
-            }
-            if (observedArchiveEntries != preflight.EntryCount) {
-                throw new InvalidDataException("The ZIP produced fewer entries than its bounded central-directory preflight declared.");
             }
             HtmlDependencyDiscovery dependencyDiscovery = FindReferencedHtmlDependencies(
                 extractedFiles,
@@ -513,12 +495,34 @@ public sealed partial class OfficeWorkflowRunner {
             }
             diagnostics.Add(new OfficeWorkflowDiagnostic(
                 "ArchiveExpanded",
-                "A ZIP source was expanded with entry-count, path, size, and compression-ratio guards.",
+                "A source archive was inventory-checked and its selected members verified.",
                 stage: "discover",
                 details: new Dictionary<string, string>(StringComparer.Ordinal) {
-                    ["archive"] = Path.GetFileName(archivePath),
+                    ["archive"] = Path.GetFileName(archivePath), ["format"] = archive.Format.ToString(),
                     ["entryCount"] = archive.Entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 }));
+
+            ArchiveInspection OpenBundle() {
+                try {
+                    return ArchiveInspector.Open(archiveStream, new ArchiveInspectionOptions {
+                        MaxInputBytes = request.Limits.MaximumInputBytes, MaxEntryCount = preflightLimit,
+                        MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
+                        MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
+                    }, cancellationToken);
+                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == nameof(ArchiveInspectionOptions.MaxEntryCount)) {
+                    if (remainingDiscoveryCapacity < request.Options.MaximumArchiveEntries) throw DiscoveryLimit(ex);
+                    throw new InvalidDataException(
+                        $"Archive '{Path.GetFileName(archivePath)}' exceeds the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.", ex);
+                }
+            }
+
+            InvalidOperationException DiscoveryLimit(Exception? inner = null) =>
+                new($"Discovered entry count exceeds the configured {request.Options.MaximumDiscoveredEntries:N0}-item limit.", inner);
+
+            void CheckRatio(long expanded, long packed) {
+                if (expanded > 0 && (packed == 0 || (double)expanded / packed > request.Options.MaximumArchiveCompressionRatio))
+                    throw new InvalidDataException("An archive entry exceeds the configured compression-ratio limit.");
+            }
         }
 
         void Add(AssemblySource source) {
@@ -841,25 +845,14 @@ public sealed partial class OfficeWorkflowRunner {
             }));
     }
 
-    private static void CopyBounded(
-        Stream source,
-        Stream target,
-        long declaredLength,
-        long maximumBytes,
-        CancellationToken cancellationToken) {
+    private static void CopyVerified(Stream source, Stream target, CancellationToken cancellationToken) {
         byte[] buffer = new byte[81_920];
-        long written = 0L;
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             int read = source.Read(buffer, 0, buffer.Length);
             if (read == 0) break;
-            written = checked(written + read);
-            if (written > maximumBytes || written > declaredLength) {
-                throw new InvalidDataException("An archive entry produced more bytes than its declared or configured limit.");
-            }
             target.Write(buffer, 0, read);
         }
-        if (written != declaredLength) throw new InvalidDataException("An archive entry did not match its declared length.");
     }
 
     private enum AssemblySourceKind {

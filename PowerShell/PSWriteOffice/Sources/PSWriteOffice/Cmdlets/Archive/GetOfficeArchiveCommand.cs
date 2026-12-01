@@ -1,0 +1,64 @@
+using System.Management.Automation;
+using System.Threading;
+using OfficeIMO.Archives;
+using PSWriteOffice.Foundation;
+
+namespace PSWriteOffice.Cmdlets.Archive;
+
+/// <summary>Lists authored archive members or verifies their complete payloads.</summary>
+/// <para>Inventory preserves source order and does not extract files. With Verify, the result records the actual integrity
+/// checks and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</para>
+/// <example><summary>Inspect a ZIP and verify one source ordinal.</summary>
+/// <code>Get-OfficeArchive -LiteralPath ./documents.zip
+/// Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</code></example>
+[Cmdlet(VerbsCommon.Get, "OfficeArchive")]
+[OutputType(typeof(ArchiveInspectionEntry), typeof(ArchiveMemberVerification))]
+public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
+    private readonly CancellationTokenSource _stop = new();
+
+    /// <summary>Literal path to the archive or the first volume of a RAR5 set.</summary>
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]
+    [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
+    public string LiteralPath { get; set; } = string.Empty;
+
+    /// <summary>Additional RAR5 volume paths in archive order.</summary>
+    [Parameter]
+    public string[] AdditionalVolume { get; set; } = Array.Empty<string>();
+
+    /// <summary>Read and verify selected members rather than listing metadata.</summary>
+    [Parameter]
+    public SwitchParameter Verify { get; set; }
+
+    /// <summary>Source ordinals to verify, in requested order. Omit for all members.</summary>
+    [Parameter]
+    public int[]? Ordinal { get; set; }
+
+    /// <summary>Finite inspection limits and optional ZIP password.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(ArchiveInspectionOptions))]
+    public ArchiveInspectionOptions? Options { get; set; }
+
+    /// <inheritdoc />
+    protected override void ProcessRecord() {
+        if (!Verify && Ordinal != null) {
+            InvalidArgument(new ArgumentException("Ordinal requires Verify."), LiteralPath);
+            return;
+        }
+        try {
+            string[] paths = ResolveVolumes(this, LiteralPath, AdditionalVolume);
+            using ArchiveInspection inspection = paths.Length == 1
+                ? ArchiveInspector.Open(paths[0], Options, _stop.Token)
+                : ArchiveInspector.OpenRar5Volumes(paths, Options, _stop.Token);
+            if (Verify) WriteObject(inspection.Verify(Ordinal, _stop.Token).Members, enumerateCollection: true);
+            else WriteObject(inspection.Entries, enumerateCollection: true);
+        } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
+        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException) {
+            ItemError(error, "archive-inspection-failed", LiteralPath);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void StopProcessing() => _stop.Cancel();
+
+    internal static string[] ResolveVolumes(PSCmdlet command, string first, IEnumerable<string> additional) =>
+        new[] { first }.Concat(additional).Select(path => OfficePath.ResolveInput(command.SessionState, path, literal: true).Single()).ToArray();
+}
