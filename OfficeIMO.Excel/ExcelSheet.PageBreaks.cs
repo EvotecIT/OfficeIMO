@@ -123,7 +123,9 @@ namespace OfficeIMO.Excel {
             if (_excelDocument.TryReadOwnedWorksheet(_deferredEntry, worksheet =>
                 RequirePageBreak(worksheet, attachment, isRowBreak).UInt32Attribute("id")!.Value, out uint index))
                 return checked((int)index);
-            return checked((int)RequirePageBreak(ViewWorksheetRoot, attachment, isRowBreak).UInt32Attribute("id")!.Value);
+            OfficeXmlNode materialized = ViewWorksheetRoot;
+            BindMaterializedPageBreakHandles(materialized);
+            return checked((int)RequirePageBreak(materialized, attachment, isRowBreak).UInt32Attribute("id")!.Value);
         }
 
         private OfficeXmlNode RequirePageBreak(OfficeXmlNode worksheet, ExcelPageBreak.Attachment attachment, bool isRowBreak) {
@@ -187,16 +189,18 @@ namespace OfficeIMO.Excel {
                 && _excelDocument.TryEditPageBreakMarkup(entry, edit)) return entry;
 
             if (_excelDocument.HasDeferredDirectDataSetImport) _excelDocument.MaterializeDeferredDataSetImport();
-            if (edit(ViewWorksheetRoot)) {
+            OfficeXmlNode worksheet = ViewWorksheetRoot;
+            BindMaterializedPageBreakHandles(worksheet);
+            if (edit(worksheet)) {
                 MarkRequiresSavePreparation();
                 if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             }
             return null;
         }
 
-        // Other worksheet operations may still bind the part. Resolve existing handles before
-        // a structural mutation can move their elements or detach them.
-        private void BindDeferredPageBreaks(ExcelDeferredSheet? entry, OfficeXmlNode worksheet) {
+        // Resolve existing handles when the live worksheet markup is first needed by a page-break operation.
+        private void BindMaterializedPageBreakHandles(OfficeXmlNode worksheet) {
+            ExcelDeferredSheet? entry = _deferredEntry;
             if (entry == null || !DeferredPageBreaks.TryGetValue(entry, out var handles)) return;
             foreach (var pair in handles) {
                 OfficeXmlNode collection = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(pair.Key.Row));
@@ -274,8 +278,9 @@ namespace OfficeIMO.Excel {
                 foreach (OfficeXmlNode pageBreak in collection.Children(WorksheetMarkup, "brk")) yield return pageBreak;
         }
 
-        private static void RemapStructuralPageBreaks(OfficeXmlNode worksheet, bool isRowBreak, int firstAffected,
+        private void RemapStructuralPageBreaks(OfficeXmlNode worksheet, bool isRowBreak, int firstAffected,
             int delta, int? lastDeleted) {
+            BindMaterializedPageBreakHandles(worksheet);
             int maximum = isRowBreak ? ExcelA1.MaxRows : ExcelA1.MaxColumns;
             foreach (OfficeXmlNode collection in StructuralPageBreakCollections(worksheet, isRowBreak).ToList()) {
                 bool changed = false;

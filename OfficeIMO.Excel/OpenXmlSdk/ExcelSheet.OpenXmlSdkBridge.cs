@@ -55,8 +55,6 @@ namespace OfficeIMO.Excel {
             _spreadSheetDocumentValue = document;
             _sheetValue = sheet;
             _idValue = sheet.SheetId!;
-            if (_deferredEntry != null && DeferredPageBreaks.TryGetValue(_deferredEntry, out _))
-                BindDeferredPageBreaks(_deferredEntry, OfficeXmlNode.FromSdk(part.Worksheet));
             _worksheetPartValue = part;
             if (_worksheetPersistence != null) {
                 // State gathered before binding belongs to the part from now on, as it would have from the start.
