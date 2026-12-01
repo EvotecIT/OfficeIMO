@@ -26,7 +26,8 @@ internal sealed class WordImageOptimizationInventory {
         WordPartView[] parts = package.EnumerateParts(options.MaxPackageParts).ToArray();
         foreach (WordPartView part in parts) {
             foreach (WordPartView image in part.Parts(WordPackageView.ImageRelationshipType))
-                if (!result.Images.ContainsKey(image)) result.Images.Add(image, new Media(image));
+                if ((image.SdkPart == null || WordPackageView.SdkIsImagePart(image.SdkPart)) && !result.Images.ContainsKey(image))
+                    result.Images.Add(image, new Media(image));
         }
 
         foreach (WordPartView part in parts) {
@@ -69,9 +70,9 @@ internal sealed class WordImageOptimizationInventory {
         double inchesHeight;
         double visibleWidth = 1, visibleHeight = 1;
         if (reference.Is(A, "blip") && reference.IsModelElement()) {
-            OfficeXmlNode picture = reference.Ancestor(Pic, "pic");
-            if (picture.IsNone) return false;
             OfficeXmlNode fill = reference.Parent;
+            OfficeXmlNode picture = fill.Parent;
+            if (!fill.Is(Pic, "blipFill") || !picture.Is(Pic, "pic") || !HasRecognizedPlacementAncestors(picture)) return false;
             if (fill.Elements().Any(element => element.LocalName == "tile")) return false;
             // Non-default destination rectangles need their own transform mapping.
             if (fill.DescendantElements(excludeUnknownContent: true).Any(rectangle => rectangle.Is(A, "fillRect") &&
@@ -87,7 +88,7 @@ internal sealed class WordImageOptimizationInventory {
             OfficeXmlNode[] groups = picture.Ancestors().Where(IsGroup).ToArray();
             OfficeXmlNode extent = groups.Length != 0
                 ? picture.Child(Pic, "spPr").Child(A, "xfrm").Child(A, "ext") : outerExtent;
-            if (!TryAttribute(extent, "cx", out double cx) || !TryAttribute(extent, "cy", out double cy) || cx <= 0 || cy <= 0) return false;
+            if (!TryPositiveEmu(extent, "cx", out long cx) || !TryPositiveEmu(extent, "cy", out long cy)) return false;
             inchesWidth = cx / 914400D;
             inchesHeight = cy / 914400D;
             // Use the maximum axis scale for nested groups so rotation cannot under-resolve either axis.
@@ -99,16 +100,16 @@ internal sealed class WordImageOptimizationInventory {
             }
             if (groups.Length != 0) {
                 OfficeXmlNode topExtent = ChildNamed(ChildNamed(ChildNamed(groups[groups.Length - 1], "grpSpPr"), "xfrm"), "ext");
-                if (!TryAttribute(outerExtent, "cx", out double outerX) || !TryAttribute(outerExtent, "cy", out double outerY) ||
+                if (!TryPositiveEmu(outerExtent, "cx", out long outerX) || !TryPositiveEmu(outerExtent, "cy", out long outerY) ||
                     !TryAttribute(topExtent, "cx", out double groupX) || !TryAttribute(topExtent, "cy", out double groupY) ||
-                    outerX <= 0 || outerY <= 0 || groupX <= 0 || groupY <= 0) return false;
+                    groupX <= 0 || groupY <= 0) return false;
                 double outerScale = Math.Max(outerX / groupX, outerY / groupY);
                 inchesWidth *= outerScale;
                 inchesHeight *= outerScale;
             }
         } else if (reference.Is(V, "imagedata") && reference.IsModelElement()) {
-            OfficeXmlNode shape = reference.Ancestor(V, "shape");
-            if (shape.IsNone || shape.Ancestor(V, "group").Exists) return false;
+            OfficeXmlNode shape = reference.Parent;
+            if (!shape.Is(V, "shape") || !HasRecognizedPlacementAncestors(shape) || shape.Ancestor(V, "group").Exists) return false;
             double? pixelsWidth = WordVmlImageGeometry.ReadDimension(shape.Attribute("style"), "width");
             double? pixelsHeight = WordVmlImageGeometry.ReadDimension(shape.Attribute("style"), "height");
             if (!pixelsWidth.HasValue || !pixelsHeight.HasValue) return false;
@@ -122,6 +123,16 @@ internal sealed class WordImageOptimizationInventory {
         return TryPixels(inchesWidth / visibleWidth, dpi, out width) &&
             TryPixels(inchesHeight / visibleHeight, dpi, out height);
     }
+
+    private static bool HasRecognizedPlacementAncestors(OfficeXmlNode placement) {
+        foreach (OfficeXmlNode ancestor in placement.Ancestors()) {
+            if (ancestor.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(ancestor)) return false;
+        }
+        return true;
+    }
+
+    private static bool TryPositiveEmu(OfficeXmlNode extent, string name, out long value) =>
+        long.TryParse(extent.Attribute(name), NumberStyles.Integer, CultureInfo.InvariantCulture, out value) && value > 0;
 
     private static int ReadInt(OfficeXmlNode element, string name) =>
         element.Attribute(name) is { } value ? int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture) : 0;

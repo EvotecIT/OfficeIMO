@@ -20,6 +20,8 @@ internal sealed partial class WordPackageView {
 
     internal static string? SdkContentType(object part) => ((OpenXmlPart)part).ContentType;
 
+    internal static bool SdkIsImagePart(object part) => part is ImagePart;
+
     internal static object? SdkRootElement(object part, bool onlyIfLoaded = false) {
         var openXmlPart = (OpenXmlPart)part;
         return onlyIfLoaded && !openXmlPart.IsRootElementLoaded ? null : openXmlPart.RootElement;
