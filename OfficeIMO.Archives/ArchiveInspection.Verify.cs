@@ -94,6 +94,7 @@ namespace OfficeIMO.Archives {
                 return _sevenZip.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
             if (_rar5 != null)
                 return _rar5.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
+            if (_rarLegacy != null) return structure | checksum;
             return entry.FolderChecksumFrameCount > 0 ? structure | checksum : structure;
         }
     }

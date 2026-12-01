@@ -17,6 +17,9 @@ internal static class Rar5Signature {
         return true;
     }
 
+    internal static NotSupportedException Legacy(long offset) =>
+        new(FormattableString.Invariant($"RAR 4 not supported (signature at byte offset {offset}). This reader accepts RAR 5."));
+
     internal static bool TryFind(Stream source, CancellationToken token) {
         const int searchChunk = 8192;
         var buffer = new byte[searchChunk + 7];
@@ -34,7 +37,7 @@ internal static class Rar5Signature {
             }
             for (int i = 0; i < count && position + i <= MaxStubBytes; i++) {
                 if (buffer[i] != Prefix[0]) continue;
-                if (IsRar4(buffer, count, i)) throw new Rar4ArchiveNotSupportedException(position + i);
+                if (IsRar4(buffer, count, i)) throw Legacy(position + i);
                 if (IsRar5(buffer, count, i)) {
                     source.Position = position + i + 8;
                     return true;

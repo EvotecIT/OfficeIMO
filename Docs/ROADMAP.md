@@ -650,7 +650,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 
-Deflate64, PPMd, BCJ branch filters, 7z AES key derivation and CAB Quantum need independently verified clean-room wire briefs as described in the design. RAR encryption, RAR4, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
+Deflate64, PPMd, BCJ branch filters, 7z AES key derivation and CAB Quantum need independently verified clean-room wire briefs as described in the design. Legacy RAR compression and name decoding, RAR encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 
@@ -844,7 +844,7 @@ Acceptance: independently prepared schedule fixtures agree with Microsoft Projec
 
 ### P04 — Modern MPP read and preservation
 
-- [ ] Decode compact native timephased records, rate tables, enterprise/custom lookup and formula metadata, and remaining fields outside the documented scalar reader profile.
+- [ ] Extend the [MPP14 remaining-work profile](../OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to additional native timephased layouts, and decode rate tables, enterprise/custom lookup and formula metadata, and remaining fields outside the scalar reader profile.
 - [ ] Broaden producer/build and malformed-input fixtures beyond Project 2024, retaining explicit source-versus-export observations and whole-file preservation tests.
 - [ ] Extend the inert stream inventory to typed presentation, embedded-content, macro, and signature metadata. Qualify protection variants beyond the read-password/write-reservation rejection fixtures without executing content.
 - [ ] Add metadata-only/selective inspection where it measurably improves real workloads. Keep timephased series compact and bounded rather than eagerly expanding every interval into daily records.

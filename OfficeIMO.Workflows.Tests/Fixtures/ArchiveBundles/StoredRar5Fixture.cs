@@ -41,7 +41,7 @@ internal static class StoredRar5Fixture {
         archive.Write(checkedBytes);
     }
 
-    private static uint Crc(byte[] bytes) {
+    internal static uint Crc(ReadOnlySpan<byte> bytes) {
         uint crc = uint.MaxValue;
         foreach (byte value in bytes) {
             crc ^= value;

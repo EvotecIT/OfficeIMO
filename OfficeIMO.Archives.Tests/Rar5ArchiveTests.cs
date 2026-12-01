@@ -65,8 +65,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("legacy-prefixed.sfx", 31)]
     public void RejectsRar4AtItsSignatureOffset(string name, int offset) {
         using var input = new MemoryStream(Fixture(name), writable: false);
-        var error = Assert.Throws<Rar4ArchiveNotSupportedException>(() => ArchiveReader.ListRar5(input));
-        Assert.Equal(offset, error.ByteOffset);
+        var error = Assert.Throws<NotSupportedException>(() => ArchiveReader.ListRar5(input));
         Assert.Contains("RAR 4 not supported", error.Message, StringComparison.Ordinal);
         Assert.Contains($"byte offset {offset}", error.Message, StringComparison.Ordinal);
     }

@@ -59,6 +59,41 @@ The optional [independent verifier](../../OfficeIMO.Project.IndependentVerificat
 
 Independent-reader acceptance, mapped-field comparison, and Microsoft Project readback are separate checks. The matrix's core identity checks alone do not establish calendar, custom-field, or application fidelity. Run the independent export and `native-corpus` comparison, then the application oracle on formats that the installed application supports. Calendar comparisons include ordinary weeks and dated exceptions; observations distinguish stored values from independently derived defaults, WBS, remaining duration, and critical flags.
 
+## Weekly MPP14 dependency update
+
+The [weekly update fixture manifest](../../OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/manifest.json) identifies the Microsoft Project producer, the flat and split input pairs, and the independent Project outputs after raising the existing finish-to-start lag from zero to one working day. The managed verifier checks the original file's byte identity on unchanged save, previews the lag edit against both producer XML exports, saves under the default strict policy, and checks the immediately reopened MPP14.
+
+```powershell
+$fixtures = 'OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate'
+$verifier = 'OfficeIMO.Project.Verification/bin/Release/net8.0/OfficeIMO.Project.Verification.dll'
+$scratchRoot = if ($env:EVOTEC_SCRATCH_ROOT) { $env:EVOTEC_SCRATCH_ROOT } else { [IO.Path]::GetTempPath() }
+$scratch = Join-Path $scratchRoot ('officeimo-project-weekly-' + [Guid]::NewGuid().ToString('N'))
+foreach ($shape in 'flat', 'split') {
+    $beforeMpp = Join-Path $fixtures "$shape-before.mpp"
+    $afterMpp = Join-Path $fixtures "$shape-after.mpp"
+    $beforeXml = Join-Path $fixtures "$shape-before.xml"
+    $afterXml = Join-Path $fixtures "$shape-after.xml"
+    $proof = Join-Path $scratch "$shape-managed"
+    $application = Join-Path $scratch "$shape-application"
+
+    dotnet $verifier weekly-update-proof $beforeMpp $beforeXml $afterXml $proof
+    if ($LASTEXITCODE -ne 0) { throw "Managed weekly update failed for $shape." }
+    $updated = Join-Path $proof 'updated.mpp'
+    dotnet $verifier weekly-update-native-payload-proof $beforeMpp $afterMpp $updated
+    if ($LASTEXITCODE -ne 0) { throw "Native payload comparison failed for $shape." }
+
+    powershell.exe -NoProfile -Sta -File Build/Project/Test-ProjectInteroperability.ps1 `
+        -InputPath $updated -OutputPath $application -NativeRoundTrip
+    if ($LASTEXITCODE -ne 0) { throw "Microsoft Project reopen failed for $shape." }
+    dotnet $verifier weekly-update-readback $afterXml (Join-Path $application 'reexport.xml')
+    if ($LASTEXITCODE -ne 0) { throw "Microsoft Project readback differs for $shape." }
+}
+```
+
+The payload check compares the mapped dependency and timing slots with the independently edited producer MPP and checks all other compound-stream payload bytes against the original. The application opens and saves the OfficeIMO file, reopens its own native save, and exports XML. The final comparison checks milestone and project finish dates, free and total float, assignment work, baseline values, and timephased work intervals. The split case also checks that the original work interruption survives.
+
+To regenerate the synthetic producer MPPs, use `powershell.exe -NoProfile -Sta -File Build/Project/New-ProjectWeeklyUpdateFixtures.ps1 -OutputPath <new-directory>`. Export paired XML with `Test-ProjectInteroperability.ps1` without `-NativeRoundTrip`. The managed and payload checks run against checked-in fixtures without launching Microsoft Project.
+
 ## Report verification
 
 ```powershell
@@ -94,5 +129,7 @@ Record CPU topology, affinity, priority, power mode, SDK/runtime, input hashes, 
 `Invoke-BenchmarkSuite -Path Build/Project/project-schedule.benchmark.ps1` measures startup, graph creation, calculation, and independent validation for 1,000/10,000/100,000 tasks. Each one-minute task has up to four predecessors; a closed-form working-week finish and zero critical-path float validate the result. Its allocation metric covers calculation and its peak-memory metric covers the child process. Use `schedule-scale 100000 cancel` separately to check the five-second cancellation-response budget.
 
 `Invoke-BenchmarkSuite -Path Build/Project/project-save.benchmark.ps1` measures an explicit `AssessSave` followed by an edited `Save` for XML projects with 1,000/10,000 tasks and MPP14 projects with 1,000 tasks. Each task has a work assignment. `OperationMs` and `OperationAllocatedBytes` cover assessment and save; input preparation and output reopening are excluded. The outer duration and peak working set cover the child process. Reopening verifies task and assignment identities, the edited name, and total work. Build `OfficeIMO.Project.Verification` in Release first; use `save-scale 1000 Xml` or `save-scale 1000 Mpp14` for a direct smoke run.
+
+`Invoke-BenchmarkSuite -Path Build/Project/project-weekly-update.benchmark.ps1 -OutputRoot <scratch-directory>` measures the managed weekly update on the flat and split producer cases. Each sample includes verifier startup, fixture load, preview, apply, strict save, independent expected-value checks, and managed reopen. It validates the saved MPP14, total assignment work, and the expected compact work record shape. Run the [application readback](#weekly-mpp14-dependency-update) to verify the Microsoft Project open and save workflow.
 
 Application readback limitations, native outcomes, and runtime boundaries are listed in [the package support matrix](../../OfficeIMO.Project/SUPPORT.md). Keep compact reproducible evidence and fixture manifests; remove superseded outputs, SDK extraction files, and scale inputs after validation.
