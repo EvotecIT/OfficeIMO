@@ -42,9 +42,9 @@ public sealed class ArchiveInspectionOptions {
     public int MaxCabinetCount { get; set; } = 256;
     /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read.</summary>
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
-    /// <summary>Maximum private decoded data on disk during one operation. Includes the selected output file
-    /// in CopyTo or ReadMembersToTemporaryStorage and the largest concurrent BCJ2 intermediate files. Defaults to
-    /// 256 MiB and is checked before staging. Input snapshots and filesystem extraction destinations have separate limits.</summary>
+    /// <summary>Maximum private decoded data on disk during one operation. CopyTo and ReadMembersToTemporaryStorage
+    /// check the peak combined size of the output file and the active folder's BCJ2 intermediate files before staging.
+    /// Defaults to 256 MiB. Input snapshots and filesystem extraction destinations have separate limits.</summary>
     public long MaxTemporaryBytes { get; set; } = DefaultMaxTemporaryBytes;
 
     internal const long DefaultMaxTemporaryBytes = 256L * 1024 * 1024;

@@ -77,3 +77,18 @@ tr -d '\r' < sha256.txt > expected.sha256 &&
 
 - `observations.json` records raw streams and global folder topology for small native witnesses, model alternatives, sequence events, exact output hashes, and both readers' results. The `predicted_service_sha256` field hashes the model output. Packed bytes are recorded separately.
 - The replay produces `commands.txt` with 290 oracle invocations and exit codes. `sha256.txt` covers the 89 retained synthetic inputs, controls and archive fixtures. The 1,024-decision holdout is regenerated in the harness.
+
+## Staged reads across folders
+
+The `native-spill-then-lzma2.7z` control starts with the pinned
+`native-main-lzma2-spill.7z`. In scratch, copy it and append `later.bin`
+(nine MiB of byte `0x42`) with the pinned 7-Zip producer:
+
+```bash
+7zz a -t7z -ms=off -mhc=off -mtm=off -mtc=off -mta=off -mmt=1 -m0=LZMA2 native-spill-then-lzma2.7z later.bin
+```
+
+The two files use separate folders. 7-Zip verifies and extracts both
+payloads byte for byte. Staging the BCJ2 folder first requires 18 MiB at
+peak. Staging it last requires 27 MiB, since the first member is still
+on disk when the BCJ2 folder writes its intermediate stream and output.

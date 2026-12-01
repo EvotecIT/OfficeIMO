@@ -172,6 +172,40 @@ public sealed class SevenZipBcj2Tests {
         Assert.Equal(size, exact.ResourceUsage.ExpandedBytes);
     }
 
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public void StagedDiskLimitTracksTheHighestWrittenExtentInFolderOrder(bool spillLast, int peakMembers) {
+        const long size = 9L * 1024 * 1024;
+        byte[] archive = Fixture("native-spill-then-lzma2.7z");
+        using var tooSmallSource = new MemoryStream(archive, writable: false);
+        using var tooSmall = ArchiveInspector.Open(tooSmallSource,
+            new ArchiveInspectionOptions { MaxTemporaryBytes = peakMembers * size - 1 });
+        int spill = tooSmall.Entries.Single(entry => entry.RawName == "large.bin").Ordinal;
+        int later = tooSmall.Entries.Single(entry => entry.RawName == "later.bin").Ordinal;
+        int[] selection = spillLast ? new[] { later, spill } : new[] { spill, later };
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+            using var batch = tooSmall.ReadMembersToTemporaryStorage(selection, 2 * size);
+        });
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxTemporaryBytes), error.LimitName);
+        Assert.Equal(0, tooSmall.ResourceUsage.SelectedBytes);
+        Assert.Equal(0, tooSmall.ResourceUsage.ExpandedBytes);
+
+        using var exactSource = new MemoryStream(archive, writable: false);
+        using var exact = ArchiveInspector.Open(exactSource,
+            new ArchiveInspectionOptions { MaxTemporaryBytes = peakMembers * size });
+        using ArchiveReadBatch result = exact.ReadMembersToTemporaryStorage(selection, 2 * size);
+        Assert.Equal(selection, result.Members.Select(member => member.Entry.Ordinal));
+        using SHA256 sha256 = SHA256.Create();
+        foreach (var member in result.Members) {
+            Assert.Equal(size, member.Content.Length);
+            string expected = member.Entry.Ordinal == spill
+                ? "Zrck8nfMQtSKx7IQ4IKM0KB9P63Wb+ykO9KLeGQ6S8M="
+                : "lrj0JxtzVQDZxpX+2jx3gsqUXVgbF3sagxhWe0bc9Qs=";
+            Assert.Equal(Convert.FromBase64String(expected), sha256.ComputeHash(member.Content));
+        }
+    }
+
     [Fact]
     public void ReconstructsBothSolidFilesWithinOneFolderExpansion() {
         byte[] expected = Fixture("graph-all-lzma.bin");
