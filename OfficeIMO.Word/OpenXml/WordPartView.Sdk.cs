@@ -87,6 +87,18 @@ internal sealed partial class WordPackageView {
         }
     }
 
+    internal static object SdkAddNotesPart(object part, string name, Stream content) {
+        var main = (MainDocumentPart)part;
+        OpenXmlPart notes = name == "footnotes" ? main.AddNewPart<FootnotesPart>() : main.AddNewPart<EndnotesPart>();
+        try {
+            notes.FeedData(content);
+            return notes;
+        } catch {
+            main.DeletePart(notes);
+            throw;
+        }
+    }
+
     internal static void SdkDeletePart(object part, string id) => ((OpenXmlPart)part).DeletePart(id);
 
     internal static void SdkDeleteHyperlinks(object part, HashSet<string> ids) {

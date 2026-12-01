@@ -482,6 +482,13 @@ namespace OfficeIMO.Word {
             return paragraph.ParagraphProperties?.ChildElements.All(element => element is SectionProperties) != false;
         }
 
+        internal static bool IsPureSectionBreakParagraph(OfficeXmlNode paragraph) {
+            const int W = WordXml.W;
+            OfficeXmlNode properties = paragraph.Child(W, "pPr");
+            return properties.Child(W, "sectPr").Exists && paragraph.Elements().All(child => child.Is(W, "pPr")) &&
+                properties.Elements().All(child => child.Is(W, "sectPr"));
+        }
+
         /// <summary>
         /// Get all paragraphs in given section
         /// </summary>
@@ -662,6 +669,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <returns></returns>
         private List<WordTable> GetTablesList() {
+            if (_document._ownedModel != null || _document.DisposedReadModel != null)
+                return WordInlineCollections.SectionBlocks(this, _document)
+                    .Where(block => block.Is(WordXml.W, "tbl")).Select(block => new WordTable(_document, block)).ToList();
+
             int targetSection = GetSectionOrdinal();
             var body = _wordprocessingDocument?.MainDocumentPart?.Document?.Body;
             if (body == null) {

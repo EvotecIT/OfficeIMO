@@ -788,12 +788,16 @@ internal static class WordConverterNodes {
         WordRunFormatting.ResolveTableCellDiagonalBorder(cell, descending);
 
     /// <summary>The footnote a <c>w:footnoteReference</c> in <paramref name="run"/>'s paragraph names, read from a detached run holding a copy of the reference.</summary>
-    internal static WordFootNote FootNoteForReference(this WordParagraph run, OfficeXmlNode footnoteReference) =>
-        new(run._document, run._paragraph, new W.Run((W.FootnoteReference)((W.FootnoteReference)footnoteReference.SdkElement!).CloneNode(true)));
+    internal static WordFootNote FootNoteForReference(this WordParagraph run, OfficeXmlNode footnoteReference) {
+        OfficeXmlNode copy = run.ParagraphNode.CreateElement(OpenXml.WordXml.W, "r");
+        return new WordFootNote(run._document, run.ParagraphNode, copy, copy.Append(footnoteReference.Clone()));
+    }
 
     /// <summary>The endnote a <c>w:endnoteReference</c> in <paramref name="run"/>'s paragraph names, read from a detached run holding a copy of the reference.</summary>
-    internal static WordEndNote EndNoteForReference(this WordParagraph run, OfficeXmlNode endnoteReference) =>
-        new(run._document, run._paragraph, new W.Run((W.EndnoteReference)((W.EndnoteReference)endnoteReference.SdkElement!).CloneNode(true)));
+    internal static WordEndNote EndNoteForReference(this WordParagraph run, OfficeXmlNode endnoteReference) {
+        OfficeXmlNode copy = run.ParagraphNode.CreateElement(OpenXml.WordXml.W, "r");
+        return new WordEndNote(run._document, run.ParagraphNode, copy, copy.Append(endnoteReference.Clone()));
+    }
 
     /// <summary>
     /// The part roots the HTML export inspects, in the order it reads them: custom properties (when asked), the field
@@ -1036,11 +1040,11 @@ internal static class WordConverterNodes {
 
     /// <summary>The footnote the <c>w:footnoteReference</c> <paramref name="footnoteReference"/> in this run names.</summary>
     internal static WordFootNote FootNoteView(this WordParagraph run, OfficeXmlNode footnoteReference) =>
-        new(run._document, run._paragraph, run._run!, (W.FootnoteReference)footnoteReference.SdkElement!);
+        new(run._document, run.ParagraphNode, run.InlineRunNode, footnoteReference);
 
     /// <summary>The endnote the <c>w:endnoteReference</c> <paramref name="endnoteReference"/> in this run names.</summary>
     internal static WordEndNote EndNoteView(this WordParagraph run, OfficeXmlNode endnoteReference) =>
-        new(run._document, run._paragraph, run._run!, (W.EndnoteReference)endnoteReference.SdkElement!);
+        new(run._document, run.ParagraphNode, run.InlineRunNode, endnoteReference);
 
     /// <summary>A comment holding the detached <c>w:p</c> elements <paramref name="paragraphs"/>, as <c>WordComment.Create</c> adds it.</summary>
     internal static WordComment CreateComment(WordDocument document, string author, string initials, IReadOnlyList<OfficeXmlNode> paragraphs) =>

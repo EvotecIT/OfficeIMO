@@ -371,7 +371,7 @@ namespace OfficeIMO.Word {
         public List<WordEndNote> EndNotes {
             get {
                 List<WordEndNote> list = new List<WordEndNote>();
-                foreach (var note in EnumerateNoteReferences<EndnoteReference>()) {
+                foreach (var note in EnumerateNoteReferences("endnoteReference")) {
                     list.Add(new WordEndNote(_document, note.Paragraph, note.Run, note.Reference));
                 }
                 return list;
@@ -384,7 +384,7 @@ namespace OfficeIMO.Word {
         public List<WordFootNote> FootNotes {
             get {
                 List<WordFootNote> list = new List<WordFootNote>();
-                foreach (var note in EnumerateNoteReferences<FootnoteReference>()) {
+                foreach (var note in EnumerateNoteReferences("footnoteReference")) {
                     list.Add(new WordFootNote(_document, note.Paragraph, note.Run, note.Reference));
                 }
                 return list;

@@ -1,7 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
-
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -31,10 +30,6 @@ namespace OfficeIMO.Word {
             using var storyScope = WordHeaderFooterResolutionSnapshot.Begin(this, cancellationToken);
             using var visibilityScope = WordComplexFieldRunVisibility.BeginConversionScope();
             using var styleCatalogScope = WordListNumberingResolver.BeginReadOnlyPass(this);
-            var expansionContext = new InspectionExpansionContext(BuildParagraphStyleNameLookup(),
-                WordDocumentTraversal.BuildResolvedListMarkers(this)) {
-                IncludeImageBytes = includeImageBytes, TextStructureOnly = textStructureOnly, CancellationToken = cancellationToken
-            };
             var snapshot = new WordDocumentInfo {
                 FilePath = string.IsNullOrWhiteSpace(FilePath) ? null : FilePath,
                 Title = Properties?.Title,
@@ -44,43 +39,45 @@ namespace OfficeIMO.Word {
             };
             // Statistics walk the whole document several times; the text-structure snapshot stays internal and never reads them.
             if (!textStructureOnly) snapshot.Statistics = new WordDocumentStatisticsInfo(Statistics);
+            // Chart statistics can still open the SDK package. Capture story handles after reading them.
+            var expansionContext = new InspectionExpansionContext(BuildParagraphStyleNameLookup(),
+                WordDocumentTraversal.BuildResolvedListMarkers(this, cancellationToken)) {
+                IncludeImageBytes = includeImageBytes, TextStructureOnly = textStructureOnly, CancellationToken = cancellationToken
+            };
 
             for (int sectionIndex = 0; sectionIndex < Sections.Count; sectionIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var section = Sections[sectionIndex];
+                OfficeXmlNode properties = section.SectionNode;
+                OfficeXmlNode pageSize = WordSection.FindSectionChild(properties, "pgSz");
+                OfficeXmlNode pageMargins = WordSection.FindSectionChild(properties, "pgMar");
                 var sectionSnapshot = new WordSectionInfo {
                     Index = sectionIndex,
                     SectionBreakType = ResolveSectionBreakType(section, sectionIndex),
-                    Orientation = NormalizeOpenXmlEnumValue(section._sectionProperties?.GetFirstChild<PageSize>()?.Orient) ?? section.PageSetup.Orientation.ToString(),
-                    PageWidth = ReadTwipLength(section._sectionProperties?.GetFirstChild<PageSize>()?.Width?.Value),
-                    PageHeight = ReadTwipLength(section._sectionProperties?.GetFirstChild<PageSize>()?.Height?.Value),
-                    MarginTop = ReadTwipLength(section._sectionProperties?.GetFirstChild<PageMargin>()?.Top?.Value),
-                    MarginBottom = ReadTwipLength(section._sectionProperties?.GetFirstChild<PageMargin>()?.Bottom?.Value),
-                    MarginLeft = ReadTwipLength(section._sectionProperties?.GetFirstChild<PageMargin>()?.Left?.Value),
-                    MarginRight = ReadTwipLength(section._sectionProperties?.GetFirstChild<PageMargin>()?.Right?.Value),
-                    HeaderMargin = ReadTwipLength(section._sectionProperties?.GetFirstChild<PageMargin>()?.Header?.Value),
-                    FooterMargin = ReadTwipLength(section._sectionProperties?.GetFirstChild<PageMargin>()?.Footer?.Value),
+                    Orientation = NormalizeInspectionToken(pageSize.WAttr("orient")) ?? section.PageSetup.Orientation.ToString(),
+                    PageWidth = ReadTwipLength(pageSize.WUInt32("w")),
+                    PageHeight = ReadTwipLength(pageSize.WUInt32("h")),
+                    MarginTop = ReadTwipLength(pageMargins.WInt32("top")),
+                    MarginBottom = ReadTwipLength(pageMargins.WInt32("bottom")),
+                    MarginLeft = ReadTwipLength(pageMargins.WUInt32("left")),
+                    MarginRight = ReadTwipLength(pageMargins.WUInt32("right")),
+                    HeaderMargin = ReadTwipLength(pageMargins.WUInt32("header")),
+                    FooterMargin = ReadTwipLength(pageMargins.WUInt32("footer")),
                     ColumnCount = section.ColumnCount,
                     ColumnSpacing = section.ColumnsSpace,
-                    HasColumnSeparator = section._sectionProperties?.GetFirstChild<Columns>()?.Separator?.Value ?? false,
-                    PageNumberStart = section._sectionProperties?.GetFirstChild<PageNumberType>()?.Start?.Value,
+                    HasColumnSeparator = WordSection.FindSectionChild(properties, "cols").OnOffAttr(W, "sep") ?? false,
+                    PageNumberStart = WordSection.FindSectionChild(properties, "pgNumType").WInt32("start"),
                     HeaderCount = CountHeaderParts(section.Headers),
                     FooterCount = CountFooterParts(section.Footers),
                     DifferentFirstPage = section.PageSetup.DifferentFirstPage,
                     DifferentOddAndEvenPages = section.PageSetup.DifferentOddAndEvenPages,
                     DocumentOddEvenSettingEnabled = section.DocumentOddEvenSettingEnabled,
-                    HasExplicitDefaultHeader = section._sectionProperties?.Elements<HeaderReference>()
-                        .Any(reference => reference.Type?.Value == HeaderFooterValues.Default) == true,
-                    HasExplicitDefaultFooter = section._sectionProperties?.Elements<FooterReference>()
-                        .Any(reference => reference.Type?.Value == HeaderFooterValues.Default) == true,
-                    HasExplicitFirstHeader = section._sectionProperties?.Elements<HeaderReference>()
-                        .Any(reference => reference.Type?.Value == HeaderFooterValues.First) == true,
-                    HasExplicitFirstFooter = section._sectionProperties?.Elements<FooterReference>()
-                        .Any(reference => reference.Type?.Value == HeaderFooterValues.First) == true,
-                    HasExplicitEvenHeader = section._sectionProperties?.Elements<HeaderReference>()
-                        .Any(reference => reference.Type?.Value == HeaderFooterValues.Even) == true,
-                    HasExplicitEvenFooter = section._sectionProperties?.Elements<FooterReference>()
-                        .Any(reference => reference.Type?.Value == HeaderFooterValues.Even) == true,
+                    HasExplicitDefaultHeader = HasStoryReference(properties, "headerReference", "default"),
+                    HasExplicitDefaultFooter = HasStoryReference(properties, "footerReference", "default"),
+                    HasExplicitFirstHeader = HasStoryReference(properties, "headerReference", "first"),
+                    HasExplicitFirstFooter = HasStoryReference(properties, "footerReference", "first"),
+                    HasExplicitEvenHeader = HasStoryReference(properties, "headerReference", "even"),
+                    HasExplicitEvenFooter = HasStoryReference(properties, "footerReference", "even"),
                     DefaultHeader = BuildHeaderFooterSnapshot(section.Headers?.Default, "header", "default", expansionContext),
                     DefaultFooter = BuildHeaderFooterSnapshot(section.Footers?.Default, "footer", "default", expansionContext),
                     FirstHeader = BuildHeaderFooterSnapshot(section.Headers?.First, "header", "first", expansionContext),
@@ -90,21 +87,15 @@ namespace OfficeIMO.Word {
                 };
 
                 int order = 0;
-                var elements = section.Elements;
-                for (int elementIndex = 0; elementIndex < elements.Count; elementIndex++) {
-                    var element = elements[elementIndex];
-                    if (element is WordParagraph paragraphPart) {
-                        while (elementIndex + 1 < elements.Count
-                               && elements[elementIndex + 1] is WordParagraph nextParagraph
-                               && ReferenceEquals(nextParagraph._paragraph, paragraphPart._paragraph)) {
-                            elementIndex++;
-                        }
-
-                        var paragraphSnapshot = BuildParagraphSnapshot(new WordParagraph(this, paragraphPart._paragraph), expansionContext);
+                foreach (OfficeXmlNode block in WordInlineCollections.SectionBlocks(section, this)) {
+                    if (!block.IsModelElement()) continue;
+                    if (block.Is(W, "p") && !WordSection.IsPureSectionBreakParagraph(block) &&
+                        this.ConvertParagraphNodeToWordParagraphs(block, cancellationToken).Count != 0) {
+                        var paragraphSnapshot = BuildParagraphSnapshot(WordParagraph.Wrap(this, block), expansionContext);
                         paragraphSnapshot.Order = order++;
                         sectionSnapshot.AddElement(paragraphSnapshot);
-                    } else if (element is WordTable table) {
-                        var tableSnapshot = BuildTableSnapshot(table, expansionContext);
+                    } else if (block.Is(W, "tbl")) {
+                        var tableSnapshot = BuildTableSnapshot(new WordTable(this, block), expansionContext);
                         tableSnapshot.Order = order++;
                         sectionSnapshot.AddElement(tableSnapshot);
                     }
@@ -145,10 +136,12 @@ namespace OfficeIMO.Word {
                 return null;
             }
 
-            var sectionType = section._sectionProperties?.GetFirstChild<SectionType>()?.Val;
-            var normalizedType = NormalizeOpenXmlEnumValue(sectionType);
-            return string.IsNullOrWhiteSpace(normalizedType) ? "NextPage" : normalizedType;
+            string? sectionType = WordSection.FindSectionChild(section.SectionNode, "type").WVal();
+            return NormalizeInspectionToken(sectionType) ?? "NextPage";
         }
+
+        private static bool HasStoryReference(OfficeXmlNode properties, string referenceName, string type) =>
+            properties.ModelChildren(referenceName).Any(reference => reference.WAttr("type") == type);
 
         private WordHeaderFooterInfo? BuildHeaderFooterSnapshot(
             WordHeaderFooter? headerFooter,
@@ -166,18 +159,16 @@ namespace OfficeIMO.Word {
             };
 
             int order = 0;
-            foreach (var child in EnumerateHeaderFooterBlocks(headerFooter)) {
-                switch (child) {
-                    case Paragraph paragraph:
-                        var paragraphSnapshot = BuildParagraphSnapshot(new WordParagraph(this, paragraph), expansionContext);
-                        paragraphSnapshot.Order = order++;
-                        snapshot.AddElement(paragraphSnapshot);
-                        break;
-                    case Table table:
-                        var tableSnapshot = BuildTableSnapshot(new WordTable(this, table), expansionContext);
-                        tableSnapshot.Order = order++;
-                        snapshot.AddElement(tableSnapshot);
-                        break;
+            foreach (OfficeXmlNode child in headerFooter.StoryRoot.Children()) {
+                if (!child.IsModelElement()) continue;
+                if (child.Is(W, "p")) {
+                    var paragraph = BuildParagraphSnapshot(WordParagraph.Wrap(this, child), expansionContext);
+                    paragraph.Order = order++;
+                    snapshot.AddElement(paragraph);
+                } else if (child.Is(W, "tbl")) {
+                    var table = BuildTableSnapshot(new WordTable(this, child), expansionContext);
+                    table.Order = order++;
+                    snapshot.AddElement(table);
                 }
             }
 
@@ -187,7 +178,7 @@ namespace OfficeIMO.Word {
         private WordParagraphInfo BuildParagraphSnapshot(WordParagraph paragraph, InspectionExpansionContext expansionContext) {
             expansionContext.CancellationToken.ThrowIfCancellationRequested();
             var bookmark = paragraph.Bookmark;
-            var bookmarkStart = paragraph._paragraph.ChildElements.OfType<BookmarkStart>().FirstOrDefault();
+            OfficeXmlNode bookmarkStart = paragraph.ParagraphNode.ModelChildren("bookmarkStart").FirstOrDefault();
             bool hasListMarker = expansionContext.ListMarkers.TryGetValue(paragraph, out WordDocumentTraversal.ResolvedListMarker listMarker);
             var snapshot = new WordParagraphInfo {
                 Text = string.Concat(paragraph.GetRuns().Select(run => run.Text)),
@@ -199,15 +190,15 @@ namespace OfficeIMO.Word {
                 ListMarker = hasListMarker ? listMarker.Marker : null,
                 ListIndex = hasListMarker && listMarker.Info.Ordered ? listMarker.Index : null,
                 ListStyleName = expansionContext.ListStyleNameFor(paragraph),
-                BookmarkName = bookmark?.Name ?? bookmarkStart?.Name,
+                BookmarkName = bookmark?.Name ?? bookmarkStart.WAttr("name"),
                 BookmarkId = bookmark != null
                     ? bookmark.Id
-                    : int.TryParse(bookmarkStart?.Id?.Value, out var bookmarkId) ? bookmarkId : null,
+                    : bookmarkStart.WInt32("id"),
             };
             if (!expansionContext.TextStructureOnly) {
                 // A border view reads the paragraph's live properties, so one view serves all sixteen reads.
                 WordParagraphBorders borders = paragraph.Borders;
-                snapshot.Alignment = NormalizeOpenXmlEnumValue(paragraph._paragraphProperties?.Justification?.Val);
+                snapshot.Alignment = NormalizeInspectionToken(paragraph.ParagraphNode.WChild("pPr").WChild("jc").WVal());
                 snapshot.IndentStart = paragraph.IndentationBefore;
                 snapshot.IndentEnd = paragraph.IndentationAfter;
                 snapshot.IndentFirstLine = ResolveIndentFirstLine(paragraph);
@@ -216,26 +207,26 @@ namespace OfficeIMO.Word {
                 snapshot.LineSpacing = paragraph.LineSpacing;
                 snapshot.LineSpacingValue = paragraph.NativeLineSpacingValue;
                 snapshot.LineSpacingRule = paragraph.NativeLineSpacingRule?.ToString()
-                    ?? paragraph._paragraph.ParagraphProperties?.SpacingBetweenLines?.LineRule?.InnerText;
+                    ?? paragraph.ParagraphNode.WChild("pPr").WChild("spacing").WAttr("lineRule");
                 snapshot.ShadingFillColor = paragraph.ShadingFillColor;
                 snapshot.ShadingPattern = paragraph.ShadingPattern;
                 snapshot.LeftBorder = BuildParagraphBorderSnapshot(
-                    NormalizeOpenXmlEnumValue(borders.LeftStyle),
+                    NormalizeInspectionToken(borders.LeftStyle?.ToString()),
                     borders.LeftColorValue,
                     borders.LeftSize,
                     borders.LeftSpace);
                 snapshot.RightBorder = BuildParagraphBorderSnapshot(
-                    NormalizeOpenXmlEnumValue(borders.RightStyle),
+                    NormalizeInspectionToken(borders.RightStyle?.ToString()),
                     borders.RightColorValue,
                     borders.RightSize,
                     borders.RightSpace);
                 snapshot.TopBorder = BuildParagraphBorderSnapshot(
-                    NormalizeOpenXmlEnumValue(borders.TopStyle),
+                    NormalizeInspectionToken(borders.TopStyle?.ToString()),
                     borders.TopColorValue,
                     borders.TopSize,
                     borders.TopSpace);
                 snapshot.BottomBorder = BuildParagraphBorderSnapshot(
-                    NormalizeOpenXmlEnumValue(borders.BottomStyle),
+                    NormalizeInspectionToken(borders.BottomStyle?.ToString()),
                     borders.BottomColorValue,
                     borders.BottomSize,
                     borders.BottomSpace);
@@ -250,32 +241,34 @@ namespace OfficeIMO.Word {
             // same run sequence that is stored in the inspection snapshot.
             int runIndex = 0;
             var fieldVisibility = WordComplexFieldRunVisibility.ForParagraph(paragraph.ParagraphNode);
-            foreach (OpenXmlElement item in EnumerateInspectionInlineItems(paragraph._paragraph)) {
-                if (item is SimpleField field) {
-                    Hyperlink? containingLink = field.Ancestors<Hyperlink>().FirstOrDefault();
-                    bool nestedInUnsupportedContainer = field.Ancestors().Any(ancestor =>
-                        ancestor is Hyperlink or CustomXmlRun or SdtRun);
-                    AddInlineField(field, runIndex, nestedInUnsupportedContainer, containingLink);
+            OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
+            foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(paragraphNode)) {
+                OfficeXmlNode containingLink = item.Ancestor(W, "hyperlink");
+                if (item.Is(W, "fldSimple")) {
+                    bool nestedInUnsupportedContainer = containingLink.Exists;
+                    for (OfficeXmlNode parent = item.Parent; !nestedInUnsupportedContainer && parent.Exists && parent != paragraphNode; parent = parent.Parent) {
+                        nestedInUnsupportedContainer = parent.NamespaceId == W && parent.LocalName is "customXml" or "sdt";
+                    }
+                    AddInlineField(item, runIndex, nestedInUnsupportedContainer, containingLink);
                     continue;
                 }
 
-                IReadOnlyList<OfficeXmlNode>? sourceChildren = null;
-                Run? visibleRun = item is Run sourceRun
-                    ? fieldVisibility.GetVisibleRun(OfficeXmlNode.FromSdk(sourceRun), out sourceChildren).SdkElement as Run : null;
-                IReadOnlyList<OpenXmlElement>? visibleSourceChildren = sourceChildren?.Select(node => (OpenXmlElement)node.SdkElement!).ToArray();
-                if (item is Run && visibleRun == null) continue;
-                if (item is SdtRun && !fieldVisibility.IsVisible) continue;
-                var run = visibleRun != null
-                    ? new WordParagraph(this, paragraph._paragraph, (Run)item) {
-                        VisibleRunNode = ReferenceEquals(visibleRun, item) ? default : OfficeXmlNode.FromSdk(visibleRun),
-                        VisibleRunSourceChildren = visibleSourceChildren?.Select(OfficeXmlNode.FromSdk).ToArray()
-                    }
-                    : new WordParagraph(this, paragraph._paragraph, (SdtRun)item);
-                // Read the content control itself before attaching hyperlink metadata;
-                // WordParagraph.Text otherwise reads the entire enclosing hyperlink.
+                WordParagraph run;
+                if (item.Is(W, "r")) {
+                    OfficeXmlNode visible = fieldVisibility.GetVisibleRun(item, out IReadOnlyList<OfficeXmlNode>? sourceChildren);
+                    if (visible.IsNone) continue;
+                    run = WordParagraph.Wrap(this, paragraphNode, item);
+                    if (visible != item) run.VisibleRunNode = visible;
+                    run.VisibleRunSourceChildren = sourceChildren;
+                } else {
+                    if (!fieldVisibility.IsVisible) continue;
+                    run = WordParagraph.WrapContentControl(this, paragraphNode, item);
+                }
+
+                // Read the content control before attaching metadata for the whole enclosing hyperlink.
                 string runText = run.Text;
                 var nonTextBreaks = run.GetNonTextBreakPositions();
-                run._hyperlink = item.Ancestors<Hyperlink>().FirstOrDefault();
+                run.SetInlineHyperlink(containingLink);
                 var hyperlink = run.Hyperlink;
                 if (expansionContext.TextStructureOnly) {
                     snapshot.AddRun(new WordRunInfo {
@@ -306,11 +299,10 @@ namespace OfficeIMO.Word {
                     FontSize = run.FontSize,
                     FontFamily = run.FontFamily,
                     Color = run.Color,
-                    HighlightColor = NormalizeOpenXmlEnumValue(run.Highlight),
+                    HighlightColor = NormalizeInspectionToken(run.Highlight?.ToString()),
                     BackgroundColor = run.BackgroundColor,
-                    RunShadingPattern = ((run.IsHyperLink ? run.Hyperlink?._runProperties : run._runProperties)
-                        ?.Shading?.Val?.Value).ToOfficeEnum(),
-                    VerticalTextAlignment = NormalizeOpenXmlEnumValue(run.VerticalTextAlignment),
+                    RunShadingPattern = ReadInspectionShading(hyperlink?.PropertiesNode ?? run.DirectRunPropertiesNode),
+                    VerticalTextAlignment = NormalizeInspectionToken(run.VerticalTextAlignment?.ToString()),
                     CapsStyle = expansionContext.CapsStyleFor(run) is WordCapsStyle effectiveCaps
                         && effectiveCaps != WordCapsStyle.None
                             ? effectiveCaps.ToString()
@@ -326,26 +318,24 @@ namespace OfficeIMO.Word {
                 runIndex++;
             }
 
-            void AddInlineField(SimpleField field, int index, bool nestedInHyperlink, Hyperlink? containingLink = null) {
-                WordHyperLink? link = containingLink == null ? null
-                    : new WordHyperLink(paragraph._document, paragraph._paragraph, containingLink);
+            void AddInlineField(OfficeXmlNode field, int index, bool nestedInUnsupportedContainer, OfficeXmlNode containingLink) {
+                WordHyperLink? link = containingLink.Exists ? new WordHyperLink(this, paragraphNode, containingLink) : null;
+                OfficeXmlNode[] resultRuns = field.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "r")).ToArray();
+                bool hasFormat = resultRuns.Any(resultRun => resultRun.WChild("rPr").Elements().Any(child => !child.Is(W, "noProof")));
                 snapshot.AddInlineField(new WordInlineFieldInfo {
                     RunIndex = index,
-                    Instruction = field.Instruction?.Value ?? string.Empty,
-                    ResultText = WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(field)),
-                    IsLocked = field.FieldLock?.Value ?? false,
-                    IsDirty = field.Dirty?.Value ?? false,
-                    HasUnsupportedContainer = nestedInHyperlink || fieldVisibility.HasOpenField,
+                    Instruction = field.WAttr("instr") ?? string.Empty,
+                    ResultText = WordParagraph.ReadVisibleText(field),
+                    IsLocked = field.OnOffAttr(W, "fldLock") ?? false,
+                    IsDirty = field.OnOffAttr(W, "dirty") ?? false,
+                    HasUnsupportedContainer = nestedInUnsupportedContainer || fieldVisibility.HasOpenField,
                     HyperlinkUri = link?.Uri?.ToString(),
                     HyperlinkAnchor = link?.Anchor,
                     IsHiddenInstructionContent = !fieldVisibility.IsVisible,
-                    HasFormattedResult = field.Descendants<Run>().Any(resultRun =>
-                        resultRun.RunProperties?.ChildElements.Any(child => child is not NoProof) == true),
-                    HasUnsupportedResultContent = field.Descendants<SimpleField>().Any() ||
-                        field.ChildElements.Any(child => child is not Run) ||
-                        field.Descendants<Run>().Any(resultRun => resultRun.ChildElements.Any(child =>
-                            child is not RunProperties and not Text) ||
-                            resultRun.RunProperties?.ChildElements.Any(child => child is not NoProof) == true)
+                    HasFormattedResult = hasFormat,
+                    HasUnsupportedResultContent = hasFormat || field.ModelDescendants("fldSimple").Any() ||
+                        field.Elements().Any(child => !child.Is(W, "r")) ||
+                        resultRuns.Any(resultRun => resultRun.Elements().Any(child => !child.Is(W, "rPr") && !child.Is(W, "t")))
                 });
             }
 
@@ -353,8 +343,8 @@ namespace OfficeIMO.Word {
 
             foreach (var tabStop in paragraph.TabStops) {
                 snapshot.AddTabStop(new WordTabStopInfo {
-                    Alignment = NormalizeOpenXmlEnumValue(tabStop.Alignment),
-                    Leader = NormalizeOpenXmlEnumValue(tabStop.Leader),
+                    Alignment = tabStop.Alignment.ToString(),
+                    Leader = tabStop.Leader.ToString(),
                     Position = tabStop.Position,
                 });
             }
@@ -362,23 +352,30 @@ namespace OfficeIMO.Word {
             return snapshot;
         }
 
-        private static IEnumerable<OpenXmlElement> EnumerateInspectionInlineItems(OpenXmlCompositeElement container) {
-            foreach (OpenXmlElement item in container.ChildElements) {
-                if (item is SimpleField or Run) {
-                    yield return item;
-                } else if (item is SdtRun contentControl) {
-                    if (contentControl.Descendants<SimpleField>().Any() ||
-                        contentControl.Descendants<FieldChar>().Any()) {
-                        foreach (OpenXmlElement nested in EnumerateInspectionInlineItems(contentControl))
-                            yield return nested;
-                    } else {
-                        yield return contentControl;
-                    }
-                } else if (item is Hyperlink or CustomXmlRun or SdtContentRun) {
-                    foreach (OpenXmlElement nested in EnumerateInspectionInlineItems((OpenXmlCompositeElement)item))
-                        yield return nested;
+        private static IEnumerable<OfficeXmlNode> EnumerateInspectionInlineItems(OfficeXmlNode container) {
+            foreach (OfficeXmlNode item in container.Children()) {
+                if (item.NamespaceId != W || !item.IsModelElement()) continue;
+                switch (item.LocalName) {
+                    case "fldSimple": case "r":
+                        yield return item;
+                        break;
+                    case "sdt":
+                        if (item.DescendantElements(excludeUnknownContent: true).Any(node => node.NamespaceId == W && node.LocalName is "fldSimple" or "fldChar")) {
+                            foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item.WChild("sdtContent"))) yield return nested;
+                        } else {
+                            yield return item;
+                        }
+                        break;
+                    case "hyperlink": case "customXml": case "sdtContent":
+                        foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item)) yield return nested;
+                        break;
                 }
             }
+        }
+
+        private static WordShadingPattern? ReadInspectionShading(OfficeXmlNode properties) {
+            string? token = properties.WChild("shd").WVal();
+            return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordShadingPattern pattern), pattern, token);
         }
 
         private static WordInlineImageInfo BuildInlineImageSnapshot(WordImage image, bool includeImageBytes) => new WordInlineImageInfo {
@@ -396,10 +393,11 @@ namespace OfficeIMO.Word {
 
         private IReadOnlyDictionary<string, string?> BuildParagraphStyleNameLookup() {
             var lookup = new Dictionary<string, string?>(StringComparer.Ordinal);
-            foreach (WordStyleDefinitionsReader.StyleDefinition candidate in WordStyleCatalog.For(this).Definitions) {
-                string? styleId = candidate.StyleId;
+            OfficeXmlNode styles = WordPackageView.For(this).Main?.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
+            foreach (OfficeXmlNode candidate in styles.ModelChildren("style")) {
+                string? styleId = candidate.WAttr("styleId");
                 if (!string.IsNullOrWhiteSpace(styleId) && !lookup.ContainsKey(styleId!)) {
-                    lookup.Add(styleId!, candidate.Name);
+                    lookup.Add(styleId!, candidate.WChild("name").WVal());
                 }
             }
             return lookup;
@@ -467,19 +465,19 @@ namespace OfficeIMO.Word {
                         cellSnapshot.RowSpan = cell.RowSpan;
                         cellSnapshot.ShadingFillColor = cell.ShadingFillColor;
                         cellSnapshot.LeftBorder = BuildBorderSnapshot(
-                            NormalizeOpenXmlEnumValue(cell.Borders.LeftStyle),
+                            NormalizeInspectionToken(cell.Borders.LeftStyle?.ToString()),
                             cell.Borders.LeftColorValue,
                             cell.Borders.LeftSize);
                         cellSnapshot.RightBorder = BuildBorderSnapshot(
-                            NormalizeOpenXmlEnumValue(cell.Borders.RightStyle),
+                            NormalizeInspectionToken(cell.Borders.RightStyle?.ToString()),
                             cell.Borders.RightColorValue,
                             cell.Borders.RightSize);
                         cellSnapshot.TopBorder = BuildBorderSnapshot(
-                            NormalizeOpenXmlEnumValue(cell.Borders.TopStyle),
+                            NormalizeInspectionToken(cell.Borders.TopStyle?.ToString()),
                             cell.Borders.TopColorValue,
                             cell.Borders.TopSize);
                         cellSnapshot.BottomBorder = BuildBorderSnapshot(
-                            NormalizeOpenXmlEnumValue(cell.Borders.BottomStyle),
+                            NormalizeInspectionToken(cell.Borders.BottomStyle?.ToString()),
                             cell.Borders.BottomColorValue,
                             cell.Borders.BottomSize);
                     }
@@ -579,32 +577,12 @@ namespace OfficeIMO.Word {
         }
 
         private IEnumerable<WordParagraph> GroupParagraphs(IEnumerable<WordParagraph> paragraphParts) {
-            Paragraph? currentParagraph = null;
+            OfficeXmlNode currentParagraph = default;
 
             foreach (var paragraphPart in paragraphParts) {
-                if (!ReferenceEquals(currentParagraph, paragraphPart._paragraph)) {
-                    currentParagraph = paragraphPart._paragraph;
-                    yield return new WordParagraph(this, paragraphPart._paragraph);
-                }
-            }
-        }
-
-        private IEnumerable<OpenXmlElement> EnumerateHeaderFooterBlocks(WordHeaderFooter headerFooter) {
-            if (headerFooter._header != null) {
-                foreach (var child in headerFooter._header.ChildElements) {
-                    if (child is Paragraph || child is Table) {
-                        yield return child;
-                    }
-                }
-
-                yield break;
-            }
-
-            if (headerFooter._footer != null) {
-                foreach (var child in headerFooter._footer.ChildElements) {
-                    if (child is Paragraph || child is Table) {
-                        yield return child;
-                    }
+                if (currentParagraph != paragraphPart.ParagraphNode) {
+                    currentParagraph = paragraphPart.ParagraphNode;
+                    yield return WordParagraph.Wrap(this, paragraphPart.ParagraphNode);
                 }
             }
         }
@@ -665,33 +643,8 @@ namespace OfficeIMO.Word {
             return WordDocumentTraversal.GetListInfo(paragraph)?.Ordered;
         }
 
-        private static string? NormalizeOpenXmlEnumValue(object? value) {
-            if (value == null) {
-                return null;
-            }
-
-            if (value is IEnumValue enumValue && !string.IsNullOrWhiteSpace(enumValue.Value)) {
-                string normalizedEnumValue = enumValue.Value;
-                return char.ToUpperInvariant(normalizedEnumValue[0]) + normalizedEnumValue.Substring(1);
-            }
-
-            string? innerText = (value as OpenXmlSimpleType)?.InnerText;
-            if (!string.IsNullOrWhiteSpace(innerText)) {
-                string normalizedInnerText = innerText!;
-                return char.ToUpperInvariant(normalizedInnerText[0]) + normalizedInnerText.Substring(1);
-            }
-
-            var text = value.ToString();
-            if (string.IsNullOrWhiteSpace(text)) {
-                return null;
-            }
-
-            if (text!.IndexOf("{", StringComparison.Ordinal) >= 0) {
-                return text;
-            }
-
-            return char.ToUpperInvariant(text[0]) + text.Substring(1);
-        }
+        private static string? NormalizeInspectionToken(string? value) => string.IsNullOrWhiteSpace(value)
+            ? null : char.ToUpperInvariant(value![0]) + value.Substring(1);
 
         private static OfficeLength? ReadTwipLength(uint? twips) {
             if (!twips.HasValue) {

@@ -154,6 +154,16 @@ namespace OfficeIMO.Word {
             Parent = _document != null ? ResolveParent(_document, ParagraphNode) : null;
         }
 
+        internal void RebindNoteContent(OfficeXmlNode paragraph, OfficeXmlNode run) {
+            _ownedTree = paragraph.Tree;
+            _ownedParagraphNode = paragraph.Node;
+            _ownedRunNode = run.Node;
+            _ownedBookmarkNode = NoNode;
+            _paragraphValue = paragraph.SdkElement as Paragraph;
+            _runValue = run.SdkElement as Run;
+            RefreshParent();
+        }
+
         internal void InvalidateParent() {
             _parentElement = null;
             _parentEvaluated = false;

@@ -1,38 +1,20 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
-namespace OfficeIMO.Word {
-    public partial class WordSection {
-        /// <summary>
-        /// Finds individual note references throughout this section's body content without changing
-        /// the top-level paragraph collection. Each reference retains its source paragraph and run
-        /// so that editing or removing a collected note changes only its original reference.
-        /// </summary>
-        private IEnumerable<(Paragraph Paragraph, Run Run, TReference Reference)> EnumerateNoteReferences<TReference>()
-            where TReference : OpenXmlElement {
-            int targetSection = GetSectionOrdinal();
-            var body = _wordprocessingDocument?.MainDocumentPart?.Document?.Body;
-            if (body == null) {
-                yield break;
-            }
+namespace OfficeIMO.Word;
 
-            foreach (var (element, currentSection) in EnumerateBodyChildrenBySection(body, targetSection)) {
-                if (currentSection > targetSection) {
-                    yield break;
-                }
-                if (currentSection == targetSection && WordElementWalker.DescendantsContain(element, static node => node is TReference)) {
-                    foreach (TReference reference in element.Descendants<TReference>()) {
-                        if (reference.Parent is not Run run ||
-                            run.Ancestors().Any(ancestor => ancestor is DeletedRun || ancestor is MoveFromRun)) {
-                            continue;
-                        }
-
-                        Paragraph? paragraph = run.Ancestors<Paragraph>().FirstOrDefault();
-                        if (paragraph != null) {
-                            yield return (paragraph, run, reference);
-                        }
-                    }
-                }
+public partial class WordSection {
+    // Keep each exact reference, so removing one note does not touch another reference in the same run.
+    private IEnumerable<(OfficeXmlNode Paragraph, OfficeXmlNode Run, OfficeXmlNode Reference)> EnumerateNoteReferences(string name) {
+        foreach (OfficeXmlNode block in WordInlineCollections.SectionBlocks(this, _document)) {
+            if (block.LocalName == "extLst" || !IsWordStoryMarkup(block)) continue;
+            foreach (OfficeXmlNode reference in block.DescendantElements(excludeUnknownContent: true)) {
+                if (!reference.Is(W, name)) continue;
+                OfficeXmlNode run = reference.Parent;
+                if (!run.Is(W, "r") || run.Ancestor(W, "del").Exists || run.Ancestor(W, "moveFrom").Exists) continue;
+                OfficeXmlNode paragraph = run.Ancestor(W, "p");
+                if (paragraph.Exists) yield return (paragraph, run, reference);
             }
         }
     }

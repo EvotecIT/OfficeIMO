@@ -108,18 +108,17 @@ public partial class WordDocument {
     }
 
     /// <summary>Installs styles referenced by a newly generated content block, without scanning the loaded document.</summary>
-    internal void EnsureContentStyleDefinitions(OpenXmlElement content) {
+    internal void EnsureContentStyleDefinitions(OpenXmlElement content) => EnsureContentStyleDefinitions(OfficeXmlNode.FromSdk(content));
+
+    internal void EnsureContentStyleDefinitions(OfficeXmlNode content) {
         if (FileOpenAccess == FileAccess.Read) return;
         var context = _styleDefinitionResolutionContext ?? new StyleDefinitionResolutionContext(this);
-        foreach (OpenXmlElement reference in content.Descendants().Where(element =>
-                     element is ParagraphStyleId or RunStyle or TableStyle)) {
-            string? styleId = reference switch {
-                ParagraphStyleId paragraph => paragraph.Val?.Value,
-                RunStyle run => run.Val?.Value,
-                TableStyle table => table.Val?.Value,
-                _ => null
-            };
-            if (!string.IsNullOrEmpty(styleId)) context.Ensure(styleId!);
+        foreach (OfficeXmlNode reference in content.DescendantElements(excludeUnknownContent: true)) {
+            if (reference.NamespaceId != WordXml.W || reference.LocalName is not ("pStyle" or "rStyle" or "tblStyle")) continue;
+            string? styleId = reference.WVal();
+            if (string.IsNullOrEmpty(styleId)) continue;
+            if (_ownedModel != null) WordInlineStyles.Ensure(this, styleId!);
+            else context.Ensure(styleId!);
         }
     }
 }

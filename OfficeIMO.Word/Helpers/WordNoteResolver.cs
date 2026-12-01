@@ -1,9 +1,28 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using System.Xml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Resolves referenced ordinary note bodies independently of their numeric identifiers.</summary>
     internal static class WordNoteResolver {
+        internal static long? ReferenceId(OfficeXmlNode reference) => reference.WAttr("id") is { } id ? XmlConvert.ToInt64(id) : null;
+
+        internal static string Relationship(string name) => name == "footnote"
+            ? WordPackageView.FootnotesRelationshipType : WordPackageView.EndnotesRelationshipType;
+
+        internal static OfficeXmlNode Find(WordDocument document, string name, long? id) {
+            if (!id.HasValue) return default;
+            WordPartView? part = WordPackageView.For(document).Main?.FirstPart(Relationship(name));
+            if (part == null) return default;
+            OfficeXmlNode story = part.RootNamed(W, name + "s");
+            OfficeXmlNode note = story.ModelChildren(name).FirstOrDefault(candidate => ReferenceId(candidate) == id && IsOrdinary(candidate));
+            if (note.Tree is { } tree && document._ownedModel != null) document.RegisterRunningStory(part.PartName, tree);
+            return note;
+        }
+
         /// <summary>Distinguishes ordinary notes, whose type defaults to normal, from special separator stories.</summary>
         internal static bool IsOrdinary(FootnoteEndnoteType note) => IsOrdinary(OfficeXmlNode.FromSdk(note));
 
@@ -34,11 +53,5 @@ namespace OfficeIMO.Word {
                 .FirstOrDefault(note => note.Id?.Value == referenceId.Value && IsOrdinary(note));
         }
 
-        /// <summary>Reads each top-level note paragraph through the canonical visible-run projection.</summary>
-        internal static IReadOnlyList<string>? GetTextParagraphs(WordDocument document, FootnoteEndnoteType? note) {
-            return note?.Elements<Paragraph>()
-                .Select(paragraph => string.Concat(new WordParagraph(document, paragraph).GetRuns().Select(run => run.Text)))
-                .ToArray();
-        }
     }
 }

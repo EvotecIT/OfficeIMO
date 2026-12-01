@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word.OpenXml;
@@ -403,6 +404,33 @@ internal sealed partial class WordPartView {
         edit.Commit();
         Package.Document?._ownedModel?.MarkChanged();
         return Added(id);
+    }
+
+    internal WordPartView AddNotesPart(string name, string relationship) {
+        using Stream template = WordEmbeddedMarkup.OpenDefaultPart(name + ".xml");
+        if (SdkPart != null) {
+            object part = WordPackageView.SdkAddNotesPart(SdkPart, name, template);
+            _relationships = null;
+            _relationshipIndexes = null;
+            return Package.SdkPart(part);
+        }
+
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string prefix = PartName.Substring(0, PartName.LastIndexOf('/') + 1) + name;
+        string target = prefix + ".xml";
+        for (int index = 2; package.PartExists(target); index++) {
+            target = prefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
+        }
+
+        using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
+        string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml." + name + "+xml";
+        package.CreateBinaryPart(target, contentType, OfficeStreamReader.ReadRemainingBytes(template));
+        string id = package.AddRelationship(PartName, relationship, target,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        edit.Commit();
+        Package.Document?._ownedModel?.MarkChanged();
+        Added(id);
+        return Package.OwnedPart(target);
     }
 
     internal void DiscardAlternativeFormatPart(string id) {
