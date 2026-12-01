@@ -71,5 +71,22 @@ public sealed class PdfMultilingualLayoutTests {
         });
     }
 
+    [Theory]
+    [InlineData("latin-90", "latin-0")]
+    [InlineData("latin-180", "latin-0")]
+    [InlineData("latin-270", "latin-0")]
+    [InlineData("rtl-90", "rtl-0")]
+    [InlineData("rtl-180", "rtl-0")]
+    [InlineData("rtl-270", "rtl-0")]
+    public void PageTextOfQuarterTurnLayoutReadsLikeTheUprightLayout(string rotatedId, string uprightId) {
+        string root = Path.Combine(AppContext.BaseDirectory, "MultilingualLayout");
+        string upright = Assert.Single(PdfDocument.Load(Path.Combine(root, uprightId + "-native.pdf")).Pages).ExtractText();
+        string rotated = Assert.Single(PdfDocument.Load(Path.Combine(root, rotatedId + "-native.pdf")).Pages).ExtractText();
+        Assert.Equal(Lines(upright), Lines(rotated));
+    }
+
+    private static string[] Lines(string value) =>
+        value.Split('\n').Select(Normalize).Where(static line => line.Length > 0).ToArray();
+
     private static string Normalize(string value) => Regex.Replace(value.Normalize(NormalizationForm.FormC), @"\s+", " ").Trim();
 }
