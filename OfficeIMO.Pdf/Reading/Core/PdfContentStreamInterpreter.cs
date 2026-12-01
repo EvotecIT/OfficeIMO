@@ -154,6 +154,7 @@ internal static class PdfContentStreamInterpreter {
         private int _markedContentDepth;
         private int _graphicsStateDepth;
         private bool _hasInvalidOperand;
+        private bool _hasOpenTrailingComment;
         private string?[]? _rawNames;
         private string?[]? _decodedNames;
         private PdfContentOperands?[]? _arrayScratch;
@@ -203,7 +204,8 @@ internal static class PdfContentStreamInterpreter {
             int inheritedGraphicsStateDepth = t_activeGraphicsStateDepth;
             try {
                 if (InterpretOperations(null, visit, stopRequested, inheritedGraphicsStateDepth, capture)) {
-                    capture?.Complete(_operationCount, _operandCount, _graphicsStateDepth, _operands.Count, _hasInvalidOperand);
+                    capture?.Complete(_operationCount, _operandCount, _graphicsStateDepth, _operands.Count,
+                        _hasInvalidOperand, _hasOpenTrailingComment);
                 }
             } finally {
                 t_activeGraphicsStateDepth = inheritedGraphicsStateDepth;
@@ -1203,6 +1205,7 @@ internal static class PdfContentStreamInterpreter {
                        _content[_index] != '\n') {
                     _index++;
                 }
+                if (_index == _content.Length) _hasOpenTrailingComment = true;
             }
         }
 

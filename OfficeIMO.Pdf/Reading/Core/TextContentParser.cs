@@ -1333,9 +1333,12 @@ internal static partial class TextContentParser {
                     (firstByteWidth <= 0 && secondByteWidth <= 0 && pairWidth > 0);
             }
             StringBuilder sbOut = runText.Clear();
-            // A run of one glyph keeps that glyph's text instead of copying it out of the buffer.
+            // Most runs decode identically as a whole and glyph by glyph. Only build a second
+            // string when the glyph text differs, including when a visual encoding substitutes a glyph.
             string? onlyAppendedText = null;
             int appendedTexts = 0;
+            int appendedCharacters = 0;
+            bool glyphTextDiffers = false;
             // Per-glyph evidence feeds spans that expose glyphs, paint or visual trimming. Plain
             // logical text reads none of it, so those runs leave the lists empty and reuse code buffers.
             List<double> decodedAdvances = runAdvances;
@@ -1421,7 +1424,15 @@ internal static partial class TextContentParser {
                 if (ch != '\0') {
                     decodedGlyphCount++;
                     eachDecodedGlyphIsOneTextElement &= t.Length == 1 || OfficeTextElements.Count(t) == 1;
-                    sbOut.Append(t);
+                    if (!glyphTextDiffers && (t.Length > wholeDecoded.Length - appendedCharacters ||
+                        (t.Length == 1
+                            ? wholeDecoded[appendedCharacters] != ch
+                            : string.CompareOrdinal(wholeDecoded, appendedCharacters, t, 0, t.Length) != 0))) {
+                        sbOut.Append(wholeDecoded, 0, appendedCharacters);
+                        glyphTextDiffers = true;
+                    }
+                    if (glyphTextDiffers) sbOut.Append(t);
+                    appendedCharacters += t.Length;
                     onlyAppendedText = appendedTexts++ == 0 ? t : null;
                     if (retainGlyphAndPaintEvidence) {
                         decodedGlyphCharacterLengths.Add(t.Length);
@@ -1445,9 +1456,11 @@ internal static partial class TextContentParser {
                 textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(advTotal, 0));
                 return true;
             }
-            string textOut = onlyAppendedText ?? sbOut.ToString();
+            bool sameDecodedText = !glyphTextDiffers && appendedCharacters == wholeDecoded.Length;
+            string textOut = sameDecodedText ? wholeDecoded : onlyAppendedText ??
+                (glyphTextDiffers ? sbOut.ToString() : wholeDecoded.Substring(0, appendedCharacters));
             if (!usedVisualEncoding && ((recoverRun && unsupportedMapping is not null) ||
-                ShouldUseWholeDecodedText(textOut, wholeDecoded))) {
+                (!sameDecodedText && ShouldUseWholeDecodedText(textOut, wholeDecoded)))) {
                 textOut = wholeDecoded;
                 decodedAdvances.Clear();
                 decodedGlyphCharacterLengths.Clear();

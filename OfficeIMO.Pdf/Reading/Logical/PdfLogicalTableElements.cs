@@ -28,6 +28,8 @@ public sealed class PdfLogicalLeaderRow : IPdfLogicalElement {
 /// </summary>
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
 public sealed class PdfLogicalTable : IPdfLogicalElement {
+    private IReadOnlyList<PdfLogicalTableCell>? _cells;
+
     private PdfLogicalTable(
         int pageNumber,
         string kind,
@@ -35,7 +37,6 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
         double yBottom,
         IReadOnlyList<PdfLogicalTableColumn> columns,
         IReadOnlyList<IReadOnlyList<string>> rows,
-        IReadOnlyList<PdfLogicalTableCell> cells,
         PdfLogicalContentSourceKind sourceKind = PdfLogicalContentSourceKind.Native,
         PdfTableCoordinateSpace coordinateSpace = PdfTableCoordinateSpace.PdfUserSpace,
         PdfLogicalVisualBounds? visualBounds = null,
@@ -49,12 +50,17 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
         YBottom = yBottom;
         Columns = columns;
         Rows = rows;
-        Cells = cells;
         SourceKind = sourceKind;
         CoordinateSpace = coordinateSpace;
         VisualBounds = visualBounds;
         SourceLines = sourceLines ?? Array.Empty<PdfUnderstandingLine>();
         LeadingCaption = leadingCaption;
+        if (confidence.HasValue && evidence is not null) {
+            Confidence = PdfInference.Clamp(confidence.Value);
+            Evidence = evidence;
+            return;
+        }
+
         int expectedCells = rows.Count * columns.Count;
         int filledCells = rows.Sum(static row => row.Count(static cell => !string.IsNullOrWhiteSpace(cell)));
         double completeness = expectedCells == 0 ? 0D : (double)filledCells / expectedCells;
@@ -88,7 +94,14 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; }
 
     /// <summary>Extracted table cells with row and column indexes.</summary>
-    public IReadOnlyList<PdfLogicalTableCell> Cells { get; }
+    public IReadOnlyList<PdfLogicalTableCell> Cells {
+        get {
+            IReadOnlyList<PdfLogicalTableCell>? cells = Volatile.Read(ref _cells);
+            if (cells is not null) return cells;
+            cells = BuildCells();
+            return Interlocked.CompareExchange(ref _cells, cells, null) ?? cells;
+        }
+    }
     /// <summary>Whether table evidence came from native PDF operations or accepted OCR geometry.</summary>
     public PdfLogicalContentSourceKind SourceKind { get; }
     /// <summary>Coordinate system used by the table bounds and columns.</summary>
@@ -114,14 +127,9 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
         }
 
         var rows = new List<IReadOnlyList<string>>(table.Rows.Count);
-        var cells = new List<PdfLogicalTableCell>();
         for (int i = 0; i < table.Rows.Count; i++) {
             string[] row = (string[])table.Rows[i].Clone();
             rows.Add(Array.AsReadOnly(row));
-            for (int columnIndex = 0; columnIndex < row.Length; columnIndex++) {
-                PdfLogicalTableColumn? column = columnIndex < columns.Count ? columns[columnIndex] : null;
-                cells.Add(new PdfLogicalTableCell(pageNumber, i, columnIndex, row[columnIndex], column));
-            }
         }
 
         return new PdfLogicalTable(
@@ -131,24 +139,40 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
             table.YBottom,
             columns.AsReadOnly(),
             rows.AsReadOnly(),
-            cells.AsReadOnly(), visualBounds: table.VisualBounds, leadingCaption: table.LeadingCaption);
+            visualBounds: table.VisualBounds, leadingCaption: table.LeadingCaption);
     }
 
     internal static PdfLogicalTable From(int pageNumber, PdfUnderstandingTableCandidate table) {
         var columns = table.Columns
             .Select(static column => new PdfLogicalTableColumn(column.From, column.To, column.VisualBounds))
             .ToArray();
-        var rows = table.Rows
-            .Select(static row => (IReadOnlyList<string>)Array.AsReadOnly(row.ToArray()))
-            .ToArray();
+        return new PdfLogicalTable(
+            pageNumber,
+            table.DetectionKind,
+            table.YTop,
+            table.YBottom,
+            Array.AsReadOnly(columns),
+            table.Rows,
+            table.SourceKind,
+            table.CoordinateSpace,
+            table.VisualBounds,
+            table.Confidence,
+            table.Evidence,
+            table.SourceLines,
+            table.LeadingCaption) { TaggedSegment = table.TaggedSegment };
+    }
+
+    private IReadOnlyList<PdfLogicalTableCell> BuildCells() {
         int cellCount = 0;
-        for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
-            cellCount = checked(cellCount + rows[rowIndex].Count);
+        for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
+            cellCount = checked(cellCount + Rows[rowIndex].Count);
         }
+        if (cellCount == 0) return Array.Empty<PdfLogicalTableCell>();
+
         var cells = new List<PdfLogicalTableCell>(cellCount);
         Dictionary<(int Row, int Column), PdfTaggedTableCellSpan>? spanOrigins = null;
         HashSet<(int Row, int Column)>? covered = null;
-        if (table.TaggedSegment is { Spans.Count: > 0 } segment) {
+        if (TaggedSegment is { Spans.Count: > 0 } segment) {
             spanOrigins = new Dictionary<(int Row, int Column), PdfTaggedTableCellSpan>(segment.Spans.Count);
             covered = new HashSet<(int Row, int Column)>();
             foreach (PdfTaggedTableCellSpan span in segment.Spans) {
@@ -160,33 +184,20 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
                 }
             }
         }
-        for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
-            for (int columnIndex = 0; columnIndex < rows[rowIndex].Count; columnIndex++) {
-                PdfLogicalTableColumn? column = columnIndex < columns.Length ? columns[columnIndex] : null;
+        for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
+            IReadOnlyList<string> row = Rows[rowIndex];
+            for (int columnIndex = 0; columnIndex < row.Count; columnIndex++) {
+                PdfLogicalTableColumn? column = columnIndex < Columns.Count ? Columns[columnIndex] : null;
                 if (spanOrigins is not null && spanOrigins.TryGetValue((rowIndex, columnIndex), out PdfTaggedTableCellSpan span)) {
-                    cells.Add(new PdfLogicalTableCell(pageNumber, rowIndex, columnIndex, rows[rowIndex][columnIndex], column,
+                    cells.Add(new PdfLogicalTableCell(PageNumber, rowIndex, columnIndex, row[columnIndex], column,
                         span.RowSpan, span.ColumnSpan));
                 } else {
-                    cells.Add(new PdfLogicalTableCell(pageNumber, rowIndex, columnIndex, rows[rowIndex][columnIndex], column,
+                    cells.Add(new PdfLogicalTableCell(PageNumber, rowIndex, columnIndex, row[columnIndex], column,
                         isCoveredBySpan: covered?.Contains((rowIndex, columnIndex)) == true));
                 }
             }
         }
-        return new PdfLogicalTable(
-            pageNumber,
-            table.DetectionKind,
-            table.YTop,
-            table.YBottom,
-            columns,
-            rows,
-            cells.AsReadOnly(),
-            table.SourceKind,
-            table.CoordinateSpace,
-            table.VisualBounds,
-            table.Confidence,
-            table.Evidence,
-            table.SourceLines,
-            table.LeadingCaption) { TaggedSegment = table.TaggedSegment };
+        return cells.AsReadOnly();
     }
 
 }
