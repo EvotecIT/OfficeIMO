@@ -37,7 +37,11 @@ internal static partial class PdfWriter {
         double inlineAscent, double inlineDescent, bool hasInline) {
         if (spacing?.IsExact == true) return contentHeight;
         double combined = Math.Max(textAscent, inlineAscent) + Math.Max(textDescent, inlineDescent);
-        if (spacing?.FontLineBoxMultiplier is not double natural)
+        // Without explicit spacing, the baseline sits below the tallest ascent on the line. The line must
+        // then also hold that face's descent, or a tall script (Arabic, Devanagari) runs into the spacing
+        // below it and touches the next paragraph.
+        if (spacing == null) return Math.Max(contentHeight, combined);
+        if (spacing.FontLineBoxMultiplier is not double natural)
             return hasInline ? Math.Max(contentHeight, combined) : contentHeight;
         if (spacing.LineGridPitch.HasValue)
             return Math.Max(contentHeight, spacing.GetGridAdvance(combined));
