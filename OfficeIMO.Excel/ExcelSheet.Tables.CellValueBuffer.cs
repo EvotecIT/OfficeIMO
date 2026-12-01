@@ -89,7 +89,7 @@ namespace OfficeIMO.Excel {
             uint style = buffer!.GetStyle(cellIndex);
             if (style == 0U) return false;
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode styles = ExcelPartRef.Workbook(_excelDocument).WorkbookStyles.Root;
+            OfficeXmlNode styles = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument));
             foreach (OfficeXmlNode format in styles.Child(spreadsheet, "cellXfs").Children(spreadsheet, "xf")) {
                 if (style-- == 0U) return format.Child(spreadsheet, "alignment").Attribute("horizontal") != null;
             }

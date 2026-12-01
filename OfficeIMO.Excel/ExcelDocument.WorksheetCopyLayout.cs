@@ -41,17 +41,16 @@ namespace OfficeIMO.Excel {
         private WorksheetStyleCopyMap CopyWorksheetLayoutForValuesCopy(ExcelDocument sourceDocument, ExcelSheet sourceSheet, ExcelSheet targetSheet) {
             WorksheetPart sourcePart = sourceSheet.WorksheetPart;
             WorksheetLayoutSnapshot layout = ReadWorksheetLayout(sourcePart);
-            bool needsStyles = !ReferenceEquals(sourceDocument, this)
-                && (layout.UsesStyles || sourcePart.TableDefinitionParts.Any());
+            bool crossWorkbook = !ReferenceEquals(sourceDocument, this);
+            bool needsStyles = crossWorkbook && (layout.UsesStyles || sourcePart.TableDefinitionParts.Any());
             if (layout.Elements.Count == 0 && layout.Rows.Count == 0 && !needsStyles) {
                 return WorksheetStyleCopyMap.Empty;
             }
 
             return Locking.ExecuteWrite(EnsureLock(), () => {
                 Worksheet worksheet = targetSheet.WorksheetRoot;
-                WorksheetStyleCopyMap styleMap = needsStyles
-                    ? MergeSourceWorkbookStyles(sourceDocument.WorkbookPartRoot, WorkbookPartRoot)
-                    : WorksheetStyleCopyMap.Empty;
+                var styles = crossWorkbook ? PrepareCopiedWorksheetStyles(sourceDocument, needsStyles) : default;
+                WorksheetStyleCopyMap styleMap = styles.Map ?? WorksheetStyleCopyMap.Empty;
 
                 bool? targetTabSelected = worksheet.GetFirstChild<SheetViews>()?.GetFirstChild<SheetView>()?.TabSelected?.Value;
                 foreach (OpenXmlElement element in layout.Elements) {
@@ -69,7 +68,9 @@ namespace OfficeIMO.Excel {
                             break;
                         case Columns columns:
                             foreach (Column column in columns.Elements<Column>()) {
-                                column.Style = MapCopiedStyleIndex(column.Style?.Value, styleMap.CellFormats);
+                                if (ReadCopiedStyleIndex(column.Style) is uint index && styleMap.CellFormats.TryGetValue(index, out uint mapped)) {
+                                    column.Style = mapped;
+                                }
                             }
                             break;
                         case PageSetup pageSetup:
@@ -87,9 +88,9 @@ namespace OfficeIMO.Excel {
                     CarryDefaultWidthColumns(sourceDocument, sourcePart.Worksheet, worksheet);
                 }
 
-                if (!ReferenceEquals(sourceDocument, this)) {
+                if (styles.SourceColors is { } sourceColors && styles.TargetColors is { } targetColors) {
                     BindCopiedSheetViewsToWorkbookViews(worksheet);
-                    BindCopiedWorksheetColors(sourceDocument.WorkbookPartRoot, WorkbookPartRoot, worksheet);
+                    BindCopiedWorksheetColors(worksheet, sourceColors, targetColors);
                 }
 
                 // The new sheet keeps the tab selection it was created with, whatever the source had.
@@ -146,23 +147,8 @@ namespace OfficeIMO.Excel {
         /// Gives a worksheet copied from another workbook the source's tab, color-scale and data-bar colors where the
         /// target's theme or palette would show its theme and indexed colors differently. Cell data carries no colors.
         /// </summary>
-        private static void BindCopiedWorksheetColors(WorkbookPart sourceWorkbookPart, WorkbookPart targetWorkbookPart, Worksheet worksheet) {
-            var sourceColors = WorkbookStyleColorResolver.Create(sourceWorkbookPart, sourceWorkbookPart.WorkbookStylesPart?.Stylesheet ?? new Stylesheet());
-            var targetColors = WorkbookStyleColorResolver.Create(targetWorkbookPart, targetWorkbookPart.WorkbookStylesPart?.Stylesheet ?? new Stylesheet());
-            foreach (OpenXmlElement child in worksheet.ChildElements) {
-                if (child is not SheetData) {
-                    sourceColors.BindColorsTo(child, targetColors);
-                }
-            }
-        }
-
-        private static UInt32Value? MapCopiedStyleIndex(uint? styleIndex, IReadOnlyDictionary<uint, uint> cellFormatMap) {
-            if (!styleIndex.HasValue) {
-                return null;
-            }
-
-            return cellFormatMap.TryGetValue(styleIndex.Value, out uint mapped) ? mapped : styleIndex.Value;
-        }
+        private static void BindCopiedWorksheetColors(Worksheet worksheet, WorkbookStyleColorResolver sourceColors, WorkbookStyleColorResolver targetColors) =>
+            sourceColors.BindWorksheetColors(OfficeXmlNode.FromSdk(worksheet), targetColors);
 
         private static void ApplyCopiedRowLayout(ExcelWorksheetGrid grid, IReadOnlyList<ExcelGridRow> sourceRows, IReadOnlyDictionary<uint, uint> cellFormatMap) {
             foreach (ExcelGridRow sourceRow in sourceRows) {
@@ -173,7 +159,11 @@ namespace OfficeIMO.Excel {
                         target.Markup.SetAttribute(attribute.LocalName, attribute.Value);
                     }
                 }
-                target.StyleIndex = MapCopiedStyleIndex(sourceRow.StyleIndex, cellFormatMap)?.Value;
+                if (!sourceRow.Markup.HasAttribute("s")) {
+                    target.StyleIndex = null;
+                } else if (sourceRow.StyleIndex is uint styleIndex && cellFormatMap.TryGetValue(styleIndex, out uint mapped)) {
+                    target.StyleIndex = mapped;
+                }
             }
         }
 

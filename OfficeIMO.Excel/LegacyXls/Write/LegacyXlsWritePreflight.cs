@@ -9,7 +9,8 @@ using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsWritePreflight {
-        internal static void ThrowIfUnsupported(
+        /// <summary>Validates the workbook and returns the stylesheet snapshot used by the BIFF writer.</summary>
+        internal static OfficeXmlNode ThrowIfUnsupported(
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsWriter.SharedStringLookup sharedStrings,
@@ -58,7 +59,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(workbookCalculationReason ?? "workbook calculation properties");
             }
 
-            if (!LegacyXlsWriter.SupportsWorkbookTableStyles(ExcelPartRef.Workbook(document).WorkbookStyles.Root, out string? tableStyleReason)) {
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
+            if (!LegacyXlsWriter.SupportsWorkbookTableStyles(stylesheet, out string? tableStyleReason)) {
                 ThrowUnsupported(tableStyleReason ?? "table styles");
             }
 
@@ -69,6 +71,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             for (int i = 0; i < sheets.Count; i++) {
                 ThrowIfUnsupported(sheets[i], i, sharedStrings, fontTable, formulaNameIndex);
             }
+            return stylesheet;
         }
 
         internal static void ThrowIfUnsupported(

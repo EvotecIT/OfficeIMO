@@ -94,9 +94,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode[] collections = context.WorksheetMarkup.Children(OfficeXmlNamespaces.SpreadsheetML, "conditionalFormatting").ToList().ToArray();
             if (collections.Length == 0) return Array.Empty<XlsbGeneratedRecord>();
             string sheetName = context.Sheet.Name;
-            ExcelPartRef styles = ExcelPartRef.Workbook(context.Document).WorkbookStyles;
-            uint differentialFormatCount = (uint)XlsbWorksheetMarkup.Child(styles.Root, "dxfs")
-                .Children(OfficeXmlNamespaces.SpreadsheetML, "dxf").Count;
+            OfficeXmlNode styles = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(context.Document));
+            uint differentialFormatCount = (uint)XlsbStylesheetPartWriter.DifferentialFormats(styles).Count();
             var priorities = new HashSet<int>();
             var result = new List<XlsbGeneratedRecord>();
             foreach (OfficeXmlNode collection in collections) {

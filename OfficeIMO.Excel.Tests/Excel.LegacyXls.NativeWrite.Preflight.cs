@@ -1440,7 +1440,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Duplicate font");
                 sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1466,7 +1466,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Font metadata");
                 sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1493,7 +1493,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Duplicate fill");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1522,7 +1522,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Duplicate border");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1548,7 +1548,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Duplicate alignment");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1570,7 +1570,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Duplicate protection");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1690,7 +1690,7 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_BlocksOversizedCustomNumberFormatsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("custom number format lengths outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue(123.45d);
-                WorkbookStylesPart stylesPart = document.WorkbookPartRoot.WorkbookStylesPart
+                WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
                     ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
                 Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                 stylesheet.NumberingFormats ??= new NumberingFormats();

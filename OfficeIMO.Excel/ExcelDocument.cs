@@ -142,22 +142,8 @@ namespace OfficeIMO.Excel {
                 changed = true;
             }
 
-            var stylesPart = workbookPart.WorkbookStylesPart;
-            if (stylesPart == null) {
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-                changed = true;
-            }
-
-            if (stylesPart.Stylesheet == null) {
-                ExcelPartRef.FromSdk(stylesPart).Feed(Encoding.UTF8.GetBytes(CreatedStylesXml(_defaultFontTheme)));
-                changed = true;
-            }
-
-            return changed;
+            return EnsureOwnedWorkbookStyles(workbookPart, _defaultFontTheme) || changed;
         }
-
-        internal static Stylesheet CreateDefaultStylesheet(OfficeTheme? theme = null) =>
-            new Stylesheet(CreateDefaultStylesMarkup(theme));
 
         private static byte[] LoadEmbeddedResource(string resourceName) {
             var assembly = typeof(ExcelDocument).Assembly;
@@ -439,7 +425,7 @@ namespace OfficeIMO.Excel {
 
                 SpreadsheetDocument document = _spreadSheetDocument;
                 CommitPendingPartStreams();
-                ExcelSheet.MarkPackageExposed(document);
+                MarkPackageExposed(document);
                 ExcelPivotParts.MarkPackageExposed(document);
                 return document;
             }

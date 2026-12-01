@@ -65,6 +65,25 @@ namespace OfficeIMO.Tests {
             Assert.False(loaded["Untouched"]);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void EditedReadersUseUnsavedOwnedDateFormats(bool flushStyles) {
+            byte[] package = CreatePackage(withStyles: true,
+                ("Data", "<row r=\"1\"><c r=\"A1\"><v>45351</v></c></row>"));
+            using var document = ExcelDocument.Load(new MemoryStream(package));
+            ExcelSheet sheet = document["Data"];
+
+            _ = document.Inspect();
+            sheet.Cell(1, 1).SetNumberFormat("yyyy-mm-dd");
+            if (flushStyles) _ = document.InspectSignatures();
+            Assert.False(document.WorkbookPartRoot.WorkbookStylesPart!.IsRootElementLoaded);
+
+            var date = new DateTime(2024, 2, 29);
+            Assert.Equal(date, Assert.Single(sheet.EnumerateCells()).Value);
+            Assert.Equal(date, sheet.ToDataTable(headersInFirstRow: false).Rows[0][0]);
+        }
+
         [Fact]
         public void EnumerationSeesPendingEditsInTheLiveGrid() {
             byte[] package = CreatePackage("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>");
@@ -129,7 +148,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(package));
             ExcelSheet untouched = document["Untouched"];
             document["Edited"].Cell(1, 1).SetValue(2);
-            var formats = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.CellFormats!;
+            var formats = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
             var format = formats.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt(1);
             format.NumberFormatId = 14U;
             format.ApplyNumberFormat = true;
