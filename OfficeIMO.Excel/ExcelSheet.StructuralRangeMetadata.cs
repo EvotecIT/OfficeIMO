@@ -87,7 +87,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static uint RemapScenarioIndex(
+        internal static uint RemapScenarioIndex(
             uint index,
             int originalCount,
             ISet<int> removedIndices) {
@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> DataConsolidationCollections(OfficeXmlNode worksheet) =>
+        internal static IEnumerable<OfficeXmlNode> DataConsolidationCollections(OfficeXmlNode worksheet) =>
             CompatibleRangeChildren(worksheet, "dataConsolidate")
                 .SelectMany(consolidation => CompatibleRangeChildren(consolidation, "dataRefs"));
 
@@ -189,7 +189,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> SmartTagGroups(OfficeXmlNode worksheet) =>
+        internal static IEnumerable<OfficeXmlNode> SmartTagGroups(OfficeXmlNode worksheet) =>
             ReadCompatibleMetadataChildren(worksheet, allChoices: true)
                 .Where(group => group.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
                     && group.LocalName is "smartTags" or "cellSmartTags");
@@ -238,7 +238,7 @@ namespace OfficeIMO.Excel {
             return changed;
         }
 
-        private static IEnumerable<OfficeXmlNode> CompatibleRangeChildren(OfficeXmlNode owner, string name) =>
+        internal static IEnumerable<OfficeXmlNode> CompatibleRangeChildren(OfficeXmlNode owner, string name) =>
             ReadCompatibleMetadataChildren(owner, allChoices: true)
                 .Where(child => child.Is(OfficeXmlNamespaces.SpreadsheetML, name));
 
@@ -300,7 +300,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> WorksheetViewReferenceNodes(OfficeXmlNode worksheet) {
+        internal static IEnumerable<OfficeXmlNode> WorksheetViewReferenceNodes(OfficeXmlNode worksheet) {
             foreach (OfficeXmlNode views in ReadCompatibleMetadataChildren(worksheet, allChoices: true)) {
                 if (views.NamespaceId != OfficeXmlNamespaces.SpreadsheetML) continue;
                 string? name = views.LocalName switch {

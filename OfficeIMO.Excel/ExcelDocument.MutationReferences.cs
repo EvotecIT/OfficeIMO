@@ -162,7 +162,7 @@ namespace OfficeIMO.Excel {
                 bool local = name.LocalSheetId?.Value is uint localIndex && localIndex == (uint)editedSheetIndex;
                 name.Text = RewriteMutationFormula(name.Text, editedSheet.Name, local, transform);
             }
-            RewriteMutationWebPublishItems(workbook, editedSheet.Name, transform);
+            RewriteMutationWebPublishItems(OfficeXmlNode.FromSdk(workbook), editedSheet.Name, transform);
             workbook.Save();
             foreach (Sheet sheetElement in sheets) {
                 if (sheetElement.Id?.Value is not string relationshipId || WorkbookPartRoot.GetPartById(relationshipId) is not WorksheetPart worksheetPart) continue;
@@ -171,15 +171,16 @@ namespace OfficeIMO.Excel {
                 ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
                 RewriteMutationFormulaLeaves(owner.WorksheetRoot, editedSheet.Name, ownerIsEdited, transform, plainFormulaShift, grid);
                 RewriteMutationHyperlinks(worksheetPart.Worksheet, editedSheet.Name, ownerIsEdited, transform);
+                OfficeXmlNode worksheetMetadata = owner.WorksheetMetadataRoot;
                 RewriteMutationDataConsolidationReferences(
-                    worksheetPart.Worksheet,
+                    worksheetMetadata,
                     editedSheet.Name,
                     transform);
                 if (ownerIsEdited) {
                     RewriteMutationAddressAttributes(owner.WorksheetRoot, transform, grid);
-                    RewriteMutationCellWatchesAndSmartTags(worksheetPart.Worksheet, transform);
-                    RewriteMutationViewReferences(worksheetPart.Worksheet, transform);
-                    RewriteMutationScenarioInputs(worksheetPart.Worksheet, transform);
+                    RewriteMutationCellWatchesAndSmartTags(worksheetMetadata, transform);
+                    RewriteMutationViewReferences(worksheetMetadata, transform);
+                    RewriteMutationScenarioInputs(worksheetMetadata, transform);
                     RewriteMutationSparklineLocations(editedSheet, worksheetPart.Worksheet, transform);
                     WorksheetCommentsPart? commentsPart = worksheetPart.WorksheetCommentsPart;
                     if (commentsPart?.Comments != null) {
