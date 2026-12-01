@@ -1,7 +1,10 @@
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
+using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -15,14 +18,21 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             slide.Notes.Text = "Notes";
-            NotesSlidePart notes = slide.SlidePart.NotesSlidePart!;
-            ChartPart chart = notes.AddNewPart<ChartPart>();
-            chart.ChartSpace = new C.ChartSpace();
-            notes.NotesSlide!.AddChild(new P.ColorMapOverride(new A.OverrideColorMapping {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            PowerPointPartRef notes = slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+            notes.Root.Child(p, "clrMapOvr").Remove();
+            notes.Root.InsertOrdered(PowerPointPackageFixture.ReadNode(new P.ColorMapOverride(new A.OverrideColorMapping {
                 Accent1 = A.ColorSchemeIndexValues.Accent2
-            }), true);
+            })), PNotesSlideView.Order);
+            notes.MarkEdited();
 
-            var map = OfficeIMO.OpenXml.Internal.OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chart);
+            const string chartName = "/ppt/charts/fixture-notes-chart.xml";
+            string relationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart";
+            presentation.EditablePackage!.CreateXmlPart(chartName,
+                "application/vnd.openxmlformats-officedocument.drawingml.chart+xml", OfficeXmlNamespaces.Chart, "chartSpace");
+            presentation.EditablePackage.AddRelationship(notes.Name, relationshipType, chartName);
+            var part = new PowerPointChartPart(notes.RelatedPart(relationshipType), notes);
+            var map = OfficeIMO.OpenXml.Internal.OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
             Assert.Equal("accent2", OfficeIMO.OpenXml.Internal.OfficeOpenXmlThemeColorResolver.MapSchemeColor("accent1", map));
         }
 
@@ -54,8 +64,7 @@ namespace OfficeIMO.Tests {
                 CreateData(OfficeChartType.Pie, Colors));
             chart.UpdateData(CreateData(OfficeChartType.Pie,
                 new OfficeColor?[] { null, Colors[1], Colors[2] }));
-            C.PieChartSeries series = presentation.Slides.Single().SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.PieChartSeries>().Single();
+            C.PieChartSeries series = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.PieChartSeries>().Single();
             C.DataPoint point = series.Elements<C.DataPoint>().Single(item => item.Index?.Val?.Value == 0);
             Assert.Null(point.ChartShapeProperties?.GetFirstChild<A.SolidFill>());
             Assert.Null(point.ChartShapeProperties?.GetFirstChild<A.PatternFill>());
@@ -67,18 +76,18 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Line,
                 CreateData(OfficeChartType.Line, null));
-            C.LineChartSeries series = presentation.Slides.Single().SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.LineChartSeries>().Single();
-            var outline = new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "123456" }));
-            series.AddChild(new C.DataPoint(new C.Index { Val = 0U },
-                new C.Marker(new C.ChartShapeProperties(
-                    new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }), outline))), true);
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.LineChartSeries series = space.Descendants<C.LineChartSeries>().Single();
+                var outline = new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "123456" }));
+                series.AddChild(new C.DataPoint(new C.Index { Val = 0U },
+                    new C.Marker(new C.ChartShapeProperties(
+                        new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }), outline))), true);
+            });
 
             OfficeColor replacement = OfficeColor.FromRgb(31, 78, 121);
             chart.UpdateData(CreateData(OfficeChartType.Line,
                 new OfficeColor?[] { replacement, null, null }));
-            series = presentation.Slides.Single().SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.LineChartSeries>().Single();
+            C.LineChartSeries series = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.LineChartSeries>().Single();
             C.DataPoint point = series.Elements<C.DataPoint>().Single(item => item.Index?.Val?.Value == 0);
             Assert.Equal("1F4E79", point.Marker!.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
@@ -227,10 +236,9 @@ namespace OfficeIMO.Tests {
                     new OfficeSeries("Values", new[] { 3d, 2d })
                 }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1), Top = global::OfficeIMO.OfficeLength.Centimeters(1), Width = global::OfficeIMO.OfficeLength.Centimeters(20), Height = global::OfficeIMO.OfficeLength.Centimeters(10) });
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            string first = presentation.OpenXmlDocument.PresentationPart.ThemePart!.Theme.ThemeElements!
-                .ColorScheme!.GetFirstChild<A.Accent1Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!;
-            string second = presentation.OpenXmlDocument.PresentationPart.ThemePart.Theme.ThemeElements
-                .ColorScheme.GetFirstChild<A.Accent2Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!;
+            A.ColorScheme scheme = ReadPresentationColorScheme(presentation);
+            string first = scheme.GetFirstChild<A.Accent1Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!;
+            string second = scheme.GetFirstChild<A.Accent2Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!;
             OfficeColor[] expected = new[] { first, second }.Select(OfficeColor.Parse).ToArray();
             Assert.Equal(expected, snapshot.Style.Palette.Take(2));
             Assert.Null(snapshot.Data.Series.Single().PointColors);
@@ -242,8 +250,7 @@ namespace OfficeIMO.Tests {
             PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
                     new OfficeSeries("Values", new[] { 3d, 2d })
                 }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1), Top = global::OfficeIMO.OfficeLength.Centimeters(1), Width = global::OfficeIMO.OfficeLength.Centimeters(20), Height = global::OfficeIMO.OfficeLength.Centimeters(10) });
-            ChartPart part = presentation.Slides.Single().SlidePart.ChartParts.Single();
-            part.ChartSpace!.AddChild(new C.ColorMapOverride {
+            PowerPointPackageFixture.EditChartSpace(chart, space => space.AddChild(new C.ColorMapOverride {
                 Background1 = A.ColorSchemeIndexValues.Light1,
                 Text1 = A.ColorSchemeIndexValues.Dark1,
                 Background2 = A.ColorSchemeIndexValues.Light2,
@@ -256,14 +263,16 @@ namespace OfficeIMO.Tests {
                 Accent6 = A.ColorSchemeIndexValues.Accent6,
                 Hyperlink = A.ColorSchemeIndexValues.Hyperlink,
                 FollowedHyperlink = A.ColorSchemeIndexValues.FollowedHyperlink
-            }, true);
+            }, true));
             chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("ABCDEF"));
-            C.ShapeProperties area = part.ChartSpace.GetFirstChild<C.ShapeProperties>()!;
-            area.GetFirstChild<A.SolidFill>()!.Remove();
-            area.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }), true);
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.ShapeProperties area = space.GetFirstChild<C.ShapeProperties>()!;
+                area.GetFirstChild<A.SolidFill>()!.Remove();
+                area.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }), true);
+            });
 
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            A.ColorScheme scheme = presentation.OpenXmlDocument.PresentationPart.ThemePart!.Theme.ThemeElements!.ColorScheme!;
+            A.ColorScheme scheme = ReadPresentationColorScheme(presentation);
             OfficeColor expected = OfficeColor.Parse(scheme.GetFirstChild<A.Accent2Color>()!
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!);
             Assert.Equal(expected, snapshot.Style.Palette[0]);
@@ -340,5 +349,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(count > 100, "Expected more than 100 pixels in authored point colour; found " + count);
             }
         }
+
+        private static A.ColorScheme ReadPresentationColorScheme(PowerPointDocument document) {
+            const int a = OfficeXmlNamespaces.DrawingML;
+            var theme = document.PresentationPartRef.RelatedPart(PowerPointPartRef.ThemeRelationshipType);
+            return new A.ColorScheme(Encoding.UTF8.GetString(theme.Root.Child(a, "themeElements").Child(a, "clrScheme").OuterXml()));
+        }
+
     }
 }

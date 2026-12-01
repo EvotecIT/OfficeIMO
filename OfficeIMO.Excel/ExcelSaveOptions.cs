@@ -43,7 +43,8 @@ namespace OfficeIMO.Excel {
         public bool SafeRepairDefinedNames { get; set; }
 
         /// <summary>
-        /// When true, validates the saved package using <c>OpenXmlValidator</c> and throws on any errors.
+        /// When true, checks the output package's relationships, worksheets and cell references before publication
+        /// and throws if the structure is invalid.
         /// </summary>
         public bool ValidateOpenXml { get; set; }
 

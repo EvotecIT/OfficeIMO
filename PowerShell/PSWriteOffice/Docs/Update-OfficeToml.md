@@ -11,12 +11,12 @@ Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live TOML do
 ## SYNTAX
 ### JsonPatch (Default)
 ```powershell
-Update-OfficeToml [-JsonPatch] <Object> [-PassThru] [-Document <TomlDocument>] [<CommonParameters>]
+Update-OfficeToml [-JsonPatch] <Object> [-PassThru] [-Preview] [-Document <TomlDocument>] [<CommonParameters>]
 ```
 
 ### MergePatch
 ```powershell
-Update-OfficeToml -MergePatch <Object> [-PassThru] [-Document <TomlDocument>] [<CommonParameters>]
+Update-OfficeToml -MergePatch <Object> [-PassThru] [-Preview] [-Document <TomlDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -46,6 +46,12 @@ Open-OfficeToml -Path ./pyproject.toml {
 ### EXAMPLE 2
 ```powershell
 Update-OfficeToml -Document $document -MergePatch @{ tool = @{ ruff = @{ 'line-length' = 100; exclude = $null } } } -PassThru
+```
+
+
+### EXAMPLE 3
+```powershell
+Update-OfficeToml -Document $document -MergePatch @{ project = @{ version = '1.5.0' } } -Preview
 ```
 
 
@@ -115,6 +121,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Preview
+Return a unified diff without changing the document. An unchanged preview produces no output.
+Preview selects diff output even when PassThru is also specified.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: JsonPatch, MergePatch
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -125,6 +148,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Toml.TomlPatchReport`
+- `System.String`
 
 ## RELATED LINKS
 

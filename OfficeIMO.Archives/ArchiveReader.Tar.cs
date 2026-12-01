@@ -70,26 +70,32 @@ public static partial class ArchiveReader {
     /// <summary>Copies a readable stream from its current position to EOF into a seekable snapshot under the input limit.</summary>
     internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null,
         int memoryLimit = ArchiveSpillStream.DefaultMemoryLimit) {
-        if (!source.CanRead) throw new ArgumentException("A readable stream is required.", nameof(source));
         var snapshot = new ArchiveSpillStream(memoryLimit);
         try {
-            var buffer = new byte[81920];
-            limits.Operation.AdmitInput(0);
-            while (true) {
-                token.ThrowIfCancellationRequested();
-                long remaining = (remainingInput ?? limits.Input) - snapshot.Length;
-                long readBudget = Math.Min(remaining, limits.Operation.RemainingInputBytes);
-                int read = source.Read(buffer, 0, readBudget >= buffer.Length ? buffer.Length : (int)readBudget + 1);
-                // A read can request cancellation as it returns; nothing it delivered is charged or limited after that.
-                token.ThrowIfCancellationRequested();
-                if (read == 0) break;
-                if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxInputBytes), limits.Input);
-                limits.Operation.AdmitInput(read);
-                snapshot.Write(buffer, 0, read);
-            }
+            AppendSnapshot(source, snapshot, limits, new byte[81920], token, remainingInput);
             snapshot.Position = 0;
             return snapshot;
         } catch { snapshot.Dispose(); throw; }
+    }
+
+    /// <summary>Appends one source to the same bounded snapshot without rewinding the source.</summary>
+    internal static void AppendSnapshot(Stream source, ArchiveSpillStream snapshot, ArchiveLimits limits, byte[] buffer,
+        CancellationToken token, long? maximumLength = null) {
+        if (!source.CanRead) throw new ArgumentException("A readable stream is required.", nameof(source));
+        snapshot.Position = snapshot.Length;
+        limits.Operation.AdmitInput(0);
+        while (true) {
+            token.ThrowIfCancellationRequested();
+            long remaining = (maximumLength ?? limits.Input) - snapshot.Length;
+            long readBudget = Math.Min(remaining, limits.Operation.RemainingInputBytes);
+            int read = source.Read(buffer, 0, readBudget >= buffer.Length ? buffer.Length : (int)readBudget + 1);
+            // A read can request cancellation as it returns; nothing it delivered is charged or limited after that.
+            token.ThrowIfCancellationRequested();
+            if (read == 0) break;
+            if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxInputBytes), limits.Input);
+            limits.Operation.AdmitInput(read);
+            snapshot.Write(buffer, 0, read);
+        }
     }
 }
 

@@ -1,8 +1,7 @@
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
@@ -35,10 +34,10 @@ internal static class SpreadsheetXmlMetadata {
         }
     }
 
-    internal static void ReadNames(XElement? source, WorkbookPart workbook, uint? scope, SpreadsheetXmlContext context) {
+    internal static void ReadNames(XElement? source, object workbookPart, uint? scope, SpreadsheetXmlContext context) {
         if (source == null) return;
         context.Inspect(source, new[] { "NamedRange" }, Array.Empty<string>());
-        DefinedNames names = workbook.Workbook!.DefinedNames ??= new DefinedNames();
+        OfficeXmlNode names = ExcelDocument.GetOrCreateDefinedNameList(ExcelPartRef.FromSdk(workbookPart).Root);
         foreach (XElement element in source.Elements(Ss + "NamedRange")) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
             context.Inspect(element, Array.Empty<string>(), new[] { "Name", "RefersTo", "Hidden" });
@@ -47,10 +46,11 @@ internal static class SpreadsheetXmlMetadata {
             context.DefinedName(name, scope);
             string formula = (string?)element.Attribute(Ss + "RefersTo") ?? throw new InvalidDataException("Missing defined-name reference.");
             if (formula.Length > 8193 || !formula.StartsWith("=", StringComparison.Ordinal)) throw new InvalidDataException("Invalid defined-name formula.");
-            names.Append(new DefinedName {
-                Name = name, LocalSheetId = scope, Hidden = (string?)element.Attribute(Ss + "Hidden") is string hidden && SpreadsheetXmlGeometry.Flag(hidden),
-                Text = ExcelFormulaSyntaxTree.Parse(formula.Substring(1), ExcelReferenceStyle.R1C1, 1, 1).ConvertReferences(ExcelReferenceStyle.A1)
-            });
+            bool hidden = (string?)element.Attribute(Ss + "Hidden") is string flag && SpreadsheetXmlGeometry.Flag(flag);
+            string expression = ExcelFormulaSyntaxTree.Parse(formula.Substring(1), ExcelReferenceStyle.R1C1, 1, 1)
+                .ConvertReferences(ExcelReferenceStyle.A1);
+            OfficeXmlNode definition = ExcelDocument.AppendDefinedName(names, name, expression, scope);
+            definition.SetBooleanAttribute("hidden", hidden);
         }
     }
 

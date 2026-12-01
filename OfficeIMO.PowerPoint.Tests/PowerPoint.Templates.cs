@@ -36,47 +36,78 @@ namespace OfficeIMO.Tests {
             int item = root.CreateElement(ns, "sldId");
             root.SetAttribute(item, OfficeXmlNamespaces.Relationships, "id", decoy);
             root.Append(shadow, item);
+            const string masterType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideMaster";
+            string master = original.GetRelatedPartName(main, masterType)!;
+            const string hyperlink = PowerPointPartRef.HyperlinkRelationshipType;
+            const string linkId = "rIdSlideHyperlink";
+            const string linkTarget = "../slides/slide1.xml";
+            edit.AddRelationship(master, hyperlink, linkTarget, id: linkId);
             using var bytes = new MemoryStream();
             edit.Save(bytes);
             byte[] fixture = bytes.ToArray();
 
-            using var baseline = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-            baseline.AddSlide();
-            _ = baseline.OpenXmlDocument;
-            baseline.ClearSlides();
             using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
             PowerPointSlide held = presentation.Slides[0];
             presentation.AddSlide();
             presentation.ClearSlides();
             Assert.Empty(presentation.Slides);
             Assert.True(held.RemovedFromPackage);
-            Assert.Equal(baseline.GetSections().Select(section => section.Name), presentation.GetSections().Select(section => section.Name));
+            Assert.Empty(presentation.GetSections());
             byte[] saved = presentation.ToBytes();
-            Assert.False(presentation.IsSdkLoaded);
 
             using var actual = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
             Assert.DoesNotContain(actual.GetRelationships(main), edge => edge.Type == OfficeOpcPackage.SlideRelationshipType);
-            const string masterType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideMaster";
-            Assert.Equal(original.GetRelatedPartName(main, masterType), actual.GetRelatedPartName(main, masterType));
-            using var expected = OfficeOpcPackage.Open(new MemoryStream(baseline.ToBytes(), writable: false));
-            using var expectedMain = expected.ReadPart(main);
+            Assert.Equal(master, actual.GetRelatedPartName(main, masterType));
+            Assert.False(actual.PartExists("/ppt/slides/slide1.xml"));
+            Assert.Contains(actual.GetRelationships(master), edge =>
+                edge.Id == linkId && edge.Type == hyperlink && edge.Target == linkTarget && !edge.IsExternal);
             using var actualMain = actual.ReadPart(main);
-            var expectedXml = XElement.Parse(Encoding.UTF8.GetString(expectedMain.Array, 0, expectedMain.Length));
             var actualXml = XElement.Parse(Encoding.UTF8.GetString(actualMain.Array, 0, actualMain.Length));
             XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
-            Assert.Null(expectedXml.Element(p + "custShowLst"));
             Assert.Null(actualXml.Element(p + "custShowLst"));
             Assert.Contains(actualXml.Descendants(p + "sldId"), element => element.Attributes().Any(attribute => attribute.Value == decoy));
 
-            baseline.AddSlide();
-            presentation.AddSlide();
-            using var expectedReuse = OfficeOpcPackage.Open(new MemoryStream(baseline.ToBytes(), writable: false));
-            using var actualReuse = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
-            OfficeOpcRelationship expectedSlide = Assert.Single(expectedReuse.GetRelationships(main), edge => edge.Type == OfficeOpcPackage.SlideRelationshipType);
+            presentation.AddSlide().AddTextBox("New template slide");
+            byte[] reused = presentation.ToBytes();
+            using var actualReuse = OfficeOpcPackage.Open(new MemoryStream(reused, writable: false));
             OfficeOpcRelationship actualSlide = Assert.Single(actualReuse.GetRelationships(main), edge => edge.Type == OfficeOpcPackage.SlideRelationshipType);
-            Assert.Equal(expectedSlide.Id, actualSlide.Id);
-            Assert.Equal(expectedSlide.TargetPartName, actualSlide.TargetPartName);
-            Assert.False(presentation.IsSdkLoaded);
+            Assert.Equal("/ppt/slides/slide4.xml", actualSlide.Target);
+            const string layoutRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideLayout";
+            OfficeOpcRelationship layout = Assert.Single(actualReuse.GetRelationships(actualSlide.TargetPartName),
+                edge => edge.Type == layoutRelationship);
+            Assert.Equal(layout.TargetPartName, layout.Target);
+            using var reopened = PowerPointDocument.Load(new MemoryStream(reused, writable: false));
+            Assert.Equal("New template slide", Assert.Single(Assert.Single(reopened.Slides).TextBoxes).Text);
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void ClearedSlideHyperlinksDoNotRetargetNewSlides(bool addBatch, bool reopen) {
+            const string slide = "/ppt/slides/slide1.xml";
+            const string master = "/ppt/slideMasters/slideMaster1.xml";
+            const string hyperlink = PowerPointPartRef.HyperlinkRelationshipType;
+            const string target = "../slides/slide1.xml";
+            using var source = PowerPointDocument.Create();
+            source.AddSlide();
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes(), writable: false));
+            package.AddRelationship(master, hyperlink, target, id: "rIdClearedSlide");
+            using var input = new MemoryStream();
+            package.Save(input);
+            input.Position = 0;
+            using var cleared = PowerPointDocument.Load(input);
+            cleared.ClearSlides();
+            using var reopened = reopen ? PowerPointDocument.Load(new MemoryStream(cleared.ToBytes(), writable: false)) : null;
+            PowerPointDocument presentation = reopened ?? cleared;
+
+            PowerPointSlide replacement = addBatch ? Assert.Single(presentation.AddSlides(1)) : presentation.AddSlide();
+            replacement.AddTextBox("Replacement");
+
+            using var saved = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
+            Assert.False(saved.PartExists(slide));
+            Assert.Equal(target, Assert.Single(saved.GetRelationships(master), edge => edge.Type == hyperlink).Target);
+            Assert.Equal("/ppt/slides/slide2.xml", replacement.PackagePartName);
         }
 
         [Theory]
@@ -88,13 +119,22 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
             PowerPointTextBox held = Assert.Single(presentation.Slides[0].TextBoxes);
             PowerPointParagraph? paragraph = holdParagraph ? Assert.Single(held.Paragraphs) : null;
-            Assert.False(presentation.IsSdkLoaded);
+            PowerPointTextRun? run = paragraph == null ? null : Assert.Single(paragraph.Runs);
 
             presentation.ClearSlides();
 
             Assert.Empty(presentation.Slides);
             Assert.Equal("Held text", held.Text);
             if (paragraph != null) Assert.Equal("Held text", paragraph.Text);
+            if (run != null) {
+                run.Text = "Detached";
+                Assert.Equal("Detached", held.Text);
+            }
+
+            presentation.AddSlides(1)[0].AddTextBox("New slide");
+            byte[] saved = presentation.ToBytes();
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
+            Assert.Equal("New slide", Assert.Single(Assert.Single(reopened.Slides).TextBoxes).Text);
         }
 
         [Theory]
@@ -145,7 +185,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Waiting section", Assert.Single(document.GetSections()).Name);
             byte[] saved = document.ToBytes();
 
-            Assert.False(document.IsSdkLoaded);
             using var actual = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
             Assert.False(actual.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(main)));
             Assert.False(actual.PartExists(slide));
@@ -154,7 +193,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ClearingAnEmptyDeckKeepsTheSdkErrorForAMissingMaster() {
+        public void ClearingAnEmptyDeckRejectsAMissingMasterBeforeEditing() {
             using var source = PowerPointDocument.Create();
             byte[] seed = source.ToBytes();
             using var edit = OfficeOpcEditablePackage.Open(new MemoryStream(seed, writable: false));
@@ -163,17 +202,9 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             edit.Save(output);
             byte[] fixture = output.ToArray();
-            using var baseline = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-            Exception expected = Assert.ThrowsAny<Exception>(() => {
-                _ = baseline.OpenXmlDocument;
-                baseline.ClearSlides();
-                _ = baseline.ToBytes();
-            });
             using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-            Assert.IsType(expected.GetType(), Record.Exception(() => {
-                presentation.ClearSlides();
-                _ = presentation.ToBytes();
-            }));
+            Assert.Throws<InvalidOperationException>(presentation.ClearSlides);
+            Assert.Empty(presentation.Slides);
         }
 
         [Fact]
@@ -216,13 +247,19 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void InspectTemplate_InventoriesPicturesNestedInsideGroups() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void InspectTemplate_InventoriesPicturesNestedInsideGroups(bool strict) {
             string templatePath = CreateTemplatePresentation();
             try {
                 using (PresentationDocument document = PresentationDocument.Open(templatePath, true)) {
                     SlideLayoutPart layoutPart = document.PresentationPart!.SlideMasterParts.First()
                         .SlideLayoutParts.First();
+                    ImagePart logo = layoutPart.AddImagePart(ImagePartType.Png);
+                    using var pixels = File.OpenRead(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png"));
+                    logo.FeedData(pixels);
+                    string logoId = layoutPart.GetIdOfPart(logo);
                     ShapeTree tree = layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
                     tree.Append(new GroupShape(
                         new NonVisualGroupShapeProperties(
@@ -239,7 +276,7 @@ namespace OfficeIMO.Tests {
                                 new NonVisualDrawingProperties { Id = 901U, Name = "Grouped Logo" },
                                 new NonVisualPictureDrawingProperties(),
                                 new ApplicationNonVisualDrawingProperties()),
-                            new BlipFill(new A.Blip(), new A.Stretch(new A.FillRectangle())),
+                            new BlipFill(new A.Blip { Embed = logoId }, new A.Stretch(new A.FillRectangle())),
                             new ShapeProperties(
                                 new A.Transform2D(
                                     new A.Offset { X = 100000L, Y = 50000L },
@@ -256,13 +293,24 @@ namespace OfficeIMO.Tests {
                                 new A.Offset { X = long.MaxValue, Y = 0L },
                                 new A.Extents { Cx = 1L, Cy = 1L }),
                             new A.PresetGeometry { Preset = A.ShapeTypeValues.Rectangle })));
+                    var opaque = (DocumentFormat.OpenXml.Presentation.Picture)tree.Elements<DocumentFormat.OpenXml.Presentation.Picture>()
+                        .Last().CloneNode(true);
+                    opaque.NonVisualPictureProperties!.NonVisualDrawingProperties!.Name = "Extension Logo";
+                    tree.AppendChild(new ExtensionListWithModification(new DocumentFormat.OpenXml.Presentation.Extension(opaque) {
+                        Uri = "{A8F1DFF0-FB3A-4BD5-B3AF-67D042AC9515}"
+                    }));
                     layoutPart.SlideLayout.Save();
                 }
 
-                PowerPointTemplateInventory inventory = PowerPointTemplate.Inspect(templatePath);
+                byte[] template = File.ReadAllBytes(templatePath);
+                if (strict) template = PowerPointUnchangedSaveTests.CreateStrictDeck(template);
+                using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(template, writable: false));
+                PowerPointTemplateInventory inventory = PowerPointTemplate.Inspect(reopened);
+                Assert.DoesNotContain(inventory.Assets, asset => asset.Name == "Extension Logo");
                 PowerPointTemplateAssetInfo asset = Assert.Single(inventory.Assets,
                     candidate => candidate.Name == "Grouped Logo" &&
                                  candidate.Kind == PowerPointTemplateAssetKind.Logo);
+                Assert.Equal("image/png", asset.ContentType);
                 PowerPointLayoutBox bounds = Assert.IsType<PowerPointLayoutBox>(asset.Bounds);
                 Assert.Equal(2200000L, bounds.Left.ToEmus());
                 Assert.Equal(1100000L, bounds.Top.ToEmus());
@@ -447,7 +495,8 @@ namespace OfficeIMO.Tests {
                 File.Copy(sourcePotx, sdkCopy);
                 if (carrierCase is "invalid content type catalog" or "invalid media type" or "discarded Strict slide") {
                     Exception expectedError = Assert.ThrowsAny<Exception>(() => ChangeTemplateDocumentTypeThroughSdk(sdkCopy, PresentationDocumentType.Presentation));
-                    Assert.IsType(expectedError.GetType(), Record.Exception(() => PowerPointTemplate.CreateDocument(sourcePotx, outputPath).Dispose()));
+                    Type expectedType = carrierCase == "invalid media type" ? typeof(InvalidDataException) : expectedError.GetType();
+                    Assert.IsType(expectedType, Record.Exception(() => PowerPointTemplate.CreateDocument(sourcePotx, outputPath).Dispose()));
                     Assert.False(File.Exists(outputPath));
                     return;
                 }
@@ -474,6 +523,11 @@ namespace OfficeIMO.Tests {
                         Assert.Equal(expectedMain.TargetPartName, actualMain.TargetPartName);
                         Assert.Equal(expected.GetRelationships(null).Where(edge => edge.IsExternal).Select(edge => (edge.Id, edge.Type, edge.Target)),
                             actual.GetRelationships(null).Where(edge => edge.IsExternal).Select(edge => (edge.Id, edge.Type, edge.Target)));
+                        if (carrierCase == "external relationship") {
+                            Assert.Equal(expected.GetRelationships(null).Select(edge => (edge.Id, edge.Type, edge.Target)),
+                                actual.GetRelationships(null).Select(edge => (edge.Id, edge.Type, edge.Target)));
+                        }
+                        if (carrierCase != null) Assert.Equal(TemplateContentTypes(expected), TemplateContentTypes(actual));
                         if (carrierCase == "mixed relationship types") {
                             string slide = expected.GetRelatedPartName(expectedMain.TargetPartName, OfficeOpcPackage.SlideRelationshipType)!;
                             string part = OfficeOpcPartNames.GetRelationshipsPartName(slide);
@@ -540,6 +594,12 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes.Array, 0, bytes.Length, writable: false);
             return XElement.Load(stream);
         }
+
+        private static IEnumerable<(string Form, string? Name, string? MediaType)> TemplateContentTypes(OfficeOpcPackage package) =>
+            ReadTemplateXml(package, "/[Content_Types].xml").Elements()
+                .Select(node => (node.Name.LocalName, (string?)(node.Attribute("PartName") ?? node.Attribute("Extension")),
+                    (string?)node.Attribute("ContentType")))
+                .OrderBy(entry => entry.Item1, StringComparer.Ordinal).ThenBy(entry => entry.Item2, StringComparer.Ordinal);
 
         private static void EditTemplateCarrierFixture(string path, string carrierCase) {
             byte[] data = File.ReadAllBytes(path);

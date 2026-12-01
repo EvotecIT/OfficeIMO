@@ -26,6 +26,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Archives.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Comic" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Archives" />
+    <InternalsVisibleTo Include="OfficeIMO.Workflows" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'"><Reference Include="System.IO.Compression" /></ItemGroup>
 </Project>

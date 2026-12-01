@@ -8,7 +8,7 @@ namespace OfficeIMO.Archives {
         }
         /// <summary>Compressed input admitted across the operation.</summary>
         public long InputBytes { get; }
-        /// <summary>Physical records admitted across the operation.</summary>
+        /// <summary>Entries admitted across the operation, counting each split RAR5 or legacy RAR member once.</summary>
         public long EntryCount { get; }
         /// <summary>Attempted decoded expansion, including repeated and failed reads.</summary>
         public long ExpandedBytes { get; }

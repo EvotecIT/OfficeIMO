@@ -1,12 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
-using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Core.Internal;
-using System.IO.Packaging;
-using System.Xml;
-using System.Diagnostics;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
@@ -19,7 +11,5 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static OpenSettings CreateOpenSettings(OfficeOpenXmlLoadSettings? openSettings) =>
-            openSettings.ToOpenXml();
     }
 }

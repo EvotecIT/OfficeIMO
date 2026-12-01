@@ -1,18 +1,24 @@
 # OfficeIMO.Odbc
 
-OfficeIMO.Odbc lets Windows x64 applications query an `.xlsx` workbook through ODBC. Each worksheet becomes a read-only table, with its first row supplying column names. The driver takes a snapshot when the connection opens; reconnect to see changes made to the workbook.
+OfficeIMO.Odbc lets Windows x64 applications query an `.xlsx` workbook through ODBC. Each worksheet becomes a read-only table, with its first row supplying column names. The driver takes a snapshot when a physical connection opens. Open a new physical connection to see changes made to the workbook.
 
 OfficeIMO.Excel reads the workbook. DbaClientX supplies an embedded SQLite engine for SQL queries against the snapshot. Users do not need Microsoft Office, the Microsoft Excel ODBC driver, a database server, or a SQLite database file.
 
-## Build and register
+## Obtain the Windows x64 driver
 
-Build on Windows x64 with the repository's .NET SDK and Visual Studio Build Tools' **Desktop development with C++** workload, which NativeAOT requires:
+The [Excel ODBC contracts workflow](https://github.com/EvotecIT/OfficeIMO/actions/workflows/odbc-contracts.yml) provides a versioned Windows x64 ZIP and a SHA-256 sidecar for successful runs. The job runs the Windows Driver Manager tests against the extracted archive before uploading it. The archive has both DLLs, licensing notices, and a manifest with the source commit, resolved package versions, and file hashes.
+
+Compare the ZIP's `Get-FileHash -Algorithm SHA256` output with the digest in its `.zip.sha256` sidecar before extracting it. Keep both DLLs from the same archive together. The driver runs in a 64-bit Windows application without a .NET installation.
+
+Build from source on Windows x64 using the repository's .NET SDK and Visual Studio Build Tools' **Desktop development with C++** workload, which NativeAOT requires:
 
 ```powershell
 dotnet publish OfficeIMO.Odbc/OfficeIMO.Odbc.csproj -c Release -r win-x64 -p:OfficeIMOOdbcNative=true -o artifacts/odbc
 ```
 
-Deploy `OfficeIMO.Odbc.dll` and `e_sqlite3.dll` together in a trusted directory. The PDB and XML files are optional debugging and API documentation artifacts. The driver is a native shared library; applications do not need a .NET installation to load it.
+## Register, upgrade and remove
+
+Deploy `OfficeIMO.Odbc.dll` and `e_sqlite3.dll` together in a trusted directory. The PDB and XML files in source builds are optional debugging and API documentation artifacts.
 
 Windows resolves the `DRIVER` connection attribute through its driver registry. Register the deployed DLL from an elevated **64-bit PowerShell** session, choosing a stable installation path:
 
@@ -25,10 +31,13 @@ New-ItemProperty -Path $driverKey -Name APILevel -Value '0' -PropertyType String
 New-ItemProperty -Path $driverKey -Name FileUsage -Value '2' -PropertyType String
 New-ItemProperty -Path $driverKey -Name DriverODBCVer -Value '03.00' -PropertyType String
 New-ItemProperty -Path $driverKey -Name ConnectFunctions -Value 'NYN' -PropertyType String
+New-ItemProperty -Path $driverKey -Name CPTimeout -Value '0' -PropertyType String
 New-ItemProperty -Path 'HKLM:\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers' -Name 'OfficeIMO Excel' -Value Installed -PropertyType String
 ```
 
-The commands fail if that driver registration already exists. Inspect its current path before replacing it. To uninstall, close applications that use the driver, remove the `OfficeIMO Excel` driver key and its matching value under `ODBC Drivers`, then remove the deployed files. NativeAOT libraries stay loaded until their host process exits.
+For an upgrade, close the applications that use the driver. Extract the new archive to a separate versioned directory and update the existing registration's `Driver` value to the new DLL path. Keep the prior directory until a connection and query succeed. To roll back, close the clients and restore the previous `Driver` value.
+
+To uninstall, close the applications that use the driver, remove the `OfficeIMO Excel` driver key and its matching value under `ODBC Drivers`, then remove the deployed files. NativeAOT libraries stay loaded until their host process exits.
 
 ## Connect and query
 
@@ -71,9 +80,9 @@ while (rows.Read())
     Console.WriteLine($"{rows.GetString(0)}: {rows.GetDouble(1)}");
 ```
 
-`SQLTables`, `SQLColumns`, `SQLDescribeCol`, and `SQLGetTypeInfo` expose metadata for import tools. Unicode and ANSI entry points, input parameters, bound columns, chunked column reads, forward-only cursors, and cancellation are supported. ANSI strings use the Windows ANSI code page; use the Unicode APIs to preserve all characters. Applications can reuse the completed connection string returned by `SQLDriverConnect`.
+`SQLTables`, `SQLColumns`, `SQLDescribeCol`, and `SQLGetTypeInfo` expose metadata for import tools. Unicode and ANSI entry points, input parameters, bound columns, chunked column reads, forward-only cursors, and cancellation are supported. ANSI data and metadata use the Windows ANSI code page. If a value contains a character outside that code page, conversion fails with `22018`. Use the Unicode APIs or request `SQL_C_WCHAR` to retrieve the original text. Applications can reuse the completed connection string returned by `SQLDriverConnect`. For `SQLColumns`, pass the workbook filename literally as the catalog. Table and column filters support ODBC search patterns.
 
-Each connection serializes access to its snapshot and cursors; separate connections operate independently. The query timeout applies to execution and active fetches, excluding time the application spends processing returned rows. The driver implements this documented ODBC subset and does not claim full Core interface conformance; applications can check individual functions with `SQLGetFunctions`.
+Each connection serializes access to its snapshot and cursors. Separate connections operate independently. The registration example disables Driver Manager pooling for this driver so a reconnect sees the current workbook. If the application has its own pool, dispose of the underlying connection or restart the client to force a new snapshot. The query timeout applies to execution and active fetches, excluding time the application spends processing returned rows. An expired query deadline returns `HYT00`, an explicit cancellation returns `HY008`, and an expired snapshot-import deadline returns `HYT01`. The driver implements this documented ODBC subset and does not claim full Core interface conformance; applications can check individual functions with `SQLGetFunctions`.
 
 ## Data and limits
 
@@ -97,7 +106,7 @@ OfficeIMO.Excel supplies generated names for empty headers and disambiguates dup
 | Open driver connections | 32 per process |
 | Driver handles | 4,096 per process |
 
-Driver calls are serialized within each connection; independent connections can make progress concurrently. `SQLCancel` can interrupt a running query from another thread. Each statement has its own query reader. The driver buffers workbook data for import, so it is intended for bounded spreadsheet imports rather than large database workloads. Opening a filesystem handle and reading its attributes use synchronous platform calls; the cancellation deadline is not a hard wall-clock bound on those calls.
+Driver calls are serialized within each connection; independent connections can make progress concurrently. `SQLCancel` can interrupt a running query from another thread. Each statement has its own query reader. For chunked column reads the connection can retain one partially read value of up to 1 MiB. Larger values remain readable without that cache. The driver buffers workbook data for import, so it is intended for bounded spreadsheet imports rather than large database workloads. Opening a filesystem handle and reading its attributes use synchronous platform calls; the cancellation deadline is not a hard wall-clock bound on those calls.
 
 Prepared-result metadata is inspected without evaluating the query or reading bound parameter buffers. A result expression whose type depends on its value reports `SQL_UNKNOWN_TYPE` until execution supplies a value; worksheet columns retain their declared types. Metadata inspection does not open a fetch cursor.
 
@@ -114,4 +123,4 @@ dotnet build OfficeIMO.Odbc.Verification/OfficeIMO.Odbc.Verification.csproj -c R
 python OfficeIMO.Odbc.Verification/native_smoke.py --driver artifacts/odbc/OfficeIMO.Odbc.dll --ado-consumer artifacts/odbc-client/OfficeIMO.Odbc.Verification.dll
 ```
 
-The verification creates its own workbook and a private registry hive, redirects registry lookup only inside its child test processes, and removes both afterward. It does not require administrator rights or modify installed ODBC drivers. It checks Unicode, numeric and null values, parameter binding, column binding, metadata, truncation, cancellation, reconnection, and that the source workbook remains unchanged.
+The verification creates its own workbook and a private registry hive, redirects registry lookup only inside its child test processes, and removes both afterward. It does not require administrator rights or modify installed ODBC drivers. It checks Unicode, numeric and null values, parameter and column binding, metadata, truncation, timeout and cancellation diagnostics, and that queries leave the source workbook unchanged. Both clients verify that replacing a workbook leaves an open snapshot intact and that a new physical connection sees the replacement.

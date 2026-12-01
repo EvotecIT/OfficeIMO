@@ -26,24 +26,27 @@ internal static class SpreadsheetXmlReader {
             var workbook = workbookPart.Workbook!;
             workbook.WorkbookProperties ??= new WorkbookProperties();
             workbook.WorkbookProperties.Date1904 = date1904;
-            var stylesheet = OfficeXmlNode.FromSdk(workbookPart.WorkbookStylesPart!.Stylesheet);
-            var styles = SpreadsheetXmlStyles.Read(root.Element(Ss + "Styles"), stylesheet, context);
-            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (XElement source in sheets) {
-                options.CancellationToken.ThrowIfCancellationRequested();
-                string name = (string?)source.Attribute(Ss + "Name") ?? throw new InvalidDataException("Worksheet has no name.");
-                if (!names.Add(name) || name.Length == 0 || name.Length > 31 || name.IndexOfAny(new[] { '[', ']', ':', '*', '?', '/', '\\' }) >= 0)
-                    throw new InvalidDataException("Invalid or duplicate worksheet name.");
-                var sheet = document.AddSheet(name);
-                context.Inspect(source, new[] { "Table", "Names", (X + "WorksheetOptions").ToString() }, new[] { "Name", "Protected", "RightToLeft" });
+            document.EditWorkbookStyles(ownedStyles => {
+                OfficeXmlNode stylesheet = ownedStyles.Root;
+                var styles = SpreadsheetXmlStyles.Read(root.Element(Ss + "Styles"), stylesheet, context);
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (XElement source in sheets) {
+                    options.CancellationToken.ThrowIfCancellationRequested();
+                    string name = (string?)source.Attribute(Ss + "Name") ?? throw new InvalidDataException("Worksheet has no name.");
+                    if (!names.Add(name) || name.Length == 0 || name.Length > 31 || name.IndexOfAny(new[] { '[', ']', ':', '*', '?', '/', '\\' }) >= 0)
+                        throw new InvalidDataException("Invalid or duplicate worksheet name.");
+                    var sheet = document.AddSheet(name);
+                    context.Inspect(source, new[] { "Table", "Names", (X + "WorksheetOptions").ToString() }, new[] { "Name", "Protected", "RightToLeft" });
 
-                XElement? visible = source.Element(X + "WorksheetOptions")?.Element(X + "Visible");
-                if (visible?.Value is "SheetHidden" or "SheetVeryHidden") sheet.SheetElement.State = visible.Value == "SheetHidden" ? SheetStateValues.Hidden : SheetStateValues.VeryHidden;
-                XElement[] tables = source.Elements(Ss + "Table").ToArray();
-                if (tables.Length > 1) throw new InvalidDataException("A worksheet cannot contain multiple tables.");
-                if (tables.Length == 1) ReadTable(tables[0], sheet, stylesheet, styles, context, date1904);
-                SpreadsheetXmlOptionsCodec.Read(source, sheet, context);
-            }
+                    XElement? visible = source.Element(X + "WorksheetOptions")?.Element(X + "Visible");
+                    if (visible?.Value is "SheetHidden" or "SheetVeryHidden") sheet.SheetElement.State = visible.Value == "SheetHidden" ? SheetStateValues.Hidden : SheetStateValues.VeryHidden;
+                    XElement[] tables = source.Elements(Ss + "Table").ToArray();
+                    if (tables.Length > 1) throw new InvalidDataException("A worksheet cannot contain multiple tables.");
+                    if (tables.Length == 1) ReadTable(tables[0], sheet, stylesheet, styles, context, date1904);
+                    SpreadsheetXmlOptionsCodec.Read(source, sheet, context);
+                }
+                return true;
+            });
             SpreadsheetXmlMetadata.ReadNames(root.Element(Ss + "Names"), workbookPart, null, context);
             for (int index = 0; index < sheets.Length; index++) SpreadsheetXmlMetadata.ReadNames(sheets[index].Element(Ss + "Names"), workbookPart, (uint)index, context);
             return new(document, context.Report());
@@ -54,7 +57,7 @@ internal static class SpreadsheetXmlReader {
         SpreadsheetXmlContext context, bool date1904) {
         context.Inspect(table, new[] { "Row", "Column" }, new[] { "ExpandedRowCount", "ExpandedColumnCount", "StyleID", "DefaultColumnWidth", "DefaultRowHeight" });
         uint tableStyle = Style(table, styles, styles.TryGetValue("Default", out uint defaultStyle) ? defaultStyle : 0);
-        uint?[] columnStyles = SpreadsheetXmlGeometry.ReadColumns(table, sheet, styles, context);
+        uint?[] columnStyles = SpreadsheetXmlGeometry.ReadColumns(table, sheet, stylesheet, styles, context);
         int[] occupied = new int[257];
         var merges = new MergeCells();
         var annotations = new List<(XElement source, int row, int column)>();

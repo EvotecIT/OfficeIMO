@@ -1,5 +1,11 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        private const int TocMarkup = OfficeXmlNamespaces.SpreadsheetML;
+
         /// <summary>
         /// Adds or refreshes a visually styled Table of Contents sheet with hyperlinks.
         /// </summary>
@@ -28,14 +34,12 @@ namespace OfficeIMO.Excel {
             System.Collections.Generic.Dictionary<string, bool>? dnHiddenLookup = null;
             if (includeNamedRanges) {
                 dnHiddenLookup = new System.Collections.Generic.Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-                var dnRoot = WorkbookRoot.DefinedNames;
-                if (dnRoot != null) {
-                    foreach (var d in dnRoot.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>()) {
-                        var name = d.Name?.Value;
-                        if (string.IsNullOrEmpty(name)) continue;
-                        bool hidden = d.Hidden?.Value ?? false;
-                        if (dnHiddenLookup.TryGetValue(name!, out var prior)) dnHiddenLookup[name!] = prior || hidden; else dnHiddenLookup[name!] = hidden;
-                    }
+                OfficeXmlNode names = ExcelPartRef.Workbook(this).Root.Child(TocMarkup, "definedNames");
+                foreach (OfficeXmlNode entry in names.Children(TocMarkup, "definedName")) {
+                    string? name = entry.Attribute("name");
+                    if (string.IsNullOrEmpty(name)) continue;
+                    bool hidden = entry.BooleanAttribute("hidden") == true;
+                    dnHiddenLookup[name!] = hidden || (dnHiddenLookup.TryGetValue(name!, out bool prior) && prior);
                 }
             }
 
@@ -123,37 +127,23 @@ namespace OfficeIMO.Excel {
 
         private void MoveSheetToBeginning(string sheetName) {
             Locking.ExecuteWrite(EnsureLock(), () => {
-                var wb = WorkbookRoot;
-                var sheets = wb.Sheets;
-                if (sheets == null) return;
+                ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+                OfficeXmlNode root = workbook.Root;
+                OfficeXmlNode sheets = root.Child(TocMarkup, "sheets");
+                List<OfficeXmlNode> tabs = GetWorkbookTabs(root);
+                OfficeXmlNode target = tabs.Find(tab => SheetNameLookup.Matches(tab.Attribute("name"), sheetName));
+                int oldIndex = tabs.IndexOf(target);
+                if (oldIndex <= 0) return;
 
-                var all = sheets.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToList();
-                var target = SheetNameLookup.FindByRequestedName(all, sheetName, static tab => tab.Name?.Value);
-                if (target == null) return;
-
-                int oldIdx = all.IndexOf(target);
-                if (oldIdx <= 0) {
-                    // Already first or not found
-                    return;
-                }
-
-                // Reorder sheet nodes
                 target.Remove();
-                sheets.InsertAt(target, 0);
-
-                // Adjust LocalSheetId for all defined names to reflect new sheet positions
-                var definedNames = wb.DefinedNames;
-                if (definedNames != null) {
-                    foreach (var dn in definedNames.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>()) {
-                        if (dn.LocalSheetId == null) continue;
-                        uint v = dn.LocalSheetId.Value;
-                        if (v == (uint)oldIdx) dn.LocalSheetId = 0u; // moved sheet
-                        else if (v < (uint)oldIdx) dn.LocalSheetId = v + 1; // sheets that were before moved one shift right
-                        // v > oldIdx unchanged
-                    }
+                sheets.InsertBefore(target, sheets.FirstChild);
+                foreach (OfficeXmlNode name in root.Child(TocMarkup, "definedNames").Children(TocMarkup, "definedName")) {
+                    if (name.UInt32Attribute("localSheetId") is not uint index) continue;
+                    if (index == (uint)oldIndex) name.SetUInt32Attribute("localSheetId", 0U);
+                    else if (index < (uint)oldIndex) name.SetUInt32Attribute("localSheetId", index + 1U);
                 }
 
-                wb.Save();
+                workbook.SaveRoot();
                 MarkSheetCacheDirty();
             });
         }
@@ -163,40 +153,30 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public void RemoveWorksheet(string sheetName) {
             Locking.ExecuteWrite(EnsureLock(), () => {
-                var wb = WorkbookRoot;
-                var sheets = wb.Sheets;
-                if (sheets == null) return;
-                var all = sheets.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToList();
-                var sheet = SheetNameLookup.FindByRequestedName(all, sheetName, static tab => tab.Name?.Value);
-                if (sheet == null) return;
+                ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+                OfficeXmlNode root = workbook.Root;
+                List<OfficeXmlNode> tabs = GetWorkbookTabs(root);
+                OfficeXmlNode tab = tabs.Find(item => SheetNameLookup.Matches(item.Attribute("name"), sheetName));
+                if (tab.IsNone) return;
 
-                int removedIdx = all.IndexOf(sheet);
-                var relId = sheet.Id?.Value;
-                DocumentFormat.OpenXml.Packaging.WorksheetPart? part = null;
-                if (!string.IsNullOrEmpty(relId)) {
-                    try {
-                        part = _workBookPart.GetPartById(relId!) as DocumentFormat.OpenXml.Packaging.WorksheetPart;
-                    } catch (ArgumentOutOfRangeException exception) {
-                        throw new InvalidDataException(
-                            $"Worksheet '{sheetName}' has no valid package relationship.",
-                            exception);
-                    }
-                }
-                if (part == null) {
+                int removedIndex = tabs.IndexOf(tab);
+                string? relationshipId = tab.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                ExcelPartRef part = string.IsNullOrEmpty(relationshipId) ? default : workbook.GetPartById(relationshipId!);
+                if (part.Kind != ExcelPartKind.Worksheet) {
                     throw new InvalidDataException($"Worksheet '{sheetName}' has no valid package relationship.");
                 }
-                ValidateOwnedChartDataSheetRemoval(sheet.Name?.Value ?? sheetName);
+                string actualName = tab.Attribute("name") ?? sheetName;
+                ValidateOwnedChartDataSheetRemoval(actualName);
                 DisqualifyDirectDataSetFastSaveState();
                 IReadOnlyList<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(part);
-                string[] removedTableAliases = part.TableDefinitionParts
-                    .SelectMany(table => new[] { table.Table?.Name?.Value, table.Table?.DisplayName?.Value })
+                string[] removedTableAliases = part.PartsOfKind(ExcelPartKind.Table)
+                    .SelectMany(table => new[] { table.Root.Attribute("name"), table.Root.Attribute("displayName") })
                     .Where(alias => !string.IsNullOrWhiteSpace(alias)).Select(alias => alias!)
                     .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-                // The cleanup may touch shared caches, other worksheets, and drawings. Keep it
-                // under the same workbook write lock and one rollback boundary as the removal.
-                if (WorkbookPartRoot.SlicerCacheParts.Any() || WorkbookPartRoot.TimeLineCacheParts.Any()) {
-                    var removedSheet = new ExcelSheet(this, _spreadSheetDocument, sheet, registerSheetWrapper: false);
+                // Shared pivot caches and drawings are cleaned up under the same workbook write lock.
+                if (workbook.Parts.Any(item => item.Part.Kind is ExcelPartKind.SlicerCache or ExcelPartKind.TimelineCache)) {
+                    ExcelSheet removedSheet = GetWorksheetForPart(part);
                     using (Locking.EnterNoLockScope()) {
                         removedSheet.ApplyTransactionalMutation(_ => {
                             PreparePivotInteractionsForWorksheetRemoval(removedSheet.Name);
@@ -205,45 +185,40 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                sheet.Remove();
+                tab.Remove();
 
-                // Clean up defined names scoped to the removed sheet, and reindex others after the removal
-                var definedNames = wb.DefinedNames;
-                if (definedNames != null) {
-                    foreach (var dn in definedNames.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>().ToList()) {
-                        if (dn.LocalSheetId == null) continue;
-                        uint v = dn.LocalSheetId.Value;
-                        if (v == (uint)removedIdx) {
-                            // Remove names that belonged to the deleted sheet to avoid Excel repair
-                            dn.Remove();
-                        } else if (v > (uint)removedIdx) {
-                            // Shift indices down so names remain attached to the same logical sheet
-                            dn.LocalSheetId = v - 1;
-                        }
+                OfficeXmlNode definedNames = root.Child(TocMarkup, "definedNames");
+                if (definedNames.Exists) {
+                    foreach (OfficeXmlNode name in definedNames.Children(TocMarkup, "definedName").ToList()) {
+                        if (name.UInt32Attribute("localSheetId") is not uint index) continue;
+                        if (index == (uint)removedIndex) name.Remove();
+                        else if (index > (uint)removedIndex) name.SetUInt32Attribute("localSheetId", index - 1U);
                     }
-                    if (!definedNames.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>().Any()) {
-                        wb.DefinedNames = null;
-                    }
+                    if (definedNames.Child(TocMarkup, "definedName").IsNone) definedNames.Remove();
                 }
 
-                // Workbook views name tabs by position: keep them on the same sheets, and off a hidden one.
-                int remainingTabs = all.Count - 1;
-                foreach (var view in wb.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.BookViews>()?.Elements<DocumentFormat.OpenXml.Spreadsheet.WorkbookView>() ?? Enumerable.Empty<DocumentFormat.OpenXml.Spreadsheet.WorkbookView>()) {
-                    if (view.ActiveTab?.Value > (uint)removedIdx) view.ActiveTab = view.ActiveTab.Value - 1;
-                    else if (remainingTabs > 0 && view.ActiveTab?.Value >= (uint)remainingTabs) view.ActiveTab = (uint)(remainingTabs - 1);
-                    if (view.FirstSheet?.Value > (uint)removedIdx) view.FirstSheet = view.FirstSheet.Value - 1;
-                    else if (remainingTabs > 0 && view.FirstSheet?.Value >= (uint)remainingTabs) view.FirstSheet = (uint)(remainingTabs - 1);
+                // Workbook views refer to sheet positions, including any chart sheets.
+                uint remainingTabs = (uint)(tabs.Count - 1);
+                foreach (OfficeXmlNode view in root.Child(TocMarkup, "bookViews").Children(TocMarkup, "workbookView")) {
+                    ReindexViewAfterWorksheetRemoval(view, "activeTab", (uint)removedIndex, remainingTabs);
+                    ReindexViewAfterWorksheetRemoval(view, "firstSheet", (uint)removedIndex, remainingTabs);
                 }
                 MoveActiveTabsOffHiddenSheetsCore();
 
-                _workBookPart.DeletePart(part);
+                workbook.DeletePart(part);
                 foreach (string alias in removedTableAliases) RemoveReservedTableName(alias);
-                CompleteOwnedChartDataSheetRemoval(sheet.Name?.Value ?? sheetName);
+                CompleteOwnedChartDataSheetRemoval(actualName);
                 RemoveUnusedAuthoredQueryConnections(queryConnectionIds);
-                wb.Save();
+                workbook.SaveRoot();
                 MarkSheetCacheDirty();
                 MarkRequiresSavePreflight();
             });
+        }
+
+        private static void ReindexViewAfterWorksheetRemoval(OfficeXmlNode view, string attribute, uint removedIndex, uint remainingTabs) {
+            if (view.UInt32Attribute(attribute) is not uint index) return;
+            if (index > removedIndex) view.SetUInt32Attribute(attribute, index - 1U);
+            else if (remainingTabs > 0U && index >= remainingTabs) view.SetUInt32Attribute(attribute, remainingTabs - 1U);
         }
     }
 }

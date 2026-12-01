@@ -1,3 +1,5 @@
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -46,6 +48,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide linkedTarget = source.AddSlide();
             linkedTarget.AddTitle("Do not export");
             run.SetHyperlink(linkedTarget);
+            using var sound = new MemoryStream(new byte[] { 1, 2, 3 });
+            run.SetClickSound(sound, "Link sound");
             using var destination = new MemoryStream();
 
             source.ExportSlide(0, destination);
@@ -54,11 +58,11 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument exported =
                 PowerPointDocument.Load(destination);
             Assert.Single(exported.Slides);
-            Assert.Empty(exported.Slides[0].SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>());
-            Assert.Single(exported.OpenXmlDocument.PresentationPart!
-                .SlideParts);
-            Assert.Empty(exported.ValidateDocument());
+            using PresentationDocument saved = PresentationDocument.Open(new MemoryStream(destination.ToArray()), false);
+            SlidePart slide = Assert.Single(saved.PresentationPart!.SlideParts);
+            Assert.Empty(slide.Slide!.Descendants<A.HyperlinkOnClick>());
+            Assert.Empty(saved.DataParts);
+            Assert.Empty(new OpenXmlValidator().Validate(saved));
         }
     }
 }

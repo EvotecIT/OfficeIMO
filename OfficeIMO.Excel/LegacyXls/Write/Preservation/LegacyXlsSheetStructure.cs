@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.Utilities;
 

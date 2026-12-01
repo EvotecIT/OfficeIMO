@@ -1,3 +1,5 @@
+using OfficeIMO.Excel.OpenXml;
+
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private const int PendingDefinedNameFormulaMarks = 1;
@@ -89,7 +91,7 @@ namespace OfficeIMO.Excel {
                         edits &= ~PendingDefinedNameFormulaMarks;
                     }
                     if ((edits & PendingWorkbookRootSave) != 0) {
-                        WorkbookRoot.Save();
+                        ExcelPartRef.Workbook(this).SaveRoot();
                         edits &= ~PendingWorkbookRootSave;
                     }
                 } finally {

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
@@ -112,14 +113,18 @@ public sealed class PowerPointNativeColorContextTests {
                 box.FontSize = OfficeLength.Points(12);
                 var paragraph = box.Paragraphs[0];
                 var fill = new A.SolidFill(new A.SchemeColor { Val = slot });
-                if (source == "run") paragraph.Runs[0].Run.RunProperties!.AddChild(fill, true);
+                if (source == "run") paragraph.Runs[0].EditFixtureRunProperties(properties => properties.AddChild(fill, true));
                 else if (source == "paragraph") {
-                    paragraph.Paragraph.ParagraphProperties ??= new A.ParagraphProperties();
-                    paragraph.Paragraph.ParagraphProperties.AddChild(new A.DefaultRunProperties(fill), true);
+                    paragraph.EditFixtureParagraph(markup => {
+                        markup.ParagraphProperties ??= new A.ParagraphProperties();
+                        markup.ParagraphProperties.AddChild(new A.DefaultRunProperties(fill), true);
+                    });
                 } else {
-                    ((P.Shape)box.Element).ShapeStyle = new P.ShapeStyle(
+                    var shape = PowerPointPackageFixture.ReadShapeMarkup(box);
+                    shape.ShapeStyle = new P.ShapeStyle(
                         new A.LineReference { Index = 0U }, new A.FillReference { Index = 0U },
                         new A.EffectReference { Index = 0U }, new A.FontReference(new A.SchemeColor { Val = slot }) { Index = A.FontCollectionIndexValues.Minor });
+                    PowerPointPackageFixture.WriteShapeMarkup(box, shape);
                 }
             }
         }
@@ -127,12 +132,15 @@ public sealed class PowerPointNativeColorContextTests {
         fieldBox.FillColor = OfficeColor.White;
         fieldBox.Paragraphs[0].AddField("Field", "slidenum", null, run => {
             run.FontSize = OfficeLength.Points(12);
-            run.RunProperties!.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }), true);
+            run.EditFixtureRunProperties(properties =>
+                properties.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }), true));
         });
         var mappedBackground = slide.AddTextBox("Mapped background");
         mappedBackground.SetColor(OfficeColor.White).SetFontSize(OfficeLength.Points(12));
-        ((P.Shape)mappedBackground.Element).ShapeProperties!.AddChild(
+        var shapeMarkup = PowerPointPackageFixture.ReadShapeMarkup(mappedBackground);
+        shapeMarkup.ShapeProperties!.AddChild(
             new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Background1 }), true);
+        PowerPointPackageFixture.WriteShapeMarkup(mappedBackground, shapeMarkup);
         SetMap(slide, scope, A.ColorSchemeIndexValues.Accent2);
         using (var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()))) {
             var report = saved.InspectAccessibility(PowerPointAccessibilityOptions.ForProfile(OfficeAccessibilityPolicyProfile.Strict));
@@ -167,18 +175,29 @@ public sealed class PowerPointNativeColorContextTests {
     }
 
     private static void SetMap(PowerPointSlide slide, string scope, A.ColorSchemeIndexValues target) {
-        var layout = slide.SlidePart.SlideLayoutPart!;
-        var master = layout.SlideMasterPart!.SlideMaster;
-        P.ColorMap map = master.ColorMap!;
+        const int p = OfficeXmlNamespaces.PresentationML;
+        var layout = PowerPointPackageFixture.LayoutPart(slide);
+        var master = PowerPointPackageFixture.MasterPart(layout);
+        var previousMap = master.Root.Child(p, "clrMap");
+        var map = new P.ColorMap(System.Text.Encoding.UTF8.GetString(previousMap.OuterXml()));
         map.Accent1 = map.Text1 = map.Background1 = scope is "master" or "slide-master" or "layout-master" ? target : A.ColorSchemeIndexValues.Dark1;
         var nativeOverride = new A.OverrideColorMapping();
         nativeOverride.SetAttributes(map.GetAttributes());
         nativeOverride.Accent1 = nativeOverride.Text1 = nativeOverride.Background1 = target;
-        layout.SlideLayout.ColorMapOverride = scope == "layout" ? new P.ColorMapOverride(nativeOverride)
+        master.Root.InsertBefore(PowerPointPackageFixture.ReadNode(map), previousMap);
+        previousMap.Remove();
+        master.MarkEdited();
+        var layoutOverride = scope == "layout" ? new P.ColorMapOverride((A.OverrideColorMapping)nativeOverride.CloneNode(true))
             : scope == "slide-master" ? new P.ColorMapOverride(BlackMap(map))
             : scope == "layout-master" ? new P.ColorMapOverride(new A.MasterColorMapping()) : null;
-        slide.SlidePart.Slide.ColorMapOverride = scope == "slide" ? new P.ColorMapOverride(nativeOverride)
-            : scope == "slide-master" ? new P.ColorMapOverride(new A.MasterColorMapping()) : null;
+        layout.Root.RemoveChildren(p, "clrMapOvr");
+        if (layoutOverride != null) {
+            var commonSlideData = layout.Root.Child(p, "cSld");
+            layout.Root.InsertBefore(PowerPointPackageFixture.ReadNode(layoutOverride), commonSlideData.NextSibling);
+        }
+        layout.MarkEdited();
+        PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", scope == "slide" ? new P.ColorMapOverride(nativeOverride)
+            : scope == "slide-master" ? new P.ColorMapOverride(new A.MasterColorMapping()) : null);
     }
 
     private static A.OverrideColorMapping BlackMap(P.ColorMap source) {

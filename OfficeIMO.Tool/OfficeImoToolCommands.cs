@@ -2,6 +2,7 @@ using OfficeIMO.Tool.Commands.Access;
 using OfficeIMO.Tool.Commands.Accessibility;
 using OfficeIMO.Tool.Commands.Agent;
 using OfficeIMO.Tool.Commands.Archive;
+using OfficeIMO.Tool.Commands.Configuration;
 using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Tool.Commands.HiddenData;
 using OfficeIMO.Tool.Commands.Html;
@@ -15,6 +16,7 @@ using OfficeIMO.Tool.Commands.Reader;
 using OfficeIMO.Tool.Commands.Tabular;
 using OfficeIMO.Tool.Commands.Workflow;
 using OfficeIMO.Tool.Commands.Yaml;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool;
 
@@ -285,7 +287,8 @@ internal static class OfficeImoToolCommands {
                 new("--format", "Result format: json, ndjson for batches, or text for single operations."),
                 new("--force", "Replace an existing output.")
             ],
-            InputFormats = static () => ConvertRoutes.All().SelectMany(static route => route.SourceExtensions).Append(".pdf").Append(".zip"),
+            InputFormats = static () => ConvertRoutes.All().SelectMany(static route => route.SourceExtensions)
+                .Append(".pdf").Concat(PdfAssemblyOptions.ArchiveSuffixes),
             OutputFormats = static () => ["pdf", "docx", "xlsx", "pptx", "html", "json", "jsonl", "yaml", "toml", "xml", "csv", "tsv", "png", "jpeg", "webp", "tiff", "svg"],
             ResultFormats = ["json", "ndjson", "text"]
         },
@@ -424,6 +427,27 @@ internal static class OfficeImoToolCommands {
             ],
             InputFormats = static () => AccessibilityFormats,
             ResultFormats = ["json", "sarif", "text"]
+        },
+        new() {
+            Id = "config",
+            Title = "Configuration",
+            Summary = "Validate YAML and TOML against JSON Schema and preview or apply JSON patches.",
+            Synopsis = "<command> [options]",
+            Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => ConfigurationCommand.RunAsync(args, writer, error, token)),
+            Help = [ConfigurationCommand.Usage],
+            Subcommands = new Dictionary<string, string> {
+                ["validate"] = "Validate a TOML file or every document in a YAML stream.",
+                ["patch"] = "Preview a JSON Patch or JSON Merge Patch as a unified diff."
+            },
+            KeyOptions = [
+                new("--schema", "Read a local JSON Schema and validate every document."),
+                new("--patch", "Read a JSON Patch from a local file."),
+                new("--merge", "Apply the patch using JSON Merge Patch semantics."),
+                new("--write", "Save the patched file after validation succeeds."),
+                new("--format", "Validation report format: text or json.")
+            ],
+            InputFormats = static () => ["yaml", "yml", "toml"],
+            ResultFormats = ["text", "json"]
         },
         new() {
             Id = "yaml",

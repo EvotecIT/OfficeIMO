@@ -95,15 +95,17 @@ namespace OfficeIMO.Tests {
             }, new ExcelMutationPlanOptions(), cancellation.Token));
             uint originalId = original.SheetElement.SheetId!.Value;
             document.RemoveWorksheet("Original");
-            ExcelSheet replacement = document.AddSheet("Replacement");
+            ExcelSheet replacement = document.AddSheet("Original");
             replacement.Cell(1, 1).SetValue("Replacement");
             Assert.Equal(originalId, replacement.SheetElement.SheetId!.Value);
             document.Save(stream);
 
             Assert.Throws<InvalidOperationException>(() => original.GetTables());
+            Assert.Throws<ArgumentException>(() => original.Name = "Unexpected rename");
+            Assert.Equal("Original", replacement.Name);
             Assert.NotSame(original.DeferredMetadataWorksheetPart, replacement.DeferredMetadataWorksheetPart);
             using var saved = ExcelDocument.Load(stream);
-            Assert.Equal("Replacement", saved["Replacement"].Cell(1, 1).GetValue<string>());
+            Assert.Equal("Replacement", saved["Original"].Cell(1, 1).GetValue<string>());
         }
     }
 }

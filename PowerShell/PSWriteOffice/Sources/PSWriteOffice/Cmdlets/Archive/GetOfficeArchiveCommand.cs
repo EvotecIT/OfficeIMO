@@ -5,13 +5,15 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Archive;
 
-/// <summary>Lists authored archive members or verifies their complete payloads.</summary>
-/// <para>Inventory preserves source order and does not extract files. With Verify, the result records the actual integrity
-/// checks and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</para>
+/// <summary>Lists archive members or runs the available integrity checks on their payloads.</summary>
+/// <para>Inventory preserves source order and does not extract files. With -Verify, the result reports the checks that
+/// passed and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</para>
 /// <para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</para>
 /// <example><summary>Inspect a ZIP and verify one source ordinal.</summary>
 /// <code>Get-OfficeArchive -LiteralPath ./documents.zip
 /// Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</code></example>
+/// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
+/// <inputType type="System.Management.Automation.PSObject">Supply a LiteralPath, FullName, or PSPath property.</inputType>
 [Cmdlet(VerbsCommon.Get, "OfficeArchive")]
 [OutputType(typeof(ArchiveInspectionEntry), typeof(ArchiveMemberVerification))]
 public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
@@ -26,7 +28,9 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public string[] AdditionalVolume { get; set; } = Array.Empty<string>();
 
-    /// <summary>Read and verify member payloads. Use -Ordinal to limit the selection.</summary>
+    /// <summary>Read each selected readable payload in full and run the available integrity checks. Use -Ordinal to limit
+    /// the selection. Inspect IntegrityChecks on each result for the checks that passed. For a plain TAR, Status can be
+    /// Verified with only Structure checks.</summary>
     [Parameter]
     public SwitchParameter Verify { get; set; }
 

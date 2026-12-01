@@ -5,49 +5,52 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>
-    /// Adding slides to a presentation whose SDK package is not open writes the slide part, its layout relationship, the
-    /// slide list entry and its section in the document's package, as <see cref="AddSlide(int, int)"/> does through the SDK.
-    /// </summary>
     public sealed partial class PowerPointDocument {
         private const string SlideMasterRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideMaster";
         private const string SlideLayoutRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideLayout";
 
         // The last number given to a new part of each content type, as the SDK counts them in an open package.
         private Dictionary<string, int>? _packagePartSequence;
+        private bool _continueSlidePartSequenceAfterClear;
+        private HashSet<string>? _reservedClearedSlideTargets;
 
-        private PowerPointSlide? TryAddSlideWithoutSdk(int masterIndex, int layoutIndex) =>
-            TryAddPackageSlides(1, masterIndex, layoutIndex, useBatchRelationshipIds: false, CancellationToken.None)?.FirstOrDefault();
+        private bool _rootedAuthoringTargets;
 
-        // The completed part of a batch stays in the package if cancellation or unsupported section markup
-        // prevents the next slide from being added. The caller can finish an unsupported batch through the SDK.
-        private List<PowerPointSlide>? TryAddPackageSlides(int count, int masterIndex, int layoutIndex,
+        internal bool UsesRootedAuthoringTargets => _rootedAuthoringTargets;
+
+        private List<PowerPointSlide> AddPackageSlides(int count, int masterIndex, int layoutIndex,
             bool useBatchRelationshipIds, CancellationToken cancellationToken) {
-            if (GetPackage(edit: true) is not { } package) return null;
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation does not have an editable package.");
+            bool rootedTargets = useBatchRelationshipIds || _rootedAuthoringTargets || _baseTheme != null && !ReferenceEquals(_baseTheme, OfficeTheme.Default);
 
-            PackageSlideList? slides;
+            PackageSlideList slides;
             string layout;
-            List<uint>? ids;
+            List<uint> ids;
             OfficeXmlTree mainRelationships;
             try {
-                slides = PackageSlideList.Read(package);
-                if (slides == null) return null;
+                slides = PackageSlideList.Read(package)
+                    ?? throw new InvalidDataException("The presentation's slide relationships could not be read.");
                 List<string> masters = RelatedParts(package, slides.Main, SlideMasterRelationshipType);
-                if (masterIndex < 0 || masterIndex >= masters.Count) return null;
+                ArgumentOutOfRangeException.ThrowIfNegative(masterIndex);
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(masterIndex, masters.Count);
                 List<string> layouts = RelatedParts(package, masters[masterIndex], SlideLayoutRelationshipType);
-                if (layoutIndex < 0 || layoutIndex >= layouts.Count) return null;
+                ArgumentOutOfRangeException.ThrowIfNegative(layoutIndex);
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(layoutIndex, layouts.Count);
                 layout = layouts[layoutIndex];
-                ids = slides.ReadIds();
-                if (ids == null) return null;
+                ids = slides.ReadIds() ?? throw new InvalidDataException("The presentation contains an invalid slide ID.");
                 mainRelationships = package.GetRelationships(slides.Main);
-            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
-                return null;
+            } catch (XmlException exception) {
+                throw new InvalidDataException("The presentation's slide list or layout relationships could not be read.", exception);
             }
 
             uint maxId = ids.Count == 0 ? 255U : Math.Max(255U, ids.Max());
-            if (maxId >= 2147483647U || (ulong)maxId + (uint)count > 2147483647U) return null;
+            if (maxId >= 2147483647U || (ulong)maxId + (uint)count > 2147483647U) {
+                throw new InvalidOperationException(maxId >= 2147483647U
+                    ? "The presentation has exhausted the supported slide ID range."
+                    : "The requested slides exceed the supported slide ID range.");
+            }
             OfficeXmlTree presentation = slides.Presentation;
-            if (useBatchRelationshipIds && presentation.HasCommentsOrInstructions()) return null;
             int p14 = package.Namespaces.GetId(PowerPointTreeSections.P14Namespace);
             HashSet<string> used = ReadPackageRelationshipIds(mainRelationships);
             if (useBatchRelationshipIds) {
@@ -55,14 +58,16 @@ namespace OfficeIMO.PowerPoint {
             }
             long relationshipCursor = useBatchRelationshipIds ? 1 : _slideRelationshipSearchStart;
             string pathPrefix = slides.Main.Substring(0, slides.Main.LastIndexOf('/') + 1) + "slides/slide";
-            // The SDK starts with the slide parts present when it opens the package.
-            int batchPartSequence = useBatchRelationshipIds ? package.CountParts(SlideContentType, includeDeleted: false) : 0;
+            HashSet<string>? reserved = ClearedSlideTargetReservations(package, slides);
+            // A batch starts from the live parts, unless a clear retained the original slide numbering.
+            bool useBatchPartSequence = useBatchRelationshipIds && !_continueSlidePartSequenceAfterClear;
+            int batchPartSequence = useBatchPartSequence ? package.CountParts(SlideContentType, includeDeleted: false) : 0;
             var added = new List<PowerPointSlide>(count);
             try {
                 for (int index = 0; index < count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    string partName = useBatchRelationshipIds
-                        ? NextFreePartName(package, pathPrefix, ".xml", ref batchPartSequence)
+                    string partName = useBatchPartSequence
+                        ? NextFreePartName(package, pathPrefix, ".xml", ref batchPartSequence, reserved)
                         : NextPartName(package, SlideContentType, pathPrefix, ".xml");
                     string partRelationships = OfficeOpcPartNames.GetRelationshipsPartName(partName);
                     if (package.PartExists(partRelationships)) {
@@ -71,14 +76,12 @@ namespace OfficeIMO.PowerPoint {
 
                     uint id = maxId + (uint)index + 1U;
                     ids.Add(id);
-                    if (!PowerPointTreeSections.TryPlanAdded(presentation, p14, ids, ids.Count - 1, out PowerPointTreeSections.Plan? sections, out int sectionEntry)) {
-                        ids.RemoveAt(ids.Count - 1);
-                        break;
-                    }
+                    bool plannedSections = PowerPointTreeSections.TryPlanAdded(presentation, p14, ids, ids.Count - 1,
+                        out PowerPointTreeSections.Plan? sections, out int sectionEntry);
 
                     string relationship = ReserveSlideRelationshipId(used, ref relationshipCursor);
-                    string layoutTarget = useBatchRelationshipIds ? layout : OfficeOpcPartNames.GetRelativeTarget(partName, layout);
-                    string slideTarget = useBatchRelationshipIds ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName);
+                    string layoutTarget = rootedTargets ? layout : OfficeOpcPartNames.GetRelativeTarget(partName, layout);
+                    string slideTarget = rootedTargets ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName);
                     bool createdSlide = false;
                     bool linkedSlide = false;
                     int entry = OfficeXmlTree.NoNode;
@@ -87,15 +90,18 @@ namespace OfficeIMO.PowerPoint {
                         createdSlide = true;
                         WriteBlankSlide(slideMarkup);
                         package.AddRelationship(partName, SlideLayoutRelationshipType, layoutTarget, id: "rId1");
-                        package.AddRelationship(slides.Main, PowerPointPartRef.SlideRelationshipType, slideTarget, id: relationship);
+                        package.AddRelationship(slides.Main, slides.SlideRelationshipType, slideTarget, id: relationship);
                         linkedSlide = true;
 
-                        int list = new PPresentationView(presentation, presentation.Root).GetOrAddSldIdLst().Node;
-                        entry = Append(presentation, list, OfficeXmlNamespaces.PresentationML, "sldId");
-                        presentation.SetAttribute(entry, OfficeXmlNamespaces.None, "id", id.ToString(CultureInfo.InvariantCulture));
-                        presentation.SetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", relationship);
+                        int list = slides.GetOrCreateList();
+                        entry = slides.CreateSlideId(id, relationship);
+                        OfficeXmlNode tail = PowerPointSlide.FindTerminalExtension(new OfficeXmlNode(presentation, list), OfficeXmlNamespaces.PresentationML);
+                        presentation.InsertAfterAdjacentMarkup(list, entry, tail.Exists ? tail.Node : OfficeXmlTree.NoNode);
+                        if (!plannedSections) AssignSlideToNearestSection(id, ids.Count - 1);
                     } catch {
-                        if (entry != OfficeXmlTree.NoNode) presentation.Remove(entry);
+                        if (entry != OfficeXmlTree.NoNode && presentation.ParentOf(entry) != OfficeXmlTree.NoNode) {
+                            presentation.RemoveKeepingAdjacentMarkup(entry);
+                        }
                         if (sectionEntry != OfficeXmlTree.NoNode) presentation.Remove(sectionEntry);
                         if (linkedSlide) mainRelationships.Remove(FindRelationship(mainRelationships, relationship));
                         if (createdSlide) {
@@ -212,9 +218,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The next free rIdN of the presentation part, searched from where the last search stopped.
-        private string NextPresentationRelationshipId(OfficeXmlTree relationships) =>
-            ReserveSlideRelationshipId(ReadPackageRelationshipIds(relationships), ref _slideRelationshipSearchStart);
-
         private static HashSet<string> ReadPackageRelationshipIds(OfficeXmlTree relationships) {
             var used = new HashSet<string>(StringComparer.Ordinal);
             for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
@@ -226,20 +229,23 @@ namespace OfficeIMO.PowerPoint {
 
         // The SDK's name for a new part. It numbers the parts of a content type on from how many the package had when it
         // opened, skipping names in use; a deleted part's name is free again.
-        private string NextPartName(OfficeOpcEditablePackage package, string contentType, string prefix, string extension) {
+        private string NextPartName(OfficeOpcEditablePackage package, string contentType, string prefix, string extension,
+            int? existingPartCount = null) {
             _packagePartSequence ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            if (!_packagePartSequence.TryGetValue(contentType, out int sequence)) sequence = package.CountParts(contentType);
-            string name = NextFreePartName(package, prefix, extension, ref sequence);
+            if (!_packagePartSequence.TryGetValue(contentType, out int sequence)) sequence = existingPartCount ?? package.CountParts(contentType);
+            string name = NextFreePartName(package, prefix, extension, ref sequence,
+                contentType == SlideContentType ? _reservedClearedSlideTargets : null);
             _packagePartSequence[contentType] = sequence;
             return name;
         }
 
-        private static string NextFreePartName(OfficeOpcEditablePackage package, string prefix, string extension, ref int sequence) {
+        private static string NextFreePartName(OfficeOpcEditablePackage package, string prefix, string extension, ref int sequence,
+            HashSet<string>? reserved = null) {
             string name;
             do {
                 sequence++;
                 name = prefix + sequence.ToString(CultureInfo.InvariantCulture) + extension;
-            } while (package.PartExists(name));
+            } while (package.PartExists(name) || reserved?.Contains(PartIdentity(name)) == true);
             return name;
         }
 

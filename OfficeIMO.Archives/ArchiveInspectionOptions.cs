@@ -10,6 +10,8 @@ public sealed class ArchiveInspectionOptions {
     /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
+    /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
+    public string? SevenZipPassword { get; set; }
     /// <summary>Apply ZIP expansion limits to selected reads. By default the inventory also checks all declared
     /// member sizes against <see cref="MaxEntryBytes"/> and their sum against <see cref="MaxExpandedBytes"/>.
     /// Input size and entry count limits apply at inventory time in either mode.</summary>
@@ -20,6 +22,12 @@ public sealed class ArchiveInspectionOptions {
     /// <summary>Apply <see cref="MaxEntryBytes"/> to selected TAR members instead of all inventory entries.
     /// The aggregate declared size and compressed-wrapper expansion still count towards their limits.</summary>
     public bool DeferTarEntrySizeLimitUntilRead { get; set; }
+    /// <summary>Apply <see cref="MaxEntryBytes"/> to selected RAR5 members instead of all inventory entries.
+    /// The aggregate declared size and the work and expansion of required solid predecessors still count towards their limits.</summary>
+    public bool DeferRar5EntrySizeLimitUntilRead { get; set; }
+    internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; set; }
+    /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
+    public int MaxSevenZipPrefixBytes { get; set; }
 
     /// <summary>Maximum decoder history or block capacity for RAR5, Zstandard, xz, lzip, LZ4 and bzip2. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.

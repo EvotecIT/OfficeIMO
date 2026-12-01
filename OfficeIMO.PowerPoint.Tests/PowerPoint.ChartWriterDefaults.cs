@@ -13,7 +13,7 @@ public class PowerPointChartWriterDefaultsTests {
         var chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Sales", new[] { 1d, 2d }, null, OfficeColor.Parse("#156082")) }));
-        C.BarChartSeries series = presentation.Slides[0].SlidePart.ChartParts.Single().ChartSpace!
+        C.BarChartSeries series = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.BarChartSeries>().Single();
         Assert.Null(series.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>());
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
@@ -25,10 +25,11 @@ public class PowerPointChartWriterDefaultsTests {
         using var presentation = PowerPointDocument.Create();
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Doughnut,
             new OfficeChartData(new[] { "Direct", "Partner" }, new[] { new OfficeSeries("Share", new[] { 60d, 40d }) }));
-        C.DoughnutChart doughnut = presentation.Slides[0].SlidePart.ChartParts.Single().ChartSpace!
+        C.DoughnutChart doughnut = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.DoughnutChart>().Single();
         Assert.True(doughnut.GetFirstChild<C.VaryColors>()!.Val!.Value);
         chart.SetSeriesFillColor(0, OfficeColor.Parse("156082"));
+        doughnut = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.DoughnutChart>().Single();
         // A series fill colours every slice in PowerPoint; c:varyColors must agree for other readers.
         Assert.False(doughnut.GetFirstChild<C.VaryColors>()!.Val!.Value);
     }

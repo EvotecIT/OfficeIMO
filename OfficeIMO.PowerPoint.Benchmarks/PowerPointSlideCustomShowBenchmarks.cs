@@ -1,7 +1,6 @@
 using BenchmarkDotNet.Attributes;
 using DocumentFormat.OpenXml.Packaging;
-using A = DocumentFormat.OpenXml.Drawing;
-using P = DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint.Benchmarks;
 
@@ -27,9 +26,10 @@ public class PowerPointSlideCustomShowBenchmarks {
             !mixed.Slides.SequenceEqual(new[] { document.Slides[0], document.Slides[8] })) {
             throw new InvalidOperationException("The saved fixture did not prune the custom-show slide sequences.");
         }
-        SlidePart first = document.Slides[0].SlidePart;
+        using var package = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+        SlidePart first = package.PresentationPart!.SlideParts.Single(part => part.Uri.OriginalString == document.Slides[0].PartRef.Name);
         if (first.HyperlinkRelationships.Any(edge => edge.Id == "rIdPrunedShow") ||
-            first.Slide!.Descendants<A.HyperlinkType>().Any(link => link.Action?.Value == "ppaction://customshow?id=2")) {
+            first.Slide!.Descendants<DocumentFormat.OpenXml.Drawing.HyperlinkType>().Any(link => link.Action?.Value == "ppaction://customshow?id=2")) {
             throw new InvalidOperationException("The saved fixture retained a link to the emptied show.");
         }
     }
@@ -63,14 +63,12 @@ public class PowerPointSlideCustomShowBenchmarks {
         PowerPointCustomShow dated = document.AddCustomShow(datedName,
             linked ? new[] { removed, removed } : new[] { removed, last, removed });
         if (!linked) return;
-        SlidePart part = slides[0].SlidePart;
-        part.AddHyperlinkRelationship(new Uri("https://example.test/pruned-show"), true, "rIdPrunedShow");
+        const string id = "rIdPrunedShow";
+        document.EditablePackage!.AddRelationship(slides[0].PartRef.Name, PowerPointPartRef.HyperlinkRelationshipType,
+            "https://example.test/pruned-show", external: true, id: id);
         PowerPointAutoShape rectangle = slides[0].AddRectangle(OfficeLength.Points(10), OfficeLength.Points(20),
             OfficeLength.Points(100), OfficeLength.Points(40));
-        var shape = (P.Shape)rectangle.Element;
-        shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Append(new A.HyperlinkOnClick {
-            Id = "rIdPrunedShow",
-            Action = "ppaction://customshow?id=" + dated.Id
-        });
+        PowerPointCustomShowRemovalBenchmarks.AppendFixtureAction(rectangle, id, dated);
+        slides[0].PartRef.MarkEdited();
     }
 }

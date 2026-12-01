@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -13,14 +13,15 @@ namespace OfficeIMO.Excel {
             if (groups == null || groups.Count == 0) throw new ArgumentException("At least one group is required.", nameof(groups));
             ExcelPivotGroupingInfo? createdGrouping = null;
             WriteLockWorksheetPreparationOnly(() => {
-                PivotTablePart part = _worksheetPart.PivotTableParts.FirstOrDefault(p =>
-                    string.Equals(p.ReadPivotTableDefinitionXml()?.Name, pivotTableName, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(pivotTableName));
-                PivotXml.PivotTableDefinition definition = part.ReadPivotTableDefinitionXml()!;
-                PivotXml.PivotCacheDefinition cache = part.PivotTableCacheDefinitionPart?.ReadPivotCacheDefinitionXml()
+                ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).FirstOrDefault(p =>
+                    string.Equals(p.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name, pivotTableName, StringComparison.OrdinalIgnoreCase));
+                if (part.IsNone) throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(pivotTableName));
+                PivotXml.PivotTableDefinition definition = part.ReadPivotXml<PivotXml.PivotTableDefinition>()!;
+                ExcelPartRef cachePart = part.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition);
+                PivotXml.PivotCacheDefinition cache = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()
                     ?? throw new InvalidOperationException("The pivot cache is missing.");
-                if (WorkbookPartRoot.WorksheetParts.SelectMany(sheet => sheet.PivotTableParts)
-                    .Count(pivot => ReferenceEquals(pivot.PivotTableCacheDefinitionPart, part.PivotTableCacheDefinitionPart)) != 1)
+                if (ExcelPartRef.WorksheetParts(_excelDocument).SelectMany(sheet => sheet.PartsOfKind(ExcelPartKind.Pivot))
+                    .Count(pivot => pivot.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition) == cachePart) != 1)
                     throw new NotSupportedException("Manual grouping requires an unshared pivot cache.");
                 PivotXml.CacheField[] fields = cache.CacheFields?.Elements<PivotXml.CacheField>().ToArray() ?? Array.Empty<PivotXml.CacheField>();
                 PivotXml.PivotField[] pivotFields = definition.PivotFields?.Elements<PivotXml.PivotField>().ToArray() ?? Array.Empty<PivotXml.PivotField>();

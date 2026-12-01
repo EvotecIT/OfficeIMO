@@ -26,20 +26,23 @@ public sealed class PowerPointChartPointStylesTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Line,
             Data(OfficeChartType.Line, new OfficeChartPointStyle?[] { null, null, null }));
-        LineChartSeries series = presentation.Slides.Single().SlidePart.ChartParts.Single()
-            .ChartSpace!.Descendants<LineChartSeries>().Single();
+        var markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        LineChartSeries series = markup.Descendants<LineChartSeries>().Single();
         var point = new DataPoint(new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 0U },
             new Marker(new ChartShapeProperties(new SolidFill(new RgbColorModelHex { Val = "0000FF" }))),
             new ChartShapeProperties(new SolidFill(new RgbColorModelHex { Val = "FF0000" })));
         point.ChartShapeProperties!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "bwMode", "", "black"));
         point.Marker!.ChartShapeProperties!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "bwMode", "", "gray"));
         series.AddChild(point, true);
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
 
         chart.SetDataPointStyle(0, 0, new OfficeChartPointStyle(OfficeColor.FromRgb(0, 128, 0)));
+        point = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<DataPoint>().Single();
         Assert.Null(point.ChartShapeProperties?.GetFirstChild<SolidFill>());
         Assert.Equal("008000", point.Marker!.ChartShapeProperties!.GetFirstChild<SolidFill>()!
             .GetFirstChild<RgbColorModelHex>()!.Val!.Value);
         chart.SetDataPointStyle(0, 0, null);
+        point = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<DataPoint>().Single();
         Assert.Null(point.ChartShapeProperties?.GetFirstChild<SolidFill>());
         Assert.Null(point.Marker?.ChartShapeProperties?.GetFirstChild<SolidFill>());
         Assert.Equal("black", point.ChartShapeProperties!.GetAttribute("bwMode", "").Value);

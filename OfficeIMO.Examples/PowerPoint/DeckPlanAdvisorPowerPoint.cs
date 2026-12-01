@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 
 namespace OfficeIMO.Examples.PowerPoint {

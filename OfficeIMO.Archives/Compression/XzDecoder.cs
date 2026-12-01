@@ -4,12 +4,14 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives.Compression;
 
-/// <summary>Decodes .xz files (The .xz File Format 1.2.1): streams, blocks with LZMA2 and the delta filter, integrity
-/// checks, the index and stream padding.</summary>
+/// <summary>Decodes .xz streams with LZMA2, Delta and supported branch filters, and verifies block checks and indexes.</summary>
 internal sealed class XzDecoder {
     internal const string FormatName = "xz";
     private static readonly byte[] HeaderMagic = { 0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00 };
     private const int FilterDelta = 0x03;
+    private const int FilterX86 = 0x04;
+    private const int FilterArm = 0x07;
+    private const int FilterArm64 = 0x0A;
     private const int FilterLzma2 = 0x21;
 
     private readonly Stream _source;
@@ -154,7 +156,7 @@ internal sealed class XzDecoder {
         if ((flags & 0x80) != 0)
             declaredUncompressed = ReadVarint(_buffer, ref position, headerSize - 4, blockOffset, "the block uncompressed size");
 
-        var deltaDistances = new List<int>();
+        var filters = new List<XzBlockFilter>(filterCount - 1);
         uint dictionary = 0;
         for (int filter = 0; filter < filterCount; filter++) {
             long filterOffset = blockOffset + position;
@@ -170,7 +172,20 @@ internal sealed class XzDecoder {
             } else if (id == FilterDelta) {
                 if (last) throw Corrupt(filterOffset, "an LZMA2 filter last in the chain");
                 if (propertiesSize != 1) throw Corrupt(filterOffset, "one delta filter property byte");
-                deltaDistances.Add(_buffer[position] + 1);
+                filters.Add(new XzBlockFilter(_buffer[position] + 1));
+            } else if (id is FilterX86 or FilterArm or FilterArm64) {
+                if (last) throw Corrupt(filterOffset, "an LZMA2 filter last in the chain");
+                if (propertiesSize is not (0 or 4))
+                    throw Corrupt(filterOffset, "empty branch filter properties or a four-byte start offset");
+                uint start = propertiesSize == 0 ? 0 : ReadUInt32(_buffer, position);
+                if (id != FilterX86 && (start & 3) != 0)
+                    throw Corrupt(filterOffset, "a four-byte aligned branch filter start offset");
+                BranchFilterKind kind = id switch {
+                    FilterX86 => BranchFilterKind.X86,
+                    FilterArm => BranchFilterKind.Arm,
+                    _ => BranchFilterKind.Arm64
+                };
+                filters.Add(new XzBlockFilter(kind, start));
             } else if (id is >= 0x04 and <= 0x0B) {
                 throw new NotSupportedException($"xz branch/call/jump filter 0x{id:x2} is unsupported.");
             } else {
@@ -189,7 +204,7 @@ internal sealed class XzDecoder {
         long remaining = _source.Length - _source.Position;
         if (declaredCompressed > remaining)
             throw Corrupt(dataOffset, $"{declaredCompressed} bytes of compressed block data as declared, found {remaining}");
-        using var sink = new XzBlockSink(_destination, check, deltaDistances, _settings, _total, declaredUncompressed, () => Corrupt(dataOffset,
+        using var sink = new XzBlockSink(_destination, check, filters, _settings, _total, declaredUncompressed, () => Corrupt(dataOffset,
             $"no more than the declared {declaredUncompressed} uncompressed bytes in the block"));
         var decoder = LzmaFolderDecoder.CreateStreaming(dictionary, sink, _settings.Budget);
         // A declared compressed size bounds what LZMA2 may read, so a block cannot consume the bytes that follow it.
@@ -210,6 +225,7 @@ internal sealed class XzDecoder {
         if (declaredUncompressed >= 0 && uncompressed != declaredUncompressed)
             throw Corrupt(dataOffset, $"{declaredUncompressed} uncompressed bytes as declared, not {uncompressed}");
 
+        sink.FinishFilters();
         long paddingOffset = Offset;
         int padding = (int)((4 - (headerSize + compressed) % 4) % 4);
         ReadExact(_buffer, padding, paddingOffset, "block padding");
@@ -311,7 +327,7 @@ internal sealed class XzDecoder {
         (uint)(data[offset] | data[offset + 1] << 8 | data[offset + 2] << 16 | data[offset + 3] << 24);
 }
 
-/// <summary>Writes one block's output through the optional delta filter and its integrity check.</summary>
+/// <summary>Writes one block's output through its inverse filters and integrity check.</summary>
 internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     private readonly Stream _destination;
     private readonly XzCheck _check;
@@ -319,14 +335,13 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     private readonly long _before;
     private readonly long _declared;
     private readonly Func<Exception> _overrun;
-    // Delta filters in chain order; decoding applies the last one first, each with its own 256-byte history.
-    private readonly DeltaFilter[] _deltaFilters;
-    private byte[] _filtered = Array.Empty<byte>();
+    private readonly Action<byte[], int, int> _writeFiltered;
+    private readonly Action?[] _finishFilters;
     private uint _crc32 = OfficePngCrc32.Begin();
     private ulong _crc64 = Crc64.Begin();
     private readonly IncrementalHash? _sha256;
 
-    internal XzBlockSink(Stream destination, XzCheck check, IReadOnlyList<int> deltaDistances, CompressedStreamSettings settings, long before,
+    internal XzBlockSink(Stream destination, XzCheck check, IReadOnlyList<XzBlockFilter> filters, CompressedStreamSettings settings, long before,
         long declared, Func<Exception> overrun) {
         _destination = destination;
         _check = check;
@@ -334,7 +349,11 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
         _before = before;
         _declared = declared;
         _overrun = overrun;
-        _deltaFilters = deltaDistances.Select(distance => new DeltaFilter(distance)).ToArray();
+        _writeFiltered = Publish;
+        // Wrap in encoding order so the last listed filter receives LZMA2 output first.
+        _finishFilters = filters.Count == 0 ? Array.Empty<Action?>() : new Action?[filters.Count];
+        for (int index = 0; index < filters.Count; index++)
+            _writeFiltered = filters[index].Connect(_writeFiltered, out _finishFilters[index]);
         if (check == XzCheck.Sha256) _sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     }
 
@@ -347,31 +366,22 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     }
 
     protected override void Consume(byte[] buffer, int offset, int count) {
-        // Nothing is published or charged once cancellation has arrived, including the final flush after the end marker.
         _settings.CancellationToken.ThrowIfCancellationRequested();
-        // Decode work and expansion were charged as the bytes were decoded; publishing selects them.
-        _settings.Select?.Invoke(count);
-        if (_deltaFilters.Length == 0) {
-            Publish(buffer, offset, count);
-            return;
-        }
+        if (_finishFilters.Length != 0) _settings.Budget.Charge(0, (long)_finishFilters.Length * count);
+        _writeFiltered(buffer, offset, count);
+    }
 
-        // Keep the decoder's history intact and filter through a fixed-size working buffer.
-        const int FilterBufferSize = 64 * 1024;
-        if (_filtered.Length == 0) _filtered = new byte[FilterBufferSize];
-        while (count > 0) {
-            _settings.CancellationToken.ThrowIfCancellationRequested();
-            int chunk = Math.Min(count, _filtered.Length);
-            _deltaFilters[_deltaFilters.Length - 1].Decode(buffer, offset, _filtered, 0, chunk);
-            for (int filter = _deltaFilters.Length - 2; filter >= 0; filter--)
-                _deltaFilters[filter].Decode(_filtered, 0, _filtered, 0, chunk);
-            Publish(_filtered, 0, chunk);
-            offset += chunk;
-            count -= chunk;
-        }
+    internal void FinishFilters() {
+        _settings.CancellationToken.ThrowIfCancellationRequested();
+        // A stage can emit into the next stage when it finishes. Drain in decoding order.
+        for (int index = _finishFilters.Length - 1; index >= 0; index--)
+            _finishFilters[index]?.Invoke();
     }
 
     private void Publish(byte[] buffer, int offset, int count) {
+        _settings.CancellationToken.ThrowIfCancellationRequested();
+        // LZMA2 already charged expansion. Charge selection for the bytes emitted after filtering.
+        _settings.Select?.Invoke(count);
         switch (_check) {
             case XzCheck.Crc32:
                 _crc32 = OfficePngCrc32.Append(_crc32, buffer, offset, count);

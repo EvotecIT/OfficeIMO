@@ -38,11 +38,12 @@ public sealed class PowerPointChartPhysicalLengthsTests {
                     ShowLeaderLines = true,
                     LeaderLineWidth = OfficeLength.Emus(9526)
                 });
-            var native = presentation.Slides[0].SlidePart.ChartParts.Single().ChartSpace;
+            var native = PowerPointPackageFixture.ReadChartSpace(chart);
             var series = native.Descendants<C.LineChartSeries>().Single();
             var outline = series.ChartShapeProperties!.GetFirstChild<A.Outline>()!;
             outline.CapType = A.LineCapValues.Round;
             outline.Append(new A.PresetDash { Val = A.PresetLineDashValues.Dash });
+            PowerPointPackageFixture.WriteChartSpace(chart, native);
             presentation.Save(bytes);
         }
 
@@ -102,7 +103,7 @@ public sealed class PowerPointChartPhysicalLengthsTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, OfficeLength.Zero));
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetSeriesMarker("Revenue", OfficeChartMarkerShape.Circle, OfficeLength.Points(73)));
         chart.SetTitleTextStyle(fontSize: null).SetSeriesLineColor(0, OfficeColor.Parse("123456"), OfficeLength.Zero);
-        var outline = presentation.Slides[0].SlidePart.ChartParts.Single().ChartSpace
+        var outline = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.LineChartSeries>().Single().ChartShapeProperties!.GetFirstChild<A.Outline>()!;
         Assert.Equal(0, outline.Width!.Value);
     }

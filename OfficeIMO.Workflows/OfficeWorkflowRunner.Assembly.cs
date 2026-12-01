@@ -390,7 +390,7 @@ public sealed partial class OfficeWorkflowRunner {
             string name = request.SourceStreams.TryGetValue(path, out OfficeWorkflowStreamInput? stream) ? stream.Name : Path.GetFileName(path);
             if (IsAssemblyArchive(name)) {
                 archiveIndex++;
-                ExpandArchive(path, name, origin, archiveIndex, physicalRoot);
+                ExpandArchive(path, name, origin, archiveIndex, physicalRoot, discovered);
                 return;
             }
             if (!TryClassifyAssemblySource(path, out AssemblySourceKind kind, out OfficeWorkflowRoute? route)) {
@@ -400,7 +400,7 @@ public sealed partial class OfficeWorkflowRunner {
             Add(CaptureSource(path, origin, name, kind, route, physicalRoot, dependencySnapshots));
         }
 
-        void ExpandArchive(string archivePath, string archiveName, string origin, int index, string physicalRoot) {
+        void ExpandArchive(string archivePath, string archiveName, string origin, int index, string physicalRoot, bool discovered) {
             using FileStream archiveStream = OfficeWorkflowPathIdentity.OpenRegularFileForRead(
                 archivePath,
                 physicalRoot,
@@ -414,7 +414,7 @@ public sealed partial class OfficeWorkflowRunner {
             using ArchiveInspection archive = OpenBundle();
             bool compressedTar = archive.Format is ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz
                 or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4 or ArchiveFormat.TarBZip2;
-            if (!compressedTar && archive.Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar5 or ArchiveFormat.SevenZip or ArchiveFormat.Tar))
+            if (!compressedTar && archive.Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar5 or ArchiveFormat.RarLegacy or ArchiveFormat.SevenZip or ArchiveFormat.Tar))
                 throw new NotSupportedException("The selected document bundle format is not supported.");
             if (archive.Entries.Count > remainingDiscoveryCapacity) throw DiscoveryLimit();
             discoveredEntryCount = checked(discoveredEntryCount + archive.Entries.Count);
@@ -449,6 +449,9 @@ public sealed partial class OfficeWorkflowRunner {
                 if (!isAssemblySource && !isPotentialHtmlDependency) continue;
                 if (entry.Kind != ArchiveEntryKind.File)
                     throw new InvalidDataException("An assembly archive entry is a link or other special member: " + path);
+                if (archive.Format == ArchiveFormat.RarLegacy && discovered && request.Options.IgnoreDiscoveredUnsupportedFiles &&
+                    entry.Diagnostic?.Code is "RAR_LEGACY_COMPRESSION" or "RAR_LEGACY_STORED_VERSION")
+                    continue;
                 if (entry.Length > request.Options.MaximumArchiveEntryBytes)
                     throw new InvalidDataException("An archive entry exceeds the configured uncompressed-size limit.");
                 if (entry.FolderCompressedBytes is long packedFolder) CheckRatio(entry.FolderExpandedBytes!.Value, packedFolder);
@@ -520,6 +523,8 @@ public sealed partial class OfficeWorkflowRunner {
                         ZipLegacyCodePage = 65001, DeferZipExpansionLimitsUntilRead = true,
                         DeferSevenZipEntrySizeLimitUntilRead = true,
                         DeferTarEntrySizeLimitUntilRead = true,
+                        DeferRar5EntrySizeLimitUntilRead = true,
+                        DeferRarLegacyEntrySizeLimitUntilRead = discovered && request.Options.IgnoreDiscoveredUnsupportedFiles,
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);

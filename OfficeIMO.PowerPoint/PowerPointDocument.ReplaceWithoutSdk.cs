@@ -49,11 +49,9 @@ namespace OfficeIMO.PowerPoint {
             PackageSlideList.Read(package)?.Entries.Select(entry => entry.Part).ToList();
 
         /// <summary>
-        /// Writes pending edits into the package bytes, so whatever reads them next sees them. With
-        /// <paramref name="keepPackage"/> the package stays open, so slides and shapes read from it keep working;
-        /// otherwise it is closed, as before the SDK opens the bytes.
+        /// Writes pending edits into the package bytes while retaining the editable package used by existing handles.
         /// </summary>
-        private void CommitPendingEdits(bool keepPackage = false) {
+        private void CommitPendingEdits() {
             OfficeOpcEditablePackage? pending = _pendingPackage;
             if (pending == null) return;
             if (_pendingEdits) {
@@ -63,7 +61,6 @@ namespace OfficeIMO.PowerPoint {
                 // Cleared only once the edited bytes are in place, so a failed write leaves the edits pending.
                 _pendingEdits = false;
             }
-            if (!keepPackage) ReleasePendingPackage();
         }
 
         /// <summary>Drops pending edits without writing them, when the document closes.</summary>
@@ -92,6 +89,9 @@ namespace OfficeIMO.PowerPoint {
             _pendingRelationships = null;
             _classicCommentReadPackage = null;
             _classicCommentAuthors = null;
+#if NET8_0
+            _assembledRelationshipParts = null;
+#endif
             ResetClassicCommentAddValidation();
             Stream? source = _pendingSource;
             _pendingSource = null;

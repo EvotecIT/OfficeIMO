@@ -2,8 +2,10 @@ using System.Runtime.CompilerServices;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+#if !OFFICEIMO_OWNED_CHARTS
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
+#endif
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -39,8 +41,10 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
     /// <summary>The chart part whose root is <paramref name="space"/>, or null when it is not a part's chart space root.</summary>
     internal static IOfficeChartPart? ChartPartOfSpace(OfficeXmlNode space) {
         if (!space.Is(NsC, "chartSpace") || !space.Parent.IsNone) return null;
+#if !OFFICEIMO_OWNED_CHARTS
         if (space.SdkElement is { } element)
             return OfficeSdkXml.PartOf(element) is DocumentFormat.OpenXml.Packaging.ChartPart part ? new OfficeSdkChartPart(part) : null;
+#endif
         if (space.Tree is { } tree && space.Node == tree.Root && TreeChartParts.TryGetValue(tree, out IOfficeChartPart? held)) return held;
         return null;
     }
@@ -241,9 +245,11 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             throw new NotSupportedException("The chart text typeface cannot be projected without a resolved font scheme.");
     }
 
+#if !OFFICEIMO_OWNED_CHARTS
     // SDK callers
     internal static NativeText ReadNativeText(C.Chart chart, DocumentFormat.OpenXml.OpenXmlElement? owner, A.ColorScheme? scheme, bool allowMultiline = false) =>
         ReadNativeText(OfficeXmlNode.FromSdk(chart), OfficeXmlNode.FromSdk(owner), OfficeXmlNode.FromSdk(scheme), allowMultiline);
     internal static NativeText ReadUniformNativeText(C.Chart chart, IEnumerable<DocumentFormat.OpenXml.OpenXmlElement> owners, A.ColorScheme? scheme, bool allowMultiline = false) =>
         ReadUniformNativeText(OfficeXmlNode.FromSdk(chart), owners.Select(owner => OfficeXmlNode.FromSdk(owner)), OfficeXmlNode.FromSdk(scheme), allowMultiline);
+#endif
 }

@@ -136,14 +136,14 @@ public sealed partial class OpmlDocument {
             model.Structure, options.MaxStructureDepth, options.MaxStructureNodes);
         ILookup<string, OfficeDocumentModelNode> structureNodesById = structureNodes
             .Where(node => !string.IsNullOrEmpty(node.Id)).ToLookup(node => node.Id, StringComparer.Ordinal);
-        ILookup<string, OfficeDocumentModelBlock> blocksById = model.Blocks
-            .Where(block => !string.IsNullOrEmpty(block.Id)).ToLookup(block => block.Id, StringComparer.Ordinal);
+        Dictionary<OfficeDocumentModelNode, OfficeDocumentModelBlock>? textProjectionBlocks = null;
         var diagnostics = new OpmlDiagnosticCollector(options.MaxDetailedDiagnosticsPerCode);
         string? sourceVersion = model.Metadata.FirstOrDefault(entry => entry.Category == "opml" && entry.Name == "version")?.Value;
         bool sourceVersionIsSupported = sourceVersion == null || sourceVersion == "1.0" || sourceVersion == "1.1" || sourceVersion == "2.0";
         OpmlVersion inferredVersion = sourceVersion == "1.0" || sourceVersion == "1.1" ? OpmlVersion.Opml10 : OpmlVersion.Opml20;
         OpmlVersion selectedVersion = version ?? inferredVersion;
         OpmlDocument document = Create(selectedVersion);
+        int emittedOutlineCount = 0;
         if (version == null && sourceVersion == "1.1") document.DeclaredVersion = "1.1";
         if (!sourceVersionIsSupported) {
             diagnostics.Add(new OpmlDiagnostic("OPML105", OpmlDiagnosticSeverity.Warning,
@@ -238,13 +238,28 @@ public sealed partial class OpmlDocument {
                 $"Shared metadata '{metadata.Category}/{metadata.Name}' cannot be represented in OPML and was omitted."));
         }
 
+        OpmlOutline AddOutline(string text, OpmlOutline? parent = null) {
+            if (emittedOutlineCount >= options.MaxStructureNodes) {
+                throw OutlineLimitExceeded();
+            }
+            emittedOutlineCount++;
+            return parent == null ? document.AddOutline(text) : parent.AddChild(text);
+        }
+
+        InvalidDataException OutlineLimitExceeded() =>
+            new InvalidDataException($"The OPML reverse conversion exceeds MaxStructureNodes ({options.MaxStructureNodes}).");
+
+        bool IsSupplementaryBlock(OfficeDocumentModelBlock block) =>
+            !IsOrphanedProjectedBlock(block, structureNodesById, model.Format == OfficeDocumentFormat.Opml) &&
+            !IsDerivedBlock(block, structureNodesById);
+
         void Add(OfficeDocumentModelNode node, OpmlOutline? parent) {
             if (!string.Equals(node.Kind, "outline", StringComparison.OrdinalIgnoreCase)) {
                 diagnostics.Add(new OpmlDiagnostic("OPML104", OpmlDiagnosticSeverity.Warning,
                     $"Shared node kind '{node.Kind}' was normalized to an OPML outline.", node.Location.HeadingPath));
             }
             string outlineText = ResolveOutlineText(node);
-            OpmlOutline outline = parent == null ? document.AddOutline(outlineText) : parent.AddChild(outlineText);
+            OpmlOutline outline = AddOutline(outlineText, parent);
             foreach (KeyValuePair<string, string> attribute in node.Attributes) {
                 try { outline.SetAttribute(XName.Get(attribute.Key), attribute.Value); } catch (Exception exception) when (exception is ArgumentException || exception is System.Xml.XmlException) {
                     diagnostics.Add(new OpmlDiagnostic("OPML100", OpmlDiagnosticSeverity.Warning,
@@ -258,9 +273,11 @@ public sealed partial class OpmlDocument {
         string ResolveOutlineText(OfficeDocumentModelNode node) {
             if (!node.Attributes.TryGetValue("text", out string? attributeText) ||
                 string.Equals(attributeText, node.Text, StringComparison.Ordinal)) return node.Text;
-            OfficeDocumentModelBlock? projectedBlock = blocksById[node.Id].FirstOrDefault(block =>
-                string.Equals(block.Kind, node.Kind, StringComparison.OrdinalIgnoreCase) &&
-                block.Level == node.Level);
+            OfficeDocumentModelBlock? projectedBlock = null;
+            if (!string.IsNullOrEmpty(node.Id)) {
+                textProjectionBlocks ??= FindTextProjectionBlocks();
+                textProjectionBlocks.TryGetValue(node, out projectedBlock);
+            }
             bool synchronizedPrimaryProjection = projectedBlock != null &&
                 string.Equals(projectedBlock.Text, node.Text, StringComparison.Ordinal);
             bool sourceMatchesAttribute = HeadingPathIdentifiesOriginalText(node.Location.HeadingPath, attributeText);
@@ -280,6 +297,35 @@ public sealed partial class OpmlDocument {
             return attributeWins ? attributeText : node.Text;
         }
 
+        Dictionary<OfficeDocumentModelNode, OfficeDocumentModelBlock> FindTextProjectionBlocks() {
+            // Retain only the first matching block for each structural text conflict.
+            Dictionary<string, List<OfficeDocumentModelNode>> pending = structureNodes
+                .Where(node => !string.IsNullOrEmpty(node.Id) &&
+                    node.Attributes.TryGetValue("text", out string? attributeText) &&
+                    !string.Equals(attributeText, node.Text, StringComparison.Ordinal))
+                .GroupBy(node => node.Id, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
+            var matches = new Dictionary<OfficeDocumentModelNode, OfficeDocumentModelBlock>();
+            int remainingBlockBudget = options.MaxStructureNodes - structureNodes.Count;
+            foreach (OfficeDocumentModelBlock block in model.Blocks) {
+                if (IsSupplementaryBlock(block)) {
+                    if (remainingBlockBudget == 0) throw OutlineLimitExceeded();
+                    remainingBlockBudget--;
+                }
+                if (string.IsNullOrEmpty(block.Id) || !pending.TryGetValue(block.Id, out List<OfficeDocumentModelNode>? nodes)) continue;
+                for (int index = nodes.Count - 1; index >= 0; index--) {
+                    OfficeDocumentModelNode node = nodes[index];
+                    if (block.Level != node.Level || !string.Equals(block.Kind, node.Kind, StringComparison.OrdinalIgnoreCase)) continue;
+                    matches[node] = block;
+                    nodes.RemoveAt(index);
+                }
+                if (nodes.Count != 0) continue;
+                pending.Remove(block.Id);
+                if (pending.Count == 0) break;
+            }
+            return matches;
+        }
+
         static bool HeadingPathIdentifiesOriginalText(string? headingPath, string text) {
             if (string.IsNullOrEmpty(headingPath)) return false;
             string projectedPath = OfficeDocumentHeadingPath.Append(null, text, " / ");
@@ -291,7 +337,7 @@ public sealed partial class OpmlDocument {
             string text = link.Text ?? link.Uri ?? link.DestinationName ?? link.Id;
             bool represented = false;
             if (!string.IsNullOrWhiteSpace(link.Uri)) {
-                OpmlOutline outline = document.AddOutline(text);
+                OpmlOutline outline = AddOutline(text);
                 if (string.Equals(link.Kind, "subscription", StringComparison.OrdinalIgnoreCase)) {
                     outline.Type = "rss";
                     outline.XmlUrl = link.Uri;
@@ -353,10 +399,8 @@ public sealed partial class OpmlDocument {
 
         if (model.Structure.Count > 0) {
             foreach (OfficeDocumentModelNode node in model.Structure) Add(node, null);
-            foreach (OfficeDocumentModelBlock block in model.Blocks.Where(block =>
-                         !IsOrphanedProjectedBlock(block, structureNodesById, model.Format == OfficeDocumentFormat.Opml) &&
-                         !IsDerivedBlock(block, structureNodesById))) {
-                document.AddOutline(block.Text);
+            foreach (OfficeDocumentModelBlock block in model.Blocks.Where(IsSupplementaryBlock)) {
+                AddOutline(block.Text);
                 diagnostics.Add(new OpmlDiagnostic("OPML107", OpmlDiagnosticSeverity.Warning,
                     $"Supplementary shared block '{block.Id}' was appended as a top-level outline because it was not represented by recursive Structure.",
                     block.Location?.HeadingPath));
@@ -371,16 +415,24 @@ public sealed partial class OpmlDocument {
                 }
             }
         } else {
-            OfficeDocumentModelBlock[] flatBlocks = model.Blocks.Where(block =>
-                !IsOrphanedProjectedBlock(block, structureNodesById, model.Format == OfficeDocumentFormat.Opml)).ToArray();
-            OfficeDocumentModelLink[] flatLinks = model.Links.Where(link =>
-                !IsOrphanedProjectedLink(link, structureNodesById, model.Format == OfficeDocumentFormat.Opml)).ToArray();
-            if (flatBlocks.Length > 0 || flatLinks.Length > 0) {
+            bool reportedFlatProjection = false;
+            foreach (OfficeDocumentModelBlock block in model.Blocks) {
+                if (IsOrphanedProjectedBlock(block, structureNodesById, model.Format == OfficeDocumentFormat.Opml)) continue;
+                ReportFlatProjection();
+                AddOutline(block.Text);
+            }
+            foreach (OfficeDocumentModelLink link in model.Links) {
+                if (IsOrphanedProjectedLink(link, structureNodesById, model.Format == OfficeDocumentFormat.Opml)) continue;
+                ReportFlatProjection();
+                AddFlatLink(link);
+            }
+
+            void ReportFlatProjection() {
+                if (reportedFlatProjection) return;
                 diagnostics.Add(new OpmlDiagnostic("OPML101", OpmlDiagnosticSeverity.Warning,
                     "The shared model had no recursive Structure; flat Blocks and Links were emitted as top-level outlines."));
+                reportedFlatProjection = true;
             }
-            foreach (OfficeDocumentModelBlock block in flatBlocks) document.AddOutline(block.Text);
-            foreach (OfficeDocumentModelLink link in flatLinks) AddFlatLink(link);
         }
         foreach (OpmlDiagnostic diagnostic in document.Validate().Diagnostics.Where(candidate =>
                      candidate.Severity == OpmlDiagnosticSeverity.Error)) {
@@ -506,7 +558,7 @@ public sealed partial class OpmlDocument {
                 Id = "opml-head-" + index++,
                 Category = "opml.head",
                 Name = element.Name.ToString(),
-                Value = element.Value,
+                Value = OpmlHead.GetStandardElementOrder(element.Name) >= 0 ? OpmlHead.ReadScalarText(element) : element.Value,
                 ValueType = "string",
                 Attributes = attributes
             });

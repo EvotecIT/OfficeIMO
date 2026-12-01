@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
@@ -163,18 +164,24 @@ public sealed class PowerPointNativeTextBoundaryTests {
     [InlineData("paragraph")]
     public void ConfiguredFallbackFontsApplyToUnstyledGlyphsButPreserveAuthoredFonts(string flow) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = presentation.AddSlide();
 
         // Exercise the configured PDF fallback without inherited font choices.
-        var presentationPart = presentation.OpenXmlDocument.PresentationPart!;
-        foreach (A.DefaultRunProperties defaults in presentationPart.Presentation.DefaultTextStyle!
-                     .Descendants<A.DefaultRunProperties>().Concat(presentationPart.SlideMasterParts.Single()
-                         .SlideMaster!.TextStyles!.OtherStyle!.Descendants<A.DefaultRunProperties>())) {
-            defaults.RemoveAllChildren<A.LatinFont>();
-            defaults.RemoveAllChildren<A.EastAsianFont>();
-            defaults.RemoveAllChildren<A.ComplexScriptFont>();
+        const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+        var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
+        foreach (var style in new[] {
+            presentation.PresentationPartRef.Root.Child(p, "defaultTextStyle"),
+            master.Root.Child(p, "txStyles").Child(p, "otherStyle")
+        }) {
+            foreach (var defaults in style.ContentDescendants(a, "defRPr")) {
+                defaults.RemoveChildren(a, "latin");
+                defaults.RemoveChildren(a, "ea");
+                defaults.RemoveChildren(a, "cs");
+            }
         }
+        presentation.PresentationPartRef.MarkEdited();
+        master.MarkEdited();
         presentation.ClearThemeTextDefaults();
-        PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextBox box = slide.AddTextBox("DEFAULT",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(80));
         box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (flow == "rich") box.Paragraphs[0].Runs[0].Underline = true;

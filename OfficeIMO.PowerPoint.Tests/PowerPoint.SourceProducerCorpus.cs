@@ -46,13 +46,14 @@ namespace OfficeIMO.Tests {
 
                 using PowerPointDocument presentation =
                     PowerPointDocument.Load(sourcePath);
-                AssertMicrosoftPowerPointProducer(presentation.OpenXmlDocument);
+                using var sourcePackage = PresentationDocument.Open(sourcePath, false);
+                AssertMicrosoftPowerPointProducer(sourcePackage);
                 string[] sourceValidation = GetValidationSignature(
                     presentation.ValidateDocument());
                 Dictionary<string, string[]> sourceFingerprints = artifact.Focus
                     .ToDictionary(focus => focus,
                         focus => GetFocusEntries(
-                            presentation.OpenXmlDocument, focus),
+                            sourcePackage, focus),
                         StringComparer.OrdinalIgnoreCase);
                 PowerPointSlide editedSlide = presentation.Slides.Count == 0
                     ? presentation.AddSlide()
@@ -70,8 +71,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(sourceValidation,
                     GetValidationSignature(reopened.ValidateDocument()));
                 foreach (string focus in artifact.Focus) {
-                    string[] reopenedFingerprint = GetFocusEntries(
-                        reopened.OpenXmlDocument, focus);
+                    using var savedPackage = PowerPointPackageFixture.Open(reopened);
+                    string[] reopenedFingerprint = GetFocusEntries(savedPackage, focus);
                     bool preserved = string.Equals(focus,
                             "extension preservation",
                             StringComparison.OrdinalIgnoreCase)

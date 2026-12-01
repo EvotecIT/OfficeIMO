@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -11,28 +13,140 @@ namespace OfficeIMO.Tests;
 /// </summary>
 public class PowerPointNotesWithoutSdkTests {
     [Fact]
-    public void NotesEditsWriteTheSameNotesWithoutTheSdk() {
-        byte[] source = CreateDeck();
-
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            Edit(presentation);
-            throughSdk = presentation.ToBytes();
+    public void AddsANotesBodyBeforeTerminalExtensionsAndIgnoresTheirDrawingIds() {
+        using var authored = PowerPointDocument.Create();
+        authored.AddSlide().Notes.Text = "Old notes";
+        using var fixture = new MemoryStream();
+        PowerPointPackageFixture.WriteBytes(fixture, authored.ToBytes());
+        fixture.Position = 0;
+        XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+        XNamespace vendor = "urn:officeimo:fixtures:notes";
+        const string notes = "ppt/notesSlides/notesSlide1.xml";
+        using (var archive = new ZipArchive(fixture, ZipArchiveMode.Update, leaveOpen: true)) {
+            Rewrite(archive, notes, root => {
+                XElement tree = root.Element(p + "cSld")!.Element(p + "spTree")!;
+                tree.Elements(p + "sp").Remove();
+                tree.Add(new XElement(p + "extLst", new XElement(p + "ext", new XAttribute("uri", vendor.NamespaceName),
+                    new XElement(vendor + "metadata", new XElement(p + "sp", new XElement(p + "cNvPr",
+                        new XAttribute("id", uint.MaxValue), new XAttribute("name", "Extension drawing")))))));
+            });
         }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Edit(presentation);
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            withoutSdk = presentation.ToBytes();
+        fixture.Position = 0;
+        using var presentation = PowerPointDocument.Load(fixture);
+        presentation.Slides[0].Notes.Text = "New speaker notes";
+        byte[] bytes = presentation.ToBytes();
+
+        using var saved = new ZipArchive(new MemoryStream(bytes, writable: false));
+        using Stream notesXml = saved.GetEntry(notes)!.Open();
+        XElement drawing = XElement.Load(notesXml).Element(p + "cSld")!.Element(p + "spTree")!;
+        Assert.Equal(new[] { p + "nvGrpSpPr", p + "grpSpPr", p + "sp", p + "extLst" }, drawing.Elements().Select(child => child.Name));
+        Assert.Equal("2", (string?)drawing.Element(p + "sp")?.Element(p + "nvSpPr")?.Element(p + "cNvPr")?.Attribute("id"));
+        Assert.Equal(uint.MaxValue, (uint?)drawing.Element(p + "extLst")?.Descendants(p + "cNvPr").Single().Attribute("id"));
+        using var package = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+        Assert.Empty(new OpenXmlValidator().Validate(package));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void WritesNotesWhenThePresentationHasNoTheme(bool existingNotes, bool retainMaster) {
+        using var initial = PowerPointDocument.Create();
+        PowerPointSlide original = initial.AddSlide();
+        if (retainMaster) original.Notes.Text = "Original notes";
+        using var input = new MemoryStream();
+        initial.Save(input);
+        input.Position = 0;
+        using (var fixture = PresentationDocument.Open(input, true)) {
+            PresentationPart presentation = fixture.PresentationPart!;
+            presentation.DeletePart(presentation.ThemePart!);
+            if (retainMaster) {
+                NotesMasterPart master = presentation.NotesMasterPart!;
+                master.DeletePart(master.ThemePart!);
+                if (!existingNotes) {
+                    SlidePart slidePart = Assert.Single(presentation.SlideParts);
+                    slidePart.DeletePart(slidePart.NotesSlidePart!);
+                }
+            } else {
+                if (presentation.NotesMasterPart is { } master) presentation.DeletePart(master);
+                presentation.Presentation!.NotesMasterIdList?.Remove();
+            }
+        }
+        input.Position = 0;
+        using var document = PowerPointDocument.Load(input);
+        PowerPointSlide slide = Assert.Single(document.Slides);
+        slide.Notes.Text = "New speaker notes";
+        Assert.Equal("New speaker notes", slide.Notes.Text);
+
+        using var saved = PresentationDocument.Open(new MemoryStream(document.ToBytes()), false);
+        PresentationPart output = saved.PresentationPart!;
+        Assert.NotNull(output.ThemePart?.Theme);
+        NotesMasterPart notesMaster = Assert.IsType<NotesMasterPart>(output.NotesMasterPart);
+        Assert.NotNull(notesMaster.ThemePart?.Theme);
+        Assert.NotEqual(output.ThemePart!.Uri, notesMaster.ThemePart!.Uri);
+        Assert.Same(notesMaster, Assert.Single(output.SlideParts).NotesSlidePart!.NotesMasterPart);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExistingNotesRecoverTheirSlideMasterAndThemeLinks(bool emptyNotes) {
+        using var source = new MemoryStream();
+        using (var presentation = PowerPointDocument.Create()) {
+            presentation.AddSlide().Notes.Text = "Original notes";
+            byte[] bytes = presentation.ToBytes();
+            source.Write(bytes, 0, bytes.Length);
+        }
+        source.Position = 0;
+        using (var fixture = PresentationDocument.Open(source, true)) {
+            var presentation = fixture.PresentationPart!;
+            NotesSlidePart notes = Assert.Single(presentation.SlideParts).NotesSlidePart!;
+            if (emptyNotes) {
+                using var empty = new MemoryStream();
+                notes.FeedData(empty);
+            }
+            Assert.True(notes.DeletePart(notes.SlidePart!));
+            Assert.True(notes.DeletePart(notes.NotesMasterPart!));
+            NotesMasterPart master = presentation.NotesMasterPart!;
+            Assert.True(master.DeletePart(master.ThemePart!));
+            presentation.Presentation!.NotesMasterIdList!.Remove();
         }
 
-        Assert.Equal(PowerPointTablesWithoutSdkTests.Parts(throughSdk, "ppt/notesSlides/notesSlide"), PowerPointTablesWithoutSdkTests.Parts(withoutSdk, "ppt/notesSlides/notesSlide"));
-        Assert.Equal(SlideRelationships(throughSdk), SlideRelationships(withoutSdk));
+        using var subject = PowerPointDocument.Load(new MemoryStream(source.ToArray()));
+        PowerPointNotes speakerNotes = Assert.Single(subject.Slides).Notes;
+        Assert.Equal(emptyNotes ? string.Empty : "Original notes", speakerNotes.Text);
+        speakerNotes.Text = "Updated notes";
+        byte[] saved = subject.ToBytes();
+        using var inspected = PresentationDocument.Open(new MemoryStream(saved), false);
+        PresentationPart main = inspected.PresentationPart!;
+        SlidePart slide = Assert.Single(main.SlideParts);
+        NotesSlidePart restored = slide.NotesSlidePart!;
+        Assert.Same(slide, restored.SlidePart);
+        Assert.Same(main.NotesMasterPart, restored.NotesMasterPart);
+        Assert.NotNull(restored.NotesMasterPart!.ThemePart);
+        Assert.Contains("Updated notes", restored.NotesSlide!.InnerText);
+        Assert.Empty(subject.ValidateDocument());
     }
 
     [Fact]
-    public void ReadingNotesMatchesTheSdk() {
+    public void SavedNotesKeepTheirTextAndSlideBacklinks() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
+        Edit(presentation);
+        byte[] saved = presentation.ToBytes();
+
+        using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+        SlidePart[] slides = package.PresentationPart!.SlideParts.ToArray();
+        Assert.Equal(3, slides.Length);
+        Assert.Same(slides[0], slides[0].NotesSlidePart!.SlidePart);
+        Assert.Same(slides[1], slides[1].NotesSlidePart!.SlidePart);
+        Assert.Null(slides[2].NotesSlidePart);
+        Assert.Contains("First pointSecond point", slides[0].NotesSlidePart!.NotesSlide!.InnerText);
+        Assert.Contains("OpeningClosingAdded", slides[1].NotesSlidePart!.NotesSlide!.InnerText);
+        Assert.Empty(new OpenXmlValidator().Validate(package));
+    }
+
+    [Fact]
+    public void ReadingNotesReflectsSavedParagraphsAndAbsentNotes() {
         byte[] edited;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             Edit(presentation);
@@ -40,37 +154,27 @@ public class PowerPointNotesWithoutSdkTests {
         }
 
         using var loaded = PowerPointDocument.Load(new MemoryStream(edited));
-        string[] read = loaded.Slides.Select(Describe).ToArray();
-        Assert.False(loaded.IsSdkLoaded);
-        _ = loaded.OpenXmlDocument;
-        Assert.Equal(loaded.Slides.Select(Describe).ToArray(), read);
+        Assert.Equal(new[] { "First point", "Second point" }, loaded.Slides[0].Notes.Paragraphs.Select(paragraph => paragraph.Text));
+        Assert.Equal(new[] { "Opening", "Closing", "Added" }, loaded.Slides[1].Notes.Paragraphs.Select(paragraph => paragraph.Text));
+        Assert.False(loaded.Slides[2].HasSpeakerNotes);
     }
 
     [Fact]
-    public void NotesOnAPresentationWithoutANotesMasterAddTheSameMasterWithoutTheSdk() {
+    public void AddingNotesCreatesTheMissingMasterAndRelatesItToThePresentation() {
         byte[] source = WithoutNotesMaster(CreateDeck());
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source));
+        presentation.Slides[0].Notes.Text = "Speaker notes";
+        byte[] saved = presentation.ToBytes();
 
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            presentation.Slides[0].Notes.Text = "Speaker notes";
-            throughSdk = presentation.ToBytes();
-        }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            presentation.Slides[0].Notes.Text = "Speaker notes";
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            withoutSdk = presentation.ToBytes();
-        }
-
-        Assert.Equal(PowerPointTablesWithoutSdkTests.Parts(throughSdk, "ppt/notesMasters/notesMaster"), PowerPointTablesWithoutSdkTests.Parts(withoutSdk, "ppt/notesMasters/notesMaster"));
-        using var reopened = PowerPointDocument.Load(new MemoryStream(withoutSdk));
-        var presentationPart = reopened.OpenXmlDocument.PresentationPart!;
+        using var oracle = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+        var presentationPart = oracle.PresentationPart!;
         var master = presentationPart.NotesMasterPart!;
         Assert.NotNull(master.ThemePart?.Theme);
         Assert.Equal(presentationPart.GetIdOfPart(master), Assert.Single(presentationPart.Presentation!.NotesMasterIdList!.ChildElements).GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value);
-        Assert.Same(master, presentationPart.SlideParts.Single(slide => slide.NotesSlidePart != null).NotesSlidePart!.NotesMasterPart);
-        Assert.Equal("Speaker notes", reopened.Slides[0].Notes.Text);
+        NotesSlidePart notes = presentationPart.SlideParts.Single(slide => slide.NotesSlidePart != null).NotesSlidePart!;
+        Assert.Same(master, notes.NotesMasterPart);
+        Assert.Contains("Speaker notes", notes.NotesSlide!.InnerText);
+        Assert.Empty(new OpenXmlValidator().Validate(oracle));
     }
 
     [Fact]
@@ -93,16 +197,14 @@ public class PowerPointNotesWithoutSdkTests {
             Assert.Throws<InvalidOperationException>(() => run.Text = "Edited");
             Assert.Throws<InvalidOperationException>(() => run.SetHyperlink("https://example.com"));
             Assert.Throws<InvalidOperationException>(() => paragraph.Text);
-            Assert.False(presentation.IsSdkLoaded);
-            _ = presentation.OpenXmlDocument;
             Assert.Throws<InvalidOperationException>(() => run.Text);
             saved = presentation.ToBytes();
         }
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Equal("New notes", reopened.Slides[0].Notes.Text);
-        var notesPart = reopened.OpenXmlDocument.PresentationPart!.SlideParts.Single().NotesSlidePart!;
-        Assert.Empty(notesPart.HyperlinkRelationships);
+        PowerPointPackageFixture.InspectSlide(reopened.Slides[0], slide =>
+            Assert.Empty(slide.NotesSlidePart!.HyperlinkRelationships));
     }
 
     [Fact]
@@ -141,7 +243,6 @@ public class PowerPointNotesWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(output.ToArray()))) {
             presentation.Slides[0].Notes.Text = "Notes";
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
             saved = presentation.ToBytes();
         }
 
@@ -177,7 +278,7 @@ public class PowerPointNotesWithoutSdkTests {
     }
 
     [Fact]
-    public void NotesTooLargeForThePackageReadTheSameEverywhere() {
+    public void LargeNotesReadThroughThePackage() {
         string text = new('x', 17 * 1024 * 1024);
         byte[] source;
         using (var created = PowerPointDocument.Create()) {
@@ -214,23 +315,6 @@ public class PowerPointNotesWithoutSdkTests {
         using var presentation = PowerPointDocument.Create();
         for (int index = 0; index < 3; index++) presentation.AddSlide().AddTextBox("Slide " + index);
         return presentation.ToBytes();
-    }
-
-    // Each slide's relationships as id, type and the part they resolve to; the SDK writes absolute targets where the
-    // package writes relative ones.
-    private static string[] SlideRelationships(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package));
-        var result = new List<string>();
-        foreach (ZipArchiveEntry entry in archive.Entries.Where(entry => entry.FullName.StartsWith("ppt/slides/_rels/", StringComparison.Ordinal)).OrderBy(entry => entry.FullName, StringComparer.Ordinal)) {
-            XElement root;
-            using (Stream stream = entry.Open()) root = XElement.Load(stream);
-            foreach (XElement relationship in root.Elements().OrderBy(element => (string?)element.Attribute("Id"), StringComparer.Ordinal)) {
-                string target = (string)relationship.Attribute("Target")!;
-                string resolved = target.StartsWith("/", StringComparison.Ordinal) ? target : new Uri(new Uri("http://package/ppt/slides/"), target).AbsolutePath;
-                result.Add(entry.FullName + "|" + (string?)relationship.Attribute("Id") + "|" + (string?)relationship.Attribute("Type") + "|" + resolved);
-            }
-        }
-        return result.ToArray();
     }
 
     // The deck without its notes master: the parts, their relationships, content types and the presentation's list.

@@ -1,3 +1,5 @@
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -417,20 +419,23 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class ExcelAccessibilityContext {
-            private readonly WorkbookPart? _workbookPart;
             private readonly SharedStringItem[] _sharedStrings;
-            private readonly CellFormat[] _cellFormats;
-            private readonly Font[] _fonts;
-            private readonly Fill[] _fills;
+            private readonly OfficeXmlNode[] _cellFormats;
+            private readonly OfficeXmlNode[] _fonts;
+            private readonly OfficeXmlNode[] _fills;
+            private readonly OfficeXmlNode _palette;
+            private readonly ExcelPartRef _theme;
 
             internal ExcelAccessibilityContext(WorkbookPart? workbookPart, ExcelAccessibilityOptions options) {
-                _workbookPart = workbookPart;
                 Options = options;
                 _sharedStrings = workbookPart?.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().ToArray() ?? Array.Empty<SharedStringItem>();
-                Stylesheet? styles = workbookPart?.WorkbookStylesPart?.Stylesheet;
-                _cellFormats = styles?.CellFormats?.Elements<CellFormat>().ToArray() ?? Array.Empty<CellFormat>();
-                _fonts = styles?.Fonts?.Elements<Font>().ToArray() ?? Array.Empty<Font>();
-                _fills = styles?.Fills?.Elements<Fill>().ToArray() ?? Array.Empty<Fill>();
+                ExcelPartRef workbook = ExcelPartRef.FromSdk(workbookPart);
+                OfficeXmlNode styles = ReadWorkbookStyles(workbook);
+                _cellFormats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(styles, "cellXfs"), "xf").ToArray();
+                _fonts = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(styles, "fonts"), "font").ToArray();
+                _fills = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(styles, "fills"), "fill").ToArray();
+                _palette = ExcelStylesheet.IndexedPalette(styles);
+                _theme = workbook.Theme;
             }
 
             internal ExcelAccessibilityOptions Options { get; }
@@ -482,29 +487,32 @@ namespace OfficeIMO.Excel {
 
             /// <summary>Returns the contrast failure for a cell format and optional run override, or null when it passes or uses default colours.</summary>
             internal ContrastIssue? MeasureContrast(uint styleIndex, RunProperties? run = null) {
-                CellFormat? format = styleIndex < _cellFormats.Length ? _cellFormats[styleIndex] : null;
-                if (format == null && run == null) return null;
-                Font? font = format?.FontId?.Value is uint fontId && fontId < _fonts.Length ? _fonts[fontId] : null;
-                Fill? fill = format?.FillId?.Value is uint fillId && fillId < _fills.Length ? _fills[fillId] : null;
-                Color? runColor = run?.GetFirstChild<Color>();
-                OfficeColor? foreground = ResolveColor(runColor ?? font?.Color);
-                OfficeColor? background = null;
-                PatternFill? pattern = fill?.PatternFill;
-                if (pattern?.PatternType?.Value == PatternValues.Solid) background = ResolveColor(pattern.ForegroundColor);
+                OfficeXmlNode format = styleIndex < _cellFormats.Length ? _cellFormats[styleIndex] : default;
+                if (format.IsNone && run == null) return null;
+                OfficeXmlNode font = format.UInt32Attribute("fontId") is uint fontId && fontId < _fonts.Length ? _fonts[fontId] : default;
+                OfficeXmlNode fill = format.UInt32Attribute("fillId") is uint fillId && fillId < _fills.Length ? _fills[fillId] : default;
+                OfficeXmlNode properties = OfficeXmlNode.FromSdk(run);
+                int ns = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode color = properties.Child(ns, "color");
+                OfficeColor? foreground = ResolveColor(color.Exists ? color : ExcelStylesheet.StyleCollection(font, "color"));
+                OfficeXmlNode pattern = ExcelStylesheet.StyleCollection(fill, "patternFill");
+                OfficeColor? background = pattern.Attribute("patternType") == "solid"
+                    ? ResolveColor(ExcelStylesheet.StyleCollection(pattern, "fgColor")) : null;
                 if (foreground == null && background == null) return null;
 
-                double size = run?.GetFirstChild<FontSize>()?.Val?.Value ?? font?.FontSize?.Val?.Value ?? 11D;
-                Bold? boldElement = run?.GetFirstChild<Bold>() ?? font?.Bold;
-                bool bold = boldElement != null && (boldElement.Val == null || boldElement.Val.Value);
+                double size = properties.Child(ns, "sz").DoubleAttribute("val") ?? ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val") ?? 11D;
+                OfficeXmlNode boldElement = properties.Child(ns, "b");
+                if (boldElement.IsNone) boldElement = ExcelStylesheet.StyleCollection(font, "b");
+                bool bold = boldElement.Exists && boldElement.BooleanAttribute("val") != false;
                 bool large = size >= 18D || bold && size >= 14D;
                 double required = large ? Options.MinimumLargeTextContrastRatio : Options.MinimumTextContrastRatio;
                 double measured = OfficeColorContrast.ContrastRatio(foreground ?? OfficeColor.Black, background ?? OfficeColor.White);
                 return measured + 0.000001D < required ? new ContrastIssue(measured, required) : null;
             }
 
-            private OfficeColor? ResolveColor(ColorType? color) {
-                if (color == null || color.Auto?.Value == true) return null;
-                string? argb = ExcelThemeColorResolver.Resolve(color, _workbookPart);
+            private OfficeColor? ResolveColor(OfficeXmlNode color) {
+                if (color.IsNone || color.BooleanAttribute("auto") == true) return null;
+                string? argb = ExcelThemeColorResolver.Resolve(color, () => ExcelThemeColorResolver.FindColorScheme(_theme.Root), _palette);
                 if (argb == null || argb.Length < 6) return null;
                 string rgb = argb.Substring(argb.Length - 6);
                 return OfficeColor.TryParseHex("#" + rgb, out OfficeColor parsed) ? parsed : null;

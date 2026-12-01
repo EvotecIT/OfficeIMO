@@ -6,43 +6,42 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>
-/// Fill, outline, transform and effect edits write the same slides without the SDK as through it, and don't open it.
-/// </summary>
 public class PowerPointAppearanceWithoutSdkTests {
     [Fact]
-    public void AppearanceEditsWriteTheSameSlidesWithoutTheSdk() {
-        byte[] source = CreateDeck();
-
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            Edit(presentation);
-            throughSdk = presentation.ToBytes();
+    public void AppearanceEditsPersistInTheSlideMarkup() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
+        Edit(presentation);
+        using var package = PowerPointPackageFixture.Open(presentation.ToBytes());
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+        foreach (var part in package.PresentationPart!.SlideParts) {
+            var properties = XElement.Parse(part.Slide.OuterXml).Descendants(p + "spPr").First();
+            var transform = properties.Element(a + "xfrm")!;
+            Assert.Equal(900000, (int?)transform.Attribute("rot"));
+            Assert.Contains((string?)transform.Attribute("flipH"), new[] { "1", "true" });
+            var color = properties.Element(a + "solidFill")!.Element(a + "srgbClr")!;
+            Assert.Equal("1F4E79", (string?)color.Attribute("val"));
+            Assert.Equal(75000, (int?)color.Element(a + "alpha")!.Attribute("val"));
+            var outline = properties.Element(a + "ln")!;
+            Assert.Equal(25400, (int?)outline.Attribute("w"));
+            Assert.Equal("dash", (string?)outline.Element(a + "prstDash")!.Attribute("val"));
+            Assert.Equal("accent2", (string?)outline.Element(a + "solidFill")!.Element(a + "schemeClr")!.Attribute("val"));
+            var effects = properties.Element(a + "effectLst")!;
+            Assert.NotNull(effects.Element(a + "outerShdw"));
+            Assert.NotNull(effects.Element(a + "softEdge"));
+            Assert.NotNull(effects.Element(a + "blur"));
+            Assert.NotNull(effects.Element(a + "reflection"));
+            Assert.Null(effects.Element(a + "glow"));
         }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Edit(presentation);
-            Assert.False(presentation.IsSdkLoaded);
-            withoutSdk = presentation.ToBytes();
-        }
-
-        Assert.Equal(Slides(throughSdk), Slides(withoutSdk));
     }
 
     [Fact]
-    public void ReadingAppearanceMatchesTheSdk() {
-        byte[] edited;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
-            Edit(presentation);
-            edited = presentation.ToBytes();
-        }
-
-        using var withoutSdk = PowerPointDocument.Load(new MemoryStream(edited));
-        string[] read = withoutSdk.Slides.SelectMany(slide => slide.Shapes).Select(Describe).ToArray();
-        Assert.False(withoutSdk.IsSdkLoaded);
-        _ = withoutSdk.OpenXmlDocument;
-        Assert.Equal(withoutSdk.Slides.SelectMany(slide => slide.Shapes).Select(Describe).ToArray(), read);
+    public void ResolvedAppearanceSurvivesSavingAndReopening() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
+        Edit(presentation);
+        string[] expected = presentation.Slides.SelectMany(slide => slide.Shapes).Select(Describe).ToArray();
+        using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        Assert.Equal(expected, reopened.Slides.SelectMany(slide => slide.Shapes).Select(Describe));
     }
 
     [Fact]
@@ -114,27 +113,5 @@ public class PowerPointAppearanceWithoutSdkTests {
             writer.Write(text.Replace(from, to));
         }
         return output.ToArray();
-    }
-
-    private static string[] Slides(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package));
-        return archive.Entries.Where(entry => entry.FullName.StartsWith("ppt/slides/slide", StringComparison.Ordinal))
-            .OrderBy(entry => entry.FullName, StringComparer.Ordinal)
-            .Select(entry => {
-                using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
-                return Normalize(reader.ReadToEnd());
-            }).ToArray();
-    }
-
-    // Attribute order and namespace declaration placement aren't part of the content compared.
-    private static string Normalize(string markup) {
-        XElement element = XElement.Parse(markup);
-        foreach (XElement item in element.DescendantsAndSelf()) {
-            XAttribute[] attributes = item.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration)
-                .OrderBy(attribute => attribute.Name.ToString(), StringComparer.Ordinal).ToArray();
-            item.RemoveAttributes();
-            item.Add(attributes);
-        }
-        return element.ToString(SaveOptions.DisableFormatting);
     }
 }

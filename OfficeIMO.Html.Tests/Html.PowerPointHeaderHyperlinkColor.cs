@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Html;
 using OfficeIMO.PowerPoint;
@@ -33,7 +34,8 @@ public class HtmlPowerPointHeaderHyperlinkColorTests {
             Assert.True(run.HyperlinkUsesTextColor);
             if (authoredColor) Assert.Equal(OfficeColor.Parse("FFDD00"), run.Color);
         });
-        Assert.Empty(new OpenXmlValidator().Validate(presentation.OpenXmlDocument));
+        using var package = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
+        Assert.Empty(new OpenXmlValidator().Validate(package));
         using var stream = new MemoryStream();
         presentation.Save(stream);
         stream.Position = 0;
@@ -60,7 +62,8 @@ public class HtmlPowerPointHeaderHyperlinkColorTests {
         Assert.Equal(OfficeColor.Parse("FFDD00"), actual.Color);
         Assert.Equal("https://example.test/source", actual.Hyperlink!.AbsoluteUri);
         Assert.Equal("Source link", actual.Text);
-        Assert.Empty(new OpenXmlValidator().Validate(imported.OpenXmlDocument));
+        using var package = PresentationDocument.Open(new MemoryStream(imported.ToBytes(), writable: false), false);
+        Assert.Empty(new OpenXmlValidator().Validate(package));
     }
 
 }

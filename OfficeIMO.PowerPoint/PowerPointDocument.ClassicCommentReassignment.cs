@@ -11,6 +11,7 @@ namespace OfficeIMO.PowerPoint {
             string? authorRelationshipId = null;
             OfficeXmlNode authors, target, previous = default;
             uint targetId;
+            bool keepIndex;
             (uint Next, uint Last) indexes;
             uint? survivingIndex = null;
             try {
@@ -23,8 +24,8 @@ namespace OfficeIMO.PowerPoint {
                     !CanMutateClassicCommentRelationships(package, comments: null, authors: null)) return false;
 
                 uint? previousId = ReadClassicUnsigned(comment, "authorId");
-                if (previousId == targetId) {
-                    if (target.IsNone) return false;
+                keepIndex = previousId == targetId;
+                if (keepIndex && target.Exists) {
                     ValidateClassicCommentAuthor(requestedAuthor);
                     return true;
                 }
@@ -34,7 +35,7 @@ namespace OfficeIMO.PowerPoint {
                     if (!TryReadClassicCommentMutationPart(package, part, ClassicCommentsRelationship, "cmLst",
                         out _, out _, out OfficeXmlNode comments)) return false;
                     foreach (OfficeXmlNode entry in comments.Children(ClassicCommentNamespace, "cm")) {
-                        if (!HasTransitionalClassicCommentName(entry)) return false;
+                        if (!IsClassicCommentMarkup(entry)) return false;
                         if (entry.Equals(comment)) continue;
                         uint? id = ReadClassicUnsigned(entry, "authorId");
                         if (id == targetId) {
@@ -55,10 +56,10 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 if (authorPart == null) {
-                    if (package.CountParts(ClassicAuthorContentType) != 0) return false;
+                    if (package.CountParts(ClassicAuthorContentType, includeDeleted: false) != 0) return false;
                     authorRelationshipId = ReservePackageMutationRelationshipId(mainLinks!);
                 }
-                indexes = FindClassicCommentIndexes(usedIndexes, target.IsNone ? null : ReadClassicUnsigned(target, "lastIdx"));
+                indexes = keepIndex ? default : FindClassicCommentIndexes(usedIndexes, target.IsNone ? null : ReadClassicUnsigned(target, "lastIdx"));
             } catch (Exception exception) when (exception is XmlException or InvalidDataException or IOException or FormatException or
                 ArgumentException or NotSupportedException or InvalidOperationException or OverflowException) {
                 return false;
@@ -76,7 +77,7 @@ namespace OfficeIMO.PowerPoint {
             else target.SetUInt32Attribute("lastIdx", indexes.Last);
 
             comment.SetUInt32Attribute("authorId", targetId);
-            comment.SetUInt32Attribute("idx", indexes.Next);
+            if (!keepIndex) comment.SetUInt32Attribute("idx", indexes.Next);
             if (!previous.IsNone) {
                 if (survivingIndex.HasValue) previous.SetUInt32Attribute("lastIdx", survivingIndex.Value);
                 else previous.Remove();

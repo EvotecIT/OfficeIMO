@@ -38,32 +38,30 @@ public sealed class PowerPointAllSeverityBatch12SecurityTests {
 
     [Fact]
     public void DuplicateSlideRejectsCyclicPartRelationships() {
-        using PowerPointDocument presentation =
-            PowerPointDocument.Create();
-        PowerPointSlide slide = presentation.AddSlide();
-        ExtendedPart first = slide.SlidePart.AddExtendedPart(
-            "urn:officeimo:test:first",
-            "application/xml",
-            "rIdCycleFirst");
-        ExtendedPart second = first.AddExtendedPart(
-            "urn:officeimo:test:second",
-            "application/xml",
-            "rIdCycleSecond");
-        WritePart(first, "<first />");
-        WritePart(second, "<second />");
-        second.AddPart(first, "rIdCycleBack");
-        int originalSlideCount = presentation.Slides.Count;
-        int originalTopLevelPartCount = presentation.OpenXmlDocument
-            .PresentationPart!.Parts.Count();
+        using var input = new MemoryStream();
+        using (PowerPointDocument source = PowerPointDocument.Create()) {
+            source.AddSlide();
+            source.Save(input);
+        }
+        input.Position = 0;
+        using (var fixture = PresentationDocument.Open(input, isEditable: true)) {
+            SlidePart slide = Assert.Single(fixture.PresentationPart!.SlideParts);
+            ExtendedPart first = slide.AddExtendedPart("urn:officeimo:test:first", "application/xml", "rIdCycleFirst");
+            ExtendedPart second = first.AddExtendedPart("urn:officeimo:test:second", "application/xml", "rIdCycleSecond");
+            WritePart(first, "<first />");
+            WritePart(second, "<second />");
+            second.AddPart(first, "rIdCycleBack");
+        }
+        input.Position = 0;
+        using var presentation = PowerPointDocument.Load(input);
+        int originalPartCount = presentation.EditablePackage!.PartNames.Count();
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(
             () => presentation.DuplicateSlide(0));
 
-        Assert.Contains("contain a cycle", exception.Message,
-            StringComparison.Ordinal);
-        Assert.Equal(originalSlideCount, presentation.Slides.Count);
-        Assert.Equal(originalTopLevelPartCount, presentation.OpenXmlDocument
-            .PresentationPart!.Parts.Count());
+        Assert.Contains("cycle", exception.Message, StringComparison.Ordinal);
+        Assert.Single(presentation.Slides);
+        Assert.Equal(originalPartCount, presentation.EditablePackage.PartNames.Count());
     }
 
     [Fact]

@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml.Drawing;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
@@ -26,29 +25,27 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         int unsupportedImageCrop = 0;
         int mappedPlaceholderRoles = 0, unsupportedPlaceholderRoles = 0;
         int mappedMasters = 0, mappedLayouts = 0, mappedMasterBackgrounds = 0, approximatedMasterLayouts = 0;
-        var masterNames = new Dictionary<SlideMasterPart, string>();
-        var layoutNames = new Dictionary<SlideLayoutPart, string>();
-        var solidMasters = new HashSet<SlideMasterPart>();
+        var masterNames = new Dictionary<PowerPointPartRef, string>();
+        var layoutNames = new Dictionary<PowerPointPartRef, string>();
+        var solidMasters = new HashSet<PowerPointPartRef>();
         var usedSlideNames = new HashSet<string>(StringComparer.Ordinal);
         int renamedSlides = 0;
-        PresentationPart? sourcePresentation = source.OpenXmlDocument.PresentationPart;
-        DocumentFormat.OpenXml.Presentation.SlideId[] sourceSlideIds = sourcePresentation?.Presentation?
-            .SlideIdList?.Elements<DocumentFormat.OpenXml.Presentation.SlideId>().ToArray()
-            ?? Array.Empty<DocumentFormat.OpenXml.Presentation.SlideId>();
-        unsupportedPlaceholderRoles += CountUnmappedPowerPointNonTextPlaceholders(sourcePresentation, sourceSlideIds);
-        int unsupportedPlaceholderMetadata = CountUnmappedPowerPointTextPlaceholderMetadata(sourcePresentation, sourceSlideIds);
-        int unsupportedShapeAppearance = CountUnmappedPowerPointShapeAppearance(sourcePresentation, sourceSlideIds);
-        int unsupportedShapeLocks = CountUnmappedPowerPointShapeLocks(sourcePresentation, sourceSlideIds);
-        int unsupportedTextColors = CountUnmappedPowerPointTextColors(sourcePresentation, sourceSlideIds);
-        int unsupportedTextTypography = CountUnmappedPowerPointTextTypography(sourcePresentation, sourceSlideIds);
+        PowerPointPartRef[] slideParts = source.Slides.Select(slide => slide.PartRef).ToArray();
+        PowerPointPartRef sourcePresentation = source.PresentationPartRef;
+        unsupportedPlaceholderRoles += CountUnmappedPowerPointNonTextPlaceholders(slideParts);
+        int unsupportedPlaceholderMetadata = CountUnmappedPowerPointTextPlaceholderMetadata(slideParts);
+        int unsupportedShapeAppearance = CountUnmappedPowerPointShapeAppearance(slideParts);
+        int unsupportedShapeLocks = CountUnmappedPowerPointShapeLocks(slideParts);
+        int unsupportedTextColors = CountUnmappedPowerPointTextColors(slideParts);
+        int unsupportedTextTypography = CountUnmappedPowerPointTextTypography(slideParts);
         int unsupportedEmbeddedFonts = CountUnmappedPowerPointEmbeddedFonts(sourcePresentation);
         int unsupportedThemes = CountUnmappedPowerPointThemes(sourcePresentation);
-        int unsupportedShapeAccessibility = CountUnmappedPowerPointShapeAccessibility(sourcePresentation, sourceSlideIds);
-        int unsupportedShapeHyperlinks = CountUnmappedPowerPointShapeClicks(sourcePresentation, sourceSlideIds);
-        int unsupportedTableAppearance = CountUnmappedPowerPointTableAppearance(sourcePresentation, sourceSlideIds);
-        int unsupportedTextGeometry = CountUnmappedPowerPointTextGeometry(sourcePresentation, sourceSlideIds);
-        int unsupportedParagraphLayout = CountUnmappedPowerPointParagraphLayout(sourcePresentation, sourceSlideIds);
-        int unsupportedTransitionTiming = CountUnmappedPowerPointTransitionTiming(sourcePresentation, sourceSlideIds);
+        int unsupportedShapeAccessibility = CountUnmappedPowerPointShapeAccessibility(slideParts);
+        int unsupportedShapeHyperlinks = CountUnmappedPowerPointShapeClicks(slideParts);
+        int unsupportedTableAppearance = CountUnmappedPowerPointTableAppearance(slideParts);
+        int unsupportedTextGeometry = CountUnmappedPowerPointTextGeometry(slideParts);
+        int unsupportedParagraphLayout = CountUnmappedPowerPointParagraphLayout(slideParts);
+        int unsupportedTransitionTiming = CountUnmappedPowerPointTransitionTiming(source.Slides);
         var targetSlideNames = new string[source.Slides.Count];
         for (int slideIndex = 0; slideIndex < source.Slides.Count; slideIndex++) {
             PowerPointSlide sourceSlide = source.Slides[slideIndex];
@@ -76,20 +73,17 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
             PowerPointSlide sourceSlide = source.Slides[slideIndex];
             OdpSlide targetSlide = target.AddSlide(targetSlideNames[slideIndex]);
             targetSlide.Hidden = sourceSlide.Hidden;
-            bool inheritsMasterBackground = MapPowerPointMasterAndLayout(sourcePresentation,
-                slideIndex < sourceSlideIds.Length ? sourceSlideIds[slideIndex] : null,
+            bool inheritsMasterBackground = MapPowerPointMasterAndLayout(slideParts[slideIndex],
                 target, targetSlide,
                 masterNames, layoutNames, solidMasters,
                 ref mappedMasters, ref mappedLayouts, ref mappedMasterBackgrounds, ref approximatedMasterLayouts,
                 out bool suppressInheritedBackground);
             if (!inheritsMasterBackground) MapBackground(sourceSlide, targetSlide, ref backgrounds, ref unsupportedBackgrounds);
-            if (slideIndex < sourceSlideIds.Length && HasPowerPointDynamicSlideBackground(sourcePresentation, sourceSlideIds[slideIndex]))
+            if (HasPowerPointDynamicSlideBackground(slideParts[slideIndex]))
                 unsupportedBackgrounds++;
             if (suppressInheritedBackground && !targetSlide.BackgroundColor.HasValue)
                 targetSlide.SuppressInheritedBackground();
             if (MapTransition(sourceSlide.Transition, targetSlide)) transitions++;
-            Dictionary<uint, SourceRectangle> imageCrops = GetPowerPointImageCrops(sourcePresentation,
-                slideIndex < sourceSlideIds.Length ? sourceSlideIds[slideIndex] : null);
 
             foreach (PowerPointShape shape in sourceSlide.Shapes.OrderBy(item => item.DrawingOrder)) {
                 if (shape is PowerPointMedia) unsupportedShapes++;
@@ -121,8 +115,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
                         }
                         OdpImage converted = targetSlide.AddImage(imageBytes, storedFileName, ToOdfRect(picture), picture.Name);
                         CopyShapeAppearance(picture, converted, effective);
-                        if (picture.Id.HasValue && imageCrops.TryGetValue(picture.Id.Value, out SourceRectangle? crop))
-                            unsupportedImageCrop += ApplyPowerPointCrop(crop, imageBytes, storedFileName, converted);
+                        unsupportedImageCrop += ApplyPowerPointCrop(picture, imageBytes, storedFileName, converted);
                         pictures++;
                     } catch (Exception exception) when (exception is InvalidOperationException || exception is NotSupportedException) {
                         unsupportedPictures++;
@@ -236,7 +229,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
             "PowerPoint hyperlink tooltips have no equivalent in the current ODP hyperlink surface and were omitted.");
         AddUnsupported(report, "shape-hyperlinks", unsupportedShapeHyperlinks,
             "PowerPoint shape-level click hyperlinks, including internal slide jumps, are not translated to ODP.");
-        AddUnsupported(report, "shape-hover-interactions", CountUnmappedPowerPointShapeHover(sourcePresentation, sourceSlideIds),
+        AddUnsupported(report, "shape-hover-interactions", CountUnmappedPowerPointShapeHover(slideParts),
             "PowerPoint shape-level mouse-over hyperlinks and actions are not translated to ODP.");
         AddUnsupported(report, "run-interactions", textState.UnsupportedRunInteractions,
             "PowerPoint run actions, mouse-over interactions, and action sounds outside ordinary click hyperlinks are not represented in ODP.");
@@ -271,7 +264,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
             "PowerPoint slide sections and their names are not represented in the current ODP presentation surface.");
         AddUnsupported(report, "notes-master", CountUnmappedPowerPointNotesMaster(sourcePresentation),
             "Authored notes-master appearance and placeholder geometry are not transferred to ODP.");
-        AddUnsupported(report, "notes-slide-appearance", CountUnmappedPowerPointNotesSlides(sourcePresentation, sourceSlideIds),
+        AddUnsupported(report, "notes-slide-appearance", CountUnmappedPowerPointNotesSlides(slideParts),
             "Per-slide PowerPoint notes backgrounds, authored placeholder text, shape appearance and geometry, and master-shape display settings were not transferred to ODP.");
         AddUnsupported(report, "presentation-thumbnail", CountUnmappedPowerPointThumbnail(source),
             "The authored PowerPoint presentation thumbnail was not transferred to ODP.");

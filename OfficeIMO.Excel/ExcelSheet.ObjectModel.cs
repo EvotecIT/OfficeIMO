@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using OfficeIMO.Spreadsheet;
@@ -110,11 +111,11 @@ namespace OfficeIMO.Excel {
                 var stored = storedRow.CompactCellAt(storedIndex);
                 explicitStyle = stored.HasStyle ? stored.Style : (uint?)null;
             }
-            uint styleIndex = ResolveDisplayStyleIndex(explicitStyle, storedRow ?? cell?.Row as ExcelGridRow ?? TryGetRowElement(row, column), column);
-            var stylesheet = WorkbookPartRoot?.WorkbookStylesPart?.Stylesheet;
-            var format = styleIndex <= int.MaxValue ? stylesheet?.CellFormats?.Elements<CellFormat>().ElementAtOrDefault((int)styleIndex) : null;
-            uint numberFormatId = format?.NumberFormatId?.Value ?? 0U;
-            string? formatCode = stylesheet != null ? GetNumberFormatCode(OfficeXmlNode.FromSdk(stylesheet), numberFormatId) : null;
+            uint styleIndex = ResolveDisplayStyleIndex(explicitStyle, storedRow ?? cell?.Row ?? TryGetRowElement(row, column), column);
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument));
+            OfficeXmlNode format = ExcelStylesheet.StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
+            uint numberFormatId = format.UInt32Attribute("numFmtId") ?? 0U;
+            string? formatCode = stylesheet.Exists ? ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId) : null;
             if (cell?.ValueType == ExcelCellValueType.Date
                 && !string.IsNullOrWhiteSpace(formatCode) && !string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase)
                 && ExcelIsoDateText.TryParseForDisplay(cell.ValueText, _excelDocument.DateSystem, out DateTime date, out double serial)) {

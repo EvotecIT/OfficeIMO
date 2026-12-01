@@ -79,6 +79,109 @@ public sealed class QueryCommandTests {
         }
     }
 
+    [Theory]
+    [InlineData(".json", false)]
+    [InlineData(".yaml", true)]
+    public async Task JsonInputRejectsYamlSyntax(string extension, bool specifyFormat) {
+        string[] options = specifyFormat ? ["--input-format", "json"] : [];
+        var result = await QueryAsync(extension, "a: 1", "a", options);
+
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, result.ExitCode);
+        Assert.Empty(result.Output);
+        Assert.Contains("line 1, column 1", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task JsonQueryAcceptsOneBomWithoutShiftingLocations() {
+        const string input = "{\"port\":1}";
+
+        var single = await QueryAsync(".json", "\uFEFF" + input, "port", "--format", "json");
+
+        Assert.Equal((int)OfficeImoToolExitCode.Success, single.ExitCode);
+        Assert.Empty(single.Error);
+        using var output = JsonDocument.Parse(single.Output);
+        JsonElement match = Assert.Single(output.RootElement.EnumerateArray());
+        Assert.Equal(1, match.GetProperty("value").GetInt32());
+        Assert.Equal(9, match.GetProperty("column").GetInt32());
+
+        var doubled = await QueryAsync(".json", "\uFEFF\uFEFF" + input, "port");
+
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, doubled.ExitCode);
+        Assert.Empty(doubled.Output);
+        Assert.Contains("line 1, column 1", doubled.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task JsonQueryDistinguishesAdjacentLargeIntegersAndPreservesTheMatchedValue() {
+        const string input = """
+            {
+              "services": [
+                {"port": 18446744073709551614},
+                {"port": 18446744073709551615}
+              ]
+            }
+            """;
+        var result = await QueryAsync(".json", input, "services[?(@.port == 18446744073709551615)].port", "--format", "json");
+
+        Assert.Equal((int)OfficeImoToolExitCode.Success, result.ExitCode);
+        Assert.Empty(result.Error);
+        using var output = JsonDocument.Parse(result.Output);
+        JsonElement match = Assert.Single(output.RootElement.EnumerateArray());
+        Assert.Equal("services[1].port", match.GetProperty("path").GetString());
+        Assert.Equal(4, match.GetProperty("line").GetInt32());
+        Assert.Equal(14, match.GetProperty("column").GetInt32());
+        Assert.Equal("number", match.GetProperty("kind").GetString());
+        Assert.Equal(18446744073709551615UL, match.GetProperty("value").GetUInt64());
+    }
+
+    [Fact]
+    public async Task YamlQueryKeepsExactFiniteDecimalsInsideCollections() {
+        const string number = "1.2345678901234567890123456789";
+        var result = await QueryAsync(".yaml", "values: { precision: " + number + " }", "values", "--format", "json");
+
+        Assert.Equal((int)OfficeImoToolExitCode.Success, result.ExitCode);
+        Assert.Empty(result.Error);
+        using var output = JsonDocument.Parse(result.Output);
+        JsonElement match = Assert.Single(output.RootElement.EnumerateArray());
+        Assert.Equal(number, match.GetProperty("value").GetProperty("precision").GetRawText());
+    }
+
+    [Fact]
+    public async Task YamlQueryReportsWhereAValueHasNoFaithfulJsonRepresentation() {
+        const string input = "values:\n  ? [a, b]\n  : 1\n";
+        var result = await QueryAsync(".yaml", input, "values", "--format", "json");
+
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, result.ExitCode);
+        Assert.Empty(result.Output);
+        Assert.Contains("Cannot represent YAML query result 'values' as JSON", result.Error, StringComparison.Ordinal);
+        Assert.Contains("2:5", result.Error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("\"\\uD800\": ok", "*", "json", "path")]
+    [InlineData("\"\\uD800\": ok", "*", "text", "path")]
+    [InlineData("label: \"\\uD800\"", "label", "text", "value")]
+    public async Task YamlQueryRejectsTextThatWouldChangeDuringOutput(string input, string query, string format, string component) {
+        var result = await QueryAsync(".yaml", input, query, "--format", format);
+
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, result.ExitCode);
+        Assert.Empty(result.Output);
+        Assert.Contains("Its " + component + " contains an unpaired surrogate.", result.Error, StringComparison.Ordinal);
+    }
+
+    private static async Task<(int ExitCode, string Output, string Error)> QueryAsync(string extension, string input, string query, params string[] options) {
+        string file = Path.Combine(Path.GetTempPath(), "officeimo-query-" + Guid.NewGuid().ToString("N") + extension);
+        File.WriteAllText(file, input);
+        try {
+            using var output = new MemoryStream();
+            using var error = new StringWriter();
+            int exitCode = await OfficeImoToolApp.RunAsync(["query", file, query, ..options], Stream.Null, output, error);
+            return (exitCode, Encoding.UTF8.GetString(output.ToArray()), error.ToString());
+        } finally {
+            File.Delete(file);
+        }
+    }
+
     [Fact]
     public async Task UnknownExtensionsNeedAnInputFormat() {
         string file = Path.Combine(Path.GetTempPath(), "officeimo-query-" + Guid.NewGuid().ToString("N") + ".conf");

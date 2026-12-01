@@ -1,5 +1,10 @@
+using DocumentFormat.OpenXml;
+
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.Tests.Pdf;
@@ -11,28 +16,29 @@ namespace OfficeIMO.Tests {
     public partial class PowerPointLegacyPptMasterTests {
         [Fact]
         public void NativeWriter_WritesNotesMasterDrawingsAndPlaceholders() {
-            using PowerPointDocument presentation = PowerPointDocument.Create();
-            NotesMasterPart notesMasterPart = presentation.OpenXmlDocument
-                .PresentationPart!.NotesMasterPart!;
-            P.ShapeTree tree = notesMasterPart.NotesMaster!.CommonSlideData!
-                .ShapeTree!;
-            foreach (var child in tree.ChildElements.Where(child =>
-                         child is not P.NonVisualGroupShapeProperties
-                             and not P.GroupShapeProperties).ToArray()) {
-                child.Remove();
-            }
+            using PowerPointDocument seed = PowerPointDocument.Create();
+            seed.AddSlide(PowerPointSlideLayoutType.Blank);
             var slideBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(4200000),OfficeIMO.OfficeLength.Emus(2500000));
             var bodyBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(3300000),                OfficeIMO.OfficeLength.Emus(8100000),OfficeIMO.OfficeLength.Emus(2800000));
-            tree.Append(
-                CreateNotesMasterShape(2U, "Notes slide image", slideBounds,
-                    P.PlaceholderValues.SlideImage),
-                CreateNotesMasterShape(3U, "Notes body", bodyBounds,
-                    P.PlaceholderValues.Body, "Notes body default"),
-                CreateNotesMasterShape(4U, "Notes decoration",
-                    new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8200000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
-                    placeholder: null, text: null,
-                    shapeType: A.ShapeTypeValues.Ellipse));
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                NotesMasterPart notesMasterPart = package.PresentationPart!.NotesMasterPart!;
+                P.ShapeTree tree = notesMasterPart.NotesMaster!.CommonSlideData!
+                    .ShapeTree!;
+                foreach (var child in tree.ChildElements.Where(child =>
+                             child is not P.NonVisualGroupShapeProperties
+                                 and not P.GroupShapeProperties).ToArray()) {
+                    child.Remove();
+                }
+                tree.Append(
+                    CreateNotesMasterShape(2U, "Notes slide image", slideBounds,
+                        P.PlaceholderValues.SlideImage),
+                    CreateNotesMasterShape(3U, "Notes body", bodyBounds,
+                        P.PlaceholderValues.Body, "Notes body default"),
+                    CreateNotesMasterShape(4U, "Notes decoration",
+                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8200000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
+                        placeholder: null, text: null,
+                        shapeType: A.ShapeTypeValues.Ellipse));
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -65,7 +71,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes);
             using PowerPointDocument reopened = PowerPointDocument.Load(
                 stream);
-            P.Shape[] projected = reopened.OpenXmlDocument.PresentationPart!
+            using var saved = PowerPointPackageFixture.Open(reopened);
+            P.Shape[] projected = saved.PresentationPart!
                 .NotesMasterPart!.NotesMaster!.CommonSlideData!.ShapeTree!
                 .Elements<P.Shape>().ToArray();
             Assert.Equal(3, projected.Length);
@@ -79,11 +86,13 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void NativeWriter_RejectsUnsupportedNotesMasterDrawing() {
-            using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.OpenXmlDocument.PresentationPart!.NotesMasterPart!
-                .NotesMaster!.CommonSlideData!.ShapeTree!
-                .Append(new P.GraphicFrame());
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
+            using PowerPointDocument seed = PowerPointDocument.Create();
+            seed.AddSlide(PowerPointSlideLayoutType.Blank);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                package.PresentationPart!.NotesMasterPart!
+                    .NotesMaster!.CommonSlideData!.ShapeTree!
+                    .Append(new P.GraphicFrame());
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -95,35 +104,37 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void NativeWriter_WritesHandoutMasterTopologyDrawingsAndBackground() {
-            using PowerPointDocument presentation = PowerPointDocument.Create();
-            HandoutMasterPart handoutMasterPart = CreateHandoutMaster(presentation);
-            P.CommonSlideData commonSlideData = handoutMasterPart.HandoutMaster!
-                .CommonSlideData!;
-            P.ShapeTree tree = commonSlideData.ShapeTree!;
-            var dateBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(350000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(2600000),OfficeIMO.OfficeLength.Emus(450000));
-            var headerBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(3200000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(5700000),OfficeIMO.OfficeLength.Emus(450000));
-            tree.Append(
-                CreateNotesMasterShape(2U, "Handout date", dateBounds,
-                    P.PlaceholderValues.DateAndTime, "July 2026"),
-                CreateNotesMasterShape(3U, "Handout header", headerBounds,
-                    P.PlaceholderValues.Header, "Quarterly review"),
-                CreateNotesMasterShape(4U, "Handout footer",
-                    new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(350000),OfficeIMO.OfficeLength.Emus(6200000),OfficeIMO.OfficeLength.Emus(6000000),OfficeIMO.OfficeLength.Emus(450000)),
-                    P.PlaceholderValues.Footer, "Confidential"),
-                CreateNotesMasterShape(5U, "Handout slide number",
-                    new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8300000),OfficeIMO.OfficeLength.Emus(6200000),OfficeIMO.OfficeLength.Emus(600000),OfficeIMO.OfficeLength.Emus(450000)),
-                    P.PlaceholderValues.SlideNumber, "1"),
-                CreateNotesMasterShape(6U, "Handout decoration",
-                    new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8450000),OfficeIMO.OfficeLength.Emus(950000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
-                    placeholder: null, text: null,
-                    shapeType: A.ShapeTypeValues.Ellipse));
-            commonSlideData.Background = new P.Background(
-                new P.BackgroundProperties(
-                    new A.SolidFill(
-                        new A.RgbColorModelHex { Val = "334455" })));
-            PowerPointSlide slide = presentation.AddSlide(
+            using PowerPointDocument seed = PowerPointDocument.Create();
+            PowerPointSlide slide = seed.AddSlide(
                 PowerPointSlideLayoutType.Blank);
             slide.Notes.Text = "Handout topology note";
+            var dateBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(350000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(2600000),OfficeIMO.OfficeLength.Emus(450000));
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                HandoutMasterPart handoutMasterPart = CreateHandoutMaster(package);
+                P.CommonSlideData commonSlideData = handoutMasterPart.HandoutMaster!
+                    .CommonSlideData!;
+                P.ShapeTree tree = commonSlideData.ShapeTree!;
+                var headerBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(3200000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(5700000),OfficeIMO.OfficeLength.Emus(450000));
+                tree.Append(
+                    CreateNotesMasterShape(2U, "Handout date", dateBounds,
+                        P.PlaceholderValues.DateAndTime, "July 2026"),
+                    CreateNotesMasterShape(3U, "Handout header", headerBounds,
+                        P.PlaceholderValues.Header, "Quarterly review"),
+                    CreateNotesMasterShape(4U, "Handout footer",
+                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(350000),OfficeIMO.OfficeLength.Emus(6200000),OfficeIMO.OfficeLength.Emus(6000000),OfficeIMO.OfficeLength.Emus(450000)),
+                        P.PlaceholderValues.Footer, "Confidential"),
+                    CreateNotesMasterShape(5U, "Handout slide number",
+                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8300000),OfficeIMO.OfficeLength.Emus(6200000),OfficeIMO.OfficeLength.Emus(600000),OfficeIMO.OfficeLength.Emus(450000)),
+                        P.PlaceholderValues.SlideNumber, "1"),
+                    CreateNotesMasterShape(6U, "Handout decoration",
+                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8450000),OfficeIMO.OfficeLength.Emus(950000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
+                        placeholder: null, text: null,
+                        shapeType: A.ShapeTypeValues.Ellipse));
+                commonSlideData.Background = new P.Background(
+                    new P.BackgroundProperties(
+                        new A.SolidFill(
+                            new A.RgbColorModelHex { Val = "334455" })));
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -165,8 +176,9 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes);
             using PowerPointDocument reopened = PowerPointDocument.Load(
                 stream);
+            using var saved = PowerPointPackageFixture.Open(reopened);
             HandoutMasterPart projectedPart = Assert.IsType<HandoutMasterPart>(
-                reopened.OpenXmlDocument.PresentationPart!.HandoutMasterPart);
+                saved.PresentationPart!.HandoutMasterPart);
             P.Shape[] projected = projectedPart.HandoutMaster!.CommonSlideData!
                 .ShapeTree!.Elements<P.Shape>().ToArray();
             Assert.Equal(5, projected.Length);
@@ -186,25 +198,24 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_WritesSpecialMasterAndNotesPagePictureBackgrounds() {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(25, 135, 84);
-            using PowerPointDocument presentation =
+            using PowerPointDocument seed =
                 PowerPointDocument.Create();
-            PresentationPart presentationPart = presentation.OpenXmlDocument
-                .PresentationPart!;
-            NotesMasterPart notesMasterPart = presentationPart
-                .NotesMasterPart!;
-            SetPictureBackground(notesMasterPart,
-                notesMasterPart.NotesMaster!.CommonSlideData!, imageBytes);
-            HandoutMasterPart handoutMasterPart = CreateHandoutMaster(
-                presentation);
-            SetPictureBackground(handoutMasterPart,
-                handoutMasterPart.HandoutMaster!.CommonSlideData!, imageBytes);
-            PowerPointSlide slide = presentation.AddSlide(
+            PowerPointSlide slide = seed.AddSlide(
                 PowerPointSlideLayoutType.Blank);
-            slide.Notes.Text = "Temporary notes body";
-            NotesSlidePart notesPart = slide.SlidePart.NotesSlidePart!;
             slide.Notes.Text = string.Empty;
-            SetPictureBackground(notesPart,
-                notesPart.NotesSlide!.CommonSlideData!, imageBytes);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                PresentationPart presentationPart = package.PresentationPart!;
+                NotesMasterPart notesMasterPart = presentationPart
+                    .NotesMasterPart!;
+                SetPictureBackground(notesMasterPart,
+                    notesMasterPart.NotesMaster!.CommonSlideData!, imageBytes);
+                HandoutMasterPart handoutMasterPart = CreateHandoutMaster(package);
+                SetPictureBackground(handoutMasterPart,
+                    handoutMasterPart.HandoutMaster!.CommonSlideData!, imageBytes);
+                NotesSlidePart notesPart = presentationPart.SlideParts.Single().NotesSlidePart!;
+                SetPictureBackground(notesPart,
+                    notesPart.NotesSlide!.CommonSlideData!, imageBytes);
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -236,15 +247,17 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(stream);
-            Assert.NotNull(reopened.OpenXmlDocument.PresentationPart!
-                .NotesMasterPart!.NotesMaster!.CommonSlideData!.Background!
-                .BackgroundProperties!.GetFirstChild<A.BlipFill>());
-            Assert.NotNull(reopened.OpenXmlDocument.PresentationPart!
-                .HandoutMasterPart!.HandoutMaster!.CommonSlideData!.Background!
-                .BackgroundProperties!.GetFirstChild<A.BlipFill>());
-            Assert.NotNull(reopened.Slides[0].SlidePart.NotesSlidePart!
-                .NotesSlide!.CommonSlideData!.Background!
-                .BackgroundProperties!.GetFirstChild<A.BlipFill>());
+            PowerPointPackageFixture.Inspect(reopened, savedPackage =>
+                Assert.NotNull(savedPackage.PresentationPart!
+                    .NotesMasterPart!.NotesMaster!.CommonSlideData!.Background!
+                    .BackgroundProperties!.GetFirstChild<A.BlipFill>()));
+            PowerPointPackageFixture.Inspect(reopened, savedPackage =>
+                Assert.NotNull(savedPackage.PresentationPart!
+                    .HandoutMasterPart!.HandoutMaster!.CommonSlideData!.Background!
+                    .BackgroundProperties!.GetFirstChild<A.BlipFill>()));
+            PowerPointPackageFixture.InspectSlide(reopened.Slides[0], savedPart =>
+                Assert.NotNull(savedPart.NotesSlidePart!.NotesSlide!.CommonSlideData!.Background!
+                    .BackgroundProperties!.GetFirstChild<A.BlipFill>()));
             Assert.Empty(reopened.ValidateDocument());
         }
 
@@ -254,24 +267,25 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
-                PresentationPart presentationPart = created.OpenXmlDocument
-                    .PresentationPart!;
-                SlideMasterPart mainMaster = presentationPart.SlideMasterParts
-                    .First();
-                mainMaster.SlideMaster!.CommonSlideData!.Background =
-                    CreateSolidBackground("112233");
-                NotesMasterPart notesMaster = presentationPart.NotesMasterPart!;
-                notesMaster.NotesMaster!.CommonSlideData!.Background =
-                    CreateSolidBackground("223344");
-                HandoutMasterPart handoutMaster = CreateHandoutMaster(created);
-                handoutMaster.HandoutMaster!.CommonSlideData!.Background =
-                    CreateSolidBackground("334455");
                 PowerPointSlide slide = created.AddSlide(
                     PowerPointSlideLayoutType.Blank);
                 slide.Notes.Text = "Preserved picture background note";
-                slide.SlidePart.NotesSlidePart!.NotesSlide!.CommonSlideData!
-                    .Background = CreateSolidBackground("445566");
-                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+                using var authored = PowerPointPackageFixture.LoadEdited(created, package => {
+                    PresentationPart presentationPart = package.PresentationPart!;
+                    SlideMasterPart mainMaster = presentationPart.SlideMasterParts
+                        .First();
+                    mainMaster.SlideMaster!.CommonSlideData!.Background =
+                        CreateSolidBackground("112233");
+                    NotesMasterPart notesMaster = presentationPart.NotesMasterPart!;
+                    notesMaster.NotesMaster!.CommonSlideData!.Background =
+                        CreateSolidBackground("223344");
+                    HandoutMasterPart handoutMaster = CreateHandoutMaster(package);
+                    handoutMaster.HandoutMaster!.CommonSlideData!.Background =
+                        CreateSolidBackground("334455");
+                    presentationPart.SlideParts.Single().NotesSlidePart!.NotesSlide!.CommonSlideData!
+                        .Background = CreateSolidBackground("445566");
+                });
+                sourceBytes = authored.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
                 sourceBytes);
@@ -279,17 +293,10 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes, writable: false);
             using PowerPointDocument imported = PowerPointDocument.Load(
                 input);
-            PresentationPart importedPart = imported.OpenXmlDocument
-                .PresentationPart!;
-            SlideMasterPart importedMain = importedPart.SlideMasterParts.First();
-            SetPictureBackground(importedMain,
-                importedMain.SlideMaster!.CommonSlideData!, imageBytes);
-            NotesMasterPart importedNotesMaster = importedPart.NotesMasterPart!;
-            SetPictureBackground(importedNotesMaster,
-                importedNotesMaster.NotesMaster!.CommonSlideData!, imageBytes);
-            HandoutMasterPart importedHandout = importedPart.HandoutMasterPart!;
-            SetPictureBackground(importedHandout,
-                importedHandout.HandoutMaster!.CommonSlideData!, imageBytes);
+            PowerPointPartRef importedPart = imported.PresentationPartRef;
+            SetFixturePictureBackground(importedPart.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType), imageBytes);
+            SetFixturePictureBackground(importedPart.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster"), imageBytes);
+            SetFixturePictureBackground(importedPart.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "handoutMaster"), imageBytes);
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -331,8 +338,8 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = created.AddSlide(
                     PowerPointSlideLayoutType.Blank);
                 slide.Notes.Text = "Notes page picture";
-                slide.SlidePart.NotesSlidePart!.NotesSlide!.CommonSlideData!
-                    .Background = CreateSolidBackground("123456");
+                PowerPointPartRef notes = slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+                SetFixtureBackground(notes, CreateSolidBackground("123456"));
                 sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -341,10 +348,8 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes, writable: false);
             using PowerPointDocument imported = PowerPointDocument.Load(
                 input);
-            NotesSlidePart notesPart = imported.Slides[0].SlidePart
-                .NotesSlidePart!;
-            SetPictureBackground(notesPart,
-                notesPart.NotesSlide!.CommonSlideData!, imageBytes);
+            PowerPointPartRef notesPart = imported.Slides[0].PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+            SetFixturePictureBackground(notesPart, imageBytes);
 
             Assert.True(imported.HasOnlyLegacyPptPreservableChanges);
             LegacyPptWritePreflightReport preflight = imported
@@ -366,11 +371,13 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void NativeWriter_RejectsUnsupportedHandoutMasterDrawing() {
-            using PowerPointDocument presentation = PowerPointDocument.Create();
-            HandoutMasterPart handoutMasterPart = CreateHandoutMaster(presentation);
-            handoutMasterPart.HandoutMaster!.CommonSlideData!.ShapeTree!
-                .Append(new P.GraphicFrame());
-            presentation.AddSlide(PowerPointSlideLayoutType.Blank);
+            using PowerPointDocument seed = PowerPointDocument.Create();
+            seed.AddSlide(PowerPointSlideLayoutType.Blank);
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
+                HandoutMasterPart handoutMasterPart = CreateHandoutMaster(package);
+                handoutMasterPart.HandoutMaster!.CommonSlideData!.ShapeTree!
+                    .Append(new P.GraphicFrame());
+            });
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -380,10 +387,27 @@ namespace OfficeIMO.Tests {
                 finding.Code == "ppt-write-handout-master-shape");
         }
 
-        private static HandoutMasterPart CreateHandoutMaster(
-            PowerPointDocument presentation) {
-            PresentationPart presentationPart = presentation.OpenXmlDocument
-                .PresentationPart!;
+        private static void SetFixturePictureBackground(PowerPointPartRef owner, byte[] image) {
+            OfficeOpcEditablePackage package = owner.Document!.EditablePackage!;
+            string path = "/ppt/media/fixture-background-" + Path.GetFileNameWithoutExtension(owner.Name) + ".png";
+            package.CreateBinaryPart(path, "image/png", image);
+            string relationshipId = package.AddRelationship(owner.Name,
+                OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", path);
+            SetFixtureBackground(owner, new P.Background(new P.BackgroundProperties(
+                new A.BlipFill(new A.Blip { Embed = relationshipId }, new A.Stretch(new A.FillRectangle())))));
+        }
+
+        private static void SetFixtureBackground(PowerPointPartRef owner, P.Background background) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode slideData = owner.Root.Child(p, "cSld");
+            OfficeXmlNode existing = slideData.Child(p, "bg");
+            slideData.InsertBefore(PowerPointPackageFixture.ReadNode(background), existing.IsNone ? slideData.FirstChild : existing);
+            existing.Remove();
+            owner.MarkEdited();
+        }
+
+        private static HandoutMasterPart CreateHandoutMaster(PresentationDocument package) {
+            PresentationPart presentationPart = package.PresentationPart!;
             HandoutMasterPart handoutMasterPart = presentationPart
                 .AddNewPart<HandoutMasterPart>();
             P.ShapeTree notesTree = presentationPart.NotesMasterPart!
@@ -406,8 +430,8 @@ namespace OfficeIMO.Tests {
             P.HandoutMasterIdList list = root.HandoutMasterIdList
                 ??= new P.HandoutMasterIdList();
             var id = new P.HandoutMasterId();
-            PowerPointUtils.SetRelationshipIdValue(id,
-                presentationPart.GetIdOfPart(handoutMasterPart));
+            id.SetAttribute(new OpenXmlAttribute("r", "id", PowerPointUtils.RelationshipIdNamespace,
+                presentationPart.GetIdOfPart(handoutMasterPart)));
             list.Append(id);
             return handoutMasterPart;
         }

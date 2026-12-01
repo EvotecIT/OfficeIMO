@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
 using System.Buffers.Binary;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
@@ -92,18 +94,22 @@ namespace OfficeIMO.Tests {
             DateTime updatedDate = new(2026, 7, 15, 18, 30, 45, 678, DateTimeKind.Utc);
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                CommentAuthor author = imported.OpenXmlDocument.PresentationPart!
-                    .CommentAuthorsPart!.CommentAuthorList!.Elements<CommentAuthor>().Single();
-                author.Name = "Updated Author";
-                author.Initials = "UA";
-                author.LastIndex = 9U;
-                Comment comment = imported.Slides[0].SlidePart.SlideCommentsPart!
-                    .CommentList!.Elements<Comment>().Single();
-                comment.Index = 9U;
-                comment.DateTime = updatedDate;
-                comment.Text!.Text = "Updated review with a longer body";
-                comment.Position!.X = 777;
-                comment.Position.Y = -333;
+                const int p = OfficeXmlNamespaces.PresentationML;
+                PowerPointPartRef authors = PowerPointPackageFixture.ClassicAuthors(imported);
+                var author = authors.Root.Child(p, "cmAuthor");
+                author.SetAttribute("name", "Updated Author");
+                author.SetAttribute("initials", "UA");
+                author.SetUInt32Attribute("lastIdx", 9U);
+                authors.MarkEdited();
+                PowerPointPartRef comments = PowerPointPackageFixture.ClassicComments(imported.Slides[0]);
+                var comment = comments.Root.Child(p, "cm");
+                comment.SetUInt32Attribute("idx", 9U);
+                comment.SetAttribute("dt", System.Xml.XmlConvert.ToString(updatedDate, System.Xml.XmlDateTimeSerializationMode.Utc));
+                comment.Child(p, "text").SetInnerText("Updated review with a longer body");
+                var position = comment.Child(p, "pos");
+                position.SetInt64Attribute("x", 777);
+                position.SetInt64Attribute("y", -333);
+                comments.MarkEdited();
 
                 LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite, string.Join(Environment.NewLine, report.Findings));
@@ -151,10 +157,8 @@ namespace OfficeIMO.Tests {
             byte[] withoutComment;
             using (var input = new MemoryStream(withComment, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                PresentationPart presentationPart = imported.OpenXmlDocument.PresentationPart!;
-                presentationPart.DeletePart(presentationPart.CommentAuthorsPart!);
-                SlidePart slidePart = imported.Slides[0].SlidePart;
-                slidePart.DeletePart(slidePart.SlideCommentsPart!);
+                DeleteFixtureCommentPart(imported.Slides[0].PartRef, PowerPointPackageFixture.ClassicCommentsType);
+                DeleteFixtureCommentPart(imported.PresentationPartRef, PowerPointPackageFixture.ClassicAuthorsType);
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 withoutComment = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -169,9 +173,8 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_BlocksModernThreadedComments() {
             using PowerPointDocument source = PowerPointDocument.Create();
             source.AddSlide();
-            PresentationPart presentationPart = source.OpenXmlDocument.PresentationPart!;
-            PowerPointAuthorsPart modernAuthors = presentationPart.AddNewPart<PowerPointAuthorsPart>();
-            FeedXml(modernAuthors,
+            AddFixtureCommentPart(source.PresentationPartRef, "/ppt/authors.xml",
+                PowerPointPackageFixture.ModernAuthorsType, "application/vnd.ms-powerpoint.authors+xml",
                 "<p188:authorLst xmlns:p188=\"http://schemas.microsoft.com/office/powerpoint/2018/8/main\" />");
 
             LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
@@ -187,9 +190,9 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide();
             AddAuthors(source, (0U, "Author", "A", 1U));
-            CommentAuthor author = source.OpenXmlDocument.PresentationPart!
-                .CommentAuthorsPart!.CommentAuthorList!.Elements<CommentAuthor>().Single();
-            author.ColorIndex = 4U;
+            PowerPointPartRef authors = PowerPointPackageFixture.ClassicAuthors(source);
+            authors.Root.Child(OfficeXmlNamespaces.PresentationML, "cmAuthor").SetUInt32Attribute("clrIdx", 4U);
+            authors.MarkEdited();
             AddComment(slide, 0U, 1U, "Review",
                 new DateTime(2026, 7, 15, 10, 0, 0, DateTimeKind.Utc), 10, 20);
 
@@ -279,9 +282,7 @@ namespace OfficeIMO.Tests {
 
         private static void AddAuthors(PowerPointDocument presentation,
             params (uint Id, string Name, string Initials, uint LastIndex)[] authors) {
-            CommentAuthorsPart part = presentation.OpenXmlDocument.PresentationPart!
-                .AddNewPart<CommentAuthorsPart>();
-            part.CommentAuthorList = new CommentAuthorList(authors.Select(author =>
+            var authorsXml = new CommentAuthorList(authors.Select(author =>
                 new CommentAuthor {
                     Id = author.Id,
                     Name = author.Name,
@@ -289,22 +290,40 @@ namespace OfficeIMO.Tests {
                     LastIndex = author.LastIndex,
                     ColorIndex = author.Id
                 }));
+            AddFixtureCommentPart(presentation.PresentationPartRef, "/ppt/commentAuthors.xml",
+                PowerPointPackageFixture.ClassicAuthorsType,
+                "application/vnd.openxmlformats-officedocument.presentationml.commentAuthors+xml",
+                authorsXml.OuterXml);
         }
 
         private static void AddComment(PowerPointSlide slide, uint authorId, uint index,
             string text, DateTime created, long x, long y) {
-            SlideCommentsPart part = slide.SlidePart.AddNewPart<SlideCommentsPart>();
-            part.CommentList = new CommentList(new Comment(
+            var comments = new CommentList(new Comment(
                 new Position { X = x, Y = y }, new Text(text)) {
                 AuthorId = authorId,
                 Index = index,
                 DateTime = created
             });
+            AddFixtureCommentPart(slide.PartRef, "/ppt/comments/comment" + (slide.Index + 1) + ".xml",
+                PowerPointPackageFixture.ClassicCommentsType,
+                "application/vnd.openxmlformats-officedocument.presentationml.comments+xml", comments.OuterXml);
         }
 
-        private static void FeedXml(OpenXmlPart part, string xml) {
-            using var data = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-            part.FeedData(data);
+        private static void AddFixtureCommentPart(PowerPointPartRef owner, string name, string relationshipType,
+            string contentType, string xml) {
+            OfficeOpcEditablePackage package = owner.Document!.EditablePackage!;
+            package.CreateBinaryPart(name, contentType, Encoding.UTF8.GetBytes(xml));
+            package.AddRelationship(owner.Name, relationshipType, name);
+            owner.Document!.InvalidatePackageRelationships();
+            owner.MarkEdited();
         }
+
+        private static void DeleteFixtureCommentPart(PowerPointPartRef owner, string relationshipType) {
+            PowerPointPartRef part = owner.RelatedPart(relationshipType);
+            Assert.False(part.IsNone);
+            string relationship = owner.RelationshipIdOf(part, relationshipType)!;
+            owner.RemoveRelationshipIfUnused(relationship, default, deleteDetachedGraph: true);
+        }
+
     }
 }

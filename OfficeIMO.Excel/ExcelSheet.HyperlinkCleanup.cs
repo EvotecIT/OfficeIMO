@@ -1,22 +1,21 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal void CleanupHyperlinkArtifacts() {
-            var worksheet = WorksheetRoot;
-            var hyperlinks = worksheet.Elements<Hyperlinks>().FirstOrDefault();
-            if (hyperlinks == null) {
+            OfficeXmlNode hyperlinks = WorksheetMetadataRoot.Child(WorksheetMarkup, "hyperlinks");
+            if (hyperlinks.IsNone) {
                 CleanupUnreferencedHyperlinkRelationships(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
                 return;
             }
 
             RemoveDuplicateHyperlinkReferences(hyperlinks);
+            var relationshipIds = new HashSet<string>(ExcelPartRef.WorksheetForMetadata(this).Hyperlinks()
+                .Select(relationship => relationship.Id), StringComparer.OrdinalIgnoreCase);
 
-            var relationshipIds = BuildHyperlinkRelationshipIdSet();
-
-            foreach (var hyperlink in hyperlinks.Elements<Hyperlink>().ToList()) {
-                if (!IsValidHyperlinkReference(hyperlink.Reference?.Value) || !IsValidHyperlinkTarget(hyperlink, relationshipIds)) {
+            foreach (OfficeXmlNode hyperlink in hyperlinks.Children(WorksheetMarkup, "hyperlink").ToList()) {
+                if (!IsValidHyperlinkReference(hyperlink.Attribute("ref")) || !IsValidHyperlinkTarget(hyperlink, relationshipIds)) {
                     hyperlink.Remove();
                 }
             }
@@ -24,18 +23,18 @@ namespace OfficeIMO.Excel {
             CleanupUnreferencedHyperlinkRelationships(BuildReferencedRelationshipIdSet(hyperlinks));
         }
 
-        private void RemoveDuplicateHyperlinkReferences(Hyperlinks hyperlinks) {
-            var byReference = new Dictionary<string, Hyperlink>(StringComparer.OrdinalIgnoreCase);
-            List<Hyperlink>? duplicates = null;
+        private void RemoveDuplicateHyperlinkReferences(OfficeXmlNode hyperlinks) {
+            var byReference = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
+            List<OfficeXmlNode>? duplicates = null;
 
-            foreach (var hyperlink in hyperlinks.Elements<Hyperlink>()) {
-                string? reference = hyperlink.Reference?.Value;
+            foreach (var hyperlink in hyperlinks.Children(WorksheetMarkup, "hyperlink")) {
+                string? reference = hyperlink.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) {
                     continue;
                 }
 
                 if (byReference.TryGetValue(reference!, out var previous)) {
-                    (duplicates ??= new List<Hyperlink>()).Add(previous);
+                    (duplicates ??= new List<OfficeXmlNode>()).Add(previous);
                 }
 
                 byReference[reference!] = hyperlink;
@@ -50,19 +49,10 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private HashSet<string> BuildHyperlinkRelationshipIdSet() {
-            var relationshipIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var relationship in _worksheetPart.HyperlinkRelationships) {
-                relationshipIds.Add(relationship.Id);
-            }
-
-            return relationshipIds;
-        }
-
-        private static HashSet<string> BuildReferencedRelationshipIdSet(Hyperlinks hyperlinks) {
+        private static HashSet<string> BuildReferencedRelationshipIdSet(OfficeXmlNode hyperlinks) {
             var referencedRelationshipIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var hyperlink in hyperlinks.Elements<Hyperlink>()) {
-                string? id = hyperlink.Id?.Value;
+            foreach (var hyperlink in hyperlinks.Children(WorksheetMarkup, "hyperlink")) {
+                string? id = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 if (!string.IsNullOrWhiteSpace(id)) {
                     referencedRelationshipIds.Add(id!);
                 }
@@ -85,21 +75,16 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool IsValidHyperlinkTarget(Hyperlink hyperlink, HashSet<string> relationshipIds) {
-            string? relationshipId = hyperlink.Id?.Value;
+        private static bool IsValidHyperlinkTarget(OfficeXmlNode hyperlink, HashSet<string> relationshipIds) {
+            string? relationshipId = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
             if (!string.IsNullOrWhiteSpace(relationshipId)) {
                 return relationshipIds.Contains(relationshipId!);
             }
 
-            return !string.IsNullOrWhiteSpace(hyperlink.Location?.Value);
+            return !string.IsNullOrWhiteSpace(hyperlink.Attribute("location"));
         }
 
-        private void CleanupUnreferencedHyperlinkRelationships(HashSet<string> referencedRelationshipIds) {
-            foreach (var relationship in _worksheetPart.HyperlinkRelationships.ToList()) {
-                if (!referencedRelationshipIds.Contains(relationship.Id)) {
-                    _worksheetPart.DeleteReferenceRelationship(relationship);
-                }
-            }
-        }
+        private void CleanupUnreferencedHyperlinkRelationships(HashSet<string> referencedRelationshipIds) =>
+            ExcelPartRef.WorksheetForMetadata(this).RemoveUnreferencedHyperlinks(referencedRelationshipIds);
     }
 }

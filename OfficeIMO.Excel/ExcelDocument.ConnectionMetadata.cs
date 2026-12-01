@@ -1,8 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -33,21 +31,22 @@ namespace OfficeIMO.Excel {
         /// <param name="xml">Connection metadata XML.</param>
         /// <returns>Information identifying the added or updated package part.</returns>
         public ExcelPackagePartInfo AddWorkbookConnectionMetadata(string xml) {
-            OpenXmlPart? existingPart = GetWorkbookConnectionPart();
-            if (existingPart == null) {
-                ExtendedPart addedPart = AddMetadataPart(
-                    WorkbookPartRoot,
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            ExcelPartRef existingPart = GetWorkbookConnectionPart();
+            if (existingPart.IsNone) {
+                ExcelPartRef addedPart = AddMetadataPart(
+                    workbook,
                     WorkbookConnectionRelationshipType,
                     WorkbookConnectionContentType,
                     NormalizeWorkbookConnectionMetadata(xml),
                     "xml");
-                return DescribePart(WorkbookPartRoot, addedPart);
+                return DescribePart(workbook, addedPart);
             }
 
-            string mergedXml = MergeWorkbookConnectionMetadata(ReadMetadataPart(existingPart), xml);
-            WriteMetadataPart(existingPart, mergedXml);
+            string mergedXml = MergeWorkbookConnectionMetadata(ReadConnectionPartText(existingPart), xml);
+            existingPart.FeedMetadata(mergedXml);
             MarkMetadataPartChanged();
-            return DescribePart(WorkbookPartRoot, existingPart);
+            return DescribePart(workbook, existingPart);
         }
 
         /// <summary>
@@ -59,14 +58,14 @@ namespace OfficeIMO.Excel {
         /// <returns>Information identifying the added package part.</returns>
         public ExcelPackagePartInfo AddWorksheetQueryTableMetadata(string worksheetName, string xml) {
             if (string.IsNullOrWhiteSpace(worksheetName)) throw new ArgumentNullException(nameof(worksheetName));
-            var sheet = this[worksheetName];
-            ExtendedPart part = AddMetadataPart(
-                sheet.WorksheetPart,
+            ExcelPartRef worksheet = ExcelPartRef.Worksheet(this[worksheetName]);
+            ExcelPartRef part = AddMetadataPart(
+                worksheet,
                 WorksheetQueryTableRelationshipType,
                 WorksheetQueryTableContentType,
                 xml,
                 "xml");
-            return DescribePart(sheet.WorksheetPart, part);
+            return DescribePart(worksheet, part);
         }
 
         /// <summary>
@@ -106,12 +105,13 @@ namespace OfficeIMO.Excel {
                     XName.Get(expectedName, WorkbookPivotInteractionNamespace),
                     new XAttribute("customPayload", true),
                     new XElement(bindingRoot));
-            List<OpenXmlPart> existingParts = WorkbookPartRoot.Parts
-                .Select(pair => pair.OpenXmlPart)
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            List<ExcelPartRef> existingParts = workbook.Parts
+                .Select(pair => pair.Part)
                 .Where(IsCombinedPivotInteractionMetadataPart)
                 .ToList();
             var root = new XElement(XName.Get("pivotInteractionBindings", WorkbookPivotInteractionNamespace));
-            foreach (OpenXmlPart existingPart in existingParts) {
+            foreach (ExcelPartRef existingPart in existingParts) {
                 XDocument existingMetadata = XDocument.Parse(ReadPivotInteractionPartText(existingPart));
                 XElement existingRoot = existingMetadata.Root
                     ?? throw new InvalidDataException("Pivot interaction metadata part has no root element.");
@@ -127,14 +127,14 @@ namespace OfficeIMO.Excel {
                     "Pivot interaction metadata exceeds the supported character limit.");
             }
 
-            CustomXmlPart? canonicalPart = existingParts.OfType<CustomXmlPart>().FirstOrDefault();
-            canonicalPart ??= WorkbookPartRoot.AddCustomXmlPart(CustomXmlPartType.CustomXml);
-            WriteMetadataPart(canonicalPart, mergedXml);
-            foreach (OpenXmlPart obsoletePart in existingParts.Where(part => !ReferenceEquals(part, canonicalPart))) {
-                WorkbookPartRoot.DeletePart(obsoletePart);
+            ExcelPartRef canonicalPart = existingParts.FirstOrDefault(part => part.Kind == ExcelPartKind.CustomXml);
+            if (canonicalPart.IsNone) canonicalPart = workbook.AddNewPart(ExcelPartKind.CustomXml);
+            canonicalPart.FeedMetadata(mergedXml);
+            foreach (ExcelPartRef obsoletePart in existingParts.Where(part => part != canonicalPart)) {
+                workbook.DeletePart(obsoletePart);
             }
             MarkMetadataPartChanged();
-            return DescribePart(WorkbookPartRoot, canonicalPart);
+            return DescribePart(workbook, canonicalPart);
         }
 
         /// <summary>
@@ -146,8 +146,9 @@ namespace OfficeIMO.Excel {
         /// <param name="targetExtension">Target extension for the generated package part.</param>
         /// <returns>Information identifying the added package part.</returns>
         public ExcelPackagePartInfo AddWorkbookMetadataPart(string relationshipType, string contentType, string xml, string targetExtension = "xml") {
-            ExtendedPart part = AddMetadataPart(WorkbookPartRoot, relationshipType, contentType, xml, targetExtension);
-            return DescribePart(WorkbookPartRoot, part);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            ExcelPartRef part = AddMetadataPart(workbook, relationshipType, contentType, xml, targetExtension);
+            return DescribePart(workbook, part);
         }
 
         /// <summary>
@@ -165,35 +166,32 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Worksheet metadata can only be added to a worksheet owned by this workbook.", nameof(sheet));
             }
 
-            ExtendedPart part = AddMetadataPart(sheet.WorksheetPart, relationshipType, contentType, xml, targetExtension);
-            return DescribePart(sheet.WorksheetPart, part);
+            ExcelPartRef worksheet = ExcelPartRef.Worksheet(sheet);
+            ExcelPartRef part = AddMetadataPart(worksheet, relationshipType, contentType, xml, targetExtension);
+            return DescribePart(worksheet, part);
         }
 
-        private ExtendedPart AddMetadataPart(OpenXmlPartContainer container, string relationshipType, string contentType, string xml, string targetExtension) {
-            ArgumentNullException.ThrowIfNull(container);
+        private ExcelPartRef AddMetadataPart(ExcelPartRef owner, string relationshipType, string contentType, string xml, string targetExtension) {
             if (string.IsNullOrWhiteSpace(relationshipType)) throw new ArgumentNullException(nameof(relationshipType));
             if (string.IsNullOrWhiteSpace(contentType)) throw new ArgumentNullException(nameof(contentType));
             if (string.IsNullOrWhiteSpace(xml)) throw new ArgumentNullException(nameof(xml));
 
-            var part = container.AddExtendedPart(relationshipType, contentType, NormalizeMetadataPartExtension(targetExtension));
-            WriteMetadataPart(part, xml);
+            ExcelPartRef part = owner.AddExtendedPart(relationshipType, contentType, NormalizeMetadataPartExtension(targetExtension));
+            part.FeedMetadata(xml);
             MarkMetadataPartChanged();
             return part;
         }
 
-        private static ExcelPackagePartInfo DescribePart(OpenXmlPartContainer owner, OpenXmlPart part) =>
-            new(owner.GetIdOfPart(part), part.Uri.ToString(), part.ContentType, part.RelationshipType);
+        private static ExcelPackagePartInfo DescribePart(ExcelPartRef owner, ExcelPartRef part) =>
+            new(owner.GetIdOfPart(part)!, part.Name, part.ContentType, part.RelationshipType!);
 
-        private OpenXmlPart? GetWorkbookConnectionPart() {
-            return EnumerateWorkbookConnectionParts()
-                .FirstOrDefault(part => string.Equals(part.ContentType, WorkbookConnectionContentType, StringComparison.OrdinalIgnoreCase)
-                    || part is ConnectionsPart);
-        }
+        private ExcelPartRef GetWorkbookConnectionPart() => EnumerateWorkbookConnectionParts()
+            .FirstOrDefault(part => part.Kind == ExcelPartKind.Connections
+                || string.Equals(part.ContentType, WorkbookConnectionContentType, StringComparison.OrdinalIgnoreCase));
 
-        private IEnumerable<OpenXmlPart> EnumerateWorkbookConnectionParts() {
-            foreach (IdPartPair pair in WorkbookPartRoot.Parts) {
-                OpenXmlPart part = pair.OpenXmlPart;
-                if (part is ConnectionsPart
+        private IEnumerable<ExcelPartRef> EnumerateWorkbookConnectionParts() {
+            foreach (var (_, part) in ExcelPartRef.Workbook(this).Parts) {
+                if (part.Kind == ExcelPartKind.Connections
                     || string.Equals(part.RelationshipType, WorkbookConnectionRelationshipType, StringComparison.Ordinal)
                     || part.ContentType.IndexOf("connections", StringComparison.OrdinalIgnoreCase) >= 0) {
                     yield return part;
@@ -234,29 +232,16 @@ namespace OfficeIMO.Excel {
             return new XDocument(connections).ToString(SaveOptions.DisableFormatting);
         }
 
-        private static string ReadMetadataPart(OpenXmlPart part) {
-            return ReadOpenXmlPartText(part);
-        }
-
-        private static void WriteMetadataPart(OpenXmlPart part, string xml) {
-            WriteOpenXmlPartText(part, xml);
-        }
-
-        internal static string ReadOpenXmlPartText(OpenXmlPart part) {
-            if (part is ConnectionsPart connectionsPart && connectionsPart.IsRootElementLoaded) {
-                Connections? connections = connectionsPart.Connections;
-                if (connections == null) return string.Empty;
+        internal static string ReadConnectionPartText(ExcelPartRef part) {
+            if (part.Kind == ExcelPartKind.Connections && part.IsRootLoaded) {
                 try {
-                    ExcelSheet.MeasureMutationSnapshotRoot(
-                        connections,
-                        MaximumWorkbookConnectionMetadataCharacters,
-                        MaximumWorkbookConnectionMetadataCharacters);
+                    part.MeasureLoadedRoot(MaximumWorkbookConnectionMetadataCharacters);
                 } catch (InvalidOperationException exception) {
                     throw new InvalidDataException(
                         $"Workbook connection metadata exceeds {MaximumWorkbookConnectionMetadataCharacters} characters.",
                         exception);
                 }
-                string xml = connections.OuterXml;
+                string xml = Encoding.UTF8.GetString(part.Root.OuterXml());
                 if (xml.Length > MaximumWorkbookConnectionMetadataCharacters) {
                     throw new InvalidDataException(
                         $"Workbook connection metadata exceeds {MaximumWorkbookConnectionMetadataCharacters} characters.");
@@ -264,7 +249,11 @@ namespace OfficeIMO.Excel {
                 return xml;
             }
 
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+            using Stream stream = part.OpenRead();
+            return ReadConnectionPartText(stream);
+        }
+
+        private static string ReadConnectionPartText(Stream stream) {
             using var reader = new StreamReader(stream, Encoding.UTF8);
             var text = new StringBuilder(Math.Min(8192, MaximumWorkbookConnectionMetadataCharacters));
             var buffer = new char[4096];
@@ -278,15 +267,6 @@ namespace OfficeIMO.Excel {
                 text.Append(buffer, 0, read);
             }
             return text.ToString();
-        }
-
-        private static void WriteOpenXmlPartText(OpenXmlPart part, string xml) {
-            using Stream stream = part.GetStream(FileMode.Create, FileAccess.Write);
-            byte[] bytes = Encoding.UTF8.GetBytes(xml);
-            stream.Write(bytes, 0, bytes.Length);
-            if (part is ConnectionsPart connectionsPart) {
-                connectionsPart.Connections = new Connections(xml);
-            }
         }
 
         private void MarkMetadataPartChanged() {

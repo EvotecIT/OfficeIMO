@@ -1,3 +1,6 @@
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint;
@@ -14,6 +17,35 @@ using CfbVersion = OpenMcdf.Version;
 
 namespace OfficeIMO.Tests {
     public partial class PowerPointLegacyPptTests {
+        [Fact]
+        public void AddingOleStorageRejectsAnInvalidContentTypeBeforeEditingThePackage() {
+            using var deck = PowerPointDocument.Create();
+            PowerPointSlide slide = deck.AddSlide();
+            using var storage = new MemoryStream(CreateOleTestStorage("OLE content type"));
+
+            Assert.Throws<ArgumentException>(() => slide.AddOleObject(storage, "Package", contentType: "not-a-mime-type"));
+
+            Assert.Empty(slide.OleObjects);
+            Assert.DoesNotContain(PowerPointUnchangedSaveTests.ReadParts(deck.ToBytes()).Keys,
+                name => name.Contains("/embeddings/embeddedObject", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void LinkedOleObjectRetainsAnAuthoredAbsoluteFileUriAndItsStoredTarget() {
+            using var deck = PowerPointDocument.Create();
+            var target = new Uri(Path.Combine(Path.GetTempPath(), "Source.xlsx"), UriKind.Absolute);
+            PowerPointOleObject ole = deck.AddSlide().AddLinkedOleObject(target, "Excel.Sheet.12");
+
+            Assert.Equal(target, ole.LinkUri);
+
+            byte[] output = deck.ToBytes();
+            var relationships = PowerPointUnchangedSaveTests.ReadXml(output, "ppt/slides/_rels/slide1.xml.rels");
+            Assert.Contains(relationships.Root!.Elements(), element =>
+                (string?)element.Attribute("Target") == target.OriginalString && (string?)element.Attribute("TargetMode") == "External");
+            using var reopened = PowerPointDocument.Load(new MemoryStream(output));
+            Assert.Equal(new Uri(target.OriginalString, UriKind.RelativeOrAbsolute), Assert.Single(reopened.Slides[0].OleObjects).LinkUri);
+        }
+
         [Fact]
         public void FreshEmbeddedOleObject_WritesNativeStorageAndProjectsToEditableModel() {
             byte[] storageBytes = CreateOleTestStorage("Fresh OLE payload");
@@ -97,7 +129,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Blank);
             using var storage = new MemoryStream(CreateOleTestStorage("Missing part"), writable: false);
             PowerPointOleObject ole = slide.AddOleObject(storage, "Package");
-            ((P.GraphicFrame)ole.Element).Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!.Id = "rIdMissing";
+            OleMarkup(ole).SetAttribute(OfficeXmlNamespaces.Relationships, "id", "rIdMissing");
+            ole.OwnerPartRef.MarkEdited();
 
             LegacyPptWritePreflightReport preflight = created.AnalyzeLegacyPptWrite();
 
@@ -118,24 +151,16 @@ namespace OfficeIMO.Tests {
                     writable: false);
                 PowerPointOleObject ole = slide.AddOleObject(storage,
                     "Package", OfficeIMO.OfficeLength.Emus(12700L), OfficeIMO.OfficeLength.Emus(25400L), OfficeIMO.OfficeLength.Emus(2743200L), OfficeIMO.OfficeLength.Emus(1828800L));
-                ImagePart imagePart = slide.SlidePart.AddImagePart(
-                    DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
-                using (var image = new MemoryStream(imageBytes,
-                           writable: false)) {
-                    imagePart.FeedData(image);
-                }
-                P.Picture preview = Assert.IsType<P.GraphicFrame>(ole.Element)
-                    .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!
-                    .GetFirstChild<P.Picture>()!;
-                preview.BlipFill = new P.BlipFill(
+                string imageId = PowerPointPackageFixture.AddFixtureImage(slide.PartRef, imageBytes);
+                SetOlePreviewFill(ole, new P.BlipFill(
                     new A.Blip(
                         new A.Grayscale(),
                         new A.ColorReplacement(
                             new A.RgbColorModelHex { Val = "ED7D31" })) {
-                        Embed = slide.SlidePart.GetIdOfPart(imagePart)
+                        Embed = imageId
                     },
                     new A.SourceRectangle { Left = 10000, Top = 20000 },
-                    new A.Stretch(new A.FillRectangle()));
+                    new A.Stretch(new A.FillRectangle())));
 
                 Assert.Empty(created.ValidateDocument());
                 LegacyPptWritePreflightReport preflight = created
@@ -163,9 +188,8 @@ namespace OfficeIMO.Tests {
             PowerPointOleObject projectedOle = Assert.IsType<
                 PowerPointOleObject>(Assert.Single(projected.Slides[0].Shapes));
             Assert.Equal(storageBytes, projectedOle.GetData());
-            P.Picture projectedPreview = Assert.IsType<P.GraphicFrame>(
-                    projectedOle.Element).Graphic!.GraphicData!
-                .GetFirstChild<P.OleObject>()!.GetFirstChild<P.Picture>()!;
+            var projectedPreview = new P.Picture(Encoding.UTF8.GetString(
+                OleMarkup(projectedOle).Child(OfficeXmlNamespaces.PresentationML, "pic").OuterXml()));
             A.Blip projectedBlip = Assert.IsType<A.Blip>(
                 projectedPreview.BlipFill!.Blip);
             Assert.NotNull(projectedBlip.GetFirstChild<A.Grayscale>());
@@ -176,15 +200,9 @@ namespace OfficeIMO.Tests {
                 .Left!.Value, 9999, 10001);
             Assert.InRange(projectedPreview.BlipFill.SourceRectangle!
                 .Top!.Value, 19999, 20001);
-            ImagePart projectedImage = Assert.IsType<ImagePart>(
-                projected.Slides[0].SlidePart.GetPartById(
-                    projectedBlip.Embed!.Value!));
-            using var projectedBytes = new MemoryStream();
-            using (Stream projectedImageStream = projectedImage.GetStream(
-                       FileMode.Open, FileAccess.Read)) {
-                projectedImageStream.CopyTo(projectedBytes);
-            }
-            Assert.Equal(imageBytes, projectedBytes.ToArray());
+            Assert.True(projected.Slides[0].PartRef.TryGetRelationship(projectedBlip.Embed!.Value!, out var projectedImage));
+            Assert.Equal("image/png", projectedImage.TargetPart.ContentType);
+            Assert.Equal(imageBytes, projectedImage.TargetPart.ReadBytes());
             Assert.Empty(projected.ValidateDocument());
             LegacyPptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
@@ -209,23 +227,17 @@ namespace OfficeIMO.Tests {
             using var storage = new MemoryStream(storageBytes,
                 writable: false);
             PowerPointOleObject ole = slide.AddOleObject(storage, "Package");
-            ImagePart imagePart = slide.SlidePart.AddImagePart(
-                DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
-            using (var image = new MemoryStream(imageBytes,
-                       writable: false)) {
-                imagePart.FeedData(image);
-            }
-            P.Picture preview = Assert.IsType<P.GraphicFrame>(ole.Element)
-                .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!
-                .GetFirstChild<P.Picture>()!;
-            preview.BlipFill = new P.BlipFill(new A.Blip {
-                Embed = slide.SlidePart.GetIdOfPart(imagePart)
-            }, new A.Stretch(new A.FillRectangle()));
+            string imageId = PowerPointPackageFixture.AddFixtureImage(slide.PartRef, imageBytes);
+            SetOlePreviewFill(ole, new P.BlipFill(new A.Blip {
+                Embed = imageId
+            }, new A.Stretch(new A.FillRectangle())));
 
             ole.Remove();
 
-            Assert.Empty(slide.SlidePart.ImageParts);
-            Assert.Empty(slide.SlidePart.EmbeddedObjectParts);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.ImageParts));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.EmbeddedObjectParts));
             Assert.Empty(slide.Shapes);
             Assert.Empty(presentation.ValidateDocument());
         }
@@ -242,37 +254,29 @@ namespace OfficeIMO.Tests {
                 writable: false);
             PowerPointOleObject ole = slide.AddOleObject(storage,
                 "Package");
-            ImagePart imagePart = slide.SlidePart.AddImagePart(
-                DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
-            using (var image = new MemoryStream(imageBytes,
-                       writable: false)) {
-                imagePart.FeedData(image);
-            }
-            P.Picture preview = Assert.IsType<P.GraphicFrame>(ole.Element)
-                .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!
-                .GetFirstChild<P.Picture>()!;
-            preview.BlipFill = new P.BlipFill(new A.Blip {
-                Embed = slide.SlidePart.GetIdOfPart(imagePart)
-            }, new A.Stretch(new A.FillRectangle()));
             PowerPointAutoShape marker = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(600000), OfficeIMO.OfficeLength.Emus(600000));
+            using (var sound = new MemoryStream(CreateMediaWavePayload(), writable: false)) {
+                marker.SetClickSound(sound, "Grouped action sound");
+            }
+            string imageId = PowerPointPackageFixture.AddFixtureImage(slide.PartRef, imageBytes);
+            SetOlePreviewFill(ole, new P.BlipFill(new A.Blip {
+                Embed = imageId
+            }, new A.Stretch(new A.FillRectangle())));
             PowerPointGroupShape group = slide.GroupShapes(
                 new PowerPointShape[] { ole, marker }, "Removed group");
             slide.AddClassicAnimation(marker,
                 PowerPointClassicAnimationEffect.Fade);
-            using (var sound = new MemoryStream(CreateMediaWavePayload(),
-                       writable: false)) {
-                marker.SetClickSound(sound, "Grouped action sound");
-            }
-
             group.Remove();
 
             Assert.Empty(slide.Shapes);
             Assert.Empty(slide.ClassicAnimations);
-            Assert.Empty(slide.SlidePart.EmbeddedObjectParts);
-            Assert.Empty(slide.SlidePart.ImageParts);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            using var package = PowerPointPackageFixture.Open(presentation);
+            var slidePart = package.PresentationPart!.SlideParts.Single();
+            Assert.Empty(slidePart.EmbeddedObjectParts);
+            Assert.Empty(slidePart.ImageParts);
+            Assert.Empty(slidePart.DataPartReferenceRelationships);
+            Assert.Empty(package.DataParts);
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -289,7 +293,7 @@ namespace OfficeIMO.Tests {
                 using var storage = new MemoryStream(oleStorage,
                     writable: false);
                 slide.AddOleObject(storage, "Package");
-                SetVbaProject(created, vbaProject);
+                created.SetVbaProject(vbaProject);
                 Assert.Empty(created.ValidateDocument());
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -307,7 +311,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             Assert.Equal(oleStorage, Assert.IsType<PowerPointOleObject>(
                 Assert.Single(projected.Slides[0].Shapes)).GetData());
-            Assert.Equal(vbaProject, ReadVbaProject(projected));
+            Assert.Equal(vbaProject, projected.GetVbaProjectBytes());
             Assert.Empty(projected.ValidateDocument());
         }
 
@@ -510,16 +514,14 @@ namespace OfficeIMO.Tests {
             }
             Assert.Equal(originalStorage, original.GetData());
             Assert.Equal(duplicateStorage, duplicate.GetData());
-            Assert.Equal(2, presentation.OpenXmlDocument.PresentationPart!
-                .SlideParts.Single().GetPartsOfType<EmbeddedObjectPart>()
-                .Count());
+            using (var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false))
+                Assert.Equal(2, saved.PresentationPart!.SlideParts.Single().EmbeddedObjectParts.Count());
 
             original.Remove();
 
             Assert.Same(duplicate, Assert.Single(slide.OleObjects));
-            Assert.Single(presentation.OpenXmlDocument.PresentationPart!
-                .SlideParts.Single().GetPartsOfType<EmbeddedObjectPart>()
-);
+            using (var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false))
+                Assert.Single(saved.PresentationPart!.SlideParts.Single().EmbeddedObjectParts);
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -535,29 +537,33 @@ namespace OfficeIMO.Tests {
                 writable: false);
             PowerPointOleObject first = slide.AddOleObject(source,
                 "Package");
-            PowerPointOleObject second = Assert.IsType<PowerPointOleObject>(
-                first.Duplicate(OfficeIMO.OfficeLength.Emus(12700L), OfficeIMO.OfficeLength.Emus(12700L)));
-            P.OleObject firstDefinition = ((P.GraphicFrame)first.Element)
-                .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!;
-            P.OleObject secondDefinition = ((P.GraphicFrame)second.Element)
-                .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!;
-            string secondRelationshipId = secondDefinition.Id!.Value!;
-            secondDefinition.Id = firstDefinition.Id!.Value!;
-            slide.SlidePart.DeletePart(secondRelationshipId);
-            Assert.Single(slide.SlidePart
-                .GetPartsOfType<EmbeddedObjectPart>());
+            first.Duplicate(OfficeLength.Emus(12700L), OfficeLength.Emus(12700L));
+            using var fixture = new MemoryStream();
+            PowerPointPackageFixture.WriteBytes(fixture, presentation.ToBytes());
+            fixture.Position = 0;
+            using (PresentationDocument input = PresentationDocument.Open(fixture, true)) {
+                SlidePart part = Assert.Single(input.PresentationPart!.SlideParts);
+                P.OleObject[] objects = part.Slide!.Descendants<P.OleObject>().ToArray();
+                string removed = objects[1].Id!.Value!;
+                objects[1].Id = objects[0].Id!.Value!;
+                part.DeletePart(removed);
+                Assert.Single(part.EmbeddedObjectParts);
+            }
 
-            using var replacement = new MemoryStream(replacementStorage,
-                writable: false);
-            second.UpdateData(replacement);
+            fixture.Position = 0;
+            using var loaded = PowerPointDocument.Load(fixture);
+            PowerPointOleObject[] frames = loaded.Slides[0].OleObjects.ToArray();
+            using var replacement = new MemoryStream(replacementStorage, writable: false);
+            frames[1].UpdateData(replacement);
 
-            Assert.Equal(originalStorage, first.GetData());
-            Assert.Equal(replacementStorage, second.GetData());
-            Assert.NotEqual(firstDefinition.Id!.Value,
-                secondDefinition.Id!.Value);
-            Assert.Equal(2, slide.SlidePart
-                .GetPartsOfType<EmbeddedObjectPart>().Count());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Equal(originalStorage, frames[0].GetData());
+            Assert.Equal(replacementStorage, frames[1].GetData());
+            byte[] saved = loaded.ToBytes();
+            using var checkedPackage = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlidePart checkedSlide = Assert.Single(checkedPackage.PresentationPart!.SlideParts);
+            Assert.Equal(2, checkedSlide.EmbeddedObjectParts.Count());
+            Assert.Equal(2, checkedSlide.Slide!.Descendants<P.OleObject>().Select(frame => frame.Id!.Value).Distinct().Count());
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(checkedPackage));
         }
 
         [Fact]
@@ -576,34 +582,39 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using var secondSource = new MemoryStream(originalStorage,
                 writable: false);
-            PowerPointOleObject first = firstSlide.AddOleObject(firstSource,
-                "Package");
-            PowerPointOleObject second = secondSlide.AddOleObject(
-                secondSource, "Package");
-            P.OleObject secondDefinition = ((P.GraphicFrame)second.Element)
-                .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!;
-            string secondOriginalRelationshipId = secondDefinition.Id!
-                .Value!;
-            secondSlide.SlidePart.DeletePart(
-                secondOriginalRelationshipId);
+            firstSlide.AddOleObject(firstSource, "Package");
+            secondSlide.AddOleObject(secondSource, "Package");
             const string SharedRelationshipId = "rIdSharedOle";
-            secondSlide.SlidePart.AddPart(first.EmbeddedPart,
-                SharedRelationshipId);
-            secondDefinition.Id = SharedRelationshipId;
-            Assert.Equal(2, first.EmbeddedPart.GetParentParts().Count());
 
-            using var replacement = new MemoryStream(replacementStorage,
-                writable: false);
-            second.UpdateData(replacement);
+            using var fixture = new MemoryStream();
+            PowerPointPackageFixture.WriteBytes(fixture, presentation.ToBytes());
+            fixture.Position = 0;
+            using (PresentationDocument input = PresentationDocument.Open(fixture, true)) {
+                SlidePart[] parts = input.PresentationPart!.SlideParts.ToArray();
+                EmbeddedObjectPart shared = Assert.Single(parts[0].EmbeddedObjectParts);
+                P.OleObject target = Assert.Single(parts[1].Slide!.Descendants<P.OleObject>());
+                parts[1].DeletePart(target.Id!.Value!);
+                parts[1].AddPart(shared, SharedRelationshipId);
+                target.Id = SharedRelationshipId;
+                Assert.Equal(2, shared.GetParentParts().Count());
+            }
 
-            Assert.Equal(originalStorage, first.GetData());
-            Assert.Equal(replacementStorage, second.GetData());
-            Assert.DoesNotContain(secondSlide.SlidePart.Parts, pair =>
-                pair.RelationshipId == SharedRelationshipId);
-            Assert.Single(secondSlide.SlidePart
-                .GetPartsOfType<EmbeddedObjectPart>());
-            Assert.Single(first.EmbeddedPart.GetParentParts());
-            Assert.Empty(presentation.ValidateDocument());
+            fixture.Position = 0;
+            using PowerPointDocument reloaded = PowerPointDocument.Load(fixture);
+            PowerPointOleObject reloadedFirst = Assert.Single(reloaded.Slides[0].OleObjects);
+            PowerPointOleObject reloadedSecond = Assert.Single(reloaded.Slides[1].OleObjects);
+            using var replacement = new MemoryStream(replacementStorage, writable: false);
+            reloadedSecond.UpdateData(replacement);
+
+            Assert.Equal(originalStorage, reloadedFirst.GetData());
+            Assert.Equal(replacementStorage, reloadedSecond.GetData());
+            byte[] saved = reloaded.ToBytes();
+            using PresentationDocument result = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlidePart[] slides = result.PresentationPart!.SlideParts.ToArray();
+            Assert.DoesNotContain(slides[1].Parts, pair => pair.RelationshipId == SharedRelationshipId);
+            Assert.Single(slides[1].GetPartsOfType<EmbeddedObjectPart>());
+            Assert.Single(slides[0].GetPartsOfType<EmbeddedObjectPart>().Single().GetParentParts());
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(result));
         }
 
         [Fact]
@@ -795,5 +806,20 @@ namespace OfficeIMO.Tests {
                     ["Current User"] = currentUser
                 });
         }
+
+        private static OfficeXmlNode OleMarkup(PowerPointOleObject ole) {
+            const int a = OfficeXmlNamespaces.DrawingML, p = OfficeXmlNamespaces.PresentationML;
+            return ole.XmlElement.Child(a, "graphic").Child(a, "graphicData").Child(p, "oleObj");
+        }
+
+        private static void SetOlePreviewFill(PowerPointOleObject ole, P.BlipFill fill) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode picture = OleMarkup(ole).Child(p, "pic");
+            OfficeXmlNode previous = picture.Child(p, "blipFill");
+            picture.InsertBefore(PowerPointPackageFixture.ReadNode(fill), previous);
+            previous.Remove();
+            ole.OwnerPartRef.MarkEdited();
+        }
+
     }
 }
