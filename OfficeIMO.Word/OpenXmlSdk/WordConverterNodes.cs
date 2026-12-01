@@ -318,9 +318,13 @@ internal static class WordConverterNodes {
     internal static IEnumerable<OfficeXmlNode> ModelDescendants(this OfficeXmlNode element, string localName) =>
         OpenXml.WordXml.DescendantElements(element, OpenXml.WordXml.W, localName).Where(IsModelElement);
 
-    /// <summary>A paragraph object over a <c>w:p</c>, standing for its bookmark when <paramref name="bookmarkStart"/> is given.</summary>
+    /// <summary>A live paragraph handle over a <c>w:p</c>, optionally standing for a bookmark in it.</summary>
     internal static WordParagraph ParagraphView(this WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode bookmarkStart = default) {
-        var view = new WordParagraph(document, (W.Paragraph)paragraph.SdkElement!);
+        paragraph = document.TrackRetainedNode(paragraph);
+        if (paragraph.Tree is { } tree)
+            return WordParagraph.CreateOwned(document, tree, paragraph.Node, bookmark: bookmarkStart.Node);
+
+        WordParagraph view = WordParagraph.Wrap(document, paragraph);
         if (bookmarkStart.SdkElement is W.BookmarkStart start) view._bookmarkStart = start;
         return view;
     }

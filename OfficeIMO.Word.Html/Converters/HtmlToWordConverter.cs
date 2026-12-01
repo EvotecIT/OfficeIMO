@@ -130,7 +130,7 @@ namespace OfficeIMO.Word.Html {
             await PrepareImportAsync(document, options, cancellationToken).ConfigureAwait(false);
             OfficeXmlNode body = doc.BodyNode();
             if (body.IsNone) throw new InvalidOperationException("The document body is unavailable.");
-            var existingBlocks = new HashSet<OfficeXmlNode>(body.Children().ToList());
+            OfficeXmlNode[] existingBlocks = CaptureImportBlocks(doc, body);
             PrepareDocumentStyles(doc, options);
             ApplyDocumentMetadata(doc, document);
 
@@ -146,9 +146,7 @@ namespace OfficeIMO.Word.Html {
                 });
             }
             InsertTopBookmarkIfNeeded(doc);
-            List<OfficeXmlNode> generatedBlocks = body.Children().ToList().Where(block => !existingBlocks.Contains(block)).ToList();
-            ApplyDefaultParagraphStyle(doc, generatedBlocks);
-            return WordConverterNodes.WrapBlockElements(doc, generatedBlocks, cancellationToken);
+            return ProjectImportedBlocks(doc, doc.BodyNode(), existingBlocks, cancellationToken);
         }
 
         internal async Task<IReadOnlyList<WordElement>> AddHtmlToHeaderAsync(WordDocument doc, WordSection section, WordHeader header, IHtmlDocument document, HtmlWordExportOptions options, CancellationToken cancellationToken = default) {
@@ -163,7 +161,7 @@ namespace OfficeIMO.Word.Html {
             ArgumentNullException.ThrowIfNull(document);
             options ??= new HtmlWordExportOptions();
             await PrepareImportAsync(document, options, cancellationToken).ConfigureAwait(false);
-            var existingBlocks = new HashSet<OfficeXmlNode>(headerFooter.Node().Children().ToList());
+            OfficeXmlNode[] existingBlocks = CaptureImportBlocks(doc, headerFooter.Node());
             PrepareDocumentStyles(doc, options);
             ApplyDocumentMetadata(doc, document);
 
@@ -173,9 +171,7 @@ namespace OfficeIMO.Word.Html {
                 cancellationToken.ThrowIfCancellationRequested();
                 ProcessNode(document.Body, doc, section, options, null, listStack, new TextFormatting(), null, headerFooter, headingList);
             }
-            List<OfficeXmlNode> generatedBlocks = headerFooter.Node().Children().ToList().Where(block => !existingBlocks.Contains(block)).ToList();
-            ApplyDefaultParagraphStyle(doc, generatedBlocks);
-            return WordConverterNodes.WrapBlockElements(doc, generatedBlocks, cancellationToken);
+            return ProjectImportedBlocks(doc, headerFooter.Node(), existingBlocks, cancellationToken);
         }
 
         internal async Task<IReadOnlyList<WordElement>> AddHtmlToTableCellAsync(
@@ -188,14 +184,14 @@ namespace OfficeIMO.Word.Html {
             options ??= new HtmlWordExportOptions();
             await PrepareImportAsync(document, options, cancellationToken).ConfigureAwait(false);
 
-            var existingBlocks = new HashSet<OfficeXmlNode>(cell.Node().Children().ToList());
+            WordDocument doc = cell.Document;
+            OfficeXmlNode[] existingBlocks = CaptureImportBlocks(doc, cell.Node());
             List<WordParagraph> paragraphs = cell.Paragraphs;
             WordParagraph? placeholder = paragraphs.Count == 1 && IsReplaceableEmptyCellParagraph(paragraphs[0])
                 ? paragraphs[0]
                 : null;
-            WordDocument doc = cell.Document;
             PrepareDocumentStyles(doc, options);
-            _insertionCell = cell.Node();
+            _insertionCell = doc.TrackRetainedNode(cell.Node());
             ApplyDocumentMetadata(doc, document);
             WordSection section = doc.Sections.First();
             var listStack = new Stack<WordList>();
@@ -216,13 +212,22 @@ namespace OfficeIMO.Word.Html {
             InsertTopBookmarkIfNeeded(doc);
             // Top-level inline HTML can fill the initial paragraph in place. Block HTML
             // replaces it instead; native identity handles that without a count offset.
-            if (placeholder != null && placeholder.Node().Parent == cell.Node() &&
-                !IsReplaceableEmptyCellParagraph(placeholder)) {
-                existingBlocks.Remove(placeholder.Node());
-            }
-            List<OfficeXmlNode> generatedBlocks = cell.Node().Children().ToList().Where(block => !existingBlocks.Contains(block)).ToList();
-            ApplyDefaultParagraphStyle(doc, generatedBlocks);
-            return WordConverterNodes.WrapBlockElements(doc, generatedBlocks, cancellationToken);
+            OfficeXmlNode target = cell.Node();
+            OfficeXmlNode reused = placeholder != null && placeholder.Node().Parent == target &&
+                !IsReplaceableEmptyCellParagraph(placeholder) ? placeholder.Node() : default;
+            return ProjectImportedBlocks(doc, target, existingBlocks, cancellationToken, reused);
+        }
+
+        private static OfficeXmlNode[] CaptureImportBlocks(WordDocument doc, OfficeXmlNode container) =>
+            container.Elements().Select(doc.TrackRetainedNode).ToArray();
+
+        private IReadOnlyList<WordElement> ProjectImportedBlocks(WordDocument doc, OfficeXmlNode container,
+            OfficeXmlNode[] existingBlocks, CancellationToken cancellationToken, OfficeXmlNode reused = default) {
+            var existing = new HashSet<OfficeXmlNode>(existingBlocks.Select(doc.ReadRetainedNode));
+            OfficeXmlNode[] generated = container.Elements().Where(block => block == reused || !existing.Contains(block))
+                .Select(doc.TrackRetainedNode).ToArray();
+            ApplyDefaultParagraphStyle(doc, generated);
+            return WordConverterNodes.WrapBlockElements(doc, generated.Select(doc.ReadRetainedNode).ToArray(), cancellationToken);
         }
 
         private async Task PrepareImportAsync(

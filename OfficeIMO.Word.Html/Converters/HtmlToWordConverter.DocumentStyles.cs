@@ -39,7 +39,7 @@ namespace OfficeIMO.Word.Html {
         /// of generated tables are left alone; the cell HTML is added to counts as body.
         /// </summary>
         private void ApplyDefaultParagraphStyle(WordParagraph paragraph, WordTableCell? cell) {
-            if (_defaultParagraphStyleId == null || cell != null && cell.Node() != _insertionCell) return;
+            if (_defaultParagraphStyleId == null || cell != null && cell.Node() != cell.Document.ReadRetainedNode(_insertionCell)) return;
             paragraph.SetStyleId(_defaultParagraphStyleId);
             _defaultStyledParagraphs.Add(paragraph.Node());
         }
@@ -59,10 +59,11 @@ namespace OfficeIMO.Word.Html {
         private void ApplyDefaultParagraphStyle(WordDocument doc, IEnumerable<OfficeXmlNode> generatedBlocks) {
             if (_defaultParagraphStyleId == null) return;
             foreach (OfficeXmlNode paragraph in generatedBlocks) {
-                if (!paragraph.IsW("p")) continue;
-                OfficeXmlNode properties = paragraph.WChild("pPr");
+                OfficeXmlNode current = doc.ReadRetainedNode(paragraph);
+                if (!current.IsW("p")) continue;
+                OfficeXmlNode properties = current.WChild("pPr");
                 if (properties.WChild("pStyle").Exists || properties.WChild("numPr").Exists) continue;
-                doc.ParagraphView(paragraph).SetStyleId(_defaultParagraphStyleId);
+                doc.ParagraphView(current).SetStyleId(_defaultParagraphStyleId);
             }
         }
 
