@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Verify ZIP method 93 writer output using binary fields and independent readers."""
+"""Verify ZIP method 12 or 93 writer output using binary fields and independent readers."""
 
 import argparse
+import bz2
 from hashlib import sha256
 import json
 import os
@@ -9,8 +10,12 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from zlib import crc32
+
+if not __debug__:
+    raise SystemExit("Run the replay with Python assertions enabled.")
 
 ZIP32_MAX = (1 << 32) - 1
 LARGE_SIZE = 1 << 32
@@ -26,7 +31,7 @@ def tool_path(tool, path):
     return str(path)
 
 
-def check_frame(packed):
+def check_zstandard(packed):
     assert packed[:6] == bytes.fromhex("28 b5 2f fd 04 30")
     cursor = 6
     while True:
@@ -38,6 +43,24 @@ def check_frame(packed):
         if header & 1:
             assert cursor + 4 == len(packed)
             return
+
+
+def check_bzip2(packed, raw_size, crc, payload):
+    assert packed[:4] == b"BZh1"
+    codec = bz2.BZ2Decompressor()
+    if payload is not None:
+        assert codec.decompress(packed) == payload
+    else:
+        decoded, calculated, supplied = 0, 0, packed
+        while not codec.eof:
+            output = codec.decompress(supplied, 1024 * 1024)
+            supplied = b""
+            decoded += len(output)
+            calculated = crc32(output, calculated)
+            assert decoded <= raw_size
+            assert codec.eof or not codec.needs_input
+        assert (decoded, calculated) == (raw_size, crc)
+    assert codec.eof and not codec.unused_data
 
 
 def check_layout(archive, expected, descriptors, large, zstd):
@@ -69,7 +92,7 @@ def check_layout(archive, expected, descriptors, large, zstd):
 
         streamed = descriptors and not name.endswith("/")
         wanted_flags = (8 if streamed else 0) | (0x800 if not name_bytes.isascii() else 0)
-        wanted_version = 63 if method == 93 else 20 if method == 8 or name.endswith("/") else 10
+        wanted_version = {12: 46, 93: 63}.get(method, 20 if method == 8 or name.endswith("/") else 10)
         assert (needed, flags) == (wanted_version, wanted_flags)
         local_fields = struct.unpack_from("<I5H3I2H", data, local)
         assert local_fields[:6] == (0x04034B50, needed, flags, method, time, date)
@@ -89,8 +112,10 @@ def check_layout(archive, expected, descriptors, large, zstd):
         frame_end = start + central_packed
         assert frame_end <= central
         packed = data[start:frame_end]
-        if method == 93:
-            check_frame(packed)
+        if method == 12:
+            check_bzip2(packed, raw_size, crc, payload)
+        elif method == 93:
+            check_zstandard(packed)
             if large:
                 run(zstd, "-qt", input=packed, timeout=180)
             else:
@@ -111,7 +136,8 @@ def check_layout(archive, expected, descriptors, large, zstd):
 
 PYTHON_VERIFY = """
 import hashlib, json, sys, zipfile
-assert zipfile.ZIP_ZSTANDARD == 93
+method = int(sys.argv[2])
+assert (zipfile.ZIP_BZIP2 if method == 12 else zipfile.ZIP_ZSTANDARD) == method
 with zipfile.ZipFile(sys.argv[1]) as archive:
     result = {}
     for entry in archive.infolist():
@@ -132,9 +158,13 @@ def qualify(archive, expected, wanted, args, descriptors, large=False):
     result = check_layout(archive, expected, descriptors, large, args.zstd)
     run(args.seven_zip, "t", tool_path(args.seven_zip, archive), timeout=180)
     result["seven_zip_verified"] = True
-    observed = json.loads(run(args.python314, "-I", "-c", PYTHON_VERIFY, tool_path(args.python314, archive), timeout=180))
+    observed = json.loads(run(args.python_reader, "-I", "-c", PYTHON_VERIFY,
+                              tool_path(args.python_reader, archive), "12" if args.bzip2 else "93", timeout=180))
     assert observed == wanted
-    result["python314_verified"] = True
+    result["python_verified"] = True
+    if args.bzip2:
+        run(args.unzip, "-t", tool_path(args.unzip, archive), timeout=180)
+        result["infozip_verified"] = True
     if not large:
         with TemporaryDirectory(dir=archive.parent) as temp:
             folder = Path(temp)
@@ -151,8 +181,15 @@ def qualify(archive, expected, wanted, args, descriptors, large=False):
                 continue
             payload = run(args.seven_zip, "x", "-so", tool_path(args.seven_zip, archive), name)
             assert [len(payload), sha256(payload).hexdigest()] == identity
+            if args.bzip2:
+                # Exclusion avoids locale-dependent matching of the UTF-8 argument in Info-ZIP.
+                selection = [name] if name.isascii() else ["-x", *(other for other in wanted if other.isascii())]
+                payload = run(args.unzip, "-p", tool_path(args.unzip, archive), *selection)
+                assert [len(payload), sha256(payload).hexdigest()] == identity
         result["bsdtar_verified"] = True
         result["seven_zip_exact_member_hashes"] = True
+        if args.bzip2:
+            result["infozip_exact_member_hashes"] = True
     return result
 
 
@@ -161,16 +198,21 @@ def main():
     parser.add_argument("archive_directory", type=Path)
     parser.add_argument("--seven-zip", default="7zz")
     parser.add_argument("--bsdtar", default="bsdtar")
-    parser.add_argument("--python314", default="python3.14")
+    parser.add_argument("--python-reader")
     parser.add_argument("--zstd", default="zstd")
+    parser.add_argument("--unzip", default="unzip")
+    parser.add_argument("--bzip2", action="store_true")
     parser.add_argument("--zip64", action="store_true")
     args = parser.parse_args()
+    if args.python_reader is None:
+        args.python_reader = sys.executable if args.bzip2 else "python3.14"
     root = args.archive_directory.resolve()
     content = (root / "expected.bin").read_bytes()
     assert content == b"Zstandard ZIP sample.\n" * 5000
-    records = [("docs/", 0, b""), ("docs/café.txt", 93, content), ("deflate.bin", 8, content),
+    method = 12 if args.bzip2 else 93
+    records = [("docs/", 0, b""), ("docs/café.txt", method, content), ("deflate.bin", 8, content),
                ("store.bin", 0, b"\x01\x02\x03"), ("known-empty.bin", 0, b""),
-               ("unknown-empty.bin", 93, b""), ("streamed.bin", 93, content)]
+               ("unknown-empty.bin", method, b""), ("streamed.bin", method, content)]
     expected = [(name, method, len(payload), crc32(payload), payload) for name, method, payload in records]
     wanted = {name: None if name.endswith("/") else [len(payload), sha256(payload).hexdigest()] for name, _, payload in records}
     evidence = {}
@@ -184,7 +226,7 @@ def main():
         for _ in range(LARGE_SIZE // len(block)):
             crc = crc32(block, crc)
             digest.update(block)
-        expected = [("zeros.bin", 93, LARGE_SIZE, crc, None)]
+        expected = [("zeros.bin", method, LARGE_SIZE, crc, None)]
         wanted = {"zeros.bin": [LARGE_SIZE, digest.hexdigest()]}
         for route in ("staged", "direct"):
             evidence[route + "-zip64"] = qualify(root / (route + "-zip64.zip"), expected, wanted, args,

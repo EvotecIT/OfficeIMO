@@ -2,13 +2,16 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using OfficeIMO.Archives;
 
-if (args.Length != 1 && (args.Length != 2 || args[1] != "--zip64"))
-    throw new ArgumentException("Supply an output directory and optionally --zip64 for real 4 GiB members.");
+if (args.Length == 0 || args.Skip(1).Any(argument => argument is not ("--zip64" or "--bzip2")))
+    throw new ArgumentException("Supply an output directory, optionally --bzip2 and --zip64 for real 4 GiB members.");
 
 string root = Path.GetFullPath(args[0]);
 Directory.CreateDirectory(root);
+ZipCompressionMethod method = args.Contains("--bzip2") ? ZipCompressionMethod.BZip2 : ZipCompressionMethod.Zstandard;
+bool zip64 = args.Contains("--zip64");
 byte[] content = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Zstandard ZIP sample.\n", 5000)));
 File.WriteAllBytes(Path.Combine(root, "expected.bin"), content);
 
@@ -16,7 +19,7 @@ foreach (bool descriptors in new[] { false, true }) {
     string route = descriptors ? "direct" : "staged";
     using (var output = new NonSeekableOutput(File.Create(Path.Combine(root, route + ".zip"))))
     using (var zip = new ZipArchiveWriter(output, new() {
-        Compression = ZipCompressionMethod.Zstandard,
+        Compression = method,
         UseDataDescriptors = descriptors
     }, leaveOpen: true)) {
         zip.AddDirectory("docs");
@@ -30,14 +33,15 @@ foreach (bool descriptors in new[] { false, true }) {
             entry.Write(content, offset, Math.Min(4093, content.Length - offset));
     }
 
-    if (args.Length == 2) {
+    if (zip64) {
         using var output = new NonSeekableOutput(File.Create(Path.Combine(root, route + "-zip64.zip")));
         using var zip = new ZipArchiveWriter(output, new() {
-            Compression = ZipCompressionMethod.Zstandard,
+            Compression = method,
             UseDataDescriptors = descriptors
         }, leaveOpen: true);
         using var content64 = new ZeroSource(1L << 32);
-        zip.AddFile("zeros.bin", content64);
+        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        zip.AddFile("zeros.bin", content64, cancellationToken: limit.Token);
     }
 }
 
