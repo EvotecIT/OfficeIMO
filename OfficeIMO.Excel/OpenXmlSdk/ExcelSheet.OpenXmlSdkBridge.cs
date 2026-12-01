@@ -65,3 +65,10 @@ namespace OfficeIMO.Excel {
         }
     }
 }
+
+namespace OfficeIMO.Excel.Utilities {
+    internal static partial class ExcelWorksheetHyperlinkResolver {
+        internal static ExcelHyperlinkInfo? CreateSnapshot(Hyperlink hyperlink, IReadOnlyDictionary<string, HyperlinkRelationship> targets) =>
+            CreateSnapshot(OfficeXmlNode.FromSdk(hyperlink), id => targets.TryGetValue(id, out HyperlinkRelationship? target) ? target.Uri : null);
+    }
+}
