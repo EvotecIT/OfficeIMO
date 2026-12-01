@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml.Presentation;
-using A = DocumentFormat.OpenXml.Drawing;
-
 namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointDesignExtensions {
         private static PowerPointDesignTheme ResolveTheme(PowerPointDesignTheme? theme) {

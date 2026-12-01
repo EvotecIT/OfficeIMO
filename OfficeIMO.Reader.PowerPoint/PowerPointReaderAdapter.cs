@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -70,9 +69,8 @@ internal static class PowerPointReaderAdapter {
             cancellationToken.ThrowIfCancellationRequested();
             using PowerPointDocument presentation = Load(stream, sourceName, options, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            return presentation.OpenXmlDocument.GetAllParts().Any(static part =>
-                string.Equals(part.Uri.OriginalString, "/ppt/presentation.xml",
-                    StringComparison.OrdinalIgnoreCase));
+            return string.Equals(presentation.PresentationPartRef.Name, "/ppt/presentation.xml",
+                StringComparison.OrdinalIgnoreCase);
         } catch (OperationCanceledException) {
             throw;
         } catch (ReaderResourceLimitException) {
@@ -85,6 +83,9 @@ internal static class PowerPointReaderAdapter {
             stream.Position = position;
         }
     }
+
+    internal static string? ClassifyReadError(Exception exception) =>
+        OpenXmlReaderAdmission.ClassifyMalformedPackage(exception);
 
     internal static PowerPointDocument Load(string path, ReaderOptions options, CancellationToken cancellationToken) {
         var loadOptions = CreateLoadOptions(options, path);
@@ -140,9 +141,8 @@ internal static class PowerPointReaderAdapter {
 
 internal static OfficeDocumentReadResult Project(PowerPointDocument presentation, string sourceName, ReaderOptions readerOptions, ReaderPowerPointOptions options, CancellationToken cancellationToken) {
         IReadOnlyList<string>? legacyWarnings = BuildLegacyWarnings(presentation);
-        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : OpenXmlImageAssetCollector.CollectPowerPoint(
-            presentation.OpenXmlDocument, sourceName, readerOptions, options.IncludeNotes,
-            options.IncludeHiddenShapes, cancellationToken);
+        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : PowerPointReaderImageAssets.Collect(
+            presentation, sourceName, readerOptions, options, cancellationToken);
         var chunks = presentation.ExtractMarkdownChunks(
                 new PowerPointExtractionExtensions.PowerPointExtractOptions {
                     IncludeNotes = options.IncludeNotes,

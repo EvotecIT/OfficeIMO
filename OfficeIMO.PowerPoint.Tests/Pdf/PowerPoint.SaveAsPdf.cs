@@ -1,5 +1,7 @@
-using System.Reflection;
 using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using OfficeIMO.Drawing;
@@ -555,7 +557,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SetThemeColor(PowerPointThemeColor.Accent1, "123456");
         presentation.SetThemeColor(PowerPointThemeColor.Accent2, "654321");
         PowerPointSlide slide = presentation.AddSlide();
-        slide.SlidePart.Slide.CommonSlideData!.Background = new Background(
+        PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundProperties(
                 new GradientFill(
                     new GradientStopList(
@@ -563,8 +565,7 @@ public partial class PowerPointSaveAsPdfTests {
                         new GradientStop(
                             new SchemeColor(
                                 new LuminanceModulation { Val = 50000 }) { Val = SchemeColorValues.Accent2 }) { Position = 100000 }),
-                    new LinearGradientFill { Angle = 5400000 })));
-        slide.SlidePart.Slide.Save();
+                    new LinearGradientFill { Angle = 5400000 }))));
         var options = new PowerPointPdfExportOptions();
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -609,9 +610,11 @@ public partial class PowerPointSaveAsPdfTests {
             presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
             PowerPointSlide slide = presentation.AddSlide();
             slide.SetBackgroundImage(imagePath);
-            A.BlipFill blipFill = slide.SlidePart.Slide.CommonSlideData!.Background!.BackgroundProperties!.GetFirstChild<A.BlipFill>()!;
-            blipFill.SourceRectangle = new A.SourceRectangle { Left = 50000 };
-            slide.SlidePart.Slide.Save();
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode fill = slide.PartRef.Root.Child(p, "cSld").Child(p, "bg").Child(p, "bgPr").Child(a, "blipFill");
+            fill.Child(a, "srcRect").Remove();
+            fill.Child(a, "blip").InsertAfterSelf(PowerPointPackageFixture.ReadNode(new A.SourceRectangle { Left = 50000 }));
+            slide.PartRef.MarkEdited();
 
             byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -631,12 +634,9 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointSlide slide = presentation.AddSlide();
-        SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-        layoutPart.SlideLayout.CommonSlideData ??= new CommonSlideData(new ShapeTree());
-        layoutPart.SlideLayout.CommonSlideData.Background = new Background(
-            new BackgroundProperties(
-                new SolidFill(new RgbColorModelHex { Val = "112233" })));
-        layoutPart.SlideLayout.Save();
+        PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+        PowerPointPackageFixture.SetBackground(layoutPart, new Background(
+            new BackgroundProperties(new SolidFill(new RgbColorModelHex { Val = "112233" }))));
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -651,10 +651,9 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         presentation.SetThemeColor(PowerPointThemeColor.Light1, "123456");
         PowerPointSlide slide = presentation.AddSlide();
-        slide.SlidePart.Slide.CommonSlideData!.Background = new Background(
+        PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundStyleReference(
-                new SchemeColor { Val = SchemeColorValues.Background1 }) { Index = 1001U });
-        slide.SlidePart.Slide.Save();
+                new SchemeColor { Val = SchemeColorValues.Background1 }) { Index = 1001U }));
         var options = new PowerPointPdfExportOptions();
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -671,10 +670,9 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         presentation.SetThemeColor(PowerPointThemeColor.Light2, "654321");
         PowerPointSlide slide = presentation.AddSlide();
-        slide.SlidePart.Slide.CommonSlideData!.Background = new Background(
+        PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundProperties(
-                new SolidFill(new SchemeColor { Val = SchemeColorValues.Background2 })));
-        slide.SlidePart.Slide.Save();
+                new SolidFill(new SchemeColor { Val = SchemeColorValues.Background2 }))));
         var options = new PowerPointPdfExportOptions();
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -691,12 +689,11 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         presentation.SetThemeColor(PowerPointThemeColor.Light2, "654321");
         PowerPointSlide slide = presentation.AddSlide();
-        slide.SlidePart.Slide.CommonSlideData!.Background = new Background(
+        PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundProperties(
                 new SolidFill(
                     new SchemeColor(
-                        new LuminanceModulation { Val = 50000 }) { Val = SchemeColorValues.Background2 })));
-        slide.SlidePart.Slide.Save();
+                        new LuminanceModulation { Val = 50000 }) { Val = SchemeColorValues.Background2 }))));
         var options = new PowerPointPdfExportOptions();
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -712,12 +709,11 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointSlide slide = presentation.AddSlide();
-        slide.SlidePart.Slide.CommonSlideData!.Background = new Background(
+        PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundProperties(
                 new SolidFill(
                     new RgbColorModelHex(
-                        new LuminanceModulation { Val = 50000 }) { Val = "654321" })));
-        slide.SlidePart.Slide.Save();
+                        new LuminanceModulation { Val = 50000 }) { Val = "654321" }))));
         var options = new PowerPointPdfExportOptions();
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -755,9 +751,8 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointSlide slide = presentation.AddSlide();
-        SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-        ShapeTree tree = layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
-        tree.AppendChild(new DocumentFormat.OpenXml.Presentation.Shape(
+        PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+        PowerPointPackageFixture.AppendShape(layoutPart, new DocumentFormat.OpenXml.Presentation.Shape(
             new DocumentFormat.OpenXml.Presentation.NonVisualShapeProperties(
                 new DocumentFormat.OpenXml.Presentation.NonVisualDrawingProperties { Id = 700U, Name = "Layout Rule" },
                 new DocumentFormat.OpenXml.Presentation.NonVisualShapeDrawingProperties(),
@@ -768,7 +763,6 @@ public partial class PowerPointSaveAsPdfTests {
                     new Extents { Cx = PowerPointUnits.FromPoints(50), Cy = PowerPointUnits.FromPoints(10) }),
                 new PresetGeometry(new AdjustValueList()) { Preset = ShapeTypeValues.Rectangle },
                 new SolidFill(new RgbColorModelHex { Val = "00AA00" }))));
-        layoutPart.SlideLayout.Save();
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -783,9 +777,8 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointSlide slide = presentation.AddSlide();
-        SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-        ShapeTree layoutTree = layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
-        layoutTree.AppendChild(new DocumentFormat.OpenXml.Presentation.Shape(
+        PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+        PowerPointPackageFixture.AppendShape(layoutPart, new DocumentFormat.OpenXml.Presentation.Shape(
             new DocumentFormat.OpenXml.Presentation.NonVisualShapeProperties(
                 new DocumentFormat.OpenXml.Presentation.NonVisualDrawingProperties { Id = 701U, Name = "Layout Title" },
                 new DocumentFormat.OpenXml.Presentation.NonVisualShapeDrawingProperties(),
@@ -799,7 +792,6 @@ public partial class PowerPointSaveAsPdfTests {
                 new BodyProperties(),
                 new ListStyle(),
                 new Paragraph(new Run(new DocumentFormat.OpenXml.Drawing.Text("Layout Prompt"))))));
-        layoutPart.SlideLayout.Save();
         PowerPointTextBox title = slide.AddTextBox("Actual Title",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(34));
         title.PlaceholderType = PowerPointPlaceholderType.Title;
         title.PlaceholderIndex = 0U;
@@ -893,16 +885,16 @@ public partial class PowerPointSaveAsPdfTests {
         first.FillColor = OfficeColor.Parse("FF0000");
         PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20));
         second.FillColor = OfficeColor.Parse("00AA00");
-        slide.GroupShapes(new PowerPointShape[] { first, second });
-        DocumentFormat.OpenXml.Presentation.GroupShape group = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.GroupShape>()
-            .Single();
-        TransformGroup transform = group.GroupShapeProperties!.TransformGroup!;
-        transform.Extents!.Cx = PowerPointUnits.FromPoints(140);
-        transform.Extents.Cy = PowerPointUnits.FromPoints(40);
-        transform.ChildExtents!.Cx = PowerPointUnits.FromPoints(70);
-        transform.ChildExtents.Cy = PowerPointUnits.FromPoints(20);
-        slide.SlidePart.Slide.Save();
+        PowerPointGroupShape group = slide.GroupShapes(new PowerPointShape[] { first, second });
+        const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+        OfficeXmlNode transform = group.XmlElement.Child(p, "grpSpPr").Child(a, "xfrm");
+        OfficeXmlNode extents = transform.Child(a, "ext");
+        extents.SetAttribute("cx", PowerPointUnits.FromPoints(140).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        extents.SetAttribute("cy", PowerPointUnits.FromPoints(40).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        OfficeXmlNode childExtents = transform.Child(a, "chExt");
+        childExtents.SetAttribute("cx", PowerPointUnits.FromPoints(70).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        childExtents.SetAttribute("cy", PowerPointUnits.FromPoints(20).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        slide.PartRef.MarkEdited();
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -917,10 +909,9 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointSlide slide = presentation.AddSlide();
-        SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-        HyperlinkRelationship rel = layoutPart.AddHyperlinkRelationship(new Uri("https://officeimo.net/layout"), true);
-        ShapeTree tree = layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
-        tree.AppendChild(new DocumentFormat.OpenXml.Presentation.Shape(
+        PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+        string rel = layoutPart.AddExternalHyperlink(new Uri("https://officeimo.net/layout"));
+        PowerPointPackageFixture.AppendShape(layoutPart, new DocumentFormat.OpenXml.Presentation.Shape(
             new DocumentFormat.OpenXml.Presentation.NonVisualShapeProperties(
                 new DocumentFormat.OpenXml.Presentation.NonVisualDrawingProperties { Id = 701U, Name = "Layout Link" },
                 new DocumentFormat.OpenXml.Presentation.NonVisualShapeDrawingProperties(new ShapeLocks { NoGrouping = true }),
@@ -935,9 +926,8 @@ public partial class PowerPointSaveAsPdfTests {
                 new ListStyle(),
                 new Paragraph(
                     new Run(
-                        new RunProperties(new HyperlinkOnClick { Id = rel.Id }),
+                        new RunProperties(new HyperlinkOnClick { Id = rel }),
                         new DocumentFormat.OpenXml.Drawing.Text("Layout Link"))))));
-        layoutPart.SlideLayout.Save();
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -951,9 +941,8 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointSlide slide = presentation.AddSlide();
-        SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-        ShapeTree tree = layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
-        tree.AppendChild(new DocumentFormat.OpenXml.Presentation.Shape(
+        PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+        PowerPointPackageFixture.AppendShape(layoutPart, new DocumentFormat.OpenXml.Presentation.Shape(
             new DocumentFormat.OpenXml.Presentation.NonVisualShapeProperties(
                 new DocumentFormat.OpenXml.Presentation.NonVisualDrawingProperties { Id = 702U, Name = "Layout Triangle" },
                 new DocumentFormat.OpenXml.Presentation.NonVisualShapeDrawingProperties(),
@@ -964,7 +953,6 @@ public partial class PowerPointSaveAsPdfTests {
                     new Extents { Cx = PowerPointUnits.FromPoints(72), Cy = PowerPointUnits.FromPoints(48) }),
                 new PresetGeometry(new AdjustValueList()) { Preset = ShapeTypeValues.Triangle },
                 new SolidFill(new RgbColorModelHex { Val = "1F4E79" }))));
-        layoutPart.SlideLayout.Save();
         var options = new PowerPointPdfExportOptions();
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -984,8 +972,9 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.FillColor = OfficeColor.Parse("FDE68A");
         textBox.OutlineColor = OfficeColor.Parse("92400E");
         textBox.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        var shape = (DocumentFormat.OpenXml.Presentation.Shape)textBox.Element;
-        shape.ShapeProperties!.GetFirstChild<PresetGeometry>()!.Preset = ShapeTypeValues.RoundRectangle;
+        textBox.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
+            .Child(OfficeXmlNamespaces.DrawingML, "prstGeom").SetAttribute("prst", "roundRect");
+        slide.PartRef.MarkEdited();
         var options = new PowerPointPdfExportOptions();
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -1004,10 +993,10 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointSlide slide = presentation.AddSlide();
-        slide.SlidePart.Slide.ShowMasterShapes = false;
-        SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-        ShapeTree tree = layoutPart.SlideLayout.CommonSlideData!.ShapeTree!;
-        tree.AppendChild(new DocumentFormat.OpenXml.Presentation.Shape(
+        slide.PartRef.Root.SetAttribute("showMasterSp", "0");
+        slide.PartRef.MarkEdited();
+        PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+        PowerPointPackageFixture.AppendShape(layoutPart, new DocumentFormat.OpenXml.Presentation.Shape(
             new DocumentFormat.OpenXml.Presentation.NonVisualShapeProperties(
                 new DocumentFormat.OpenXml.Presentation.NonVisualDrawingProperties { Id = 701U, Name = "Hidden Layout Rule" },
                 new DocumentFormat.OpenXml.Presentation.NonVisualShapeDrawingProperties(),
@@ -1018,7 +1007,6 @@ public partial class PowerPointSaveAsPdfTests {
                     new Extents { Cx = PowerPointUnits.FromPoints(50), Cy = PowerPointUnits.FromPoints(10) }),
                 new PresetGeometry(new AdjustValueList()) { Preset = ShapeTypeValues.Rectangle },
                 new SolidFill(new RgbColorModelHex { Val = "00AA00" }))));
-        layoutPart.SlideLayout.Save();
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -1033,14 +1021,11 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         PowerPointSlide slide = presentation.AddSlide();
         slide.SetLayout(PowerPointSlideLayoutType.Text);
-        slide.AddTextBox("Layout Bound Title",global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(30));
-        DocumentFormat.OpenXml.Presentation.Shape placeholderShape = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.Shape>()
-            .Last(shape => shape.TextBody?.InnerText.Contains("Layout Bound Title", StringComparison.Ordinal) == true);
-        placeholderShape.NonVisualShapeProperties!.ApplicationNonVisualDrawingProperties ??= new ApplicationNonVisualDrawingProperties();
-        placeholderShape.NonVisualShapeProperties.ApplicationNonVisualDrawingProperties.PlaceholderShape =
-            new PlaceholderShape { Type = PlaceholderValues.Title };
-        placeholderShape.ShapeProperties!.Transform2D?.Remove();
+        PowerPointTextBox title = slide.AddTextBox("Layout Bound Title",global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(30));
+        title.PlaceholderType = PowerPointPlaceholderType.Title;
+        title.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
+            .Child(OfficeXmlNamespaces.DrawingML, "xfrm").Remove();
+        slide.PartRef.MarkEdited();
 
         var options = new PowerPointPdfExportOptions();
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -1153,17 +1138,14 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointSlide slide = presentation.AddSlide();
-        slide.AddImage(
+        PowerPointImage picture = slide.AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
             OfficeIMO.Drawing.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30))).WithFrame(PowerPointUnits.FromPoints(30), PowerPointUnits.FromPoints(40), PowerPointUnits.FromPoints(50), PowerPointUnits.FromPoints(30));
-        HyperlinkRelationship rel = slide.SlidePart.AddHyperlinkRelationship(new Uri("https://officeimo.net/picture"), true);
-        DocumentFormat.OpenXml.Presentation.Picture picture = slide.SlidePart.Slide.Descendants<DocumentFormat.OpenXml.Presentation.Picture>().Single();
-        picture.NonVisualPictureProperties!.NonVisualDrawingProperties!.Append(new HyperlinkOnClick { Id = rel.Id });
-        slide.SlidePart.Slide.Save();
+        picture.SetHyperlink(new Uri("https://officeimo.net/picture"));
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -1254,12 +1236,13 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.OutlineColor = null;
         textBox.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         textBox.SetParagraphs(new[] { string.Empty });
-        DocumentFormat.OpenXml.Drawing.Paragraph paragraph = textBox.Paragraphs[0].Paragraph;
-        paragraph.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Run>();
-        paragraph.Append(
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("First")),
-            new DocumentFormat.OpenXml.Drawing.Break(),
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Second")));
+        textBox.Paragraphs[0].EditFixtureParagraph(paragraph => {
+            paragraph.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Run>();
+            paragraph.Append(
+                new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("First")),
+                new DocumentFormat.OpenXml.Drawing.Break(),
+                new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Second")));
+        });
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -1680,14 +1663,9 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         cell.Text = "First";
-        DocumentFormat.OpenXml.Drawing.TextBody textBody = cell.Cell.TextBody!;
-        textBody.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Paragraph>();
-        textBody.Append(new DocumentFormat.OpenXml.Drawing.Paragraph(
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("First")),
-            new DocumentFormat.OpenXml.Drawing.Break(),
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Second"))));
-        textBody.Append(new DocumentFormat.OpenXml.Drawing.Paragraph(
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Third"))));
+        cell.SetFixtureCellParagraphs(
+            new A.Paragraph(new A.Run(new A.Text("First")), new A.Break(), new A.Run(new A.Text("Second"))),
+            new A.Paragraph(new A.Run(new A.Text("Third"))));
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -1710,9 +1688,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = "SmallLarge";
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        A.TextBody textBody = cell.Cell.TextBody!;
-        textBody.RemoveAllChildren<A.Paragraph>();
-        textBody.Append(new A.Paragraph(
+        cell.SetFixtureCellParagraphs(new A.Paragraph(
             new A.Run(
                 new A.RunProperties { FontSize = 1000 },
                 new A.Text("Small")),
@@ -1818,18 +1794,17 @@ public partial class PowerPointSaveAsPdfTests {
             });
         PowerPointChart chart = slide.AddChartPoints(data, 40, 32, 240, 172);
         chart.SetTitle("Layout Revenue");
-        ChartPart chartPart = GetChartPart(chart);
-        SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-        DocumentFormat.OpenXml.Presentation.GraphicFrame slideFrame = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.GraphicFrame>()
-            .Single(frame => frame.Graphic?.GraphicData?.GetFirstChild<C.ChartReference>() != null);
-        DocumentFormat.OpenXml.Presentation.GraphicFrame layoutFrame =
-            (DocumentFormat.OpenXml.Presentation.GraphicFrame)slideFrame.CloneNode(true);
-        layoutPart.AddPart(chartPart, "rIdLayoutChart");
-        layoutFrame.Graphic!.GraphicData!.GetFirstChild<C.ChartReference>()!.Id = "rIdLayoutChart";
-        layoutPart.SlideLayout.CommonSlideData!.ShapeTree!.Append(layoutFrame);
+        PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+        presentation.EditablePackage!.AddRelationship(layoutPart.Name,
+            OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart", chart.ChartPartRef.Name,
+            id: "rIdLayoutChart");
+        OfficeXmlNode layoutFrame = chart.XmlElement.Clone();
+        layoutFrame.Child(OfficeXmlNamespaces.DrawingML, "graphic").Child(OfficeXmlNamespaces.DrawingML, "graphicData")
+            .Child(OfficeXmlNamespaces.Chart, "chart").SetAttribute(OfficeXmlNamespaces.Relationships, "id", "rIdLayoutChart");
+        OfficeXmlNode layoutTree = PowerPointPackageFixture.ShapeTree(layoutPart);
+        layoutTree.InsertBefore(layoutFrame, layoutTree.Child(OfficeXmlNamespaces.PresentationML, "extLst"));
+        layoutPart.MarkEdited();
         chart.Remove();
-        layoutPart.SlideLayout.Save();
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -2185,24 +2160,24 @@ public partial class PowerPointSaveAsPdfTests {
     private static byte[] CreateMinimalRgbPng() => PdfPngTestImages.CreateRgbPng(255, 0, 0);
 
     private static void SetBarChartShape(PowerPointChart chart, C.BarDirectionValues direction, C.BarGroupingValues grouping) {
-        ChartPart chartPart = GetChartPart(chart);
-        C.BarChart barChart = chartPart.ChartSpace!.Descendants<C.BarChart>().Single();
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
+        C.BarChart barChart = chartSpace.Descendants<C.BarChart>().Single();
         barChart.GetFirstChild<C.BarDirection>()!.Val = direction;
         barChart.GetFirstChild<C.BarGrouping>()!.Val = grouping;
-        chartPart.ChartSpace.Save();
+        PowerPointPackageFixture.WriteChartSpace(chart, chartSpace);
     }
 
     private static void SetLineChartGrouping(PowerPointChart chart, C.GroupingValues grouping) {
-        ChartPart chartPart = GetChartPart(chart);
-        C.LineChart lineChart = chartPart.ChartSpace!.Descendants<C.LineChart>().Single();
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
+        C.LineChart lineChart = chartSpace.Descendants<C.LineChart>().Single();
         C.Grouping chartGrouping = lineChart.GetFirstChild<C.Grouping>() ?? lineChart.PrependChild(new C.Grouping());
         chartGrouping.Val = grouping;
-        chartPart.ChartSpace.Save();
+        PowerPointPackageFixture.WriteChartSpace(chart, chartSpace);
     }
 
     private static void ConvertLineChartToAreaChart(PowerPointChart chart, C.GroupingValues grouping) {
-        ChartPart chartPart = GetChartPart(chart);
-        C.PlotArea plotArea = chartPart.ChartSpace!.Descendants<C.PlotArea>().Single();
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
+        C.PlotArea plotArea = chartSpace.Descendants<C.PlotArea>().Single();
         C.LineChart lineChart = plotArea.Elements<C.LineChart>().Single();
         var areaChart = new C.AreaChart(new C.Grouping { Val = grouping });
         foreach (C.LineChartSeries lineSeries in lineChart.Elements<C.LineChartSeries>()) {
@@ -2220,12 +2195,12 @@ public partial class PowerPointSaveAsPdfTests {
 
         lineChart.InsertAfterSelf(areaChart);
         lineChart.Remove();
-        chartPart.ChartSpace.Save();
+        PowerPointPackageFixture.WriteChartSpace(chart, chartSpace);
     }
 
     private static void ConvertSecondBarSeriesToLineChart(PowerPointChart chart) {
-        ChartPart chartPart = GetChartPart(chart);
-        C.PlotArea plotArea = chartPart.ChartSpace!.Descendants<C.PlotArea>().Single();
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
+        C.PlotArea plotArea = chartSpace.Descendants<C.PlotArea>().Single();
         C.BarChart barChart = plotArea.Elements<C.BarChart>().Single();
         C.BarChartSeries barSeries = barChart.Elements<C.BarChartSeries>().Skip(1).Single();
         var lineChart = new C.LineChart(new C.Grouping { Val = C.GroupingValues.Standard });
@@ -2241,12 +2216,12 @@ public partial class PowerPointSaveAsPdfTests {
 
         barSeries.Remove();
         barChart.InsertAfterSelf(lineChart);
-        chartPart.ChartSpace.Save();
+        PowerPointPackageFixture.WriteChartSpace(chart, chartSpace);
     }
 
     private static void ConvertLineChartToRadarChart(PowerPointChart chart) {
-        ChartPart chartPart = GetChartPart(chart);
-        C.PlotArea plotArea = chartPart.ChartSpace!.Descendants<C.PlotArea>().Single();
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
+        C.PlotArea plotArea = chartSpace.Descendants<C.PlotArea>().Single();
         C.LineChart lineChart = plotArea.Elements<C.LineChart>().Single();
         var radarChart = new C.RadarChart(new C.RadarStyle { Val = C.RadarStyleValues.Standard });
         foreach (C.LineChartSeries lineSeries in lineChart.Elements<C.LineChartSeries>()) {
@@ -2264,22 +2239,22 @@ public partial class PowerPointSaveAsPdfTests {
 
         lineChart.InsertAfterSelf(radarChart);
         lineChart.Remove();
-        chartPart.ChartSpace.Save();
+        PowerPointPackageFixture.WriteChartSpace(chart, chartSpace);
     }
 
     private static void MakeFirstBarSeriesCacheSparse(PowerPointChart chart) {
-        ChartPart chartPart = GetChartPart(chart);
-        C.BarChartSeries series = chartPart.ChartSpace!.Descendants<C.BarChartSeries>().Single();
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
+        C.BarChartSeries series = chartSpace.Descendants<C.BarChartSeries>().Single();
         C.StringCache categoryCache = series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringCache>().Single();
         C.NumberingCache valueCache = series.GetFirstChild<C.Values>()!.Descendants<C.NumberingCache>().Single();
         categoryCache.Elements<C.StringPoint>().Single(point => point.Index?.Value == 1U).Remove();
         valueCache.Elements<C.NumericPoint>().Single(point => point.Index?.Value == 1U).Remove();
-        chartPart.ChartSpace.Save();
+        PowerPointPackageFixture.WriteChartSpace(chart, chartSpace);
     }
 
     private static void MakeFirstBarSeriesCacheEmpty(PowerPointChart chart) {
-        ChartPart chartPart = GetChartPart(chart);
-        C.BarChartSeries series = chartPart.ChartSpace!.Descendants<C.BarChartSeries>().First();
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
+        C.BarChartSeries series = chartSpace.Descendants<C.BarChartSeries>().First();
         foreach (C.StringPoint point in series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>().ToList()) {
             point.Remove();
         }
@@ -2288,20 +2263,18 @@ public partial class PowerPointSaveAsPdfTests {
             point.Remove();
         }
 
-        chartPart.ChartSpace.Save();
+        PowerPointPackageFixture.WriteChartSpace(chart, chartSpace);
     }
 
     private static void RemoveFirstScatterSeriesXValues(PowerPointChart chart) {
-        ChartPart chartPart = GetChartPart(chart);
-        C.ScatterChartSeries series = chartPart.ChartSpace!.Descendants<C.ScatterChartSeries>().First();
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
+        C.ScatterChartSeries series = chartSpace.Descendants<C.ScatterChartSeries>().First();
         series.GetFirstChild<C.XValues>()?.Remove();
-        chartPart.ChartSpace.Save();
+        PowerPointPackageFixture.WriteChartSpace(chart, chartSpace);
     }
 
-    private static ChartPart GetChartPart(PowerPointChart chart) {
-        MethodInfo method = typeof(PowerPointChart).GetMethod("GetChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!;
-        return (ChartPart)method.Invoke(chart, Array.Empty<object>())!;
-    }
+    private static C.ChartSpace OpenChartFixture(PowerPointChart chart) =>
+        PowerPointPackageFixture.ReadChartSpace(chart);
 
     private static double FindWordStartY(UglyToad.PdfPig.Content.Page page, string word) {
         var lines = page.Letters

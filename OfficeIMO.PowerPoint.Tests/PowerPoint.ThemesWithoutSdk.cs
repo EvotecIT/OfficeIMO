@@ -7,31 +7,11 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Theme colours, fonts and names are read and edited without the SDK, writing the same theme parts as through it.
+/// Theme colours, fonts and names persist in the presentation's theme parts.
 /// </summary>
 public class PowerPointThemesWithoutSdkTests {
     [Fact]
-    public void ThemeEditsWriteTheSameThemePartsWithoutTheSdk() {
-        byte[] source = CreateDeck();
-
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            Edit(presentation);
-            throughSdk = presentation.ToBytes();
-        }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Edit(presentation);
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            withoutSdk = presentation.ToBytes();
-        }
-
-        Assert.Equal(PowerPointTablesWithoutSdkTests.Parts(throughSdk, "ppt/theme/theme"), PowerPointTablesWithoutSdkTests.Parts(withoutSdk, "ppt/theme/theme"));
-    }
-
-    [Fact]
-    public void ReadingThemesMatchesTheSdk() {
+    public void ThemeEditsPersistOnTheSelectedMasters() {
         byte[] edited;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             Edit(presentation);
@@ -39,12 +19,14 @@ public class PowerPointThemesWithoutSdkTests {
         }
 
         using var loaded = PowerPointDocument.Load(new MemoryStream(edited));
-        string read = Describe(loaded);
-        Assert.False(loaded.IsSdkLoaded);
-        _ = loaded.OpenXmlDocument;
-        Assert.Equal(Describe(loaded), read);
-        Assert.Contains("Accent1=1F4E79", read);
-        Assert.Contains("Major=Segoe UI Semibold", read);
+        Assert.Equal("Brand", loaded.ThemeName);
+        PowerPointPackageFixture.Inspect(loaded, package => Assert.Equal("Brand family",
+            package.PresentationPart!.SlideMasterParts.ElementAt(1).ThemePart!.Theme.Name!.Value));
+        Assert.Equal("1F4E79", loaded.GetThemeColor(PowerPointThemeColor.Accent1, 0));
+        Assert.Equal("70AD47", loaded.GetThemeColor(PowerPointThemeColor.Accent6, 0));
+        Assert.Equal("70AD47", loaded.GetThemeColor(PowerPointThemeColor.Accent6, 1));
+        Assert.Equal("Segoe UI Semibold", loaded.GetThemeFonts(0).MajorLatin);
+        Assert.Equal("Aptos Display", loaded.GetThemeFonts(1).MajorLatin);
     }
 
     [Fact]
@@ -52,7 +34,6 @@ public class PowerPointThemesWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             presentation.SetThemeLatinFonts("Arial", "Times New Roman");
-            Assert.False(presentation.IsSdkLoaded);
             saved = presentation.ToBytes();
         }
 

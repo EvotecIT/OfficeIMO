@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using Xunit;
@@ -13,13 +12,14 @@ public class PowerPointSharedBubbleChartImportContractTests {
     [Fact]
     public void BubbleChart_RejectsInheritedSeriesOutline() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
-        C.BubbleChartSeries series = presentation.Slides[0].SlidePart
-            .ChartParts.Single().ChartSpace!
+        var markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.BubbleChartSeries series = markup
             .Descendants<C.BubbleChartSeries>().Single();
 
         series.GetFirstChild<C.ChartShapeProperties>()!
             .RemoveAllChildren<A.Outline>();
 
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -27,8 +27,8 @@ public class PowerPointSharedBubbleChartImportContractTests {
     public void BubbleChart_PreservesMultilineChartAndAxisTitles() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
         chart.SetTitle("Chart title").SetScatterXAxisTitle("Axis title");
-        C.Chart nativeChart = presentation.Slides[0].SlidePart.ChartParts
-            .Single().ChartSpace!.GetFirstChild<C.Chart>()!;
+        var markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.Chart nativeChart = markup.GetFirstChild<C.Chart>()!;
         SetMultilineText(nativeChart.GetFirstChild<C.Title>()!
             .GetFirstChild<C.ChartText>()!, "Risk", "Return", "Portfolio");
         C.ValueAxis horizontalAxis = nativeChart.GetFirstChild<C.PlotArea>()!
@@ -37,6 +37,7 @@ public class PowerPointSharedBubbleChartImportContractTests {
         SetMultilineText(horizontalAxis.GetFirstChild<C.Title>()!
             .GetFirstChild<C.ChartText>()!, "Expected", "return", "percent");
 
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Risk" + Environment.NewLine + "Return" +
             Environment.NewLine + "Portfolio", snapshot.Title);
@@ -47,27 +48,29 @@ public class PowerPointSharedBubbleChartImportContractTests {
     [Fact]
     public void BubbleChart_RejectsFormulaBackedSeriesNameWithoutCache() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
-        C.SeriesText seriesText = presentation.Slides[0].SlidePart.ChartParts
-            .Single().ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+        var markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.SeriesText seriesText = markup.Descendants<C.BubbleChartSeries>().Single()
             .GetFirstChild<C.SeriesText>()!;
         Assert.NotNull(seriesText.GetFirstChild<C.StringReference>());
         seriesText.GetFirstChild<C.StringReference>()!
             .RemoveAllChildren<C.StringCache>();
 
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
     [Fact]
     public void BubbleChart_UpdateRejectsMissingEmbeddedWorkbookBeforeMutation() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
-        ChartPart chartPart = presentation.Slides[0].SlidePart.ChartParts.Single();
-        EmbeddedPackagePart embedded = Assert.Single(
-            chartPart.GetPartsOfType<EmbeddedPackagePart>());
-        chartPart.DeletePart(embedded);
-        string originalChartXml = chartPart.ChartSpace!.OuterXml;
+        using var fixture = PowerPointPackageFixture.LoadEdited(presentation, package => {
+            var part = package.PresentationPart!.SlideParts.Single().ChartParts.Single();
+            part.DeletePart(Assert.Single(part.GetPartsOfType<EmbeddedPackagePart>()));
+        });
+        chart = fixture.Slides.Single().Charts.Single();
+        string originalChartXml = PowerPointPackageFixture.ReadChartSpace(chart).OuterXml;
 
         Assert.Throws<NotSupportedException>(() => chart.UpdateData(CreateData(3D, 5D, 16D)));
-        Assert.Equal(originalChartXml, chartPart.ChartSpace!.OuterXml);
+        Assert.Equal(originalChartXml, PowerPointPackageFixture.ReadChartSpace(chart).OuterXml);
     }
 
     [Fact]
@@ -82,8 +85,8 @@ public class PowerPointSharedBubbleChartImportContractTests {
         });
         PowerPointChart chart = presentation.AddSlide().AddChart(
             OfficeChartType.Bubble, data);
-        C.Chart nativeChart = presentation.Slides[0].SlidePart.ChartParts
-            .Single().ChartSpace!.GetFirstChild<C.Chart>()!;
+        var markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.Chart nativeChart = markup.GetFirstChild<C.Chart>()!;
         C.BubbleChartSeries[] series = nativeChart
             .Descendants<C.BubbleChartSeries>().ToArray();
         series[0].Index!.Val = 5U;
@@ -95,6 +98,7 @@ public class PowerPointSharedBubbleChartImportContractTests {
             new C.Index { Val = 0U }, new C.Delete { Val = true }),
             legend.GetFirstChild<C.LegendPosition>());
 
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Second", snapshot.Data.Series[0].Name);
         Assert.False(snapshot.Data.Series[0].ShowInLegend);
@@ -104,15 +108,17 @@ public class PowerPointSharedBubbleChartImportContractTests {
     [Fact]
     public void BubbleChart_RejectsInsetSeriesOutlineAlignment() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
-        A.Outline outline = presentation.Slides[0].SlidePart.ChartParts
-            .Single().ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+        var markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        A.Outline outline = markup.Descendants<C.BubbleChartSeries>().Single()
             .GetFirstChild<C.ChartShapeProperties>()!
             .GetFirstChild<A.Outline>()!;
 
         outline.Alignment = A.PenAlignmentValues.Insert;
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
 
         outline.Alignment = A.PenAlignmentValues.Center;
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -121,17 +127,13 @@ public class PowerPointSharedBubbleChartImportContractTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "1", "3" },
             new[] { OfficeSeries.CreateBubble("Portfolio", new[] { 1D, 3D }, new[] { 2D, 5D }, new[] { 4D, 6D }) }));
-        ChartPart chartPart = presentation.Slides[0].SlidePart.ChartParts.Single();
-        EmbeddedPackagePart embedded = Assert.Single(
-            chartPart.GetPartsOfType<EmbeddedPackagePart>());
-        using (Stream stream = embedded.GetStream(FileMode.Open, FileAccess.ReadWrite))
-        using (SpreadsheetDocument workbook = SpreadsheetDocument.Open(stream, true)) {
+        PowerPointPackageFixture.EditChartWorkbook(chart, workbook => {
             S.Row row = workbook.WorkbookPart!.WorksheetParts.Single()
                 .Worksheet!.Descendants<S.Row>().Single(item =>
                     item.RowIndex?.Value == 2U);
             row.Hidden = true;
             row.Ancestors<S.Worksheet>().Single().Save();
-        }
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
 
@@ -144,14 +146,11 @@ public class PowerPointSharedBubbleChartImportContractTests {
     [Fact]
     public void BubbleChart_IgnoresHiddenWorkbookRowsOutsideReferencedRanges() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
-        ChartPart chartPart = presentation.Slides[0].SlidePart.ChartParts.Single();
-        EmbeddedPackagePart embedded = Assert.Single(chartPart.GetPartsOfType<EmbeddedPackagePart>());
-        using (Stream stream = embedded.GetStream(FileMode.Open, FileAccess.ReadWrite))
-        using (SpreadsheetDocument workbook = SpreadsheetDocument.Open(stream, true)) {
+        PowerPointPackageFixture.EditChartWorkbook(chart, workbook => {
             S.Worksheet worksheet = workbook.WorkbookPart!.WorksheetParts.Single().Worksheet!;
             worksheet.GetFirstChild<S.SheetData>()!.Append(new S.Row { RowIndex = 1000U, Hidden = true });
             worksheet.Save();
-        }
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
@@ -162,14 +161,13 @@ public class PowerPointSharedBubbleChartImportContractTests {
 
         chart.ClearDataLabels().SetDataLabels();
 
-        ChartPart chartPart = presentation.Slides[0].SlidePart.ChartParts.Single();
-        C.BubbleChart nativeChart = chartPart.ChartSpace!
+        C.BubbleChart nativeChart = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.BubbleChart>().Single();
         Assert.True(nativeChart.ChildElements.ToList().IndexOf(
             nativeChart.GetFirstChild<C.DataLabels>()!) <
             nativeChart.ChildElements.ToList().IndexOf(
                 nativeChart.GetFirstChild<C.Bubble3D>()!));
-        Assert.Empty(new OpenXmlValidator().Validate(chartPart));
+        Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
     }
 
     [Fact]
@@ -180,14 +178,13 @@ public class PowerPointSharedBubbleChartImportContractTests {
         chart.UpdateData(CreateData(3D, 5D, 16D,
             new OfficeColor?[] { OfficeColor.Parse("#445566") }));
 
-        ChartPart chartPart = presentation.Slides[0].SlidePart.ChartParts.Single();
-        C.BubbleChartSeries series = chartPart.ChartSpace!
+        C.BubbleChartSeries series = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.BubbleChartSeries>().Single();
         Assert.True(series.ChildElements.ToList().IndexOf(
             series.GetFirstChild<C.DataPoint>()!) <
             series.ChildElements.ToList().IndexOf(
                 series.GetFirstChild<C.Trendline>()!));
-        Assert.Empty(new OpenXmlValidator().Validate(chartPart));
+        Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
     }
 
     private static PowerPointDocument CreateDocument(out PowerPointChart chart) {

@@ -53,6 +53,44 @@ public sealed class RarLegacyArchiveTests {
     }
 
     [Fact]
+    public void DeferringTheLegacyRarInventoryLimitStillCapsEverySelectedRead() {
+        string fixture = Fixture("stored-290.rar");
+        const int length = 105600;
+        var defaults = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveInspector.Open(fixture, new ArchiveInspectionOptions { MaxEntryBytes = length - 1 }));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), defaults.LimitName);
+
+        var budget = new ArchiveOperationBudget();
+        using var inspection = ArchiveInspector.Open(fixture, new ArchiveInspectionOptions {
+            MaxEntryBytes = length - 1,
+            DeferRarLegacyEntrySizeLimitUntilRead = true,
+            OperationBudget = budget
+        });
+        var entry = Assert.Single(inspection.Entries);
+        Assert.Equal(length, entry.Length);
+        int[] selected = { entry.Ordinal };
+        using var output = new MemoryStream();
+        long workBefore = budget.Usage.DecompressionWorkBytes;
+
+        foreach (Action read in new Action[] {
+            () => inspection.PlanRead(selected),
+            () => inspection.OpenRead(entry.Ordinal),
+            () => inspection.CopyTo(entry.Ordinal, output),
+            () => inspection.Verify(selected),
+            () => inspection.ReadMembers(selected, length),
+            () => inspection.ReadMembersToTemporaryStorage(selected, length)
+        }) {
+            var error = Assert.Throws<OfficeInspectionResourceLimitException>(read);
+            Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), error.LimitName);
+        }
+
+        Assert.Equal(0, output.Length);
+        Assert.Equal(0, budget.Usage.SelectedBytes);
+        Assert.Equal(0, budget.Usage.ExpandedBytes);
+        Assert.Equal(workBefore, budget.Usage.DecompressionWorkBytes);
+    }
+
+    [Fact]
     public void ReadsTheCompleteSplitMemberAfterCallerVolumesClose() {
         using var inspection = OpenSplit();
         var entry = Assert.Single(inspection.Entries);

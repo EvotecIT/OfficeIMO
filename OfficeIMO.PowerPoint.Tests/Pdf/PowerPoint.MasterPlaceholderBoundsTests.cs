@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using DocumentFormat.OpenXml.Presentation;
@@ -14,28 +16,20 @@ public sealed class PowerPointMasterPlaceholderBoundsTests {
         using var deck = PowerPointDocument.Create();
         deck.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(250));
         var slide = deck.AddSlide();
-        var tree = slide.SlidePart.SlideLayoutPart!.SlideLayout.CommonSlideData!.ShapeTree!;
+        PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
         PlaceholderValues?[] types = { PlaceholderValues.DateAndTime, PlaceholderValues.Footer, PlaceholderValues.SlideNumber, null };
         for (int index = 0; index < types.Length; index++) {
             var prompt = slide.AddTextBox("TEMPLATE PROMPT " + index,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20 + index * 40),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(30));
-            Assert.IsType<Shape>(prompt.Element).NonVisualShapeProperties!.ApplicationNonVisualDrawingProperties!
-                .PlaceholderShape = types[index].HasValue
-                    ? new PlaceholderShape { Type = types[index]!.Value, Index = (uint)(10 + index) }
-                    : new PlaceholderShape();
-            prompt.Element.Remove();
-            tree.Append(prompt.Element);
+            SetPlaceholder(prompt, types[index], (uint)(10 + index));
+            PowerPointPackageFixture.MoveShapeToPart(prompt, layoutPart);
             if (concrete) {
                 var actual = slide.AddTextBox("ACTUAL FIELD " + index,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20 + index * 40),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(30));
-                Assert.IsType<Shape>(actual.Element).NonVisualShapeProperties!.ApplicationNonVisualDrawingProperties!
-                    .PlaceholderShape = types[index].HasValue
-                        ? new PlaceholderShape { Type = types[index]!.Value, Index = (uint)(10 + index) }
-                        : new PlaceholderShape();
+                SetPlaceholder(actual, types[index], (uint)(10 + index));
             }
         }
         var artwork = slide.AddTextBox("LAYOUT ARTWORK",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(30));
         artwork.PlaceholderType = null;
-        artwork.Element.Remove();
-        tree.Append(artwork.Element);
+        PowerPointPackageFixture.MoveShapeToPart(artwork, layoutPart);
 
         using var saved = new MemoryStream();
         deck.Save(saved);
@@ -60,17 +54,24 @@ public sealed class PowerPointMasterPlaceholderBoundsTests {
             title.PlaceholderIndex = 0;
             title.FontFamily = "Helvetica";
             title.FontSize = global::OfficeIMO.OfficeLength.Points(18);
-            Assert.IsType<Shape>(title.Element).ShapeProperties!.Transform2D = null;
-            var layout = slide.SlidePart.SlideLayoutPart!.SlideLayout.CommonSlideData!.ShapeTree!;
-            foreach (var shape in layout.Elements<Shape>().ToArray()) shape.Remove();
-            var inherited = (Shape)title.Element.CloneNode(true);
-            inherited.ShapeProperties!.Transform2D = null;
-            layout.Append(inherited);
-            var master = slide.SlidePart.SlideLayoutPart.SlideMasterPart!.SlideMaster.CommonSlideData!.ShapeTree!;
-            foreach (var shape in master.Elements<Shape>().Where(shape => shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value == PlaceholderValues.Title).ToArray()) shape.Remove();
-            var masterShape = (Shape)inherited.CloneNode(true);
-            masterShape.ShapeProperties!.Transform2D = new A.Transform2D(new A.Offset { X = 254000, Y = 381000 }, new A.Extents { Cx = 3810000, Cy = 635000 });
-            master.Append(masterShape);
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            title.XmlElement.Child(p, "spPr").Child(a, "xfrm").Remove();
+            title.OwnerPartRef.MarkEdited();
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+            var layout = PowerPointPackageFixture.ShapeTree(layoutPart);
+            layout.RemoveChildren(p, "sp");
+            Shape inherited = PowerPointPackageFixture.ReadShapeMarkup(title);
+            layout.Append(PowerPointPackageFixture.ReadNode(inherited));
+            layoutPart.MarkEdited();
+            PowerPointPartRef masterPart = PowerPointPackageFixture.MasterPart(layoutPart);
+            var master = PowerPointPackageFixture.ShapeTree(masterPart);
+            foreach (var shape in master.Children(p, "sp").ToList()) {
+                if (shape.Child(p, "nvSpPr").Child(p, "nvPr").Child(p, "ph").Attribute("type") == "title") shape.Remove();
+            }
+            inherited.ShapeProperties!.Transform2D = new A.Transform2D(
+                new A.Offset { X = 254000, Y = 381000 }, new A.Extents { Cx = 3810000, Cy = 635000 });
+            master.Append(PowerPointPackageFixture.ReadNode(inherited));
+            masterPart.MarkEdited();
             deck.Save(bytes);
         }
         bytes.Position = 0;
@@ -81,4 +82,14 @@ public sealed class PowerPointMasterPlaceholderBoundsTests {
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "invalid-shape-bounds");
         Assert.InRange(pdf.GetPage(1).Letters.Min(letter => letter.StartBaseLine.X), 20D, 30D);
     }
+
+    private static void SetPlaceholder(PowerPointTextBox box, PlaceholderValues? type, uint index) {
+        const int p = OfficeXmlNamespaces.PresentationML;
+        var properties = box.XmlElement.Child(p, "nvSpPr").Child(p, "nvPr");
+        properties.Child(p, "ph").Remove();
+        properties.Append(PowerPointPackageFixture.ReadNode(type.HasValue
+            ? new PlaceholderShape { Type = type.Value, Index = index } : new PlaceholderShape()));
+        box.OwnerPartRef.MarkEdited();
+    }
+
 }

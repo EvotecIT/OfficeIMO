@@ -1,3 +1,5 @@
+using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -191,14 +193,12 @@ namespace OfficeIMO.Tests {
 
             using var stream = new MemoryStream(bytes);
             using PowerPointDocument projected = PowerPointDocument.Load(stream);
-            Assert.Equal(P.SlideLayoutValues.Title,
-                projected.Slides[0].SlidePart.SlideLayoutPart!.SlideLayout!.Type!.Value);
-            Assert.Equal(P.SlideLayoutValues.Text,
-                projected.Slides[1].SlidePart.SlideLayoutPart!.SlideLayout!.Type!.Value);
-            Assert.NotEqual(projected.Slides[0].SlidePart.SlideLayoutPart!.Uri,
-                projected.Slides[1].SlidePart.SlideLayoutPart!.Uri);
-            Assert.Same(projected.Slides[0].SlidePart.SlideLayoutPart!.SlideMasterPart,
-                projected.Slides[1].SlidePart.SlideLayoutPart!.SlideMasterPart);
+            PowerPointPartRef titleLayout = PowerPointPackageFixture.LayoutPart(projected.Slides[0]);
+            PowerPointPartRef bodyLayout = PowerPointPackageFixture.LayoutPart(projected.Slides[1]);
+            Assert.Equal("title", titleLayout.Root.Attribute("type"));
+            Assert.Equal("tx", bodyLayout.Root.Attribute("type"));
+            Assert.NotEqual(titleLayout.Name, bodyLayout.Name);
+            Assert.Equal(PowerPointPackageFixture.MasterPart(titleLayout), PowerPointPackageFixture.MasterPart(bodyLayout));
             Assert.Empty(projected.ValidateDocument());
         }
 
@@ -285,9 +285,7 @@ namespace OfficeIMO.Tests {
             int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.Text);
             PowerPointSlide slide = presentation.AddSlide(0, layoutIndex);
             var decorationBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(200000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(1400000),OfficeIMO.OfficeLength.Emus(240000));
-            P.ShapeTree tree = slide.SlidePart.SlideLayoutPart!.SlideLayout!
-                .CommonSlideData!.ShapeTree!;
-            tree.Append(new P.Shape(
+            PowerPointPackageFixture.AppendShape(PowerPointPackageFixture.LayoutPart(slide), new P.Shape(
                 new P.NonVisualShapeProperties(
                     new P.NonVisualDrawingProperties {
                         Id = 701U,
@@ -318,7 +316,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(LayoutToMasterUnits(decorationBounds.Top.ToEmus()),
                 decoration.Bounds.Top);
 
-            slide.SlidePart.Slide!.ShowMasterShapes = false;
+            slide.PartRef.Root.SetAttribute("showMasterSp", "0");
+            slide.PartRef.MarkEdited();
             byte[] hiddenBytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             LegacyPptSlide hidden = Assert.Single(
                 LegacyPptDocument.Load(hiddenBytes).Slides);
@@ -328,8 +327,7 @@ namespace OfficeIMO.Tests {
             using var hiddenStream = new MemoryStream(hiddenBytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(hiddenStream);
-            Assert.False(reopened.Slides[0].SlidePart.Slide!
-                .ShowMasterShapes!.Value);
+            Assert.False(reopened.Slides[0].PartRef.Root.BooleanAttribute("showMasterSp"));
             Assert.Empty(reopened.ValidateDocument());
         }
 
@@ -347,7 +345,8 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            imported.Slides[0].SlidePart.Slide!.ShowMasterShapes = false;
+            imported.Slides[0].PartRef.Root.SetAttribute("showMasterSp", "0");
+            imported.Slides[0].PartRef.MarkEdited();
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -367,8 +366,7 @@ namespace OfficeIMO.Tests {
             using var reopenedInput = new MemoryStream(savedBytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
-            Assert.False(reopened.Slides[0].SlidePart.Slide!
-                .ShowMasterShapes!.Value);
+            Assert.False(reopened.Slides[0].PartRef.Root.BooleanAttribute("showMasterSp"));
             Assert.Empty(reopened.ValidateDocument());
         }
 
@@ -378,14 +376,15 @@ namespace OfficeIMO.Tests {
                 FixturePath);
             using PowerPointDocument presentation = PowerPointDocument.Load(FixturePath);
             PowerPointSlide slide = Assert.Single(presentation.Slides);
-            SlideLayoutPart layoutPart = slide.SlidePart.SlideLayoutPart!;
-            layoutPart.SlideLayout!.Type = P.SlideLayoutValues.FourObjects;
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
+            layoutPart.Root.SetAttribute("type", "fourObj");
+            layoutPart.MarkEdited();
             Assert.True(presentation.LegacyPptProjectionMap!
                 .IsEditableProjectedOrdinaryLayoutPart(
-                    layoutPart.Uri.ToString()));
+                    layoutPart.Name));
             using (LegacyPptPackageView view = LegacyPptPackageView.Capture(presentation)) {
                 Assert.False(presentation.LegacyPptProjectionMap
-                    .OrdinaryLayoutTypeMatches(view.Part(layoutPart.Uri.ToString())));
+                    .OrdinaryLayoutTypeMatches(view.Part(layoutPart.Name)));
             }
             IReadOnlyList<PowerPointShape> writableShapes = LegacyPptWriter
                 .ReadSlideShapesForWrite(slide, out string? reason);
@@ -483,13 +482,11 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                P.SlideLayout layout = imported.Slides[0].SlidePart
-                    .SlideLayoutPart!.SlideLayout!;
-                Assert.All(imported.Slides, slide => Assert.Same(
-                    layout, slide.SlidePart.SlideLayoutPart!.SlideLayout));
-                layout.Type = P.SlideLayoutValues.TitleOnly;
-                P.ShapeTree tree = layout.CommonSlideData!.ShapeTree!;
-                tree.Append(
+                PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(imported.Slides[0]);
+                Assert.All(imported.Slides, slide => Assert.Equal(layout, PowerPointPackageFixture.LayoutPart(slide)));
+                layout.Root.SetAttribute("type", "titleOnly");
+                layout.MarkEdited();
+                PowerPointPackageFixture.AppendShape(layout,
                     new P.Shape(
                         new P.NonVisualShapeProperties(
                             new P.NonVisualDrawingProperties {
@@ -504,7 +501,8 @@ namespace OfficeIMO.Tests {
                                 new A.Extents { Cx = 1200000, Cy = 250000 }),
                             new A.PresetGeometry(new A.AdjustValueList()) {
                                 Preset = A.ShapeTypeValues.Rectangle
-                            })),
+                            })));
+                PowerPointPackageFixture.AppendShape(layout,
                     new P.Shape(
                         new P.NonVisualShapeProperties(
                             new P.NonVisualDrawingProperties {
@@ -590,16 +588,13 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using PowerPointDocument imported = PowerPointDocument
                 .Load(input);
-            SlideLayoutPart layoutPart = imported.Slides[0].SlidePart
-                .SlideLayoutPart!;
-            ImagePart imagePart = layoutPart.AddImagePart(
-                DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
-            using (var image = new MemoryStream(
-                       OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(
-                           30, 60, 90), writable: false)) {
-                imagePart.FeedData(image);
-            }
-            layoutPart.SlideLayout!.CommonSlideData!.ShapeTree!.Append(
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(imported.Slides[0]);
+            const string imageName = "/ppt/media/fixture-layout-picture.png";
+            byte[] bytes = OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(30, 60, 90);
+            imported.EditablePackage!.CreateBinaryPart(imageName, "image/png", bytes);
+            string imageId = imported.EditablePackage.AddRelationship(layoutPart.Name,
+                OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", imageName);
+            PowerPointPackageFixture.AppendShape(layoutPart,
                 new P.Picture(
                     new P.NonVisualPictureProperties(
                         new P.NonVisualDrawingProperties {
@@ -610,7 +605,7 @@ namespace OfficeIMO.Tests {
                         new P.ApplicationNonVisualDrawingProperties()),
                     new P.BlipFill(
                         new A.Blip {
-                            Embed = layoutPart.GetIdOfPart(imagePart)
+                            Embed = imageId
                         },
                         new A.Stretch(new A.FillRectangle())),
                     new P.ShapeProperties(
@@ -644,16 +639,14 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using PowerPointDocument imported = PowerPointDocument
                 .Load(input);
-            P.Shape layoutPlaceholder = Assert.Single(imported.Slides[0]
-                .SlidePart.SlideLayoutPart!.SlideLayout!.CommonSlideData!
-                .ShapeTree!.Elements<P.Shape>(), shape =>
-                    shape.NonVisualShapeProperties?
-                        .ApplicationNonVisualDrawingProperties?
-                        .PlaceholderShape?.Type?.Value
-                    == P.PlaceholderValues.Title);
-            layoutPlaceholder.ShapeProperties!.Transform2D!.Offset!.X =
-                layoutPlaceholder.ShapeProperties.Transform2D.Offset.X!.Value
-                + 100000L;
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(imported.Slides[0]);
+            var shapeTree = PowerPointPackageFixture.ShapeTree(layoutPart);
+            var placeholder = Assert.Single(shapeTree.Children(p, "sp").ToList(), shape =>
+                shape.Child(p, "nvSpPr").Child(p, "nvPr").Child(p, "ph").Attribute("type") == "title");
+            var offset = placeholder.Child(p, "spPr").Child(a, "xfrm").Child(a, "off");
+            offset.SetInt64Attribute("x", offset.Int64Attribute("x")!.Value + 100000L);
+            layoutPart.MarkEdited();
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();

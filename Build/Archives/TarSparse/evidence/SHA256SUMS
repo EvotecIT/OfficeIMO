@@ -69,7 +69,7 @@ fa4a303583dd0c7310e829a4e7e84c618264a96e0ceee6cd6babd16dad4f5752  fixtures/hand-
 ba47a6649830747f8d54dc191f77f1133ea2308819b3ebac3f114b5443d9d2e1  fixtures/hand-1.0-nonregular-type.tar
 edaee344531ad01ff33be0b30b08b4d6fc61562d8f607483b4616874345b3ced  fixtures/hand-1.0-nonzero-map-padding.tar
 bcd6d947d08e5204c15eed8e8812b34069ac0329e531619973ea053ff149b70e  fixtures/hand-1.0-out-of-order.tar
-b77ec0541a0ba19e29faac8a16a92ff216aa1a15c78cb6738c7040435c8db427  fixtures/hand-1.0-overflow-64-bit-value.tar
+0de5a065841943e0b38df296f40df6a279c6601c975d8f30677d32596c90decb  fixtures/hand-1.0-overflow-64-bit-value.tar
 6317170713e3c51d4651be5b2a98ee45192dbda981e11dcd9d812c0912aeca38  fixtures/hand-1.0-overlap.tar
 f900b423a8e0254cdbfd174fba869bfd05b2764328cf16a5fce7ae723953fc31  fixtures/hand-1.0-path-conflict.tar
 933683d666a7077171aae1cad0a05bd6bfa878c8faea0b4bca24233622f0d0bf  fixtures/hand-1.0-pax-size-physical-override.tar

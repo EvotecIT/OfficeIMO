@@ -68,7 +68,7 @@ public sealed partial class PdfAssemblyViewModel : ObservableObject, IDisposable
         _recoveryStore = recoveryStore;
         _confirmProviderWrite = confirmProviderWrite ?? (_ => Task.FromResult(false));
         _localizer = localizer ?? StudioLocalization.Current;
-        Status = T("Status.Ready", "Add documents, images, folders, or ZIPs in the order you want.");
+        Status = T("Status.Ready", "Add documents, images, folders, or archives in the order you want.");
         Summary = T("Summary.Empty", "No assembly run yet");
     }
 

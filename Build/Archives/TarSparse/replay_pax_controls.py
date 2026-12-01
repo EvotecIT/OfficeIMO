@@ -83,6 +83,10 @@ def main():
                     or listing.stdout.decode("ascii").splitlines() != expected_names
                     or sha(result.stdout) != expected_sha):
                 raise RuntimeError(f"Independent {tar.name} result differs for {path.name}")
+            if dense and tar == gnu_tar:
+                diagnostic = b"Malformed extended header: invalid GNU.sparse.map="
+                if diagnostic not in listing.stderr or diagnostic not in result.stderr:
+                    raise RuntimeError(f"Independent {tar.name} did not report the expected sparse diagnostic for {path.name}")
             if not dense:
                 alternate = subprocess.run([tar, "-xOf", path.name, "docs/posix.bin"], cwd=output, env=env,
                                            capture_output=True, timeout=30)

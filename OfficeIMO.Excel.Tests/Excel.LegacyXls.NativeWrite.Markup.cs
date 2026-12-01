@@ -133,7 +133,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedFontSize(string? sizeValue) {
         AssertNativeXlsSaveNotSupported("cell font sizes that are not numbers", (document, sheet) => {
             sheet.Cell(1, 1).SetValue("Font");
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Font font = styles.Fonts!.Elements<Font>().First();
             var size = new FontSize();
             if (sizeValue != null) size.SetAttribute(new OpenXmlAttribute("val", string.Empty, sizeValue));
@@ -151,7 +151,7 @@ public partial class Excel {
         AssertNativeXlsSaveNotSupported($"{attribute} '-1'", (document, sheet) => {
             sheet.Cell(1, 1).SetValue("Style").SetFontFamily("Arial");
             ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
             if (inherited) {
                 if (format.GetAttributes().Any(item => item.LocalName == attribute)) format.RemoveAttribute(attribute, string.Empty);
@@ -166,7 +166,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedParentFormatOnUntypedStyle() {
         AssertNativeXlsSaveNotSupported("xfId '-1' for Open XML style index 0", (document, sheet) => {
             sheet.Cell(1, 1).SetValue(1);
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             var format = new OpenXmlUnknownElement("x", "xf", styles.NamespaceUri);
             format.SetAttribute(new OpenXmlAttribute("xfId", string.Empty, "-1"));
             styles.CellFormats!.PrependChild(format);
@@ -181,7 +181,7 @@ public partial class Excel {
         AssertNativeXlsSaveNotSupported($"{attribute} '-1' for Open XML style index", (document, sheet) => {
             sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
             ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
             var alignment = format.Alignment ??= new Alignment();
             alignment.SetAttribute(new OpenXmlAttribute(attribute, string.Empty, "-1"));
@@ -205,7 +205,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedIndexedFontColor() {
         AssertNativeXlsSaveNotSupported("indexed", (document, sheet) => {
             sheet.Cell(1, 1).SetValue("Font").SetFontFamily("Arial");
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
             uint fontId = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value).FontId!.Value;
             Font font = styles.Fonts!.Elements<Font>().ElementAt((int)fontId);
@@ -274,7 +274,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
         uint styleIndex = GetLegacyXlsMarkupCell(sheet).StyleIndex!.Value;
-        Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         var format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)styleIndex);
         (format.Alignment ??= new Alignment()).SetAttribute(new OpenXmlAttribute(name, string.Empty, "bad"));
 

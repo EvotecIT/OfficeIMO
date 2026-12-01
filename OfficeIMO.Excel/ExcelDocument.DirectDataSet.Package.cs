@@ -6,6 +6,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.Utilities;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -457,7 +458,7 @@ namespace OfficeIMO.Excel {
                     case SheetData:
                         ExcelWorksheetGrid sheetData = sheet.GetOrCreateSheetData();
                         rowAttributes = bufferedSheet ? CaptureDirectRowAttributes(sheetData) : null;
-                        if (!TryCaptureDirectWorksheetOverlayCells(sheet, sheetModel, sheetData, _spreadSheetDocument.WorkbookPart?.WorkbookStylesPart?.Stylesheet, allowUnsupportedOverlayStyles, out overlayCells, out skipReason)) {
+                        if (!TryCaptureDirectWorksheetOverlayCells(sheet, sheetModel, sheetData, ReadWorkbookStyles(ExcelPartRef.FromSdk(_spreadSheetDocument.WorkbookPart)), allowUnsupportedOverlayStyles, out overlayCells, out skipReason)) {
                             return false;
                         }
                         break;
@@ -580,7 +581,7 @@ namespace OfficeIMO.Excel {
             ExcelSheet sheet,
             DirectDataSetSheetModel sheetModel,
             ExcelWorksheetGrid sheetData,
-            Stylesheet? stylesheet,
+            OfficeXmlNode stylesheet,
             bool allowUnsupportedOverlayStyles,
             out IReadOnlyList<DirectOverlayCell> overlayCells,
             out string? skipReason) {
@@ -626,7 +627,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool TryResolveDirectOverlayNumberFormat(
-            Stylesheet? stylesheet,
+            OfficeXmlNode stylesheet,
             ExcelGridCell cell,
             bool allowUnsupportedOverlayStyles,
             ref Dictionary<uint, DirectOverlayStyleResolution>? styleResolutionCache,
@@ -647,55 +648,35 @@ namespace OfficeIMO.Excel {
             return resolution.Supported;
         }
 
-        private static bool TryResolveDirectOverlayStyle(Stylesheet? stylesheet, uint styleIndex, bool allowUnsupportedOverlayStyles, out string? numberFormat) {
+        private static bool TryResolveDirectOverlayStyle(OfficeXmlNode stylesheet, uint styleIndex, bool allowUnsupportedOverlayStyles, out string? numberFormat) {
             numberFormat = null;
             if (styleIndex == 0U) {
                 return true;
             }
 
-            if (stylesheet == null) {
-                return false;
-            }
+            if (stylesheet.IsNone) return false;
 
-            var cellFormat = stylesheet?.CellFormats?.Elements<CellFormat>().ElementAtOrDefault((int)styleIndex);
-            if (cellFormat == null) {
-                return allowUnsupportedOverlayStyles;
-            }
+            OfficeXmlNode cellFormat = ExcelStylesheet.StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
+            if (cellFormat.IsNone || HasUnsupportedDirectOverlayStyle(cellFormat)) return allowUnsupportedOverlayStyles;
 
-            if (HasUnsupportedDirectOverlayStyle(cellFormat)) {
-                return allowUnsupportedOverlayStyles;
-            }
-
-            if (cellFormat.NumberFormatId?.Value is not uint numberFormatId || numberFormatId == 0U) {
-                return true;
-            }
-
-            string? customFormat = stylesheet?.NumberingFormats?.Elements<NumberingFormat>()
-                .FirstOrDefault(format => format.NumberFormatId?.Value == numberFormatId)
-                ?.FormatCode
-                ?.Value;
-            numberFormat = customFormat ?? ExcelBuiltInNumberFormats.GetCode(numberFormatId);
+            if (cellFormat.UInt32Attribute("numFmtId") is not uint numberFormatId || numberFormatId == 0U) return true;
+            numberFormat = ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId);
             return numberFormat != null;
         }
 
-        private static bool HasUnsupportedDirectOverlayStyle(CellFormat cellFormat) {
-            if ((cellFormat.FontId?.Value ?? 0U) != 0U
-                || (cellFormat.FillId?.Value ?? 0U) != 0U
-                || (cellFormat.BorderId?.Value ?? 0U) != 0U
-                || (cellFormat.ApplyFont?.Value ?? false)
-                || (cellFormat.ApplyFill?.Value ?? false)
-                || (cellFormat.ApplyBorder?.Value ?? false)
-                || (cellFormat.ApplyAlignment?.Value ?? false)
-                || (cellFormat.ApplyProtection?.Value ?? false)
-                || (cellFormat.QuotePrefix?.Value ?? false)
-                || (cellFormat.PivotButton?.Value ?? false)
-                || cellFormat.Alignment != null
-                || cellFormat.Protection != null) {
-                return true;
-            }
-
-            return false;
-        }
+        private static bool HasUnsupportedDirectOverlayStyle(OfficeXmlNode cellFormat) =>
+            (cellFormat.UInt32Attribute("fontId") ?? 0U) != 0U
+            || (cellFormat.UInt32Attribute("fillId") ?? 0U) != 0U
+            || (cellFormat.UInt32Attribute("borderId") ?? 0U) != 0U
+            || cellFormat.BooleanAttribute("applyFont") == true
+            || cellFormat.BooleanAttribute("applyFill") == true
+            || cellFormat.BooleanAttribute("applyBorder") == true
+            || cellFormat.BooleanAttribute("applyAlignment") == true
+            || cellFormat.BooleanAttribute("applyProtection") == true
+            || cellFormat.BooleanAttribute("quotePrefix") == true
+            || cellFormat.BooleanAttribute("pivotButton") == true
+            || ExcelStylesheet.StyleCollection(cellFormat, "alignment").Exists
+            || ExcelStylesheet.StyleCollection(cellFormat, "protection").Exists;
 
         private static bool TryGetCellCoordinates(ExcelGridCell cell, int fallbackRow, int fallbackColumn, out int row, out int column) {
             row = 0;

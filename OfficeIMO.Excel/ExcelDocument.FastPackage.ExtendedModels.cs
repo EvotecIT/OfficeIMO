@@ -205,7 +205,15 @@ namespace OfficeIMO.Excel {
                 string path = NormalizePackagePartPath(part.Uri);
                 ExtendedPartModel model;
                 PivotXml.Element? pivot = part.IsOwnedPivotPart() ? part.ReadLoadedPivotForSave() : null;
-                if (pivot != null) {
+                if (part is WorkbookStylesPart stylesPart) {
+                    WorkbookPart? workbook = stylesPart.GetParentParts().OfType<WorkbookPart>().FirstOrDefault();
+                    ExcelStylesheet? stylesheet = workbook == null ? null : ReadAttachedStyles(workbook);
+                    if (stylesheet == null) {
+                        skipReason = "Part '" + part.Uri + "' has no workbook stylesheet.";
+                        return false;
+                    }
+                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, stylesheet: stylesheet);
+                } else if (pivot != null) {
                     model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, pivotRoot: pivot);
                 } else if (TryCopyRawSupportedPart(part, path, out var rawModel)) {
                     model = rawModel;
@@ -233,12 +241,13 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class ExtendedPartModel {
-            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart, PivotXml.Element? pivotRoot = null) {
+            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart, ExcelStylesheet? stylesheet = null, PivotXml.Element? pivotRoot = null) {
                 Part = part;
                 Path = path;
                 ContentType = contentType;
                 RootElement = rootElement;
                 CopyRawPart = copyRawPart;
+                Stylesheet = stylesheet;
                 PivotRoot = pivotRoot;
             }
 
@@ -252,6 +261,7 @@ namespace OfficeIMO.Excel {
 
             internal bool CopyRawPart { get; }
 
+            internal ExcelStylesheet? Stylesheet { get; }
             internal PivotXml.Element? PivotRoot { get; }
         }
 
@@ -277,7 +287,6 @@ namespace OfficeIMO.Excel {
             rootElement = part switch {
                 WorkbookPart workbookPart when workbookPart.Workbook != null => workbookPart.Workbook,
                 WorksheetPart worksheetPart when worksheetPart.Worksheet != null => worksheetPart.Worksheet,
-                WorkbookStylesPart stylesPart when stylesPart.Stylesheet != null => stylesPart.Stylesheet,
                 SharedStringTablePart sharedStringPart when sharedStringPart.SharedStringTable != null => sharedStringPart.SharedStringTable,
                 CustomFilePropertiesPart customPropertiesPart when customPropertiesPart.Properties != null => customPropertiesPart.Properties,
                 ThemePart themePart when themePart.Theme != null => themePart.Theme,

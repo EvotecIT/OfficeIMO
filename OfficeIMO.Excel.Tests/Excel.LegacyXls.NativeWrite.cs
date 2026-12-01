@@ -1246,7 +1246,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Font bytes");
                     sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1299,7 +1299,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Superscript");
                     sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1332,7 +1332,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Arial", font.Name);
                 Assert.Equal(LegacyXlsFontEscapement.Superscript, font.Escapement);
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.Font projectedFont = projectedStylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAt((int)projectedFormat.FontId!.Value);
@@ -1354,7 +1354,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Option flags");
                     sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1393,7 +1393,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(font.Condense);
                 Assert.True(font.Extend);
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.Font projectedFont = projectedStylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAt((int)projectedFormat.FontId!.Value);
@@ -1418,7 +1418,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Double underline");
                     sheet.Cell(1, 1).SetFontFamily("Arial");
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1451,7 +1451,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Arial", font.Name);
                 Assert.Equal((byte)0x02, font.UnderlineStyle);
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.Font projectedFont = projectedStylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAt((int)projectedFormat.FontId!.Value);
@@ -1510,7 +1510,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Patterned");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#EEEEEE"));
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1548,7 +1548,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("FFABCDEF", backgroundColor);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 DocumentFormat.OpenXml.Spreadsheet.Fill projectedFill = projectedStylesheet.Fills!.Elements<DocumentFormat.OpenXml.Spreadsheet.Fill>().ElementAt((int)projectedFormat.FillId!.Value);
                 Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.PatternValues.DarkGrid, projectedFill.PatternFill!.PatternType!.Value);
@@ -1618,7 +1618,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Extended alignment");
                     sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1657,7 +1657,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((byte)2, cellFormat.ReadingOrder);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.ApplyAlignment!.Value);
                 Assert.NotNull(projectedFormat.Alignment);
@@ -1792,7 +1792,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Unlocked hidden formula");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1825,7 +1825,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(cellFormat.FormulaHidden);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.ApplyProtection!.Value);
                 Assert.NotNull(projectedFormat.Protection);
@@ -1848,7 +1848,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("00123");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1876,7 +1876,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(cellFormat.ApplyProtection);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.QuotePrefix!.Value);
             } finally {
@@ -1891,7 +1891,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Gradient");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1925,7 +1925,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Theme color");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);
@@ -1980,7 +1980,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetValue("Style extension");
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                DocumentFormat.OpenXml.Spreadsheet.Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 DocumentFormat.OpenXml.Spreadsheet.CellFormat baseFormat = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt((int)baseStyleIndex);

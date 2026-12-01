@@ -47,7 +47,7 @@ Usage:
 Page selections accept document-relative expressions such as 1-3,last.
 print accepts PDF and every format the conversion catalog turns into PDF; --password-env applies to PDF input.
 Printers are installed queue names or ipp:// and ipps:// printer URIs. Queue acceptance is not completion; use print-job.
-Folders and ZIP archives are expanded deterministically by the reusable workflow owner.
+Folders and supported archive bundles are expanded in deterministic path order.
 Existing output is refused unless --force is supplied.
 compare, optimize-images, export-pages, assemble, print-plan, printers, print and print-job write one JSON result
 with a versioned schema identifier; --format text writes a short summary instead. Diagnostics go to standard error.

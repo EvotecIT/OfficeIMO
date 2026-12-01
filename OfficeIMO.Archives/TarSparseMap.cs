@@ -67,7 +67,7 @@ internal sealed class TarSparseMap {
         var fields = attributes.Fields;
         string? name = null;
         long logicalSize, mapBytes = 0;
-        if (fields.ContainsKey("major") || fields.ContainsKey("minor")) {
+        if (attributes.HasActiveField("major") || attributes.HasActiveField("minor")) {
             string major = attributes.Require("major");
             string minor = attributes.Require("minor");
             if (major != "1" || minor != "0") throw new NotSupportedException("Unsupported GNU sparse PAX version.");
@@ -86,7 +86,7 @@ internal sealed class TarSparseMap {
             }
             mapBytes = map.Finish();
         } else {
-            if (fields.ContainsKey("realsize")) throw BadMap();
+            if (attributes.HasActiveField("realsize")) throw BadMap();
             logicalSize = TarArchiveContent.ParseDecimal(attributes.Require("size"), "GNU sparse logical size");
             int count = CheckCount(TarArchiveContent.ParseDecimal(attributes.Require("numblocks"), "GNU sparse region count"));
             if (fields.TryGetValue("map", out string? map)) {

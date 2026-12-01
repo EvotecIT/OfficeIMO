@@ -88,7 +88,8 @@ internal static class TarArchiveContent {
 
     /// <summary>Reads every member header, validating checksums, numeric fields, extended headers and that each member's
     /// content lies inside the input. Content is not read.</summary>
-    internal static List<TarArchiveEntry> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token) {
+    internal static List<TarArchiveEntry> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token,
+        bool checkEntrySize = true) {
         var entries = new List<TarArchiveEntry>();
         var global = new Dictionary<string, string>(StringComparer.Ordinal);
         Dictionary<string, string>? local = null;
@@ -187,7 +188,7 @@ internal static class TarArchiveContent {
             int mode = (int)(ParseNumber(block, 100, 8, "mode") & 0xfff);
             if (entries.Count >= limits.Entries) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
             limits.Operation.AdmitEntries(1);
-            if (kind == ArchiveEntryKind.File) limits.CheckEntry(logicalSize);
+            if (checkEntrySize && kind == ArchiveEntryKind.File) limits.CheckEntry(logicalSize);
             entries.Add(new TarArchiveEntry(entries.Count, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? logicalSize : 0,
                 kind == ArchiveEntryKind.HardLink || kind == ArchiveEntryKind.SymbolicLink ? link : null, time, mode, dataOffset,
                 kind == ArchiveEntryKind.File ? size : 0, sparse));

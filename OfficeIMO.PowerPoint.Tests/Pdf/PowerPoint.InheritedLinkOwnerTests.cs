@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -18,16 +19,16 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         PowerPointSlide second = presentation.AddSlide();
         PowerPointTextBox box = first.AddTextBox("Inherited shape",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
         box.PlaceholderType = null;
-        OpenXmlPart owner = Owner(first, master);
-        owner.AddHyperlinkRelationship(PowerPointHyperlinkResolver.CreatePartRelativeUri(owner, second.SlidePart), false, "inherited-link");
-        first.SlidePart.AddHyperlinkRelationship(new Uri("https://example.com/wrong-owner"), true, "inherited-link");
-        ((P.Shape)box.Element).NonVisualShapeProperties!.NonVisualDrawingProperties!.Append(
-            new A.HyperlinkOnClick { Id = "inherited-link", Action = "ppaction://hlinksldjump" });
-        box.Element.Remove();
-        Tree(owner).Append(box.Element);
+        PowerPointPartRef owner = Owner(first, master);
+        AddFixtureLink(owner, OfficeOpcPartNames.GetRelativeTarget(owner.Name, second.PartRef.Name), external: false);
+        AddFixtureLink(first.PartRef, "https://example.com/wrong-owner", external: true);
+        string? boxName = box.Name;
+        box.NonVisualDrawingElement(create: false).Append(PowerPointPackageFixture.ReadNode(
+            new A.HyperlinkOnClick { Id = "inherited-link", Action = "ppaction://hlinksldjump" }));
+        PowerPointPackageFixture.MoveShapeToPart(box, owner);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
-        PowerPointShape inherited = Assert.Single(reopened.Slides[0].GetInheritedShapesForExport(), shape => shape.Name == box.Name);
+        PowerPointShape inherited = Assert.Single(reopened.Slides[0].GetInheritedShapesForExport(), shape => shape.Name == boxName);
         Assert.Equal("#slide-2", inherited.Hyperlink?.OriginalString);
         inherited.SetHyperlink(reopened.Slides[1]);
         Assert.Equal("#slide-2", inherited.Hyperlink?.OriginalString);
@@ -49,15 +50,15 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         PowerPointSlide second = presentation.AddSlide();
         PowerPointTable table = first.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
         PowerPointTextRun run = table.GetCell(0, 0).AddText("Inherited link");
-        OpenXmlPart owner = Owner(first, master);
-        if (kind == "external") owner.AddHyperlinkRelationship(new Uri("https://example.com/correct-owner"), true, "inherited-link");
-        else if (kind == "slide") owner.AddHyperlinkRelationship(PowerPointHyperlinkResolver.CreatePartRelativeUri(owner, second.SlidePart), false, "inherited-link");
-        first.SlidePart.AddHyperlinkRelationship(new Uri("https://example.com/wrong-owner"), true, "inherited-link");
-        (run.Run.RunProperties ??= new A.RunProperties()).Append(new A.HyperlinkOnClick {
+        PowerPointPartRef owner = Owner(first, master);
+        if (kind == "external") AddFixtureLink(owner, "https://example.com/correct-owner", external: true);
+        else if (kind == "slide") AddFixtureLink(owner, OfficeOpcPartNames.GetRelativeTarget(owner.Name, second.PartRef.Name), external: false);
+        AddFixtureLink(first.PartRef, "https://example.com/wrong-owner", external: true);
+        run.EditFixtureRunProperties(properties => properties.Append(new A.HyperlinkOnClick {
             Id = kind == "next" ? string.Empty : "inherited-link",
             Action = kind == "next" ? "ppaction://hlinkshowjump?jump=nextslide" : kind == "slide" ? "ppaction://hlinksldjump" : null
-        });
-        table.Element.Remove(); Tree(owner).Append(table.Element);
+        }));
+        PowerPointPackageFixture.MoveShapeToPart(table, owner);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         string expected = kind == "external" ? "https://example.com/correct-owner" : "#slide-2";
@@ -73,9 +74,12 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         if (kind == "next") Assert.Contains(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "internal-slide-target-omitted");
     }
 
-    private static OpenXmlPart Owner(PowerPointSlide slide, bool master) => master
-        ? slide.SlidePart.SlideLayoutPart!.SlideMasterPart! : slide.SlidePart.SlideLayoutPart!;
+    private static PowerPointPartRef Owner(PowerPointSlide slide, bool master) {
+        PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
+        return master ? PowerPointPackageFixture.MasterPart(layout) : layout;
+    }
 
-    private static P.ShapeTree Tree(OpenXmlPart owner) => owner is SlideMasterPart master
-        ? master.SlideMaster!.CommonSlideData!.ShapeTree! : ((SlideLayoutPart)owner).SlideLayout!.CommonSlideData!.ShapeTree!;
+    private static void AddFixtureLink(PowerPointPartRef owner, string target, bool external) =>
+        owner.Document!.EditablePackage!.AddRelationship(owner.Name, PowerPointPartRef.HyperlinkRelationshipType,
+            target, external, id: "inherited-link");
 }

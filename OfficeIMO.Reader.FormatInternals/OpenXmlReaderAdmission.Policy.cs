@@ -2,6 +2,16 @@ namespace OfficeIMO.Reader.FormatInternals;
 
 // Shared with adapters that open the package without the Open XML SDK.
 internal static partial class OpenXmlReaderAdmission {
+    internal static string? ClassifyMalformedPackage(Exception exception) =>
+        exception is OfficePackageSecurityException { Rule: OfficePackageSecurityRule.MalformedPackage or OfficePackageSecurityRule.MalformedRelationship
+            or OfficePackageSecurityRule.DuplicatePartName or OfficePackageSecurityRule.UnsafePartName }
+            ? ReaderErrorCodes.InvalidContent : null;
+
+    internal static bool CanRetryEncrypted(Exception exception, ReaderOptions options) =>
+        !string.IsNullOrEmpty(options.OpenPassword)
+        && exception is not OfficePackageSecurityException and not OfficeInspectionResourceLimitException and not ReaderResourceLimitException
+        && exception is InvalidDataException or IOException or System.Security.Cryptography.CryptographicException;
+
     internal static OfficePackageSecurityOptions? Policy(ReaderOptions options, long nativeInputLimit, bool requirePolicy = false) {
         if (!requirePolicy && !options.MaxInputBytes.HasValue && !options.InputByteBudget.HasValue
             && !options.OpenXmlMaxPartUncompressedBytes.HasValue && !options.OpenXmlMaxTotalUncompressedBytes.HasValue) return null;

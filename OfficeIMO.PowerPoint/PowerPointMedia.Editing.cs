@@ -42,12 +42,9 @@ namespace OfficeIMO.PowerPoint {
             get {
                 string? id = MediaReferenceId;
                 if (string.IsNullOrWhiteSpace(id)) return PowerPointMediaSourceKind.Broken;
-                if (TryGetPackageElement(out _, out _)) {
-                    if (!GetPackageMediaPart().IsNone) return PowerPointMediaSourceKind.Embedded;
-                    return TryGetPackageMediaLink(id!, out _)
-                        ? PowerPointMediaSourceKind.Linked : PowerPointMediaSourceKind.Broken;
-                }
-                return GetSdkMediaSourceKind(id!);
+                if (!EmbeddedMediaPart.IsNone) return PowerPointMediaSourceKind.Embedded;
+                return TryGetPackageMediaLink(id!, out _)
+                    ? PowerPointMediaSourceKind.Linked : PowerPointMediaSourceKind.Broken;
             }
         }
 
@@ -55,16 +52,16 @@ namespace OfficeIMO.PowerPoint {
         public Uri? LinkUri {
             get {
                 string? id = MediaReferenceId;
-                if (TryGetPackageElement(out _, out _))
-                    return id != null && TryGetPackageMediaLink(id, out PowerPointRelationship link)
-                        && Uri.TryCreate(link.Target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
-                return GetSdkLinkedMediaUri(id);
+                if (id == null || !TryGetPackageMediaLink(id, out PowerPointRelationship link)) return null;
+                PowerPointPartRef part = SlidePartRef;
+                return part.Document?.GetAuthoredMediaFileUri(part.Name, id, link.Target)
+                    ?? (Uri.TryCreate(link.Target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null);
             }
         }
 
         private bool TryGetPackageMediaLink(string id, out PowerPointRelationship relationship) =>
             SlidePartRef.TryGetRelationship(id, out relationship) && relationship.IsExternal
-            && relationship.Type != PowerPointPartRef.HyperlinkRelationshipType;
+            && OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) != PowerPointPartRef.HyperlinkRelationshipType;
 
         /// <summary>Updates a linked media URI without rewriting the frame or timing tree.</summary>
         public PowerPointMedia UpdateLink(Uri uri) {
@@ -73,23 +70,21 @@ namespace OfficeIMO.PowerPoint {
                 "A linked media URI must be absolute.", nameof(uri));
             string id = MediaReferenceId ?? throw new InvalidOperationException("The media frame has no file relationship.");
             PowerPointPartRef part = SlidePartRef;
-            // The SDK retains the supplied absolute Uri in memory when a file path omits the file: scheme.
-            bool implicitFileUri = uri.IsFile && !uri.OriginalString.StartsWith("file:", StringComparison.OrdinalIgnoreCase);
-            if (!implicitFileUri && !part.IsSdk && part.Document is { EditablePackage: { } package } document) {
-                if (!TryGetPackageMediaLink(id, out _)) throw new InvalidOperationException("The media frame is embedded rather than linked.");
-                OfficeXmlTree relationships = package.GetRelationships(part.Name);
-                OfficeXmlNode root = new(relationships, relationships.Root);
-                foreach (OfficeXmlNode relationshipNode in root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                    if (relationshipNode.Attribute("Id") != id) continue;
-                    relationshipNode.SetAttribute("Target", PowerPointHyperlinkResolver.TargetText(uri));
-                    part.MarkEdited();
-                    document.InvalidatePackageRelationships();
-                    return this;
-                }
-                throw new InvalidOperationException("The media frame has no file relationship.");
+            if (part.Document is not { EditablePackage: { } package } document) {
+                throw new InvalidOperationException("The linked media frame could not be edited.");
             }
-            UpdateSdkMediaLink(id, uri);
-            return this;
+            if (!TryGetPackageMediaLink(id, out _)) throw new InvalidOperationException("The media frame is embedded rather than linked.");
+            OfficeXmlTree relationships = package.GetRelationships(part.Name);
+            OfficeXmlNode root = new(relationships, relationships.Root);
+            foreach (OfficeXmlNode relationshipNode in root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+                if (relationshipNode.Attribute("Id") != id) continue;
+                relationshipNode.SetAttribute("Target", PowerPointHyperlinkResolver.TargetText(uri));
+                document.RecordAuthoredMediaUri(part.Name, id, uri);
+                part.MarkEdited();
+                document.InvalidatePackageRelationships();
+                return this;
+            }
+            throw new InvalidOperationException("The media frame has no file relationship.");
         }
 
         /// <summary>Reads typed playback metadata from the native timing and media nodes.</summary>
@@ -123,7 +118,7 @@ namespace OfficeIMO.PowerPoint {
                 options.TrimStartMilliseconds.Value >= options.TrimEndMilliseconds.Value)
                 throw new ArgumentException("Trim start must be earlier than trim end.", nameof(options));
             const int p = OfficeXmlNamespaces.PresentationML;
-            PowerPointPartRef part = SlidePartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = SlidePartRef;
             OfficeXmlNode node = FindCommonMediaNode(part);
             OfficeXmlNode timing = node.Child(p, "cTn");
             if (timing.IsNone) throw new InvalidOperationException("The media frame has no editable playback timing node.");
@@ -138,23 +133,30 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode video = node.Parent;
             if (video.Is(p, "video")) video.SetBooleanAttribute("fullScrn", options.FullScreen);
 
-            metadata.Child(PlaybackMediaNamespace, "trim").Remove();
+            RemovePlaybackMetadata(metadata.Child(PlaybackMediaNamespace, "trim"));
             if (options.TrimStartMilliseconds.HasValue || options.TrimEndMilliseconds.HasValue) {
                 OfficeXmlNode trim = metadata.CreateElement(PlaybackMediaNamespace, "trim", "p14");
                 trim.SetUInt32Attribute("st", options.TrimStartMilliseconds);
                 trim.SetUInt32Attribute("end", options.TrimEndMilliseconds);
                 metadata.InsertBefore(trim, metadata.FirstChild);
             }
-            metadata.Child(PlaybackMediaNamespace, "fade").Remove();
+            RemovePlaybackMetadata(metadata.Child(PlaybackMediaNamespace, "fade"));
             if (options.FadeInMilliseconds.HasValue || options.FadeOutMilliseconds.HasValue) {
-                // The SDK appends a replaced fade after any existing bookmarks and extension list.
                 OfficeXmlNode fade = metadata.CreateElement(PlaybackMediaNamespace, "fade", "p14");
                 fade.SetUInt32Attribute("in", options.FadeInMilliseconds);
                 fade.SetUInt32Attribute("out", options.FadeOutMilliseconds);
-                metadata.Append(fade);
+                OfficeXmlNode extension = metadata.Tree is { } tree
+                    ? PowerPointSlide.FindTerminalExtension(metadata, tree.Namespaces.GetId(PlaybackMediaNamespace))
+                    : metadata.Child(PlaybackMediaNamespace, "extLst");
+                metadata.InsertBefore(fade, extension);
             }
             part.MarkEdited();
             return this;
+        }
+
+        private static void RemovePlaybackMetadata(OfficeXmlNode node) {
+            if (node.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(node.Node);
+            else node.Remove();
         }
 
         private OfficeXmlNode FindCommonMediaNode(PowerPointPartRef part) =>

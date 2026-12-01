@@ -94,7 +94,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             Assert.Equal("Edited after arrangement", snapshot.Title);
             Assert.Equal(new[] { 12D, 18D, 14D }, snapshot.Data.Series[0].Values);
         } else Assert.Equal(image, ((PowerPointImage)stored).GetImageBytes());
-        Assert.DoesNotContain(saved.OpenXmlDocument.PresentationPart!.SlideParts.SelectMany(p => p.HyperlinkRelationships),
+        using var package = PowerPointSavedPackage.Open(saved);
+        Assert.DoesNotContain(package.PresentationPart!.SlideParts.SelectMany(p => p.HyperlinkRelationships),
             link => link.Uri.AbsoluteUri == "https://contoso.com/before-figure-arrangement");
         Assert.Empty(saved.ValidateDocument());
     }

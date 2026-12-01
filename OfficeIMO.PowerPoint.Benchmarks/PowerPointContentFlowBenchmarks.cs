@@ -4,12 +4,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint.Benchmarks;
 
-/// <summary>
-/// Flows over richer slide content, once with the Open XML SDK package opened first and once as a loaded deck works by
-/// default: edit every chart of a 20-chart deck and save; set every node of a 20-SmartArt deck and save; compose a
-/// designed deck from a semantic plan through the layout engine; and export a mixed 20-slide deck (text, tables, charts,
-/// SmartArt) to PNG and SVG.
-/// </summary>
+/// <summary>Measures editing charts and SmartArt, composing decks and exporting slides to PNG and SVG.</summary>
 [MemoryDiagnoser]
 [BenchmarkCategory("Performance")]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
@@ -34,21 +29,13 @@ public class PowerPointContentFlowBenchmarks {
         });
     }
 
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Charts")]
-    public byte[] ChartsWithSdk() => Run(_charts, sdk: true, EditCharts);
-
     [Benchmark]
     [BenchmarkCategory("Charts")]
-    public byte[] Charts() => Run(_charts, sdk: false, EditCharts);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("SmartArt")]
-    public byte[] SmartArtWithSdk() => Run(_smartArt, sdk: true, EditSmartArt);
+    public byte[] Charts() => Run(_charts, EditCharts);
 
     [Benchmark]
     [BenchmarkCategory("SmartArt")]
-    public byte[] SmartArt() => Run(_smartArt, sdk: false, EditSmartArt);
+    public byte[] SmartArt() => Run(_smartArt, EditSmartArt);
 
     [Benchmark]
     [BenchmarkCategory("Layout")]
@@ -59,24 +46,18 @@ public class PowerPointContentFlowBenchmarks {
         return presentation.ToBytes();
     }
 
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("ImageExport")]
-    public long ImageExportWithSdk() => Export(sdk: true);
-
     [Benchmark]
     [BenchmarkCategory("ImageExport")]
-    public long ImageExport() => Export(sdk: false);
+    public long ImageExport() => Export();
 
-    private static byte[] Run(byte[] deck, bool sdk, Action<PowerPointDocument> flow) {
+    private static byte[] Run(byte[] deck, Action<PowerPointDocument> flow) {
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(deck, writable: false));
-        if (sdk) _ = presentation.OpenXmlDocument;
         flow(presentation);
         return presentation.ToBytes();
     }
 
-    private long Export(bool sdk) {
+    private long Export() {
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_mixed, writable: false));
-        if (sdk) _ = presentation.OpenXmlDocument;
         long bytes = 0;
         foreach (PowerPointSlide slide in presentation.Slides) {
             bytes += slide.ToImage(OfficeImageExportFormat.Png).EncodedLength;
@@ -169,49 +150,14 @@ public class PowerPointContentFlowBenchmarks {
     /// Runs each flow <paramref name="rounds"/> times after 10 warm-up rounds, with and without the SDK opened first in
     /// alternating order, and prints median time and allocation. Run it on two revisions in turn for an A/B.
     /// </summary>
-    public static int RunInterleaved(int rounds) {
+    public static int RunMeasurements(int rounds) {
         var benchmark = new PowerPointContentFlowBenchmarks();
         benchmark.Setup();
-        // Layout composes a new deck, so it has no SDK-opened variant and reports one result.
-        var flows = new (string Name, Func<object>? WithSdk, Func<object> Default)[] {
-            ("Charts", benchmark.ChartsWithSdk, benchmark.Charts),
-            ("SmartArt", benchmark.SmartArtWithSdk, benchmark.SmartArt),
-            ("Layout", null, benchmark.Layout),
-            ("ImageExport", () => benchmark.ImageExportWithSdk(), () => benchmark.ImageExport())
-        };
-        Console.WriteLine("Flow        | SDK opened | default  | SDK alloc | default alloc");
-        foreach ((string name, Func<object>? withSdk, Func<object> byDefault) in flows) {
-            var times = new[] { new List<double>(), new List<double>() };
-            var bytes = new[] { new List<double>(), new List<double>() };
-            for (int round = -10; round < rounds; round++) {
-                bool sdkFirst = (round & 1) == 0;
-                for (int pass = 0; pass < 2; pass++) {
-                    int side = (pass == 0) == sdkFirst ? 0 : 1;
-                    if (side == 0 && withSdk == null) continue;
-                    GC.Collect();
-                    GC.WaitForPendingFinalizers();
-                    GC.Collect();
-                    long allocated = GC.GetAllocatedBytesForCurrentThread();
-                    long started = System.Diagnostics.Stopwatch.GetTimestamp();
-                    _ = side == 0 ? withSdk!() : byDefault();
-                    double elapsed = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000D / System.Diagnostics.Stopwatch.Frequency;
-                    long used = GC.GetAllocatedBytesForCurrentThread() - allocated;
-                    if (round < 0) continue;
-                    times[side].Add(elapsed);
-                    bytes[side].Add(used);
-                }
-            }
-            Console.WriteLine(withSdk == null
-                ? FormattableString.Invariant(
-                    $"{name,-11} |          - | {Median(times[1]),6:F2} ms |         - | {Median(bytes[1]) / 1048576D,6:F2} MB")
-                : FormattableString.Invariant(
-                    $"{name,-11} | {Median(times[0]),7:F2} ms | {Median(times[1]),6:F2} ms | {Median(bytes[0]) / 1048576D,6:F2} MB | {Median(bytes[1]) / 1048576D,6:F2} MB"));
-        }
-        return 0;
-    }
-
-    private static double Median(List<double> values) {
-        values.Sort();
-        return values.Count == 0 ? 0D : values.Count % 2 == 1 ? values[values.Count / 2] : (values[values.Count / 2 - 1] + values[values.Count / 2]) / 2D;
+        return PowerPointWithoutSdkFlowBenchmarks.Measure(rounds, new (string Name, Func<object> Work)[] {
+            ("Charts", benchmark.Charts),
+            ("SmartArt", benchmark.SmartArt),
+            ("Layout", benchmark.Layout),
+            ("ImageExport", () => benchmark.ImageExport())
+        });
     }
 }

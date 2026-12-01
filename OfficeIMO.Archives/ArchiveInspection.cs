@@ -89,6 +89,8 @@ public sealed partial class ArchiveInspection : IDisposable {
     public ArchiveFormat Format { get; }
     /// <summary>Complete input snapshot size.</summary>
     public long InputLength { get; }
+    /// <summary>Number of input volumes in the logical archive. Single-input inspections report one.</summary>
+    public int VolumeCount { get; } = 1;
     /// <summary>Authored ZIP/CAB records or MSI File rows in source order, including aliases and unsupported source profiles.</summary>
     public IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
     /// <summary>Inert raw MSI storage streams in compound directory traversal order; empty for ZIP/CAB.</summary>
@@ -114,7 +116,7 @@ public sealed partial class ArchiveInspection : IDisposable {
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
             ArchiveInspectionEntry entry = Entries[ordinal];
             ThrowIfRar5StructureInvalid(entry);
-            if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
+            if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             if (Format == ArchiveFormat.Zip) return OpenZipMember(ordinal, cancellationToken);
             if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
@@ -169,6 +171,7 @@ public sealed partial class ArchiveInspection : IDisposable {
     public void Dispose() {
         lock (_gate) {
             if (_disposed) return;
+            _limits.ForgetSevenZipPassword();
             _disposed = true; _database?.Dispose(); _databaseSource?.Dispose();
             _database = null; _databaseSource = null; _cabinets.Clear();
             _tar?.Dispose(); _tar = null; _tarMembers = null;
@@ -177,7 +180,9 @@ public sealed partial class ArchiveInspection : IDisposable {
             _rarLegacySnapshots?.Dispose();
             _rarLegacySnapshots = null;
             _package = null;
+            _sevenZip?.Dispose();
             _sevenZip = null; _rar5 = null;
+            _rar5VolumeSnapshots?.Dispose(); _rar5VolumeSnapshots = null;
             (_snapshot ?? _zipSource)?.Dispose(); _snapshot = null; _zipSource = null; _zipRecords = null;
         }
     }

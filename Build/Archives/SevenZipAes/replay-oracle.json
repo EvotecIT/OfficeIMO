@@ -1,0 +1,1066 @@
+[
+  {
+    "args": [
+      "i"
+    ],
+    "exit": 0,
+    "stdout_bytes": 5751,
+    "stdout_sha256": "ec3d947135ab83749cae224531e55d19ef82b85550b2e6f8844de3ecd045ffaa",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\n\nFormats:\n   C...F..........c.a.m+..  7z       7z            7 z BC AF ' 1C\n    ......................  APFS     apfs img      offset=32 N X S B 00\n    ......................  APM      apm           E R\n    ......................  Ar       ar a deb udeb lib ! < a r c h > 0A\n    ......................  Arj      arj           ` EA\n    K.....O.....X.........  Base64   b64           \n    ......O...............  COFF     obj           \n    ......................  Cab      cab           M S C F 00 00 00 00\n    ......................  Chm      chm chi chq chw I T S F 03 00 00 00 ` 00 00 00\n    ......................  Compound msi msp msm doc xls ppt aaf D0 CF 11 E0 A1 B1 1A E1\n    ....M.................  Cpio     cpio          0 7 0 7 0  ||  C7 q  ||  q C7\n    ......................  CramFS   cramfs        offset=16 C o m p r e s s e d 20 R O M F S\n    .....G..B.............  Dmg      dmg           k o l y 00 00 00 04 00 00 02 00\n    .........E............  ELF      elf           \u007f E L F\n    ......................  Ext      ext ext2 ext3 ext4 img offset=1080 S EF\n    ......................  FAT      fat img       offset=510 U AA\n    ......................  FLV      flv           F L V 01\n    ......................  GPT      gpt mbr       offset=512 E F I 20 P A R T 00 00 01 00\n    ....M.................  HFS      hfs hfsx      offset=1024 B D  ||  H + 00 04  ||  H X 00 05\n    ...F..................  Hxs      hxs hxi hxr hxq hxw lit I T O L I T L S 01 00 00 00 ( 00 00 00\n    ......O...............  IHex     ihex          \n    ......................  Iso      iso img       offset=32769 C D 0 0 1\n    ......................  LP       lpimg img     offset=4096 g D l a 4 00 00 00\n    ......................  Lzh      lzh lha       offset=2 - l h\n    .......P..............  MBR      mbr           \n    ....M....E............  MachO    macho         CE FA ED FE  ||  CF FA ED FE  ||  FE ED FA CE  ||  FE ED FA CF\n    ......................  MsLZ     mslz          S Z D D 88 F0 ' 3 A\n    ....M....E............  Mub      mub           CA FE BA BE 00 00 00  ||  B9 FA F1 0E\n    ......................  NTFS     ntfs img      offset=3 N T F S 20 20 20 20 00\n    ...F.G................  Nsis     nsis          offset=4 EF BE AD DE N u l l s o f t I n s t\n    .........E............  PE       exe dll sys   M Z\n    ......................  Ppmd     pmd           8F AF AC 84\n    ......................  QCOW     qcow qcow2 qcow2c Q F I FB 00 00 00\n    ...F..................  Rar      rar r00       R a r ! 1A 07 00\n    ...F..................  Rar5     rar r00       R a r ! 1A 07 01 00\n    ......................  Rpm      rpm           ED AB EE DB\n    K.....................  SWF      swf           F W S\n    ....M.................  SWFc     swf (~.swf)   C W S  ||  Z W S\n    ......................  Sparse   simg img      : FF & ED 01 00\n    ......................  Split    001           \n    ....M.................  SquashFS squashfs      h s q s  ||  s q s h  ||  s h s q  ||  q s h s\n    .........E............  TE       te            V Z\n    ...FM.................  UEFIc    scap          BD 86 f ; v 0D 0 @ B7 0E B5 Q 9E / C5 A0  ||  8B A6 < J # w FB H 80 = W 8C C1 FE C4 M  ||  B9 82 91 S B5 AB 91 C B6 9A E3 A9 C F7 / CC\n    ...FM.................  UEFIf    uefif         offset=16 D9 T 93 z h 04 J D 81 CE 0B F6 17 D8 90 DF  ||  x E5 8C 8C = 8A 1C O 99 5 89 a 85 C3 - D3\n    ....M.O...............  Udf      udf iso img   offset=32768 00 B E A 0 1 01 00  ||  01 C D 0 0 1\n    ......................  VDI      vdi           offset=64 \u007f 10 DA BE\n    .....G................  VHD      vhd           c o n e c t i x 00 00 00\n    ......................  VHDX     vhdx avhdx    v h d x f i l e\n    ......................  VMDK     vmdk          K D M V\n    ......................  Xar      xar pkg xip   x a r ! 00\n    ......................  Z        z taz (.tar)  1F 9D\n   CK.....................  bzip2    bz2 bzip2 tbz2 (.tar) tbz (.tar) B Z h\n   CK.................m+..  gzip     gz gzip tgz (.tar) tpz (.tar) apk (.tar) 1F 8B 08\n    K.....O...............  lzma     lzma          \n    K.....................  lzma86   lzma86        \n   C......O...LH......m+..  tar      tar ova       offset=257 u s t a r\n   C.SN.......LH..c.a.m+..  wim      wim swm esd ppkg M S W I M 00 00 00\n   CK.....................  xz       xz txz (.tar) FD 7 z X Z 00\n   C...FMG........c.a.m+..  zip      zip z01 zipx jar xpi odt ods docx xlsx epub ipa apk appx P K 03 04  ||  P K 05 06  ||  P K 06 06  ||  P K 07 08 P K  ||  P K 0 0 P K\n    K.....................  zstd     zst tzst (.tar) ( B5 / FD\n   CK.....O.....XC........  Hash     sha256 sha512 sha384 sha224 sha512-224 sha512-256 sha3-224 sha3-256 sha3-384 sha3-512 sha1 sha2 sha3 sha md5 blake2s blake2b blake2sp xxh64 crc32 crc64 cksum asc \n\nCodecs:\n   4ED   303011B BCJ2\n    EDF  3030103 BCJ\n    EDF  3030205 PPC\n    EDF  3030401 IA64\n    EDF  3030501 ARM\n    EDF  3030701 ARMT\n    EDF  3030805 SPARC\n    EDF        A ARM64\n    EDF        B RISCV\n    EDF    20302 Swap2\n    EDF    20304 Swap4\n    ED     40202 BZip2\n    ED         0 Copy\n    ED     40109 Deflate64\n    ED     40108 Deflate\n    EDF        3 Delta\n    ED        21 LZMA2\n    ED     30101 LZMA\n    ED     30401 PPMD\n     D     40301 Rar1\n     D     40302 Rar2\n     D     40303 Rar3\n     D     40305 Rar5\n    EDF  6F10701 7zAES\n    EDF  6F00181 AES256CBC\n\nHashers:\n      4        1 CRC32\n     16      208 MD5\n     20      201 SHA1\n     32        A SHA256\n     32      231 SHA3-256\n     48      222 SHA384\n     64      223 SHA512\n      8      211 XXH64\n      8        4 CRC64\n     32      202 BLAKE2sp"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-copy.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 391,
+    "stdout_sha256": "d7a2b2496eaa9441ab7b6f93c13359133bed2f0085c8f733ec3c03e039bf1ff1",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 214 bytes (1 KiB)\n\nTesting archive: data-copy.7z\n--\nPath = data-copy.7z\nType = 7z\nPhysical Size = 214\nHeaders Size = 166\nMethod = Copy 7zAES\nSolid = -\nBlocks = 1\n\nEverything is Ok\n\nFiles: 2\nSize:       39\nCompressed: 214"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "data-copy.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 611,
+    "stdout_sha256": "3fbdbb6317ea6d39b667ba4e2ad8e05fa35e5c0ce815ba2d8f2e57e12621311f",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 214 bytes (1 KiB)\n\nListing archive: data-copy.7z\n\n--\nPath = data-copy.7z\nType = 7z\nPhysical Size = 214\nHeaders Size = 166\nMethod = Copy 7zAES\nSolid = -\nBlocks = 1\n\n----------\nPath = empty.bin\nSize = 0\nPacked Size = 0\nModified = \nAttributes = A -rwxrwxrwx\nCRC = \nEncrypted = -\nMethod = \nBlock = \n\nPath = plain.bin\nSize = 39\nPacked Size = 48\nModified = \nAttributes = A -rwxrwxrwx\nCRC = F500023D\nEncrypted = +\nMethod = Copy 7zAES:19\nBlock = 0"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "data-copy.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 400,
+    "stdout_sha256": "97ae9edc7b12c20f10270eb1e1a3d2d321cf8f5cb40cb9d4503f6122c4b98206",
+    "diagnostic": "ERROR: CRC Failed in encrypted file. Wrong password? : plain.bin",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 214 bytes (1 KiB)\n\nTesting archive: data-copy.7z\n--\nPath = data-copy.7z\nType = 7z\nPhysical Size = 214\nHeaders Size = 166\nMethod = Copy 7zAES\nSolid = -\nBlocks = 1\n\n\nSub items Errors: 1\n\nArchives with Errors: 1\n\nSub items Errors: 1"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-copy.7z",
+      "empty.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-copy.7z",
+      "plain.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pOrbit!Fixture",
+      "header-copy.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 395,
+    "stdout_sha256": "857c6d40806ff829f7da5f248045a5e52b166d7c3fdad53891c01c69529e94d8",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 272 bytes (1 KiB)\n\nTesting archive: header-copy.7z\n--\nPath = header-copy.7z\nType = 7z\nPhysical Size = 272\nHeaders Size = 224\nMethod = Copy 7zAES\nSolid = -\nBlocks = 1\n\nEverything is Ok\n\nFiles: 2\nSize:       39\nCompressed: 272"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "header-copy.7z"
+    ],
+    "exit": 255,
+    "stdout_bytes": 239,
+    "stdout_sha256": "390a33d73e8189e245d504a523e937599e0db9b7f1e9236c9b293b79e21015f3",
+    "diagnostic": "Break signaled",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 272 bytes (1 KiB)\n\nListing archive: header-copy.7z\n\n\nEnter password:"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "header-copy.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 284,
+    "stdout_sha256": "8e1c46c855b9effa6232a8229c187827870b5cd1a357488994a1a8f7ab8e7cb3",
+    "diagnostic": "ERROR: header-copy.7z\nCannot open encrypted archive. Wrong password?\n\nERRORS:\nHeaders Error",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 272 bytes (1 KiB)\n\nTesting archive: header-copy.7z\n\nCan't open as archive: 1\nFiles: 0\nSize:       0\nCompressed: 0"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "header-copy.7z",
+      "empty.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "header-copy.7z",
+      "plain.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pOrbit!Fixture",
+      "header-compressed.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 413,
+    "stdout_sha256": "f17a5be7a3756d6e08ddc65a810515a6f1ab241408d379c4894a1f1bc791abcf",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 318 bytes (1 KiB)\n\nTesting archive: header-compressed.7z\n--\nPath = header-compressed.7z\nType = 7z\nPhysical Size = 318\nHeaders Size = 238\nMethod = LZMA2:12 7zAES\nSolid = +\nBlocks = 1\n\nEverything is Ok\n\nFiles: 3\nSize:       2639\nCompressed: 318"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "header-compressed.7z"
+    ],
+    "exit": 255,
+    "stdout_bytes": 245,
+    "stdout_sha256": "f97039e1d5ba62a0b8da45ad9daeb869549e49359f0b2c6fa6e539ddc203d881",
+    "diagnostic": "Break signaled",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 318 bytes (1 KiB)\n\nListing archive: header-compressed.7z\n\n\nEnter password:"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "header-compressed.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 290,
+    "stdout_sha256": "31a6d2e90f5b965520b4993b226ea7fe8ffa087f713303a3201a12faeb5a006a",
+    "diagnostic": "ERROR: header-compressed.7z\nCannot open encrypted archive. Wrong password?",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 318 bytes (1 KiB)\n\nTesting archive: header-compressed.7z\n\nCan't open as archive: 1\nFiles: 0\nSize:       0\nCompressed: 0"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "header-compressed.7z",
+      "empty.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "header-compressed.7z",
+      "plain.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "header-compressed.7z",
+      "repeat.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 2600,
+    "stdout_sha256": "f9b21974b07d052c2a5493f85110875e1aeee2d5e191b9d441d14bccf7319063",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pOrbit!Fixture",
+      "empty-data.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 359,
+    "stdout_sha256": "ff1cb1ddd241d3f89e8858b713ab5c76a2aba6fc18e44c733087af515770ca15",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 78 bytes (1 KiB)\n\nTesting archive: empty-data.7z\n--\nPath = empty-data.7z\nType = 7z\nPhysical Size = 78\nHeaders Size = 78\nSolid = -\nBlocks = 0\n\nEverything is Ok\n\nSize:       0\nCompressed: 78"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "empty-data.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 438,
+    "stdout_sha256": "bb55385e762319a3a5f448b67838ebd6ec17289e23ea75c0a82584df0cb89cf7",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 78 bytes (1 KiB)\n\nListing archive: empty-data.7z\n\n--\nPath = empty-data.7z\nType = 7z\nPhysical Size = 78\nHeaders Size = 78\nSolid = -\nBlocks = 0\n\n----------\nPath = empty.bin\nSize = 0\nPacked Size = 0\nModified = \nAttributes = A -rwxrwxrwx\nEncrypted = -\nMethod = \nBlock ="
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "empty-data.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 359,
+    "stdout_sha256": "ff1cb1ddd241d3f89e8858b713ab5c76a2aba6fc18e44c733087af515770ca15",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 78 bytes (1 KiB)\n\nTesting archive: empty-data.7z\n--\nPath = empty-data.7z\nType = 7z\nPhysical Size = 78\nHeaders Size = 78\nSolid = -\nBlocks = 0\n\nEverything is Ok\n\nSize:       0\nCompressed: 78"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "empty-data.7z",
+      "empty.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pOrbit!Fixture",
+      "empty-header.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 367,
+    "stdout_sha256": "0688ac308f1e93d4470f151b7779a4cbff418f1bdde3a4cb95c1dd50f5096bdc",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 126 bytes (1 KiB)\n\nTesting archive: empty-header.7z\n--\nPath = empty-header.7z\nType = 7z\nPhysical Size = 126\nHeaders Size = 126\nSolid = -\nBlocks = 0\n\nEverything is Ok\n\nSize:       0\nCompressed: 126"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "empty-header.7z"
+    ],
+    "exit": 255,
+    "stdout_bytes": 240,
+    "stdout_sha256": "ff73ca34f9f0737c359d3f869b6991c00a65a1a69aa1f9f65be60bd25733eea7",
+    "diagnostic": "Break signaled",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 126 bytes (1 KiB)\n\nListing archive: empty-header.7z\n\n\nEnter password:"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "empty-header.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 285,
+    "stdout_sha256": "b3604c7873b97ba3f632daf6c4fa7a63cf8d7e662e0a9d7957147a33a35696de",
+    "diagnostic": "ERROR: empty-header.7z\nCannot open encrypted archive. Wrong password?\n\nERRORS:\nHeaders Error",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 126 bytes (1 KiB)\n\nTesting archive: empty-header.7z\n\nCan't open as archive: 1\nFiles: 0\nSize:       0\nCompressed: 0"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "empty-header.7z",
+      "empty.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pZa\u017c\u00f3\u0142\u0107-e\u0301-\ud83d\udd2d",
+      "unicode-header.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 392,
+    "stdout_sha256": "43d8629f8e790678fd62b850ee6b59867ac4b39ef40632d623178af713db1234",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 222 bytes (1 KiB)\n\nTesting archive: unicode-header.7z\n--\nPath = unicode-header.7z\nType = 7z\nPhysical Size = 222\nHeaders Size = 174\nMethod = Copy 7zAES\nSolid = -\nBlocks = 1\n\nEverything is Ok\n\nSize:       39\nCompressed: 222"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "unicode-header.7z"
+    ],
+    "exit": 255,
+    "stdout_bytes": 242,
+    "stdout_sha256": "f0dba16dd894399ccfeba0499ee4b0d96c5791f4b73864a1604960d91fa00a3c",
+    "diagnostic": "Break signaled",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 222 bytes (1 KiB)\n\nListing archive: unicode-header.7z\n\n\nEnter password:"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "unicode-header.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 287,
+    "stdout_sha256": "e5e468d422a97225a90f83b3c63f87f6f9c3b4cd94204243bddb9f8bc190fb32",
+    "diagnostic": "ERROR: unicode-header.7z\nCannot open encrypted archive. Wrong password?\n\nERRORS:\nHeaders Error",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 222 bytes (1 KiB)\n\nTesting archive: unicode-header.7z\n\nCan't open as archive: 1\nFiles: 0\nSize:       0\nCompressed: 0"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pZa\u017c\u00f3\u0142\u0107-e\u0301-\ud83d\udd2d",
+      "unicode-header.7z",
+      "plain.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pZa\u017c\u00f3\u0142\u0107-\u00e9-\ud83d\udd2d",
+      "unicode-header.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 287,
+    "stdout_sha256": "e5e468d422a97225a90f83b3c63f87f6f9c3b4cd94204243bddb9f8bc190fb32",
+    "diagnostic": "ERROR: unicode-header.7z\nCannot open encrypted archive. Wrong password?\n\nERRORS:\nHeaders Error",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 222 bytes (1 KiB)\n\nTesting archive: unicode-header.7z\n\nCan't open as archive: 1\nFiles: 0\nSize:       0\nCompressed: 0"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pZa\u017c\u00f3\u0142\u0107-e\u0301-",
+      "unicode-header.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 287,
+    "stdout_sha256": "e5e468d422a97225a90f83b3c63f87f6f9c3b4cd94204243bddb9f8bc190fb32",
+    "diagnostic": "ERROR: unicode-header.7z\nCannot open encrypted archive. Wrong password?\n\nERRORS:\nHeaders Error",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 222 bytes (1 KiB)\n\nTesting archive: unicode-header.7z\n\nCan't open as archive: 1\nFiles: 0\nSize:       0\nCompressed: 0"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-aligned.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 388,
+    "stdout_sha256": "1addf312858203584f7c51e9025bb465ead4e4b99207b6863f35f8fa371ac1b4",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 162 bytes (1 KiB)\n\nTesting archive: data-aligned.7z\n--\nPath = data-aligned.7z\nType = 7z\nPhysical Size = 162\nHeaders Size = 130\nMethod = Copy 7zAES\nSolid = -\nBlocks = 1\n\nEverything is Ok\n\nSize:       32\nCompressed: 162"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "data-aligned.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 498,
+    "stdout_sha256": "a24624c0073e726d94ff3b1bb40d318f0cc3cd119d8766227bf4d8bb657f93ba",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 162 bytes (1 KiB)\n\nListing archive: data-aligned.7z\n\n--\nPath = data-aligned.7z\nType = 7z\nPhysical Size = 162\nHeaders Size = 130\nMethod = Copy 7zAES\nSolid = -\nBlocks = 1\n\n----------\nPath = aligned.bin\nSize = 32\nPacked Size = 32\nModified = \nAttributes = A -rwxrwxrwx\nCRC = 91267E8A\nEncrypted = +\nMethod = Copy 7zAES:19\nBlock = 0"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "data-aligned.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 406,
+    "stdout_sha256": "1d464e15c3656239ce7fc02619c71407ad86455f5588e16578791002087fd4ac",
+    "diagnostic": "ERROR: CRC Failed in encrypted file. Wrong password? : aligned.bin",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 162 bytes (1 KiB)\n\nTesting archive: data-aligned.7z\n--\nPath = data-aligned.7z\nType = 7z\nPhysical Size = 162\nHeaders Size = 130\nMethod = Copy 7zAES\nSolid = -\nBlocks = 1\n\n\nSub items Errors: 1\n\nArchives with Errors: 1\n\nSub items Errors: 1"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-aligned.7z",
+      "aligned.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 32,
+    "stdout_sha256": "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-lzma.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 396,
+    "stdout_sha256": "fc87cbd16f98bf1b21b52a9486efaa4f3738ab0262629d459c80d16f10be501b",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 234 bytes (1 KiB)\n\nTesting archive: data-lzma.7z\n--\nPath = data-lzma.7z\nType = 7z\nPhysical Size = 234\nHeaders Size = 170\nMethod = LZMA:12 7zAES\nSolid = +\nBlocks = 1\n\nEverything is Ok\n\nFiles: 2\nSize:       2639\nCompressed: 234"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "data-lzma.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 645,
+    "stdout_sha256": "68717caa6a7bad4054a1bab0142ab535f54ffa12362a10af19ef3b3c56ea0785",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 234 bytes (1 KiB)\n\nListing archive: data-lzma.7z\n\n--\nPath = data-lzma.7z\nType = 7z\nPhysical Size = 234\nHeaders Size = 170\nMethod = LZMA:12 7zAES\nSolid = +\nBlocks = 1\n\n----------\nPath = plain.bin\nSize = 39\nPacked Size = 64\nModified = \nAttributes = A -rwxrwxrwx\nCRC = F500023D\nEncrypted = +\nMethod = LZMA:12 7zAES:19\nBlock = 0\n\nPath = repeat.bin\nSize = 2600\nPacked Size = \nModified = \nAttributes = A -rwxrwxrwx\nCRC = 4B6275A3\nEncrypted = +\nMethod = LZMA:12 7zAES:19\nBlock = 0"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "data-lzma.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 403,
+    "stdout_sha256": "d8025a759ced39487c552bd30f2db205ebf4df8bf0ab9f7e38a837e41f890924",
+    "diagnostic": "ERROR: Data Error in encrypted file. Wrong password? : plain.bin\nERROR: Data Error in encrypted file. Wrong password? : repeat.bin",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 234 bytes (1 KiB)\n\nTesting archive: data-lzma.7z\n--\nPath = data-lzma.7z\nType = 7z\nPhysical Size = 234\nHeaders Size = 170\nMethod = LZMA:12 7zAES\nSolid = +\nBlocks = 1\n\n\nSub items Errors: 2\n\nArchives with Errors: 1\n\nSub items Errors: 2"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-lzma.7z",
+      "plain.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-lzma.7z",
+      "repeat.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 2600,
+    "stdout_sha256": "f9b21974b07d052c2a5493f85110875e1aeee2d5e191b9d441d14bccf7319063",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-bzip2.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 396,
+    "stdout_sha256": "b998f1b71816bd8f7ba4fc00b7917e260c26c00134acca3ba7243f1fa36eff4f",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 298 bytes (1 KiB)\n\nTesting archive: data-bzip2.7z\n--\nPath = data-bzip2.7z\nType = 7z\nPhysical Size = 298\nHeaders Size = 170\nMethod = BZip2 7zAES\nSolid = +\nBlocks = 1\n\nEverything is Ok\n\nFiles: 2\nSize:       2639\nCompressed: 298"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "data-bzip2.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 642,
+    "stdout_sha256": "80dcd4da2694330d0cf4b3b01ab5ba7b87a7e528d73ff68e780313a05cbea392",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 298 bytes (1 KiB)\n\nListing archive: data-bzip2.7z\n\n--\nPath = data-bzip2.7z\nType = 7z\nPhysical Size = 298\nHeaders Size = 170\nMethod = BZip2 7zAES\nSolid = +\nBlocks = 1\n\n----------\nPath = plain.bin\nSize = 39\nPacked Size = 128\nModified = \nAttributes = A -rwxrwxrwx\nCRC = F500023D\nEncrypted = +\nMethod = BZip2 7zAES:19\nBlock = 0\n\nPath = repeat.bin\nSize = 2600\nPacked Size = \nModified = \nAttributes = A -rwxrwxrwx\nCRC = 4B6275A3\nEncrypted = +\nMethod = BZip2 7zAES:19\nBlock = 0"
+  },
+  {
+    "args": [
+      "t",
+      "-y",
+      "-pKnownWrong",
+      "data-bzip2.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 403,
+    "stdout_sha256": "8189485bb70a28db833fa02bb32d8a93d6dbba1907a05c00276a813e91162919",
+    "diagnostic": "ERROR: Data Error in encrypted file. Wrong password? : plain.bin\nERROR: Data Error in encrypted file. Wrong password? : repeat.bin",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 298 bytes (1 KiB)\n\nTesting archive: data-bzip2.7z\n--\nPath = data-bzip2.7z\nType = 7z\nPhysical Size = 298\nHeaders Size = 170\nMethod = BZip2 7zAES\nSolid = +\nBlocks = 1\n\n\nSub items Errors: 2\n\nArchives with Errors: 1\n\nSub items Errors: 2"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-bzip2.7z",
+      "plain.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "data-bzip2.7z",
+      "repeat.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 2600,
+    "stdout_sha256": "f9b21974b07d052c2a5493f85110875e1aeee2d5e191b9d441d14bccf7319063",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-zero-power.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-salt-only.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-iv-only.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pZa\u017c\u00f3\u0142\u0107-e\u0301-\ud83d\udd2d",
+      "hand-salt-and-iv.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-unequal-geometry.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-salt-nibble-without-flag.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-iv-nibble-without-flag.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-p0123456789-Long-key-inert",
+      "hand-direct-key.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pa",
+      "hand-direct-key-zero-extension.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-p",
+      "hand-empty-password.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-nonzero-padding.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-excess-packed.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-partial-cipher-block.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 32,
+    "stdout_sha256": "9fc3c41216bb76784b7774153a7dda720208d1e64514bfbb8008bc5dcaf883cc",
+    "diagnostic": "ERROR: Data Error in encrypted file. Wrong password? : payload.bin",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-zero-cipher-extent.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-packed-crc-bad.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 39,
+    "stdout_sha256": "e38ad1988648886de97d6d629026071ea6e76d83f00016d8b9d83fcb06800bcc",
+    "diagnostic": "ERROR: CRC Failed in encrypted file. Wrong password? : payload.bin",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-plaintext-crc-bad.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 39,
+    "stdout_sha256": "e38ad1988648886de97d6d629026071ea6e76d83f00016d8b9d83fcb06800bcc",
+    "diagnostic": "ERROR: CRC Failed in encrypted file. Wrong password? : payload.bin",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-no-plaintext-crc.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pKnownWrong",
+      "hand-no-plaintext-crc.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "a7dc2c2a5bcc8c3247a43f2237a2b19405acf11cc7e6ddcb8474dc2447d13dc7",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-folder-crc-only.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pKnownWrong",
+      "hand-folder-crc-only.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "a7dc2c2a5bcc8c3247a43f2237a2b19405acf11cc7e6ddcb8474dc2447d13dc7",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-oversized-props.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "ERROR: Unsupported Method : payload.bin",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-short-props.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "ERROR: Unsupported Method : payload.bin",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-truncated-iv.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "ERROR: Unsupported Method : payload.bin",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-absent-props.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-empty-props.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-same-password.7z",
+      "payload.bin"
+    ],
+    "exit": 0,
+    "stdout_bytes": 39,
+    "stdout_sha256": "ce4885b53839cb17a035b034a37621bcb501d95be965a18c707b78827b152c86",
+    "diagnostic": "",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-different-password.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 39,
+    "stdout_sha256": "72cc58fd0d7a3fbbbc95bfd9603756ae3934ea490e55e9955d9bc694045b3872",
+    "diagnostic": "ERROR: CRC Failed in encrypted file. Wrong password? : payload.bin",
+    "text": ""
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "-pOrbit!Fixture",
+      "hand-different-password.7z"
+    ],
+    "exit": 0,
+    "stdout_bytes": 483,
+    "stdout_sha256": "68a7696b00c5bbfb516495f398d45e45dfa0d06ff10e94d0697baf67ae208d1a",
+    "diagnostic": "",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 201 bytes (1 KiB)\n\nListing archive: hand-different-password.7z\n\n--\nPath = hand-different-password.7z\nType = 7z\nPhysical Size = 201\nHeaders Size = 153\nMethod = 7zAES\nSolid = -\nBlocks = 1\n\n----------\nPath = payload.bin\nSize = 39\nPacked Size = 48\nModified = \nCRC = F500023D\nEncrypted = +\nMethod = 7zAES:3\nBlock = 0"
+  },
+  {
+    "args": [
+      "l",
+      "-slt",
+      "-pIndependent-data-key",
+      "hand-different-password.7z"
+    ],
+    "exit": 2,
+    "stdout_bytes": 245,
+    "stdout_sha256": "52b580175646cfed0688ef2186ab0bb9e88e27376e4c5786d21d7898c6f8c996",
+    "diagnostic": "ERROR: hand-different-password.7z : Cannot open encrypted archive. Wrong password?\n\nERRORS:\nHeaders Error",
+    "text": "7-Zip (z) 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06\n 64-bit locale=C.UTF-8 Threads:32 OPEN_MAX:10240, ASM\n\nScanning the drive for archives:\n1 file, 201 bytes (1 KiB)\n\nListing archive: hand-different-password.7z\n\n\nErrors: 1"
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-truncated-archive.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "ERROR: hand-truncated-archive.7z\nhand-truncated-archive.7z\nOpen ERROR: Cannot open the file as [7z] archive\n\n\nERRORS:\nUnexpected end of archive",
+    "text": ""
+  },
+  {
+    "args": [
+      "x",
+      "-so",
+      "-y",
+      "-pOrbit!Fixture",
+      "hand-next-crc-bad.7z",
+      "payload.bin"
+    ],
+    "exit": 2,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diagnostic": "ERROR: hand-next-crc-bad.7z\nhand-next-crc-bad.7z\nOpen ERROR: Cannot open the file as [7z] archive\n\n\nERRORS:\nHeaders Error",
+    "text": ""
+  }
+]

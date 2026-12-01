@@ -258,3 +258,4 @@ OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/manifest.json text eo
 OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/** -text -whitespace -diff
 OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/manifest.json text eol=lf diff
 Build/Archives/New-PackageContainerFixtures.sh text eol=lf
+Build/Archives/BinaryCpio/*.sh text eol=lf

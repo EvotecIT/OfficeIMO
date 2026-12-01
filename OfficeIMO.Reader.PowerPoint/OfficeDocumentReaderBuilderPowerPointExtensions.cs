@@ -42,7 +42,7 @@ public static class OfficeDocumentReaderBuilderPowerPointExtensions {
             ProbeStream = (stream, sourceName, readerOptions, token) => PowerPointReaderAdapter.ProbeEncryptedOpenXml(stream, sourceName, readerOptions, token),
             WarningBehavior = ReaderWarningBehavior.Mixed,
             DeterministicOutput = true,
-            ClassifyReadError = OfficeIMO.Reader.FormatInternals.OpenXmlReaderAdmission.ClassifyReadError
+            ClassifyReadError = PowerPointReaderAdapter.ClassifyReadError
         }, replaceExisting);
         builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
@@ -61,7 +61,7 @@ public static class OfficeDocumentReaderBuilderPowerPointExtensions {
             ReadDocumentStream = (stream, sourceName, readerOptions, token) => PowerPointReaderAdapter.ReadDocument(stream, sourceName, readerOptions, configured, token),
             WarningBehavior = ReaderWarningBehavior.Mixed,
             DeterministicOutput = true,
-            ClassifyReadError = OfficeIMO.Reader.FormatInternals.OpenXmlReaderAdmission.ClassifyReadError
+            ClassifyReadError = PowerPointReaderAdapter.ClassifyReadError
         }, replaceExisting);
         return builder;
     }

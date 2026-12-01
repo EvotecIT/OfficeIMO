@@ -52,21 +52,29 @@ public sealed partial class PowerPointContentWorkflowTests {
     [InlineData("Width", 30, 40, 60, 120)]
     [InlineData("Height", 30, 40, 600, 60)]
     public void PartialLayoutBoundsPreserveTheInheritedMasterTransform(string parameter, int x, int y, int width, int height) {
-        using var document = PowerPointDocument.Create();
-        var layout = document.GetSlideLayouts().Single(item => item.Name == "Title and Content");
-        var master = document.OpenXmlDocument.PresentationPart!.SlideMasterParts.First();
-        var title = master.SlideMaster!.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.Shape>().Single(shape =>
-                shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value
-                    == DocumentFormat.OpenXml.Presentation.PlaceholderValues.Title);
-        title.ShapeProperties!.Transform2D = new DocumentFormat.OpenXml.Drawing.Transform2D(
-            new DocumentFormat.OpenXml.Drawing.Offset { X = 30 * 12700, Y = 40 * 12700 },
-            new DocumentFormat.OpenXml.Drawing.Extents { Cx = 600 * 12700, Cy = 120 * 12700 });
-        var part = master.SlideLayoutParts.ElementAt(layout.LayoutIndex);
-        part.SlideLayout!.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.Shape>().Single(shape =>
-                shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value
-                    == DocumentFormat.OpenXml.Presentation.PlaceholderValues.Title).ShapeProperties!.Transform2D = null;
+        using var seed = PowerPointDocument.Create();
+        int layoutIndex = seed.GetSlideLayouts().Single(item => item.Name == "Title and Content").LayoutIndex;
+        using var bytes = new MemoryStream();
+        seed.Save(bytes);
+        bytes.Position = 0;
+        using (var fixture = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(bytes, true)) {
+            var master = fixture.PresentationPart!.SlideMasterParts.First();
+            var title = master.SlideMaster!.CommonSlideData!.ShapeTree!
+                .Elements<DocumentFormat.OpenXml.Presentation.Shape>().Single(shape =>
+                    shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value
+                        == DocumentFormat.OpenXml.Presentation.PlaceholderValues.Title);
+            title.ShapeProperties!.Transform2D = new DocumentFormat.OpenXml.Drawing.Transform2D(
+                new DocumentFormat.OpenXml.Drawing.Offset { X = 30 * 12700, Y = 40 * 12700 },
+                new DocumentFormat.OpenXml.Drawing.Extents { Cx = 600 * 12700, Cy = 120 * 12700 });
+            var part = master.SlideLayoutParts.ElementAt(layoutIndex);
+            part.SlideLayout!.CommonSlideData!.ShapeTree!
+                .Elements<DocumentFormat.OpenXml.Presentation.Shape>().Single(shape =>
+                    shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value
+                        == DocumentFormat.OpenXml.Presentation.PlaceholderValues.Title).ShapeProperties!.Transform2D = null;
+        }
+        bytes.Position = 0;
+        using var document = PowerPointDocument.Load(bytes);
+        var layout = document.GetSlideLayouts().Single(item => item.LayoutIndex == layoutIndex);
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("deck", document);
         runspace.SessionStateProxy.SetVariable("layout", layout);

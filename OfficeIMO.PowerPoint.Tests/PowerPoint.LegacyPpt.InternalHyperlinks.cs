@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
@@ -59,13 +61,12 @@ namespace OfficeIMO.Tests {
 
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
-            A.HyperlinkOnClick projectedLink = projected.Slides[0].SlidePart.Slide!
+            A.HyperlinkOnClick projectedLink = PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0])
                 .Descendants<A.HyperlinkOnClick>().Single();
             Assert.Equal("ppaction://hlinksldjump", projectedLink.Action?.Value);
             Assert.Equal("Go to destination", projectedLink.Tooltip?.Value);
-            Assert.True(projected.Slides[0].SlidePart.TryGetPartById(
-                projectedLink.Id!.Value!, out OpenXmlPart? targetPart));
-            Assert.Same(projected.Slides[1].SlidePart, targetPart);
+            Assert.True(projected.Slides[0].PartRef.TryGetRelationship(projectedLink.Id!.Value!, out var relationship));
+            Assert.Equal(projected.Slides[1].PartRef, relationship.TargetPart);
             Assert.Empty(projected.ValidateDocument());
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -78,17 +79,13 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = first.AddTextBox("Jump");
                 PowerPointSlide destination = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 destination.AddTextBox("Destination");
-                first.SlidePart.AddPart(destination.SlidePart);
-                string relationshipId = first.SlidePart.GetIdOfPart(
-                    destination.SlidePart);
-                A.Run run = ((P.Shape)textBox.Element).TextBody!
-                    .Descendants<A.Run>().Single();
-                run.RunProperties ??= new A.RunProperties();
-                run.RunProperties.Append(new A.HyperlinkOnClick {
+                string relationshipId = first.PartRef.GetOrAddSlideRelationship(destination.PartRef);
+                var run = Assert.Single(Assert.Single(textBox.Paragraphs).Runs);
+                run.EditFixtureRunProperties(properties => properties.Append(new A.HyperlinkOnClick {
                     Id = relationshipId,
                     Action = "ppaction://hlinksldjump",
                     Tooltip = "Jump to the destination"
-                });
+                }));
                 Assert.True(source.AnalyzeLegacyPptWrite().CanWrite);
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -103,12 +100,11 @@ namespace OfficeIMO.Tests {
 
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
-            A.HyperlinkOnClick projectedLink = projected.Slides[0].SlidePart.Slide!
+            A.HyperlinkOnClick projectedLink = PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0])
                 .Descendants<A.HyperlinkOnClick>().Single();
             Assert.Equal("ppaction://hlinksldjump", projectedLink.Action?.Value);
-            Assert.True(projected.Slides[0].SlidePart.TryGetPartById(
-                projectedLink.Id!.Value!, out OpenXmlPart? targetPart));
-            Assert.Same(projected.Slides[1].SlidePart, targetPart);
+            Assert.True(projected.Slides[0].PartRef.TryGetRelationship(projectedLink.Id!.Value!, out var relationship));
+            Assert.Equal(projected.Slides[1].PartRef, relationship.TargetPart);
         }
 
         [Fact]
@@ -119,37 +115,38 @@ namespace OfficeIMO.Tests {
                 source.ClearThemeTextDefaults();
                 source.AddSlide(
                     PowerPointSlideLayoutType.Blank);
-                SlideMasterPart masterPart = source.OpenXmlDocument
-                    .PresentationPart!.SlideMasterParts.Single();
-                // This fixture supplies the complete master shape set.
-                masterPart.SlideMaster!.CommonSlideData!.ShapeTree!.RemoveAllChildren<P.Shape>();
-                masterPart.SlideMaster!.CommonSlideData!.ShapeTree!.Append(
-                    new P.Shape(
-                        new P.NonVisualShapeProperties(
-                            new P.NonVisualDrawingProperties {
-                                Id = 2U,
-                                Name = "Master internal link"
-                            },
-                            new P.NonVisualShapeDrawingProperties(),
-                            new P.ApplicationNonVisualDrawingProperties()),
-                        new P.ShapeProperties(
-                            new A.Transform2D(
-                                new A.Offset { X = 100000, Y = 100000 },
-                                new A.Extents {
-                                    Cx = 1000000,
-                                    Cy = 500000
+                using var fixture = PowerPointPackageFixture.LoadEdited(source, package => {
+                    SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                    // This fixture supplies the complete master shape set.
+                    masterPart.SlideMaster!.CommonSlideData!.ShapeTree!.RemoveAllChildren<P.Shape>();
+                    masterPart.SlideMaster!.CommonSlideData!.ShapeTree!.Append(
+                        new P.Shape(
+                            new P.NonVisualShapeProperties(
+                                new P.NonVisualDrawingProperties {
+                                    Id = 2U,
+                                    Name = "Master internal link"
+                                },
+                                new P.NonVisualShapeDrawingProperties(),
+                                new P.ApplicationNonVisualDrawingProperties()),
+                            new P.ShapeProperties(
+                                new A.Transform2D(
+                                    new A.Offset { X = 100000, Y = 100000 },
+                                    new A.Extents {
+                                        Cx = 1000000,
+                                        Cy = 500000
+                                    }),
+                                new A.PresetGeometry(
+                                    new A.AdjustValueList()) {
+                                    Preset = A.ShapeTypeValues.Rectangle
                                 }),
-                            new A.PresetGeometry(
-                                new A.AdjustValueList()) {
-                                Preset = A.ShapeTypeValues.Rectangle
-                            }),
-                        new P.TextBody(
-                            new A.BodyProperties(),
-                            new A.ListStyle(),
-                            new A.Paragraph(
-                                new A.Run(new A.Text("Master link"))))));
-                masterPart.SlideMaster.Save();
-                bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+                            new P.TextBody(
+                                new A.BodyProperties(),
+                                new A.ListStyle(),
+                                new A.Paragraph(
+                                    new A.Run(new A.Text("Master link"))))));
+                    masterPart.SlideMaster.Save();
+                });
+                bytes = fixture.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
             LegacyPptDocument legacy = LegacyPptDocument.Load(bytes);
@@ -187,17 +184,14 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.ProjectLoadedLegacyPpt(legacy,
                     sourcePath: null, PowerPointFileFormat.Ppt,
                     new PowerPointLoadOptions());
-            SlideMasterPart projectedMaster = projected.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            A.HyperlinkOnClick[] links = projectedMaster.SlideMaster!
-                .Descendants<A.HyperlinkOnClick>().ToArray();
-            Assert.Equal(2, links.Length);
+            PowerPointPartRef projectedMaster = Assert.Single(projected.PresentationPartRef.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType));
+            const int a = OfficeXmlNamespaces.DrawingML, r = OfficeXmlNamespaces.Relationships;
+            var links = projectedMaster.Root.ContentDescendants(a, "hlinkClick");
+            Assert.Equal(2, links.Count);
             Assert.All(links, link => {
-                Assert.Equal("Open target", link.Tooltip?.Value);
-                Assert.True(projectedMaster.TryGetPartById(
-                    link.Id!.Value!, out OpenXmlPart? projectedTarget));
-                Assert.Same(projected.Slides[0].SlidePart,
-                    projectedTarget);
+                Assert.Equal("Open target", link.Attribute("tooltip"));
+                Assert.True(projectedMaster.TryGetRelationship(link.Attribute(r, "id")!, out var linkedSlide));
+                Assert.Equal(projected.Slides[0].PartRef, linkedSlide.TargetPart);
             });
             Assert.Empty(projected.ValidateDocument());
 
@@ -210,8 +204,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(fingerprint.Matches(view,
                     projected.LegacyPptProjectionMap!));
             }
-            foreach (A.HyperlinkOnClick link in links) link.Remove();
-            projectedMaster.SlideMaster.Save();
+            foreach (var link in links) link.Remove();
+            projectedMaster.MarkEdited();
             using (LegacyPptPackageView view = LegacyPptPackageView.Capture(projected)) {
                 Assert.False(fingerprint.Matches(view,
                     projected.LegacyPptProjectionMap!));
@@ -237,13 +231,9 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 PowerPointSlide first = imported.Slides[0];
-                A.HyperlinkOnClick link = first.SlidePart.Slide!
-                    .Descendants<A.HyperlinkOnClick>().Single();
-                if (!first.SlidePart.Parts.Any(pair => ReferenceEquals(
-                        pair.OpenXmlPart, imported.Slides[2].SlidePart))) {
-                    first.SlidePart.AddPart(imported.Slides[2].SlidePart);
-                }
-                link.Id = first.SlidePart.GetIdOfPart(imported.Slides[2].SlidePart);
+                var link = first.PartRef.Root.ContentDescendants(OfficeXmlNamespaces.DrawingML, "hlinkClick").Single();
+                link.SetAttribute(OfficeXmlNamespaces.Relationships, "id", first.PartRef.GetOrAddSlideRelationship(imported.Slides[2].PartRef));
+                first.PartRef.MarkEdited();
                 LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
@@ -261,8 +251,7 @@ namespace OfficeIMO.Tests {
             byte[] removedBytes;
             using (var input = new MemoryStream(retargetedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                GetDrawingProperties(Assert.Single(imported.Slides[0].Shapes))
-                    .RemoveAllChildren<A.HyperlinkOnClick>();
+                RemoveDrawingAction(Assert.Single(imported.Slides[0].Shapes));
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -363,23 +352,17 @@ namespace OfficeIMO.Tests {
             using var roundTripStream = new MemoryStream(savedBytes, writable: false);
             using PowerPointDocument roundTrip = PowerPointDocument.Load(
                 roundTripStream);
-            A.HyperlinkOnClick projectedLink = roundTrip.Slides[0].SlidePart.Slide!
+            A.HyperlinkOnClick projectedLink = PowerPointPackageFixture.ReadSlideMarkup(roundTrip.Slides[0])
                 .Descendants<A.HyperlinkOnClick>().Single();
-            Assert.True(roundTrip.Slides[0].SlidePart.TryGetPartById(
-                projectedLink.Id!.Value!, out OpenXmlPart? targetPart));
-            Assert.Same(roundTrip.Slides[1].SlidePart, targetPart);
+            Assert.True(roundTrip.Slides[0].PartRef.TryGetRelationship(projectedLink.Id!.Value!, out var relationship));
+            Assert.Equal(roundTrip.Slides[1].PartRef, relationship.TargetPart);
         }
 
         private static void AddInternalSlideHyperlink(PowerPointSlide source,
             PowerPointSlide target, PowerPointShape shape, bool mouseOver,
             string? screenTip = null) {
-            if (!source.SlidePart.Parts.Any(pair => ReferenceEquals(
-                    pair.OpenXmlPart, target.SlidePart))) {
-                source.SlidePart.AddPart(target.SlidePart);
-            }
-            string relationshipId = source.SlidePart.GetIdOfPart(target.SlidePart);
-            P.NonVisualDrawingProperties properties = GetDrawingProperties(shape);
-            properties.Append(mouseOver
+            string relationshipId = source.PartRef.GetOrAddSlideRelationship(target.PartRef);
+            AppendDrawingAction(shape, mouseOver
                 ? new A.HyperlinkOnHover {
                     Id = relationshipId,
                     Action = "ppaction://hlinksldjump",

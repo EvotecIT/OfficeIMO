@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
             var grid = new PowerPointLayoutGrid(width, height, theme.MarginLeft, theme.MarginRight, theme.MarginTop);
 
             if (selectedMaster.IsNone)
-                PowerPointDocument.ReplaceWithLayoutMarkup(presentation, DefaultTextStyleXml(theme));
+                PowerPointDocument.ReplaceWithLayoutMarkup(presentation, DefaultTextStyleXml(theme), PPresentationView.Order);
 
             foreach (PowerPointPartRef masterPart in presentationPart.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType).ToList()) {
                 if (!selectedMaster.IsNone && !masterPart.Equals(selectedMaster)) continue;
@@ -323,8 +323,8 @@ namespace OfficeIMO.PowerPoint {
             string tree = TreeXml(placeholders, master: true);
             string background = "<p:bg xmlns:p=\"" + NsP + "\" xmlns:a=\"" + NsA + "\"><p:bgPr><a:solidFill><a:schemeClr val=\"bg1\"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>";
             OfficeXmlNode data = master.CreateElement(P, "cSld");
-            PowerPointDocument.ReplaceWithLayoutMarkup(data, background);
-            PowerPointDocument.ReplaceWithLayoutMarkup(data, tree);
+            PowerPointDocument.ReplaceWithLayoutMarkup(data, background, PCommonSlideDataView.Order);
+            PowerPointDocument.ReplaceWithLayoutMarkup(data, tree, PCommonSlideDataView.Order);
             PowerPointLayoutNativeText.Replace(master, P, "cSld", data, PSlideMasterView.Order);
             WriteTextStyles(masterPart, theme);
         }
@@ -332,7 +332,7 @@ namespace OfficeIMO.PowerPoint {
         private static void WriteTextStyles(PowerPointPartRef masterPart, PowerPointLayoutTheme theme) {
             OfficeXmlNode master = masterPart.Root;
             if (master.IsNone) return;
-            PowerPointDocument.ReplaceWithLayoutMarkup(master, TextStylesXml(theme));
+            PowerPointDocument.ReplaceWithLayoutMarkup(master, TextStylesXml(theme), PSlideMasterView.Order);
             PowerPointDocument.SaveLayoutPart(masterPart);
         }
 
@@ -356,7 +356,7 @@ namespace OfficeIMO.PowerPoint {
             // Footer and slide-number placeholders live on the master only: binary PowerPoint materializes every layout
             // placeholder onto its slides, so layout footers would add empty shapes to every slide saved as .ppt.
             OfficeXmlNode data = layout.CreateElement(P, "cSld");
-            PowerPointDocument.ReplaceWithLayoutMarkup(data, TreeXml(placeholders, master: false));
+            PowerPointDocument.ReplaceWithLayoutMarkup(data, TreeXml(placeholders, master: false), PCommonSlideDataView.Order);
             data.SetAttribute("name", name);
             PowerPointLayoutNativeText.Replace(layout, P, "cSld", data, PSlideLayoutView.Order);
             PowerPointDocument.SaveLayoutPart(layoutPart);

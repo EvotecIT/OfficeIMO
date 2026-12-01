@@ -16,6 +16,9 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointTable(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
+        internal PowerPointTable(OpenXml.PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        }
+
         /// <summary>The table's <c>a:tbl</c> in its graphic frame, held where the frame is.</summary>
         internal OfficeXmlNode TableNode => XmlElement.Child(D, "graphic").Child(D, "graphicData").Child(D, "tbl");
 
@@ -26,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
         private void MarkEdited() => OwnerPartRef.MarkEdited();
 
         /// <summary>A cell wrapper for a cell of this table.</summary>
-        internal PowerPointTableCell CellFor(OfficeXmlNode cell) => new(this, cell);
+        internal PowerPointTableCell CellFor(OfficeXmlNode cell, PowerPointHeldNode? row = null) => new(this, cell, row);
 
         /// <summary>
         ///     Returns number of rows in the table.

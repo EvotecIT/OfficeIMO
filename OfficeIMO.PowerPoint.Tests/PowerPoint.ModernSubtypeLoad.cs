@@ -25,19 +25,44 @@ public sealed class PowerPointModernSubtypeLoadTests {
         PowerPointSlide slide = Assert.Single(presentation.Slides);
         Assert.Equal("Subtype fixture", Assert.Single(slide.TextBoxes).Text);
         Assert.Equal("Subtype fixture", Assert.Single(Assert.Single(readOnly.Slides).TextBoxes).Text);
-        Assert.False(presentation.IsSdkLoaded);
-        Assert.False(readOnly.IsSdkLoaded);
         slide.AddTextBox("Pending edit");
-        Assert.False(presentation.IsSdkLoaded);
 
         byte[] copy = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Same(slide, Assert.Single(presentation.Slides));
         using var output = PresentationDocument.Open(new MemoryStream(copy, writable: false), false);
         using var reopened = PowerPointDocument.Load(new MemoryStream(copy, writable: false));
 
         Assert.Equal(PresentationDocumentType.Presentation, output.DocumentType);
         Assert.Equal(extension, presentation.SourceFormatDescriptor.Extension);
+        Assert.Contains(Assert.Single(reopened.Slides).TextBoxes, box => box.Text == "Pending edit");
+    }
+
+    [Fact]
+    public void TemplateWithAnOpaqueRootPartCanBeEditedAndConverted() {
+        const string opaqueType = "urn:fixture:unknown-part";
+        byte[] payload = { 7, 5, 33 };
+        byte[] source = CreateFixture(PresentationDocumentType.Template, signed: false);
+        byte[] prepared = EditPackage(source, package => {
+            const string destination = "/opaque/content.bin";
+            package.CreateBinaryPart(destination, "application/octet-stream", payload);
+            package.AddRelationship(null, opaqueType, destination, id: "rIdOpaque");
+        });
+        using var deck = PowerPointDocument.Load(new MemoryStream(prepared, writable: false),
+            new PowerPointLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings {
+                CompatibilityLevel = OfficeOpenXmlCompatibilityLevel.Version220,
+                MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2021
+            } });
+        Assert.Equal(".potx", deck.SourceFormatDescriptor.Extension);
+        Assert.Single(deck.Slides).AddTextBox("Pending edit");
+        byte[] saved = deck.ToBytes();
+
+        using var package = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
+        OfficeOpcRelationship opaque = Assert.Single(package.GetRelationships(null), edge => edge.Type == opaqueType);
+        Assert.Equal("rIdOpaque", opaque.Id);
+        Assert.Equal("/opaque/content.bin", opaque.Target);
+        using var member = package.ReadPart(opaque.TargetPartName!);
+        Assert.Equal(payload, member.Array.Take(member.Length));
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.Contains(Assert.Single(reopened.Slides).TextBoxes, box => box.Text == "Pending edit");
     }
 
@@ -76,17 +101,17 @@ public sealed class PowerPointModernSubtypeLoadTests {
         string expectedPath = filename + "-expected" + extension;
         string actualPath = filename + extension;
         try {
-            using var baseline = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-            _ = baseline.OpenXmlDocument;
-            Assert.Single(baseline.Slides).AddTextBox("Saved edit");
-            baseline.SaveCopy(expectedPath);
+            using (var baseline = PresentationDocument.Open(new MemoryStream(fixture, writable: false), false))
+            using (var converted = new MemoryStream()) {
+                using (var copy = (PresentationDocument)baseline.Clone(converted, true)) {
+                    copy.ChangeDocumentType(type);
+                }
+                File.WriteAllBytes(expectedPath, converted.ToArray());
+            }
             using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-            Assert.False(presentation.IsSdkLoaded);
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             slide.AddTextBox("Saved edit");
-            Assert.False(presentation.IsSdkLoaded);
             presentation.SaveCopy(actualPath);
-            Assert.False(presentation.IsSdkLoaded);
             Assert.Same(slide, Assert.Single(presentation.Slides));
             Assert.Equal(".pptx", presentation.SourceFormatDescriptor.Extension);
 
@@ -109,7 +134,6 @@ public sealed class PowerPointModernSubtypeLoadTests {
             if (existing == "occupied name") {
                 using var again = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
                 Assert.Equal(originalMain.TargetPartName, again.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType));
-                Assert.False(presentation.IsSdkLoaded);
             }
         } finally {
             if (File.Exists(expectedPath)) File.Delete(expectedPath);
@@ -136,7 +160,6 @@ public sealed class PowerPointModernSubtypeLoadTests {
         });
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         byte[] converted = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
 
         using var package = OfficeOpcPackage.Open(new MemoryStream(converted, writable: false));
         Assert.True(package.PartExists(package.GetRelatedPartName(null, appType)!));
@@ -144,7 +167,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
     }
 
     [Fact]
-    public void SubtypeConversionRetainsSdkFailureForAMediaPartWithTwoRoles() {
+    public void SubtypeConversionRejectsAMediaPartWithTwoRoles() {
         byte[] fixture = CreateFixture(PresentationDocumentType.Presentation, signed: false);
         using var original = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
         string main = original.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -156,7 +179,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             package.AddRelationship(slide, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "video", video);
         });
 
-        AssertTemplateSaveFailure(fixture);
+        AssertTemplateSaveFailure(fixture, typeof(InvalidDataException));
     }
 
     [Theory]
@@ -176,7 +199,6 @@ public sealed class PowerPointModernSubtypeLoadTests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
             Assert.Single(presentation.Slides).AddTextBox("Saved edit");
             presentation.SaveCopy(path);
-            Assert.False(presentation.IsSdkLoaded);
             Assert.Equal(extension, presentation.SourceFormatDescriptor.Extension);
 
             byte[] saved = File.ReadAllBytes(path);
@@ -195,12 +217,12 @@ public sealed class PowerPointModernSubtypeLoadTests {
     }
 
     [Theory]
-    [InlineData("missing video")]
-    [InlineData("unexpected relationship child")]
-    [InlineData("unexpected root attribute")]
-    [InlineData("unexpected edge attribute")]
-    [InlineData("wrong view content type")]
-    public void SameSubtypeSaveRetainsSdkFailuresForInvalidParts(string invalidPart) {
+    [InlineData("missing video", typeof(InvalidOperationException))]
+    [InlineData("unexpected relationship child", typeof(System.Xml.XmlException))]
+    [InlineData("unexpected root attribute", typeof(System.Xml.XmlException))]
+    [InlineData("unexpected edge attribute", typeof(System.Xml.XmlException))]
+    [InlineData("wrong view content type", typeof(InvalidDataException))]
+    public void SameSubtypeSaveRejectsInvalidPackageRelationships(string invalidPart, Type expectedException) {
         byte[] fixture = CreateFixture(PresentationDocumentType.Template, signed: false);
         using var original = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
         string main = original.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -229,11 +251,11 @@ public sealed class PowerPointModernSubtypeLoadTests {
             }
         });
 
-        AssertTemplateSaveFailure(fixture);
+        AssertTemplateSaveFailure(fixture, expectedException);
     }
 
     [Fact]
-    public void SameSubtypeSaveRetainsSdkValidationOfTheExistingCreatedDate() {
+    public void SameSubtypeSaveRejectsAnInvalidCreatedDate() {
         byte[] fixture = CreateFixture(PresentationDocumentType.Template, signed: false);
         using var original = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
         string core = original.GetRelatedPartName(null, OfficeOpcPackage.CorePropertiesRelationshipType)!;
@@ -245,7 +267,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             tree.RemoveAttribute(created, package.Namespaces.GetId("http://www.w3.org/2001/XMLSchema-instance"), "type");
         });
 
-        AssertTemplateSaveFailure(fixture);
+        AssertTemplateSaveFailure(fixture, typeof(System.Xml.XmlException));
     }
 
     [Fact]
@@ -257,7 +279,6 @@ public sealed class PowerPointModernSubtypeLoadTests {
         try {
             using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
             Assert.False(presentation.HasVbaProject);
-            Assert.False(presentation.IsSdkLoaded);
             presentation.SaveCopy(path);
 
             using var saved = OfficeOpcPackage.Open(File.OpenRead(path));
@@ -267,34 +288,30 @@ public sealed class PowerPointModernSubtypeLoadTests {
         }
     }
 
-    private static void AssertTemplateSaveFailure(byte[] fixture) {
+    private static void AssertTemplateSaveFailure(byte[] fixture, Type expectedException) {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-InvalidSubtype-" + Guid.NewGuid().ToString("N") + ".potx");
         try {
-            using var sdk = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-            Exception expected = Assert.ThrowsAny<Exception>(() => {
-                _ = sdk.OpenXmlDocument;
-                sdk.SaveCopy(path);
-            });
             using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-            Assert.False(presentation.IsSdkLoaded);
-            Assert.IsType(expected.GetType(), Record.Exception(() => presentation.SaveCopy(path)));
+            Assert.IsType(expectedException, Record.Exception(() => presentation.SaveCopy(path)));
+            Assert.False(File.Exists(path));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
     }
 
     [Fact]
-    public void SignedTemplatesKeepTheExistingLoadPath() {
+    public void SignedTemplatesKeepTheirSubtypeAndMutationPolicyOnTheOwnedPath() {
         byte[] fixture = CreateFixture(PresentationDocumentType.Template, signed: true);
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
 
         Assert.Equal(".potx", presentation.SourceFormatDescriptor.Extension);
-        Assert.True(presentation.IsSdkLoaded);
+        Assert.True(presentation.InspectSignatures().HasSignatureMetadata);
+        Assert.Throws<PowerPointSignedDocumentMutationException>(() => presentation.ToBytes());
     }
 
     [Fact]
-    public void NoncanonicalMacroMimeKeepsTheSdkSourceFormatBeforeAndAfterAccess() {
+    public void NoncanonicalMacroMimeKeepsTheSourceFormatAfterReadingSlides() {
         byte[] fixture = CreateFixture(PresentationDocumentType.MacroEnabledPresentation, signed: false);
         using var package = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
         string main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -305,8 +322,36 @@ public sealed class PowerPointModernSubtypeLoadTests {
 
         Assert.Equal(PowerPointFileFormat.Pptx, presentation.SourceFormat);
         Assert.Equal(".pptx", presentation.SourceFormatDescriptor.Extension);
-        _ = presentation.OpenXmlDocument;
+        Assert.Single(presentation.Slides);
         Assert.Equal(".pptx", presentation.SourceFormatDescriptor.Extension);
+    }
+
+    [Fact]
+    public void LoadsSlidesAndSavesPropertiesWithEntriesWithoutRelationships() {
+        byte[] source = CreateFixture(PresentationDocumentType.Presentation, signed: false);
+        using var original = OfficeOpcPackage.Open(new MemoryStream(source, writable: false));
+        string main = original.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
+        byte[] fixture = EditPackage(source, package => {
+            OfficeXmlTree presentation = package.GetXml(main);
+            const int p = OfficeXmlNamespaces.PresentationML;
+            int list = presentation.FindChild(presentation.Root, p, "sldIdLst");
+            int first = presentation.FirstChildOf(list);
+            int missing = presentation.CreateElement(p, "sldId");
+            presentation.SetAttribute(missing, OfficeXmlNamespaces.None, "id", "510");
+            presentation.SetAttribute(missing, OfficeXmlNamespaces.None, "show", "0");
+            presentation.InsertBefore(list, missing, first);
+            int empty = presentation.CreateElement(p, "sldId");
+            presentation.SetAttribute(empty, OfficeXmlNamespaces.None, "id", "511");
+            presentation.SetAttribute(empty, OfficeXmlNamespaces.Relationships, "id", string.Empty);
+            presentation.InsertBefore(list, empty, first);
+        });
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
+
+        Assert.Single(presentation.Slides);
+        using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+        Assert.Equal("3", saved.ExtendedFilePropertiesPart!.Properties!.Slides!.Text);
+        Assert.Equal("1", saved.ExtendedFilePropertiesPart.Properties.HiddenSlides!.Text);
     }
 
     [Fact]

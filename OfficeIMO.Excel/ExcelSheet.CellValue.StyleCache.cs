@@ -1,24 +1,9 @@
-using System.Runtime.CompilerServices;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private CellFormatCacheRevision? _cellValueStyleRevision;
-        private long _cellValueStyleRevisionNumber;
-
-        private sealed class CellFormatCacheRevision {
-            internal static readonly ConditionalWeakTable<object, CellFormatCacheRevision> ByTable = new();
-            internal long Number;
-        }
-
-        private static CellFormatCacheRevision CellFormatRevision(object table) =>
-            CellFormatCacheRevision.ByTable.GetValue(table, static _ => new CellFormatCacheRevision());
-
-        internal static void InvalidateAutomaticCellFormatCaches(object table) => CellFormatRevision(table).Number++;
-
-        private CellFormatCacheRevision? GetCurrentCellFormatCacheRevision() =>
-            GetAttachedCellFormatIdentity() is object table ? CellFormatRevision(table) : null;
+        private object? _cellValueStyleIdentity;
 
         /// <summary>Reuses automatic number formats only while their shared base table is unchanged.</summary>
         private uint GetAutomaticNumberFormatStyleIndex(uint baseStyleIndex, bool duration) {
@@ -52,21 +37,19 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private bool HasMatchingTemporalNumberFormat(uint styleIndex, bool duration) {
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument));
-            OfficeXmlNode format = StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
+            OfficeXmlNode format = ExcelStylesheet.StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
             if (format.IsNone) return false;
             uint numberFormatId = ReadLayoutUInt32(format, "numFmtId") ?? 0U;
             if (numberFormatId == 0U) return false;
-            ExcelSerialDateStyle style = ExcelNumberFormatClassifier.ClassifySerialDateStyle(numberFormatId, GetNumberFormatCode(stylesheet, numberFormatId));
+            ExcelSerialDateStyle style = ExcelNumberFormatClassifier.ClassifySerialDateStyle(numberFormatId, ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId));
             return style == (duration ? ExcelSerialDateStyle.Time : ExcelSerialDateStyle.Calendar);
         }
 
         /// <summary>Discards automatic date/time formats after a shared format replacement or rollback.</summary>
         private void RefreshAutomaticCellFormatCaches() {
-            CellFormatCacheRevision? revision = GetCurrentCellFormatCacheRevision();
-            long number = revision?.Number ?? 0;
-            if (ReferenceEquals(_cellValueStyleRevision, revision) && _cellValueStyleRevisionNumber == number) return;
-            _cellValueStyleRevision = revision;
-            _cellValueStyleRevisionNumber = number;
+            object? identity = _excelDocument.GetWorkbookStyleIdentity();
+            if (ReferenceEquals(_cellValueStyleIdentity, identity)) return;
+            _cellValueStyleIdentity = identity;
             _cellValueDateStyleIndexes = null;
             _cellValueDurationStyleIndexes = null;
             _cellValueDefaultDateStyleIndex = null;

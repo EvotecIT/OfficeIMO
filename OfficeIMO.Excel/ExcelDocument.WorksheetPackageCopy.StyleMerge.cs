@@ -1,12 +1,16 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Text;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        private const int StyleNamespace = OfficeXmlNamespaces.SpreadsheetML;
         private const uint FirstCustomNumberFormatId = 164U;
+
+        private static readonly string[] BorderSideNames = { "left", "right", "top", "bottom", "diagonal", "vertical", "horizontal", "start", "end" };
 
         // The attributes a cell format key reads through the target's indexes rather than as text.
         private static readonly string[] CellFormatReferenceAttributes = { "numFmtId", "fontId", "fillId", "borderId", "xfId" };
@@ -20,68 +24,50 @@ namespace OfficeIMO.Excel {
         /// visited in index order, so equal inputs give equal output.
         /// </summary>
         private sealed class StylesheetMerger {
-            private readonly Stylesheet _source;
-            private readonly Stylesheet _target;
+            private readonly OfficeXmlNode _source;
+            private readonly ExcelStylesheet _target;
             private readonly WorkbookStyleColorResolver _sourceColors;
             private readonly WorkbookStyleColorResolver _targetColors;
             private readonly NumberFormatRegistry _numberFormats;
 
-            internal StylesheetMerger(WorkbookPart sourceWorkbookPart, Stylesheet source, WorkbookPart targetWorkbookPart, Stylesheet target) {
+            internal StylesheetMerger(OfficeXmlNode source, ExcelStylesheet target,
+                WorkbookStyleColorResolver sourceColors, WorkbookStyleColorResolver targetColors) {
                 _source = source;
                 _target = target;
-                _sourceColors = WorkbookStyleColorResolver.Create(sourceWorkbookPart, source);
-                _targetColors = WorkbookStyleColorResolver.Create(targetWorkbookPart, target);
+                _sourceColors = sourceColors;
+                _targetColors = targetColors;
                 _numberFormats = NumberFormatRegistry.Create(target);
             }
 
             internal WorksheetStyleCopyMap Merge() {
                 Dictionary<uint, uint> numberFormatMap = MergeNumberingFormats();
-                StyleEntryIndex fonts = IndexEntries<Font>(_target.Fonts!, reservesFills: false);
-                Dictionary<uint, uint> fontMap = MergeEntries<Font>(_source.Fonts, _target.Fonts!, fonts);
-                StyleEntryIndex fills = IndexEntries<Fill>(_target.Fills!, reservesFills: true);
-                Dictionary<uint, uint> fillMap = MergeEntries<Fill>(_source.Fills, _target.Fills!, fills);
-                StyleEntryIndex borders = IndexEntries<Border>(_target.Borders!, reservesFills: false);
-                Dictionary<uint, uint> borderMap = MergeEntries<Border>(_source.Borders, _target.Borders!, borders);
+                var (fonts, fontMap) = MergeEntries("fonts", "font");
+                var (fills, fillMap) = MergeEntries("fills", "fill");
+                var (borders, borderMap) = MergeEntries("borders", "border");
 
-                var cellReferences = new CellFormatReferences(_numberFormats, numberFormatMap, fonts, fontMap, fills, fillMap, borders, borderMap);
-                StyleEntryIndex styleFormats = IndexCellFormats(_target.CellStyleFormats!, cellReferences, styleFormats: null);
-                Dictionary<uint, uint> styleFormatMap = MergeCellFormats(_source.CellStyleFormats, _target.CellStyleFormats!, styleFormats, cellReferences, styleFormats: null, styleFormatMap: null);
-                StyleEntryIndex cellFormats = IndexCellFormats(_target.CellFormats!, cellReferences, styleFormats);
-                Dictionary<uint, uint> cellFormatMap = MergeCellFormats(_source.CellFormats, _target.CellFormats!, cellFormats, cellReferences, styleFormats, styleFormatMap);
-
-                StyleEntryIndex differentialFormats = IndexEntries<DifferentialFormat>(_target.DifferentialFormats!, reservesFills: false);
-                Dictionary<uint, uint> differentialFormatMap = MergeEntries<DifferentialFormat>(
-                    _source.DifferentialFormats,
-                    _target.DifferentialFormats!,
-                    differentialFormats,
-                    RemapDifferentialNumberFormats);
+                var references = new CellFormatReferences(_numberFormats, numberFormatMap, fonts, fontMap, fills, fillMap, borders, borderMap);
+                var (styleFormats, styleFormatMap) = MergeCellFormats("cellStyleXfs", references);
+                var (_, cellFormatMap) = MergeCellFormats("cellXfs", references, styleFormats, styleFormatMap);
+                var (_, differentialFormatMap) = MergeEntries("dxfs", "dxf", RemapDifferentialNumberFormats);
                 return new WorksheetStyleCopyMap(cellFormatMap, differentialFormatMap);
             }
 
             private Dictionary<uint, uint> MergeNumberingFormats() {
                 var map = new Dictionary<uint, uint>();
-                if (_source.NumberingFormats == null) {
-                    return map;
-                }
-
-                foreach (NumberingFormat sourceFormat in _source.NumberingFormats.Elements<NumberingFormat>()) {
-                    uint? sourceId = ReadCopiedStyleIndex(sourceFormat.NumberFormatId);
-                    if (!sourceId.HasValue || sourceId.Value < FirstCustomNumberFormatId || sourceFormat.FormatCode?.Value == null) {
-                        continue;
+                foreach (OfficeXmlNode format in CopyStyleEntries(_source, "numFmts", "numFmt")) {
+                    if (format.UInt32Attribute("numFmtId") is uint id && id >= FirstCustomNumberFormatId
+                        && format.Attribute("formatCode") is string code) {
+                        map[id] = _numberFormats.GetOrList(format, code);
                     }
-
-                    map[sourceId.Value] = _numberFormats.GetOrList(sourceFormat);
                 }
-
                 return map;
             }
 
-            private void RemapDifferentialNumberFormats(OpenXmlElement differentialFormat) {
-                foreach (NumberingFormat format in differentialFormat.Elements<NumberingFormat>()) {
-                    uint? id = ReadCopiedStyleIndex(format.NumberFormatId);
-                    string? code = format.FormatCode?.Value;
-                    if (id.HasValue && id.Value >= FirstCustomNumberFormatId && code != null) {
-                        format.NumberFormatId = _numberFormats.GetOrReserve(code);
+            private void RemapDifferentialNumberFormats(OfficeXmlNode differentialFormat) {
+                foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(differentialFormat, "numFmt")) {
+                    if (format.UInt32Attribute("numFmtId") is uint id && id >= FirstCustomNumberFormatId
+                        && format.Attribute("formatCode") is string code) {
+                        format.SetUInt32Attribute("numFmtId", _numberFormats.GetOrReserve(code));
                     }
                 }
             }
@@ -90,12 +76,11 @@ namespace OfficeIMO.Excel {
             /// Indexes target fonts, fills, borders and dxfs by their stored properties. A theme or palette reference must
             /// not alias a fixed RGB color: later theme or palette edits change only the referenced color.
             /// </summary>
-            private StyleEntryIndex IndexEntries<TElement>(OpenXmlCompositeElement target, bool reservesFills)
-                where TElement : OpenXmlElement {
+            private static StyleEntryIndex IndexEntries(OfficeXmlNode target, string name) {
                 var index = new StyleEntryIndex();
-                foreach (TElement entry in target.Elements<TElement>()) {
+                foreach (OfficeXmlNode entry in ExcelStylesheet.StyleChildren(target, name)) {
                     string key = BuildEntryKey(entry);
-                    if (reservesFills && index.Count < 2U && !IsReservedFillKey(index.Count, key)) {
+                    if (name == "fill" && index.Count < 2U && !IsReservedFillKey(index.Count, key)) {
                         // Excel draws the first two fills as none and gray125 whatever they hold.
                         index.AddUnmatched();
                         continue;
@@ -107,80 +92,54 @@ namespace OfficeIMO.Excel {
                 return index;
             }
 
-            private Dictionary<uint, uint> MergeEntries<TElement>(
-                OpenXmlCompositeElement? source,
-                OpenXmlCompositeElement target,
-                StyleEntryIndex targetIndex,
-                Action<OpenXmlElement>? prepare = null)
-                where TElement : OpenXmlElement {
+            private (StyleEntryIndex Index, Dictionary<uint, uint> Map) MergeEntries(
+                string collection, string name, Action<OfficeXmlNode>? prepare = null) {
+                OfficeXmlNode target = ExcelStylesheet.StyleCollection(_target.Root, collection);
+                StyleEntryIndex targetIndex = IndexEntries(target, name);
                 var map = new Dictionary<uint, uint>();
-                if (source == null) {
-                    return map;
-                }
-
                 uint sourceIndex = 0;
-                foreach (TElement entry in source.Elements<TElement>()) {
-                    OpenXmlElement copied = entry.CloneNode(true);
+                foreach (OfficeXmlNode entry in CopyStyleEntries(_source, collection, name)) {
+                    OfficeXmlNode copied = CopyStyleEntry(entry, target);
                     prepare?.Invoke(copied);
-                    // A copy is appended with fixed colors, but may reuse a target entry that keeps the source's theme
-                    // and palette references, where the target resolves them to the same colors.
-                    OpenXmlElement? bound = _sourceColors.CloneKeepingReferencesResolvedAlike(copied, _targetColors);
-                    _sourceColors.NormalizeThemeAndIndexedColors(copied);
-                    string? boundKey = null;
-                    if (bound != null) {
-                        boundKey = BuildEntryKey(bound);
-                    }
-
-                    map[sourceIndex] = AppendOrReuse(target, targetIndex, copied, BuildEntryKey(copied), boundKey);
-                    sourceIndex++;
+                    // An appended entry uses fixed colors. A target entry may keep references that resolve alike.
+                    string? boundKey = _sourceColors.StyleKeyKeepingReferencesResolvedAlike(copied, _targetColors);
+                    _sourceColors.NormalizeStyleColors(copied);
+                    map[sourceIndex++] = AppendOrReuse(target, targetIndex, entry, copied, BuildEntryKey(copied), boundKey);
                 }
 
-                return map;
+                return (targetIndex, map);
             }
 
-            private static StyleEntryIndex IndexCellFormats(OpenXmlCompositeElement target, CellFormatReferences references, StyleEntryIndex? styleFormats) {
+            private (StyleEntryIndex Index, Dictionary<uint, uint> Map) MergeCellFormats(
+                string collection,
+                CellFormatReferences references,
+                StyleEntryIndex? styleFormats = null,
+                IReadOnlyDictionary<uint, uint>? styleFormatMap = null) {
+                OfficeXmlNode target = ExcelStylesheet.StyleCollection(_target.Root, collection);
                 var index = new StyleEntryIndex();
-                foreach (CellFormat format in target.Elements<CellFormat>()) {
+                foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(target, "xf")) {
                     index.Add(references.BuildKey(format, styleFormats));
                 }
 
-                return index;
-            }
-
-            private static Dictionary<uint, uint> MergeCellFormats(
-                OpenXmlCompositeElement? source,
-                OpenXmlCompositeElement target,
-                StyleEntryIndex targetIndex,
-                CellFormatReferences references,
-                StyleEntryIndex? styleFormats,
-                IReadOnlyDictionary<uint, uint>? styleFormatMap) {
                 var map = new Dictionary<uint, uint>();
-                if (source == null) {
-                    return map;
-                }
-
                 uint sourceIndex = 0;
-                foreach (CellFormat sourceFormat in source.Elements<CellFormat>()) {
-                    var copied = (CellFormat)sourceFormat.CloneNode(true);
+                foreach (OfficeXmlNode format in CopyStyleEntries(_source, collection, "xf")) {
+                    OfficeXmlNode copied = CopyStyleEntry(format, target);
                     references.Remap(copied);
                     if (styleFormatMap != null) {
-                        copied.FormatId = MapStyleReference(copied.FormatId, styleFormatMap);
+                        RemapStyleReference(copied, "xfId", styleFormatMap);
                     }
 
-                    map[sourceIndex] = AppendOrReuse(target, targetIndex, copied, references.BuildKey(copied, styleFormats));
-                    sourceIndex++;
+                    map[sourceIndex++] = AppendOrReuse(target, index, format, copied, references.BuildKey(copied, styleFormats));
                 }
 
-                return map;
+                return (index, map);
             }
 
-            /// <summary>
-            /// Returns the first target entry with either key, or appends <paramref name="entry"/>, which has
-            /// <paramref name="key"/>.
-            /// </summary>
-            private static uint AppendOrReuse(OpenXmlCompositeElement target, StyleEntryIndex targetIndex, OpenXmlElement entry, string key, string? boundKey = null) {
-                bool found = targetIndex.TryFind(key, out uint existing);
-                if (boundKey != null && targetIndex.TryFind(boundKey, out uint bound) && (!found || bound < existing)) {
+            /// <summary>Returns the first target entry with either key, or appends the prepared entry.</summary>
+            private static uint AppendOrReuse(OfficeXmlNode target, StyleEntryIndex index, OfficeXmlNode source, OfficeXmlNode entry, string key, string? boundKey = null) {
+                bool found = index.TryFind(key, out uint existing);
+                if (boundKey != null && index.TryFind(boundKey, out uint bound) && (!found || bound < existing)) {
                     existing = bound;
                     found = true;
                 }
@@ -189,18 +148,12 @@ namespace OfficeIMO.Excel {
                     return existing;
                 }
 
-                target.Append(entry);
-                return targetIndex.Add(key);
+                AppendStyleEntry(target, source, entry, index.Count + 1U);
+                return index.Add(key);
             }
 
-            private static bool IsReservedFillKey(uint position, string key) {
-                PatternValues pattern = PatternValues.None;
-                if (position == 1U) {
-                    pattern = PatternValues.Gray125;
-                }
-
-                return string.Equals(key, BuildStyleKey(new Fill(new PatternFill { PatternType = pattern })), StringComparison.Ordinal);
-            }
+            private static bool IsReservedFillKey(uint position, string key) =>
+                string.Equals(key, position == 0U ? StyleMergeKeys.NoneFill : StyleMergeKeys.Gray125Fill, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -236,39 +189,39 @@ namespace OfficeIMO.Excel {
                 _borderMap = borderMap;
             }
 
-            internal void Remap(CellFormat format) {
-                format.NumberFormatId = MapStyleReference(format.NumberFormatId, _numberFormatMap);
-                format.FontId = MapStyleReference(format.FontId, _fontMap);
-                format.FillId = MapStyleReference(format.FillId, _fillMap);
-                format.BorderId = MapStyleReference(format.BorderId, _borderMap);
+            internal void Remap(OfficeXmlNode format) {
+                RemapStyleReference(format, "numFmtId", _numberFormatMap);
+                RemapStyleReference(format, "fontId", _fontMap);
+                RemapStyleReference(format, "fillId", _fillMap);
+                RemapStyleReference(format, "borderId", _borderMap);
             }
 
             /// <summary>
             /// Builds a key that is equal for two cell formats with the same referenced style identities. A cell style
             /// format has no parent format, so <paramref name="styleFormats"/> is null for those.
             /// </summary>
-            internal string BuildKey(CellFormat format, StyleEntryIndex? styleFormats) {
+            internal string BuildKey(OfficeXmlNode format, StyleEntryIndex? styleFormats) {
                 var builder = new StringBuilder();
-                AppendReference(builder, format.NumberFormatId, _numberFormats.Canonical);
-                AppendReference(builder, format.FontId, _fonts.Canonical);
-                AppendReference(builder, format.FillId, _fills.Canonical);
-                AppendReference(builder, format.BorderId, _borders.Canonical);
+                AppendReference(builder, format.Attribute("numFmtId"), _numberFormats.Canonical);
+                AppendReference(builder, format.Attribute("fontId"), _fonts.Canonical);
+                AppendReference(builder, format.Attribute("fillId"), _fills.Canonical);
+                AppendReference(builder, format.Attribute("borderId"), _borders.Canonical);
                 if (styleFormats != null) {
-                    AppendReference(builder, format.FormatId, styleFormats.Canonical);
+                    AppendReference(builder, format.Attribute("xfId"), styleFormats.Canonical);
                 }
 
                 AppendStyleKey(builder, format, CellFormatReferenceAttributes);
                 return builder.ToString();
             }
 
-            private static void AppendReference(StringBuilder builder, UInt32Value? value, Func<uint, uint> canonical) {
+            private static void AppendReference(StringBuilder builder, string? value, Func<uint, uint> canonical) {
                 if (value == null) {
                     builder.Append(canonical(0U).ToString(CultureInfo.InvariantCulture));
-                } else if (ReadCopiedStyleIndex(value) is uint id) {
+                } else if (OfficeXmlViewValues.ParseUInt32(value) is uint id) {
                     builder.Append(canonical(id).ToString(CultureInfo.InvariantCulture));
                 } else {
-                    // Unreadable references never equal another format.
-                    AppendKeyText(builder.Append('?'), value.InnerText);
+                    // Keep an unreadable reference distinct from a numeric one.
+                    AppendKeyText(builder.Append('?'), value);
                 }
 
                 builder.Append(';');
@@ -324,27 +277,27 @@ namespace OfficeIMO.Excel {
         /// for a code the target already has.
         /// </summary>
         private sealed class NumberFormatRegistry {
-            private readonly Stylesheet _stylesheet;
+            private readonly ExcelStylesheet _stylesheet;
+            private uint _listedEntryCount;
             private readonly Dictionary<string, uint> _idsByCode = new Dictionary<string, uint>(StringComparer.Ordinal);
             private readonly Dictionary<uint, string> _codesById = new Dictionary<uint, string>();
             private readonly Dictionary<uint, uint> _canonicalIds = new Dictionary<uint, uint>();
             private readonly HashSet<string> _listedCodes = new HashSet<string>(StringComparer.Ordinal);
             private uint _nextId = FirstCustomNumberFormatId;
 
-            private NumberFormatRegistry(Stylesheet stylesheet) {
+            private NumberFormatRegistry(ExcelStylesheet stylesheet) {
                 _stylesheet = stylesheet;
             }
 
-            internal static NumberFormatRegistry Create(Stylesheet stylesheet) {
+            internal static NumberFormatRegistry Create(ExcelStylesheet stylesheet) {
                 var registry = new NumberFormatRegistry(stylesheet);
-                if (stylesheet.NumberingFormats != null) {
-                    foreach (NumberingFormat format in stylesheet.NumberingFormats.Elements<NumberingFormat>()) {
-                        registry.Register(format, listed: true);
-                    }
+                foreach (OfficeXmlNode format in CopyStyleEntries(stylesheet.Root, "numFmts", "numFmt")) {
+                    registry._listedEntryCount++;
+                    registry.Register(format, listed: true);
                 }
 
-                if (stylesheet.DifferentialFormats != null) {
-                    foreach (NumberingFormat format in stylesheet.DifferentialFormats.Elements<DifferentialFormat>().SelectMany(_ => _.Elements<NumberingFormat>())) {
+                foreach (OfficeXmlNode differential in CopyStyleEntries(stylesheet.Root, "dxfs", "dxf")) {
+                    foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(differential, "numFmt")) {
                         registry.Register(format, listed: false);
                     }
                 }
@@ -362,15 +315,13 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Returns the target id for a source numFmts entry, and lists a copy of it when the target does not list its code.</summary>
-            internal uint GetOrList(NumberingFormat sourceFormat) {
-                string code = sourceFormat.FormatCode!.Value!;
+            internal uint GetOrList(OfficeXmlNode sourceFormat, string code) {
                 uint id = GetOrReserve(code);
                 if (_listedCodes.Add(code)) {
-                    var copied = (NumberingFormat)sourceFormat.CloneNode(true);
-                    copied.NumberFormatId = id;
-                    NumberingFormats formats = _stylesheet.NumberingFormats ?? InsertNumberingFormats(_stylesheet);
-                    formats.Append(copied);
-                    formats.Count = (uint)formats.Elements<NumberingFormat>().Count();
+                    OfficeXmlNode formats = _stylesheet.GetOrAddCollection("numFmts");
+                    OfficeXmlNode copied = CopyStyleEntry(sourceFormat, formats);
+                    copied.SetUInt32Attribute("numFmtId", id);
+                    AppendStyleEntry(formats, sourceFormat, copied, ++_listedEntryCount);
                 }
 
                 return id;
@@ -390,9 +341,9 @@ namespace OfficeIMO.Excel {
                 return id;
             }
 
-            private void Register(NumberingFormat format, bool listed) {
-                uint? id = ReadCopiedStyleIndex(format.NumberFormatId);
-                string? code = format.FormatCode?.Value;
+            private void Register(OfficeXmlNode format, bool listed) {
+                uint? id = format.UInt32Attribute("numFmtId");
+                string? code = format.Attribute("formatCode");
                 if (!id.HasValue || id.Value < FirstCustomNumberFormatId || code == null) {
                     return;
                 }
@@ -425,21 +376,59 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static uint MapStyleReference(UInt32Value? value, IReadOnlyDictionary<uint, uint> map) {
-            // A missing reference means entry 0, which maps like any other.
-            uint id = ReadCopiedStyleIndex(value) ?? 0U;
-            if (map.TryGetValue(id, out uint mapped)) {
-                return mapped;
-            }
+        private static IEnumerable<OfficeXmlNode> CopyStyleEntries(OfficeXmlNode root, string collection, string name) =>
+            ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(root, collection), name);
 
-            return id;
+        // Keep comments, extension markup and the namespace bindings used by compatibility attributes on copied entries.
+        private static OfficeXmlNode CopyStyleEntry(OfficeXmlNode entry, OfficeXmlNode target) {
+            byte[] xml = entry.OuterXmlPreservingMarkup();
+            OfficeXmlTree destination = target.Tree!;
+            OfficeXmlTree fragment = OfficeXmlTree.Parse(xml, xml.Length, destination.Namespaces);
+            var copied = new OfficeXmlNode(fragment, fragment.Root);
+            ExcelStylesheet.CopyCompatibilityContext(entry, copied);
+            int sourceUri = fragment.UriIdOf(fragment.Root);
+            int destinationUri = destination.UriIdOf(destination.Root);
+            if (sourceUri != destinationUri) fragment.RemapNamespaceUri(sourceUri, destinationUri);
+            return copied;
         }
 
-        private static string NoneFillKey => StyleMergeKeys.NoneFill;
+        private static void AppendStyleEntry(OfficeXmlNode target, OfficeXmlNode source, OfficeXmlNode entry, uint count) {
+            // The standalone fragment declared inherited prefixes for comparison. Remove only declarations
+            // the target supplies, once the original bindings have been used to find an existing style.
+            OfficeXmlTree fragment = entry.Tree!;
+            for (int index = fragment.AttributeCountOf(fragment.Root) - 1; index >= 0; index--) {
+                fragment.GetAttributeAt(fragment.Root, index, out int ns, out string name, out string uri);
+                if (ns != OfficeXmlNamespaces.Xmlns || source.Attribute(ns, name) != null) continue;
+                for (OfficeXmlNode scope = target; scope.Exists; scope = scope.Parent) {
+                    string? binding = scope.Attribute(ns, name);
+                    if (binding == null) continue;
+                    if (binding == uri) entry.RemoveAttribute(ns, name);
+                    break;
+                }
+            }
+            target.InsertFragment(entry.Tree!, ExcelStylesheet.TerminalExtension(target), default);
+            target.SetUInt32Attribute("count", count);
+        }
+
+        private static void RemapStyleReference(OfficeXmlNode format, string name, IReadOnlyDictionary<uint, uint> map) {
+            // A missing reference means entry 0, which maps like any other. Keep unreadable attributes as stored.
+            string? value = format.Attribute(name);
+            uint? id = value == null ? 0U : OfficeXmlViewValues.ParseUInt32(value);
+            if (id is uint index) {
+                format.SetUInt32Attribute(name, map.TryGetValue(index, out uint mapped) ? mapped : index);
+            }
+        }
 
         // Built on the first style merge rather than in the workbook type's initializer.
         private static class StyleMergeKeys {
-            internal static readonly string NoneFill = BuildStyleKey(new Fill(new PatternFill { PatternType = PatternValues.None }));
+            internal static readonly string NoneFill = CreateFillKey("none");
+            internal static readonly string Gray125Fill = CreateFillKey("gray125");
+
+            private static string CreateFillKey(string pattern) {
+                OfficeXmlNode fill = OfficeXmlNode.None.CreateElement(StyleNamespace, "fill");
+                fill.Append(fill.CreateElement(StyleNamespace, "patternFill")).SetAttribute("patternType", pattern);
+                return BuildStyleKey(fill);
+            }
         }
 
         /// <summary>
@@ -448,71 +437,200 @@ namespace OfficeIMO.Excel {
         /// sides matches an empty border, and a fill with no pattern matches the none pattern. A dxf is keyed as written:
         /// it overrides only what it names, so these forms are not taken as equal inside one.
         /// </summary>
-        private static string BuildEntryKey(OpenXmlElement entry) {
-            if (entry is Fill fill && !fill.HasChildren && !fill.HasAttributes) {
-                return NoneFillKey;
+        private static string BuildEntryKey(OfficeXmlNode entry) {
+            if (entry.Is(StyleNamespace, "fill") && entry.FirstChild.IsNone && !entry.HasAttributes
+                && string.IsNullOrWhiteSpace(entry.InnerText)) {
+                return StyleMergeKeys.NoneFill;
             }
 
-            if (entry is Border border && border.ChildElements.Any(IsEmptyBorderSide)) {
-                var drawn = (Border)border.CloneNode(true);
-                foreach (OpenXmlElement side in drawn.ChildElements.Where(IsEmptyBorderSide).ToList()) {
-                    side.Remove();
-                }
-
-                return BuildStyleKey(drawn);
-            }
-
-            return BuildStyleKey(entry);
+            return BuildStyleKey(entry, omitEmptyBorderSides: entry.Is(StyleNamespace, "border"));
         }
 
-        private static bool IsEmptyBorderSide(OpenXmlElement side) {
-            if (side is not BorderPropertiesType || side.HasChildren) {
+        private static bool IsEmptyBorderSide(OfficeXmlNode side) {
+            if (side.NamespaceId != StyleNamespace
+                || !BorderSideNames.Contains(side.LocalName)
+                || side.FirstChild.Exists || !string.IsNullOrWhiteSpace(side.InnerText)) {
                 return false;
             }
 
             // A side without a style draws no line, as does the none style.
-            return side.GetAttributes().All(_ => string.IsNullOrEmpty(_.NamespaceUri) && _.LocalName == "style" && _.Value == "none");
+            return side.Attributes().All(attribute => attribute.NamespaceUri.Length == 0 && attribute.LocalName == "style" && attribute.Value == "none");
         }
 
         /// <summary>
         /// Builds a key that is equal for two style entries exactly when they hold the same elements, attributes and text,
         /// whatever namespace prefixes their packages use.
         /// </summary>
-        private static string BuildStyleKey(OpenXmlElement element) {
+        private static string BuildStyleKey(OfficeXmlNode element, bool omitEmptyBorderSides = false) {
             var builder = new StringBuilder();
-            AppendStyleKey(builder, element, ignoredAttributes: null);
+            AppendStyleKey(builder, element, ignoredAttributes: null, omitEmptyBorderSides: omitEmptyBorderSides);
             return builder.ToString();
         }
 
-        private static void AppendStyleKey(StringBuilder builder, OpenXmlElement element, ICollection<string>? ignoredAttributes) {
+        private static void AppendStyleKey(StringBuilder builder, OfficeXmlNode element, ICollection<string>? ignoredAttributes, bool omitEmptyBorderSides = false) {
             builder.Append('<').Append(element.NamespaceUri).Append('|').Append(element.LocalName);
             if (element.HasAttributes) {
-                IEnumerable<OpenXmlAttribute> attributes = element.GetAttributes()
-                    .Where(_ => ignoredAttributes == null || !string.IsNullOrEmpty(_.NamespaceUri) || !ignoredAttributes.Contains(_.LocalName))
+                IEnumerable<OfficeXmlAttribute> attributes = element.Attributes()
+                    .Where(attribute => ignoredAttributes == null || attribute.NamespaceUri.Length != 0 || !ignoredAttributes.Contains(attribute.LocalName))
                     .OrderBy(_ => _.NamespaceUri, StringComparer.Ordinal)
                     .ThenBy(_ => _.LocalName, StringComparer.Ordinal);
-                foreach (OpenXmlAttribute attribute in attributes) {
+                foreach (OfficeXmlAttribute attribute in attributes) {
                     builder.Append(' ').Append(attribute.NamespaceUri).Append('|').Append(attribute.LocalName).Append('=');
                     AppendKeyText(builder, attribute.Value);
+                    if (attribute.NamespaceUri == OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.MarkupCompatibility)
+                        || (attribute.NamespaceUri.Length == 0 && attribute.LocalName == "Requires"
+                            && element.Is(OfficeXmlNamespaces.MarkupCompatibility, "Choice"))) {
+                        AppendCompatibilityBindings(builder, element, attribute.Value);
+                    }
                 }
             }
 
             builder.Append('>');
-            if (element.HasChildren) {
-                foreach (OpenXmlElement child in element.ChildElements) {
+            OfficeXmlTree tree = element.Tree!;
+            for (int node = tree.FirstChildOf(element.Node); node != OfficeXmlTree.NoNode; node = tree.NextSiblingOf(node)) {
+                if (tree.KindOf(node) == OfficeXmlTreeNodeKind.Text) {
+                    string text = tree.GetText(node);
+                    if (element.NamespaceId != StyleNamespace || !string.IsNullOrWhiteSpace(text)) {
+                        AppendKeyText(builder.Append('#'), text);
+                    }
+                    continue;
+                }
+
+                var child = new OfficeXmlNode(tree, node);
+                if (!omitEmptyBorderSides || !IsEmptyBorderSide(child)) {
                     AppendStyleKey(builder, child, ignoredAttributes: null);
                 }
-            } else {
-                AppendKeyText(builder, element.InnerText);
             }
 
             builder.Append("</>");
+        }
+
+        private static void AppendCompatibilityBindings(StringBuilder builder, OfficeXmlNode element, string value) {
+            foreach (string token in value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
+                int colon = token.IndexOf(':');
+                string prefix = colon < 0 ? token : token.Substring(0, colon);
+                string? uri = null;
+                for (OfficeXmlNode scope = element; scope.Exists && uri == null; scope = scope.Parent) {
+                    uri = scope.Attribute(OfficeXmlNamespaces.Xmlns, prefix);
+                }
+                AppendKeyText(builder, uri);
+            }
         }
 
         // Length-prefixed, so no value can run into the text that follows it.
         private static void AppendKeyText(StringBuilder builder, string? text) {
             text ??= string.Empty;
             builder.Append(text.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(text);
+        }
+
+        private sealed class WorkbookStyleColorResolver {
+            private const string Excel2010Namespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+
+            private readonly ExcelPartRef _workbook;
+            private readonly OfficeXmlNode _palette;
+            private OfficeXmlNode? _colorScheme;
+
+            internal WorkbookStyleColorResolver(ExcelPartRef workbook, OfficeXmlNode stylesheet) {
+                _workbook = workbook;
+                _palette = ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(stylesheet, "colors"), "indexedColors");
+            }
+
+            internal void NormalizeStyleColors(OfficeXmlNode entry) {
+                foreach (OfficeXmlNode color in StyleColors(entry)) {
+                    NormalizeColor(color);
+                }
+            }
+
+            /// <summary>Keys a copy that keeps any references both workbooks resolve to the same color.</summary>
+            internal string? StyleKeyKeepingReferencesResolvedAlike(OfficeXmlNode entry, WorkbookStyleColorResolver target) {
+                if (!StyleColors(entry).Any(color => ResolvesAlike(color, target))) return null;
+
+                OfficeXmlNode bound = entry.Clone();
+                foreach (OfficeXmlNode color in StyleColors(bound)) {
+                    if (!ResolvesAlike(color, target)) NormalizeColor(color);
+                }
+                return BuildEntryKey(bound);
+            }
+
+            /// <summary>Preserves worksheet-level colors such as tab colors, color scales, data bars and sparklines.</summary>
+            internal void BindWorksheetColors(OfficeXmlNode node, WorkbookStyleColorResolver target) {
+                if (node.Is(StyleNamespace, "sheetData")) return;
+
+                bool isColor = node.NamespaceId == StyleNamespace && node.LocalName is ("tabColor" or "color" or "fgColor" or "bgColor");
+                bool isExtensionColor = node.NamespaceUri == Excel2010Namespace && node.LocalName is
+                    "color" or "fillColor" or "borderColor" or "negativeFillColor" or "negativeBorderColor" or "axisColor"
+                    or "colorSeries" or "colorNegative" or "colorAxis" or "colorMarkers"
+                    or "colorFirst" or "colorLast" or "colorHigh" or "colorLow";
+                if ((isColor || (isExtensionColor && HasColorReference(node))) && !ResolvesAlike(node, target)) {
+                    NormalizeColor(node);
+                }
+
+                foreach (OfficeXmlNode child in node.Children()) {
+                    BindWorksheetColors(child, target);
+                }
+            }
+
+            private static bool HasColorReference(OfficeXmlNode color) =>
+                !color.HasAttribute("rgb") && (color.HasAttribute("theme") || color.HasAttribute("indexed"));
+
+            private bool ResolvesAlike(OfficeXmlNode color, WorkbookStyleColorResolver other) {
+                if (!HasColorReference(color)) return false;
+                string? argb = Resolve(color);
+                return argb != null && string.Equals(argb, other.Resolve(color), StringComparison.Ordinal);
+            }
+
+            private OfficeXmlNode ColorScheme() =>
+                _colorScheme ??= ExcelThemeColorResolver.FindColorScheme(_workbook.Theme.Root);
+
+            private string? Resolve(OfficeXmlNode color) =>
+                ExcelThemeColorResolver.Resolve(color, ColorScheme, _palette);
+
+            private void NormalizeColor(OfficeXmlNode color) {
+                string? argb = Resolve(color);
+                if (argb == null) return;
+
+                color.SetAttribute("rgb", argb);
+                color.RemoveAttribute("theme");
+                color.RemoveAttribute("indexed");
+                color.RemoveAttribute("tint");
+            }
+
+            private static IEnumerable<OfficeXmlNode> StyleColors(OfficeXmlNode entry) {
+                switch (entry.LocalName) {
+                    case "font":
+                        foreach (OfficeXmlNode color in ExcelStylesheet.StyleChildren(entry, "color")) yield return color;
+                        break;
+                    case "fill":
+                        foreach (OfficeXmlNode pattern in ExcelStylesheet.StyleChildren(entry, "patternFill")) {
+                            foreach (OfficeXmlNode color in ExcelStylesheet.StyleChildren(pattern, "fgColor")) yield return color;
+                            foreach (OfficeXmlNode color in ExcelStylesheet.StyleChildren(pattern, "bgColor")) yield return color;
+                        }
+                        foreach (OfficeXmlNode gradient in ExcelStylesheet.StyleChildren(entry, "gradientFill")) {
+                            foreach (OfficeXmlNode stop in ExcelStylesheet.StyleChildren(gradient, "stop")) {
+                                foreach (OfficeXmlNode color in ExcelStylesheet.StyleChildren(stop, "color")) yield return color;
+                            }
+                        }
+                        break;
+                    case "border":
+                        foreach (string sideName in BorderSideNames) {
+                            foreach (OfficeXmlNode side in ExcelStylesheet.StyleChildren(entry, sideName)) {
+                                foreach (OfficeXmlNode color in ExcelStylesheet.StyleChildren(side, "color")) yield return color;
+                            }
+                        }
+                        break;
+                    case "dxf":
+                        foreach (OfficeXmlNode font in ExcelStylesheet.StyleChildren(entry, "font")) {
+                            foreach (OfficeXmlNode color in StyleColors(font)) yield return color;
+                        }
+                        foreach (OfficeXmlNode fill in ExcelStylesheet.StyleChildren(entry, "fill")) {
+                            foreach (OfficeXmlNode color in StyleColors(fill)) yield return color;
+                        }
+                        foreach (OfficeXmlNode border in ExcelStylesheet.StyleChildren(entry, "border")) {
+                            foreach (OfficeXmlNode color in StyleColors(border)) yield return color;
+                        }
+                        break;
+                }
+            }
         }
     }
 }

@@ -6,6 +6,8 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Archives;
 
 #if NET8_0_OR_GREATER
+if (args.Length > 0 && args[0] == "--zip64-writer-evidence")
+    return OfficeIMO.Archives.Qualification.Zip64WriterEvidence.Run(args.Skip(1).ToArray());
 if (args.Length > 0 && args[0] == "--cab-staging-failure-evidence")
     return OfficeIMO.Archives.Qualification.CabinetCopyEvidence.RunStagingFailure(args.Skip(1).ToArray());
 if (args.Length > 0 && args[0] == "--cab-copy-evidence")

@@ -2,18 +2,18 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Writes the plain 7z signature, Copy stream table and inline member properties.</summary>
+/// <summary>Writes the plain 7z signature, stream tables and inline member properties.</summary>
 internal static class SevenZipWriterHeader {
     private static readonly byte[] Signature = { 0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4 };
-    internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, uint Crc, long FileTime, int ExecuteBits);
+    internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, long PackedSize, uint Crc, long FileTime, int ExecuteBits);
 
-    internal static MemoryStream Create(IReadOnlyList<Member> members, CancellationToken token) {
+    internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method, CancellationToken token) {
         var output = new MemoryStream();
         try {
             using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
             writer.Write((byte)0x01); // Header
             Member[] packed = members.Where(member => member.Size != 0).ToArray();
-            if (packed.Length != 0) WriteStreams(writer, packed);
+            if (packed.Length != 0) WriteStreams(writer, packed, method);
             if (members.Count != 0) WriteFiles(writer, members, token);
             writer.Write((byte)0); // End
             return output;
@@ -37,13 +37,13 @@ internal static class SevenZipWriterHeader {
         writer.Write(start.GetBuffer(), 0, 20);
     }
 
-    private static void WriteStreams(BinaryWriter writer, IReadOnlyList<Member> packed) {
+    private static void WriteStreams(BinaryWriter writer, IReadOnlyList<Member> packed, SevenZipCompressionMethod method) {
         writer.Write((byte)0x04); // MainStreamsInfo
         writer.Write((byte)0x06); // PackInfo
         WriteNumber(writer, 0); // Packed data begins immediately after the signature header.
         WriteNumber(writer, packed.Count);
         writer.Write((byte)0x09); // Size
-        foreach (Member member in packed) WriteNumber(writer, member.Size);
+        foreach (Member member in packed) WriteNumber(writer, member.PackedSize);
         writer.Write((byte)0); // End PackInfo
 
         writer.Write((byte)0x07); // UnPackInfo
@@ -52,8 +52,15 @@ internal static class SevenZipWriterHeader {
         writer.Write((byte)0); // Inline folder descriptors
         for (int index = 0; index < packed.Count; index++) {
             writer.Write((byte)1); // One coder
-            writer.Write((byte)1); // One-byte method ID, one input and one output
-            writer.Write((byte)0); // Copy
+            if (method == SevenZipCompressionMethod.Lzma2) {
+                writer.Write((byte)0x21); // One-byte method ID and one property field.
+                writer.Write((byte)0x21); // LZMA2
+                WriteNumber(writer, 1);
+                writer.Write(SevenZip.Lzma2ArchiveEncoder.DictionaryProperty);
+            } else {
+                writer.Write((byte)1); // One-byte method ID, one input and one output.
+                writer.Write((byte)0); // Copy
+            }
         }
         writer.Write((byte)0x0c); // CodersUnPackSize
         foreach (Member member in packed) WriteNumber(writer, member.Size);

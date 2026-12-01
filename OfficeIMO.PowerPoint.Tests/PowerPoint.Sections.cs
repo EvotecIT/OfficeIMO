@@ -3,7 +3,9 @@ using DocumentFormat.OpenXml.Office2010.PowerPoint;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -27,7 +29,6 @@ namespace OfficeIMO.Tests {
 
                 PowerPointSectionInfo deepDive = sections.First(s => s.Name == "Deep Dive");
                 Assert.Contains(2, deepDive.SlideIndices);
-                Assert.False(presentation.IsSdkLoaded);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -41,7 +42,6 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument authored = PowerPointDocument.Create()) {
                 authored.AddSlide();
                 authored.AddSection("Real section", 0);
-                Presentation root = authored.OpenXmlDocument.PresentationPart!.Presentation;
                 var unrelated = new PresentationExtension {
                     Uri = "{F3EC6F12-A251-47E0-A79D-077002535716}"
                 };
@@ -49,14 +49,40 @@ namespace OfficeIMO.Tests {
                     Id = "{B01E31F0-FF45-49CE-A1C5-44B7843073BA}",
                     Name = "Unrelated section"
                 }));
-                root.GetFirstChild<PresentationExtensionList>()!.PrependChild(unrelated);
-                bytes = authored.ToBytes();
+                bytes = PowerPointPackageFixture.Edit(authored, package =>
+                    package.PresentationPart!.Presentation.GetFirstChild<PresentationExtensionList>()!.PrependChild(unrelated));
             }
 
             using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
             Assert.Equal("Real section", Assert.Single(reopened.GetSections()).Name);
             Assert.False(reopened.RenameSection("Unrelated section", "Changed"));
-            Assert.False(reopened.IsSdkLoaded);
+        }
+
+        [Fact]
+        public void AddingASectionPreservesCommentsInTheSectionList() {
+            using var fixture = PowerPointDocument.Create();
+            fixture.AddSlide();
+            fixture.AddSlide();
+            fixture.AddSection("First", 0);
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(fixture.ToBytes()));
+            const string main = "/ppt/presentation.xml";
+            using var part = new MemoryStream(package.ReadPartBytes(main));
+            XElement root = XElement.Load(part, LoadOptions.PreserveWhitespace);
+            XNamespace section = "http://schemas.microsoft.com/office/powerpoint/2010/main";
+            Assert.Single(root.Descendants(section + "sectionLst")).AddFirst(new XComment("section producer comment"));
+            byte[] markup = System.Text.Encoding.UTF8.GetBytes(root.ToString(SaveOptions.DisableFormatting));
+            package.ReplacePart(main, markup, markup.Length);
+            using var input = new MemoryStream();
+            package.Save(input);
+
+            using var subject = PowerPointDocument.Load(new MemoryStream(input.ToArray()));
+            subject.AddSection("Second", 1);
+            Assert.Equal(new[] { "First", "Second" }, subject.GetSections().Select(item => item.Name));
+            using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(subject.ToBytes()));
+            using var savedPart = new MemoryStream(saved.ReadPartBytes(main));
+            XElement savedRoot = XElement.Load(savedPart);
+            Assert.Contains(Assert.Single(savedRoot.Descendants(section + "sectionLst")).Nodes().OfType<XComment>(),
+                comment => comment.Value == "section producer comment");
         }
 
         [Fact]
@@ -95,24 +121,41 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void RemovingFinalSlideClearsSectionMetadata() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RemovingFinalSlideClearsSectionMetadata(bool withOpaqueExtension) {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     presentation.AddSlide();
                     presentation.AddSection("Intro", startSlideIndex: 0);
+                    if (withOpaqueExtension) {
+                        var extensions = presentation.PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "extLst");
+                        var opaque = extensions.Append(extensions.CreateElement(OfficeXmlNamespaces.PresentationML, "ext"));
+                        opaque.SetAttribute("uri", "urn:fixture:opaque-section");
+                        opaque.Append(opaque.CreateElement("http://schemas.microsoft.com/office/powerpoint/2010/main", "section", "p14"))
+                            .SetAttribute("name", "Keep me");
+                    }
 
                     presentation.RemoveSlide(0);
 
                     Assert.Empty(presentation.Slides);
                     Assert.Empty(presentation.GetSections());
-                    Assert.Empty(presentation.ValidateDocument());
+                    if (!withOpaqueExtension) Assert.Empty(presentation.ValidateDocument());
                     presentation.Save();
                 }
 
                 using PresentationDocument document = PresentationDocument.Open(filePath, false);
-                Assert.Empty(document.PresentationPart!.Presentation.Descendants<Section>());
+                using Stream stream = document.PresentationPart!.GetStream(FileMode.Open, FileAccess.Read);
+                var root = XElement.Load(stream);
+                XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+                XNamespace p14 = "http://schemas.microsoft.com/office/powerpoint/2010/main";
+                Assert.Empty(root.Descendants(p14 + "sectionLst"));
+                if (withOpaqueExtension) {
+                    XElement opaque = root.Descendants(p + "ext").Single(node => (string?)node.Attribute("uri") == "urn:fixture:opaque-section");
+                    Assert.Equal("Keep me", (string?)opaque.Element(p14 + "section")?.Attribute("name"));
+                }
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);

@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
                    PowerPointDocument.Load(sourcePath)) {
                 foreach (PowerPointImage model in presentation.Slides[0]
                              .Images) {
-                    P.Picture picture = (P.Picture)model.Element;
+                    P.Picture picture = PowerPointPackageFixture.ReadPictureMarkup(model);
                     P.NonVisualPictureDrawingProperties nonVisual = picture
                         .NonVisualPictureProperties!
                         .NonVisualPictureDrawingProperties!;
@@ -32,6 +32,7 @@ namespace OfficeIMO.Tests {
                         .GetFirstChild<A.PictureLocks>()!;
                     locks.NoSelection = true;
                     locks.NoChangeShapeType = true;
+                    PowerPointPackageFixture.WriteShapeMarkup(model, picture);
                 }
 
                 LegacyPptWritePreflightReport preflight = presentation
@@ -64,7 +65,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(editedInput);
             Assert.All(reopened.Slides[0].Images, model => {
                 P.NonVisualPictureDrawingProperties projected =
-                    ((P.Picture)model.Element).NonVisualPictureProperties!
+                    PowerPointPackageFixture.ReadPictureMarkup(model).NonVisualPictureProperties!
                     .NonVisualPictureDrawingProperties!;
                 Assert.True(projected.PreferRelativeResize);
                 Assert.True(projected.GetFirstChild<A.PictureLocks>()!

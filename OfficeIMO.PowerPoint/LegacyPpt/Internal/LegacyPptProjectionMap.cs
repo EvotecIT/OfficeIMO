@@ -213,7 +213,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             ArgumentNullException.ThrowIfNull(legacy);
             byte[] packageBytes = presentation.CapturePackageBytes();
             using LegacyPptPackageView view = LegacyPptPackageView.Open(packageBytes);
-            if (presentation.IsSdkLoaded) return Create(presentation, view, legacy);
             using PowerPointDocument reader = PowerPointDocument.OpenLegacyPptProjectionReader(packageBytes);
             return Create(reader, view, legacy);
         }

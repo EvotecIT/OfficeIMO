@@ -1,3 +1,7 @@
+using System.Text;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
@@ -9,6 +13,37 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PowerPointPdfTextFormattingTests {
+    [Fact]
+    public void TableParagraphMarkIgnoresTextInsideRunExtensions() {
+        const int drawing = OfficeXmlNamespaces.DrawingML;
+        using var source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide();
+        PowerPointTable table = slide.AddTable(1, 1, OfficeLength.Points(10), OfficeLength.Points(10),
+            OfficeLength.Points(200), OfficeLength.Points(60));
+        PowerPointTableCell cell = table.GetCell(0, 0);
+        cell.Text = string.Empty;
+        var paragraph = Assert.Single(cell.Paragraphs).Element;
+        var mark = paragraph.Child(drawing, "endParaRPr");
+        if (mark.IsNone) mark = paragraph.Append(paragraph.CreateElement(drawing, "endParaRPr"));
+        mark.SetInt32Attribute("sz", 2200);
+        var runProperties = paragraph.Child(drawing, "r").GetOrPrependChild(drawing, "rPr");
+        runProperties.SetInt32Attribute("sz", 1300);
+        var extensions = runProperties.Append(runProperties.CreateElement(drawing, "extLst"));
+        var extension = extensions.Append(extensions.CreateElement(drawing, "ext"));
+        extension.SetAttribute("uri", "urn:officeimo:test:table-text-decoy");
+        extension.Append(extension.CreateElement(drawing, "t")).SetInnerText("Extension text");
+        slide.PartRef.MarkEdited();
+
+        using var saved = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+        using PdfCore.PdfDocument pdf = saved.ConvertToPdfWithEvidence().Value;
+        var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(pdf.Blocks));
+        var item = Assert.Single(canvas.Items.OfType<PdfCore.PdfCanvasTableItem>());
+        PdfCore.PdfTextRun run = Assert.Single(Assert.Single(item.Block.Cells).Single().Runs);
+
+        Assert.Empty(run.Text);
+        Assert.Equal(22D, run.FontSize?.ToPoints());
+    }
+
     [Fact]
     public void ShapeAndRunSlideLinksResolveToTheExportedPdfPage() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
@@ -55,9 +90,9 @@ public sealed class PowerPointPdfTextFormattingTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointTextBox box = presentation.AddSlide().AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         PowerPointParagraph paragraph = box.Paragraphs[0];
-        paragraph.Paragraph.RemoveAllChildren<A.Run>();
+        paragraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
         paragraph.AddField("1", "slidenum", "{33333333-3333-3333-3333-333333333333}");
-        paragraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(new A.DefaultRunProperties { Spacing = 125 });
+        paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties { Spacing = 125 }));
         Assert.Contains(presentation.ConvertToPdfWithEvidence().Report.Diagnostics,
             diagnostic => diagnostic.Code == "powerpoint-character-spacing-approximated");
         paragraph.InlineNodes.Single().Run!.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(0);
@@ -89,13 +124,10 @@ public sealed class PowerPointPdfTextFormattingTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointTextBox box = presentation.AddSlide().AddTextBox("Inherited",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         A.DefaultRunProperties defaults = new() { Spacing = 125 };
-        if (owner == "paragraph") box.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(defaults);
-        else if (owner == "list") box.TextBody!.ListStyle!.PrependChild(new A.Level1ParagraphProperties(defaults));
+        if (owner == "paragraph") box.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
+        else if (owner == "list") box.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
         else {
-            A.Level1ParagraphProperties level = box.MasterTextStyle!.GetFirstChild<A.Level1ParagraphProperties>()
-                ?? box.MasterTextStyle.AppendChild(new A.Level1ParagraphProperties());
-            A.DefaultRunProperties master = level.GetFirstChild<A.DefaultRunProperties>() ?? level.AppendChild(new A.DefaultRunProperties());
-            master.Spacing = 125;
+            EditMasterTextDefaults(box.OwnerSlide!, master => master.Spacing = 125);
         }
         Assert.Contains(presentation.ConvertToPdfWithEvidence().Report.Diagnostics,
             diagnostic => diagnostic.Code == "powerpoint-character-spacing-approximated");
@@ -134,24 +166,25 @@ public sealed class PowerPointPdfTextFormattingTests {
         presentation.SetThemeColor(PowerPointThemeColor.Accent2, "112233");
         var slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         var map = new A.OverrideColorMapping();
-        map.SetAttributes(slide.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster.ColorMap!.GetAttributes());
+        var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
+        var baseMap = new P.ColorMap(Encoding.UTF8.GetString(master.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap").OuterXml()));
+        map.SetAttributes(baseMap.GetAttributes());
         map.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("accent1", string.Empty, "accent2"));
-        slide.SlidePart.Slide.ColorMapOverride = new P.ColorMapOverride(map);
+        PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", new P.ColorMapOverride(map));
         var table = slide.AddTable(1, 1, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(200), OfficeLength.Points(60));
         var cell = table.GetCell(0, 0);
         cell.Text = "Mapped highlight";
         var run = cell.Runs[0];
-        run.RunProperties!.RemoveAllChildren<A.SolidFill>();
-        run.RunProperties.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+        run.EditFixtureRunProperties(properties => {
+            properties.RemoveAllChildren<A.SolidFill>();
+            properties.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+        });
         var highlight = new A.Highlight(new A.SchemeColor(new A.Alpha { Val = 50000 }) { Val = A.SchemeColorValues.Accent1 });
         var defaults = new A.DefaultRunProperties(highlight);
-        if (owner == "paragraph") cell.Cell.TextBody!.Elements<A.Paragraph>().First().ParagraphProperties = new A.ParagraphProperties(defaults);
-        else if (owner == "list") cell.Cell.TextBody!.ListStyle = new A.ListStyle(new A.Level1ParagraphProperties(defaults));
+        if (owner == "paragraph") cell.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
+        else if (owner == "list") cell.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
         else {
-            var level = slide.SlidePart.SlideLayoutPart.SlideMasterPart.SlideMaster.TextStyles!.OtherStyle!
-                .GetFirstChild<A.Level1ParagraphProperties>()!;
-            var existing = level.GetFirstChild<A.DefaultRunProperties>() ?? level.AppendChild(new A.DefaultRunProperties());
-            existing.Append(highlight.CloneNode(true));
+            EditMasterTextDefaults(slide, existing => existing.Append(highlight.CloneNode(true)));
         }
         using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
         Assert.True(PowerPointSlideImageRenderer.TryCreateTableDrawing(reopened.Slides[0].Tables.Single(), out var drawing, out string? reason), reason);
@@ -244,47 +277,43 @@ public sealed class PowerPointPdfTextFormattingTests {
         table.FirstRow = true;
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = "i";
-        A.Paragraph paragraph = Assert.Single(cell.Cell.TextBody!.Elements<A.Paragraph>());
+        A.Paragraph paragraph = Assert.Single(cell.Paragraphs).ReadFixtureParagraph();
         paragraph.ParagraphProperties = new A.ParagraphProperties(
             new A.DefaultRunProperties {
                 Bold = true,
                 Underline = A.TextUnderlineValues.Wavy,
                 Capital = A.TextCapsValues.All
             });
-        cell.Cell.TextBody.ListStyle!.PrependChild(new A.DefaultParagraphProperties(
-            new A.DefaultRunProperties { Language = "tr-TR" }));
-        cell.Cell.TextBody.ListStyle!.Append(new A.Level1ParagraphProperties(
-            new A.DefaultRunProperties {
-                Strike = A.TextStrikeValues.DoubleStrike,
-                Baseline = 30000
-            }));
-        P.OtherStyle otherStyle = cell.SlidePart!.SlideLayoutPart!.SlideMasterPart!
-            .SlideMaster!.TextStyles!.OtherStyle!;
-        A.Level1ParagraphProperties themeLevel = otherStyle.GetFirstChild<A.Level1ParagraphProperties>()
-            ?? otherStyle.AppendChild(new A.Level1ParagraphProperties());
-        A.DefaultRunProperties themeDefaults = themeLevel.GetFirstChild<A.DefaultRunProperties>()
-            ?? themeLevel.AppendChild(new A.DefaultRunProperties());
-        themeDefaults.Italic = true;
-        themeDefaults.FontSize = 1800;
-        // Replace the inherited choices instead of adding duplicate font/fill elements.
-        themeDefaults.RemoveAllChildren<A.LatinFont>();
-        themeDefaults.RemoveAllChildren<A.SolidFill>();
-        themeDefaults.Append(new A.LatinFont { Typeface = "+mn-lt" });
-        themeDefaults.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+        cell.AppendFixtureTextStyle(new A.DefaultParagraphProperties(new A.DefaultRunProperties { Language = "tr-TR" }));
+        var listDefaults = new A.DefaultRunProperties { Strike = A.TextStrikeValues.DoubleStrike, Baseline = 30000 };
+        EditMasterTextDefaults(cell.Table.OwnerSlide!, themeDefaults => {
+            themeDefaults.Italic = true;
+            themeDefaults.FontSize = 1800;
+            // Replace the inherited choices instead of adding duplicate font/fill elements.
+            themeDefaults.RemoveAllChildren<A.LatinFont>();
+            themeDefaults.RemoveAllChildren<A.SolidFill>();
+            themeDefaults.Append(new A.LatinFont { Typeface = "+mn-lt" });
+            themeDefaults.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
+        });
         if (colorSource == "paragraph") {
             paragraph.ParagraphProperties.GetFirstChild<A.DefaultRunProperties>()!.Append(
                 new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
         } else if (colorSource == "list") {
-            cell.Cell.TextBody.ListStyle.GetFirstChild<A.Level1ParagraphProperties>()!
-                .GetFirstChild<A.DefaultRunProperties>()!.Append(
+            listDefaults.Append(
                     new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
         }
-        A.ThemeElements theme = cell.SlidePart.SlideLayoutPart.SlideMasterPart.ThemePart!.Theme!.ThemeElements!;
-        theme.FontScheme!.MinorFont!.LatinFont!.Typeface = "Theme Minor";
-        cell.SlidePart.SlideLayoutPart.SlideMasterPart.SlideMaster!.ColorMap!.Accent1 = A.ColorSchemeIndexValues.Accent2;
-        A.Accent2Color accent = theme.ColorScheme!.GetFirstChild<A.Accent2Color>()!;
-        accent.RemoveAllChildren();
-        accent.Append(new A.RgbColorModelHex { Val = "123456" });
+        cell.AppendFixtureTextStyle(new A.Level1ParagraphProperties(listDefaults));
+        const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+        PowerPointPartRef master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(cell.Table.OwnerSlide!));
+        master.Root.Child(p, "clrMap").SetAttribute("accent1", "accent2");
+        master.MarkEdited();
+        PowerPointPartRef theme = master.RelatedPart(PowerPointPartRef.ThemeRelationshipType);
+        OfficeXmlNode elements = theme.Root.Child(a, "themeElements");
+        elements.Child(a, "fontScheme").Child(a, "minorFont").Child(a, "latin").SetAttribute("typeface", "Theme Minor");
+        OfficeXmlNode accent = elements.Child(a, "clrScheme").Child(a, "accent2");
+        while (accent.FirstChild.Exists) accent.FirstChild.Remove();
+        accent.Append(PowerPointPackageFixture.ReadNode(new A.RgbColorModelHex { Val = "123456" }));
+        theme.MarkEdited();
         Assert.Single(paragraph.Elements<A.Run>()).RunProperties = new A.RunProperties();
         A.EndParagraphRunProperties? end = paragraph.GetFirstChild<A.EndParagraphRunProperties>();
         var field = new A.Field(new A.RunProperties(), new A.Text("i")) {
@@ -293,6 +322,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         };
         if (end != null) paragraph.InsertBefore(field, end);
         else paragraph.Append(field);
+        cell.SetFixtureCellParagraphs(paragraph);
 
         PdfCore.PdfDocument document = presentation.ConvertToPdfWithEvidence().Value;
         var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(document.Blocks));
@@ -321,30 +351,27 @@ public sealed class PowerPointPdfTextFormattingTests {
             new MemoryStream(), new PowerPointCreateOptions());
         PowerPointTextBox textBox = presentation.AddSlide()
             .AddTextBox("i",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(60));
-        A.Paragraph paragraph = Assert.Single(textBox.TextBody!.Elements<A.Paragraph>());
-        paragraph.ParagraphProperties = new A.ParagraphProperties(
+        PowerPointParagraph paragraph = Assert.Single(textBox.Paragraphs);
+        paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
             new A.DefaultRunProperties {
                 Bold = true,
                 Underline = A.TextUnderlineValues.Wavy,
                 Capital = A.TextCapsValues.All
-            });
-        textBox.TextBody.ListStyle!.PrependChild(new A.DefaultParagraphProperties(
+            }));
+        textBox.AppendFixtureTextStyle(new A.DefaultParagraphProperties(
             new A.DefaultRunProperties { Language = "tr-TR" }));
-        textBox.TextBody.ListStyle.Append(new A.Level1ParagraphProperties(
+        textBox.AppendFixtureTextStyle(new A.Level1ParagraphProperties(
             new A.DefaultRunProperties {
                 Strike = A.TextStrikeValues.DoubleStrike,
                 Baseline = 30000
             }));
-        P.OtherStyle otherStyle = Assert.IsType<P.OtherStyle>(textBox.MasterTextStyle);
-        A.Level1ParagraphProperties masterLevel = otherStyle.GetFirstChild<A.Level1ParagraphProperties>()
-            ?? otherStyle.AppendChild(new A.Level1ParagraphProperties());
-        A.DefaultRunProperties masterDefaults = masterLevel.GetFirstChild<A.DefaultRunProperties>()
-            ?? masterLevel.AppendChild(new A.DefaultRunProperties());
-        masterDefaults.Italic = true;
-        masterDefaults.FontSize = 1800;
-        masterDefaults.RemoveAllChildren<A.LatinFont>();
-        masterDefaults.Append(new A.LatinFont { Typeface = "Aptos" });
-        Assert.Single(paragraph.Elements<A.Run>()).RunProperties = new A.RunProperties();
+        EditMasterTextDefaults(textBox.OwnerSlide!, masterDefaults => {
+            masterDefaults.Italic = true;
+            masterDefaults.FontSize = 1800;
+            masterDefaults.RemoveAllChildren<A.LatinFont>();
+            masterDefaults.Append(new A.LatinFont { Typeface = "Aptos" });
+        });
+        Assert.Single(paragraph.Runs).SetFixtureRunProperties(new A.RunProperties());
         textBox.Paragraphs[0].AddField("i", "slidenum", "{33333333-3333-3333-3333-333333333333}");
 
         PdfCore.PdfDocument document = presentation.ConvertToPdfWithEvidence().Value;
@@ -377,15 +404,11 @@ public sealed class PowerPointPdfTextFormattingTests {
         if (!useTableStyle) table.StyleId = null;
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = "Run";
-        A.Paragraph paragraph = Assert.Single(cell.Cell.TextBody!.Elements<A.Paragraph>());
-        P.OtherStyle otherStyle = cell.SlidePart!.SlideLayoutPart!.SlideMasterPart!
-            .SlideMaster!.TextStyles!.OtherStyle!;
-        A.Level1ParagraphProperties level = otherStyle.GetFirstChild<A.Level1ParagraphProperties>()
-            ?? otherStyle.AppendChild(new A.Level1ParagraphProperties());
-        A.DefaultRunProperties defaults = level.GetFirstChild<A.DefaultRunProperties>()
-            ?? level.AppendChild(new A.DefaultRunProperties());
-        defaults.RemoveAllChildren<A.LatinFont>();
-        defaults.Append(new A.LatinFont { Typeface = inheritedFamily });
+        A.Paragraph paragraph = Assert.Single(cell.Paragraphs).ReadFixtureParagraph();
+        EditMasterTextDefaults(cell.Table.OwnerSlide!, defaults => {
+            defaults.RemoveAllChildren<A.LatinFont>();
+            defaults.Append(new A.LatinFont { Typeface = inheritedFamily });
+        });
         var field = new A.Field(
             new A.RunProperties(new A.LatinFont { Typeface = fieldFamily }),
             new A.Text("Field")) {
@@ -395,6 +418,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         A.EndParagraphRunProperties? end = paragraph.GetFirstChild<A.EndParagraphRunProperties>();
         if (end != null) paragraph.InsertBefore(field, end);
         else paragraph.Append(field);
+        cell.SetFixtureCellParagraphs(paragraph);
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(
             new PowerPointPdfExportOptions {
@@ -408,6 +432,22 @@ public sealed class PowerPointPdfTextFormattingTests {
         Assert.Contains(result.Warnings, warning => warning.Code == "font-family-substitution"
             && warning.Details.TryGetValue("fontFamily", out string? family) && family == fieldFamily);
     }
+    private static void EditMasterTextDefaults(PowerPointSlide slide, Action<A.DefaultRunProperties> edit) {
+        const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+        PowerPointPartRef master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
+        OfficeXmlNode style = master.Root.Child(p, "txStyles").Child(p, "otherStyle");
+        OfficeXmlNode level = style.Child(a, "lvl1pPr");
+        if (level.IsNone) level = style.Append(style.CreateElement(a, "lvl1pPr"));
+        OfficeXmlNode previous = level.Child(a, "defRPr");
+        A.DefaultRunProperties properties = previous.Exists
+            ? new A.DefaultRunProperties(Encoding.UTF8.GetString(previous.OuterXml()))
+            : new A.DefaultRunProperties();
+        edit(properties);
+        level.InsertBefore(PowerPointPackageFixture.ReadNode(properties), previous);
+        previous.Remove();
+        master.MarkEdited();
+    }
+
     internal static System.Collections.Generic.IEnumerable<OfficeRichTextRun> GetDrawingTextRuns(PdfCore.PdfCanvasBlock canvas) {
         foreach (OfficeDrawingElement element in canvas.Items.OfType<PdfCore.PdfCanvasDrawingItem>().SelectMany(item => item.Block.Drawing.Elements)) {
             if (element is OfficeDrawingRichText rich) {

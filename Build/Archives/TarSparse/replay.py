@@ -329,7 +329,9 @@ def map_controls(replay):
     replay.hand('hand-1.0-fully-sparse-empty-map.tar', '1.0', logical, [], b'')
     replay.hand('hand-0.0-fully-sparse-empty-map.tar', '0.0', logical, [], b'')
     replay.hand('hand-0.1-fully-sparse-empty-map.tar', '0.1', logical, [], b'')
-    for label, map_data in [('overflow-64-bit-value', b'1\n9223372036854775808\n0\n'),
+    # Keep the valid extents and packed body. This decimal is exactly 3 + 2**64.
+    overflow_map = body_map(regions).replace(b'\n3\n', b'\n18446744073709551619\n', 1)
+    for label, map_data in [('overflow-64-bit-value', overflow_map),
                             ('huge-count', b'9223372036854775807\n'), ('unterminated-unbounded-decimal', b'9' * 511)]:
         replay.hand(f'hand-1.0-{label}.tar', '1.0', logical, regions, raw, map_bytes=map_data, oracle=False)
 

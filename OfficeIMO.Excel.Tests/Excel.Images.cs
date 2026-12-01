@@ -298,12 +298,12 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
 
             using ExcelDocument document = ExcelDocument.Create(filePath);
-            SetDefaultWorkbookFont(document._spreadSheetDocument, "Consolas", 11);
+            SetDefaultWorkbookFont(document.OpenXmlDocument, "Consolas", 11);
             ExcelSheet sheet = document.AddSheet("Images");
 
             ExcelImage image = sheet.AddImage("A1:B1", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "FontSizedRange" });
             double regularWidth = image.Width.ToPixels();
-            SetDefaultWorkbookFont(document._spreadSheetDocument, "Consolas", 44);
+            SetDefaultWorkbookFont(document.OpenXmlDocument, "Consolas", 44);
             ExcelImage large = sheet.AddImage("A2:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "LargeFontSizedRange" });
             OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamilyForText("Consolas", OfficeFontStyle.Regular, "0123456789", out _);
             if (font?.MatchesFamilyName("Consolas") == true) {

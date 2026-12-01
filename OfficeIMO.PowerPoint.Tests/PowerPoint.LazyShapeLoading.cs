@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -23,27 +24,28 @@ namespace OfficeIMO.PowerPoint.Tests {
             using var presentation = PowerPointDocument.Load(
                 new MemoryStream(source, writable: false));
             Assert.All(presentation.Slides,
-                slide => Assert.False(slide.SlidePart.IsRootElementLoaded));
+                slide => Assert.False(HasLoadedSlideXml(slide)));
 
             Assert.Single(presentation.Slides[0].Shapes);
-            Assert.True(presentation.Slides[0].SlidePart.IsRootElementLoaded);
-            Assert.False(presentation.Slides[1].SlidePart.IsRootElementLoaded);
-            Assert.False(presentation.Slides[2].SlidePart.IsRootElementLoaded);
+            Assert.True(HasLoadedSlideXml(presentation.Slides[0]));
+            Assert.False(HasLoadedSlideXml(presentation.Slides[1]));
+            Assert.False(HasLoadedSlideXml(presentation.Slides[2]));
 
             presentation.Slides[1].AddTextBox("Reviewed",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(60),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(30));
             Assert.Equal(2, presentation.Slides[1].Shapes.Count);
-            Assert.False(presentation.Slides[2].SlidePart.IsRootElementLoaded);
+            Assert.False(HasLoadedSlideXml(presentation.Slides[2]));
 
             using var output = new MemoryStream();
             presentation.Save(output);
             Assert.Equal("1", presentation.ApplicationProperties.HiddenSlides);
-            Assert.False(presentation.Slides[2].SlidePart.IsRootElementLoaded);
+            Assert.False(HasLoadedSlideXml(presentation.Slides[2]));
             output.Position = 0;
             using var reopened = PowerPointDocument.Load(output);
             Assert.Equal(new[] { 1, 2, 1 },
                 reopened.Slides.Select(slide => slide.Shapes.Count));
             Assert.True(reopened.Slides[2].Hidden);
-            Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
+            using var validated = PresentationDocument.Open(new MemoryStream(output.ToArray(), writable: false), false);
+            Assert.Empty(new OpenXmlValidator().Validate(validated));
         }
 
         [Fact]
@@ -72,10 +74,10 @@ namespace OfficeIMO.PowerPoint.Tests {
 
             legacy.Position = 0;
             using var presentation = PowerPointDocument.Load(legacy);
-            Assert.False(presentation.Slides[0].SlidePart.IsRootElementLoaded);
+            Assert.False(HasLoadedSlideXml(presentation.Slides[0]));
             using var output = new MemoryStream();
             presentation.Save(output);
-            Assert.True(presentation.Slides[0].SlidePart.IsRootElementLoaded);
+            Assert.True(HasLoadedSlideXml(presentation.Slides[0]));
 
             output.Position = 0;
             using var reopened = PresentationDocument.Open(output, false);
@@ -88,9 +90,10 @@ namespace OfficeIMO.PowerPoint.Tests {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void MetadataSaveHonorsConfiguredLimitForUnloadedSlide(bool commentAfterRoot) {
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void MetadataSaveHonorsConfiguredLimitForUnloadedSlide(bool commentAfterRoot, bool withinCharacterLimit) {
             byte[] source;
             using (var created = PowerPointDocument.Create(new MemoryStream())) {
                 created.AddSlide();
@@ -104,7 +107,8 @@ namespace OfficeIMO.PowerPoint.Tests {
                        new OpenSettings { AutoSave = false })) {
                 SlidePart slidePart = package.PresentationPart!.SlideParts.Single();
                 string slideXml = slidePart.Slide!.OuterXml;
-                string comment = "<!--" + new string('x', 1_100_000) + "-->";
+                string content = withinCharacterLimit ? new string('é', 600_000) : new string('x', 1_100_000);
+                string comment = "<!--" + content + "-->";
                 string xml = commentAfterRoot
                     ? slideXml.Insert(slideXml.IndexOf('>') + 1, comment)
                     : comment + slideXml;
@@ -117,8 +121,30 @@ namespace OfficeIMO.PowerPoint.Tests {
                 new PowerPointLoadOptions {
                     OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1_048_576 }
                 });
-            Assert.False(loaded.Slides[0].SlidePart.IsRootElementLoaded);
-            Assert.Throws<System.Xml.XmlException>(() => loaded.ToBytes());
+            Assert.False(HasLoadedSlideXml(loaded.Slides[0]));
+            if (withinCharacterLimit) Assert.NotEmpty(loaded.ToBytes());
+            else Assert.Throws<System.Xml.XmlException>(() => loaded.ToBytes());
         }
+
+        [Fact]
+        public void RejectsUnexpectedSlideRootsWithoutOpeningTheSdk() {
+            const string partName = "/ppt/slides/slide1.xml";
+            using var authored = PowerPointDocument.Create();
+            authored.AddSlide().AddTextBox("Slide");
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(authored.ToBytes(), writable: false));
+            byte[] markup = Encoding.UTF8.GetBytes(
+                "<p:cSld xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"/>");
+            package.ReplacePart(partName, markup, markup.Length);
+            using var fixture = new MemoryStream();
+            package.Save(fixture);
+            fixture.Position = 0;
+            using var presentation = PowerPointDocument.Load(fixture);
+            PowerPointSlide slide = Assert.Single(presentation.Slides);
+
+            Assert.Throws<InvalidDataException>(() => _ = slide.Shapes);
+        }
+
+        private static bool HasLoadedSlideXml(PowerPointSlide slide) =>
+            slide.OwnerDocument!.ReadablePackage!.GetParsedXml(slide.PackagePartName!) != null;
     }
 }

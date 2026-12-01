@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        private static bool HasOnlyPackageClassicTiming(OfficeXmlNode timing, IReadOnlyList<PowerPointClassicAnimation> animations) {
+        private static bool HasOnlyClassicTiming(OfficeXmlNode timing, IReadOnlyList<PowerPointClassicAnimation> animations) {
             if (timing.IsNone) return animations.Count == 0;
             if (animations.Count == 0 || !HasSafeClassicTimingChildren(timing)) return false;
 

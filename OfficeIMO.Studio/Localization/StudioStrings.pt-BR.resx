@@ -5415,7 +5415,7 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
     <value>Nenhuma fatura selecionada</value>
   </data>
   <data name="Assembly.Status.Ready" xml:space="preserve">
-    <value>Adicione documentos, imagens, pastas ou ZIPs na ordem desejada.</value>
+    <value>Adicione documentos, imagens, pastas ou arquivos compactados na ordem desejada.</value>
   </data>
   <data name="Assembly.Summary.Empty" xml:space="preserve">
     <value>Nenhuma montagem executada ainda</value>

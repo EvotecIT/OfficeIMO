@@ -34,9 +34,10 @@ internal sealed partial class MsiPackageReader {
             int index = Array.FindIndex(schema, field => string.Equals(field.Name, requiredColumns[column], StringComparison.Ordinal));
             if (index < 0 || schema[index].Kind == '?' || schema[index].Kind == 'b')
                 throw new InvalidDataException("Required MSI table column is absent or unsupported: " + name + "." + requiredColumns[column]);
-            char expected = requiredColumns[column] == "FileSize" ? 'I'
+            char expected = requiredColumns[column] is "FileSize" or "ExtendedType" ? 'I'
                 : requiredColumns[column] == "Attributes" || requiredColumns[column] == "DiskId"
-                    || requiredColumns[column] == "Sequence" || requiredColumns[column] == "LastSequence" ? 'i' : 's';
+                    || requiredColumns[column] == "Sequence" || requiredColumns[column] == "LastSequence"
+                    || (name == "CustomAction" && requiredColumns[column] == "Type") ? 'i' : 's';
             // Large packages may widen both sequence fields from i2 to i4.
             bool wideSequence = (name == "File" && requiredColumns[column] == "Sequence"
                 || name == "Media" && requiredColumns[column] == "LastSequence") && schema[index].Kind == 'I';

@@ -159,6 +159,37 @@ public sealed class TarArchiveTests {
     }
 
     [Fact]
+    public void SparseInspectionCanDeferLogicalSizeUntilAStagedSelection() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTarSparse",
+            "hand-0.1-fully-sparse-empty-map.tar");
+        using Stream source = File.OpenRead(path);
+        var options = new ArchiveInspectionOptions { MaxEntryBytes = 1 };
+        var strict = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, options));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), strict.LimitName);
+
+        options.DeferTarEntrySizeLimitUntilRead = true;
+        using var inspection = ArchiveInspector.Open(source, options);
+        var member = Assert.Single(inspection.Entries, entry => entry.Length == 8193);
+        var staged = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            inspection.ReadMembersToTemporaryStorage(new[] { member.Ordinal }, 8193));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), staged.LimitName);
+        Assert.Equal(0, inspection.ResourceUsage.SelectedBytes);
+    }
+
+    [Fact]
+    public void SparsePaxLegacyMapHonorsLocalVersionDeletions() {
+        byte[] global = Encoding.ASCII.GetBytes("22 GNU.sparse.major=1\n22 GNU.sparse.minor=0\n25 GNU.sparse.realsize=8\n");
+        byte[] local = Encoding.ASCII.GetBytes("21 GNU.sparse.major=\n21 GNU.sparse.minor=\n24 GNU.sparse.realsize=\n"
+            + "21 GNU.sparse.size=8\n26 GNU.sparse.numblocks=1\n23 GNU.sparse.offset=3\n25 GNU.sparse.numbytes=2\n");
+        byte[] body = { 0x41, 0x42 };
+        byte[] tar = Build((TarHeader("global", 'g', global.Length), global),
+            (TarHeader("local", 'x', local.Length), local), (TarHeader("data.bin", '0', body.Length), body));
+        var file = Assert.Single(ArchiveReader.ReadTar(tar));
+        Assert.Equal("data.bin", file.RelativePath);
+        Assert.Equal(new byte[] { 0, 0, 0, 0x41, 0x42, 0, 0, 0 }, file.Data);
+    }
+
+    [Fact]
     public void SparsePaxVersionOneHonorsALocalLegacySizeDeletion() {
         byte[] global = Encoding.ASCII.GetBytes("24 GNU.sparse.size=4096\n");
         const string versionOne = "22 GNU.sparse.major=1\n22 GNU.sparse.minor=0\n"
@@ -379,6 +410,33 @@ public sealed class TarArchiveTests {
             new ArchiveExtractionOptions { IncludeFile = name => !name.Contains("link") });
         Assert.Equal(format, result.Format);
         Assert.Equal(files.Count, result.Files.Count);
+    }
+
+    [Fact]
+    public void GnuIncrementalDirectoryAndNegativeBase256TimeRetainTheirMeaning() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTar", "gnu-incremental.tar");
+        using var source = File.OpenRead(path);
+        var records = ArchiveReader.ListTar(source);
+        var directory = Assert.Single(records, entry => entry.Kind == ArchiveEntryKind.Directory);
+        Assert.Equal("docs", directory.Name);
+        Assert.All(records, entry => Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(-1), entry.LastWriteTime));
+        Assert.Equal(new[] { "docs/hello.txt", "docs/zażółć.txt" },
+            records.Where(entry => entry.Kind == ArchiveEntryKind.File).Select(entry => entry.Name));
+    }
+
+    [Theory]
+    [InlineData("gnu-ustar.tar", "docs/hello.txt", "Hello from an independent TAR producer.\n", 0)]
+    [InlineData("windows-tar-ustar.tar", "docs/hello.txt", "Hello from an independent TAR producer.\n", 0)]
+    [InlineData("gnu-pax.tar", "docs/zażółć.txt", "Polish filename.\n", 123)]
+    public void NativeTarProducerPreservesPathPayloadAndTimestamp(string fixture, string name, string expected, int milliseconds) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTar", fixture);
+        using var archive = ArchiveInspector.Open(path);
+        Assert.Equal(name, Assert.Single(archive.GetPortablePaths()));
+        using var source = File.OpenRead(path);
+        var entry = Assert.Single(ArchiveReader.ListTar(source));
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1704164645).AddMilliseconds(milliseconds), entry.LastWriteTime);
+        using var content = new StreamReader(archive.OpenRead(0), Encoding.UTF8);
+        Assert.Equal(expected, content.ReadToEnd());
     }
 
     [Fact]

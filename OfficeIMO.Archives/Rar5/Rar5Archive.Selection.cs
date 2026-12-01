@@ -10,7 +10,9 @@ internal sealed partial class Rar5Archive {
             token.ThrowIfCancellationRequested();
             selected.Add(ordinal);
             Member member = _members[ordinal];
+            _limits.CheckEntry(member.Fields.Size);
             ArchiveLimits.Add(ref selectedBytes, member.Fields.Size, long.MaxValue, "MaxSelectedBytes");
+            // The read applies the per-entry cap to its selection. Required predecessors still decode and verify under aggregate limits.
             for (Member? next = member; next != null && required.Add(next.Ordinal); next = next.SolidPrevious)
                 token.ThrowIfCancellationRequested();
         }

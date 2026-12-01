@@ -10,7 +10,7 @@ d44fd70de0e651e9c9c30f21c066322e77c62bce59701d8d1b8a491cea89b4a4  hand-0.1-pax-s
 d496d5fd05ee539634b2d033f019c34edb73785ea697f2ffed9a230b02145162  hand-0.1-repeated-inconsistent-map.tar
 567546340faeeab343318d84ff248d588b235d5302dbda687267ce6c5027d7ae  hand-1.0-leading-zero-number.tar
 edaee344531ad01ff33be0b30b08b4d6fc61562d8f607483b4616874345b3ced  hand-1.0-nonzero-map-padding.tar
-b77ec0541a0ba19e29faac8a16a92ff216aa1a15c78cb6738c7040435c8db427  hand-1.0-overflow-64-bit-value.tar
+0de5a065841943e0b38df296f40df6a279c6601c975d8f30677d32596c90decb  hand-1.0-overflow-64-bit-value.tar
 6317170713e3c51d4651be5b2a98ee45192dbda981e11dcd9d812c0912aeca38  hand-1.0-overlap.tar
 9225461811e24cb9fbf987b8b46e22e74ea9f66cd3bb36764bf45e8e1d6f5ea2  hand-1.0-path-before-sparse-name.tar
 f900b423a8e0254cdbfd174fba869bfd05b2764328cf16a5fce7ae723953fc31  hand-1.0-path-conflict.tar

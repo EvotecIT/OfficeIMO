@@ -22,7 +22,6 @@ public class PowerPointTextBoxWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
             presentation.Slides[0].TextBoxes.Single().Text = "Replaced";
-            Assert.False(presentation.IsSdkLoaded);
             saved = presentation.ToBytes();
         }
 
@@ -61,13 +60,8 @@ public class PowerPointTextBoxWithoutSdkTests {
         PowerPointTextBox box = presentation.Slides[0].TextBoxes.Single();
 
         PowerPointParagraph paragraph = box.AddParagraph("First", configure: added => added.Text = "Second", run: run => run.Bold = true);
-        PowerPointParagraph opened = box.AddParagraph("Third", configure: added => {
-            added.Text = "Fourth";
-            _ = presentation.OpenXmlDocument;
-        }, run: run => run.Bold = true);
-
-        Assert.Contains(paragraph.Runs, run => run.Bold);
-        Assert.Contains(opened.Runs, run => run.Bold);
+        Assert.Equal("SecondFirst", paragraph.Text);
+        Assert.Contains(paragraph.Runs, run => run.Text == "First" && run.Bold);
     }
 
     private static byte[] CreateDeck() {

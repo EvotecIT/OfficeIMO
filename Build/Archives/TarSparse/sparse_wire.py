@@ -84,6 +84,8 @@ def headers(raw, *, use_pax_size=True):
         kind = block[156:157]
         physical = octal(block[124:136])
         size = int(dict(pending).get('size', physical)) if use_pax_size and kind in (b'0', b'\0') else physical
+        if size < 0:
+            raise ValueError("A TAR fixture has a negative effective body size")
         body = start + BLOCK
         assert body + padded(size) <= len(raw)
         entry = dict(offset=start, name=get_name(block), type=kind, physical=physical,

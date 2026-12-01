@@ -10,6 +10,9 @@ import subprocess
 import zlib
 from pathlib import Path
 
+if not __debug__:
+    raise SystemExit("The fixture replay requires validation assertions to be enabled.")
+
 ROOT = Path(__file__).resolve().parent
 FIXTURES = ROOT / "fixtures"
 Z_DEFAULT = "7zz"
@@ -128,7 +131,7 @@ def inspect(archive):
 
 
 def xz_encoded(xz, kind, original, start=0, *opts, log=True):
-    return run([xz, "-c", "-T1", f"--{kind}=start={start}", "--lzma2=dict=4KiB", *opts], original, log=log).stdout
+    return run([xz, "-c", "-T1", "--check=crc64", f"--{kind}=start={start}", "--lzma2=dict=4KiB", *opts], original, log=log).stdout
 
 
 def xz_vli(data, pos):

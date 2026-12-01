@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -1663,14 +1664,14 @@ namespace OfficeIMO.Tests {
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
-            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(new X.DifferentialFormat(
+            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OfficeXmlNode.FromSdk(new X.DifferentialFormat(
                 new X.Font(
                     new X.Bold(),
                     new X.Italic(),
                     new X.Underline(),
                     new X.FontSize { Val = 18D },
                     new X.FontName { Val = "Aptos Display" },
-                    new X.Color { Rgb = "FFFF0000" })));
+                    new X.Color { Rgb = "FFFF0000" }))));
             sheet.SetLastConditionalFormattingRuleDifferentialFormatId(differentialFormatId);
 
             ExcelRange range = sheet.Range("A1:A3");
@@ -1715,12 +1716,12 @@ namespace OfficeIMO.Tests {
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
-            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(new X.DifferentialFormat(
+            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OfficeXmlNode.FromSdk(new X.DifferentialFormat(
                 new X.Border(
                     new X.LeftBorder(new X.Color { Rgb = "FFFF0000" }) { Style = X.BorderStyleValues.Thick },
                     new X.RightBorder(new X.Color { Rgb = "FFFF0000" }) { Style = X.BorderStyleValues.Thick },
                     new X.TopBorder(new X.Color { Rgb = "FFFF0000" }) { Style = X.BorderStyleValues.Thick },
-                    new X.BottomBorder(new X.Color { Rgb = "FFFF0000" }) { Style = X.BorderStyleValues.Thick })));
+                    new X.BottomBorder(new X.Color { Rgb = "FFFF0000" }) { Style = X.BorderStyleValues.Thick }))));
             sheet.SetLastConditionalFormattingRuleDifferentialFormatId(differentialFormatId);
 
             var options = new ExcelImageExportOptions { ShowGridlines = false };
@@ -1768,8 +1769,8 @@ namespace OfficeIMO.Tests {
             italic.SetAttribute(new OpenXmlAttribute("val", string.Empty, "0"));
             var underline = new X.Underline();
             underline.SetAttribute(new OpenXmlAttribute("val", string.Empty, "0"));
-            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(new X.DifferentialFormat(
-                new X.Font(bold, italic, underline, new X.Color { Rgb = "FFFF0000" })));
+            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OfficeXmlNode.FromSdk(new X.DifferentialFormat(
+                new X.Font(bold, italic, underline, new X.Color { Rgb = "FFFF0000" }))));
             sheet.SetLastConditionalFormattingRuleDifferentialFormatId(differentialFormatId);
 
             ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules("A1:A1"));
@@ -1792,8 +1793,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue(20);
             sheet.Range("A1:A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
 
-            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(new X.DifferentialFormat(
-                new X.Font(new X.Underline { Val = X.UnderlineValues.None })));
+            uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OfficeXmlNode.FromSdk(new X.DifferentialFormat(
+                new X.Font(new X.Underline { Val = X.UnderlineValues.None }))));
             sheet.SetLastConditionalFormattingRuleDifferentialFormatId(differentialFormatId);
 
             ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules("A1:A1"));
@@ -5224,7 +5225,7 @@ namespace OfficeIMO.Tests {
 
         private static void ApplyThemeBackedCellStyle(ExcelDocument document, ExcelSheet sheet) {
             document.EnsureWorkbookThemeAndStyles();
-            WorkbookPart workbookPart = document.WorkbookPartRoot;
+            WorkbookPart workbookPart = document.OpenXmlDocument.WorkbookPart!;
             Stylesheet stylesheet = workbookPart.WorkbookStylesPart!.Stylesheet!;
 
             Fonts fonts = stylesheet.Fonts ??= new Fonts();
@@ -5274,7 +5275,7 @@ namespace OfficeIMO.Tests {
 
         private static void ApplyCellTextIndentStyle(ExcelDocument document, ExcelSheet sheet, string cellReference, uint indent) {
             document.EnsureWorkbookThemeAndStyles();
-            WorkbookPart workbookPart = document.WorkbookPartRoot;
+            WorkbookPart workbookPart = document.OpenXmlDocument.WorkbookPart!;
             Stylesheet stylesheet = workbookPart.WorkbookStylesPart!.Stylesheet!;
             CellFormats formats = stylesheet.CellFormats ??= new CellFormats(new CellFormat());
             uint styleIndex = (uint)formats.Elements<CellFormat>().Count();
@@ -5300,7 +5301,7 @@ namespace OfficeIMO.Tests {
 
         private static void ApplyBuiltInNumberFormatId(ExcelDocument document, ExcelSheet sheet, string cellReference, uint numberFormatId) {
             document.EnsureWorkbookThemeAndStyles();
-            WorkbookPart workbookPart = document.WorkbookPartRoot;
+            WorkbookPart workbookPart = document.OpenXmlDocument.WorkbookPart!;
             Stylesheet stylesheet = workbookPart.WorkbookStylesPart!.Stylesheet!;
             CellFormats formats = stylesheet.CellFormats ??= new CellFormats(new CellFormat());
             uint styleIndex = (uint)formats.Elements<CellFormat>().Count();

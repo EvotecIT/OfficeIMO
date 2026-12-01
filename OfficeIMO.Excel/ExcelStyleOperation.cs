@@ -13,31 +13,39 @@ namespace OfficeIMO.Excel {
         private const int CacheLimit = 4096;
         private static int _cached;
 
-        private ExcelStyleOperation(ExcelStyleOperationKind kind) => Kind = kind;
+        internal ExcelStyleOperation(StyleKey derivationKey, object? source = null) {
+            DerivationKey = derivationKey;
+            Source = source;
+        }
 
-        internal ExcelStyleOperationKind Kind { get; }
-        internal bool Flag { get; private set; }
+        internal ExcelStyleOperationKind Kind => DerivationKey.Kind;
+        internal bool Flag => DerivationKey.Flag;
         /// <summary>A token or text argument: an underline or alignment token, a font name or a number format.</summary>
-        internal string? Text { get; private set; }
-        internal double Number { get; private set; }
-        internal ExcelStyleColor? Color { get; private set; }
-        internal ExcelCellBorders Borders { get; private set; }
+        internal string? Text => DerivationKey.Text;
+        internal double Number => DerivationKey.Number;
+        internal ExcelStyleColor? Color => DerivationKey.ColorAttribute is string attribute
+            ? new ExcelStyleColor(attribute, DerivationKey.ColorValue!) : null;
+        internal ExcelCellBorders Borders => DerivationKey.Borders;
         /// <summary>The argument the caller passed, for applying the change through the model when the package opens.</summary>
-        private object? Source { get; set; }
+        private object? Source { get; }
 
         /// <summary>The automatic date format a date value takes.</summary>
-        internal static readonly ExcelStyleOperation Date = new(ExcelStyleOperationKind.Date);
+        internal static readonly ExcelStyleOperation Date = new(new StyleKey(ExcelStyleOperationKind.Date, false, null, 0D, null, null, ExcelCellBorders.None));
 
-        // The caller's argument is part of the key: a theme-role color and a literal one can resolve to the same ARGB and
-        // still replay differently through the model.
-        private readonly record struct Key(ExcelStyleOperationKind Kind, bool Flag, string? Text, double Number, string? ColorAttribute,
-            string? ColorValue, ExcelCellBorders Borders, object? Source);
+        /// <summary>The arguments that affect stylesheet derivation, regardless of how the model replays the operation.</summary>
+        internal StyleKey DerivationKey { get; }
+
+        internal readonly record struct StyleKey(ExcelStyleOperationKind Kind, bool Flag, string? Text, double Number,
+            string? ColorAttribute, string? ColorValue, ExcelCellBorders Borders);
+
+        // A theme-role color and a literal can resolve to the same ARGB and still replay differently through the model.
+        private readonly record struct Key(StyleKey Style, object? Source);
 
         private static ExcelStyleOperation Get(ExcelStyleOperationKind kind, bool flag = false, string? text = null, double number = 0,
             ExcelStyleColor? color = null, ExcelCellBorders borders = ExcelCellBorders.None, object? source = null) {
-            var key = new Key(kind, flag, text, number, color?.Attribute, color?.Value, borders, source);
+            var key = new Key(new StyleKey(kind, flag, text, number, color?.Attribute, color?.Value, borders), source);
             if (Cache.TryGetValue(key, out ExcelStyleOperation? known)) return known;
-            var operation = new ExcelStyleOperation(kind) { Flag = flag, Text = text, Number = number, Color = color, Borders = borders, Source = source };
+            var operation = new ExcelStyleOperation(key.Style, source);
             if (Volatile.Read(ref _cached) >= CacheLimit) return operation;
             if (Cache.TryAdd(key, operation)) {
                 Interlocked.Increment(ref _cached);

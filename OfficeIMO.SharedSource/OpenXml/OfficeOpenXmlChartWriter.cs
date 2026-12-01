@@ -1,10 +1,14 @@
 using System.Globalization;
+#if !OFFICEIMO_OWNED_CHARTS
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+#if !OFFICEIMO_OWNED_CHARTS
 using C = DocumentFormat.OpenXml.Drawing.Charts;
+#endif
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartWriter {
@@ -43,7 +47,10 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode chartSpace = chartPart.ChartSpace;
             if (chartSpace.IsNone) throw new InvalidOperationException("Chart space not found.");
             chartSpace.RemoveAllChildElements();
-            if (!chartSpace.IsSdk) {
+#if !OFFICEIMO_OWNED_XML
+            if (!chartSpace.IsSdk)
+#endif
+            {
                 DeclareIfMissing(chartSpace, "c", ChartNamespace);
                 DeclareIfMissing(chartSpace, "a", DrawingNamespace);
                 DeclareIfMissing(chartSpace, "r", RelationshipNamespace);
@@ -635,6 +642,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
+#if !OFFICEIMO_OWNED_CHARTS
         // SDK callers
 
         internal static void PopulateSharedChart(ChartPart chartPart, string embeddedRelId, OfficeChartData data,
@@ -658,5 +666,6 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static IEnumerable<OpenXmlElement> GetSharedNativeChartLayers(C.PlotArea plotArea) =>
             GetSharedNativeChartLayers(OfficeXmlNode.FromSdk(plotArea)).Select(layer => (OpenXmlElement)layer.SdkElement!);
+#endif
     }
 }

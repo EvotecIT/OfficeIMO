@@ -1,0 +1,1186 @@
+[
+  {
+    "name": "data-copy",
+    "next_header": "0104060001093000070b0100022406f1070112530fa09d807eb99555c355eba9bc60b8c7ca010001000c272700080a013d0200f5000005020e01800f0180190d0000000000000000000000000011290065006d007000740079002e00620069006e00000070006c00610069006e002e00620069006e000000150a01002080ff812080ff810000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701",
+          "00"
+        ],
+        "binds": [
+          [
+            1,
+            0
+          ]
+        ],
+        "unpack_sizes": [
+          39,
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": null,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "530fa09d807eb99555c355eba9bc60b8c7ca",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "a09d807eb99555c355eba9bc60b8c7ca",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      }
+    ]
+  },
+  {
+    "name": "header-copy",
+    "next_header": "1706300109809000070b0100012406f1070112530fe911e5ba642a70c825da2c854d3f63070c80860a01e51a1a370000",
+    "description": [
+      {
+        "layer": "header",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          134
+        ],
+        "pack_pos": 48,
+        "pack_size": 144,
+        "pack_crc": null,
+        "folder_crc": 924457701,
+        "substream_sizes": [
+          134
+        ],
+        "substream_crc": [
+          924457701
+        ]
+      },
+      {
+        "layer": "header",
+        "properties": "530fe911e5ba642a70c825da2c854d3f6307",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "e911e5ba642a70c825da2c854d3f6307",
+        "logical": 134,
+        "packed": 144,
+        "decrypted_pad": "00000000000000000000",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      },
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701",
+          "00"
+        ],
+        "binds": [
+          [
+            1,
+            0
+          ]
+        ],
+        "unpack_sizes": [
+          39,
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": null,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "530f98f9c244f36fa06484ba3fc52e38f283",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "98f9c244f36fa06484ba3fc52e38f283",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      }
+    ]
+  },
+  {
+    "name": "header-compressed",
+    "next_header": "1706500109809000070b0100022406f1070112530f407907eaade58563a20729d1d72974e923030101055d0010000001000c808580a20a015c865e960000",
+    "description": [
+      {
+        "layer": "header",
+        "methods": [
+          "06f10701",
+          "030101"
+        ],
+        "binds": [
+          [
+            1,
+            0
+          ]
+        ],
+        "unpack_sizes": [
+          133,
+          162
+        ],
+        "pack_pos": 80,
+        "pack_size": 144,
+        "pack_crc": null,
+        "folder_crc": 2522777180,
+        "substream_sizes": [
+          162
+        ],
+        "substream_crc": [
+          2522777180
+        ]
+      },
+      {
+        "layer": "header",
+        "properties": "530f407907eaade58563a20729d1d72974e9",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "407907eaade58563a20729d1d72974e9",
+        "logical": 133,
+        "packed": 144,
+        "decrypted_pad": "0000000000000000000000",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      },
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701",
+          "21"
+        ],
+        "binds": [
+          [
+            1,
+            0
+          ]
+        ],
+        "unpack_sizes": [
+          71,
+          2639
+        ],
+        "pack_pos": 0,
+        "pack_size": 80,
+        "pack_crc": null,
+        "folder_crc": null,
+        "substream_sizes": [
+          39,
+          2600
+        ],
+        "substream_crc": [
+          4110418493,
+          1264743843
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "530f239b8c67702347144280d56e2d08f067",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "239b8c67702347144280d56e2d08f067",
+        "logical": 71,
+        "packed": 80,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      }
+    ]
+  },
+  {
+    "name": "empty-data",
+    "next_header": "0105010e01800f01801902000011150065006d007000740079002e00620069006e000000150601002080ff810000",
+    "description": []
+  },
+  {
+    "name": "empty-header",
+    "next_header": "17060001093000070b0100012406f1070112530fa04055f67aa752a9d3d98f7c563b2eb80c2e0a01ea9550740000",
+    "description": [
+      {
+        "layer": "header",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          46
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": null,
+        "folder_crc": 1951438314,
+        "substream_sizes": [
+          46
+        ],
+        "substream_crc": [
+          1951438314
+        ]
+      },
+      {
+        "layer": "header",
+        "properties": "530fa04055f67aa752a9d3d98f7c563b2eb8",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "a04055f67aa752a9d3d98f7c563b2eb8",
+        "logical": 46,
+        "packed": 48,
+        "decrypted_pad": "0000",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      }
+    ]
+  },
+  {
+    "name": "unicode-header",
+    "next_header": "17063001096000070b0100012406f1070112530ff19b0646aadf1334af9a806d9a9a0df50c5e0a0170ee732f0000",
+    "description": [
+      {
+        "layer": "header",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          94
+        ],
+        "pack_pos": 48,
+        "pack_size": 96,
+        "pack_crc": null,
+        "folder_crc": 796126832,
+        "substream_sizes": [
+          94
+        ],
+        "substream_crc": [
+          796126832
+        ]
+      },
+      {
+        "layer": "header",
+        "properties": "530ff19b0646aadf1334af9a806d9a9a0df5",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "f19b0646aadf1334af9a806d9a9a0df5",
+        "logical": 94,
+        "packed": 96,
+        "decrypted_pad": "0000",
+        "test_key_sha256": "0d78d38141101294da3b5a2ccf951879a0e17d086e9e7bedd07d6b5ed7157f75"
+      },
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701",
+          "00"
+        ],
+        "binds": [
+          [
+            1,
+            0
+          ]
+        ],
+        "unpack_sizes": [
+          39,
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": null,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "530f253508e2b403a94d3d51fe493483a6cc",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "253508e2b403a94d3d51fe493483a6cc",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "0d78d38141101294da3b5a2ccf951879a0e17d086e9e7bedd07d6b5ed7157f75"
+      }
+    ]
+  },
+  {
+    "name": "data-aligned",
+    "next_header": "0104060001092000070b0100022406f1070112530f28b7c300394aa9ddcf65de0d25d4c500010001000c202000080a018a7e269100000501190300000011190061006c00690067006e00650064002e00620069006e000000150601002080ff810000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701",
+          "00"
+        ],
+        "binds": [
+          [
+            1,
+            0
+          ]
+        ],
+        "unpack_sizes": [
+          32,
+          32
+        ],
+        "pack_pos": 0,
+        "pack_size": 32,
+        "pack_crc": null,
+        "folder_crc": null,
+        "substream_sizes": [
+          32
+        ],
+        "substream_crc": [
+          2435219082
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "530f28b7c300394aa9ddcf65de0d25d4c500",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "28b7c300394aa9ddcf65de0d25d4c500",
+        "logical": 32,
+        "packed": 32,
+        "decrypted_pad": "",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      }
+    ]
+  },
+  {
+    "name": "data-lzma",
+    "next_header": "0104060001094000070b0100022406f1070112530fa4abbd84183f926f7b0dc3099e061eab23030101055d0010000001000c408a4f00080d0209270a013d0200f5a375624b0000050219020000112b0070006c00610069006e002e00620069006e0000007200650070006500610074002e00620069006e0000001900150a01002080ff812080ff810000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701",
+          "030101"
+        ],
+        "binds": [
+          [
+            1,
+            0
+          ]
+        ],
+        "unpack_sizes": [
+          64,
+          2639
+        ],
+        "pack_pos": 0,
+        "pack_size": 64,
+        "pack_crc": null,
+        "folder_crc": null,
+        "substream_sizes": [
+          39,
+          2600
+        ],
+        "substream_crc": [
+          4110418493,
+          1264743843
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "530fa4abbd84183f926f7b0dc3099e061eab",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "a4abbd84183f926f7b0dc3099e061eab",
+        "logical": 64,
+        "packed": 64,
+        "decrypted_pad": "",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      }
+    ]
+  },
+  {
+    "name": "data-bzip2",
+    "next_header": "010406000109808000070b0100022406f1070112530fc4b873aee522d6f42a6a19b582ad9b250304020201000c758a4f00080d0209270a013d0200f5a375624b00000502190700000000000000112b0070006c00610069006e002e00620069006e0000007200650070006500610074002e00620069006e0000001900150a01002080ff812080ff810000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701",
+          "040202"
+        ],
+        "binds": [
+          [
+            1,
+            0
+          ]
+        ],
+        "unpack_sizes": [
+          117,
+          2639
+        ],
+        "pack_pos": 0,
+        "pack_size": 128,
+        "pack_crc": null,
+        "folder_crc": null,
+        "substream_sizes": [
+          39,
+          2600
+        ],
+        "substream_crc": [
+          4110418493,
+          1264743843
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "530fc4b873aee522d6f42a6a19b582ad9b25",
+        "cycles_power": 19,
+        "salt": "",
+        "iv": "c4b873aee522d6f42a6a19b582ad9b25",
+        "logical": 117,
+        "packed": 128,
+        "decrypted_pad": "0000000000000000000000",
+        "test_key_sha256": "623104c4a023e6cacd88be4ee873f6672e5fcb2a8e5ef7654d9c60271f6c4f9d"
+      }
+    ]
+  },
+  {
+    "name": "hand-zero-power",
+    "next_header": "010406000109300a01e419a7ad00070b0100012406f1070101000c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 2913409508,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "00",
+        "cycles_power": 0,
+        "salt": "",
+        "iv": "00000000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "e937c1e070516941120fc2fc2dbb4851529773e9594beaae8f8603ab9de3310a"
+      }
+    ]
+  },
+  {
+    "name": "hand-salt-only",
+    "next_header": "010406000109300a01fba9f84a00070b0100012406f1070107834073616c74210c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 1257810427,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "834073616c7421",
+        "cycles_power": 3,
+        "salt": "73616c7421",
+        "iv": "00000000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "408fb4a2e161ffbc1c006d0ec9e275f868405736cebaa3dd377d1bce5c1bf77b"
+      }
+    ]
+  },
+  {
+    "name": "hand-iv-only",
+    "next_header": "010406000109300a0125c759f500070b0100012406f10701034100550c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 4116301605,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "410055",
+        "cycles_power": 1,
+        "salt": "",
+        "iv": "55000000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "c6927e19d642fa6711a94009304a45597bd929bc2767d0e9d115fe8bfc5481a4"
+      }
+    ]
+  },
+  {
+    "name": "hand-salt-and-iv",
+    "next_header": "010406000109300a01a439ec4b00070b0100012406f1070122c4ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 1273772452,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c4ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "cycles_power": 4,
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "2a0733c4ade10179bb31251796eea54491162185b097e17938eae1cf691ecf1b"
+      }
+    ]
+  },
+  {
+    "name": "hand-unequal-geometry",
+    "next_header": "010406000109300a016164c96e00070b0100012406f1070108c3047821436587090c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 1858692193,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c304782143658709",
+        "cycles_power": 3,
+        "salt": "78",
+        "iv": "21436587090000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "c7147ec9649745acb6e895084b5ad4d0f28d191dbdf2f1e6a82dc5bad3941ede"
+      }
+    ]
+  },
+  {
+    "name": "hand-salt-nibble-without-flag",
+    "next_header": "010406000109300a01ef12b5c400070b0100012406f1070108434173616c7449560c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 3300201199,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "434173616c744956",
+        "cycles_power": 3,
+        "salt": "73616c74",
+        "iv": "49560000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "827db4698978ef9b868886d804f56052d183655ab704ae275624ba2ed1c7a7bd"
+      }
+    ]
+  },
+  {
+    "name": "hand-iv-nibble-without-flag",
+    "next_header": "010406000109300a0136728c1000070b0100012406f107010883147331666f75720c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 277639734,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "83147331666f7572",
+        "cycles_power": 3,
+        "salt": "7331",
+        "iv": "666f7572000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "2ccfff1efdc4eda3551fd686485150d5ca6451efc3b715bf7cd6869e2fe3a2dd"
+      }
+    ]
+  },
+  {
+    "name": "hand-direct-key",
+    "next_header": "010406000109300a019581cb2600070b0100012406f107010cff71313233343536373849560c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 650871189,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "ff7131323334353637384956",
+        "cycles_power": 63,
+        "salt": "3132333435363738",
+        "iv": "49560000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "7090ee7eac98b943deb46bf4e6d36a18876cca2eb1d8212420ec4b8edc0a452f"
+      }
+    ]
+  },
+  {
+    "name": "hand-direct-key-zero-extension",
+    "next_header": "010406000109300a01f59f6afc00070b0100012406f1070104ff0053490c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 4234846197,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "ff005349",
+        "cycles_power": 63,
+        "salt": "53",
+        "iv": "49000000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "c577b8833b17d145f4a16064c5a8b646ddf748d02af282fd16c379d68e4abf4f"
+      }
+    ]
+  },
+  {
+    "name": "hand-empty-password",
+    "next_header": "010406000109300a0192a2f81300070b0100012406f1070104c10078010c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 335061650,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c1007801",
+        "cycles_power": 1,
+        "salt": "78",
+        "iv": "01000000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "cbb608af0a2d8d471f21147e71ed7dea7f6bbf60d04ffd74c9ddf6eda0922722"
+      }
+    ]
+  },
+  {
+    "name": "hand-nonzero-padding",
+    "next_header": "010406000109300a018dbc5f6a00070b0100012406f1070108c3047821436587090c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 1784659085,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c304782143658709",
+        "cycles_power": 3,
+        "salt": "78",
+        "iv": "21436587090000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "9a9a9a9a9a9a9a9a9a",
+        "test_key_sha256": "c7147ec9649745acb6e895084b5ad4d0f28d191dbdf2f1e6a82dc5bad3941ede"
+      }
+    ]
+  },
+  {
+    "name": "hand-zero-cipher-extent",
+    "next_header": "010406000109000a010000000000070b0100012406f1070108c3047821436587090c0000080a0100000000000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          0
+        ],
+        "pack_pos": 0,
+        "pack_size": 0,
+        "pack_crc": 0,
+        "folder_crc": null,
+        "substream_sizes": [
+          0
+        ],
+        "substream_crc": [
+          0
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c304782143658709",
+        "cycles_power": 3,
+        "salt": "78",
+        "iv": "21436587090000000000000000000000",
+        "logical": 0,
+        "packed": 0,
+        "decrypted_pad": "",
+        "test_key_sha256": "c7147ec9649745acb6e895084b5ad4d0f28d191dbdf2f1e6a82dc5bad3941ede"
+      }
+    ]
+  },
+  {
+    "name": "hand-no-plaintext-crc",
+    "next_header": "010406000109300a016164c96e00070b0100012406f1070108c3047821436587090c27000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 1858692193,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          null
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c304782143658709",
+        "cycles_power": 3,
+        "salt": "78",
+        "iv": "21436587090000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "c7147ec9649745acb6e895084b5ad4d0f28d191dbdf2f1e6a82dc5bad3941ede"
+      }
+    ]
+  },
+  {
+    "name": "hand-folder-crc-only",
+    "next_header": "010406000109300a016164c96e00070b0100012406f1070108c3047821436587090c270a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 1858692193,
+        "folder_crc": 4110418493,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c304782143658709",
+        "cycles_power": 3,
+        "salt": "78",
+        "iv": "21436587090000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "c7147ec9649745acb6e895084b5ad4d0f28d191dbdf2f1e6a82dc5bad3941ede"
+      }
+    ]
+  },
+  {
+    "name": "hand-absent-props",
+    "next_header": "010406000109300a01e419a7ad00070b0100010406f107010c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 2913409508,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "",
+        "cycles_power": 0,
+        "salt": "",
+        "iv": "00000000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "e937c1e070516941120fc2fc2dbb4851529773e9594beaae8f8603ab9de3310a"
+      }
+    ]
+  },
+  {
+    "name": "hand-empty-props",
+    "next_header": "010406000109300a01e419a7ad00070b0100012406f10701000c2700080a013d0200f5000005011119007000610079006c006f00610064002e00620069006e0000000000",
+    "description": [
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 2913409508,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "",
+        "cycles_power": 0,
+        "salt": "",
+        "iv": "00000000000000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "e937c1e070516941120fc2fc2dbb4851529773e9594beaae8f8603ab9de3310a"
+      }
+    ]
+  },
+  {
+    "name": "hand-same-password",
+    "next_header": "1706300109500a01a261177700070b0100012406f1070107c3306d657461820c4c0a01e1cf48fe0000",
+    "description": [
+      {
+        "layer": "header",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          76
+        ],
+        "pack_pos": 48,
+        "pack_size": 80,
+        "pack_crc": 1998021026,
+        "folder_crc": 4266184673,
+        "substream_sizes": [
+          76
+        ],
+        "substream_crc": [
+          4266184673
+        ]
+      },
+      {
+        "layer": "header",
+        "properties": "c3306d65746182",
+        "cycles_power": 3,
+        "salt": "6d657461",
+        "iv": "82000000000000000000000000000000",
+        "logical": 76,
+        "packed": 80,
+        "decrypted_pad": "00000000",
+        "test_key_sha256": "4c6702b5a76591e6c727aa4d40f97bcae8d9f807910981f35e5c11c2bd19d6f5"
+      },
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 1858692193,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c304782143658709",
+        "cycles_power": 3,
+        "salt": "78",
+        "iv": "21436587090000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "c7147ec9649745acb6e895084b5ad4d0f28d191dbdf2f1e6a82dc5bad3941ede"
+      }
+    ]
+  },
+  {
+    "name": "hand-different-password",
+    "next_header": "1706300109500a01ec62c19b00070b0100012406f1070107c3306d657461820c4c0a01026c72710000",
+    "description": [
+      {
+        "layer": "header",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          76
+        ],
+        "pack_pos": 48,
+        "pack_size": 80,
+        "pack_crc": 2613142252,
+        "folder_crc": 1903324162,
+        "substream_sizes": [
+          76
+        ],
+        "substream_crc": [
+          1903324162
+        ]
+      },
+      {
+        "layer": "header",
+        "properties": "c3306d65746182",
+        "cycles_power": 3,
+        "salt": "6d657461",
+        "iv": "82000000000000000000000000000000",
+        "logical": 76,
+        "packed": 80,
+        "decrypted_pad": "00000000",
+        "test_key_sha256": "4c6702b5a76591e6c727aa4d40f97bcae8d9f807910981f35e5c11c2bd19d6f5"
+      },
+      {
+        "layer": "data",
+        "methods": [
+          "06f10701"
+        ],
+        "binds": [],
+        "unpack_sizes": [
+          39
+        ],
+        "pack_pos": 0,
+        "pack_size": 48,
+        "pack_crc": 239745933,
+        "folder_crc": null,
+        "substream_sizes": [
+          39
+        ],
+        "substream_crc": [
+          4110418493
+        ]
+      },
+      {
+        "layer": "data",
+        "properties": "c304782143658709",
+        "cycles_power": 3,
+        "salt": "78",
+        "iv": "21436587090000000000000000000000",
+        "logical": 39,
+        "packed": 48,
+        "decrypted_pad": "000000000000000000",
+        "test_key_sha256": "676f8fb69203555818453fd423fbb93ca6ae8b7f1a8e4eff46d776e016361ffb"
+      }
+    ]
+  }
+]
