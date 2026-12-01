@@ -7,11 +7,14 @@ public sealed partial class TomlDocument {
     /// <exception cref="InvalidOperationException">The value nests deeper than 512 levels.</exception>
     public JsonData ToJsonData() => TomlJsonData.Convert(_root);
 
-    /// <summary>Validates the document against a JSON Schema. Findings carry the JSON Pointer, line and column of each failing value.</summary>
+    /// <summary>
+    /// Validates the document against a JSON Schema. Findings carry the JSON Pointer, line and column of each failing
+    /// value. A non-finite TOML number produces a projection finding before the schema is evaluated.
+    /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="schema"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The value nests deeper than 512 levels.</exception>
     public JsonSchemaValidationResult Validate(JsonSchema schema) {
         if (schema is null) throw new ArgumentNullException(nameof(schema));
-        return schema.Validate(ToJsonData());
+        return TomlJsonData.Validate(_root, schema);
     }
 }

@@ -14,6 +14,9 @@ internal sealed partial class ArchiveLimits {
         ZipLegacyCodePage = options.ZipLegacyCodePage;
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
         ZipPassword = options.ZipPassword;
+        if (options.MaxSevenZipPrefixBytes < 0 || options.MaxSevenZipPrefixBytes > SevenZip.SevenZipEnvelope.MaximumPrefix)
+            throw new ArgumentOutOfRangeException(nameof(options.MaxSevenZipPrefixBytes));
+        SevenZipPrefix = options.MaxSevenZipPrefixBytes;
         Operation = options.OperationBudget ?? new ArchiveOperationBudget(new ArchiveOperationLimits {
             MaxInputBytes = long.MaxValue, MaxEntryCount = long.MaxValue, MaxExpandedBytes = long.MaxValue,
             MaxSelectedBytes = long.MaxValue, MaxDecompressionWorkBytes = long.MaxValue, MaxDepth = int.MaxValue
@@ -37,6 +40,7 @@ internal sealed partial class ArchiveLimits {
     internal int? ZipLegacyCodePage { get; }
     internal long Window { get; }
     internal string? ZipPassword { get; }
+    internal int SevenZipPrefix { get; }
     internal long Input { get; }
     internal HashSet<ArchiveFormat>? AllowedFormats { get; }
     internal int Entries { get; }

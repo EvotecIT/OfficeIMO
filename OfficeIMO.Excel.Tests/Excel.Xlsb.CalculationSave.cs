@@ -2,6 +2,8 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb;
+using OfficeIMO.Excel.Utilities;
+using System.Xml.Linq;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.Xlsb.Write;
@@ -43,6 +45,45 @@ public sealed class ExcelXlsbCalculationSaveTests {
         } else {
             Assert.Empty(records);
         }
+    }
+
+    [Theory]
+    [InlineData("formula1")]
+    [InlineData("formula2")]
+    [InlineData("cfRule")]
+    [InlineData("sparkline")]
+    public void Retained_sheet_references_normalize_supported_office_2010_formula_parents(string parent) {
+        const string excel2006 = "http://schemas.microsoft.com/office/excel/2006/main";
+        string formula = $"<x14:{parent}><xm:f>'New Name'!A1</xm:f></x14:{parent}>";
+        var (uri, payload) = parent switch {
+            "sparkline" => ("{05C60535-1F16-4FD2-B633-F4F36F0B64E0}",
+                $"<x14:sparklineGroups><x14:sparklineGroup><x14:sparklines>{formula}</x14:sparklines></x14:sparklineGroup></x14:sparklineGroups>"),
+            "cfRule" => ("{78C0D931-6437-407D-A8EE-F0AAD7539E65}",
+                $"<x14:conditionalFormattings><x14:conditionalFormatting>{formula}</x14:conditionalFormatting></x14:conditionalFormattings>"),
+            _ => ("{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}",
+                $"<x14:dataValidations><x14:dataValidation>{formula}</x14:dataValidation></x14:dataValidations>")
+        };
+        byte[] markup = Encoding.UTF8.GetBytes($"""
+            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                       xmlns:xm="{excel2006}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main">
+              <extLst>
+                <ext uri="{uri}">{payload}</ext>
+                <ext uri="urn:officeimo:opaque">{payload}</ext>
+              </extLst>
+            </worksheet>
+            """);
+        OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+        var root = new OfficeXmlNode(tree, tree.Root);
+        var renames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["New Name"] = "Old Name" };
+
+        byte[] original = root.OuterXmlPreservingMarkup();
+        foreach (OfficeXmlNode source in new[] { root, root.FirstChild }) {
+            OfficeXmlNode normalized = ExcelPackageReferenceNormalizer.Copy(source, renames);
+            XNamespace xm = excel2006;
+            var copy = XElement.Parse(Encoding.UTF8.GetString(normalized.OuterXmlPreservingMarkup()));
+            Assert.Equal(new[] { "'Old Name'!A1", "'New Name'!A1" }, copy.Descendants(xm + "f").Select(element => element.Value));
+        }
+        Assert.Equal(original, root.OuterXmlPreservingMarkup());
     }
 
     [Fact]

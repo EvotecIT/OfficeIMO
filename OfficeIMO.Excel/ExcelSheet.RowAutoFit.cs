@@ -281,7 +281,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Gives the sheet a default row height once any row has a custom height.</summary>
         /// <param name="customHeightSet">True when the caller has just given a row a custom height, avoiding a row scan.</param>
         private void UpdateSheetFormat(bool customHeightSet = false) {
-            EnsureDefaultSheetView(WorksheetRoot);
+            EnsureDefaultSheetView(WorksheetMetadataRoot);
             if (!customHeightSet) {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
                 OfficeXmlNode sheetData = WorksheetGridRoot;

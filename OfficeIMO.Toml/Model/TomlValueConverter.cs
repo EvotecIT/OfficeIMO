@@ -31,6 +31,7 @@ internal static class TomlValueConverter {
                 normalized = OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(value, CultureInfo.InvariantCulture);
                 return true;
             case TomlDateTime dateTime:
+                if (!dateTime.IsInitialized) throw new ArgumentException(TomlDateTime.UninitializedMessage, nameof(value));
                 kind = TomlNodeKind.DateTime;
                 normalized = dateTime;
                 return true;
@@ -154,11 +155,11 @@ internal static class TomlValueConverter {
 
     private static object? ConvertDateTime(TomlDateTime value, Type type) {
         if (type == typeof(TomlDateTime)) return value;
-        if (type == typeof(DateTimeOffset)) return value.Kind == TomlDateTimeKind.OffsetDateTime ? value.ToDateTimeOffset() : null;
-        if (type == typeof(DateTime)) return value.Kind == TomlDateTimeKind.LocalTime ? null : value.ToDateTime();
+        if (type == typeof(DateTimeOffset)) return value.TryToDateTimeOffset(out DateTimeOffset offset) ? offset : null;
+        if (type == typeof(DateTime)) return value.TryToDateTime(out DateTime dateTime) ? dateTime : null;
         if (type == typeof(TimeSpan)) return value.Kind == TomlDateTimeKind.LocalDate ? null : value.ToTimeOfDay();
 #if NET6_0_OR_GREATER
-        if (type == typeof(DateOnly)) return value.Kind == TomlDateTimeKind.LocalTime ? null : new DateOnly(value.Year, value.Month, value.Day);
+        if (type == typeof(DateOnly)) return value.Year == 0 ? null : new DateOnly(value.Year, value.Month, value.Day);
         if (type == typeof(TimeOnly)) return value.Kind == TomlDateTimeKind.LocalDate || value.Second == 60 ? null : new TimeOnly(value.ToTimeOfDay().Ticks);
 #endif
         return null;

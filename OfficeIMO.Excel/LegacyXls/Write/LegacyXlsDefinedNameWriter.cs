@@ -1,10 +1,26 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using System.Xml;
 using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsDefinedNameWriter {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+
+        private static List<DefinedName> ReadDefinedNames(ExcelDocument document) => document.ReadWorkbookMarkup(workbook => {
+            var names = new List<DefinedName>();
+            foreach (OfficeXmlNode node in workbook.Child(Spreadsheet, "definedNames").Children(Spreadsheet, "definedName")) {
+                names.Add(new DefinedName(node.Attribute("name") ?? string.Empty, node.InnerText,
+                    node.Attribute("localSheetId"), node.Attribute("hidden")));
+            }
+            return names;
+        });
+
+        private readonly record struct DefinedName(string Name, string Text, string? LocalSheetId, string? Hidden);
+
         internal static bool HasWorkbookDefinedNames(ExcelDocument document) {
-            return document.WorkbookRoot.DefinedNames?.Elements<DefinedName>().Any() == true;
+            return document.ReadWorkbookMarkup(workbook =>
+                workbook.Child(Spreadsheet, "definedNames").Child(Spreadsheet, "definedName").Exists);
         }
 
         internal static bool SupportsWorkbookDefinedNames(
@@ -13,12 +29,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFormulaNameIndex formulaNameIndex,
             out string? reason) {
             reason = null;
-            DefinedNames? definedNames = document.WorkbookRoot.DefinedNames;
-            if (definedNames == null) {
+            List<DefinedName> definedNames = ReadDefinedNames(document);
+            if (definedNames.Count == 0) {
                 return true;
             }
 
-            foreach (DefinedName definedName in definedNames.Elements<DefinedName>()) {
+            foreach (DefinedName definedName in definedNames) {
                 if (!TryCreateDefinedNamePayload(definedName, sheets, formulaNameIndex, out _, out reason)) {
                     return false;
                 }
@@ -31,13 +47,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsFormulaNameIndex formulaNameIndex) {
-            DefinedNames? definedNames = document.WorkbookRoot.DefinedNames;
-            if (definedNames == null) {
+            List<DefinedName> definedNames = ReadDefinedNames(document);
+            if (definedNames.Count == 0) {
                 return Array.Empty<byte[]>();
             }
 
             var payloads = new List<byte[]>();
-            foreach (DefinedName definedName in definedNames.Elements<DefinedName>()) {
+            foreach (DefinedName definedName in definedNames) {
                 if (TryCreateDefinedNamePayload(definedName, sheets, formulaNameIndex, out byte[]? payload, out _) && payload != null) {
                     payloads.Add(payload);
                 }
@@ -50,8 +66,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsExternSheetTable externSheetTable) {
-            DefinedNames? definedNames = document.WorkbookRoot.DefinedNames;
-            if (definedNames == null) {
+            List<DefinedName> definedNames = ReadDefinedNames(document);
+            if (definedNames.Count == 0) {
                 return new LegacyXlsFormulaNameIndex(
                     new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase),
                     new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase),
@@ -62,12 +78,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             var localNames = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
             uint oneBasedNameIndex = checked((uint)LegacyXlsAutoFilterWriter.CreateDefinedNamePayloads(sheets).Count + 1U);
 
-            foreach (DefinedName definedName in definedNames.Elements<DefinedName>()) {
+            foreach (DefinedName definedName in definedNames) {
                 if (!TryReserveDefinedNameIndexSlot(definedName, sheets, out ushort localSheetIndex)) {
                     continue;
                 }
 
-                string name = definedName.Name?.Value ?? string.Empty;
+                string name = definedName.Name;
                 if (!IsBuiltInName(name) && !name.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase)) {
                     if (localSheetIndex > 0) {
                         localNames[LegacyXlsFormulaNameIndex.CreateLocalKey(localSheetIndex - 1, name)] = oneBasedNameIndex;
@@ -84,7 +100,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool TryReserveDefinedNameIndexSlot(DefinedName definedName, IReadOnlyList<ExcelSheet> sheets, out ushort localSheetIndex) {
             localSheetIndex = 0;
-            string name = definedName.Name?.Value ?? string.Empty;
+            string name = definedName.Name;
             if (string.IsNullOrWhiteSpace(name) || name.Length > byte.MaxValue) {
                 return false;
             }
@@ -110,7 +126,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             out string? reason) {
             payload = null;
             reason = null;
-            string name = definedName.Name?.Value ?? string.Empty;
+            string name = definedName.Name;
             if (string.IsNullOrWhiteSpace(name)) {
                 reason = "defined names without names";
                 return false;
@@ -131,12 +147,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            string reference = definedName.Text ?? string.Empty;
+            string reference = definedName.Text;
             if (!TryEncodeDefinedNameFormula(name, reference, sheets, formulaNameIndex, localSheetIndex, out byte[]? formula, out reason)) {
                 return false;
             }
 
-            ushort flags = definedName.Hidden?.Value == true ? (ushort)0x0001 : (ushort)0;
+            ushort flags = definedName.Hidden is string hidden && XmlConvert.ToBoolean(hidden) ? (ushort)0x0001 : (ushort)0;
             string recordName = name;
             if (TryGetBuiltInNameCode(name, out char builtInCode)) {
                 flags |= 0x0020;
@@ -161,7 +177,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            uint value = definedName.LocalSheetId.Value;
+            uint value = XmlConvert.ToUInt32(definedName.LocalSheetId);
             if (value >= sheetCount || value > ushort.MaxValue - 1U) {
                 reason = "defined names scoped outside the workbook";
                 return false;
@@ -408,7 +424,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool HasWorksheetAutoFilter(ExcelSheet sheet) {
-            return sheet.WorksheetRoot?.Elements<AutoFilter>().Any() == true;
+            return sheet.WorksheetMetadataRoot.Child(Spreadsheet, "autoFilter").Exists;
         }
 
         private static bool SupportsDefinedNamePayload(string name, byte[] formula, out string? reason) {

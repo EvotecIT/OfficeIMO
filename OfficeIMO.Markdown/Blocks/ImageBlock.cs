@@ -68,7 +68,8 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     /// <inheritdoc />
     string IMarkdownBlock.RenderMarkdown() {
         var imageRenderingMode = MarkdownRenderContext.Options?.ImageRenderingMode ?? MarkdownImageRenderingMode.RichMarkdown;
-        if (imageRenderingMode == MarkdownImageRenderingMode.Html) {
+        if (imageRenderingMode == MarkdownImageRenderingMode.Html
+            || imageRenderingMode == MarkdownImageRenderingMode.HtmlWhenSized && (Width != null || Height != null)) {
             return ((IMarkdownBlock)this).RenderHtml();
         }
 

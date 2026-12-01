@@ -5402,6 +5402,104 @@
       ]
     },
     {
+      "id": "config",
+      "title": "Configuration",
+      "summary": "Validate YAML and TOML against JSON Schema and preview or apply JSON patches.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#validate-and-patch-yaml-and-toml",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo config <command> [options]"
+      ],
+      "subcommands": [
+        {
+          "name": "validate",
+          "names": [
+            "validate"
+          ],
+          "summary": "Validate a TOML file or every document in a YAML stream.",
+          "usage": [
+            "officeimo config validate <file> --schema <schema.json> [--format text|json]"
+          ],
+          "options": [
+            {
+              "name": "--schema",
+              "value": "<schema.json>"
+            },
+            {
+              "name": "--format",
+              "value": "text|json"
+            }
+          ]
+        },
+        {
+          "name": "patch",
+          "names": [
+            "patch"
+          ],
+          "summary": "Preview a JSON Patch or JSON Merge Patch as a unified diff.",
+          "usage": [
+            "officeimo config patch <file> --patch <patch.json> [--merge] [--schema <schema.json>] [--write]"
+          ],
+          "options": [
+            {
+              "name": "--patch",
+              "value": "<patch.json>"
+            },
+            {
+              "name": "--merge",
+              "value": null
+            },
+            {
+              "name": "--schema",
+              "value": "<schema.json>"
+            },
+            {
+              "name": "--write",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--schema",
+          "value": "<schema.json>",
+          "description": "Read a local JSON Schema and validate every document."
+        },
+        {
+          "name": "--patch",
+          "value": "<patch.json>",
+          "description": "Read a JSON Patch from a local file."
+        },
+        {
+          "name": "--merge",
+          "value": null,
+          "description": "Apply the patch using JSON Merge Patch semantics."
+        },
+        {
+          "name": "--write",
+          "value": null,
+          "description": "Save the patched file after validation succeeds."
+        },
+        {
+          "name": "--format",
+          "value": "text|json",
+          "description": "Validation report format: text or json."
+        }
+      ],
+      "inputFormats": [
+        "toml",
+        "yaml",
+        "yml"
+      ],
+      "outputFormats": [],
+      "resultFormats": [
+        "text",
+        "json"
+      ]
+    },
+    {
       "id": "yaml",
       "title": "YAML",
       "summary": "Lint YAML files against yamllint-style rules, apply safe fixes, and format them in one consistent layout.",

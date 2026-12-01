@@ -92,12 +92,65 @@ public class YamlDocumentPathTests {
 
     [Fact]
     public void MultiDocumentPathsPickTheDocumentFirst() {
-        YamlDocument document = YamlDocument.Parse("kind: A\n---\nkind: B\n---\n- kind: C\n");
+        using YamlDocument document = YamlDocument.Parse("kind: A\n'dotted.key': D\n---\nkind: B\n---\n- kind: C\n");
         Assert.Equal("B", document.Select("$[1].kind")!.AsString());
         Assert.Equal("C", document.Select("$[2][0].kind")!.AsString());
         Assert.Equal("A", document.Select("kind")!.AsString());
         Assert.Null(document.Select("$[3].kind"));
-        Assert.Equal("C", YamlDocument.Parse("- kind: C\n").Select("$[0].kind")!.AsString());
+        YamlNode rootKey = document.Select("$[\"dotted.key\"]")!;
+        Assert.Equal("D", rootKey.AsString());
+        Assert.Same(rootKey, document.Select("$[0][\"dotted.key\"]"));
+        Assert.Same(document.Select("$[2][0].kind"), document.Documents[2].Root.Select("$[0].kind"));
+    }
+
+    [Fact]
+    public void RootSequencePathsReadAndEditTheSameItems() {
+        using YamlDocument document = YamlDocument.Parse("- first\n- [second]\n");
+
+        Assert.Equal("first", document.Select("$[0]")!.AsString());
+        YamlNode replacement = document.Set("$[0]", "replacement");
+        Assert.Same(replacement, document.Select("$[0]"));
+        Assert.Equal("replacement", replacement.AsString());
+        YamlNode appended = document.Add("$[1]", "appended");
+        Assert.Same(appended, document.Select("$[1][1]"));
+
+        Assert.True(document.Remove("$[0]"));
+        Assert.Equal("second", document.Select("$[0][0]")!.AsString());
+        Assert.Same(appended, document.Select("$[0][1]"));
+        Assert.Single(document.Documents);
+    }
+
+    [Fact]
+    public void EditsRespectMergedScalarKeysThatShadowLocalCollectionKeys() {
+        const string yaml = "defaults: &d {'[a, b]': {leaf: old}}\nuse: {<<: *d, [a, b]: hidden}\nexplicit: *d\n";
+        const string path = "use[\"[a, b]\"]";
+        using YamlDocument document = YamlDocument.Parse(yaml);
+        YamlMapping use = document.Select("use")!.AsMapping();
+
+        Assert.Equal("old", document.Select(path + ".leaf")!.AsString());
+        Assert.False(document.Remove(path));
+        Assert.False(document.Remove(path + ".leaf"));
+        Assert.Equal(yaml, document.ToString());
+
+        YamlNode replacement = document.Set(path, "override");
+        Assert.Same(replacement, document.Select(path));
+        Assert.True(document.Remove(path));
+        Assert.Equal("old", document.Select(path + ".leaf")!.AsString());
+
+        YamlNode child = document.Set(path + ".mode", "nested");
+        Assert.Same(child, document.Select(path + ".mode"));
+        Assert.True(document.Remove(path));
+
+        YamlNode item = document.Add(path, "item");
+        Assert.Same(item, document.Select(path + "[0]"));
+        Assert.Equal("hidden", use[1].Value.AsString());
+        Assert.Equal("old", document.Select("defaults[\"[a, b]\"].leaf")!.AsString());
+
+        using YamlDocument reopened = YamlDocument.Parse(document.ToString());
+        Assert.Equal("item", reopened.Select(path + "[0]")!.AsString());
+        Assert.Equal("hidden", reopened.Select("use")!.AsMapping()[1].Value.AsString());
+        Assert.True(reopened.Remove("explicit[\"[a, b]\"].leaf"));
+        Assert.Null(reopened.Select("defaults[\"[a, b]\"].leaf"));
     }
 
     // Every node of every corpus file is addressed by the path OfficeIMO.Reader.Yaml would report for it, formatted with

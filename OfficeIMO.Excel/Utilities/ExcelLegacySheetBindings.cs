@@ -1,19 +1,21 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel.Utilities;
 
 /// <summary>Tracks native sheet identity through projected package parts rather than mutable tab names or positions.</summary>
 internal sealed class ExcelLegacySheetBindings {
+    private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
     private readonly Dictionary<string, OriginalSheet> _original;
-    internal ExcelLegacySheetBindings(ExcelDocument document, IReadOnlyDictionary<string, int> nativeIndexes) {
-        _original = Read(document).ToDictionary(binding => binding.Part.Uri.OriginalString,
-            binding => new OriginalSheet(binding.Name, nativeIndexes[binding.Name], binding.Part is WorksheetPart,
-                binding.Part is WorksheetPart worksheet ? worksheet.Worksheet?.SheetProperties?.CodeName?.Value : null, binding.Index), StringComparer.Ordinal);
+
+    internal ExcelLegacySheetBindings(ExcelDocument document, IReadOnlyDictionary<string, int>? nativeIndexes = null) {
+        _original = Read(document).ToDictionary(binding => binding.Part.Name,
+            binding => new OriginalSheet(binding.Name, nativeIndexes == null ? binding.Index : nativeIndexes[binding.Name],
+                binding.Part.Kind == ExcelPartKind.Worksheet, binding.CodeName, binding.Index), StringComparer.Ordinal);
     }
 
     internal IReadOnlyList<Binding> ReadCurrent(ExcelDocument document) => Read(document).Select(binding => {
-        _original.TryGetValue(binding.Part.Uri.OriginalString, out var original);
+        _original.TryGetValue(binding.Part.Name, out OriginalSheet? original);
         return binding with { Original = original };
     }).ToArray();
 
@@ -25,17 +27,26 @@ internal sealed class ExcelLegacySheetBindings {
     internal IReadOnlyCollection<string> OriginalUris => _original.Keys;
 
     private static IReadOnlyList<Binding> Read(ExcelDocument document) {
-        var result = new List<Binding>(); var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var sheet in document.WorkbookRoot.Sheets?.Elements<Sheet>() ?? Enumerable.Empty<Sheet>()) {
-            string id = sheet.Id?.Value ?? throw new NotSupportedException("A native sheet requires a package relationship.");
-            var part = document.WorkbookPartRoot.GetPartById(id);
-            if (part is not WorksheetPart && part is not ChartsheetPart) throw new NotSupportedException("The native sheet type is not supported for structure editing.");
-            if (!seen.Add(part.Uri.OriginalString)) throw new NotSupportedException("A worksheet part cannot have multiple native sheet identities.");
-            result.Add(new Binding(sheet.Name?.Value ?? string.Empty, sheet, part, result.Count, null));
+        var result = new List<Binding>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        ExcelPartRef workbook = ExcelPartRef.Workbook(document);
+        foreach (OfficeXmlNode sheet in workbook.Root.Child(Spreadsheet, "sheets").Children(Spreadsheet, "sheet")) {
+            string id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id")
+                ?? throw new NotSupportedException("A native sheet requires a package relationship.");
+            ExcelPartRef part = workbook.GetPartById(id);
+            if (part.Kind is not (ExcelPartKind.Worksheet or ExcelPartKind.Chartsheet))
+                throw new NotSupportedException("The native sheet type is not supported for structure editing.");
+            if (!seen.Add(part.Name)) throw new NotSupportedException("A worksheet part cannot have multiple native sheet identities.");
+            uint state = sheet.Attribute("state") switch { "hidden" => 1U, "veryHidden" => 2U, _ => 0U };
+            result.Add(new Binding(sheet.Attribute("name") ?? string.Empty, part, state, result.Count, null));
         }
         return result;
     }
 
     internal sealed record OriginalSheet(string Name, int NativeIndex, bool Worksheet, string? CodeName, int ProjectedIndex);
-    internal sealed record Binding(string Name, Sheet Element, OpenXmlPart Part, int Index, OriginalSheet? Original);
+    internal sealed record Binding(string Name, ExcelPartRef Part, uint State, int Index, OriginalSheet? Original) {
+        internal string? CodeName => Part.Kind == ExcelPartKind.Worksheet
+            ? Part.Root.Child(Spreadsheet, "sheetPr").Attribute("codeName")
+            : null;
+    }
 }

@@ -59,9 +59,11 @@ internal static partial class TextLayoutEngine {
     // which needs no grouping copy.
     private static IEnumerable<IReadOnlyList<PdfTextSpan>> GroupByRotation(IReadOnlyList<PdfTextSpan> spans) {
         if (spans.Count == 0) return Array.Empty<IReadOnlyList<PdfTextSpan>>();
+        double firstRotation = spans[0].RotationDegrees;
         double first = RotationKey(spans[0]);
         for (int index = 1; index < spans.Count; index++) {
-            if (!RotationKey(spans[index]).Equals(first)) {
+            PdfTextSpan span = spans[index];
+            if (!span.RotationDegrees.Equals(firstRotation) && !RotationKey(span).Equals(first)) {
                 return spans.GroupBy(RotationKey).Select(static group => (IReadOnlyList<PdfTextSpan>)group.ToList());
             }
         }

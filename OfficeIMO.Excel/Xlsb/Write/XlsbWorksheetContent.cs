@@ -1,77 +1,56 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>The worksheet children that the native XLSB writers encode as BIFF12 records.</summary>
     internal static class XlsbWorksheetContent {
-        private static readonly HashSet<Type> Supported = new HashSet<Type> {
-            typeof(SheetProperties),
-            typeof(SheetDimension),
-            typeof(SheetViews),
-            typeof(SheetFormatProperties),
-            typeof(Columns),
-            typeof(SheetData),
-            typeof(SheetProtection),
-            typeof(AutoFilter),
-            typeof(MergeCells),
-            typeof(ConditionalFormatting),
-            typeof(DataValidations),
-            typeof(Hyperlinks),
-            typeof(PrintOptions),
-            typeof(PageMargins),
-            typeof(PageSetup),
-            typeof(HeaderFooter),
-            typeof(RowBreaks),
-            typeof(ColumnBreaks),
-            typeof(IgnoredErrors),
-            typeof(LegacyDrawing),
-            typeof(TableParts),
-            typeof(DocumentFormat.OpenXml.Spreadsheet.Drawing),
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+
+        private static readonly HashSet<string> Supported = new(StringComparer.Ordinal) {
+            "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData",
+            "sheetProtection", "autoFilter", "mergeCells", "conditionalFormatting", "dataValidations",
+            "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter",
+            "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "tableParts", "drawing",
         };
 
-        // CT_Worksheet allows these children more than once; every other supported child occurs at most once.
-        private static readonly HashSet<Type> Repeatable = new HashSet<Type> {
-            typeof(ConditionalFormatting),
-        };
+        internal static bool IsSupported(OfficeXmlNode element) =>
+            element.NamespaceId == Spreadsheet && Supported.Contains(element.LocalName);
 
-        internal static bool IsSupported(OpenXmlElement element) => Supported.Contains(element.GetType());
+        // Only conditionalFormatting may occur more than once among the supported children.
+        internal static bool IsRepeatable(OfficeXmlNode element) => element.Is(Spreadsheet, "conditionalFormatting");
 
-        internal static bool IsRepeatable(OpenXmlElement element) => Repeatable.Contains(element.GetType());
+        internal static string? FindUnsupported(ExcelSheet sheet) => FindUnsupported(sheet.WorksheetMetadataRoot);
 
-        internal static string? FindUnsupported(ExcelSheet sheet) =>
-            FindUnsupported(sheet.WorksheetRoot)?.LocalName;
-
-        internal static OpenXmlElement? FindUnsupported(Worksheet? worksheet) =>
-            worksheet?.ChildElements.FirstOrDefault(element => !IsSupported(element));
-
-        internal static string? FindUnsupportedPart(ExcelSheet sheet, string externalContent) {
-            WorksheetPart part = sheet.WorksheetPart;
-            return FindUnsupportedPart(part) ?? (part.ExternalRelationships.Any() ? externalContent : null);
+        internal static string? FindUnsupported(OfficeXmlNode worksheet) {
+            if (ExcelDocument.HasMiscellaneousPartChildren(worksheet)) return "worksheet comments or processing instructions";
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (!IsSupported(child)) return child.LocalName;
+            }
+            return null;
         }
 
-        /// <summary>
-        /// Returns a message naming the first worksheet-related part the native writers cannot carry, or null. Comments with
-        /// the VML drawing that LegacyDrawing names, table definitions and drawings are the related parts accepted.
-        /// </summary>
-        internal static string? FindUnsupportedPart(WorksheetPart worksheetPart) {
-            string? legacyId = worksheetPart.Worksheet?.GetFirstChild<LegacyDrawing>()?.Id?.Value;
-            foreach (IdPartPair pair in worksheetPart.Parts) {
-                switch (pair.OpenXmlPart) {
-                    case WorksheetCommentsPart:
-                    case TableDefinitionPart:
-                    case DrawingsPart:
+        /// <summary>Returns the first worksheet relationship the native writers cannot carry.</summary>
+        internal static string? FindUnsupportedPart(ExcelSheet sheet, string externalContent) {
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);
+            string? legacyId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing")
+                .Attribute(OfficeXmlNamespaces.Relationships, "id");
+            bool hasNotes = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists;
+            foreach (var (relationshipId, part) in worksheet.Parts) {
+                switch (part.Kind) {
+                    case ExcelPartKind.WorksheetComments:
+                    case ExcelPartKind.Table:
+                    case ExcelPartKind.Drawings:
                         continue;
-                    case VmlDrawingPart when legacyId != null && pair.RelationshipId == legacyId
-                        && worksheetPart.WorksheetCommentsPart != null:
+                    case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
                         continue;
-                    case WorksheetThreadedCommentsPart:
+                    case ExcelPartKind.ThreadedComments:
                         return "threaded comments; legacy notes (SetComment) are supported";
                     default:
                         return "relationship-backed content";
                 }
             }
-            return null;
+            return worksheet.HasExternalRelationships ? externalContent : null;
         }
     }
 }

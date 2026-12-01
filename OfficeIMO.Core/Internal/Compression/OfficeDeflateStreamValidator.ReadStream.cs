@@ -3,9 +3,23 @@ namespace OfficeIMO.Core.Internal;
 internal static partial class OfficeDeflateStreamValidator {
     /// <summary>Opens one bounded RFC 1951 payload at the current position of a seekable source. The returned stream
     /// owns the source and checks the exact packed and decoded sizes when read to EOF.</summary>
-    internal static Stream OpenInflateStream(Stream source, long expectedLength, CancellationToken cancellationToken) {
+    internal static Stream OpenInflateStream(Stream source, long expectedLength, CancellationToken cancellationToken) =>
+        OpenInflateStream(source, expectedLength, deflate64: false, cancellationToken);
+
+    /// <summary>Opens one exact raw Deflate64 stream, with its extended length code and 64 KiB history.</summary>
+    internal static Stream OpenInflate64Stream(Stream source, long expectedLength, CancellationToken cancellationToken) =>
+        OpenInflateStream(source, expectedLength, deflate64: true, cancellationToken);
+
+    internal static int InflateHistorySize(long expectedLength, bool deflate64) {
+        int maximum = deflate64 ? 65536 : 32768;
+        int size = 1;
+        while (size < maximum && size < expectedLength) size <<= 1;
+        return size;
+    }
+
+    private static Stream OpenInflateStream(Stream source, long expectedLength, bool deflate64, CancellationToken cancellationToken) {
         try {
-            return new DeflateReadStream(source, expectedLength, cancellationToken);
+            return new DeflateReadStream(source, expectedLength, deflate64, cancellationToken);
         } catch {
             source.Dispose();
             throw;
@@ -13,13 +27,12 @@ internal static partial class OfficeDeflateStreamValidator {
     }
 
     private sealed class DeflateReadStream : Stream {
-        private const int WindowSize = 32768;
-
         private readonly Stream _source;
         private readonly DeflateBitReader _reader;
         private readonly CancellationToken _token;
         private readonly long _compressedLength;
         private readonly long _expectedLength;
+        private readonly bool _deflate64;
         private readonly byte[] _history;
         private readonly int _windowMask;
         private DeflateWorkspace? _workspace;
@@ -34,14 +47,14 @@ internal static partial class OfficeDeflateStreamValidator {
         private bool _finished;
         private bool _disposed;
 
-        internal DeflateReadStream(Stream source, long expectedLength, CancellationToken token) {
+        internal DeflateReadStream(Stream source, long expectedLength, bool deflate64, CancellationToken token) {
             _source = source;
             _compressedLength = source.Length - source.Position;
             _reader = new DeflateBitReader(source, _compressedLength);
             _expectedLength = expectedLength;
+            _deflate64 = deflate64;
             _token = token;
-            int historySize = 1;
-            while (historySize < WindowSize && historySize < expectedLength) historySize <<= 1;
+            int historySize = InflateHistorySize(expectedLength, deflate64);
             _history = new byte[historySize];
             _windowMask = historySize - 1;
         }
@@ -96,7 +109,7 @@ internal static partial class OfficeDeflateStreamValidator {
                         _produced++;
                     } else if (symbol == 256) EndBlock();
                     else {
-                        if (!TryReadMatch(_reader, _distances, symbol, out _matchRemaining, out _distance)
+                        if (!TryReadMatch(_reader, _distances, symbol, out _matchRemaining, out _distance, _deflate64)
                             || _distance > _produced) throw InvalidFraming();
                         CheckOutput(_matchRemaining);
                     }
@@ -122,7 +135,7 @@ internal static partial class OfficeDeflateStreamValidator {
                     _workspace.Reset();
                     // Preserve the established archive profile for reserved dynamic distance slots.
                     if (!TryReadDynamicTables(_reader, out _literals, out _distances, out int distanceSymbols, _token, _workspace)
-                        || distanceSymbols > DistanceBases.Length) throw InvalidFraming();
+                        || distanceSymbols > (_deflate64 ? 32 : DistanceBases.Length)) throw InvalidFraming();
                     break;
                 default:
                     throw InvalidFraming();

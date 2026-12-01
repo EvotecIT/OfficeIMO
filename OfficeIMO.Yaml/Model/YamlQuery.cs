@@ -1,3 +1,4 @@
+using OfficeIMO.Json;
 using OfficeIMO.Query;
 
 namespace OfficeIMO.Yaml;
@@ -35,7 +36,8 @@ internal static class YamlQuery {
         IReadOnlyList<YamlDocumentPart> parts = document.Documents;
         var start = new List<QueryMatch<YamlNode>>();
         int first = 0;
-        if (parts.Count > 1 && parsed.Rooted && parsed.Steps.Count > 0 && parsed.Steps[0] is { Descendants: false, Kind: not QueryStepKind.Key } documents) {
+        if (parts.Count > 1 && parsed.Rooted && query.Length > 1 && query[1] == '['
+            && parsed.Steps[0] is { Kind: not QueryStepKind.Key } documents) {
             // A leading $[n], $[*] or $[?(...)] picks documents of a stream, as $[n] does for Select.
             first = 1;
             for (int i = 0; i < parts.Count; i++) {
@@ -85,33 +87,33 @@ internal static class YamlQuery {
             if (resolved is YamlSequence sequence) {
                 for (int i = 0; i < sequence._count; i++) children.Add(new QueryChild<YamlNode>(i, sequence.ItemAt(i)));
             } else if (resolved is YamlMapping mapping) {
-                if (written) {
-                    for (int i = 0; i < mapping.Count; i++) {
-                        if (mapping.IsMergeKeyAt(i)) continue;
-                        YamlMappingEntry entry = mapping.EntryAt(i);
-                        children.Add(new QueryChild<YamlNode>(KeyText(entry.Key), entry.Value));
-                    }
-                } else {
-                    AddMembers(mapping, children, new HashSet<string>(StringComparer.Ordinal), 0);
-                }
+                AddMembers(mapping, children, written ? null : new HashSet<string>(StringComparer.Ordinal), 0);
             }
         }
 
         /// <summary>
-        /// Adds the values key steps reach: own entries other than merge keys, then merged keys no earlier entry has,
-        /// in the precedence <see cref="YamlMapping.TryGetValue"/> uses.
+        /// Adds the values key steps reach. A written walk sets <paramref name="seen"/> to null to visit only own
+        /// entries. An effective walk adds values from merged mappings in lookup order after the own entries.
         /// </summary>
-        private static void AddMembers(YamlMapping mapping, List<QueryChild<YamlNode>> children, HashSet<string> seen, int depth) {
+        private static void AddMembers(YamlMapping mapping, List<QueryChild<YamlNode>> children, HashSet<string>? seen, int depth) {
             if (depth > 64) return;
             List<YamlNode>? merges = null;
             for (int i = 0; i < mapping.Count; i++) {
                 YamlMappingEntry entry = mapping.EntryAt(i);
                 if (mapping.IsMergeKeyAt(i)) {
-                    (merges ??= new List<YamlNode>()).Add(entry.Value.Resolved);
+                    if (seen is not null) (merges ??= new List<YamlNode>()).Add(entry.Value.Resolved);
                     continue;
                 }
-                string key = KeyText(entry.Key);
-                if (seen.Add(key)) children.Add(new QueryChild<YamlNode>(key, entry.Value));
+                string? key = YamlMapping.KeyText(entry.Key);
+                if (key is not null) {
+                    if (mapping.IndexOf(key) != i) continue;
+                } else {
+                    // Collection keys are addressable only on the current mapping and only without a matching scalar key.
+                    if (depth != 0) continue;
+                    key = entry.Key.Resolved.ToString();
+                    if (!ReferenceEquals(YamlPath.Key(mapping, key), entry.Value)) continue;
+                }
+                if (seen is null || seen.Add(key)) children.Add(new QueryChild<YamlNode>(key, entry.Value));
             }
             if (merges is null) return;
             foreach (YamlNode source in merges) {
@@ -125,9 +127,6 @@ internal static class YamlQuery {
             }
         }
 
-        /// <summary>A scalar key by its decoded text; a collection key by its YAML text, as paths address it.</summary>
-        private static string KeyText(YamlNode key) => key.Resolved is YamlScalar scalar ? scalar.Value : key.Resolved.ToString();
-
         public bool TryGetScalar(YamlNode node, out QueryScalar value) {
             if (node.Resolved is not YamlScalar scalar) {
                 value = default;
@@ -140,7 +139,10 @@ internal static class YamlQuery {
                 case YamlScalarKind.Boolean when scalar.TryGetValue(out bool boolean):
                     value = QueryScalar.FromBoolean(boolean);
                     return true;
-                case YamlScalarKind.Integer or YamlScalarKind.Float when scalar.TryGetValue(out double number):
+                case YamlScalarKind.Integer or YamlScalarKind.Float when YamlSchemaResolver.TryParseExactNumber(scalar, out JsonExactNumber exact):
+                    value = QueryScalar.FromExactNumber(exact);
+                    return true;
+                case YamlScalarKind.Float when YamlSchemaResolver.TryReadSpecialNumber(scalar.ValueSpan, scalar.NumericSchema, out double number):
                     value = QueryScalar.FromNumber(number);
                     return true;
                 default:

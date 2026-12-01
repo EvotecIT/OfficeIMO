@@ -7,7 +7,7 @@ using Xm = DocumentFormat.OpenXml.Office.Excel;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const string Office2010ConditionalFormattingExtensionUri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}";
+        internal const string Office2010ConditionalFormattingExtensionUri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}";
 
         private bool HasOffice2010ConditionalFormatting() =>
             WorksheetRoot.GetFirstChild<WorksheetExtensionList>()?

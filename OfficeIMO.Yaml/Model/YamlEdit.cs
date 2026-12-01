@@ -84,11 +84,8 @@ internal static class YamlEdit {
             case YamlScalarKind.String:
                 return current == YamlScalarKind.String && value.SequenceEqual(text.AsSpan());
             case YamlScalarKind.Integer:
-                return current == YamlScalarKind.Integer && YamlSchemaResolver.TryParseInt64(value, schema, out long integer)
-                    && integer == long.Parse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
             case YamlScalarKind.Float:
-                return current == YamlScalarKind.Float && YamlSchemaResolver.TryParseDouble(value, schema, out double number)
-                    && YamlSchemaResolver.TryParseDouble(text.AsSpan(), YamlSchema.Core, out double expected) && number.Equals(expected);
+                return current == kind && YamlSchemaResolver.ExactNumbersEqual(scalar, text.AsSpan(), YamlSchema.Core, kind);
             case YamlScalarKind.Boolean:
                 return current == YamlScalarKind.Boolean && YamlSchemaResolver.TryParseBoolean(value, schema, out bool flag) && flag == (text == "true");
             default:

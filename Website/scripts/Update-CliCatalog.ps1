@@ -35,6 +35,7 @@ $docsUrls = [ordered]@{
     'access'      = '/docs/cli/extract-and-inspect/#access-databases'
     'mailbox'     = '/docs/cli/extract-and-inspect/#migrate-an-outlook-mailbox'
     'query'       = '/docs/cli/extract-and-inspect/#query-yaml-json-and-toml'
+    'config'      = '/docs/cli/extract-and-inspect/#validate-and-patch-yaml-and-toml'
     'workflow'    = '/docs/cli/batch-and-jobs/'
     'invoice'     = '/docs/cli/invoices/'
     'pdf'         = '/docs/cli/pdf/'
