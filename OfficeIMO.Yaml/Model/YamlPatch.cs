@@ -1,3 +1,4 @@
+using OfficeIMO.Diff;
 using OfficeIMO.Patching;
 
 namespace OfficeIMO.Yaml;
@@ -39,25 +40,41 @@ internal sealed class YamlPatch {
 
     // ------------------------------------------------------------------ entry points
 
-    public static YamlPatchReport ApplyJsonPatch(YamlDocument document, YamlDocument patch) {
-        if (patch is null) throw new ArgumentNullException(nameof(patch));
-        if (ReferenceEquals(document, patch)) throw new ArgumentException("A document cannot be patched with itself.", nameof(patch));
+    public static YamlPatchReport ApplyJsonPatch(YamlDocument document, YamlDocument patch) =>
+        Atomically(document, PrepareJsonPatch(document, patch));
+
+    public static string PreviewJsonPatch(YamlDocument document, YamlDocument patch) =>
+        Preview(document, PrepareJsonPatch(document, patch));
+
+    public static YamlPatchReport ApplyMergePatch(YamlDocument document, YamlDocument patch) {
+        Func<YamlDocument, YamlPatchReport>? apply = PrepareMergePatch(document, patch);
+        return apply is null
+            ? new YamlPatchReport(new List<string>(), new List<string>(), new List<string>(), Array.Empty<OfficeDiagnostic>())
+            : Atomically(document, apply);
+    }
+
+    public static string PreviewMergePatch(YamlDocument document, YamlDocument patch) {
+        Func<YamlDocument, YamlPatchReport>? apply = PrepareMergePatch(document, patch);
+        return apply is null ? string.Empty : Preview(document, apply);
+    }
+
+    private static Func<YamlDocument, YamlPatchReport> PrepareJsonPatch(YamlDocument document, YamlDocument patch) {
+        RequireSeparatePatch(document, patch);
         List<Operation> operations = ReadOperations(patch);
-        return Atomically(document, target => {
+        return target => {
             var run = new YamlPatch(target);
             foreach (Operation operation in operations) run.Apply(operation);
             return run.Report();
-        });
+        };
     }
 
-    public static YamlPatchReport ApplyMergePatch(YamlDocument document, YamlDocument patch) {
-        if (patch is null) throw new ArgumentNullException(nameof(patch));
-        if (ReferenceEquals(document, patch)) throw new ArgumentException("A document cannot be patched with itself.", nameof(patch));
+    private static Func<YamlDocument, YamlPatchReport>? PrepareMergePatch(YamlDocument document, YamlDocument patch) {
+        RequireSeparatePatch(document, patch);
         if (patch.Documents.Count > 1) throw new YamlPatchException(-1, null, "A merge patch is one document; this one has " + patch.Documents.Count.ToString(CultureInfo.InvariantCulture) + ".", null);
         // An empty stream (an empty values file) changes nothing; a document holding null replaces the target with null.
-        if (patch.Documents.Count == 0) return new YamlPatchReport(new List<string>(), new List<string>(), new List<string>(), Array.Empty<OfficeDiagnostic>());
+        if (patch.Documents.Count == 0) return null;
         YamlNode value = patch.Documents[0].Root;
-        return Atomically(document, target => {
+        return target => {
             var run = new YamlPatch(target);
             try {
                 run.MergePatch(value);
@@ -65,13 +82,25 @@ internal sealed class YamlPatch {
                 throw new YamlPatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
             }
             return run.Report();
-        });
+        };
+    }
+
+    private static void RequireSeparatePatch(YamlDocument document, YamlDocument patch) {
+        if (patch is null) throw new ArgumentNullException(nameof(patch));
+        if (ReferenceEquals(document, patch)) throw new ArgumentException("A document cannot be patched with itself.", nameof(patch));
     }
 
     /// <summary>Runs a patch on a copy of the document, then on the document, so a failure changes nothing.</summary>
     private static YamlPatchReport Atomically(YamlDocument document, Func<YamlDocument, YamlPatchReport> apply) {
         using (YamlDocument copy = document.LoadCopy()) apply(copy);
         return apply(document);
+    }
+
+    private static string Preview(YamlDocument document, Func<YamlDocument, YamlPatchReport> apply) {
+        using YamlDocument copy = document.LoadCopy();
+        string before = copy.ToString();
+        apply(copy);
+        return OfficeUnifiedDiff.Create(before, copy.ToString());
     }
 
     private YamlPatchReport Report() {
@@ -390,21 +419,12 @@ internal sealed class YamlPatch {
         right = right.Resolved;
         switch (left) {
             case YamlScalar scalar when right is YamlScalar other:
+                if (scalar.Kind is YamlScalarKind.Integer or YamlScalarKind.Float
+                    && other.Kind is YamlScalarKind.Integer or YamlScalarKind.Float) {
+                    return YamlSchemaResolver.ExactNumbersEqual(scalar, other);
+                }
                 YamlMerge.Data(scalar, out YamlScalarKind kind, out string text, out string? tag);
                 YamlMerge.Data(other, out YamlScalarKind otherKind, out string otherText, out string? otherTag);
-                if (kind is YamlScalarKind.Integer or YamlScalarKind.Float && otherKind is YamlScalarKind.Integer or YamlScalarKind.Float && kind != otherKind) {
-                    // Integer text is canonical decimal (or the written digits beyond 64 bits); the float is compared exactly.
-                    string integerText = kind == YamlScalarKind.Integer ? text : otherText, floatText = kind == YamlScalarKind.Integer ? otherText : text;
-                    return System.Numerics.BigInteger.TryParse(integerText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out System.Numerics.BigInteger integer)
-                        && YamlSchemaResolver.TryParseDouble(floatText.AsSpan(), YamlSchema.Core, out double number)
-                        && JsonNumbers.IntegerEquals(integer, number);
-                }
-                // Integers beyond 64 bits keep their written digits, so '+0123…' and '123…' are compared by value.
-                if (kind == YamlScalarKind.Integer && otherKind == YamlScalarKind.Integer && text != otherText
-                    && System.Numerics.BigInteger.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out System.Numerics.BigInteger leftValue)
-                    && System.Numerics.BigInteger.TryParse(otherText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out System.Numerics.BigInteger rightValue)) {
-                    return leftValue == rightValue;
-                }
                 return kind == otherKind && text == otherText && tag == otherTag;
             case YamlSequence sequence when right is YamlSequence other:
                 if (sequence._count != other._count) return false;

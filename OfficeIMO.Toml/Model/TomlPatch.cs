@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using OfficeIMO.Diff;
 using OfficeIMO.Patching;
 
 namespace OfficeIMO.Toml;
@@ -29,23 +30,35 @@ internal sealed class TomlPatch {
 
     // ------------------------------------------------------------------ entry points
 
-    public static TomlPatchReport ApplyJsonPatch(TomlDocument document, string patch) {
+    public static TomlPatchReport ApplyJsonPatch(TomlDocument document, string patch) =>
+        Atomically(document, PrepareJsonPatch(patch));
+
+    public static TomlPatchReport ApplyMergePatch(TomlDocument document, string patch) =>
+        Atomically(document, PrepareMergePatch(patch));
+
+    public static string PreviewJsonPatch(TomlDocument document, string patch) =>
+        Preview(document, PrepareJsonPatch(patch));
+
+    public static string PreviewMergePatch(TomlDocument document, string patch) =>
+        Preview(document, PrepareMergePatch(patch));
+
+    private static Func<TomlDocument, TomlPatchReport> PrepareJsonPatch(string patch) {
         if (patch is null) throw new ArgumentNullException(nameof(patch));
         List<Operation> operations = ReadOperations(TomlPatchJson.Parse(patch));
-        return Atomically(document, target => {
+        return target => {
             var run = new TomlPatch(target);
             foreach (Operation operation in operations) run.Apply(operation);
             return run.Report();
-        });
+        };
     }
 
-    public static TomlPatchReport ApplyMergePatch(TomlDocument document, string patch) {
+    private static Func<TomlDocument, TomlPatchReport> PrepareMergePatch(string patch) {
         if (patch is null) throw new ArgumentNullException(nameof(patch));
         object? value = TomlPatchJson.Parse(patch);
         if (value is not OrderedDictionary members) {
             throw new TomlPatchException(-1, null, "A merge patch for TOML is an object, since the document root is a table; this patch is " + Describe(value) + ".", null);
         }
-        return Atomically(document, target => {
+        return target => {
             var run = new TomlPatch(target);
             try {
                 run.MergePatch(members);
@@ -53,17 +66,27 @@ internal sealed class TomlPatch {
                 throw new TomlPatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
             }
             return run.Report();
-        });
+        };
     }
 
     /// <summary>Runs a patch on a copy of the document, then on the document, so a failure changes nothing.</summary>
     private static TomlPatchReport Atomically(TomlDocument document, Func<TomlDocument, TomlPatchReport> apply) {
-        var options = new TomlLoadOptions { MaxDepth = int.MaxValue, MaxNodes = int.MaxValue, MaxStringLength = int.MaxValue };
-        using (TomlDocument copy = TomlDocument.Parse(document.ToString(), options)) {
-            AddEmptyTableArrays(document.Root, copy.Root);
-            apply(copy);
-        }
+        using (TomlDocument copy = LoadCopy(document, document.ToString())) apply(copy);
         return apply(document);
+    }
+
+    private static string Preview(TomlDocument document, Func<TomlDocument, TomlPatchReport> apply) {
+        string before = document.ToString();
+        using TomlDocument copy = LoadCopy(document, before);
+        apply(copy);
+        return OfficeUnifiedDiff.Create(before, copy.ToString());
+    }
+
+    private static TomlDocument LoadCopy(TomlDocument document, string source) {
+        var options = new TomlLoadOptions { MaxDepth = int.MaxValue, MaxNodes = int.MaxValue, MaxStringLength = int.MaxValue };
+        TomlDocument copy = TomlDocument.Parse(source, options);
+        AddEmptyTableArrays(document.Root, copy.Root);
+        return copy;
     }
 
     /// <summary>

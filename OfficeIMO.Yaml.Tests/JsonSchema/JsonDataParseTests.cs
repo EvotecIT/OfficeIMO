@@ -47,6 +47,19 @@ public class JsonDataParseTests {
     }
 
     [Fact]
+    public void JsonStringsRequireCompleteUnicodeSurrogatePairs() {
+        const string expected = "\U0001F642";
+        Assert.Equal(expected, JsonData.Parse("\"" + expected + "\"").GetString());
+        Assert.Equal(expected, JsonData.Parse("\"\\uD83D\\uDE42\"").GetString());
+
+        FormatException valueError = Assert.Throws<FormatException>(() => JsonData.Parse("\"\\uD83D\""));
+        Assert.Contains("unpaired surrogate", valueError.Message, StringComparison.Ordinal);
+
+        FormatException keyError = Assert.Throws<FormatException>(() => JsonData.Parse("{\"" + (char)0xDE42 + "\":1}"));
+        Assert.Contains("unpaired surrogate", keyError.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ValuesRecordTheirLineAndColumn() {
         JsonData data = JsonData.Parse("{\n  \"a\": [1,\n    true]\n}");
 

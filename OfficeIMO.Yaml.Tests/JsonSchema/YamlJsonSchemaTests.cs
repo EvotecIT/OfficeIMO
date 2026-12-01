@@ -106,12 +106,93 @@ public class YamlJsonSchemaTests {
     [Fact]
     public void EachDocumentOfAStreamValidatesSeparately() {
         JsonSchema schema = JsonSchema.Parse("""{ "required": ["kind"] }""");
-        YamlDocument stream = YamlDocument.Parse("kind: Service\n---\nmetadata: {}\n---\nkind: Pod\n");
+        using YamlDocument stream = YamlDocument.Parse("kind: Service\n---\nmetadata: {}\n---\n1: value\n---\nkind: Pod\n");
 
-        bool[] valid = stream.Documents.Select(part => part.Validate(schema).IsValid).ToArray();
+        IReadOnlyList<JsonSchemaValidationResult> results = stream.ValidateAll(schema);
 
-        Assert.Equal(new[] { true, false, true }, valid);
-        Assert.Equal(3, stream.Documents[1].Validate(schema).Findings[0].Line);
+        Assert.Collection(results,
+            first => Assert.True(first.IsValid),
+            second => {
+                JsonSchemaFinding finding = Assert.Single(second.Findings);
+                Assert.Equal(("required", 3, 1), (finding.Keyword, finding.Line, finding.Column));
+            },
+            third => {
+                JsonSchemaFinding finding = Assert.Single(third.Findings);
+                Assert.Equal(("projection", 5, 1), (finding.Keyword, finding.Line, finding.Column));
+            },
+            fourth => Assert.True(fourth.IsValid));
+        Assert.True(stream.Validate(schema).IsValid);
+        Assert.Empty(YamlDocument.Create().ValidateAll(schema));
+    }
+
+    [Theory]
+    [InlineData("group:\n  1: a\n  '1': b\n", "/group", 2, 3, "non-string YAML key")]
+    [InlineData("group:\n  [a, b]: value\n", "/group", 2, 3, "collection key")]
+    [InlineData("group:\n  'a/b~c': a\n  'a/b~c': b\n", "/group/a~1b~0c", 3, 3, "same JSON property")]
+    [InlineData("group: !custom {name: x}\n", "/group", 1, 8, "collection tag")]
+    [InlineData("group: .inf\n", "/group", 1, 8, "non-finite")]
+    [InlineData("group:\n  <<: [wrong]\n", "/group/<</0", 2, 8, "merge sequence")]
+    public void ValidationReportsProjectionLossEvenWhenTheSchemaAcceptsAnyJson(
+        string yaml, string pointer, int line, int column, string reason) {
+        using YamlDocument document = YamlDocument.Parse(yaml);
+
+        JsonSchemaValidationResult result = document.Validate(JsonSchema.Parse("true"));
+
+        Assert.False(result.IsValid);
+        JsonSchemaFinding finding = Assert.Single(result.Findings);
+        Assert.Equal(("projection", pointer, line, column), (finding.Keyword, finding.InstancePath, finding.Line, finding.Column));
+        Assert.Contains(reason, finding.Message, StringComparison.Ordinal);
+        Assert.IsAssignableFrom<YamlNode>(finding.Source);
+    }
+
+    [Theory]
+    [InlineData("value: !custom x", "x", "scalar type or tag")]
+    [InlineData("value: !!timestamp 2000-01-01", "2000-01-01", "timestamp")]
+    [InlineData("value: !!bool else", "else", "does not match its tag")]
+    public void SchemaUsesEstablishedStringEncodingsAndStrictJsonExposesTheLoss(string yaml, string expected, string reason) {
+        using YamlDocument document = YamlDocument.Parse(yaml);
+        JsonSchema schema = JsonSchema.Parse("{\"properties\":{\"value\":{\"const\":\"" + expected + "\"}}}");
+        YamlNode value = document.Select("value")!;
+
+        Assert.True(document.Validate(schema).IsValid);
+        Assert.False(value.TryProjectJson(out JsonData? json, out JsonSchemaFinding? finding));
+        Assert.Null(json);
+        Assert.NotNull(finding);
+        Assert.Equal(("projection", "", 1, 8), (finding.Keyword, finding.InstancePath, finding.Line, finding.Column));
+        Assert.Contains(reason, finding.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, "/value", 8)]
+    [InlineData(true, "", 1)]
+    public void StrictProjectionRejectsLoneSurrogatesInYamlText(bool key, string pointer, int column) {
+        string yaml = key ? "\"\\uD800\": value\n" : "value: \"\\uD800\"\n";
+        using YamlDocument document = YamlDocument.Parse(yaml);
+
+        YamlNode root = document.Root!;
+        Assert.False(root.TryProjectJson(out JsonData? json, out JsonSchemaFinding? finding));
+        Assert.Null(json);
+        Assert.NotNull(finding);
+        Assert.Equal(("projection", pointer, 1, column), (finding.Keyword, finding.InstancePath, finding.Line, finding.Column));
+        Assert.Contains("unpaired UTF-16 surrogate", finding.Message, StringComparison.Ordinal);
+
+        KeyValuePair<string, JsonData> property = Assert.Single(root.ToJsonData().Properties);
+        string legacy = key ? property.Key : property.Value.GetString();
+        Assert.Equal('\uD800', Assert.Single(legacy));
+    }
+
+    [Theory]
+    [InlineData("value: 9007199254740992.1", "9007199254740992.1")]
+    [InlineData("value: 0x10000000000000001", "18446744073709551617")]
+    [InlineData("%YAML 1.1\n---\nvalue: 1:30.00000000000000001", "90.00000000000000001")]
+    public void StrictProjectionAndSchemaValidationKeepExactNumbers(string yaml, string expected) {
+        using YamlDocument document = YamlDocument.Parse(yaml);
+        JsonSchema schema = JsonSchema.Parse("{\"properties\":{\"value\":{\"const\":" + expected + "}}}");
+
+        Assert.True(document.Select("value")!.TryProjectJson(out JsonData? json, out JsonSchemaFinding? finding));
+        Assert.Null(finding);
+        Assert.True(JsonData.DeepEquals(JsonData.Parse(expected), json));
+        Assert.True(document.Validate(schema).IsValid);
     }
 
     [Fact]

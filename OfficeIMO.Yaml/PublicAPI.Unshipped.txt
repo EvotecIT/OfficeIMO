@@ -337,6 +337,10 @@ OfficeIMO.Yaml.YamlDocument.ApplyJsonPatch(OfficeIMO.Yaml.YamlDocument! patch) -
 OfficeIMO.Yaml.YamlDocument.ApplyJsonPatch(string! patch) -> OfficeIMO.Yaml.YamlPatchReport!
 OfficeIMO.Yaml.YamlDocument.ApplyMergePatch(OfficeIMO.Yaml.YamlDocument! patch) -> OfficeIMO.Yaml.YamlPatchReport!
 OfficeIMO.Yaml.YamlDocument.ApplyMergePatch(string! patch) -> OfficeIMO.Yaml.YamlPatchReport!
+OfficeIMO.Yaml.YamlDocument.PreviewJsonPatch(OfficeIMO.Yaml.YamlDocument! patch) -> string!
+OfficeIMO.Yaml.YamlDocument.PreviewJsonPatch(string! patch) -> string!
+OfficeIMO.Yaml.YamlDocument.PreviewMergePatch(OfficeIMO.Yaml.YamlDocument! patch) -> string!
+OfficeIMO.Yaml.YamlDocument.PreviewMergePatch(string! patch) -> string!
 OfficeIMO.Yaml.YamlPatchException
 OfficeIMO.Yaml.YamlPatchException.OperationIndex.get -> int
 OfficeIMO.Yaml.YamlPatchException.Path.get -> string?
@@ -347,6 +351,8 @@ OfficeIMO.Yaml.YamlPatchReport.Removed.get -> System.Collections.Generic.IReadOn
 OfficeIMO.Yaml.YamlPatchReport.Replaced.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Yaml.YamlDocument.ToJsonData() -> OfficeIMO.Json.JsonData!
 OfficeIMO.Yaml.YamlDocument.Validate(OfficeIMO.Json.JsonSchema! schema) -> OfficeIMO.Json.JsonSchemaValidationResult!
+OfficeIMO.Yaml.YamlDocument.ValidateAll(OfficeIMO.Json.JsonSchema! schema, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Json.JsonSchemaValidationResult!>!
 OfficeIMO.Yaml.YamlDocumentPart.ToJsonData() -> OfficeIMO.Json.JsonData!
 OfficeIMO.Yaml.YamlDocumentPart.Validate(OfficeIMO.Json.JsonSchema! schema) -> OfficeIMO.Json.JsonSchemaValidationResult!
 OfficeIMO.Yaml.YamlNode.ToJsonData() -> OfficeIMO.Json.JsonData!
+OfficeIMO.Yaml.YamlNode.TryProjectJson(out OfficeIMO.Json.JsonData? value, out OfficeIMO.Json.JsonSchemaFinding? finding) -> bool

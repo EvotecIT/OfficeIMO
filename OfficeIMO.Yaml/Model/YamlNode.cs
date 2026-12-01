@@ -241,7 +241,11 @@ public abstract class YamlNode {
     /// and combine with <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and parentheses.</description></item>
     /// <item><description><c>["key"]</c> and <c>['key']</c> both select keys.</description></item>
     /// </list>
-    /// <para>Scalars compare by what they resolve to under the schema: <c>8080</c> equals <c>8080.0</c>, <c>true</c> is a boolean and <c>'8080'</c> a string; values of different types are never equal and only numbers or strings order. Wildcards and filters see merged keys as key steps do and leave out the <c>&lt;&lt;</c> keys; <c>..</c> walks the nodes as written and does not descend into aliases, so recursive data stays finite. Paths are relative to this node.</para>
+    /// <para>Scalars compare by what they resolve to under the schema: <c>8080</c> equals <c>8080.0</c>, <c>true</c> is a
+    /// boolean and <c>'8080'</c> a string. Values of different types are never equal and only numbers or strings order.
+    /// Wildcards and filters see merged keys as key steps do. Recursive descent visits the written tree and stops at
+    /// aliases. All three follow the same key lookup precedence as <see cref="Select"/>, so the paths they return address
+    /// their results. Paths are relative to this node.</para>
     /// <para>The same grammar queries TOML through <c>OfficeIMO.Toml</c>, so one query reads YAML, JSON and TOML
     /// configuration alike.</para>
     /// </summary>
@@ -250,7 +254,7 @@ public abstract class YamlNode {
     public IReadOnlyList<YamlQueryMatch> Query(string query) => YamlQuery.Query(this, query);
 
     /// <summary>Returns the path of this node from its document root, in the grammar <see cref="Select"/> reads.</summary>
-    /// <remarks>Keys that are not plain names (empty, starting with <c>$</c>, or containing dots, brackets, quotes,
+    /// <remarks>Keys that are not plain names (empty, <c>*</c>, starting with <c>$</c>, or containing dots, brackets, quotes,
     /// backslashes, whitespace or control characters) use the <c>["key"]</c> form; a value under a collection key uses
     /// the key's YAML text.</remarks>
     /// <exception cref="InvalidOperationException">The node is a mapping key; paths address values.</exception>
@@ -264,6 +268,16 @@ public abstract class YamlNode {
     /// </summary>
     /// <exception cref="InvalidOperationException">The value nests deeper than 512 levels.</exception>
     public OfficeIMO.Json.JsonData ToJsonData() => YamlJsonData.Convert(this);
+
+    /// <summary>
+    /// Projects this node to JSON data without coercing incompatible YAML values. A failed projection reports the
+    /// first incompatible value and its location. Its pointer is relative to this node and points to the enclosing
+    /// mapping when the key itself cannot be represented.
+    /// </summary>
+    /// <param name="value">The projected value when this method returns true.</param>
+    /// <param name="finding">A positioned projection finding when this method returns false.</param>
+    public bool TryProjectJson(out OfficeIMO.Json.JsonData? value, out OfficeIMO.Json.JsonSchemaFinding? finding) =>
+        YamlJsonData.TryConvert(this, out value, out finding);
 
     /// <summary>
     /// Gets the comment lines above the node's entry, joined with line breaks, without their <c>#</c> and one following
