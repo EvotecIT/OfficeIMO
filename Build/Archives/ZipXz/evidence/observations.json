@@ -2111,6 +2111,137 @@
       }
     }
   },
+  "control-powerpc-profile.zip": {
+    "sha256": "efc3fd12bfa8ba3571f7e32e277ce7f21ae95fbc96fc26e0e6a114e2574011cf",
+    "entries": {
+      "member.bin": {
+        "central": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 63,
+          "crc32": "7d67cf67",
+          "packed": 496,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 95,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "7d67cf67",
+          "packed": 496,
+          "expanded": 9274,
+          "extra_hex": ""
+        },
+        "payload_offset": 40,
+        "payload_sha256": "b060ebc5e37726687c54da31ce4d0800e4024d106ba60c8ab860e5feb68ff0d3",
+        "payload_first_12": "fd377a585a0000016922de36",
+        "xz_check": 1,
+        "descriptor_hex": "",
+        "xz_index": {
+          "streams": 1,
+          "blocks": 1,
+          "packed": 496,
+          "expanded": 9274,
+          "check": "CRC32",
+          "padding": 0
+        }
+      },
+      "following.bin": {
+        "central": {
+          "method": 0,
+          "flags": 0,
+          "version_needed": 20,
+          "version_made_by": 20,
+          "crc32": "27351936",
+          "packed": 1800,
+          "expanded": 1800,
+          "extra_hex": ""
+        },
+        "local": {
+          "method": 0,
+          "flags": 0,
+          "version_needed": 20,
+          "crc32": "27351936",
+          "packed": 1800,
+          "expanded": 1800,
+          "extra_hex": ""
+        },
+        "payload_offset": 579,
+        "payload_sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+        "payload_first_12": "5365636f6e64206d656d6265",
+        "xz_check": null,
+        "descriptor_hex": ""
+      }
+    },
+    "test_7z_exit": 0,
+    "results": {
+      "member.bin": {
+        "expected_size": 9274,
+        "expected_sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+        "seven_zip": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        },
+        "xz_payload": {
+          "exit": 0,
+          "size": 9274,
+          "sha256": "63f4c323ffefd8976dffc466cd973606c29b8b28e550e4c5ecf231b4ac717cdf",
+          "exact": true
+        }
+      },
+      "following.bin": {
+        "expected_size": 1800,
+        "expected_sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+        "seven_zip": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "windows_bsdtar": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "linux_bsdtar": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "linux_bsdtar_pipe": {
+          "exit": 0,
+          "size": 1800,
+          "sha256": "6b078c095fbfd4409e7b714ba83c810a86b12cd02a92b8c49efa678c2d57db25",
+          "exact": true
+        },
+        "xz_payload": null
+      }
+    }
+  },
   "control-trailing-nonzero.zip": {
     "sha256": "b96715c9c052fba010656f6c23767fe1ad9861fff9587ab0dd5e1393db79e96c",
     "entries": {

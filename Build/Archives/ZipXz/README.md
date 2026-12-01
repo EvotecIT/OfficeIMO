@@ -17,7 +17,7 @@ The native ZIP fixtures come from 7-Zip 26.06. The separately authored envelope 
 | XZ Utils 5.4.5 | Ubuntu Noble `/usr/bin/xz` | `9e38d1c49a0817d6c73e49b912a99baf88b8880da472289b43d3e2adfb2b522e` |
 | liblzma 5.4.5 | Installed matching Noble runtime | `26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d` |
 
-The libarchive command came from `apt-get download libarchive-tools=3.7.2-2ubuntu0.9` and was unpacked into scratch with `dpkg-deb -x`. The library binary and version pins record the host configuration used for replay. Windows bsdtar was used with actual seekable files. Linux bsdtar measured the nonseekable stdin route. These measurements do not depend on Windows stdin passing WSL pipe bytes.
+The libarchive command came from `apt-get download libarchive-tools=3.7.2-2ubuntu0.9` and was unpacked into scratch with `dpkg-deb -x`. The replay verifies the library pins against the Linux executables' resolved dependencies before generating evidence. Windows bsdtar was used with actual seekable files. Linux bsdtar measured the nonseekable stdin route. These measurements do not depend on Windows stdin passing WSL pipe bytes.
 
 The initial Ubuntu Noble producer candidate was `ziptool` and libzip 1.7.3-1.1ubuntu2. The real method-capability call returned zero for XZ in both directions. The CLI accepted the attempted method arguments but produced Stored entries with method 0 even for 8 KiB that compresses strongly. They establish the limits of that build. The native producer used in the replay is independently verified as method 95.
 
@@ -39,4 +39,6 @@ cmp evidence/observations.json "$out/observations.json" &&
 (cd "$out" && sha256sum --strict --check --quiet SHA256SUMS)
 ```
 
-The stable corpus contains **36 ZIP cases and 40 fixture hashes**. It records both actual plaintext and its SHA-256. A method-14 control and an empty stored native member are included as boundary witnesses.
+The stable corpus contains **37 ZIP cases and 41 fixture hashes**. It records both actual plaintext and its SHA-256. A method-14 control and an empty stored native member are included as boundary witnesses.
+
+The mixed PowerPC-filter control verifies both payloads with the native readers. The managed verifier reports that filter as unsupported and still verifies its stored sibling.

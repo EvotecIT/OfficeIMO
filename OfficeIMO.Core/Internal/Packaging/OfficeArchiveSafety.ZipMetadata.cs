@@ -12,9 +12,12 @@ internal static partial class OfficeArchiveSafety {
     internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard, bool allowBZip2) =>
         HasSupportedZipFlags(flags, method, allowZstandard, allowBZip2, allowDeflate64: false);
 
+    internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard, bool allowBZip2, bool allowDeflate64) =>
+        HasSupportedZipFlags(flags, method, allowZstandard, allowBZip2, allowDeflate64, allowXz: false);
+
     /// <summary>Supports UTF-8 names and descriptors, plus level hints for Deflate and opted-in Deflate64.</summary>
     internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard, bool allowBZip2, bool allowDeflate64,
-        bool allowXz = false) =>
+        bool allowXz) =>
         (method == 0 || method == 8 || (allowDeflate64 && method == 9) ||
             (allowZstandard && method == 93) || (allowBZip2 && method == 12) || (allowXz && method == 95)) &&
         (flags & ~(method is 8 or 9 ? 0x080e : 0x0808)) == 0;
@@ -98,8 +101,13 @@ internal static partial class OfficeArchiveSafety {
             nextRecordOffset, allowZstandard, allowBZip2, allowDeflate64: false);
 
     internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record, bool encrypted, out byte[] localExtra,
+        out long localEnd, bool requireZeroLocalCrc, long? nextRecordOffset, bool allowZstandard, bool allowBZip2, bool allowDeflate64) =>
+        ValidateEntryPayload(source, record, encrypted, out localExtra, out localEnd, requireZeroLocalCrc,
+            nextRecordOffset, allowZstandard, allowBZip2, allowDeflate64, allowXz: false);
+
+    internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record, bool encrypted, out byte[] localExtra,
         out long localEnd, bool requireZeroLocalCrc, long? nextRecordOffset, bool allowZstandard, bool allowBZip2, bool allowDeflate64,
-        bool allowXz = false) {
+        bool allowXz) {
         if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard, allowBZip2, allowDeflate64, allowXz))
             throw new InvalidDataException("ZIP entry uses unsupported compression flags.");
         long offset = record.LocalHeaderOffset;

@@ -18,28 +18,33 @@ internal sealed class XzDecoder {
     private readonly Stream _destination;
     private readonly CompressedStreamSettings _settings;
     private readonly long _start;
+    private readonly bool _singleStream;
     private readonly byte[] _buffer = new byte[1024];
     private long _total;
 
-    private XzDecoder(Stream source, Stream destination, CompressedStreamSettings settings) {
+    private XzDecoder(Stream source, Stream destination, CompressedStreamSettings settings, bool singleStream) {
         _source = source;
         _destination = destination;
         _settings = settings;
         _start = source.Position;
+        _singleStream = singleStream;
     }
 
     internal static XzDecodeResult Decode(Stream source, Stream destination, CompressedStreamSettings settings) =>
-        new XzDecoder(source, destination, settings).DecodeAll(singleStream: false);
+        new XzDecoder(source, destination, settings, singleStream: false).DecodeAll();
 
     /// <summary>Decodes one embedded XZ stream that occupies the entire bounded input, including its footer.</summary>
     internal static XzDecodeResult DecodeSingle(Stream source, Stream destination, CompressedStreamSettings settings) =>
-        new XzDecoder(source, destination, settings).DecodeAll(singleStream: true);
+        new XzDecoder(source, destination, settings, singleStream: true).DecodeAll();
 
     private long Offset => _source.Position - _start;
 
     private static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
 
-    private XzDecodeResult DecodeAll(bool singleStream) {
+    private NotSupportedException UnsupportedProfile(string message) =>
+        _singleStream ? new XzUnsupportedProfileException(message) : new NotSupportedException(message);
+
+    private XzDecodeResult DecodeAll() {
         int streams = 0, blocks = 0;
         XzCheck check = XzCheck.None;
         bool checksummed = true;
@@ -52,11 +57,11 @@ internal sealed class XzDecoder {
             check = DecodeStream(ref blocks);
             if (_total > before && check == XzCheck.None) checksummed = false;
             streams++;
-            if (singleStream) break;
+            if (_singleStream) break;
         }
         // The last read can take long enough for cancellation to arrive; report it rather than success.
         _settings.CancellationToken.ThrowIfCancellationRequested();
-        if (singleStream && _source.Position != end)
+        if (_singleStream && _source.Position != end)
             throw Corrupt(Offset, "the end of the embedded xz stream extent");
         return new XzDecodeResult(streams, blocks, check, _total, _total != 0 && checksummed);
     }
@@ -121,7 +126,7 @@ internal sealed class XzDecoder {
         byte flags0 = _buffer[6], flags1 = _buffer[7];
         var check = (XzCheck)(flags1 & 0x0F);
         if (check is not (XzCheck.None or XzCheck.Crc32 or XzCheck.Crc64 or XzCheck.Sha256))
-            throw new NotSupportedException($"xz integrity check type 0x{(int)check:x} is unsupported.");
+            throw UnsupportedProfile($"xz integrity check type 0x{(int)check:x} is unsupported.");
 
         var records = new List<(long Unpadded, long Uncompressed)>();
         while (true) {
@@ -194,9 +199,9 @@ internal sealed class XzDecoder {
                 };
                 filters.Add(new XzBlockFilter(kind, start));
             } else if (id is >= 0x04 and <= 0x0B) {
-                throw new NotSupportedException($"xz branch/call/jump filter 0x{id:x2} is unsupported.");
+                throw UnsupportedProfile($"xz branch/call/jump filter 0x{id:x2} is unsupported.");
             } else {
-                throw new NotSupportedException($"xz filter 0x{id:x} is unsupported.");
+                throw UnsupportedProfile($"xz filter 0x{id:x} is unsupported.");
             }
             position += (int)propertiesSize;
         }

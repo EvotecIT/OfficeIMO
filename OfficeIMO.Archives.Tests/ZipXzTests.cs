@@ -107,6 +107,23 @@ public sealed class ZipXzTests {
     }
 
     [Fact]
+    public void UnsupportedXzProfileLeavesTheStoredSiblingVerifiable() {
+        using var source = new MemoryStream(Fixture("control-powerpc-profile.zip"), writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        Assert.Collection(inspection.Verify().Members,
+            unsupported => {
+                Assert.Equal("member.bin", unsupported.Entry.RawName);
+                Assert.Equal(ArchiveVerificationStatus.Unsupported, unsupported.Status);
+                Assert.Equal("XZ_PROFILE", unsupported.Code);
+            },
+            stored => {
+                Assert.Equal("following.bin", stored.Entry.RawName);
+                Assert.Equal(ArchiveVerificationStatus.Verified, stored.Status);
+                Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum, stored.IntegrityChecks);
+            });
+    }
+
+    [Fact]
     public void XzVerificationHonorsTheDecoderWindowLimit() {
         using var source = new MemoryStream(Fixture("native-seek.zip"), writable: false);
         using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxWindowBytes = 1 });

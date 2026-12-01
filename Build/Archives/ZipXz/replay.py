@@ -32,7 +32,8 @@ TOOL_SHA = {
     "linux_lzma": "26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d",
 }
 ENV = dict(os.environ, LC_ALL="C.UTF-8", TZ="UTC")
-for variable in ("XZ_DEFAULTS", "XZ_OPT", "TAR_OPTIONS", "ZIPOPT", "UNZIPOPT"):
+for variable in ("XZ_DEFAULTS", "XZ_OPT", "TAR_OPTIONS", "ZIPOPT", "UNZIPOPT",
+                 "LD_LIBRARY_PATH", "LD_PRELOAD", "LD_AUDIT"):
     ENV.pop(variable, None)
 
 
@@ -280,7 +281,31 @@ def generate(folder, tools):
     for label, (payload, plain, options) in authored_cases.items():
         (folder / label).write_bytes(envelope(MEMBER, payload, plain, **options))
         expected[label] = {MEMBER: plain}
+    powerpc = xz_compress(xz, folder, BODY, "--check=crc32", "--powerpc", "--lzma2=dict=64KiB")
+    powerpc_archive = "control-powerpc-profile.zip"
+    (folder / powerpc_archive).write_bytes(envelope(MEMBER, powerpc, BODY))
+    with zipfile.ZipFile(folder / powerpc_archive, "a") as package:
+        package.writestr(zipfile.ZipInfo("following.bin", (2000, 1, 1, 0, 0, 0)), BODY_ALT)
+    expected[powerpc_archive] = {MEMBER: BODY, "following.bin": BODY_ALT}
     return expected
+
+
+def verify_linux_dependencies(tools):
+    expected = {
+        "xz": {"liblzma.so.5": "linux_lzma"},
+        "linux_bsd": {"libarchive.so.13": "linux_archive", "liblzma.so.5": "linux_lzma"},
+    }
+    for program, dependencies in expected.items():
+        listing = run(["/usr/bin/ldd", tools[program]], Path.cwd()).stdout.decode("utf-8")
+        resolved = {}
+        for line in listing.splitlines():
+            soname, separator, target = line.partition("=>")
+            if separator:
+                resolved[soname.strip()] = Path(target.split(" (", 1)[0].strip())
+        for soname, pin in dependencies.items():
+            library = resolved.get(soname)
+            if library is None or not library.is_file() or sha(library.read_bytes()) != TOOL_SHA[pin]:
+                raise RuntimeError(f"{program} resolves an unqualified {soname}: {library}")
 
 
 def main():
@@ -298,6 +323,7 @@ def main():
         digest = sha(path.read_bytes())
         if digest != TOOL_SHA[name]:
             raise RuntimeError(f"Unexpected {name} executable SHA-256: {digest}")
+    verify_linux_dependencies(tools)
     folder = args.out.resolve()
     folder.mkdir()
     expected = generate(folder, tools)
@@ -340,6 +366,10 @@ def main():
     for name in ("control-bad-descriptor-crc.zip", "control-bad-descriptor-packed.zip", "control-bad-descriptor-expanded.zip"):
         result = observations[name]["results"][MEMBER]
         assert result["seven_zip"]["exact"] and result["windows_bsdtar"]["exact"], name
+    mixed = observations["control-powerpc-profile.zip"]["results"]
+    assert mixed[MEMBER]["xz_payload"]["exact"]
+    assert all(result[reader]["exact"] for result in mixed.values()
+               for reader in ("seven_zip", "windows_bsdtar", "linux_bsdtar"))
     assert observations["authored-zip64-local-sized.zip"]["results"][MEMBER]["linux_bsdtar_pipe"]["exact"]
     assert not observations["authored-classic-signed.zip"]["results"][MEMBER]["linux_bsdtar_pipe"]["exact"]
     assert not observations["authored-zip64-signed.zip"]["results"][MEMBER]["linux_bsdtar_pipe"]["exact"]
