@@ -27,6 +27,7 @@ namespace OfficeIMO.Word {
 
         private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
+            using var bodySections = UseBodySectionSnapshot();
             using var storyScope = WordHeaderFooterResolutionSnapshot.Begin(this, cancellationToken);
             using var visibilityScope = WordComplexFieldRunVisibility.BeginConversionScope();
             using var styleCatalogScope = WordListNumberingResolver.BeginReadOnlyPass(this);

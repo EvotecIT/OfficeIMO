@@ -219,25 +219,9 @@ namespace OfficeIMO.Word {
         }
 
         private List<WordElement> GetWordElements() {
-            var elements = new List<WordElement>();
-            var container = (OpenXmlCompositeElement?)_header ?? _footer;
-            if (container == null) {
-                return elements;
-            }
-
-            foreach (var element in container.ChildElements) {
-                if (element is Paragraph paragraph) {
-                    elements.AddRange(WordSection.ConvertParagraphToWordParagraphs(_document, paragraph));
-                } else if (element is AltChunk altChunk) {
-                    elements.Add(new WordEmbeddedDocument(_document, OfficeXmlNode.FromSdk(altChunk)));
-                } else if (element is SdtBlock sdtBlock) {
-                    elements.Add(WordSection.ConvertStdBlockToWordElements(_document, sdtBlock));
-                } else if (element is Table table) {
-                    elements.Add(new WordTable(_document, table));
-                }
-            }
-
-            return elements;
+            OfficeXmlNode root = StoryRoot;
+            if (root.Tree is { } tree) TrackOwnedParagraphs(tree);
+            return WordSection.ProjectBlockElements(_document, root.Elements(), omitSectionBoundaries: false);
         }
 
         /// <summary>

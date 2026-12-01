@@ -950,7 +950,7 @@ internal static class WordConverterNodes {
     /// <summary>The Word elements for generated block elements (paragraphs, tables, content controls), in order.</summary>
     internal static IReadOnlyList<WordElement> WrapBlockElements(WordDocument document, IEnumerable<OfficeXmlNode> blocks,
         CancellationToken cancellationToken = default) =>
-        WordSection.WrapBlockElements(document, blocks.Select(block => (OpenXmlElement)block.SdkElement!), cancellationToken);
+        WordSection.WrapBlockElements(document, blocks, cancellationToken);
 
     /// <summary>The last body block and last paragraph of the section, when the body layout matches it cheaply.</summary>
     internal static bool TryGetLastBlockNodes(this WordSection section, out OfficeXmlNode lastBlock, out OfficeXmlNode lastParagraph) {

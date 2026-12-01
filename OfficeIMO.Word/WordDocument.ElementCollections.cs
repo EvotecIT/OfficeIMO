@@ -93,7 +93,10 @@ namespace OfficeIMO.Word {
         public List<WordFootNote> FootNotes {
             get {
                 if (_ownedModel is { } model && !WordOwnedParagraphs.HasFootnotes(model)) return new List<WordFootNote>();
-                List<WordFootNote> list = Sections.SelectMany(section => section.FootNotes).ToList();
+                List<WordFootNote> list;
+                using (UseBodySectionSnapshot()) {
+                    list = Sections.SelectMany(section => section.FootNotes).ToList();
+                }
                 if (list.Count == 0 && !WordInlineCollections.Body(this).DescendantElements(excludeUnknownContent: true)
                         .Any(node => node.Is(WordXml.W, "footnoteReference"))) {
                     // Preserve orphan-definition access only when the body stores no references,

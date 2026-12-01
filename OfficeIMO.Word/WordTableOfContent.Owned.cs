@@ -44,6 +44,11 @@ public partial class WordTableOfContent {
         block.Child(TocNamespace, "sdtPr").Child(TocNamespace, "docPartObj")
             .Child(TocNamespace, "docPartGallery").Attribute(TocNamespace, "val") == "Table of Contents";
 
+    internal static WordTableOfContent? WrapGalleryControl(WordDocument document, OfficeXmlNode block) {
+        if (!IsTocGallery(block)) return null;
+        return block.Tree != null ? new WordTableOfContent(document, block) : WrapSdkControl(document, block);
+    }
+
     private static bool IsBlockTocControl(OfficeXmlNode control) {
         const int W = TocNamespace;
         for (OfficeXmlNode parent = control.Parent; parent.Exists; parent = parent.Parent) {

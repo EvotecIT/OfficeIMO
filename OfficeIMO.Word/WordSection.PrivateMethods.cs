@@ -26,51 +26,6 @@ namespace OfficeIMO.Word {
             blocks.Where(WordWatermark.IsWatermarkBlock).Select(block => new WordWatermark(document, block)).ToList();
 
         /// <summary>
-        /// Converts StdBlock to WordElement
-        /// </summary>
-        /// <param name="document"></param>
-        /// <param name="sdtBlock"></param>
-        /// <returns></returns>
-        internal static WordElement ConvertStdBlockToWordElements(WordDocument document, SdtBlock? sdtBlock) {
-            if (sdtBlock == null) {
-                return new WordStructuredDocumentTag(document, OfficeXmlNode.None.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.WordprocessingML, "sdt"), isBlock: true);
-            }
-
-            var sdtProperties = sdtBlock.ChildElements.OfType<SdtProperties>().FirstOrDefault();
-            var docPartObject = sdtProperties?.ChildElements.OfType<SdtContentDocPartObject>().FirstOrDefault();
-            var docPartGallery = docPartObject?.ChildElements.OfType<DocPartGallery>().FirstOrDefault();
-
-            if (docPartGallery != null && docPartGallery.Val == "Cover Pages") {
-                return new WordCoverPage(document, OfficeXmlNode.FromSdk(sdtBlock));
-            } else if (docPartGallery != null && docPartGallery.Val == "Table of Contents") {
-                // Reading the elements must not change the document: only an explicit update queues a rebuild.
-                return new WordTableOfContent(document, sdtBlock!, queueUpdateOnOpen: false);
-            }
-
-            OfficeXmlNode block = OfficeXmlNode.FromSdk(sdtBlock);
-            if (WordWatermark.IsWatermarkBlock(block)) return new WordWatermark(document, block);
-            return new WordStructuredDocumentTag(document, block, isBlock: true);
-        }
-
-        /// <summary>
-        /// Converts StdBlock to WordElement
-        /// </summary>
-        /// <param name="document"></param>
-        /// <param name="sdtBlocks"></param>
-        /// <returns></returns>
-        internal static List<WordElement> ConvertStdBlockToWordElements(WordDocument document, IEnumerable<SdtBlock?> sdtBlocks) {
-            var list = new List<WordElement>();
-            foreach (var sdtBlock in sdtBlocks) {
-                var element = ConvertStdBlockToWordElements(document, sdtBlock);
-                if (element != null) {
-                    list.Add(element);
-                }
-            }
-            return list;
-        }
-
-
-        /// <summary>
         /// Converts paragraphs to WordParagraphs
         /// </summary>
         /// <param name="document"></param>
@@ -447,6 +402,9 @@ namespace OfficeIMO.Word {
             return WordElementWalk.FirstChild<ParagraphProperties>(paragraph)?.SectionProperties != null;
         }
 
+        internal static bool IsSectionBoundaryParagraph(OfficeXmlNode node) =>
+            node.Is(WordXml.W, "p") && node.IsModelElement() && node.WChild("pPr").WChild("sectPr").Exists;
+
         private static bool IsPureSectionBreakParagraph(Paragraph paragraph) {
             if (!IsSectionBoundaryParagraph(paragraph)) {
                 return false;
@@ -509,14 +467,14 @@ namespace OfficeIMO.Word {
         /// Splits the body children into sections: a section break paragraph belongs to the section
         /// it ends, and any extra break paragraphs stay in the last section.
         /// </summary>
-        internal static List<List<OpenXmlElement>> SplitBodyBySection(Body body, int sectionCount) {
+        internal static List<List<OfficeXmlNode>> SplitBodyBySection(OfficeXmlNode body, int sectionCount) {
             var childrenBySection = Enumerable.Range(0, Math.Max(sectionCount, 1))
-                .Select(_ => new List<OpenXmlElement>())
+                .Select(_ => new List<OfficeXmlNode>())
                 .ToList();
             int currentSection = 0;
-            foreach (var element in body.ChildElements) {
+            foreach (OfficeXmlNode element in body.Elements()) {
                 childrenBySection[currentSection].Add(element);
-                if (element is Paragraph paragraph && IsSectionBoundaryParagraph(paragraph) && currentSection < childrenBySection.Count - 1) {
+                if (currentSection < childrenBySection.Count - 1 && IsSectionBoundaryParagraph(element)) {
                     currentSection++;
                 }
             }
@@ -529,10 +487,10 @@ namespace OfficeIMO.Word {
         /// wrap every element keep doing so.
         /// </summary>
         private IEnumerable<(OpenXmlElement Element, int Section)> EnumerateBodyChildrenBySection(Body body, int targetSection) {
-            List<List<OpenXmlElement>>? snapshot = _document.GetBodySectionSnapshot(body);
+            List<List<OfficeXmlNode>>? snapshot = _document.GetBodySectionSnapshot(OfficeXmlNode.FromSdk(body));
             if (snapshot != null) {
-                foreach (OpenXmlElement element in snapshot[targetSection]) {
-                    yield return (element, targetSection);
+                foreach (OfficeXmlNode element in snapshot[targetSection]) {
+                    yield return ((OpenXmlElement)element.SdkElement!, targetSection);
                 }
                 yield break;
             }
@@ -730,36 +688,8 @@ namespace OfficeIMO.Word {
         /// Gets list of word elements in given section
         /// </summary>
         /// <returns></returns>
-        private List<WordElement> GetWordElements() {
-            int targetSection = GetSectionOrdinal();
-            var body = _wordprocessingDocument?.MainDocumentPart?.Document?.Body;
-            if (body == null) {
-                return new List<WordElement>();
-            }
-
-            // Elements of other sections are still wrapped when the walk sees them, as before.
-            var elements = new List<WordElement>();
-            foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
-                List<WordElement>? target = section == targetSection ? elements : null;
-                if (element is Paragraph paragraph) {
-                    if (!IsPureSectionBreakParagraph(paragraph)) {
-                        List<WordParagraph> paragraphs = ConvertParagraphToWordParagraphs(_document, paragraph);
-                        target?.AddRange(paragraphs);
-                    }
-                } else if (element is AltChunk altChunk) {
-                    var embeddedDocument = new WordEmbeddedDocument(_document, OfficeXmlNode.FromSdk(altChunk));
-                    target?.Add(embeddedDocument);
-                } else if (element is SdtBlock sdtBlock) {
-                    WordElement structuredElement = ConvertStdBlockToWordElements(_document, sdtBlock);
-                    target?.Add(structuredElement);
-                } else if (element is Table table) {
-                    var wordTable = new WordTable(_document, table);
-                    target?.Add(wordTable);
-                }
-            }
-
-            return elements;
-        }
+        private List<WordElement> GetWordElements() =>
+            ProjectBlockElements(_document, WordInlineCollections.SectionBlocks(this, _document));
 
         /// <summary>
         /// Gets list of word elements by type in given section

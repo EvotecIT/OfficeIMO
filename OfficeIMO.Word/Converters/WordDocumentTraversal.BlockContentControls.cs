@@ -62,7 +62,7 @@ internal static partial class WordDocumentTraversal {
     }
 
     internal static WordElement ProjectBlockControl(WordDocument document, OfficeXmlNode block) {
-        if (block.SdkElement is SdtBlock sdkBlock) return WordSection.ConvertStdBlockToWordElements(document, sdkBlock);
+        if (block.SdkElement is SdtBlock) return WordSection.WrapBlockControl(document, block);
         return WordWatermark.IsWatermarkBlock(block)
             ? new WordWatermark(document, block)
             : new WordStructuredDocumentTag(document, block, isBlock: true);
