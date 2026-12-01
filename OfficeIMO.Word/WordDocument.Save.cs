@@ -147,7 +147,7 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
             ArgumentException.ThrowIfNullOrEmpty(filePath);
-            if (TryCreateOwnedPathBytes(filePath, options, "SaveCopy", out byte[] bytes, out _, alignCopyType: true)) {
+            if (TryCreateOwnedPathBytes(filePath, options, "SaveCopy", out byte[] bytes, out _)) {
                 OfficeFileCommit.WriteAllBytes(filePath, bytes);
                 return;
             }
@@ -196,7 +196,7 @@ namespace OfficeIMO.Word {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (TryCreateOwnedPathBytes(filePath, options, "SaveCopyAsync", out byte[] ownedBytes, out _, alignCopyType: true, alignEncryptedType: true)) {
+            if (TryCreateOwnedPathBytes(filePath, options, "SaveCopyAsync", out byte[] ownedBytes, out _, alignEncryptedType: true)) {
                 await OfficeFileCommit.WriteAllBytesAsync(filePath, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
                 return;
             }

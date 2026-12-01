@@ -69,21 +69,39 @@ internal sealed partial class WordPartView {
     internal void RemoveOwnedInlineAssetRelationships(HashSet<string> ids) {
         if (ids.Count == 0) return;
         OfficeOpcEditablePackage package = Package.OwnedPackage;
-        string relationshipPart = OfficeOpcPartNames.GetRelationshipsPartName(PartName);
-        if (!package.PartExists(relationshipPart)) return;
-
-        var targets = new List<string>();
-        foreach (OfficeXmlNode link in RelationshipElements(package, relationshipPart).ToList()) {
-            string? id = link.Attribute("Id");
-            if (id == null || !ids.Contains(id) || link.Attribute("Type") is not { } type ||
-                (type != WordPackageView.HyperlinkRelationshipType && !IsInlineAssetRelationship(type))) continue;
-            if (type != WordPackageView.HyperlinkRelationshipType &&
-                InternalTarget(relationshipPart, link) is { } target) targets.Add(target);
-            link.Remove();
+        bool removed = RemoveOwnedPartRelationships(package, PartName, link =>
+            link.Attribute("Id") is { } id && ids.Contains(id) && link.Attribute("Type") is { } type &&
+            (type == WordPackageView.HyperlinkRelationshipType || IsInlineAssetRelationship(type)));
+        if (removed) {
             Package.Document?._ownedModel?.MarkChanged();
-            Added(id);
+            _relationships = null;
+            _relationshipIndexes = null;
         }
+    }
+
+    internal static bool RemoveOwnedPartRelationships(OfficeOpcEditablePackage package, string? sourcePart,
+        Func<OfficeXmlNode, bool> matches, bool removeEmptyRelationshipsPart = false) {
+        string relationshipPart = OfficeOpcPartNames.GetRelationshipsPartName(sourcePart);
+        if (!package.PartExists(relationshipPart)) return false;
+        bool removed = false;
+        var targets = new List<string>();
+        foreach (OfficeXmlNode link in RelationshipElements(package, relationshipPart).Where(matches).ToList()) {
+            if (link.Attribute("Type") != WordPackageView.HyperlinkRelationshipType &&
+                InternalTarget(relationshipPart, link) is { } target) targets.Add(target);
+            link.RemoveKeepingLeadingMarkup();
+            removed = true;
+        }
+        if (removed && removeEmptyRelationshipsPart && IsEmptyRelationshipsPart(package, relationshipPart))
+            package.DeletePart(relationshipPart);
         RemoveUnreferencedParts(package, targets);
+        return removed;
+    }
+
+    private static bool IsEmptyRelationshipsPart(OfficeOpcEditablePackage package, string partName) {
+        using var content = new MemoryStream(package.ReadPartBytes(partName), writable: false);
+        var root = System.Xml.Linq.XElement.Load(content, System.Xml.Linq.LoadOptions.PreserveWhitespace);
+        return root.Attributes().All(attribute => attribute.IsNamespaceDeclaration) &&
+            !root.Nodes().Any(node => node is not System.Xml.Linq.XText text || !string.IsNullOrWhiteSpace(text.Value));
     }
 
     private static void RemoveUnreferencedParts(OfficeOpcEditablePackage package, List<string> targets) {

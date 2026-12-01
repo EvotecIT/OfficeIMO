@@ -19,10 +19,11 @@ internal static class WordOwnedSave {
         _ => WordPackageModel.DocumentMainContentType
     };
 
-    internal static byte[] CopyWithMainContentType(byte[] bytes, string mainPart, string contentType) {
+    internal static byte[] CopyWithMainContentType(byte[] bytes, string mainPart, string contentType, bool removeMacros) {
         using var source = new MemoryStream(bytes, writable: false);
         using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
         package.SetOverride(mainPart, contentType);
+        if (removeMacros) WordDocument.DeleteOwnedVbaProject(package, mainPart, includePackageRoot: true);
         using var output = new MemoryStream(bytes.Length + 1024);
         package.Save(output);
         return output.ToArray();

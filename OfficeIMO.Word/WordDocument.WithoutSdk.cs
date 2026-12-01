@@ -243,7 +243,7 @@ namespace OfficeIMO.Word {
         /// Writes a document whose SDK package was never opened, when the save needs nothing the owned layer lacks.
         /// Returns false, having changed nothing, when the save has to go through the SDK.
         /// </summary>
-        private bool TryCreateBytesWithoutSdk(string? filePath, WordSaveOptions? options, string operation, out byte[] bytes, bool alignCopyType = false) {
+        private bool TryCreateBytesWithoutSdk(string? filePath, WordSaveOptions? options, string operation, out byte[] bytes) {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
             if (model == null) return false;
@@ -252,16 +252,15 @@ namespace OfficeIMO.Word {
             string? outputContentType = string.IsNullOrEmpty(filePath) ? null : WordOwnedSave.ContentTypeForPath(filePath!);
             bool changeType = outputContentType != null && !string.Equals(outputContentType,
                 model.Package.GetContentType(model.MainPartName), StringComparison.OrdinalIgnoreCase);
-            bool removeMacros = outputContentType is WordPackageModel.DocumentMainContentType or WordFormatCatalog.TemplateContentType;
-            if ((alignCopyType || removeMacros) && WordOwnedSave.RelatedParts(model,
-                "http://schemas.microsoft.com/office/2006/relationships/vbaProject").Any()) return false;
+            bool removeMacros = outputContentType is WordPackageModel.DocumentMainContentType or WordFormatCatalog.TemplateContentType &&
+                WordOwnedSave.RelatedParts(model, VbaProjectRelationship).Any();
             if (model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
 
             if (!PrepareOwnedDocumentForSave(model)) return false;
             if (!model.IsChanged) {
-                bytes = changeType ? WordOwnedSave.CopyWithMainContentType(model.SourceBytes, model.MainPartName, outputContentType!) : model.SourceBytes;
+                bytes = changeType || removeMacros ? WordOwnedSave.CopyWithMainContentType(model.SourceBytes, model.MainPartName, outputContentType!, removeMacros) : model.SourceBytes;
                 return true;
             }
             using var buffer = new MemoryStream(model.SourceBytes.Length + 4096);
@@ -269,17 +268,17 @@ namespace OfficeIMO.Word {
             bytes = buffer.ToArray();
             model.LastSavedBytes = bytes;
             model.LastSavedVersion = model.Document.Version;
-            if (changeType) bytes = WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!);
+            if (changeType || removeMacros) bytes = WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!, removeMacros);
             return true;
         }
 
         private bool TryCreateOwnedPathBytes(string path, WordSaveOptions? options, string operation,
-            out byte[] bytes, out string? password, bool alignCopyType = false, bool alignEncryptedType = false) {
+            out byte[] bytes, out string? password, bool alignEncryptedType = false) {
             bytes = Array.Empty<byte>();
             password = ResolveSavePassword(options);
             if (IsLegacyDocPath(path)) return false;
             string? typePath = password == null || alignEncryptedType ? path : null;
-            if (!TryCreateBytesWithoutSdk(typePath, options, operation, out bytes, alignCopyType)) return false;
+            if (!TryCreateBytesWithoutSdk(typePath, options, operation, out bytes)) return false;
             EnsureDestinationFileWritable(path);
             if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
             return true;

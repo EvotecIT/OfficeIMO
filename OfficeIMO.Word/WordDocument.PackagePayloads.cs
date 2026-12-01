@@ -1,6 +1,7 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
@@ -18,24 +19,28 @@ namespace OfficeIMO.Word {
         /// <returns>Project metadata, or null when the document has no VBA project.</returns>
         public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256, long maxBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            VbaProjectPart? part = _wordprocessingDocument.MainDocumentPart?.VbaProjectPart;
-            return part == null ? null : OfficeOpenXmlPackagePayload.CreateVbaProjectInfo(
-                part, includeSha256, maxBytes);
+            WordPartView? part = GetVbaPart(out _);
+            if (part == null) return null;
+            byte[] bytes = ReadVbaPart(part, maxBytes);
+            string? digest = includeSha256 ? OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes)).ToLowerInvariant() : null;
+            return new OfficeVbaProjectInfo(part.PartName, part.ContentType!, bytes.LongLength, digest,
+                OfficeVbaProjectInspector.GetModuleNames(bytes), VbaSignatureRelationships(part).Any());
         }
 
         /// <summary>Extracts a VBA project while enforcing a maximum byte count.</summary>
         public byte[] ExtractMacros(long maxBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            VbaProjectPart? part = _wordprocessingDocument.MainDocumentPart?.VbaProjectPart;
-            return part == null ? Array.Empty<byte>() : OfficeOpenXmlPackagePayload.ReadBytes(part, maxBytes);
+            WordPartView? part = GetVbaPart(out _);
+            return part == null ? Array.Empty<byte>() : ReadVbaPart(part, maxBytes);
         }
 
         /// <summary>Saves a VBA project while enforcing a maximum byte count.</summary>
         public void SaveMacros(string filePath, long maxBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            VbaProjectPart? part = _wordprocessingDocument.MainDocumentPart?.VbaProjectPart;
+            WordPartView? part = GetVbaPart(out _);
             if (part != null) {
-                OfficeOpenXmlPackagePayload.SaveBytes(part, filePath, maxBytes);
+                ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+                OfficeFileCommit.WriteAllBytes(filePath, ReadVbaPart(part, maxBytes));
             }
         }
 
