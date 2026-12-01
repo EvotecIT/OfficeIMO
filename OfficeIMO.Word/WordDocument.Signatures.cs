@@ -107,8 +107,8 @@ namespace OfficeIMO.Word {
                     using var original = new WordSignatureParts(source, options.MaxPackageParts, options.MaxPartBytes);
                     WordSignatureParts.Part? origin = original.Origin;
                     if (origin != null && _ownedModel is { HasPackageSignatureMarkup: false } removed) {
-                        bool hasApplicationMetadata = removed.PendingApplicationProperties is { } current
-                            ? ReadCurrentApplicationSignatureMetadata(current, options.MaxPartBytes)
+                        bool hasApplicationMetadata = removed.PendingApplicationProperties is { } pendingApplication
+                            ? ReadCurrentApplicationSignatureMetadata(pendingApplication, options.MaxPartBytes)
                             : removed.HasApplicationSignatureMetadata;
                         var details = hasApplicationMetadata
                             ? new[] { "Extended application properties advertise digital signature metadata." }
