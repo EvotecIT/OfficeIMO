@@ -21,6 +21,25 @@ namespace OfficeIMO.Core.Internal {
         /// <summary>Publishes a completed same-directory staging file without replacing another directory entry.</summary>
         /// <returns>True when published, false on collision, or null when both operations are unavailable.</returns>
         private static bool? TryRenameUnixIfAbsent(string sourcePath, string targetPath, bool darwin) {
+            bool? renamed = TryRenameExclusiveUnix(sourcePath, targetPath, darwin);
+            if (renamed.HasValue) return renamed.Value;
+
+            // A hard link makes the completed file visible at once. A copy would expose unfinished output.
+            int linkError;
+            do {
+                if (LinkUnix(sourcePath, targetPath) == 0) {
+                    RemoveUnixPublicationStaging(sourcePath, targetPath);
+                    return true;
+                }
+                linkError = Marshal.GetLastWin32Error();
+            } while (linkError == UnixInterrupted);
+            if (linkError == UnixAlreadyExists) return false;
+            // Some filesystems report EPERM when they do not support hard links.
+            if (linkError == UnixOperationNotPermitted || IsUnixOperationUnsupported(linkError, darwin)) return null;
+            throw UnixPublicationError(sourcePath, targetPath, linkError, darwin);
+        }
+
+        private static bool? TryRenameExclusiveUnix(string sourcePath, string targetPath, bool darwin) {
             try {
                 const int linuxCurrentDirectory = -100; // AT_FDCWD
                 const uint linuxNoReplace = 1; // RENAME_NOREPLACE
@@ -37,22 +56,9 @@ namespace OfficeIMO.Core.Internal {
                 bool unsupported = IsUnixOperationUnsupported(error, darwin) || (!darwin && error == UnixInvalidArgument);
                 if (!unsupported) throw UnixPublicationError(sourcePath, targetPath, error, darwin);
             } catch (EntryPointNotFoundException) {
-                // Older Unix runtimes may expose only hard-link publication.
+                // Older Unix runtimes can lack exclusive rename.
             }
-
-            // A hard link makes the completed file visible at once. A copy would expose unfinished output.
-            int linkError;
-            do {
-                if (LinkUnix(sourcePath, targetPath) == 0) {
-                    RemoveUnixPublicationStaging(sourcePath, targetPath);
-                    return true;
-                }
-                linkError = Marshal.GetLastWin32Error();
-            } while (linkError == UnixInterrupted);
-            if (linkError == UnixAlreadyExists) return false;
-            // Some filesystems report EPERM when they do not support hard links.
-            if (linkError == UnixOperationNotPermitted || IsUnixOperationUnsupported(linkError, darwin)) return null;
-            throw UnixPublicationError(sourcePath, targetPath, linkError, darwin);
+            return null;
         }
 
         private static bool IsUnixOperationUnsupported(int error, bool darwin) =>
