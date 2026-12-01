@@ -159,37 +159,26 @@ public partial class WordTableOfContent {
         OfficeXmlNode control = SdtNode;
         OfficeXmlNode body = control.Parent;
         if (_removed || !body.Is(TocNamespace, "body")) return -1;
-        if (targetIndex is int requested && requested >= 0) {
-            OfficeXmlNode reference = GetBodyChild(body, requested);
-            if (reference.Exists && reference.NextSibling.Exists && reference != control) {
-                control.Remove();
-                reference = GetBodyChild(body, requested);
-                control = body.InsertBefore(control, reference);
-                RecordOwnedTocEdit();
-            }
-        }
-        int index = 0;
-        foreach (OfficeXmlNode child in body.Children()) {
-            if (child == control) return index;
-            index++;
-        }
-        return -1;
-    }
+        List<OfficeXmlNode> children = WordConverterNodes.ChildNodesIncludingMarkup(body);
+        int current = children.IndexOf(control);
+        if (current < 0 || targetIndex is not int requested || requested < 0 || requested >= children.Count - 1 || requested == current)
+            return current;
 
-    private static OfficeXmlNode GetBodyChild(OfficeXmlNode body, int index) {
-        foreach (OfficeXmlNode child in body.Children()) {
-            if (index-- == 0) return child;
-        }
-        return default;
+        // The requested position counts comments and processing instructions when the package exposes them as DOM children.
+        OfficeXmlNode reference = children[requested < current ? requested : requested + 1];
+        control.RemoveKeepingLeadingMarkup();
+        body.InsertBefore(control, reference);
+        RecordOwnedTocEdit();
+        return requested;
     }
 
     internal WordTableOfContent? CopyToOwnedSnapshot(WordDocument snapshot) {
         OfficeXmlNode current = SdtNode;
         if (!current.Parent.Is(TocNamespace, "body")) return null;
-        int index = 0;
-        for (OfficeXmlNode sibling = current.PreviousSibling; sibling.Exists; sibling = sibling.PreviousSibling) index++;
-
-        OfficeXmlNode copy = GetBodyChild(WordFieldInventory.BodyNode(snapshot), index);
+        int index = PositionInBody(targetIndex: null);
+        List<OfficeXmlNode> siblings = WordConverterNodes.ChildNodesIncludingMarkup(WordFieldInventory.BodyNode(snapshot));
+        if (index < 0 || index >= siblings.Count) return null;
+        OfficeXmlNode copy = siblings[index];
         if (!copy.Is(TocNamespace, "sdt")) return null;
         WordTableOfContent? table = copy.Tree != null ? new WordTableOfContent(snapshot, copy)
             : WrapSdkControl(snapshot, copy);
@@ -200,7 +189,7 @@ public partial class WordTableOfContent {
     internal bool TryRemoveOwnedTable() {
         if (_ownedSdt.IsNone || _document._ownedModel == null) return false;
         if (!_removed) {
-            _ownedSdt.Remove();
+            _ownedSdt.RemoveKeepingLeadingMarkup();
             _removed = true;
             RecordOwnedTocEdit();
         }
