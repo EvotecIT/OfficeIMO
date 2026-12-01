@@ -23,11 +23,10 @@ internal sealed class ExtractionDocumentMapper {
     private readonly HashSet<string> _tableAnchors = new(StringComparer.Ordinal);
     private readonly HashSet<ReaderTable> _duplicateTables = new();
     private readonly Dictionary<OfficeDocumentBlock, OfficeDocumentAsset> _imagesForBlocks = new();
-    private readonly List<ExtractionDocumentSection> _lists = new();
+    private readonly List<(int Level, ExtractionDocumentSection Section)> _lists = new();
     private readonly Dictionary<(string Path, int SourceBlock), List<OfficeDocumentLink>> _linksByBlock = new();
     private readonly HashSet<OfficeDocumentLink> _attachedLinks = new();
     private readonly HashSet<string> _blockAnchors = new(StringComparer.Ordinal);
-    private int _listBaseLevel;
     private ExtractionDocumentSection? _preamble;
 
     private ExtractionDocumentMapper(OfficeDocumentReadResult result, string identifier, OfficeIMODocumentExtractionOptions options, CancellationToken cancellationToken) {
@@ -257,25 +256,23 @@ internal sealed class ExtractionDocumentMapper {
     /// </summary>
     private ExtractionDocumentSection ListSection(int? level) {
         if (_lists.Count == 0) {
-            ExtractionDocumentSection parent = CurrentSection();
             var list = new ExtractionDocumentSection(null);
-            parent.Elements.Add(list);
-            _lists.Add(list);
-            // Readers count list levels from zero or one; the first item of a list sets the base.
-            _listBaseLevel = level ?? 0;
+            CurrentSection().Elements.Add(list);
+            // Readers count list levels from zero or one; the first item of a list sets the level of the list itself.
+            _lists.Add((level ?? 0, list));
         }
-        // A list that starts deeper than a later item is rebased, so the items after the shallower one still nest.
-        if (level is int shallower && shallower < _listBaseLevel) _listBaseLevel = shallower;
-        // An item opens at most one level below the previous one, so a skipped or malformed level (a PowerPoint
-        // paragraph can declare any level) cannot allocate more sections than there are items.
-        long depth = Math.Min((long)(level ?? _listBaseLevel) - _listBaseLevel, _lists.Count);
-        while (_lists.Count - 1 > depth) _lists.RemoveAt(_lists.Count - 1);
-        while (_lists.Count - 1 < depth) {
+        int itemLevel = level ?? _lists[_lists.Count - 1].Level;
+        // Each open section remembers the level that opened it: a shallower item closes the deeper sections, an item
+        // at the same level stays a sibling, and a deeper one opens a single child however many levels it skips. The
+        // list itself is rebased when an item is shallower than the list's first one.
+        while (_lists.Count > 1 && _lists[_lists.Count - 1].Level > itemLevel) _lists.RemoveAt(_lists.Count - 1);
+        if (_lists.Count == 1 && itemLevel < _lists[0].Level) _lists[0] = (itemLevel, _lists[0].Section);
+        if (itemLevel > _lists[_lists.Count - 1].Level) {
             var child = new ExtractionDocumentSection(null);
-            _lists[_lists.Count - 1].Elements.Add(child);
-            _lists.Add(child);
+            _lists[_lists.Count - 1].Section.Elements.Add(child);
+            _lists.Add((itemLevel, child));
         }
-        return _lists[_lists.Count - 1];
+        return _lists[_lists.Count - 1].Section;
     }
 
     /// <summary>

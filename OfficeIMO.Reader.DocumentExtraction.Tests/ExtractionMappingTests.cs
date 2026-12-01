@@ -125,6 +125,26 @@ public sealed class ExtractionMappingTests {
         Assert.Equal("- Malformed", Text(Assert.Single(child.Elements)));
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void ItemsAtTheSameSkippedLevelStaySiblings(int skippedLevel) {
+        OfficeDocumentBlock Item(string text, int level) {
+            OfficeDocumentBlock block = Block("list-item", text, level);
+            block.Marker = "-";
+            return block;
+        }
+
+        ExtractionDocument document = Result(ReaderInputKind.PowerPoint,
+            Item("Top", 0), Item("First", skippedLevel), Item("Second", skippedLevel), Item("Back", 0)).ToExtractionDocument("doc");
+
+        var list = Assert.IsType<ExtractionDocumentSection>(Assert.Single(Assert.Single(document.Sections).Elements));
+        Assert.Equal(3, list.Elements.Count);
+        var child = Assert.IsType<ExtractionDocumentSection>(list.Elements[1]);
+        Assert.Equal(new[] { "- First", "- Second" }, child.Elements.Select(Text).ToArray());
+        Assert.Equal("- Back", Text(list.Elements[2]));
+    }
+
     [Fact]
     public void AnEmptyParagraphSeparatesTwoLists() {
         OfficeDocumentBlock first = Block("list-item", "First", level: 0);
