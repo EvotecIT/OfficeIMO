@@ -22,6 +22,13 @@ namespace OfficeIMO.Core.Internal {
             throw new IOException("Unable to allocate a unique private temporary directory.");
         }
 
+        // Use the ordinary creation mode so Unix default ACLs, the group and the umask apply.
+        internal static void CreateUnixDirectoryExclusive(string path) {
+            if (UnixMkdir(path, 0x1FFU) != 0) {
+                throw new IOException($"Unable to create directory '{path}' (errno {Marshal.GetLastWin32Error()}).");
+            }
+        }
+
         [DllImport("libc", SetLastError = true, EntryPoint = "mkdir")]
         private static extern int UnixMkdir(string path, uint mode);
     }

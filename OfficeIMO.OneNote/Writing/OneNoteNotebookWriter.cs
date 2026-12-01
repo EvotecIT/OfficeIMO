@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.OneNote;
 
@@ -23,10 +24,15 @@ public static class OneNoteNotebookWriter {
         OneNoteSaveOptions effective = options ?? new OneNoteSaveOptions();
         OneNoteNotebookSerializationPlan plan = OneNoteNotebookSerializationPlan.Create(notebook, effective);
         string staging = OfficeTemporaryDirectory.Create(".onenote-notebook-", parent);
+        if (existingEmptyDirectory && !RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+            PopulateExistingUnixDirectory(plan, staging, destination);
+            return;
+        }
+
         try {
             WriteEntries(plan, staging);
             if (existingEmptyDirectory) {
-                PublishToEmptyDirectory(staging, destination);
+                PublishToEmptyWindowsDirectory(staging, destination);
             } else {
                 ApplyDefaultDirectoryPermissions(staging, destination);
                 OfficeFileCommit.CommitTemporaryDirectory(staging, destination);
@@ -42,18 +48,14 @@ public static class OneNoteNotebookWriter {
         }
     }
 
-    private static void PublishToEmptyDirectory(string staging, string destination) {
+    private static void PublishToEmptyWindowsDirectory(string staging, string destination) {
         RequireEmptyDirectory(destination);
         string previous = OfficeFileCommit.CreateStagingPath(destination);
         OfficeFileCommit.CommitTemporaryDirectory(destination, previous);
         try {
             // Recheck the moved directory so content written during staging is retained.
             RequireEmptyDirectory(previous);
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                OfficeTemporaryFile.CopyWindowsPermissions(previous, staging);
-            } else {
-                OfficeTemporaryFile.CopyUnixFileMode(previous, staging);
-            }
+            OfficeTemporaryFile.CopyWindowsPermissions(previous, staging);
             OfficeFileCommit.CommitTemporaryDirectory(staging, destination);
         } catch (Exception publicationError) {
             try {
@@ -71,6 +73,42 @@ public static class OneNoteNotebookWriter {
         }
     }
 
+    private static void PopulateExistingUnixDirectory(OneNoteNotebookSerializationPlan plan, string staging, string destination) {
+        // Keep the existing inode, including its owner, group, mode and default ACLs.
+        // The private parent keeps the notebook out of view until every entry has been written.
+        string heldDirectory = Path.Combine(staging, "notebook");
+        bool holdsOriginal = false;
+        try {
+            RequireEmptyDirectory(destination);
+            var journal = new UnixDirectoryWriteJournal(heldDirectory, OfficePathIdentity.GetMetadata(destination).Identity);
+            OfficeFileCommit.CommitTemporaryDirectory(destination, heldDirectory);
+            holdsOriginal = true;
+            try {
+                RequireEmptyDirectory(heldDirectory);
+                WriteEntries(plan, heldDirectory, journal);
+                journal.VerifyEntries();
+                OfficeFileCommit.CommitTemporaryDirectory(heldDirectory, destination);
+                holdsOriginal = false;
+            } catch (Exception publicationError) {
+                try {
+                    journal.RemoveCreatedEntries();
+                    OfficeFileCommit.CommitTemporaryDirectory(heldDirectory, destination);
+                    holdsOriginal = false;
+                } catch (Exception restorationError) {
+                    throw new IOException("Notebook publication failed and the original directory was retained at '" + heldDirectory + "'.",
+                        new AggregateException(publicationError, restorationError));
+                }
+                throw;
+            }
+        } finally {
+            if (!holdsOriginal) {
+                // A failed cleanup of the empty holding directory does not change the publication result.
+                try { Directory.Delete(staging, recursive: false); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            }
+        }
+    }
+
     private static void ApplyDefaultDirectoryPermissions(string staging, string destination) {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return;
         // An empty sibling created normally captures the parent and umask rules without exposing staging content.
@@ -83,15 +121,75 @@ public static class OneNoteNotebookWriter {
         }
     }
 
-    private static void WriteEntries(OneNoteNotebookSerializationPlan plan, string staging) {
+    private static void WriteEntries(OneNoteNotebookSerializationPlan plan, string staging, UnixDirectoryWriteJournal? journal = null) {
         string rootPrefix = staging + Path.DirectorySeparatorChar;
+        StringComparison comparison = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         foreach (OneNoteCabinetEntry entry in plan.Entries) {
             string relative = entry.Name.Replace('/', Path.DirectorySeparatorChar);
             string path = Path.GetFullPath(Path.Combine(staging, relative));
-            if (!path.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)) throw new IOException("A generated notebook entry escapes the destination directory.");
-            string? parent = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
-            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None)) stream.Write(entry.Data, 0, entry.Data.Length);
+            if (!path.StartsWith(rootPrefix, comparison)) throw new IOException("A generated notebook entry escapes the destination directory.");
+            string parent = Path.GetDirectoryName(path)!;
+            if (journal == null) Directory.CreateDirectory(parent);
+            else journal.CreateDirectory(parent);
+            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                journal?.RecordFile(path, stream);
+                stream.Write(entry.Data, 0, entry.Data.Length);
+            }
+        }
+    }
+
+    private sealed class UnixDirectoryWriteJournal {
+        private readonly string _root;
+        private readonly Dictionary<string, OfficePhysicalFileIdentity> _directories = new Dictionary<string, OfficePhysicalFileIdentity>(StringComparer.Ordinal);
+        private readonly Stack<(string Path, OfficePhysicalFileIdentity Identity, bool IsDirectory)> _entries = new Stack<(string, OfficePhysicalFileIdentity, bool)>();
+
+        internal UnixDirectoryWriteJournal(string root, OfficePhysicalFileIdentity identity) {
+            _root = root;
+            _directories.Add(root, identity);
+        }
+
+        internal void CreateDirectory(string path) {
+            if (!string.Equals(path, _root, StringComparison.Ordinal)) CreateDirectory(Path.GetDirectoryName(path)!);
+            if (_directories.TryGetValue(path, out OfficePhysicalFileIdentity identity)) {
+                RequireUnchanged(path, identity);
+                return;
+            }
+            OfficeTemporaryDirectory.CreateUnixDirectoryExclusive(path);
+            identity = OfficePathIdentity.GetMetadata(path).Identity;
+            _entries.Push((path, identity, true));
+            _directories.Add(path, identity);
+        }
+
+        internal void RecordFile(string path, FileStream stream) =>
+            _entries.Push((path, OfficePathIdentity.GetMetadata(path, stream.SafeFileHandle).Identity, false));
+
+        internal void VerifyEntries() {
+            foreach (var entry in _entries) {
+                RequireUnchangedDirectory(Path.GetDirectoryName(entry.Path)!);
+                RequireUnchanged(entry.Path, entry.Identity);
+            }
+        }
+
+        internal void RemoveCreatedEntries() {
+            while (_entries.Count > 0) {
+                var entry = _entries.Pop();
+                RequireUnchangedDirectory(Path.GetDirectoryName(entry.Path)!);
+                RequireUnchanged(entry.Path, entry.Identity);
+                if (entry.IsDirectory) Directory.Delete(entry.Path, recursive: false);
+                else File.Delete(entry.Path);
+            }
+        }
+
+        private void RequireUnchangedDirectory(string path) {
+            if (!string.Equals(path, _root, StringComparison.Ordinal)) RequireUnchangedDirectory(Path.GetDirectoryName(path)!);
+            RequireUnchanged(path, _directories[path]);
+        }
+
+        private static void RequireUnchanged(string path, OfficePhysicalFileIdentity identity) {
+            if (OfficePathIdentity.TryReadLinkTarget(path, out _) || !OfficePathIdentity.GetMetadata(path).Identity.Equals(identity)) {
+                throw new IOException("A notebook staging entry changed during publication.");
+            }
         }
     }
 }

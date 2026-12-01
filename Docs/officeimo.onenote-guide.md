@@ -99,6 +99,8 @@ Check `IsContentComplete` before saving a loaded notebook or section. Metadata-o
 
 Path saves stage the complete section, TOC, or package before replacing the destination. Notebook-directory writes publish the completed directory to a new or empty destination.
 
+When writing into an existing empty Unix directory, the writer keeps the directory's identity, owner, group, and permissions. Entries inherit permissions and group ownership from that directory according to filesystem rules. The writer needs permission to create directories and rename the existing directory in its parent. The destination path can be temporarily absent during the write. If another process claims the path first, the writer leaves that path intact and reports where the original directory was retained.
+
 ## Author ink and editable math
 
 

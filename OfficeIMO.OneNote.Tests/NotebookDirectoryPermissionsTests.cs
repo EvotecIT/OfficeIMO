@@ -14,6 +14,7 @@ public sealed class NotebookDirectoryPermissionsTests {
         string parent = Path.Combine(Path.GetTempPath(), "OfficeIMO-OneNote-Permissions-" + Guid.NewGuid().ToString("N"));
         string destination = Path.Combine(parent, "Notebook");
         string normalDirectory = Path.Combine(parent, "Normal");
+        bool inheritsSetGroup = existingDestination && OperatingSystem.IsLinux();
         try {
             Directory.CreateDirectory(normalDirectory);
             UnixFileMode expected = File.GetUnixFileMode(normalDirectory);
@@ -21,12 +22,19 @@ public sealed class NotebookDirectoryPermissionsTests {
                 Directory.CreateDirectory(destination);
                 expected = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
                     UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute;
+                if (inheritsSetGroup) expected |= UnixFileMode.SetGroup;
                 File.SetUnixFileMode(destination, expected);
             }
 
-            OneNoteNotebookWriter.Write(new OneNoteNotebook(), destination);
+            var notebook = new OneNoteNotebook();
+            notebook.SectionGroups.Add(new OneNoteSectionGroup { Name = "Group" });
+            OneNoteNotebookWriter.Write(notebook, destination);
 
             Assert.Equal(expected, File.GetUnixFileMode(destination));
+            if (inheritsSetGroup) {
+                UnixFileMode groupMode = File.GetUnixFileMode(Path.Combine(destination, "Group"));
+                Assert.True((groupMode & UnixFileMode.SetGroup) != 0);
+            }
             Assert.True(OneNoteNotebookReader.Read(destination).IsContentComplete);
         } finally {
             if (Directory.Exists(parent)) Directory.Delete(parent, recursive: true);
