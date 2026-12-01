@@ -207,6 +207,7 @@ public partial class WordDocument {
             if (pair.OpenXmlPart is FootnotesPart footnotes) return footnotes.Footnotes;
             if (pair.OpenXmlPart is EndnotesPart endnotes) return endnotes.Endnotes;
             if (pair.OpenXmlPart is NumberingDefinitionsPart numbering) return numbering.Numbering;
+            if (pair.OpenXmlPart is StyleDefinitionsPart styles) return styles.Styles;
         }
         return null;
     }

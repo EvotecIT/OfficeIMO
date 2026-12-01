@@ -36,16 +36,10 @@ public sealed class WordTableStyleRegionFormat {
     /// <summary>Gets the region this format applies to.</summary>
     public WordTableStyleRegion Region { get; }
 
-    private static readonly OfficeXmlChildOrder StyleOrder = new(
-        new[] { W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W },
-        new[] { "name", "aliases", "basedOn", "next", "link", "autoRedefine", "hidden", "uiPriority", "semiHidden",
-            "unhideWhenUsed", "qFormat", "locked", "personal", "personalCompose", "personalReply", "rsid",
-            "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr" },
-        new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 });
     private static readonly OfficeXmlChildOrder RegionOrder = new(
         new[] { W, W, W, W, W }, new[] { "pPr", "rPr", "tblPr", "trPr", "tcPr" }, new[] { 0, 1, 2, 3, 4 });
 
-    private OfficeXmlNode StyleNode => OfficeXmlNode.FromSdk(_style.Element);
+    private OfficeXmlNode StyleNode => _style.Node;
 
     /// <summary>Gets or sets bold text.</summary>
     public bool? Bold {
@@ -123,7 +117,7 @@ public sealed class WordTableStyleRegionFormat {
     private OfficeXmlNode EnsureProperties(string name) {
         OfficeXmlNode style = StyleNode;
         string? type = OverrideType;
-        if (type == null) return style.GetOrAddChild(W, name, StyleOrder);
+        if (type == null) return style.GetOrAddChild(W, name, WordStyle.StyleOrder);
 
         OfficeXmlNode region = FindRegion();
         if (region.IsNone) {

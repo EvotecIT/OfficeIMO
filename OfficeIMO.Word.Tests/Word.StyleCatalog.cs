@@ -198,7 +198,7 @@ public partial class Word {
             lines.Add(string.Join("|", style.StyleId, style.Name, style.Type, style.BasedOnStyleId, style.NextStyleId,
                 style.LinkedStyleId, style.IsDefault, style.IsCustom, style.IsPrimary, style.FontFamily, style.FontSize,
                 style.Bold, style.Italic, style.ParagraphAlignment, style.OutlineLevel, document.Styles.Contains(style.StyleId),
-                byName?.StyleId, CanonicalStyleXml(XElement.Parse(style.Element.OuterXml))));
+                byName?.StyleId, CanonicalStyleXml(XElement.Parse(System.Text.Encoding.UTF8.GetString(style.Node.OuterXml())))));
         }
         stylesLoaded = stylesPart.IsRootElementLoaded;
         return lines.ToArray();

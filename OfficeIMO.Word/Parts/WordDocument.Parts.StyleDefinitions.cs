@@ -8,7 +8,12 @@ namespace OfficeIMO.Word {
     public partial class WordDocument {
         internal OfficeXmlNode GetStyleDefinitionsRoot(bool create = false) {
             if (create && FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
-            if (_ownedModel is { } model) return model.StylesRoot(create);
+            if ((_ownedModel ?? DisposedReadModel) is { } model) {
+                OfficeXmlNode root = model.StylesRoot(create);
+                if (root.Tree is { } tree && WordOwnedSave.RelatedParts(model, WordPackageView.StylesRelationshipType).FirstOrDefault() is { } path)
+                    RegisterRunningStory(path, tree);
+                return root;
+            }
 
             MainDocumentPart? main = _wordprocessingDocumentValue?.MainDocumentPart;
             StyleDefinitionsPart? part = main?.StyleDefinitionsPart;

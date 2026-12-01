@@ -366,7 +366,7 @@ internal static class WordConverterNodes {
         var paragraph = new W.Paragraph(
             new W.ParagraphProperties(new W.ParagraphStyleId { Val = styleId }),
             new W.Run(new W.Text(text)));
-        document.LocalizeBuiltInStyleReferences(paragraph);
+        document.LocalizeBuiltInStyleReferences(Wrap(paragraph));
         return new WordParagraph(document, paragraph, paragraph.GetFirstChild<W.Run>()!);
     }
 

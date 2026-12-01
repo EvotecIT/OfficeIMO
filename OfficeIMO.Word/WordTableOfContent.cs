@@ -62,7 +62,7 @@ namespace OfficeIMO.Word {
 
         private void LocalizeGeneratedStyles(OfficeXmlNode content) {
             if (_document._ownedModel is { } model) LocalizeOwnedTocStyles(content, model);
-            else if (content.SdkElement is SdtContentBlock sdk) _document.LocalizeBuiltInStyleReferences(sdk);
+            else if (content.IsSdk) _document.LocalizeBuiltInStyleReferences(content);
         }
 
         internal WordDocument Document => _document;
@@ -209,7 +209,7 @@ namespace OfficeIMO.Word {
                 WordTableOfContentStyles.EnsureDefined(_document._wordprocessingDocument.MainDocumentPart?.StyleDefinitionsPart);
                 _document.InvalidateBuiltInStyleIndex();
                 _document.UseBuiltInStyle("TOCHeading");
-                _document.LocalizeBuiltInStyleReferences(_sdkSdtBlock);
+                _document.LocalizeBuiltInStyleReferences(OfficeXmlNode.FromSdk(_sdkSdtBlock));
             }
             _document._generatedTableOfContent = this;
 

@@ -9,7 +9,8 @@ public partial class WordDocument {
     /// <summary>Adds a requested library style and its dependencies without replacing authored definitions.</summary>
     internal void EnsureStyleDefinition(string styleId) {
         if (FileOpenAccess == FileAccess.Read || string.IsNullOrEmpty(styleId)) return;
-        (_styleDefinitionResolutionContext ?? new StyleDefinitionResolutionContext(this)).Ensure(styleId);
+        if (_ownedModel != null) WordInlineStyles.Ensure(this, styleId);
+        else (_styleDefinitionResolutionContext ?? new StyleDefinitionResolutionContext(this)).Ensure(styleId);
     }
 
     /// <summary>Shares style resolution only while an owned projection controls the document's style DOM.</summary>

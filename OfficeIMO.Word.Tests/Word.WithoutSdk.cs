@@ -374,10 +374,10 @@ public sealed class WordWithoutSdkTests {
         Assert.True(_lastRunStayedOwned);
         AssertSamePackage(sdk, owned, "defined character style");
 
-        // A style the document lacks comes from the library, which the SDK path adds.
+        // A style the document lacks comes from the same library on both package paths.
         void Missing(WordDocument document) => document.AddParagraph("Heading").CharacterStyle = WordCharacterStyles.Heading2Char;
         AssertSamePackage(EditAndSave(source, false, Missing)!, EditAndSave(source, true, Missing)!, "missing character style");
-        Assert.False(_lastRunStayedOwned);
+        Assert.True(_lastRunStayedOwned);
     }
 
     [Fact]
