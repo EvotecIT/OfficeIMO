@@ -1,9 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO.Compression;
-using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -52,27 +50,22 @@ namespace OfficeIMO.Excel {
 #endif
                 foreach (var part in model.Parts) {
                     ct.ThrowIfCancellationRequested();
-                    if (directStylesXml != null && part.Part is WorkbookStylesPart) {
+                    if (directStylesXml != null && part.Part.Kind == ExcelPartKind.WorkbookStyles) {
                         DirectDataSetWorkbookWriter.WriteExtendedStyles(archive, directStylesXml);
                         wroteDirectStyles = true;
                         ReportTiming("Save.ExtendedPackage.WriteDirectStyles");
-                    } else if (directWritePlan?.HasSharedStrings == true && part.Part is SharedStringTablePart) {
+                    } else if (directWritePlan?.HasSharedStrings == true && part.Part.Kind == ExcelPartKind.SharedStrings) {
                         DirectDataSetWorkbookWriter.WriteExtendedSharedStrings(archive, directWritePlan);
                         wroteDirectSharedStrings = true;
                         ReportTiming("Save.ExtendedPackage.WriteDirectSharedStrings");
                     } else if (directWritePlan != null
-                        && part.Part is WorksheetPart directWorksheetPart
-                        && model.DirectWorksheetModels.TryGetValue(directWorksheetPart, out DirectDataSetSheetModel? directSheetModel)) {
-                        string? tableRelationshipId = null;
-                        if (directSheetModel.HasTable) {
-                            var tablePart = directWorksheetPart.TableDefinitionParts.FirstOrDefault();
-                            if (tablePart != null) {
-                                tableRelationshipId = directWorksheetPart.GetIdOfPart(tablePart);
-                            }
-                        }
+                        && part.Part.Kind == ExcelPartKind.Worksheet
+                        && model.DirectWorksheetModels.TryGetValue(part.Part, out DirectDataSetSheetModel? directSheetModel)) {
+                        string? tableRelationshipId = directSheetModel.HasTable
+                            ? part.Part.GetIdOfPart(part.Part.FirstPartOfKind(ExcelPartKind.Table)) : null;
 
 #if NET8_0_OR_GREATER
-                        if (preparedWorksheets?.TryWrite(directWorksheetPart, part.Path) != true)
+                        if (preparedWorksheets?.TryWrite(part.Part, part.Path) != true)
 #endif
                         DirectDataSetWorkbookWriter.WriteExtendedWorksheet(archive, directWritePlan, directSheetModel, part.Path, tableRelationshipId, ct,
                             allowBackgroundCompression: execution?.AllowsBackgroundProcessing == true);
@@ -86,19 +79,19 @@ namespace OfficeIMO.Excel {
                     } else if (part.CopyRawPart) {
                         WriteRawPartEntry(archive, part.Path, part.Part);
                         ReportTiming("Save.ExtendedPackage.WriteRawPart");
-                    } else if (part.Part is WorksheetPart worksheetPart
-                        && ExcelSheet.TryGetLoadedGrid(worksheetPart, out ExcelWorksheetGrid grid)) {
-                        if (!CanWriteSimpleWorksheet(worksheetPart, worksheetPart.Worksheet!, grid, out _, allowDrawings: true, allowPivotTables: true)) {
+                    } else if (part.Part.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)) {
+                        ExcelPartRef worksheetPart = part.Part;
+                        OfficeXmlNode worksheet = part.RootElement;
+                        if (!CanWriteSimpleWorksheet(worksheetPart, worksheet, grid, out _, allowDrawings: true, allowPivotTables: true)) {
                             using Stream worksheetOutput = archive.OpenEntry(part.Path, CompressionLevel.Fastest);
                             ExcelSheet.WriteWorksheet(grid, worksheetOutput);
                         } else {
-                            var tablePartIds = worksheetPart.TableDefinitionParts
-                                .Select(worksheetPart.GetIdOfPart)
-                                .ToDictionary(static id => id, static id => string.Empty, StringComparer.Ordinal);
-                            var hyperlinkRelationships = worksheetPart.HyperlinkRelationships
+                            var tablePartIds = worksheetPart.Parts.Where(static item => item.Part.Kind == ExcelPartKind.Table)
+                                .ToDictionary(static item => item.Id, static _ => string.Empty, StringComparer.Ordinal);
+                            var hyperlinkRelationships = worksheetPart.Hyperlinks()
                                 .Select(static relationship => new FastHyperlinkRelationshipModel(
                                     relationship.Id,
-                                    relationship.Uri.OriginalString,
+                                    relationship.Target.OriginalString,
                                     relationship.IsExternal))
                                 .ToList();
                             var worksheetModel = new FastWorksheetPackageModel(
@@ -108,7 +101,7 @@ namespace OfficeIMO.Excel {
                                 string.Empty,
                                 part.Path,
                                 GetRelationshipsPath(part.Path),
-                                worksheetPart.Worksheet!,
+                                worksheet,
                                 grid,
                                 tablePartIds,
                                 hyperlinkRelationships);
@@ -116,8 +109,8 @@ namespace OfficeIMO.Excel {
                             ReportTiming("Save.ExtendedPackage.WriteSimpleWorksheet");
                         }
                     } else {
-                        WriteOpenXmlElementEntry(archive, part.Path, part.RootElement!,
-                            preserveLineEndings: part.Part is SharedStringTablePart || part.Part is WorksheetPart);
+                        WritePartMarkupEntry(archive, part.Path, part.RootElement,
+                            preserveLineEndings: part.Part.Kind is ExcelPartKind.SharedStrings or ExcelPartKind.Worksheet);
                         ReportTiming("Save.ExtendedPackage.WriteOpenXmlPart");
                     }
 
@@ -162,7 +155,7 @@ namespace OfficeIMO.Excel {
             internal static bool WritesEveryDirectWorksheet(ExtendedWorkbookPackageModel model) =>
                 (CanUseMixedDirectWorksheetEntries(model) || CanUseDirectWorksheetEntries(model))
                 && model.DirectWorksheetModels.All(pair => !pair.Value.HasTable
-                    || (pair.Key as WorksheetPart)?.TableDefinitionParts.Any() == true);
+                    || pair.Key.FirstPartOfKind(ExcelPartKind.Table).Exists);
 
             private static bool CanUseDirectWorksheetEntries(ExtendedWorkbookPackageModel model) {
                 if (model.DirectDataSetModel == null
@@ -173,7 +166,7 @@ namespace OfficeIMO.Excel {
 
                 int worksheetPartCount = 0;
                 foreach (var part in model.Parts) {
-                    if (part.Part is WorksheetPart) {
+                    if (part.Part.Kind == ExcelPartKind.Worksheet) {
                         worksheetPartCount++;
                     }
                 }
@@ -184,7 +177,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 foreach (var pair in model.DirectWorksheetModels) {
-                    if (pair.Key is not WorksheetPart worksheetPart) {
+                    if (pair.Key.Kind != ExcelPartKind.Worksheet) {
                         return false;
                     }
 
@@ -193,8 +186,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    var tablePart = worksheetPart.TableDefinitionParts.FirstOrDefault();
-                    if (tablePart == null) {
+                    if (!pair.Key.FirstPartOfKind(ExcelPartKind.Table).Exists) {
                         return false;
                     }
                 }
@@ -203,41 +195,29 @@ namespace OfficeIMO.Excel {
             }
 
             private static IReadOnlyList<ExtendedRelationshipModel> CreateRelationships(
-                OpenXmlPartContainer container,
+                ExcelPartRef container,
                 string sourcePath,
-                IReadOnlyDictionary<OpenXmlPart, ExtendedPartModel> partMap,
+                IReadOnlyDictionary<ExcelPartRef, ExtendedPartModel> partMap,
                 DirectDataSetWorkbookWriter.ExtendedDirectWritePlan? directWritePlan) {
                 var relationships = new List<ExtendedRelationshipModel>();
                 foreach (var child in container.Parts) {
-                    if (!partMap.TryGetValue(child.OpenXmlPart, out var targetPart)) {
+                    if (!partMap.TryGetValue(child.Part, out var targetPart)) {
                         continue;
                     }
 
                     relationships.Add(new ExtendedRelationshipModel(
-                        child.RelationshipId,
-                        child.OpenXmlPart.RelationshipType,
+                        child.Id,
+                        child.Part.RelationshipType!,
                         GetRelativeTargetPath(sourcePath, targetPart.Path),
                         isExternal: false));
                 }
 
-                foreach (var hyperlink in container.HyperlinkRelationships) {
-                    relationships.Add(new ExtendedRelationshipModel(
-                        hyperlink.Id,
-                        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
-                        hyperlink.Uri.OriginalString,
-                        hyperlink.IsExternal));
-                }
-
-                foreach (var external in container.ExternalRelationships) {
-                    relationships.Add(new ExtendedRelationshipModel(
-                        external.Id,
-                        external.RelationshipType,
-                        external.Uri.OriginalString,
-                        isExternal: true));
+                foreach (var (id, relationshipType, target, external) in container.ReferenceRelationships()) {
+                    relationships.Add(new ExtendedRelationshipModel(id, relationshipType, target, external));
                 }
 
                 if (directWritePlan != null
-                    && container is WorkbookPart
+                    && container.Kind == ExcelPartKind.Workbook
                     && !relationships.Any(static relationship => string.Equals(
                         relationship.RelationshipType,
                         "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles",
@@ -250,7 +230,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (directWritePlan?.HasSharedStrings == true
-                    && container is WorkbookPart
+                    && container.Kind == ExcelPartKind.Workbook
                     && !relationships.Any(static relationship => string.Equals(
                         relationship.RelationshipType,
                         "http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings",

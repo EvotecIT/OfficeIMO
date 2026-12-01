@@ -1,19 +1,18 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using OfficeIMO.Excel.Utilities;
-using System.Diagnostics;
-using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using System.IO.Compression;
 using System.Xml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
 
+        private const int FastWorksheetNamespace = OfficeXmlNamespaces.SpreadsheetML;
+
         private static void WriteWorksheetEntry(ExcelPackageArchive archive, FastWorksheetPackageModel model) {
             string partEntryName = model.WorksheetPath;
             var worksheet = model.Worksheet;
-            string dimension = worksheet.SheetDimension?.Reference?.Value ?? ExcelSheet.ComputeSheetDimensionReference(model.Grid);
+            string dimension = worksheet.Child(FastWorksheetNamespace, "dimension").Attribute("ref") ?? ExcelSheet.ComputeSheetDimensionReference(model.Grid);
             var builder = new System.Text.StringBuilder(4096);
             using var stream = archive.OpenEntry(partEntryName, CompressionLevel.Fastest);
             using var writer = new StreamWriter(stream, Utf8NoBom);
@@ -26,18 +25,20 @@ namespace OfficeIMO.Excel {
 
             builder.Append(">");
             WriteBuilderAndClear(writer, builder);
-            WriteOptionalElement(writer, worksheet.GetFirstChild<SheetProperties>());
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "sheetPr"));
 
             builder.Append("<dimension ref=\"");
             AppendXmlEscaped(builder, dimension);
             builder.Append("\"/>");
             WriteBuilderAndClear(writer, builder);
 
-            WriteOptionalElement(writer, worksheet.GetFirstChild<SheetViews>() ?? ExcelSheet.CreateDefaultSheetViews());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<SheetFormatProperties>());
+            OfficeXmlNode views = worksheet.Child(FastWorksheetNamespace, "sheetViews");
+            if (views.Exists) WriteOptionalElement(writer, views);
+            else writer.Write(ExcelSheet.DefaultSheetViewsXml);
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "sheetFormatPr"));
 
-            var columns = worksheet.GetFirstChild<Columns>();
-            if (columns != null) {
+            var columns = worksheet.Child(FastWorksheetNamespace, "cols");
+            if (columns.Exists) {
                 AppendColumns(builder, columns);
                 WriteBuilderAndClear(writer, builder);
             }
@@ -61,39 +62,37 @@ namespace OfficeIMO.Excel {
             }
 
             writer.Write("</sheetData>");
-            WriteOptionalElement(writer, worksheet.GetFirstChild<SheetCalculationProperties>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<SheetProtection>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.ProtectedRanges>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<Scenarios>());
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "sheetCalcPr"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "sheetProtection"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "protectedRanges"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "scenarios"));
 
-            var autoFilter = worksheet.GetFirstChild<AutoFilter>();
-            if (autoFilter != null) {
-                writer.Write(autoFilter.OuterXml);
-            }
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "autoFilter"));
 
-            WriteOptionalElement(writer, worksheet.GetFirstChild<SortState>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<MergeCells>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<PhoneticProperties>());
-            WriteOptionalElements<DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting>(writer, worksheet);
-            WriteOptionalElement(writer, worksheet.GetFirstChild<DataValidations>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<Hyperlinks>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<PrintOptions>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<PageMargins>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<PageSetup>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<HeaderFooter>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<RowBreaks>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<ColumnBreaks>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<CellWatches>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.IgnoredErrors>());
-            WriteOptionalElement(writer, worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Drawing>());
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "sortState"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "mergeCells"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "phoneticPr"));
+            foreach (OfficeXmlNode formatting in worksheet.Children(FastWorksheetNamespace, "conditionalFormatting"))
+                WriteOptionalElement(writer, formatting);
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "dataValidations"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "hyperlinks"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "printOptions"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "pageMargins"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "pageSetup"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "headerFooter"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "rowBreaks"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "colBreaks"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "cellWatches"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "ignoredErrors"));
+            WriteOptionalElement(writer, worksheet.Child(FastWorksheetNamespace, "drawing"));
 
-            var tableParts = worksheet.GetFirstChild<TableParts>();
-            if (tableParts != null && model.TablePartPaths.Count > 0) {
+            var tableParts = worksheet.Child(FastWorksheetNamespace, "tableParts");
+            if (tableParts.Exists && model.TablePartPaths.Count > 0) {
                 builder.Append("<tableParts count=\"");
                 AppendInvariant(builder, model.TablePartPaths.Count);
                 builder.Append("\">");
-                foreach (var tablePart in tableParts.Elements<TablePart>()) {
-                    string? id = tablePart.Id?.Value;
+                foreach (var tablePart in tableParts.Children(FastWorksheetNamespace, "tablePart")) {
+                    string? id = tablePart.Attribute(OfficeXmlNamespaces.Relationships, "id");
                     if (id == null || !model.TablePartPaths.ContainsKey(id)) {
                         continue;
                     }
@@ -126,38 +125,39 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void WriteOptionalElement(StreamWriter writer, OpenXmlElement? element) {
-            if (element != null) {
-                writer.Write(element.OuterXml);
-            }
+        private static void WriteOptionalElement(StreamWriter writer, OfficeXmlNode element) {
+            if (element.Exists) writer.Write(ExcelPartRef.ReadMarkupText(element));
         }
 
-        private static void WriteOptionalElements<TElement>(StreamWriter writer, OpenXmlElement parent)
-            where TElement : OpenXmlElement {
-            foreach (var element in parent.Elements<TElement>()) {
-                writer.Write(element.OuterXml);
+        private static void AppendColumns(System.Text.StringBuilder builder, OfficeXmlNode columns) {
+            var attributes = new List<OfficeXmlAttribute>();
+            string? Attribute(string name) {
+                foreach (OfficeXmlAttribute item in attributes) {
+                    if (item.LocalName == name && item.NamespaceUri.Length == 0) return item.Value;
+                }
+                return null;
             }
-        }
 
-        private static void AppendColumns(System.Text.StringBuilder builder, Columns columns) {
             builder.Append("<cols>");
-            foreach (var column in columns.Elements<Column>()) {
+            foreach (var column in columns.Children(FastWorksheetNamespace, "col")) {
+                attributes.Clear();
+                column.CollectAttributes(attributes);
                 builder.Append("<col");
-                AppendUIntAttribute(builder, "min", column.Min);
-                AppendUIntAttribute(builder, "max", column.Max);
-                if (column.Width != null) {
+                AppendUIntAttribute(builder, "min", Attribute("min") is string min ? XmlConvert.ToUInt32(min) : null);
+                AppendUIntAttribute(builder, "max", Attribute("max") is string max ? XmlConvert.ToUInt32(max) : null);
+                if (Attribute("width") is string width) {
                     builder.Append(" width=\"");
-                    builder.Append(InvariantNumberText.Get(column.Width.Value));
+                    builder.Append(InvariantNumberText.Get(XmlConvert.ToDouble(width)));
                     builder.Append('"');
                 }
 
-                AppendBooleanAttribute(builder, "bestFit", column.BestFit);
-                AppendBooleanAttribute(builder, "customWidth", column.CustomWidth);
-                AppendBooleanAttribute(builder, "hidden", column.Hidden);
-                AppendUIntAttribute(builder, "style", column.Style);
-                AppendByteAttribute(builder, "outlineLevel", column.OutlineLevel);
-                AppendBooleanAttribute(builder, "collapsed", column.Collapsed);
-                AppendBooleanAttribute(builder, "phonetic", column.Phonetic);
+                AppendBooleanAttribute(builder, "bestFit", Attribute("bestFit") is string bestFit ? XmlConvert.ToBoolean(bestFit) : null);
+                AppendBooleanAttribute(builder, "customWidth", Attribute("customWidth") is string customWidth ? XmlConvert.ToBoolean(customWidth) : null);
+                AppendBooleanAttribute(builder, "hidden", Attribute("hidden") is string hidden ? XmlConvert.ToBoolean(hidden) : null);
+                AppendUIntAttribute(builder, "style", Attribute("style") is string style ? XmlConvert.ToUInt32(style) : null);
+                AppendUIntAttribute(builder, "outlineLevel", Attribute("outlineLevel") is string outline ? XmlConvert.ToByte(outline) : null);
+                AppendBooleanAttribute(builder, "collapsed", Attribute("collapsed") is string collapsed ? XmlConvert.ToBoolean(collapsed) : null);
+                AppendBooleanAttribute(builder, "phonetic", Attribute("phonetic") is string phonetic ? XmlConvert.ToBoolean(phonetic) : null);
                 builder.Append("/>");
             }
 
@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
             }
 
             AppendBooleanAttribute(builder, "customHeight", row.CustomHeight);
-            AppendByteAttribute(builder, "outlineLevel", row.OutlineLevel);
+            AppendUIntAttribute(builder, "outlineLevel", row.OutlineLevel);
             AppendBooleanAttribute(builder, "collapsed", row.Collapsed);
             builder.Append('>');
         }
@@ -257,7 +257,7 @@ namespace OfficeIMO.Excel {
             writer.Write(text);
         }
 
-        private static void AppendUIntAttribute(System.Text.StringBuilder builder, string name, UInt32Value? value) {
+        private static void AppendUIntAttribute(System.Text.StringBuilder builder, string name, uint? value) {
             if (value == null) {
                 return;
             }
@@ -269,19 +269,7 @@ namespace OfficeIMO.Excel {
             builder.Append('"');
         }
 
-        private static void AppendByteAttribute(System.Text.StringBuilder builder, string name, ByteValue? value) {
-            if (value == null) {
-                return;
-            }
-
-            builder.Append(' ');
-            builder.Append(name);
-            builder.Append("=\"");
-            AppendInvariant(builder, value.Value);
-            builder.Append('"');
-        }
-
-        private static void AppendBooleanAttribute(System.Text.StringBuilder builder, string name, BooleanValue? value) {
+        private static void AppendBooleanAttribute(System.Text.StringBuilder builder, string name, bool? value) {
             if (value == null) {
                 return;
             }

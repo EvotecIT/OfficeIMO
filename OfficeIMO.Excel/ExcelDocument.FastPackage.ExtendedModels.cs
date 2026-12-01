@@ -1,25 +1,20 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using System.Diagnostics;
-using System.Globalization;
 using System.IO.Compression;
-using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
 
         private sealed class ExtendedWorkbookPackageModel {
             private ExtendedWorkbookPackageModel(
-                string workbookRelationshipId,
                 IReadOnlyList<ExtendedPartModel> parts,
-                IReadOnlyDictionary<OpenXmlPart, ExtendedPartModel> partMap,
+                IReadOnlyDictionary<ExcelPartRef, ExtendedPartModel> partMap,
                 IReadOnlyList<ExtendedRelationshipModel> packageRelationships,
                 string corePropertiesXml,
                 string appPropertiesXml,
                 DirectDataSetWorkbookModel? directDataSetModel,
-                IReadOnlyDictionary<OpenXmlPart, DirectDataSetSheetModel> directWorksheetModels) {
-                WorkbookRelationshipId = workbookRelationshipId;
+                IReadOnlyDictionary<ExcelPartRef, DirectDataSetSheetModel> directWorksheetModels) {
                 Parts = parts;
                 PartMap = partMap;
                 PackageRelationships = packageRelationships;
@@ -29,11 +24,9 @@ namespace OfficeIMO.Excel {
                 DirectWorksheetModels = directWorksheetModels;
             }
 
-            internal string WorkbookRelationshipId { get; }
-
             internal IReadOnlyList<ExtendedPartModel> Parts { get; }
 
-            internal IReadOnlyDictionary<OpenXmlPart, ExtendedPartModel> PartMap { get; }
+            internal IReadOnlyDictionary<ExcelPartRef, ExtendedPartModel> PartMap { get; }
 
             internal IReadOnlyList<ExtendedRelationshipModel> PackageRelationships { get; }
 
@@ -43,64 +36,47 @@ namespace OfficeIMO.Excel {
 
             internal DirectDataSetWorkbookModel? DirectDataSetModel { get; }
 
-            internal IReadOnlyDictionary<OpenXmlPart, DirectDataSetSheetModel> DirectWorksheetModels { get; }
+            internal IReadOnlyDictionary<ExcelPartRef, DirectDataSetSheetModel> DirectWorksheetModels { get; }
 
-            internal static bool TryCreate(SpreadsheetDocument document, DirectDataSetWorkbookModel? directDataSetModel, out ExtendedWorkbookPackageModel model, out string? skipReason) {
+            internal static bool TryCreate(ExcelDocument document, DirectDataSetWorkbookModel? directDataSetModel, out ExtendedWorkbookPackageModel model, out string? skipReason) {
                 model = null!;
                 skipReason = null;
 
-                var workbookPart = document.WorkbookPart;
-                if (workbookPart?.Workbook == null) {
+                ExcelPartRef workbookPart = ExcelPartRef.Workbook(document);
+                OfficeXmlNode workbook = workbookPart.Root;
+                if (workbook.IsNone) {
                     skipReason = "Workbook is missing workbook XML.";
                     return false;
                 }
 
-                if (document.HyperlinkRelationships.Any() || document.DataPartReferenceRelationships.Any()) {
+                var rootReferences = document.ReadPackageRootReferenceRelationships().ToArray();
+                if (document.HasPackageRootDataPartReferences() || document.HasPackageRootHyperlinks()) {
                     skipReason = "Package contains reference relationships outside the extended package writer surface.";
                     return false;
                 }
 
-                string workbookRelationshipId = document.GetIdOfPart(workbookPart);
                 var parts = new List<ExtendedPartModel>();
-                var partMap = new Dictionary<OpenXmlPart, ExtendedPartModel>();
+                var partMap = new Dictionary<ExcelPartRef, ExtendedPartModel>();
                 bool keepsBufferedComments = directDataSetModel?.Sheets.Any(static sheet => sheet.Table.CellValueBuffer != null) == true;
                 if (!TryCollectPart(workbookPart, parts, partMap, out skipReason, keepsBufferedComments)) {
                     return false;
                 }
 
+                var rootParts = document.ReadPackageRootPartRelationships().ToArray();
                 var packageRelationships = new List<ExtendedRelationshipModel> {
-                    new ExtendedRelationshipModel(
-                        workbookRelationshipId,
-                        workbookPart.RelationshipType,
-                        NormalizePackagePartPath(workbookPart.Uri),
-                        isExternal: false)
+                    new ExtendedRelationshipModel(rootParts.First(pair => pair.Part == workbookPart).Id,
+                        workbookPart.RelationshipType!, NormalizePackagePartPath(workbookPart.Uri), isExternal: false)
                 };
-
-                foreach (var child in document.Parts) {
-                    var rootPart = child.OpenXmlPart;
-                    if (ReferenceEquals(rootPart, workbookPart)
-                        || rootPart is CoreFilePropertiesPart
-                        || rootPart is ExtendedFilePropertiesPart) {
-                        continue;
-                    }
-
-                    if (!TryCollectPart(rootPart, parts, partMap, out skipReason)) {
-                        return false;
-                    }
-
-                    packageRelationships.Add(new ExtendedRelationshipModel(
-                        child.RelationshipId,
-                        rootPart.RelationshipType,
-                        NormalizePackagePartPath(rootPart.Uri),
-                        isExternal: false));
+                foreach (var (relationshipId, rootPart) in rootParts) {
+                    if (rootPart == workbookPart || rootPart.Kind is ExcelPartKind.CoreProperties or ExcelPartKind.ApplicationProperties) continue;
+                    if (!TryCollectPart(rootPart, parts, partMap, out skipReason)) return false;
+                    packageRelationships.Add(new ExtendedRelationshipModel(relationshipId,
+                        rootPart.RelationshipType!, NormalizePackagePartPath(rootPart.Uri), isExternal: false));
                 }
 
-                foreach (var external in document.ExternalRelationships) {
+                foreach (var (id, relationshipType, target, external) in rootReferences) {
                     packageRelationships.Add(new ExtendedRelationshipModel(
-                        external.Id,
-                        external.RelationshipType,
-                        external.Uri.ToString(),
-                        isExternal: true));
+                        id, relationshipType, new Uri(target, UriKind.RelativeOrAbsolute).ToString(), external));
                 }
 
                 if (!packageRelationships.Any(static relationship => string.Equals(
@@ -126,53 +102,39 @@ namespace OfficeIMO.Excel {
                 }
 
                 var directWorksheetModels = directDataSetModel == null
-                    ? new Dictionary<OpenXmlPart, DirectDataSetSheetModel>(0)
+                    ? new Dictionary<ExcelPartRef, DirectDataSetSheetModel>(0)
                     : BuildDirectWorksheetModelMap(workbookPart, directDataSetModel);
 
-                string corePropertiesXml = CreateCorePropertiesXml(document);
-                string appPropertiesXml = document.ExtendedFilePropertiesPart?.Properties != null
-                    ? "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + document.ExtendedFilePropertiesPart.Properties.OuterXml
+                OfficeXmlNode app = document.GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties).Root;
+                string appPropertiesXml = app.Exists
+                    ? "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + ExcelPartRef.ReadMarkupText(app)
                     : CreateAppPropertiesXml();
 
                 model = new ExtendedWorkbookPackageModel(
-                    workbookRelationshipId,
                     parts,
                     partMap,
                     packageRelationships,
-                    corePropertiesXml,
+                    document.CreateMaterializedCorePropertiesXml(),
                     appPropertiesXml,
                     directDataSetModel,
                     directWorksheetModels);
                 return true;
             }
 
-            private static IReadOnlyDictionary<OpenXmlPart, DirectDataSetSheetModel> BuildDirectWorksheetModelMap(WorkbookPart workbookPart, DirectDataSetWorkbookModel directDataSetModel) {
-                var workbook = workbookPart.Workbook;
-                if (directDataSetModel.Sheets.Count == 0 || workbook?.Sheets == null) {
-                    return new Dictionary<OpenXmlPart, DirectDataSetSheetModel>(0);
-                }
-
+            private static IReadOnlyDictionary<ExcelPartRef, DirectDataSetSheetModel> BuildDirectWorksheetModelMap(
+                ExcelPartRef workbookPart, DirectDataSetWorkbookModel directDataSetModel) {
+                var map = new Dictionary<ExcelPartRef, DirectDataSetSheetModel>();
+                if (directDataSetModel.Sheets.Count == 0) return map;
                 var directSheetsByName = new Dictionary<string, DirectDataSetSheetModel>(StringComparer.Ordinal);
-                for (int i = 0; i < directDataSetModel.Sheets.Count; i++) {
-                    DirectDataSetSheetModel sheetModel = directDataSetModel.Sheets[i];
-                    directSheetsByName[sheetModel.SheetName] = sheetModel;
+                foreach (DirectDataSetSheetModel sheet in directDataSetModel.Sheets) directSheetsByName[sheet.SheetName] = sheet;
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                foreach (OfficeXmlNode sheet in workbookPart.Root.Child(spreadsheet, "sheets").Children(spreadsheet, "sheet")) {
+                    string? name = sheet.Attribute("name");
+                    string? id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                    if (name == null || id == null || !directSheetsByName.TryGetValue(name, out DirectDataSetSheetModel? sheetModel)) continue;
+                    ExcelPartRef worksheetPart = workbookPart.GetRequiredPartById(id);
+                    if (worksheetPart.Kind == ExcelPartKind.Worksheet) map[worksheetPart] = sheetModel;
                 }
-
-                var map = new Dictionary<OpenXmlPart, DirectDataSetSheetModel>();
-                foreach (Sheet sheet in workbook.Sheets.Elements<Sheet>()) {
-                    if (sheet.Name == null || sheet.Id == null) {
-                        continue;
-                    }
-
-                    if (!directSheetsByName.TryGetValue(sheet.Name.Value ?? string.Empty, out DirectDataSetSheetModel? sheetModel)) {
-                        continue;
-                    }
-
-                    if (workbookPart.GetPartById(sheet.Id!) is WorksheetPart worksheetPart) {
-                        map[worksheetPart] = sheetModel;
-                    }
-                }
-
                 return map;
             }
 
@@ -186,9 +148,9 @@ namespace OfficeIMO.Excel {
             }
 
             private static bool TryCollectPart(
-                OpenXmlPart part,
+                ExcelPartRef part,
                 List<ExtendedPartModel> parts,
-                Dictionary<OpenXmlPart, ExtendedPartModel> partMap,
+                Dictionary<ExcelPartRef, ExtendedPartModel> partMap,
                 out string? skipReason,
                 bool keepsBufferedComments = false) {
                 skipReason = null;
@@ -197,27 +159,26 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
 
-                if (part.DataPartReferenceRelationships.Any()) {
+                if (part.HasDataPartReferences) {
                     skipReason = "Part '" + part.Uri + "' contains data-part relationships outside the extended package writer surface.";
                     return false;
                 }
 
                 string path = NormalizePackagePartPath(part.Uri);
                 ExtendedPartModel model;
-                PivotXml.Element? pivot = part.IsOwnedPivotPart() ? part.ReadLoadedPivotForSave() : null;
-                if (part is WorkbookStylesPart stylesPart) {
-                    WorkbookPart? workbook = stylesPart.GetParentParts().OfType<WorkbookPart>().FirstOrDefault();
-                    ExcelStylesheet? stylesheet = workbook == null ? null : ReadAttachedStyles(workbook);
+                PivotXml.Element? pivot = part.ReadLoadedPivotRootForSave();
+                if (part.Kind == ExcelPartKind.WorkbookStyles) {
+                    ExcelStylesheet? stylesheet = ReadStylesForExtendedSave(part);
                     if (stylesheet == null) {
                         skipReason = "Part '" + part.Uri + "' has no workbook stylesheet.";
                         return false;
                     }
-                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, stylesheet: stylesheet);
+                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: default, copyRawPart: false, stylesheet: stylesheet);
                 } else if (pivot != null) {
-                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, pivotRoot: pivot);
+                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: default, copyRawPart: false, pivotRoot: pivot);
                 } else if (TryCopyRawSupportedPart(part, path, out var rawModel)) {
                     model = rawModel;
-                } else if (keepsBufferedComments && part is WorksheetCommentsPart { Comments: { } comments }) {
+                } else if (keepsBufferedComments && part.Kind == ExcelPartKind.WorksheetComments && part.Root is { Exists: true } comments) {
                     model = new ExtendedPartModel(part, path, part.ContentType, comments, copyRawPart: false);
                 } else {
                     if (!TryGetSupportedRootElement(part, out var rootElement, out skipReason)) {
@@ -231,7 +192,7 @@ namespace OfficeIMO.Excel {
                 partMap[part] = model;
 
                 foreach (var child in part.Parts) {
-                    if (!TryCollectPart(child.OpenXmlPart, parts, partMap, out skipReason, keepsBufferedComments)) {
+                    if (!TryCollectPart(child.Part, parts, partMap, out skipReason, keepsBufferedComments)) {
                         return false;
                     }
                 }
@@ -241,7 +202,7 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class ExtendedPartModel {
-            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart, ExcelStylesheet? stylesheet = null, PivotXml.Element? pivotRoot = null) {
+            internal ExtendedPartModel(ExcelPartRef part, string path, string contentType, OfficeXmlNode rootElement, bool copyRawPart, ExcelStylesheet? stylesheet = null, PivotXml.Element? pivotRoot = null) {
                 Part = part;
                 Path = path;
                 ContentType = contentType;
@@ -251,13 +212,13 @@ namespace OfficeIMO.Excel {
                 PivotRoot = pivotRoot;
             }
 
-            internal OpenXmlPart Part { get; }
+            internal ExcelPartRef Part { get; }
 
             internal string Path { get; }
 
             internal string ContentType { get; }
 
-            internal OpenXmlElement? RootElement { get; }
+            internal OfficeXmlNode RootElement { get; }
 
             internal bool CopyRawPart { get; }
 
@@ -282,33 +243,23 @@ namespace OfficeIMO.Excel {
             internal bool IsExternal { get; }
         }
 
-        private static bool TryGetSupportedRootElement(OpenXmlPart part, out OpenXmlElement rootElement, out string? skipReason) {
+        private static bool TryGetSupportedRootElement(ExcelPartRef part, out OfficeXmlNode rootElement, out string? skipReason) {
             skipReason = null;
-            rootElement = part switch {
-                WorkbookPart workbookPart when workbookPart.Workbook != null => workbookPart.Workbook,
-                WorksheetPart worksheetPart when worksheetPart.Worksheet != null => worksheetPart.Worksheet,
-                SharedStringTablePart sharedStringPart when sharedStringPart.SharedStringTable != null => sharedStringPart.SharedStringTable,
-                CustomFilePropertiesPart customPropertiesPart when customPropertiesPart.Properties != null => customPropertiesPart.Properties,
-                ThemePart themePart when themePart.Theme != null => themePart.Theme,
-                DrawingsPart drawingsPart when drawingsPart.WorksheetDrawing != null => drawingsPart.WorksheetDrawing,
-                ChartPart chartPart when chartPart.ChartSpace != null => chartPart.ChartSpace,
-                TableDefinitionPart tablePart when tablePart.Table != null => tablePart.Table,
-                WorksheetThreadedCommentsPart threadedCommentsPart when threadedCommentsPart.ThreadedComments != null => threadedCommentsPart.ThreadedComments,
-                WorkbookPersonPart personPart when personPart.PersonList != null => personPart.PersonList,
-                _ => null!
-            };
+            rootElement = part.Kind is ExcelPartKind.Workbook or ExcelPartKind.Worksheet or ExcelPartKind.SharedStrings
+                or ExcelPartKind.CustomProperties or ExcelPartKind.Theme or ExcelPartKind.Drawings or ExcelPartKind.Chart
+                or ExcelPartKind.Table or ExcelPartKind.ThreadedComments or ExcelPartKind.WorkbookPersons
+                ? part.Root : default;
 
-            if (rootElement == null) {
+            if (rootElement.IsNone) {
                 skipReason = "Part '" + part.Uri + "' is outside the extended package writer surface.";
                 return false;
             }
 
-            if (rootElement.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>().Any()) {
+            if (HasMaterializedUnknownDescendants(rootElement)) {
                 skipReason = "Part '" + part.Uri + "' contains unknown Open XML elements.";
                 return false;
             }
-            if (part is WorksheetPart worksheet
-                && ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)
+            if (part.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)
                 && HasUnknownGridElements(grid)) {
                 skipReason = "Part '" + part.Uri + "' contains unknown Open XML elements.";
                 return false;
@@ -331,22 +282,18 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool TryCopyRawSupportedPart(OpenXmlPart part, string path, out ExtendedPartModel model) {
+        private static bool TryCopyRawSupportedPart(ExcelPartRef part, string path, out ExtendedPartModel model) {
             model = null!;
-            if (part.IsRootElementLoaded
-                && part is not ChartStylePart
-                && part is not ChartColorStylePart
-                && !part.IsOwnedPivotPart()) {
-                return false;
-            }
+            if (part.IsRootLoaded && part.Kind is not (ExcelPartKind.ChartStyle or ExcelPartKind.ChartColorStyle)
+                && !part.IsOwnedPivotPart) return false;
 
-            using (var source = part.GetStream(FileMode.Open, FileAccess.Read)) {
+            using (var source = part.OpenRead()) {
                 if (source.CanSeek && source.Length == 0) {
                     return false;
                 }
             }
 
-            model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: true);
+            model = new ExtendedPartModel(part, path, part.ContentType, rootElement: default, copyRawPart: true);
             return true;
         }
 

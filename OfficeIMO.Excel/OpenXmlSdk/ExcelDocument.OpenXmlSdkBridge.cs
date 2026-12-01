@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -159,41 +160,110 @@ namespace OfficeIMO.Excel {
             _sharedStringTablePart = null;
         }
 
+        private static string? GetMaterializedMiscChildName(OfficeXmlNode root) =>
+            root.SdkElement is OpenXmlElement element
+                ? element.ChildElements.FirstOrDefault(static child => child is OpenXmlMiscNode)?.LocalName : null;
+
         private static bool IsMaterializedUnknownElement(OfficeXmlNode node) => node.SdkElement is OpenXmlUnknownElement;
 
         private static bool HasMaterializedUnknownDescendants(OfficeXmlNode root) =>
             root.SdkElement is OpenXmlElement element && element.Descendants<OpenXmlUnknownElement>().Any();
 
-        private bool TryCreateMaterializedFastWorkbookModel(out FastWorkbookPackageModel model, out string? skipReason) =>
-            FastWorkbookPackageModel.TryCreate(this, _spreadSheetDocument, out model, out skipReason);
+        private static ExcelStylesheet? ReadStylesForExtendedSave(ExcelPartRef part) =>
+            part.SdkPart is WorkbookStylesPart styles
+                && styles.GetParentParts().OfType<WorkbookPart>().FirstOrDefault() is { } workbook
+                ? ReadAttachedStyles(workbook) : null;
 
-        private bool TryCreateMaterializedExtendedWorkbookModel(DirectDataSetWorkbookModel? directDataSetModel,
-            out ExtendedWorkbookPackageModel model, out string? skipReason) => ExtendedWorkbookPackageModel.TryCreate(
-                _spreadSheetDocument, directDataSetModel, out model, out skipReason);
+        private string CreateMaterializedCorePropertiesXml() => CreateCorePropertiesXml(_spreadSheetDocument);
 
-        private static IEnumerable<ExcelPartRef> EnumerateMaterializedSaveParts(ExtendedWorkbookPackageModel model) =>
-            model.Parts.Select(part => ExcelPartRef.FromSdk(part.Part));
+        internal static string CreateCorePropertiesXml(SpreadsheetDocument document) {
+            var properties = document.PackageProperties;
+            var builder = new System.Text.StringBuilder(512);
+            builder.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+            builder.Append("<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" ");
+            builder.Append("xmlns:dc=\"http://purl.org/dc/elements/1.1/\" ");
+            builder.Append("xmlns:dcterms=\"http://purl.org/dc/terms/\" ");
+            builder.Append("xmlns:dcmitype=\"http://purl.org/dc/dcmitype/\" ");
+            builder.Append("xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">");
 
-        private static bool TryGetMaterializedDirectWorksheet(ExtendedWorkbookPackageModel model, ExcelPartRef part,
-            out DirectDataSetSheetModel sheet) => model.DirectWorksheetModels.TryGetValue((OpenXmlPart)part.SdkPart!, out sheet!);
+            AppendCoreProperty(builder, "dc:title", properties.Title);
+            AppendCoreProperty(builder, "dc:subject", properties.Subject);
+            AppendCoreProperty(builder, "dc:creator", properties.Creator);
+            AppendCoreProperty(builder, "cp:keywords", properties.Keywords);
+            AppendCoreProperty(builder, "dc:description", properties.Description);
+            AppendCoreProperty(builder, "cp:lastModifiedBy", properties.LastModifiedBy);
+            AppendCoreProperty(builder, "cp:revision", properties.Revision);
+            AppendCoreProperty(builder, "cp:category", properties.Category);
+            AppendCoreProperty(builder, "cp:version", properties.Version);
+            AppendCoreProperty(builder, "cp:contentStatus", properties.ContentStatus);
+            AppendCoreProperty(builder, "dc:identifier", properties.Identifier);
+            AppendCoreProperty(builder, "dc:language", properties.Language);
+            AppendCoreDateProperty(builder, "cp:lastPrinted", properties.LastPrinted, includeW3CType: false);
+            AppendCoreDateProperty(builder, "dcterms:created", properties.Created, includeW3CType: true);
+            AppendCoreDateProperty(builder, "dcterms:modified", properties.Modified, includeW3CType: true);
 
-        private static bool CanWriteSimplePackage(SpreadsheetDocument document, WorkbookPart workbookPart, out string? skipReason) =>
-            CanWriteSimplePackage(document.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart)), ExcelPartRef.FromSdk(workbookPart),
-                new[] { ExcelPartRef.FromSdk(document.CoreFilePropertiesPart), ExcelPartRef.FromSdk(document.ExtendedFilePropertiesPart),
-                    ExcelPartRef.FromSdk(document.CustomFilePropertiesPart) }, document.HyperlinkRelationships.Any(),
-                document.ExternalRelationships.Any(), document.DataPartReferenceRelationships.Any(), out skipReason);
+            builder.Append("</cp:coreProperties>");
+            return builder.ToString();
+        }
 
-        private static bool CanWriteSimpleWorksheet(WorksheetPart part, Worksheet worksheet, ExcelWorksheetGrid grid, out string? skipReason,
-            bool allowDrawings = false, bool allowPivotTables = false) => CanWriteSimpleWorksheet(ExcelPartRef.FromSdk(part),
-                OfficeXmlNode.FromSdk(worksheet), grid, out skipReason, allowDrawings, allowPivotTables);
+        private static void AppendCoreProperty(System.Text.StringBuilder builder, string elementName, string? value) {
+            if (string.IsNullOrEmpty(value)) {
+                return;
+            }
 
-        private static bool HasOnlyExpectedChildParts(OpenXmlPartContainer container, IEnumerable<OpenXmlPart> expected,
-            string scope, out string? skipReason) => HasOnlyExpectedChildParts(
-                container.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart)), expected.Select(ExcelPartRef.FromSdk), scope, out skipReason);
+            builder.Append('<');
+            builder.Append(elementName);
+            builder.Append('>');
+            AppendXmlEscaped(builder, value!);
+            builder.Append("</");
+            builder.Append(elementName);
+            builder.Append('>');
+        }
 
-        private static bool HasUnsupportedReferenceRelationships(OpenXmlPartContainer container, bool allowHyperlinks,
-            string scope, out string? skipReason) => HasUnsupportedReferenceRelationships(container.HyperlinkRelationships.Any(),
-                container.ExternalRelationships.Any(), container.DataPartReferenceRelationships.Any(), allowHyperlinks, scope, out skipReason);
+        private static void AppendCoreDateProperty(System.Text.StringBuilder builder, string elementName, DateTime? value, bool includeW3CType) {
+            if (!value.HasValue) {
+                return;
+            }
+
+            builder.Append('<');
+            builder.Append(elementName);
+            if (includeW3CType) {
+                builder.Append(" xsi:type=\"dcterms:W3CDTF\"");
+            }
+
+            builder.Append('>');
+            AppendXmlEscaped(builder, value.Value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+            builder.Append("</");
+            builder.Append(elementName);
+            builder.Append('>');
+        }
+
+        private bool HasPackageRootHyperlinks() => _spreadSheetDocument.HyperlinkRelationships.Any();
+
+        private static bool CanWriteMaterializedSimplePackage(ExcelDocument document, ExcelPartRef workbook, out string? skipReason) {
+            SpreadsheetDocument package = document._spreadSheetDocument;
+            return CanWriteSimplePackage(document.ReadPackageRootPartRelationships().Select(static pair => pair.Part), workbook,
+                new[] { ExcelPartRef.FromSdk(package.CoreFilePropertiesPart), ExcelPartRef.FromSdk(package.ExtendedFilePropertiesPart),
+                    ExcelPartRef.FromSdk(package.CustomFilePropertiesPart) }, package.HyperlinkRelationships.Any(),
+                package.ExternalRelationships.Any(), package.DataPartReferenceRelationships.Any(), out skipReason);
+        }
+
+        private ExcelSheet GetMaterializedSaveWorksheet(OfficeXmlNode sheet) =>
+            new(this, _spreadSheetDocument, (Sheet)sheet.SdkElement!);
+
+        private static string? ReadMaterializedSheetStateText(OfficeXmlNode sheet) {
+            var state = ((Sheet)sheet.SdkElement!).State;
+            if (state == null) return null;
+            // Reading the enum also checks the lexical form before the simple writer touches the destination.
+            SheetStateValues value = state.Value;
+            if (value == SheetStateValues.Hidden) return "hidden";
+            if (value == SheetStateValues.VeryHidden) return "veryHidden";
+            if (value == SheetStateValues.Visible) return "visible";
+            return state.InnerText;
+        }
+
+        private static byte[]? ReadStylesForFastSave(ExcelPartRef workbook) =>
+            workbook.SdkPart is WorkbookPart attached ? ReadAttachedStyles(attached)?.Write() : null;
 
         private static bool HasMaterializedCarriageReturnText(OfficeXmlNode root) =>
             root.SdkElement is OpenXmlElement element && ExcelWorksheetMetadataScan.HasCarriageReturnText(element);

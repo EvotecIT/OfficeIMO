@@ -48,7 +48,10 @@ namespace OfficeIMO.Excel.OpenXml {
         WorkbookRevisionHeader,
         VbaProject,
         WorkbookStyles,
-        SharedStrings
+        SharedStrings,
+        CoreProperties,
+        WorkbookPersons,
+        CalculationChain
     }
 
     /// <summary>
@@ -159,11 +162,18 @@ namespace OfficeIMO.Excel.OpenXml {
             VbaProjectPart => ExcelPartKind.VbaProject,
             WorkbookStylesPart => ExcelPartKind.WorkbookStyles,
             SharedStringTablePart => ExcelPartKind.SharedStrings,
+            CoreFilePropertiesPart => ExcelPartKind.CoreProperties,
+            WorkbookPersonPart => ExcelPartKind.WorkbookPersons,
+            CalculationChainPart => ExcelPartKind.CalculationChain,
             _ => ExcelPartKind.Other
         };
 
         /// <summary>The root element, read from the part on first use; none for a part without XML content.</summary>
         internal OfficeXmlNode Root => OfficeXmlNode.FromSdk(_part?.RootElement);
+
+        internal bool IsOwnedPivotPart => _part?.IsOwnedPivotPart() == true;
+
+        internal PivotXml.Element? ReadLoadedPivotRootForSave() => IsOwnedPivotPart ? _part!.ReadLoadedPivotForSave() : null;
 
         /// <summary>Reads a pivot payload without loading an SDK part root.</summary>
         internal OfficeXmlNode ReadPivotRoot() {
@@ -253,6 +263,10 @@ namespace OfficeIMO.Excel.OpenXml {
             using var stream = new MemoryStream(data, writable: false);
             _part!.FeedData(stream);
         }
+
+        /// <summary>Reads the current XML element as text for serializers that write textual fragments.</summary>
+        internal static string ReadMarkupText(OfficeXmlNode node) =>
+            node.SdkElement is OpenXmlElement element ? element.OuterXml : Encoding.UTF8.GetString(node.OuterXmlPreservingMarkup());
 
         /// <summary>Writes the current XML root into an existing XML writer.</summary>
         internal static void WriteMarkup(OfficeXmlNode root, XmlWriter writer) {
