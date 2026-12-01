@@ -1,0 +1,326 @@
+{
+  "seven_zip_sha256": "f94066e93f9a807547a3bff1021b3ec79d5ea4f57dfead018e9698182ad283b5",
+  "bsdtar_sha256": "a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e",
+  "cases": {
+    "lzma-eos-bad-classic-wide.zip": {
+      "sha256": "ffdfa5b1b77b23a3997308103bdbd158d3e6f9b8f5daed69a504477752038a50",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "classic",
+      "descriptor_bytes": 20,
+      "officeimo_accepts": false,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-bad-zip64-classic.zip": {
+      "sha256": "219de56db23763757caa13872019743e7d7e1b8b578b817889b06c2d86bc0d19",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "entry",
+      "descriptor_bytes": 12,
+      "officeimo_accepts": false,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-classic-unsigned.zip": {
+      "sha256": "afc36e8a7134e3e1af6ff207965cefe68a9d3056a170ddda15198a92ae55b6a7",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "classic",
+      "descriptor_bytes": 12,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-entry-signed.zip": {
+      "sha256": "9f7a1be3e42b1169b13dd4c64fcd76cb731538d90df49494eb601bda23a394ba",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "entry",
+      "descriptor_bytes": 24,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-full-bad-descriptor-crc.zip": {
+      "sha256": "273176152a1a1196cb6b46beaea58de8714985cc8f878c1fba464a082b0c60fd",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "full",
+      "descriptor_bytes": 24,
+      "officeimo_accepts": false,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-full-signed.zip": {
+      "sha256": "eaac83f5e2a7bda4c3d2e3074648f8006dc35a2239b12175077fd3137b94a391",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "full",
+      "descriptor_bytes": 24,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-full-unsigned.zip": {
+      "sha256": "8fe7dbb29dba2418ae2478d069ed40705afc0a95339f2fbdc065bdc39e3f4763",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "full",
+      "descriptor_bytes": 20,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-offset64-classic-signed.zip": {
+      "sha256": "bf7c325fe9e527e44268575741aa5fad3d3f60c9b1acd15853e3c69ee1a981c5",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "offset",
+      "descriptor_bytes": 16,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-offset64-classic-unsigned.zip": {
+      "sha256": "6816cf0ed520fd453c5ab792b9d9e65bcdbf8d17be896abe4cd0bcc990399daa",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "offset",
+      "descriptor_bytes": 12,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-offset64-wide-signed.zip": {
+      "sha256": "1cf9bb7508916545d0974a2a592e36ae8c4a0036a8828806a4c5c01a0bb889b6",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "offset",
+      "descriptor_bytes": 24,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-eos-offset64-wide-unsigned.zip": {
+      "sha256": "16d7e4cd43a53abc8f976799777b59269cc365ee53d95aa67e729b42a774485b",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "offset",
+      "descriptor_bytes": 20,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-classic-unsigned.zip": {
+      "sha256": "a3d9895a086e868fcacd023d2fdb715ed60d09ff31328749d96766925002b301",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "classic",
+      "descriptor_bytes": 12,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 2,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-entry-signed.zip": {
+      "sha256": "873b412a5acf597fbd40d4cd1220a39a5db24c52184a48aa07315bab6e0dc6d2",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "entry",
+      "descriptor_bytes": 24,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-full-bad-descriptor-crc.zip": {
+      "sha256": "112547fbde2293d428f7e1014b6b29e77c809a5fbc14955b6a8f5b9cc945db8a",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "full",
+      "descriptor_bytes": 24,
+      "officeimo_accepts": false,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-full-signed.zip": {
+      "sha256": "f7cf56e1e35068676c81a9e0bd1d71da1a16c397247cfdfa303f6bcdf64e4b22",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "full",
+      "descriptor_bytes": 24,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-full-unsigned.zip": {
+      "sha256": "7c5bcaa39de67304e8352a7369c98240dc552759f58d79cb2d18878431d8326f",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "full",
+      "descriptor_bytes": 20,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-offset64-classic-signed.zip": {
+      "sha256": "8db7bea7543a4235f7df0530c9cff756bbd8bc47e8defd9884bb348c50df998c",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "offset",
+      "descriptor_bytes": 16,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-offset64-classic-unsigned.zip": {
+      "sha256": "cdfa3a820c484372e2a66ba4eee51e26393ad06c2d17e1f867236c077959df0a",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "offset",
+      "descriptor_bytes": 12,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-offset64-wide-signed.zip": {
+      "sha256": "5559db94dfe6630dc19a9b5cac09d77f27797e9fc4196a2148b8fdd0f0ebccdc",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "offset",
+      "descriptor_bytes": 24,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    },
+    "lzma-no-eos-offset64-wide-unsigned.zip": {
+      "sha256": "d1d19e502b619211ece14ebfbbfee67fd8c6c9ec6983099024c23dec6b4cebc0",
+      "plaintext_sha256": "c11a4f4b42b32f5d6663f6b8493cfbaf5eb3a3dff19611980d69fcb70650397e",
+      "header_profile": "offset",
+      "descriptor_bytes": 20,
+      "officeimo_accepts": true,
+      "python_exact": true,
+      "seven_zip": {
+        "exit": 0,
+        "exact": true
+      },
+      "bsdtar": {
+        "exit": 0,
+        "exact": true
+      }
+    }
+  }
+}

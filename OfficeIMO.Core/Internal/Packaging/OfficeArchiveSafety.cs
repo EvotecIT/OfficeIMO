@@ -355,7 +355,8 @@ internal static partial class OfficeArchiveSafety {
                             // Only WinZip AES members (method 99) need their extra field after this scan; others release it.
                             ReadZipUInt16(header, 10) == 99 ? extra : null,
                             ReadZipUInt16(header, 4), ReadZipUInt32(header, 38), originalPosition + cursor, (int)recordLength,
-                            ReadZipUInt32(header, 20) == uint.MaxValue || ReadZipUInt32(header, 24) == uint.MaxValue));
+                            usesZip64Sizes: ReadZipUInt32(header, 20) == uint.MaxValue || ReadZipUInt32(header, 24) == uint.MaxValue,
+                            usesZip64Offset: ReadZipUInt32(header, 42) == uint.MaxValue));
                     }
                     cursor += recordLength;
                 } else if (signature == CentralDirectoryDigitalSignature) {
@@ -557,7 +558,8 @@ internal static partial class OfficeArchiveSafety {
     internal readonly struct ZipCentralDirectoryRecord {
         internal ZipCentralDirectoryRecord(ushort flags, ushort compressionMethod, uint crc32,
             long compressedSize, long uncompressedSize, byte[] nameBytes, long localHeaderOffset, long payloadUpperBound, bool usesZip64, ushort dosTime = 0, ushort dosDate = 0, byte[]? centralExtra = null,
-            ushort madeBy = 0, uint externalAttributes = 0, long centralHeaderOffset = 0, int centralHeaderLength = 0, bool usesZip64Sizes = false) {
+            ushort madeBy = 0, uint externalAttributes = 0, long centralHeaderOffset = 0, int centralHeaderLength = 0,
+            bool usesZip64Sizes = false, bool usesZip64Offset = false) {
             Flags = flags;
             CompressionMethod = compressionMethod;
             Crc32 = crc32;
@@ -572,6 +574,7 @@ internal static partial class OfficeArchiveSafety {
             MadeBy = madeBy; ExternalAttributes = externalAttributes;
             CentralHeaderOffset = centralHeaderOffset; CentralHeaderLength = centralHeaderLength;
             UsesZip64Sizes = usesZip64Sizes;
+            UsesZip64Offset = usesZip64Offset;
         }
 
         internal ushort Flags { get; }
@@ -590,6 +593,7 @@ internal static partial class OfficeArchiveSafety {
         internal int CentralHeaderLength { get; }
         internal bool UsesZip64 { get; }
         internal bool UsesZip64Sizes { get; }
+        internal bool UsesZip64Offset { get; }
         /// <summary>The raw extra field of the central-directory file header for WinZip AES members (method 99); empty
         /// for every other member.</summary>
         internal byte[] CentralExtra { get; }

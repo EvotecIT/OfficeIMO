@@ -58,8 +58,7 @@ internal static partial class ZipEncryption {
             if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod,
                 allowZstandard: true, allowBZip2: true, allowDeflate64: allowReadOnlyMethods, allowLzma: allowReadOnlyMethods))
                 return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
-            if (record.CompressionMethod == Lzma && (record.Flags & 8) != 0 && record.UsesZip64Sizes)
-                return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "ZIP LZMA supports classic signed data descriptors.");
+
             scheme = new ZipMemberScheme(ZipCipher.None, record.CompressionMethod, 0, checksCrc: true);
             return null;
         }

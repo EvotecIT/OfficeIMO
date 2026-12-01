@@ -129,7 +129,7 @@ internal static partial class OfficeArchiveSafety {
         bool strictDescriptorSizes = lzmaDescriptor || (!encrypted && allowDeflate64 && record.CompressionMethod == 9);
         localExtra = ValidateLocalIntegrity(source, header, offset, payload, bound, record.Crc32,
             record.CompressedSize, record.UncompressedSize, record.UsesZip64Sizes, out localEnd, encrypted,
-            nextRecordOffset.HasValue, strictDescriptorSizes, lzmaDescriptor);
+            nextRecordOffset.HasValue, strictDescriptorSizes, lzmaDescriptor && record.UsesZip64Offset);
         return payload;
     }
 
@@ -141,7 +141,7 @@ internal static partial class OfficeArchiveSafety {
     private static byte[] ValidateLocalIntegrity(Stream source, byte[] header, long offset, long payload, long bound,
         uint checksum, long compressedSize, long expandedSize, bool centralZip64, out long localEnd,
         bool encrypted = false, bool exactDescriptorWidth = false, bool strictDescriptorSizes = false,
-        bool signedClassicDescriptor = false) {
+        bool allowWideDescriptorForZip64Offset = false) {
         if (!encrypted && ReadZipUInt16(header, 8) == 0 && compressedSize != expandedSize)
             throw new InvalidDataException("A stored ZIP member has inconsistent compressed and expanded sizes.");
         var extra = new byte[ReadZipUInt16(header, 28)];
@@ -159,10 +159,9 @@ internal static partial class OfficeArchiveSafety {
             bool localZip64 = strictDescriptorSizes
                 ? ValidateZipDescriptorLocalSizes(header, extra, checksum, compressedSize, expandedSize)
                 : zip64Offset >= 0;
-            if (signedClassicDescriptor && (centralZip64 || localZip64))
-                throw new InvalidDataException("A ZIP LZMA data descriptor must use classic size fields.");
             localEnd += ValidateZipDataDescriptor(source, localEnd, bound, checksum, compressedSize, expandedSize,
-                centralZip64 || localZip64, exactDescriptorWidth, strictLayout: strictDescriptorSizes, signedOnly: signedClassicDescriptor);
+                centralZip64 || localZip64, exactDescriptorWidth, strictLayout: strictDescriptorSizes,
+                allowWideDescriptorForZip64Offset: allowWideDescriptorForZip64Offset);
         }
         return extra;
     }

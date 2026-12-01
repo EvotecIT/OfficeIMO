@@ -12,18 +12,36 @@ public sealed class LzmaContainerTests {
     [InlineData("python-forced-local-zip64.zip")]
     [InlineData("python-empty.zip", true)]
     [InlineData("hand-empty-no-eos.zip", true)]
+    [InlineData("Descriptors/lzma-eos-classic-unsigned.zip")]
+    [InlineData("Descriptors/lzma-eos-entry-signed.zip")]
+    [InlineData("Descriptors/lzma-eos-full-signed.zip")]
+    [InlineData("Descriptors/lzma-eos-full-unsigned.zip")]
+    [InlineData("Descriptors/lzma-eos-offset64-classic-signed.zip")]
+    [InlineData("Descriptors/lzma-eos-offset64-classic-unsigned.zip")]
+    [InlineData("Descriptors/lzma-eos-offset64-wide-signed.zip")]
+    [InlineData("Descriptors/lzma-eos-offset64-wide-unsigned.zip")]
+    [InlineData("Descriptors/lzma-no-eos-classic-unsigned.zip")]
+    [InlineData("Descriptors/lzma-no-eos-entry-signed.zip")]
+    [InlineData("Descriptors/lzma-no-eos-full-signed.zip")]
+    [InlineData("Descriptors/lzma-no-eos-full-unsigned.zip")]
+    [InlineData("Descriptors/lzma-no-eos-offset64-classic-signed.zip")]
+    [InlineData("Descriptors/lzma-no-eos-offset64-classic-unsigned.zip")]
+    [InlineData("Descriptors/lzma-no-eos-offset64-wide-signed.zip")]
+    [InlineData("Descriptors/lzma-no-eos-offset64-wide-unsigned.zip")]
     public void ReadsCompleteZipLzmaProfiles(string name, bool empty = false) {
         var member = Assert.Single(ArchiveReader.ReadZip(Fixture(name)));
         Assert.Equal(Expected(empty), member.Data);
     }
 
-    [Fact]
-    public void ZipLzmaIsInventoriedVerifiedAndExtractedWithItsCrc() {
-        byte[] zip = Fixture("7zip-eos.zip");
+    [Theory]
+    [InlineData("7zip-eos.zip", "sample.bin")]
+    [InlineData("Descriptors/lzma-no-eos-full-unsigned.zip", "data.bin")]
+    public void ZipLzmaIsInventoriedVerifiedAndExtractedWithItsCrc(string name, string memberName) {
+        byte[] zip = Fixture(name);
         using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
         var member = Assert.Single(inspection.Entries);
         Assert.True(member.CanRead);
-        Assert.Equal("sample.bin", member.RawName);
+        Assert.Equal(memberName, member.RawName);
         Assert.Equal(ArchiveCompression.Lzma, member.Compression);
         Assert.Equal((ushort)14, member.RawCompression);
         var verified = Assert.Single(inspection.Verify().Members);
@@ -39,9 +57,17 @@ public sealed class LzmaContainerTests {
         var extracted = ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination);
         Assert.Equal(ArchiveFormat.Zip, extracted.Format);
         var file = Assert.Single(extracted.Files);
-        Assert.Equal("sample.bin", file.RelativePath);
+        Assert.Equal(memberName, file.RelativePath);
         Assert.Equal(Expected(), File.ReadAllBytes(Path.Combine(fixture.Destination, file.RelativePath)));
     }
+
+    [Theory]
+    [InlineData("Descriptors/lzma-eos-full-bad-descriptor-crc.zip")]
+    [InlineData("Descriptors/lzma-no-eos-full-bad-descriptor-crc.zip")]
+    [InlineData("Descriptors/lzma-eos-bad-classic-wide.zip")]
+    [InlineData("Descriptors/lzma-eos-bad-zip64-classic.zip")]
+    public void ZipLzmaRejectsInconsistentDescriptorFieldsOrWidth(string name) =>
+        AssertInvalidZip(name);
 
     [Theory]
     [InlineData("bad-flag-eos-present.zip")]

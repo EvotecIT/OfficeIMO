@@ -320,7 +320,7 @@ def main():
         observations = {"versions": versions, **observe(folder, fixtures, arguments.sevenzip, arguments.xz)}
         verify_boundaries(observations)
         assert checksums.read_text(encoding="utf-8") == hash_text, "regenerated hashes differ"
-        assert set(os.listdir(root_files)) == set(fixtures), "fixture inventory differs"
+        assert set(os.listdir(root_files)) == (set(fixtures) | {"Descriptors"}), "fixture inventory differs"
         for name, blob in fixtures.items():
             assert (root_files / name).read_bytes() == blob, f"fixture differs: {name}"
         expected = json.loads(oracle_path.read_text(encoding="utf-8"))
