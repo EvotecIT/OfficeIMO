@@ -63,7 +63,7 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter, ValidateRange(0, 2_147_483)]
     public int TimeoutSeconds { get; set; } = 60;
 
-    /// <summary>Continue after PowerShell cell errors. A timeout or lost session stops execution.</summary>
+    /// <summary>Continue after PowerShell cell errors. A timeout or lost session ends the notebook session.</summary>
     [Parameter]
     public SwitchParameter ContinueOnError { get; set; }
 
@@ -71,7 +71,10 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter]
     public SwitchParameter IncludeUnspecifiedLanguage { get; set; }
 
-    /// <summary>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</summary>
+    /// <summary>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process.
+    /// A timeout ends the notebook session. A cell blocked in a call that PowerShell cannot interrupt may continue running.
+    /// Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.
+    /// Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</summary>
     [Parameter]
     public PowerShellNotebookIsolation Isolation { get; set; }
 
@@ -91,11 +94,11 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter, ValidateNotNullOrEmpty]
     public string? OutputPath { get; set; }
 
-    /// <summary>Refuse to replace an existing output file.</summary>
+    /// <summary>Refuse to replace an existing output file. Requires -OutputPath.</summary>
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 
-    /// <summary>Accept loss reported when normalizing imported content for the .ipynb output.</summary>
+    /// <summary>Accept loss reported when normalizing imported content for the .ipynb output. Requires -OutputPath.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
 

@@ -5,8 +5,9 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 
 /// <summary>Updates cell text or a saved code-cell execution count without running code.</summary>
 /// <para>Supply -Source, -ExecutionCount, or both. Use -ExecutionCount $null to clear the saved count.</para>
-/// <example><summary>Replace one cell's source and clear its execution count.</summary><code>
-/// $notebook | Get-OfficeNotebookCell -Index 1 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
+/// <example><summary>Replace the first code cell's source and clear its execution count.</summary><code>
+/// $notebook | Get-OfficeNotebookCell -Kind Code | Select-Object -First 1 |
+///     Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
 /// </code></example>
 [Cmdlet(VerbsCommon.Set, "OfficeNotebookCell")]
 [OutputType(typeof(NotebookCell))]
