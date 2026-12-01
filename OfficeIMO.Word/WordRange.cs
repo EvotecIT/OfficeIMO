@@ -154,16 +154,20 @@ namespace OfficeIMO.Word {
             BeginEdit();
             SplitBoundaries();
             foreach (OfficeXmlNode paragraph in paragraphs) {
-                (int from, int to) = Bounds(paragraph);
+                // A formatting call can open the SDK package; later paragraphs are then read from it, with the bounds
+                // taken from the paragraphs the range recorded.
+                OfficeXmlNode current = _document.ReadRetainedNode(paragraph);
+                int from = paragraph == _startParagraph ? _start : 0;
+                int to = paragraph == _endParagraph ? _end : int.MaxValue;
                 var runs = new List<OfficeXmlNode>();
-                foreach (WordTextAtom atom in WordTextMap.Build(paragraph).Atoms) {
+                foreach (WordTextAtom atom in WordTextMap.Build(current).Atoms) {
                     if (atom.Run.IsNone || atom.Length == 0 || atom.Start >= to || atom.End <= from) continue;
                     if ((atom.Hazard & WordTextHazard.Opaque) != 0) continue;
                     if (atom.Run.IsModel("r") && !runs.Contains(atom.Run)) runs.Add(atom.Run);
                 }
                 foreach (OfficeXmlNode run in runs) {
                     // A formatting call can open the SDK package; the paragraph and run are then read from it.
-                    format(WordParagraph.Wrap(_document, _document.ReadRetainedNode(paragraph), _document.ReadRetainedNode(run)));
+                    format(WordParagraph.Wrap(_document, _document.ReadRetainedNode(current), _document.ReadRetainedNode(run)));
                 }
             }
             Resolve();

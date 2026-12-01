@@ -201,6 +201,28 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void Test_Range_FormatReachesEveryParagraphWhenTheCallbackOpensTheSdkPackage() {
+            string filePath = Path.Combine(_directoryWithFiles, "RangeFormatOpensSdk.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                WordParagraph first = document.AddParagraph("one");
+                document.AddParagraph("two");
+                WordParagraph last = document.AddParagraph("three");
+                WordRange range = first.GetRange(1, 2).ExtendTo(last.GetRange(0, 3));
+
+                range.Format(run => {
+                    Assert.NotNull(document._document.Body);
+                    run.SetBold();
+                });
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.Equal(new[] { "ne", "two", "thr" },
+                    document._document.Body!.Descendants<Run>().Where(r => r.RunProperties?.Bold != null).Select(r => r.InnerText));
+            }
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
