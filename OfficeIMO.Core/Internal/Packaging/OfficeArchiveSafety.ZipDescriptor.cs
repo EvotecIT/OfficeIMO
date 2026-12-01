@@ -1,10 +1,21 @@
 namespace OfficeIMO.Core.Internal;
 
 internal static partial class OfficeArchiveSafety {
+    private static bool ValidateZipDescriptorLocalSizes(byte[] header, byte[] extra, uint checksum, long compressed, long expanded) {
+        uint localChecksum = ReadZipUInt32(header, 14), localPacked = ReadZipUInt32(header, 18), localExpanded = ReadZipUInt32(header, 22);
+        if (localChecksum != 0 && localChecksum != checksum
+            || !TryResolveZip64Coordinates(localPacked, localExpanded, 0, 0, extra, 0, extra.Length, out var local)
+            || local.Compressed != 0 && local.Compressed != (ulong)compressed
+            || local.Expanded != 0 && local.Expanded != (ulong)expanded)
+            throw new InvalidDataException("ZIP local and central checksums or sizes disagree.");
+        return localPacked == uint.MaxValue || localExpanded == uint.MaxValue;
+    }
+
     // Entry extra fields select classic or ZIP64 sizes; the signature remains optional. Some writers use the
     // ZIP64 layout for members that need no ZIP64 sizes; that form is accepted only when both sizes agree.
     // Accept only a bounded form that agrees with the authoritative central values.
-    private static int ValidateZipDataDescriptor(Stream source, long offset, long bound, uint checksum, long compressed, long expanded, bool zip64, bool exactWidth) {
+    private static int ValidateZipDataDescriptor(Stream source, long offset, long bound, uint checksum, long compressed, long expanded,
+        bool zip64, bool exactWidth, bool allowWideClassic) {
         if (offset > bound - 12) throw new InvalidDataException("ZIP data descriptor is missing or truncated.");
         var bytes = new byte[(int)Math.Min(24, bound - offset)];
         ReadExactlyAt(source, offset, bytes, bytes.Length);
@@ -15,7 +26,7 @@ internal static partial class OfficeArchiveSafety {
         }
         int LengthAt(int start) {
             if (Matches(start, zip64)) return start + (zip64 ? 20 : 12);
-            return !zip64 && Matches(start, wide: true) ? start + 20 : 0;
+            return !zip64 && allowWideClassic && Matches(start, wide: true) ? start + 20 : 0;
         }
         bool signature = ReadZipUInt32(bytes, 0) == 0x08074b50U;
         if (exactWidth) {
@@ -33,10 +44,10 @@ internal static partial class OfficeArchiveSafety {
                 }
             }
             if (!zip64) Consider(0, false);
-            Consider(0, true);
+            if (zip64 || allowWideClassic) Consider(0, true);
             if (signature) {
                 if (!zip64) Consider(4, false);
-                Consider(4, true);
+                if (zip64 || allowWideClassic) Consider(4, true);
             }
             if (matches == -1 || matches == 1) return candidate;
             if (matches > 1) throw new NotSupportedException("An ambiguous ZIP data descriptor cannot be copied without its exact width.");
