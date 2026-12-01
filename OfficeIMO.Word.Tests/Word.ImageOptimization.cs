@@ -163,11 +163,8 @@ public class WordImageOptimizationTests {
 
     [Fact]
     public void OwnedOptimizationKeepsFixtureAndUnknownCompatibilityImageReferences() {
-        string? repository = AppContext.BaseDirectory;
-        while (repository != null && !Directory.Exists(Path.Combine(repository, "OfficeIMO.Examples", "Templates")))
-            repository = Path.GetDirectoryName(repository);
-        Assert.NotNull(repository);
-        using WordDocument word = WordDocument.Load(Path.Combine(repository!, "OfficeIMO.Examples", "Templates", "DocumentWithImagesWraps.docx"));
+        using FileStream fixture = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Documents", "DocumentWithImagesWraps.docx"));
+        using WordDocument word = WordDocument.Load(fixture);
         Assert.NotNull(word._ownedModel);
         WordImage originalFixtureImage = word.Images[0];
         var pending = word.AddParagraph("Pending image on a Word-authored fixture");
