@@ -81,6 +81,42 @@ public sealed class ArchiveStagedSelectionTests {
     }
 
     [Fact]
+    public void SevenZipDefersOnlyMemberSizeAndStillVerifiesTheContainingFolder() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZip", "streaming-solid.7z");
+        const long folderBytes = 80L * 65_536 + 513;
+        var limits = new ArchiveInspectionOptions { MaxEntryBytes = 513, MaxExpandedBytes = folderBytes };
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(path, limits)).LimitName);
+
+        limits.DeferSevenZipEntrySizeLimitUntilRead = true;
+        using var inspection = ArchiveInspector.Open(path, limits);
+        int small = inspection.Entries.Single(entry => entry.RawName == "a-small.bin").Ordinal;
+        int large = inspection.Entries.Single(entry => entry.RawName == "z-large.bin").Ordinal;
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.PlanRead(new[] { large })).LimitName);
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(large)).LimitName);
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(large, Stream.Null)).LimitName);
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(new[] { small, large })).LimitName);
+        Assert.Equal(0, inspection.ReadBytes);
+
+        limits.MaxExpandedBytes = folderBytes - 1;
+        using var tooSmall = ArchiveInspector.Open(path, limits);
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxExpandedBytes),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => tooSmall.ReadMembersToTemporaryStorage(new[] { small }, 513)).LimitName);
+        Assert.Equal(0, tooSmall.ReadBytes);
+
+        using var selected = inspection.ReadMembersToTemporaryStorage(new[] { small }, 513);
+        Assert.Equal(folderBytes, selected.DecodedBytes);
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        byte[] digest = sha.ComputeHash(Assert.Single(selected.Members).Content);
+        Assert.Equal("ab182cb13c8d36bff940ecd402025009b617ea9a1d8917d6f1e6615d7ba4da3b",
+            BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant());
+    }
+
+    [Fact]
     public void DiskBackedCabinetSelectionRejectsAnOversizedSpoolBeforeAnyDecoding() {
         byte[] source = ArchiveFixtures.StoredCab(("one", Encoding.UTF8.GetBytes("abc")), ("two", Encoding.UTF8.GetBytes("defg")));
         int[] ordinals = { 1, 0 };

@@ -38,6 +38,7 @@ internal sealed partial class ArchiveLimits {
     internal long Window { get; }
     internal string? ZipPassword { get; }
     internal bool DeferZipExpansionLimitsUntilRead { get; set; }
+    internal bool DeferSevenZipEntrySizeLimitUntilRead { get; set; }
     internal long Input { get; }
     internal HashSet<ArchiveFormat>? AllowedFormats { get; }
     internal int Entries { get; }

@@ -20,6 +20,7 @@ namespace OfficeIMO.Archives {
                 // A missing password is reported by the ZIP read itself as ArchivePasswordException, as OpenRead does.
                 if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                if (_sevenZip != null) _limits.CheckEntry(entry.Length);
                 ArchiveLimits.Check(entry.Length, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
                 using var spool = ArchiveTemporaryFile.Create();
                 CopyMemberToPrivateSink(entry, entry.Length, spool, cancellationToken);

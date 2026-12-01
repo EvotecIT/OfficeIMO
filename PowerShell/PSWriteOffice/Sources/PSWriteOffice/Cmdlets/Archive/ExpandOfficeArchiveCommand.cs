@@ -27,8 +27,8 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     [Parameter(Mandatory = true), ValidateNotNullOrEmpty]
     public string Destination { get; set; } = string.Empty;
 
-    /// <summary>Exact portable member names. Omit to extract all supported members.</summary>
-    [Parameter]
+    /// <summary>One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped. Omit to extract all supported members.</summary>
+    [Parameter, ValidateNotNullOrEmpty]
     public string[] Entry { get; set; } = Array.Empty<string>();
 
     /// <inheritdoc />

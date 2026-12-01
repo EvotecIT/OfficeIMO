@@ -959,6 +959,35 @@ public sealed class OfficeOutputWorkflowTests {
         Assert.False(File.Exists(output));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ArchiveAtExhaustedDiscoveryLimitMustHaveEmptyInventory(bool hasExtraEntry) {
+        using var scope = new TestDirectory();
+        string source = CreatePdf(scope.Path, "page.pdf", "One document");
+        string first = Path.Combine(scope.Path, "first.zip");
+        using (ZipArchive archive = ZipFile.Open(first, ZipArchiveMode.Create)) {
+            AddArchiveFile(archive, source, "page.pdf");
+        }
+        string second = Path.Combine(scope.Path, "second.zip");
+        CreateTextArchive(second, hasExtraEntry ? ["extra.bin"] : []);
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [first, second], OutputPath = output,
+            Options = new PdfAssemblyOptions { MaximumDiscoveredEntries = 1 }
+        });
+
+        if (hasExtraEntry) {
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Contains("Discovered entry count", result.Summary, StringComparison.Ordinal);
+            Assert.False(File.Exists(output));
+        } else {
+            Assert.True(result.Succeeded, result.Summary);
+            Assert.Equal("One document", PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Single().ExtractText().Trim());
+        }
+    }
+
     [Fact]
     public async Task CaseDistinctFolderInputsRemainDistinctOnCaseSensitivePlatforms() {
         if (OperatingSystem.IsWindows()) return;
@@ -1170,12 +1199,15 @@ public sealed class OfficeOutputWorkflowTests {
         string second = CreatePdf(scope.Path, "second.pdf", "Second document");
         string first = CreatePdf(scope.Path, "first.pdf", "First document");
         string archive = Path.Combine(scope.Path, "bundle" + suffix);
+        byte[] firstBytes = File.ReadAllBytes(first), secondBytes = File.ReadAllBytes(second);
+        int maximumEntryBytes = Math.Max(firstBytes.Length, secondBytes.Length);
+        bool sevenZip = suffix == ".7z";
         ArchiveWriteEntry[] entries = [
-            ArchiveWriteEntry.File("pages/20.pdf", File.ReadAllBytes(second)),
-            ArchiveWriteEntry.File("pages/10.pdf", File.ReadAllBytes(first)),
-            ArchiveWriteEntry.File("notes.bin", [1, 2, 3])
+            ArchiveWriteEntry.File("pages/20.pdf", secondBytes),
+            ArchiveWriteEntry.File("pages/10.pdf", firstBytes),
+            ArchiveWriteEntry.File("notes.bin", sevenZip ? new byte[maximumEntryBytes + 1] : [1, 2, 3])
         ];
-        if (suffix == ".7z") {
+        if (sevenZip) {
             SevenZipArchiveWriter.Create(archive, entries, new SevenZipArchiveWriterOptions { Compression = SevenZipCompressionMethod.Lzma2 });
         } else {
             TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions { Compression = TarCompression.Zstandard });
@@ -1183,7 +1215,8 @@ public sealed class OfficeOutputWorkflowTests {
         string output = Path.Combine(scope.Path, "assembled.pdf");
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
-            Sources = [archive], OutputPath = output
+            Sources = [archive], OutputPath = output,
+            Options = new PdfAssemblyOptions { MaximumArchiveEntryBytes = maximumEntryBytes }
         });
 
         Assert.True(result.Succeeded, result.Summary);

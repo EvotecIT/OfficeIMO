@@ -131,6 +131,7 @@ public static partial class ArchiveInspector {
         ArgumentOutOfRangeException.ThrowIfNegative(requested.MaxTemporaryBytes, nameof(requested.MaxTemporaryBytes));
         limits.TemporaryBytes = requested.MaxTemporaryBytes;
         limits.DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead;
+        limits.DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead;
         return limits;
     }
 

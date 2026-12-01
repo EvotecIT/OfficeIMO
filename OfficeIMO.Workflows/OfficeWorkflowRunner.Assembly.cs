@@ -408,14 +408,14 @@ public sealed partial class OfficeWorkflowRunner {
             long archiveFileBytes = archiveStream.Length;
             EnforceInputLimit(archivePath, archiveFileBytes, request.Limits);
             int remainingDiscoveryCapacity = request.Options.MaximumDiscoveredEntries - discoveredEntryCount;
-            if (remainingDiscoveryCapacity <= 0)
-                throw DiscoveryLimit();
-            int preflightLimit = Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity);
+            // Inspection requires a positive entry limit. An empty bundle still fits at zero remaining capacity.
+            int preflightLimit = Math.Max(1, Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity));
             long expandedBeforeOpen = archiveBudget.Usage.ExpandedBytes;
             using ArchiveInspection archive = OpenBundle();
             if (archive.Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar5 or ArchiveFormat.SevenZip or ArchiveFormat.Tar
                 or ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4))
                 throw new NotSupportedException("The selected document bundle format is not supported.");
+            if (archive.Entries.Count > remainingDiscoveryCapacity) throw DiscoveryLimit();
             discoveredEntryCount = checked(discoveredEntryCount + archive.Entries.Count);
             IReadOnlyList<string?> portablePaths = archive.GetPortablePaths(cancellationToken, normalizeContainedZipPaths: true);
             if (archive.Format is ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz
@@ -518,6 +518,7 @@ public sealed partial class OfficeWorkflowRunner {
                     return ArchiveInspector.Open(archiveStream, new ArchiveInspectionOptions {
                         MaxInputBytes = request.Limits.MaximumInputBytes, MaxEntryCount = preflightLimit,
                         ZipLegacyCodePage = 65001, DeferZipExpansionLimitsUntilRead = true,
+                        DeferSevenZipEntrySizeLimitUntilRead = true,
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);
@@ -525,6 +526,8 @@ public sealed partial class OfficeWorkflowRunner {
                     if (remainingDiscoveryCapacity < request.Options.MaximumArchiveEntries) throw DiscoveryLimit(ex);
                     throw new InvalidDataException(
                         $"Archive '{Path.GetFileName(archivePath)}' exceeds the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.", ex);
+                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == "Operation." + nameof(ArchiveInspectionOptions.MaxEntryCount)) {
+                    throw DiscoveryLimit(ex);
                 }
             }
 

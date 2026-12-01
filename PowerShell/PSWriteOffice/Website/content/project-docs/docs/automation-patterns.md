@@ -22,6 +22,18 @@ PSWriteOffice publishes aliases for a compact DSL, but canonical commands make l
 
 For existing files, collect preflight, capability, signature, compliance, accessibility, or format-detection evidence before changing the document. Write to a new path during development and reopen the result through the same engine.
 
+## Inspect and extract archives
+
+`Get-OfficeArchive` lists members in archive order. Add `-Verify` to check payloads and use the inventory's zero-based `Ordinal` values to select specific members. This also distinguishes members that share an authored name.
+
+```powershell
+Get-Item -LiteralPath ./documents.zip | Get-OfficeArchive
+Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0
+Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'reports/monthly.csv'
+```
+
+`Expand-OfficeArchive` publishes verified content to an absent or empty destination directory. Pass exact, case-sensitive relative file paths to `-Entry`. It skips names with no match. Omit `-Entry` to extract all supported members, or use `-WhatIf` to preview publication.
+
 ## Treat conversion as a result
 
 Keep the source, destination, diagnostics, warnings, and any fidelity policy together. A successful file write does not by itself prove that complex layout or unsupported features were preserved.

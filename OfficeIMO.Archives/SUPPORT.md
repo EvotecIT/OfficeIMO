@@ -111,7 +111,8 @@ A decoded folder is capped at 256 MiB and combined encoded-header metadata
 at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work accounting includes compressed input, decoded output and
 LZMA and LZMA2 probability-table initialization and resets. The reader rejects encrypted headers and payloads. A folder can apply Delta
 after Copy, LZMA or LZMA2. Other coder chains, including BCJ and BCJ2, remain unsupported.
-The writer emits plain headers and one Copy stream per nonempty file.
+The writer emits plain headers and one stream per nonempty file. Copy is the
+default compression method. LZMA2 is opt-in.
 Extraction preserves authored modification times and unfiltered empty directories.
 Unix execute bits can be restored on supported Unix runtimes.
 

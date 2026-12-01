@@ -53,6 +53,7 @@ namespace OfficeIMO.Archives {
                     } else if (_rar5 != null) {
                         continue;
                     } else if (_sevenZip != null) {
+                        _limits.CheckEntry(entry.Length);
                         if (entry.FolderOrdinal is int folder && folders.Add((string.Empty, folder))) {
                             var sourceFolder = _sevenZip.Folder(folder);
                             decoded = checked(decoded + sourceFolder.Size);

@@ -14,6 +14,9 @@ public sealed class ArchiveInspectionOptions {
     /// member sizes against <see cref="MaxEntryBytes"/> and their sum against <see cref="MaxExpandedBytes"/>.
     /// Input size and entry count limits apply at inventory time in either mode.</summary>
     public bool DeferZipExpansionLimitsUntilRead { get; set; }
+    /// <summary>Apply <see cref="MaxEntryBytes"/> to selected 7z members instead of all inventory entries.
+    /// The complete containing folder still counts towards expansion and decompression work limits.</summary>
+    public bool DeferSevenZipEntrySizeLimitUntilRead { get; set; }
 
     /// <summary>Maximum decoder history for RAR5, Zstandard, xz, lzip and LZ4. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.

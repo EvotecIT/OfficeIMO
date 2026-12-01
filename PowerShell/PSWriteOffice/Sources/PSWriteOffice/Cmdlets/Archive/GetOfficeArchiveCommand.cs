@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     private readonly CancellationTokenSource _stop = new();
 
-    /// <summary>Literal path to the archive or the first volume of a RAR5 set.</summary>
+    /// <summary>Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
@@ -25,11 +25,11 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public string[] AdditionalVolume { get; set; } = Array.Empty<string>();
 
-    /// <summary>Read and verify selected members rather than listing metadata.</summary>
+    /// <summary>Read and verify member payloads. Use -Ordinal to limit the selection.</summary>
     [Parameter]
     public SwitchParameter Verify { get; set; }
 
-    /// <summary>Source ordinals to verify, in requested order. Omit for all members.</summary>
+    /// <summary>Distinct source ordinals from zero through the inventory count minus one, in requested order. Requires -Verify. Omit to verify every member.</summary>
     [Parameter]
     public int[]? Ordinal { get; set; }
 
