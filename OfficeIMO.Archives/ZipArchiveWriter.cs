@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Archives.Compression;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives;
@@ -8,27 +9,30 @@ public enum ZipCompressionMethod {
     /// <summary>Uncompressed member bytes (method 0).</summary>
     Stored = 0,
     /// <summary>Deflate-compressed member bytes (method 8).</summary>
-    Deflate = 8
+    Deflate = 8,
+    /// <summary>A dictionary-free Zstandard frame (method 93) for an unencrypted member.</summary>
+    Zstandard = 93
 }
 
 /// <summary>Settings for <see cref="ZipArchiveWriter"/>.</summary>
 public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>The default member compression. Inputs known to be empty when added are stored. If an input's
-    /// length is unknown when opened, an empty member may retain the selected compression method.</summary>
+    /// length is unknown when opened, an empty member may retain the selected compression method.
+    /// An empty member using Zstandard writes a complete frame.</summary>
     public ZipCompressionMethod Compression { get; set; } = ZipCompressionMethod.Deflate;
     /// <summary>When true, members are written straight to the destination and followed by data descriptors
     /// (general purpose bit 3) instead of being staged first. Use it for nonseekable destinations where temporary
     /// storage is unwanted. Members of unknown length are then limited to 4 GiB.</summary>
     public bool UseDataDescriptors { get; set; }
     /// <summary>Encrypts files with WinZip AES-256 (AE-2) and a fresh salt per file. Directory records remain clear.
-    /// Passwords are encoded as UTF-8.</summary>
+    /// Passwords are encoded as UTF-8. Zstandard members cannot use this option.</summary>
     public string? WinZipAesPassword { get; set; }
 }
 
-/// <summary>Writes ZIP archives (PKWARE APPNOTE 6.3.10) with stored or Deflate members, UTF-8 names and ZIP64 when sizes
+/// <summary>Writes ZIP archives (PKWARE APPNOTE 6.3.10) with stored, Deflate or unencrypted Zstandard members, UTF-8 names and ZIP64 when sizes
 /// or offsets require it. With the default options the output depends only on the entries written: timestamps are fixed,
 /// attributes are constant, no varying extra fields are written and Deflate output is the same on every platform.</summary>
-/// <remarks>Each member is compressed into a staging buffer (memory, then a private temporary file above 8 MiB) so its
+/// <remarks>By default each member is compressed into a staging buffer (memory, then a private temporary file above 8 MiB) so its
 /// local header carries exact sizes and checksums. The destination needs to be writable but not seekable.
 /// Member names pass the same path checks as extraction.</remarks>
 public sealed partial class ZipArchiveWriter : IDisposable {
@@ -55,10 +59,9 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination; _leaveOpen = leaveOpen;
         _options = options ?? new ZipArchiveWriterOptions();
-        if (_options.Compression != ZipCompressionMethod.Stored && _options.Compression != ZipCompressionMethod.Deflate)
-            throw new ArgumentOutOfRangeException(nameof(options), "Unsupported ZIP compression method.");
-        _paths = _options.CreatePaths();
         _aesPassword = _options.WinZipAesPassword;
+        ValidateCompression(_options.Compression, nameof(options));
+        _paths = _options.CreatePaths();
         _sink = new CountingStream(destination);
     }
 
@@ -203,8 +206,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         ZipCompressionMethod method = compression ?? _options.Compression;
-        if (method != ZipCompressionMethod.Stored && method != ZipCompressionMethod.Deflate)
-            throw new ArgumentOutOfRangeException(nameof(compression), "Unsupported ZIP compression method.");
+        ValidateCompression(method, nameof(compression));
         if (path.EndsWith("/", StringComparison.Ordinal) || path.EndsWith("\\", StringComparison.Ordinal))
             throw new ArgumentException("File member names cannot end with a separator; use AddDirectory.", nameof(path));
         string normalized = _paths.Add(path);
@@ -222,7 +224,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
                 record.Zip64 = knownLength >= 0xFF000000L;
                 WriteLocalHeader(record);
             }
-            _open = new EntryStream(this, record, target, method == ZipCompressionMethod.Deflate);
+            _open = new EntryStream(this, record, target);
             return _open;
         } catch {
             _faulted = true;
@@ -265,7 +267,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
             writer.WriteTo(_sink);
         } else {
             using var spill = (ArchiveSpillStream)entry.Target;
-            if (entry.Uncompressed == 0 && !record.Aes) record.Method = 0;
+            if (entry.Uncompressed == 0 && !record.Aes && record.Method != ZipEncryption.Zstandard) record.Method = 0;
             long compressed = record.Method == 0 && entry.Uncompressed == 0 && !record.Aes ? 0 : spill.Length;
             record.Complete(entry.WrittenCrc, compressed, entry.Uncompressed);
             record.Zip64 = compressed >= Max32 || entry.Uncompressed >= Max32;
@@ -311,8 +313,16 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     }
 
     private static ushort VersionNeeded(CentralRecord record) =>
-        record.Aes ? (ushort)51 : record.Zip64 || record.Offset >= Max32 ? (ushort)45
+        record.Method == ZipEncryption.Zstandard ? (ushort)63
+            : record.Aes ? (ushort)51 : record.Zip64 || record.Offset >= Max32 ? (ushort)45
             : record.Method == 8 || record.IsDirectory ? (ushort)20 : (ushort)10;
+
+    private void ValidateCompression(ZipCompressionMethod method, string argument) {
+        if (method is not (ZipCompressionMethod.Stored or ZipCompressionMethod.Deflate or ZipCompressionMethod.Zstandard))
+            throw new ArgumentOutOfRangeException(argument, "Unsupported ZIP compression method.");
+        if (method == ZipCompressionMethod.Zstandard && _aesPassword != null)
+            throw new NotSupportedException("ZIP Zstandard members do not support WinZip AES encryption.");
+    }
 
     private static ushort Flags(byte[] name, bool descriptor) {
         ushort flags = descriptor ? (ushort)0x0008 : (ushort)0;
@@ -357,13 +367,17 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     private sealed class EntryStream : Stream {
         private readonly ZipArchiveWriter _owner;
         private readonly ArchiveDeflateEncoder? _encoder;
+        private readonly ZstandardWriteStream? _zstandard;
         private readonly ZipEncryption.WinZipAesOutput? _encrypted;
         private uint _crc = OfficePngCrc32.Begin();
         private bool _closed;
-        internal EntryStream(ZipArchiveWriter owner, CentralRecord record, Stream target, bool deflate) {
+        internal EntryStream(ZipArchiveWriter owner, CentralRecord record, Stream target) {
             _owner = owner; Record = record; Target = target; DataStart = owner._sink.Position;
             if (record.Aes) _encrypted = new ZipEncryption.WinZipAesOutput(target, owner._aesPassword!);
-            if (deflate) _encoder = new ArchiveDeflateEncoder(_encrypted ?? target);
+            if (record.Method == (ushort)ZipCompressionMethod.Deflate)
+                _encoder = new ArchiveDeflateEncoder(_encrypted ?? target);
+            else if (record.Method == ZipEncryption.Zstandard)
+                _zstandard = new ZstandardWriteStream(target, leaveOpen: true);
         }
         internal CentralRecord Record { get; }
         internal Stream Target { get; }
@@ -388,7 +402,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
             Uncompressed += count;
             try {
                 if (_encoder != null) _encoder.Write(buffer, offset, count);
-                else (_encrypted ?? Target).Write(buffer, offset, count);
+                else (_zstandard ?? (Stream?)_encrypted ?? Target).Write(buffer, offset, count);
             } catch {
                 _owner.Abort(this);
                 throw;
@@ -396,6 +410,8 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         }
         internal void Abandon() {
             _closed = true;
+            _zstandard?.Abort();
+            _zstandard?.Dispose();
             _encrypted?.Dispose();
         }
         protected override void Dispose(bool disposing) {
@@ -404,6 +420,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
                 try {
                     bool emptyStaged = Uncompressed == 0 && Target is ArchiveSpillStream && !Record.Aes;
                     if (_encoder != null && !emptyStaged) _encoder.Finish();
+                    _zstandard?.Dispose();
                     _encrypted?.Finish();
                 } catch {
                     _owner.Abort(this);
