@@ -43,7 +43,7 @@ public sealed class ArchiveReadOptions {
     /// presets up to <c>xz -9</c> (64 MiB) and <c>lzip -9</c> (32 MiB) fit the default. History grows towards the
     /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.
     /// bzip2 checks the level's declared block capacity of 100,000 to 900,000 bytes.
-    /// For BCJ2 inputs, the LZMA or LZMA2 history is the smaller of the declared dictionary and the decoded input size.
+    /// For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB. LZMA and LZMA2 then cap history at the decoded input size.
     /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
     /// and the unpacked size of the required prefix.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;

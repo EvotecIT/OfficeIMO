@@ -21,8 +21,8 @@ public sealed class ArchiveExtractionOptions {
     /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and
     /// <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a higher limit. RAR5 supports
     /// declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary and the unpacked
-    /// size of the required prefix. For BCJ2 inputs, the LZMA or LZMA2 history is the smaller of the declared
-    /// dictionary and the decoded input size.</summary>
+    /// size of the required prefix. For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB.
+    /// LZMA and LZMA2 then cap history at the decoded input size.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Restores the three archived Unix execute bits on regular files on supported .NET Unix hosts.
     /// Other mode bits retain the filesystem defaults.</summary>

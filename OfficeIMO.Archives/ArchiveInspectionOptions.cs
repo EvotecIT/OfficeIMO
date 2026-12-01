@@ -15,8 +15,8 @@ public sealed class ArchiveInspectionOptions {
 
     /// <summary>Maximum decoder history or block capacity. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
-    /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, the LZMA or LZMA2 history is the
-    /// smaller of the declared dictionary and the decoded input size. Listing and planning read metadata only.</summary>
+    /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, LZMA dictionaries are raised to at least
+    /// 4 KiB. LZMA and LZMA2 then cap history at the decoded input size. Listing and planning read metadata only.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum input snapshot size. Defaults to 512 MiB. ZIP snapshots spill above 64 MiB; CAB/MSI arrays also require an Int32 length.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;

@@ -11,7 +11,7 @@ internal sealed partial class SevenZipArchive {
         long relativeOffset = input.Size();
         if (relativeOffset > payloadEnd - SignatureSize) throw SevenZipInput.Invalid("The 7z packed stream offset is outside the payload region.");
         int maximumPacked = (int)Math.Min(int.MaxValue, (long)maximumFolders * Bcj2Decoder.LaneCount);
-        int packedCount = input.Count(maximumPacked, nameof(ArchiveExtractionOptions.MaxEntryCount));
+        int packedCount = input.Count(maximumPacked, "7z packed stream count");
         input.Expect(9);
         if (packedCount > input.Remaining) throw SevenZipInput.Invalid("The 7z packed size table is truncated.");
         var sizes = new long[packedCount];

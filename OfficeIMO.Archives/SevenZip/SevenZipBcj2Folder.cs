@@ -47,7 +47,7 @@ internal sealed class SevenZipBcj2Folder {
         PackedChecksumWork = checksumWork;
     }
 
-    internal bool HasPackedChecksums => _lanes.All(lane => lane.Packed.Crc.HasValue);
+    internal bool HasPackedChecksums => _lanes.All(lane => lane.Packed.Size == 0 || lane.Packed.Crc.HasValue);
 
     internal static long SaturatingAdd(long left, long right) => left + Math.Min(right, long.MaxValue - left);
 

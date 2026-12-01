@@ -41,6 +41,33 @@ public sealed class SevenZipBcj2Tests {
     }
 
     [Fact]
+    public void ReportsTheDerivedPackedStreamCeilingSeparatelyFromTheEntryLimit() {
+        using var stream = new MemoryStream(Fixture("separate-folder-reset.7z"), writable: false);
+
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveReader.ListSevenZip(stream, new ArchiveReadOptions { MaxEntryCount = 1 }));
+
+        Assert.Equal("7z packed stream count", error.LimitName);
+        Assert.Equal(4, error.Maximum);
+    }
+
+    [Theory]
+    // 7-Zip 26.06 verifies both standalone folders. They have six main bytes, five service
+    // bytes, empty CALL and JUMP lanes, and no decoded checksum. Only the first checks main.
+    [InlineData(true, "N3q8ryccAARysCsTCwAAAAAAAABFAAAAAAAAAAoOy7CQkJCQkJAAAAAAAAEEBgAECQYAAAUKAJD60L+8HfcixgAHCwEAARQDAwEbBAEAAQIDDAYACAAABQEREwBkAGEAdABhAC4AYgBpAG4AAAAAAA==")]
+    [InlineData(false, "N3q8ryccAAQ3aoazCwAAAAAAAABBAAAAAAAAAGJRnzyQkJCQkJAAAAAAAAEEBgAECQYAAAUKABAd9yLGAAcLAQABFAMDARsEAQABAgMMBgAIAAAFARETAGQAYQB0AGEALgBiAGkAbgAAAAAA")]
+    public void OnlyNonemptyPackedLanesNeedChecksumsForCompleteCoverage(bool checkMain, string archive) {
+        using var stream = new MemoryStream(Convert.FromBase64String(archive), writable: false);
+        using var inspection = ArchiveInspector.Open(stream);
+
+        var verification = Assert.Single(inspection.Verify().Members);
+
+        Assert.Equal(ArchiveVerificationStatus.Verified, verification.Status);
+        Assert.Equal(ArchiveIntegrityChecks.Structure | (checkMain ? ArchiveIntegrityChecks.Checksum : ArchiveIntegrityChecks.None),
+            verification.IntegrityChecks);
+    }
+
+    [Fact]
     public void StartsFreshAtTheNextFolderAndConsumesItsOwnPhysicalLanes() {
         byte[] expected = {
             0xe8, 0, 0, 0, 0, 0, 0xe8, 0x51, 0x51, 0x51, 0x51, 0,
