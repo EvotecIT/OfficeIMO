@@ -1,7 +1,7 @@
 #pragma warning disable RS0026 // Existing optional-parameter overload families keep their shape.
 using OfficeIMO.Excel.SpreadsheetXml;
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel;
 
@@ -58,10 +58,10 @@ public partial class ExcelDocument {
         // Flush deferred edits through the normal owner, without running save-time calculation callbacks
         // or clearing caches. Clone the original package so omitted parts can still be diagnosed.
         if (!readOnly) PrepareWorkbookForSave(options: null, applyCalculationPolicy: false);
-        var carriageReturns = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
+        var carriageReturns = CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this));
         var worksheetGrids = CollectLoadedWorksheetGrids();
         using var snapshot = new OfficeBoundedMemoryStream(options.MaxInputBytes);
-        using (_spreadSheetDocument.Clone(snapshot, false)) { }
+        CopyMaterializedPackage(snapshot, isEditable: false);
         if (carriageReturns.Count == 0 && worksheetGrids.Count == 0) return snapshot.ToArray();
         using var rewritten = new OfficeBoundedMemoryStream(options.MaxInputBytes);
         RewritePackageWithOwnedParts(snapshot, rewritten, carriageReturns, worksheetGrids);

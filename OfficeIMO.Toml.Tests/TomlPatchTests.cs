@@ -21,6 +21,22 @@ public class TomlPatchTests {
         return (saved, report);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PatchPreviewDiffsPendingEditsWithTheirOriginalStyle(bool merge) {
+        using TomlDocument document = TomlDocument.Parse("# Local settings\n[project]\nversion = '1.0' # pin\n");
+        document.Set("project.version", "1.1");
+
+        string diff = merge
+            ? document.PreviewMergePatch("""{"project":{"version":"1.2"}}""")
+            : document.PreviewJsonPatch("""[{"op":"replace","path":"/project/version","value":"1.2"}]""");
+
+        Assert.Equal("--- a\n+++ b\n@@ -1,3 +1,3 @@\n # Local settings\n [project]\n-version = '1.1' # pin\n+version = '1.2' # pin\n", diff);
+        Assert.Equal("# Local settings\n[project]\nversion = '1.1' # pin\n", document.ToString());
+        Assert.Equal("1.1", document.Select("project.version")!.AsString());
+    }
+
     [Fact]
     public void APatchChangesOnlyTheLinesItTouches() {
         const string Toml = "# Project settings\n[project]\nname = 'demo'\nversion = '1.4.0' # bumped by CI\ndependencies = [\n  'httpx>=0.27',\n  'rich',\n]\n\n[tool.ruff]\nline-length = 88\nexclude = ['build']\n";
@@ -169,6 +185,22 @@ public class TomlPatchTests {
         Assert.Throws<TomlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "replace", "path": "/version", "value": 2 }, { "op": "test", "path": "", "value": { "version": 2 } } ]"""));
 
         Assert.Equal(1, document.Select("version")!.GetValue<int>());
+    }
+
+    [Fact]
+    public void PatchPreviewRetainsModelOnlyTableArraysAndReturnsEmptyForTestOnlyPatch() {
+        const string source = "version = 1\n";
+        using TomlDocument document = TomlDocument.Parse(source);
+        TomlTableArray pending = document.Root.AddTableArray("pending");
+
+        Assert.Empty(document.PreviewJsonPatch("""[{"op":"test","path":"/pending","value":[]}]"""));
+        TomlPatchException error = Assert.Throws<TomlPatchException>(() => document.PreviewJsonPatch("""
+            [{"op":"replace","path":"/version","value":2},{"op":"test","path":"","value":{"version":2}}]
+            """));
+        Assert.Equal(1, error.OperationIndex);
+        Assert.Equal(source, document.ToString());
+        Assert.Same(pending, document.Select("pending"));
+        Assert.Empty(pending);
     }
 
     [Theory]

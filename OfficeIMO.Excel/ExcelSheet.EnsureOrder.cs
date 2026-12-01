@@ -16,22 +16,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Ensures worksheet elements appear in schema order before saving.</summary>
         internal void EnsureWorksheetElementOrder(bool save = true) {
             OfficeXmlNode worksheet = WorksheetMetadataRoot;
-            int previous = -1;
-            bool needsReorder = false;
-            bool sawExtension = false;
-            foreach (OfficeXmlNode child in worksheet.Children()) {
-                if (IsWorksheetExtensionList(child)) {
-                    sawExtension = true;
-                    continue;
-                }
-                int rank = GetWorksheetElementRank(child);
-                if (sawExtension || (rank >= 0 && rank < previous)) {
-                    needsReorder = true;
-                    break;
-                }
-                if (rank >= 0) previous = rank;
-            }
-            if (!needsReorder) return;
+            if (FindOutOfOrderWorksheetElement(worksheet) == null) return;
 
             // Preserve each extension list's node and prefixes. Move later elements ahead
             // of the first extension before sorting so its old position does not split the schema order.
@@ -47,6 +32,21 @@ namespace OfficeIMO.Excel {
 
             SortRankedWorksheetElements(worksheet);
             if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+        }
+
+        internal static string? FindOutOfOrderWorksheetElement(OfficeXmlNode worksheet) {
+            int previous = -1;
+            bool sawExtension = false;
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (IsWorksheetExtensionList(child)) {
+                    sawExtension = true;
+                    continue;
+                }
+                int rank = GetWorksheetElementRank(child);
+                if (sawExtension || rank >= 0 && rank < previous) return child.LocalName;
+                if (rank >= 0) previous = rank;
+            }
+            return null;
         }
 
         private static void SortRankedWorksheetElements(OfficeXmlNode worksheet) {

@@ -310,16 +310,19 @@ internal static partial class PdfSyntax {
         System.Diagnostics.Stopwatch parseTimer,
         PdfReadLimits limits,
         out Dictionary<int, PdfDictionary> preparsedDictionaries,
+        out (int Start, int End)[] dictionaryBounds,
         System.Threading.CancellationToken cancellationToken) {
         var streamRanges = new List<(int Start, int End)>();
         var knownStreamRanges = new HashSet<(int Start, int End)>();
         preparsedDictionaries = new Dictionary<int, PdfDictionary>(Math.Min(objectMatches.Count, 32));
+        dictionaryBounds = new (int, int)[objectMatches.Count];
         DiscoverDeclaredStreamRanges(
             text,
             objectMatches,
             streamRanges,
             knownStreamRanges,
             preparsedDictionaries,
+            dictionaryBounds,
             declaredLengthValues: null,
             parseTimer,
             limits,
@@ -356,6 +359,7 @@ internal static partial class PdfSyntax {
                 streamRanges,
                 knownStreamRanges,
                 preparsedDictionaries,
+                dictionaryBounds,
                 values,
                 parseTimer,
                 limits,
@@ -380,6 +384,7 @@ internal static partial class PdfSyntax {
         List<(int Start, int End)> streamRanges,
         HashSet<(int Start, int End)> knownStreamRanges,
         Dictionary<int, PdfDictionary> preparsedDictionaries,
+        (int Start, int End)[] dictionaryBounds,
         IReadOnlyDictionary<(int ObjectNumber, int Generation), int>? declaredLengthValues,
         System.Diagnostics.Stopwatch parseTimer,
         PdfReadLimits limits,
@@ -398,6 +403,7 @@ internal static partial class PdfSyntax {
                     text,
                     match.Index,
                     match.Index + match.Length,
+                    ref dictionaryBounds[i],
                     preparsedDictionaries,
                     declaredLengthValues,
                     limits,
@@ -417,23 +423,28 @@ internal static partial class PdfSyntax {
         PdfByteContentText text,
         int objectIndex,
         int bodyStart,
+        ref (int Start, int End) dictionaryBounds,
         Dictionary<int, PdfDictionary> preparsedDictionaries,
         IReadOnlyDictionary<(int ObjectNumber, int Generation), int>? declaredLengthValues,
         PdfReadLimits limits,
         out (int Start, int End) streamRange,
         System.Threading.CancellationToken cancellationToken) {
         streamRange = default;
-        int dictionaryStart = SkipWhitespaceAndComments(text, bodyStart, text.Length, cancellationToken);
-        if (dictionaryStart + 1 >= text.Length ||
-            text[dictionaryStart] != '<' ||
-            text[dictionaryStart + 1] != '<') {
-            return false;
-        }
+        (int dictionaryStart, int dictionaryEnd) = dictionaryBounds;
+        if (dictionaryEnd == 0) {
+            dictionaryStart = SkipWhitespaceAndComments(text, bodyStart, text.Length, cancellationToken);
+            if (dictionaryStart + 1 >= text.Length ||
+                text[dictionaryStart] != '<' ||
+                text[dictionaryStart + 1] != '<') {
+                return false;
+            }
 
-        int dictionaryEnd = FindDictEnd(text, dictionaryStart, text.Length, cancellationToken);
-        if (dictionaryEnd < 0 ||
-            dictionaryEnd - dictionaryStart - 2 > limits.MaxObjectCharacters) {
-            return false;
+            dictionaryEnd = FindDictEnd(text, dictionaryStart, text.Length, cancellationToken);
+            if (dictionaryEnd < 0 ||
+                dictionaryEnd - dictionaryStart - 2 > limits.MaxObjectCharacters) {
+                return false;
+            }
+            dictionaryBounds = (dictionaryStart, dictionaryEnd);
         }
 
         int streamIndex = SkipWhitespaceAndComments(text, dictionaryEnd, text.Length, cancellationToken);

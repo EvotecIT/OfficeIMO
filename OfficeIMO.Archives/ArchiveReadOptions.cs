@@ -14,10 +14,14 @@ public sealed class ArchiveReadOptions {
     public string? ZipPassword { get; set; }
     /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
     public string? SevenZipPassword { get; set; }
+    /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
+    public int MaxSevenZipPrefixBytes { get; set; }
 
     /// <summary>Maximum compressed input bytes, including unselected members. Defaults to 64 MiB. Nonseekable input is snapshotted first, within this limit; depending on the reader the snapshot stays in memory, bounded by Int32.MaxValue, or moves to a temporary file beyond 8 MiB.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
-    /// <summary>Maximum physical members, including directories and unselected files.</summary>
+    /// <summary>Maximum archive members, including directories and unselected files.
+    /// A split member in RAR5 or legacy RAR counts once across all its volume parts.
+    /// Compressed input and volume count have separate limits.</summary>
     public int MaxEntryCount { get; set; } = 10000;
     /// <summary>Maximum declared size of any member, selected or not. Defaults to 16 MiB. Selected in-memory members are also bounded by Int32.MaxValue.</summary>
     public long MaxEntryBytes { get; set; } = DefaultMaxEntryBytes;
@@ -54,7 +58,7 @@ public sealed class ArchiveReadOptions {
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {
         OperationBudget = OperationBudget, ZipLegacyCodePage = ZipLegacyCodePage, ZipPassword = ZipPassword, SevenZipPassword = SevenZipPassword,
-        MaxWindowBytes = MaxWindowBytes, MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
+        MaxSevenZipPrefixBytes = MaxSevenZipPrefixBytes, MaxWindowBytes = MaxWindowBytes, MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
         MaxExpandedBytes = MaxExpandedBytes, MaxDecompressionWorkBytes = MaxDecompressionWorkBytes, MaxPathDepth = MaxPathDepth, MaxPathLength = MaxPathLength,
         IncludeFile = IncludeFile
     });

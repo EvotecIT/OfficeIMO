@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -70,7 +69,8 @@ namespace OfficeIMO.Excel {
     /// Options for workbook diagnostic scans and safe repairs.
     /// </summary>
     public sealed class ExcelWorkbookDoctorOptions {
-        /// <summary>Gets or sets whether to run Open XML schema validation.</summary>
+        /// <summary>Gets or sets whether to check workbook package and worksheet structure.</summary>
+        /// <remarks>Use <see cref="ExcelDocument.ValidateDocument"/> for version-specific Open XML schema validation.</remarks>
         public bool ValidateOpenXml { get; set; } = true;
         /// <summary>Gets or sets whether to check duplicate and broken defined names.</summary>
         public bool CheckDefinedNames { get; set; } = true;
@@ -308,8 +308,9 @@ namespace OfficeIMO.Excel {
 
             var issues = new List<ExcelWorkbookDiagnosticIssue>();
             if (options.ValidateOpenXml) {
-                foreach (ValidationErrorInfo error in new OpenXmlValidator().Validate(_spreadSheetDocument).Take(50)) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("OpenXml", ExcelFindingSeverity.Error, error.Description ?? "OpenXml validation error.", repairAction: "Inspect package XML or save with validation enabled."));
+                foreach (ExcelPackageStructureIssue issue in ValidateCurrentStructure(maximumErrors: 50)) {
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("OpenXml", ExcelFindingSeverity.Error, issue.Message,
+                        repairAction: "Inspect package XML or save with validation enabled."));
                 }
             }
 
@@ -470,10 +471,10 @@ namespace OfficeIMO.Excel {
                 if (TryReadWorkbookObjectPackage(this, static (package, _) => InspectOwnedDataModel(package), out ExcelDataModelReport report)) return report;
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 var seen = new HashSet<Uri>();
-                if (workbook.Uri is Uri uri) seen.Add(uri);
+                if (workbook.Exists) seen.Add(workbook.Uri);
                 return BuildDataModelReport(EnumerateReportParts(workbook.Parts.Select(relationship => relationship.Part),
-                    part => part.Parts.Select(relationship => relationship.Part), part => part.Uri!, seen)
-                    .Select(part => (part.Uri?.ToString() ?? string.Empty, part.ContentType)));
+                    part => part.Parts.Select(relationship => relationship.Part), part => part.Uri, seen)
+                    .Select(part => (part.Uri.ToString(), part.ContentType)));
             });
 
         private static ExcelDataModelReport InspectOwnedDataModel(OfficeOpcPackage package) {

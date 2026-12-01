@@ -12,6 +12,8 @@ public sealed class ArchiveInspectionOptions {
     public string? ZipPassword { get; set; }
     /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
     public string? SevenZipPassword { get; set; }
+    /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
+    public int MaxSevenZipPrefixBytes { get; set; }
 
     /// <summary>Maximum decoder history or block capacity for RAR5, Zstandard, xz, lzip, LZ4 and bzip2. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.

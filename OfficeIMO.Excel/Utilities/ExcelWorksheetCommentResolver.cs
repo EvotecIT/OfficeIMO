@@ -1,201 +1,91 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelWorksheetCommentResolver {
-        internal static Dictionary<string, ExcelCommentInspectionInfo> BuildLegacyCommentMap(WorksheetPart worksheetPart) {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+
+        internal static Dictionary<string, ExcelCommentInspectionInfo> BuildLegacyCommentMap(object worksheetPart) {
             ArgumentNullException.ThrowIfNull(worksheetPart);
-
-            var commentsPart = worksheetPart.WorksheetCommentsPart;
-            var comments = commentsPart?.Comments;
-            if (comments?.CommentList == null) {
-                return new Dictionary<string, ExcelCommentInspectionInfo>(StringComparer.OrdinalIgnoreCase);
-            }
-
-            var authorNames = comments.Authors?
-                .Elements<Author>()
-                .Select(author => author.Text ?? string.Empty)
-                .ToList()
-                ?? new List<string>();
-
+            ExcelPartRef worksheet = ExcelPartRef.FromSdk(worksheetPart);
+            OfficeXmlNode comments = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root;
+            OfficeXmlNode list = comments.Child(Spreadsheet, "commentList");
             var map = new Dictionary<string, ExcelCommentInspectionInfo>(StringComparer.OrdinalIgnoreCase);
-            WorkbookPart? workbookPart = worksheetPart.GetParentParts().OfType<WorkbookPart>().FirstOrDefault();
-            foreach (var comment in comments.CommentList.Elements<Comment>()) {
-                string? reference = comment.Reference?.Value;
-                if (string.IsNullOrWhiteSpace(reference)) {
-                    continue;
-                }
+            if (list.IsNone) return map;
 
-                string? author = null;
-                uint? authorId = comment.AuthorId?.Value;
-                if (authorId.HasValue && authorId.Value < authorNames.Count) {
-                    author = authorNames[checked((int)authorId.Value)];
-                }
+            string[] authors = comments.Child(Spreadsheet, "authors").Children(Spreadsheet, "author").ToList()
+                .Select(author => author.InnerText).ToArray();
+            ExcelPartRef workbook = worksheet.PackageWorkbook;
+            foreach (OfficeXmlNode comment in list.Children(Spreadsheet, "comment")) {
+                string? reference = comment.Attribute("ref");
+                if (string.IsNullOrWhiteSpace(reference)) continue;
 
+                string? author = comment.UInt32Attribute("authorId") is uint authorId && authorId < authors.Length
+                    ? authors[checked((int)authorId)] : null;
+                OfficeXmlNode body = comment.Child(Spreadsheet, "text");
+                string text = ExtractCommentText(body);
                 map[reference!] = new ExcelCommentInspectionInfo {
                     Author = string.IsNullOrWhiteSpace(author) ? null : author,
-                    Text = ExtractCommentText(comment.CommentText),
-                    RichTextRuns = ExtractCommentRuns(comment.CommentText, workbookPart),
+                    Text = text,
+                    RichTextRuns = ExtractCommentRuns(body, text, workbook),
                 };
             }
-
             return map;
         }
 
-        internal static Dictionary<string, string> BuildThreadedCommentPersonMap(WorkbookPart workbookPart) {
+        internal static Dictionary<string, string> BuildThreadedCommentPersonMap(object workbookPart) {
             ArgumentNullException.ThrowIfNull(workbookPart);
-
-            var people = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var personPart in workbookPart.WorkbookPersonParts) {
-                var personList = personPart.PersonList;
-                if (personList == null) {
-                    continue;
-                }
-
-                foreach (var person in personList.Elements<Threaded.Person>()) {
-                    string? id = person.Id?.Value;
-                    if (string.IsNullOrWhiteSpace(id)) {
-                        continue;
-                    }
-
-                    string? displayName = person.DisplayName?.Value;
-                    if (!string.IsNullOrWhiteSpace(displayName)) {
-                        people[id!] = displayName!;
-                    }
-                }
-            }
-
-            return people;
+            return ExcelSheet.ReadThreadedPeople(ExcelPartRef.FromSdk(workbookPart));
         }
 
         internal static Dictionary<string, List<ExcelThreadedCommentInfo>> BuildThreadedCommentMap(
-            WorksheetPart worksheetPart,
-            IReadOnlyDictionary<string, string> people,
-            string? sheetName = null) {
+            object worksheetPart, IReadOnlyDictionary<string, string> people, string? sheetName = null) {
             ArgumentNullException.ThrowIfNull(worksheetPart);
-
             ArgumentNullException.ThrowIfNull(people);
-
-            var map = new Dictionary<string, List<ExcelThreadedCommentInfo>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var commentsPart in worksheetPart.WorksheetThreadedCommentsParts) {
-                var threadedComments = commentsPart.ThreadedComments;
-                if (threadedComments == null) {
-                    continue;
-                }
-
-                foreach (var comment in threadedComments.Elements<Threaded.ThreadedComment>()) {
-                    string? reference = comment.Ref?.Value;
-                    if (string.IsNullOrWhiteSpace(reference)) {
-                        continue;
-                    }
-
-                    string? personId = comment.PersonId?.Value;
-                    string? author = null;
-                    if (!string.IsNullOrWhiteSpace(personId) && people.TryGetValue(personId!, out string? displayName)) {
-                        author = displayName;
-                    }
-
-                    var snapshot = new ExcelThreadedCommentInfo {
-                        SheetName = sheetName ?? string.Empty,
-                        CellReference = reference!,
-                        Id = NullIfWhiteSpace(comment.Id?.Value),
-                        ParentId = NullIfWhiteSpace(comment.ParentId?.Value),
-                        PersonId = NullIfWhiteSpace(personId),
-                        Author = author,
-                        Text = NormalizeMultilineText(comment.ThreadedCommentText?.InnerText ?? string.Empty),
-                        Date = comment.DT?.Value,
-                        Done = comment.Done?.Value == true,
-                    };
-
-                    if (!map.TryGetValue(reference!, out List<ExcelThreadedCommentInfo>? comments)) {
-                        comments = new List<ExcelThreadedCommentInfo>();
-                        map[reference!] = comments;
-                    }
-
-                    comments.Add(snapshot);
-                }
-            }
-
-            return map;
+            return ExcelSheet.ReadThreadedComments(ExcelPartRef.FromSdk(worksheetPart), people, sheetName ?? string.Empty)
+                .GroupBy(comment => comment.CellReference, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static string ExtractCommentText(CommentText? commentText) {
-            if (commentText == null) {
-                return string.Empty;
+        private static string ExtractCommentText(OfficeXmlNode body) {
+            var text = new StringBuilder();
+            foreach (OfficeXmlNode node in body.AllDescendants()) {
+                if (node.Is(Spreadsheet, "t")) text.Append(node.InnerText);
+                else if (IsLineBreak(node)) text.Append('\n');
             }
-
-            var builder = new System.Text.StringBuilder();
-            foreach (var element in commentText.Descendants<OpenXmlElement>()) {
-                if (element is Text text) {
-                    builder.Append(text.Text);
-                } else if (IsLineBreak(element)) {
-                    builder.Append('\n');
-                }
-            }
-
-            return NormalizeMultilineText(builder.ToString());
+            return NormalizeMultilineText(text.ToString());
         }
 
-        private static IReadOnlyList<ExcelRichTextRun> ExtractCommentRuns(CommentText? commentText, WorkbookPart? workbookPart) {
-            if (commentText == null) {
-                return Array.Empty<ExcelRichTextRun>();
-            }
-
+        private static IReadOnlyList<ExcelRichTextRun> ExtractCommentRuns(OfficeXmlNode body, string expected, ExcelPartRef workbook) {
             var runs = new List<ExcelRichTextRun>();
-            foreach (OpenXmlElement element in commentText.ChildElements) {
-                if (element is Run run) {
-                    AppendRunElements(runs, run, run.RunProperties, workbookPart);
-                } else if (element is Text text) {
-                    AppendCommentRun(runs, text.Text ?? string.Empty, null, workbookPart);
-                } else if (IsLineBreak(element)) {
-                    AppendCommentRun(runs, "\n", null, workbookPart);
-                }
-            }
-
-            if (runs.Count == 0) {
-                string plainText = ExtractCommentText(commentText);
-                if (!string.IsNullOrEmpty(plainText)) {
-                    runs.Add(new ExcelRichTextRun(plainText));
+            foreach (OfficeXmlNode node in body.Children()) {
+                if (node.Is(Spreadsheet, "r")) {
+                    OfficeXmlNode properties = node.Child(Spreadsheet, "rPr");
+                    foreach (OfficeXmlNode child in node.Children()) AppendCommentRun(runs, child, properties, workbook);
+                } else {
+                    AppendCommentRun(runs, node, default, workbook);
                 }
             }
 
             string extracted = NormalizeMultilineText(string.Concat(runs.Select(run => run.Text)));
-            string expected = ExtractCommentText(commentText);
-            if (!string.Equals(extracted, expected, StringComparison.Ordinal)) {
-                return string.IsNullOrEmpty(expected)
-                    ? Array.Empty<ExcelRichTextRun>()
-                    : new[] { new ExcelRichTextRun(expected) };
-            }
-
+            if (extracted != expected) return expected.Length == 0 ? Array.Empty<ExcelRichTextRun>() : new[] { new ExcelRichTextRun(expected) };
             return runs.Count == 0 ? Array.Empty<ExcelRichTextRun>() : runs.AsReadOnly();
         }
 
-        private static void AppendRunElements(List<ExcelRichTextRun> runs, Run run, RunProperties? properties, WorkbookPart? workbookPart) {
-            foreach (OpenXmlElement child in run.ChildElements) {
-                if (child is Text text) {
-                    AppendCommentRun(runs, text.Text ?? string.Empty, properties, workbookPart);
-                } else if (IsLineBreak(child)) {
-                    AppendCommentRun(runs, "\n", properties, workbookPart);
-                }
-            }
+        private static void AppendCommentRun(List<ExcelRichTextRun> runs, OfficeXmlNode node, OfficeXmlNode properties, ExcelPartRef workbook) {
+            string? text = node.Is(Spreadsheet, "t") ? node.InnerText : IsLineBreak(node) ? "\n" : null;
+            if (text == null) return;
+            OfficeXmlNode color = properties.Child(Spreadsheet, "color");
+            OfficeXmlNode palette = color.HasAttribute("indexed")
+                ? workbook.WorkbookStyles.Root.Child(Spreadsheet, "colors").Child(Spreadsheet, "indexedColors") : default;
+            string? resolved = ExcelThemeColorResolver.Resolve(color, () => ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root), palette);
+            runs.Add(ExcelRichTextRun.FromMarkup(text, properties, resolved));
         }
 
-        private static void AppendCommentRun(List<ExcelRichTextRun> runs, string text, RunProperties? properties, WorkbookPart? workbookPart) {
-            runs.Add(ExcelRichTextRun.FromOpenXml(
-                text,
-                properties,
-                ExcelThemeColorResolver.Resolve(properties?.GetFirstChild<Color>(), workbookPart)));
-        }
-
-        private static bool IsLineBreak(OpenXmlElement element) =>
+        private static bool IsLineBreak(OfficeXmlNode element) =>
             string.Equals(element.LocalName, "br", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(element.LocalName, "brk", StringComparison.OrdinalIgnoreCase);
-
-        private static string? NullIfWhiteSpace(string? value) {
-            return string.IsNullOrWhiteSpace(value) ? null : value;
-        }
 
         private static string NormalizeMultilineText(string value) {
             return value

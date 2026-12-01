@@ -14,6 +14,14 @@ internal sealed class BZip2BlockEncoder {
     private readonly BZip2BwtEncoder _bwt = new(TransformedCapacity);
     private readonly BZip2HuffmanEncoder _huffman = new();
 
+    internal static int MaximumEncodedBits(int rawSize) {
+        // RLE1 can add one byte per four inputs. Tokenization cannot add tokens beyond the final EOB.
+        int tokens = rawSize + rawSize / 4 + 1;
+        const int fields = 48 + 32 + 1 + 24; // Marker, CRC, randomized flag and origin.
+        const int symbolMap = 16 + 16 * 16;
+        return fields + symbolMap + BZip2HuffmanEncoder.MaximumEncodedBits(tokens);
+    }
+
     internal void WriteBlock(byte[] input, int count, uint crc, BZip2BitEncoder output, CancellationToken token) {
         int length = EncodeRuns(input, count);
         int[] order = _bwt.Sort(_runs, length, token, out int origin);

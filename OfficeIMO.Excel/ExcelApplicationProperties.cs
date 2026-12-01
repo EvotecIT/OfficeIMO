@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml.ExtendedProperties;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -22,7 +21,7 @@ namespace OfficeIMO.Excel {
 
         private string Read(string name) => _document.TryReadOwnedApplicationProperty(name, out string? value)
             ? value ?? string.Empty
-            : OfficeXmlNode.FromSdk(_document._spreadSheetDocument.ExtendedFilePropertiesPart?.Properties).Child(Namespace, name).InnerText;
+            : _document.GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties).Root.Child(Namespace, name).InnerText;
 
         private void Set(string name, string value) {
             string text = System.Xml.XmlConvert.VerifyXmlChars(value ?? string.Empty);
@@ -31,10 +30,8 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            SpreadsheetDocument document = _document._spreadSheetDocument;
-            ExtendedFilePropertiesPart part = document.ExtendedFilePropertiesPart ?? document.AddExtendedFilePropertiesPart();
-            part.Properties ??= new Properties();
-            SetProperty(OfficeXmlNode.FromSdk(part.Properties), name, text);
+            ExcelPartRef part = _document.GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties, create: true);
+            SetProperty(part.Root, name, text);
             _document.MarkApplicationPropertiesDirty();
         }
 

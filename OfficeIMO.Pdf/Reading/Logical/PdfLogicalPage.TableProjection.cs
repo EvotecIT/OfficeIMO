@@ -6,13 +6,18 @@ public sealed partial class PdfLogicalPage {
     /// Physical line grouping predates that enrichment, so one line can span both owners.
     /// Keep both subsets traceable to the original runs and retain their local reading order.
     /// </summary>
-    private static List<PdfUnderstandingLine> SplitTableProjectionLines(
-        List<PdfUnderstandingLine> lines,
+    private static IReadOnlyList<PdfUnderstandingLine> SplitTableProjectionLines(
+        IReadOnlyList<PdfUnderstandingLine> lines,
         IReadOnlyList<PdfUnderstandingTableCandidate> candidates,
         PdfUnderstandingPageResult analysis,
         PdfTextLayoutOptions? options,
+        out HashSet<PdfTextSpan>? tableSourceRuns,
         CancellationToken cancellationToken) {
-        if (candidates.Count == 0) return lines;
+        if (candidates.Count == 0) {
+            tableSourceRuns = null;
+            return lines;
+        }
+
         var tableRuns = new HashSet<PdfTextSpan>();
         var tableWords = new HashSet<PdfUnderstandingWord>();
         for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
@@ -57,6 +62,7 @@ public sealed partial class PdfLogicalPage {
                 segmentStart = end;
             }
         }
+        tableSourceRuns = tableRuns;
         return result;
 
         // A custom grouping stage may merge table cells and prose into one word.

@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unicodedata
+from unittest.mock import patch
 
 from format_probe import (AES, aes_encrypt, aes_properties, cbc, create_archive, crc, encode_stream,
                           inspect, key_for, plain_header, read_next)
@@ -154,6 +155,16 @@ def describe(name, archive, folders, details):
     return dict(name=name, next_header=read_next(archive)[1].hex(), description=descriptions)
 
 
+def require_invalid(name, archive, header_password, data_password, expected=None):
+    try:
+        inspect(archive, header_password, data_password)
+    except AssertionError as error:
+        if expected is not None:
+            assert error.args == (expected,), (name, error.args)
+    else:
+        raise AssertionError(f"Expected independent format or CRC failure for {name}.")
+
+
 def main():
     if not __debug__:
         raise SystemExit("The fixture replay requires validation assertions to be enabled.")
@@ -185,8 +196,12 @@ def main():
         assert bool(folders[0]) == is_encrypted
         evidence.append(describe(name, archive, folders, details))
         assert oracle(exe, ["t", "-y", f"-p{password}", filename])[0] == 0
-        read_status = oracle(exe, ["l", "-slt", filename])[0]
+        read_status, listing = oracle(exe, ["l", "-slt", filename])
         assert (read_status != 0) == is_encrypted, name
+        _, _, member_rows = listing.replace(b"\r\n", b"\n").partition(b"\n----------\n")
+        names = [row[len(b"Path = "):] for row in member_rows.splitlines() if row.startswith(b"Path = ")]
+        expected_names = [] if is_encrypted else sorted(item.encode("utf-8") for item in files)
+        assert sorted(names) == expected_names, name
         wrong = oracle(exe, ["t", "-y", f"-p{WRONG}", filename])[0]
         assert (wrong == 0) == (name == "empty-data")
         for item, data in content.items():
@@ -220,12 +235,14 @@ def main():
                 assert status == (0, CORE["plain.bin"]), name
             else:
                 assert status[0] != 0, name
-            try:
-                inspect(archive, header_pw, data_pw)
-            except AssertionError:
-                pass
+            if name == "hand-packed-crc-bad":
+                with patch("format_probe.key_for", wraps=key_for) as derive:
+                    require_invalid(name, archive, header_pw, data_pw, "stored pack CRC mismatch")
+                    derive.assert_not_called()
+            elif name == "hand-plaintext-crc-bad":
+                require_invalid(name, archive, header_pw, data_pw, "decoded substream CRC mismatch")
             else:
-                raise AssertionError(f"Expected independent format or CRC failure for {name}.")
+                require_invalid(name, archive, header_pw, data_pw)
         if name == "hand-different-password":
             assert status[0] != 0
             assert oracle(exe, ["l", "-slt", f"-p{header_pw}", filename])[0] == 0

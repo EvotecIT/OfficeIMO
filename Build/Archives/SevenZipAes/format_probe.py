@@ -210,7 +210,7 @@ def decode_folder(pack, folder, password, aes_details):
     packed = pack[folder.pack_pos:folder.pack_pos + folder.pack_size]
     assert len(packed) == folder.pack_size
     if folder.pack_crc is not None:
-        assert crc(packed) == folder.pack_crc
+        assert crc(packed) == folder.pack_crc, "stored pack CRC mismatch"
     for (method, properties), size in zip(folder.coders, folder.unpack):
         if method == AES:
             props = aes_properties(properties)
@@ -236,7 +236,10 @@ def decode_folder(pack, folder, password, aes_details):
                 filters = [{"id": lzma.FILTER_LZMA2, "dict_size": (2 | (p & 1)) << ((p >> 1) + 11)}]
             # 7z's LZMA1 producer can omit EOS and uses the independently declared output size.
             maximum = size if method == LZMA else size + 1
-            packed = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=filters).decompress(packed, max_length=maximum)
+            decoder = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=filters)
+            packed = decoder.decompress(packed, max_length=maximum)
+            if method == LZMA2:
+                assert decoder.eof and not decoder.unused_data, "LZMA2 must end at the packed boundary"
         elif method == BZIP2:
             packed = bz2.decompress(packed)
         else:
@@ -250,7 +253,7 @@ def decode_folder(pack, folder, password, aes_details):
         value = packed[offset:offset + size]
         assert len(value) == size
         if checksum is not None:
-            assert crc(value) == checksum
+            assert crc(value) == checksum, "decoded substream CRC mismatch"
         split.append(value)
         offset += size
     assert offset == len(packed)

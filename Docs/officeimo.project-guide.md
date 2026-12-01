@@ -94,6 +94,8 @@ Calculation is non-mutating and its result belongs to one document revision. App
 
 Calendar methods `AddWorkingMinutes`, `WorkingMinutesBetween`, and `GetWorkingIntervals` also work independently of the scheduler. Calendar searches have explicit day limits and cancellation support. `ProjectWorkEquation` exposes uniform work/duration/units and rate equations. `AnalyzeAssignments` reports stored assignment aggregates, actual/remaining inconsistencies, cached resource-total differences, and estimates where uniform rates apply. It never overwrites stored costs or actuals, applies dated rate tables, or levels resources.
 
+When a Project XML file defines `CriticalSlackLimit`, calculation marks a task critical if its total float is at or below that threshold. The threshold is in working days and uses the project's minutes per day. Set `ProjectScheduleOptions.CriticalSlackMinutes` to override it for one calculation. An explicit zero marks tasks with zero or negative total float as critical.
+
 ## Create and edit native files
 
 
@@ -156,7 +158,42 @@ project.Save("delivery-2003.mpp", downgrade);
 
 Changing generations creates target records from the model and reports omitted source content. Older generations cannot represent every modern field, calendar structure, or resource type. XML-to-native conversion uses the same new-document writer. Native-to-XML conversion, including `ToXml`, reports omitted presentation records, curves/rates, custom metadata, and detected notes, calendar metadata, macros, embedded content, or signatures. It requires explicit loss permission. Review the report for the intended format with `AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml })` before converting.
 
-Native curves, enterprise fields, formulas, lookups, and presentation records remain opaque. A native schedule calculation is a projection of decoded model values and reports that limitation. Read-password and write-reservation fixtures are rejected explicitly. Macro, signature, and embedded-content inventory reports conventional names without executing or verifying their content.
+The milestone update profile exposes flat and single-interruption remaining-work intervals. Other native curves, enterprise fields, formulas, lookups, and presentation records remain opaque. The default native schedule calculation projects decoded model values and reports that limitation. Read-password and write-reservation fixtures are rejected explicitly. Macro, signature, and embedded-content inventory reports conventional names without executing or verifying their content.
+
+For imported MPP14 projects that must meet the qualified date-only profile, calculate with `new ProjectScheduleOptions { RequireQualifiedNativeInput = true }` and check `schedule.Report` before applying the proposal. The report identifies native timing records outside the supported profile. For assignment work or costs, export MSPDI XML from the producer and check its calculation report. See the [native scheduling boundaries](../OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis).
+
+### Preview and save an MPP14 milestone lag edit
+
+For a project with one qualified finish-to-start link, preview a working-day lag before applying it. The preview shows each schedule and the dependency restriction that sets the milestone date. Use a new destination to keep the original file.
+
+```csharp
+using var plan = ProjectDocument.Load("weekly-plan.mpp");
+var link = plan.Dependencies.Single();
+var impact = plan.PreviewDependencyLag(link, ProjectDuration.WorkingDays(1));
+var before = impact.BeforeRestriction.EarliestSuccessorStart;
+var after = impact.AfterRestriction.EarliestSuccessorStart;
+Console.WriteLine($"Milestone moved from {before:g} to {after:g}");
+plan.ApplyDependencyLag(impact);
+plan.Save("weekly-plan-updated.mpp");
+```
+
+The same methods are available on the document returned by PSWriteOffice.
+
+```powershell
+$plan = Open-OfficeProject -Path ./weekly-plan.mpp
+try {
+    $link = $plan.Dependencies | Select-Object -First 1
+    $lag = [OfficeIMO.Project.ProjectDuration]::WorkingDays(1)
+    $impact = $plan.PreviewDependencyLag($link, $lag)
+    $impact.AfterRestriction
+    $plan.ApplyDependencyLag($impact)
+    $plan | Save-OfficeProject -Path ./weekly-plan-updated.mpp
+} finally {
+    $plan.Dispose()
+}
+```
+
+Use the [MPP14 milestone update profile](../OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to check the assignment, calendar, and lag requirements.
 
 ## Read and write MPX
 
@@ -230,6 +267,6 @@ The optional [OfficeIMO.Workflows](../OfficeIMO.Workflows/README.md) package own
 ## Coverage and limits
 
 
-See [the operation matrix](../OfficeIMO.Project/SUPPORT.md) for tested features, dialects, native-format boundaries, and platform evidence. Advanced calculation and report support follow the declared profiles; native curves, native view/style fidelity, and online service integration remain outside them.
+See [the operation matrix](../OfficeIMO.Project/SUPPORT.md) for tested features, dialects, native-format boundaries, and platform evidence. It identifies the supported native curves and the scope of advanced calculation and reports. Native view/style fidelity and online service integration remain outside these profiles.
 
 Input limits bound bytes, XML characters/depth/elements/attributes, task outlines, entity counts, native variable values, timephased intervals, and retained diagnostics. DTDs and external entities are prohibited. No linked project, schema, image, or other external resource is fetched. Set `ProjectLoadOptions` deliberately for unusually large trusted files; output has a separate `MaxOutputBytes` limit.

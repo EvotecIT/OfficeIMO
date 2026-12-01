@@ -7,11 +7,11 @@ namespace OfficeIMO.Email;
 
 /// <summary>Fingerprints the mutable public email model so raw passthrough is limited to unchanged documents.</summary>
 internal static class EmailDocumentStateFingerprint {
-    internal static byte[]? TryCompute(EmailDocument document) {
+    internal static byte[]? TryCompute(EmailDocument document, bool ignoreRootSubject = false) {
         using (SHA256 hash = SHA256.Create())
         using (CryptoStream crypto = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write))
         using (BinaryWriter output = new BinaryWriter(crypto, Encoding.UTF8, leaveOpen: true)) {
-            var writer = new StateWriter(output);
+            var writer = new StateWriter(output, ignoreRootSubject ? document : null);
             if (!writer.TryWrite(document)) return null;
             output.Flush();
             crypto.FlushFinalBlock();
@@ -19,8 +19,8 @@ internal static class EmailDocumentStateFingerprint {
         }
     }
 
-    internal static bool Matches(EmailDocument document, byte[] baseline) {
-        byte[]? current = TryCompute(document);
+    internal static bool Matches(EmailDocument document, byte[] baseline, bool ignoreRootSubject = false) {
+        byte[]? current = TryCompute(document, ignoreRootSubject);
         return current != null && FixedTimeEquals(current, baseline);
     }
 
@@ -33,10 +33,12 @@ internal static class EmailDocumentStateFingerprint {
 
     private sealed class StateWriter {
         private readonly BinaryWriter _output;
+        private readonly EmailDocument? _ignoreSubjectOn;
         private readonly HashSet<object> _visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
 
-        internal StateWriter(BinaryWriter output) {
+        internal StateWriter(BinaryWriter output, EmailDocument? ignoreSubjectOn) {
             _output = output;
+            _ignoreSubjectOn = ignoreSubjectOn;
         }
 
         [UnconditionalSuppressMessage(
@@ -95,7 +97,8 @@ internal static class EmailDocumentStateFingerprint {
 
             PropertyInfo[] properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
                 .Where(property => property.CanRead && property.GetIndexParameters().Length == 0 &&
-                    !(type == typeof(EmailDocument) && property.Name == nameof(EmailDocument.RawSource)))
+                    !(type == typeof(EmailDocument) && property.Name == nameof(EmailDocument.RawSource)) &&
+                    !(ReferenceEquals(value, _ignoreSubjectOn) && property.Name == nameof(EmailDocument.Subject)))
                 .OrderBy(property => property.Name, StringComparer.Ordinal)
                 .ToArray();
             _output.Write(properties.Length);

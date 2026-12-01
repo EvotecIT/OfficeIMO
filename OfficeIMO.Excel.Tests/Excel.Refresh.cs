@@ -9,10 +9,57 @@ namespace OfficeIMO.Tests
     public partial class Excel
     {
         [Fact]
+        public void RefreshOnOpenPersistsStrictSpellingForPivotCacheRelationships() {
+            string path = Path.Combine(_directoryWithFiles, "Refresh.StrictPivotRelationship.xlsx");
+            using (var document = ExcelDocument.Create(path)) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(1, 1).SetValue("Name");
+                sheet.Cell(1, 2).SetValue("Amount");
+                sheet.Cell(2, 1).SetValue("East");
+                sheet.Cell(2, 2).SetValue(10);
+                sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
+                    RowFields = new[] { "Name" },
+                    DataFields = new[] { new ExcelPivotDataField("Amount") },
+                    RefreshOnOpen = false,
+                    SaveSourceData = true
+                });
+                document.Save();
+            }
+
+            const string entryName = "xl/_rels/workbook.xml.rels";
+            const string transitional = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotCacheDefinition";
+            const string strict = "http://purl.oclc.org/ooxml/officeDocument/relationships/pivotCacheDefinition";
+            XDocument relationships;
+            using (var archive = System.IO.Compression.ZipFile.OpenRead(path))
+            using (var entry = archive.GetEntry(entryName)!.Open()) relationships = XDocument.Load(entry);
+            Assert.Single(relationships.Root!.Elements(), item => (string?)item.Attribute("Type") == transitional)
+                .SetAttributeValue("Type", strict);
+            File.WriteAllBytes(path, ReplaceZipEntry(File.ReadAllBytes(path), entryName,
+                System.Text.Encoding.UTF8.GetBytes(relationships.ToString(SaveOptions.DisableFormatting))));
+
+            using (var document = ExcelDocument.Load(path)) {
+                Assert.True(document.IsSdkDeferred);
+                var result = document.SetRefreshOnOpen(connections: false, savePivotSourceData: false);
+                Assert.Equal(1, result.PivotCacheCount);
+                Assert.True(document.IsSdkDeferred);
+                document.Save();
+            }
+
+            using var reopened = SpreadsheetDocument.Open(path, false);
+            var cache = Assert.Single(reopened.WorkbookPart!.PivotTableCacheDefinitionParts).PivotCacheDefinition!;
+            Assert.True(cache.RefreshOnLoad!.Value);
+            Assert.False(cache.SaveData!.Value);
+        }
+
+        [Fact]
         public void Test_ExcelRefreshOnOpen_UpdatesPivotCachesAndConnections()
         {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelRefreshOnOpen.PivotConnections.xlsx");
-            const string connectionXml = "<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\"><connection id=\"1\" name=\"SalesConnection\" type=\"5\" refreshedVersion=\"7\"/></connections>";
+            const string connectionXml =
+                "<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\">" +
+                "<connection id=\"1\" name=\"SalesConnection\" type=\"5\" refreshedVersion=\"7\"/>" +
+                "<extLst><ext uri=\"urn:officeimo:test:refresh\"><v:connection xmlns:v=\"urn:officeimo:test:refresh\"/></ext></extLst>" +
+                "</connections>";
             using (var document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet sheet = document.AddSheet("Data");
@@ -38,8 +85,11 @@ namespace OfficeIMO.Tests
                 Assert.False(cacheDefinition.SaveData!.Value);
                 string connectionText = ReadSinglePackagePartText(spreadsheet.WorkbookPart!, "connections");
                 XDocument connections = XDocument.Parse(connectionText);
-                XElement connection = connections.Descendants().Single(element => element.Name.LocalName == "connection");
+                XNamespace spreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+                XNamespace vendorNamespace = "urn:officeimo:test:refresh";
+                XElement connection = Assert.Single(connections.Descendants(spreadsheetNamespace + "connection"));
                 Assert.Equal("1", connection.Attribute("refreshOnLoad")?.Value);
+                Assert.Null(Assert.Single(connections.Descendants(vendorNamespace + "connection")).Attribute("refreshOnLoad"));
             }
         }
 
@@ -61,8 +111,11 @@ namespace OfficeIMO.Tests
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
+                Assert.True(document.IsSdkDeferred);
+                document["Data"].Cell(7, 3).SetValue("Pending");
                 ExcelRefreshOnOpenResult refresh = document.SetRefreshOnOpen(pivotTables: false, connections: true);
                 Assert.Equal(2, refresh.ConnectionCount);
+                Assert.True(document.IsSdkDeferred);
 
                 ExcelPowerQueryMetadataResult metadata = document.AddPowerQueryMetadata(new ExcelPowerQueryMetadataOptions {
                     Name = "AddedQuery",
@@ -72,6 +125,10 @@ namespace OfficeIMO.Tests
                 });
                 Assert.Equal(3U, metadata.ConnectionId);
                 document.Save();
+            }
+
+            using (var reopened = ExcelDocument.Load(filePath)) {
+                Assert.Equal("Pending", reopened["Data"].Cell(7, 3).GetValue<string>());
             }
 
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {

@@ -23,8 +23,10 @@ namespace PSWriteOffice.Cmdlets.Toml;
 /// }</code></example>
 /// <example><summary>Change a setting and remove another with a merge patch.</summary>
 /// <code>Update-OfficeToml -Document $document -MergePatch @{ tool = @{ ruff = @{ 'line-length' = 100; exclude = $null } } } -PassThru</code></example>
+/// <example><summary>Preview the changes a patch would make to the configuration file.</summary>
+/// <code>Update-OfficeToml -Document $document -MergePatch @{ project = @{ version = '1.5.0' } } -Preview</code></example>
 [Cmdlet(VerbsData.Update, "OfficeToml", DefaultParameterSetName = JsonPatchSet)]
-[OutputType(typeof(TomlPatchReport))]
+[OutputType(typeof(TomlPatchReport), typeof(string))]
 public sealed class UpdateOfficeTomlCommand : OfficeDocumentCmdlet<TomlDocument> {
     private const string JsonPatchSet = "JsonPatch";
     private const string MergePatchSet = "MergePatch";
@@ -38,6 +40,12 @@ public sealed class UpdateOfficeTomlCommand : OfficeDocumentCmdlet<TomlDocument>
     /// <summary>Return the report of added, replaced and removed paths.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
+    /// <summary>
+    /// Return a unified diff without changing the document. An unchanged preview produces no output.
+    /// Preview selects diff output even when PassThru is also specified.
+    /// </summary>
+    [Parameter]
+    public SwitchParameter Preview { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -60,6 +68,11 @@ public sealed class UpdateOfficeTomlCommand : OfficeDocumentCmdlet<TomlDocument>
                     return;
                 }
                 if (truncated) WriteWarning("The patch is truncated: objects nested deeper than " + TomlPowerShellValue.MaxDepth + " levels are written as text.");
+            }
+            if (Preview) {
+                string diff = merge ? document.PreviewMergePatch(json) : document.PreviewJsonPatch(json);
+                if (diff.Length > 0) WriteObject(diff);
+                return;
             }
             report = merge ? document.ApplyMergePatch(json) : document.ApplyJsonPatch(json);
         } catch (PipelineStoppedException) { throw; }

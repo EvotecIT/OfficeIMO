@@ -32,26 +32,7 @@ namespace OfficeIMO.Access {
                 Column column = columns[i]; object? value = values[i];
                 if (value != null && (column.Type != 1 || (bool)value)) mask[i / 8] |= (byte)(1 << (i % 8));
                 if (column.Variable) continue;
-                switch (column.Type) {
-                    case 1: break;
-                    case 2: writer.Write(value == null ? (byte)0 : (byte)value); break;
-                    case 3: writer.Write(value == null ? (short)0 : (short)value); break;
-                    case 4: writer.Write(value == null ? 0 : (int)value); break;
-                    case 5: writer.Write(value == null ? 0L : checked((long)((decimal)value * 10000m))); break;
-                    case 6: writer.Write(value == null ? 0f : (float)value); break;
-                    case 7: writer.Write(value == null ? 0d : (double)value); break;
-                    case 8:
-                        double native = value is DateTime date ? date.ToOADate() : value == null ? 0d : (double)value;
-                        if (value is DateTime expected && DateTime.FromOADate(native).Ticks != expected.Ticks) throw new NotSupportedException("DateTime cannot be represented exactly by this native OLE Automation date codec.");
-                        writer.Write(native); break;
-                    case 15: writer.Write(value == null ? new byte[16] : ((Guid)value).ToByteArray()); break;
-                    case 16: writer.Write(Numeric(column, value == null ? 0m : (decimal)value)); break;
-                    case 9: case 17:
-                        byte[] binary = value == null ? new byte[column.Size] : (byte[])value;
-                        if (binary.Length != column.Size) throw new InvalidDataException("A native fixed binary field must retain its declared width.");
-                        writer.Write(binary); break;
-                    default: throw new NotSupportedException("The native fixed field type is unqualified for creation.");
-                }
+                WriteFixedField(writer, column, value);
             }
             List<ushort> offsets = new List<ushort>();
             for (int i = 0; i < columns.Length; i++) {
@@ -84,6 +65,28 @@ namespace OfficeIMO.Access {
             }
             if (offsets.Count != 0) { writer.Write(checked((ushort)data.Position)); for (int i = offsets.Count - 1; i >= 0; i--) writer.Write(offsets[i]); writer.Write((ushort)offsets.Count); }
             writer.Write(mask); writer.Flush(); return data.ToArray();
+        }
+        private static void WriteFixedField(BinaryWriter writer, Column column, object? value) {
+            switch (column.Type) {
+                case 1: break;
+                case 2: writer.Write(value == null ? (byte)0 : (byte)value); break;
+                case 3: writer.Write(value == null ? (short)0 : (short)value); break;
+                case 4: writer.Write(value == null ? 0 : (int)value); break;
+                case 5: writer.Write(value == null ? 0L : checked((long)((decimal)value * 10000m))); break;
+                case 6: writer.Write(value == null ? 0f : (float)value); break;
+                case 7: writer.Write(value == null ? 0d : (double)value); break;
+                case 8:
+                    double native = value is DateTime date ? date.ToOADate() : value == null ? 0d : (double)value;
+                    if (value is DateTime expected && DateTime.FromOADate(native).Ticks != expected.Ticks) throw new NotSupportedException("DateTime cannot be represented exactly by this native OLE Automation date codec.");
+                    writer.Write(native); break;
+                case 15: writer.Write(value == null ? new byte[16] : ((Guid)value).ToByteArray()); break;
+                case 16: writer.Write(Numeric(column, value == null ? 0m : (decimal)value)); break;
+                case 9: case 17:
+                    byte[] binary = value == null ? new byte[column.Size] : (byte[])value;
+                    if (binary.Length != column.Size) throw new InvalidDataException("A native fixed binary field must retain its declared width.");
+                    writer.Write(binary); break;
+                default: throw new NotSupportedException("The native fixed field type is unqualified for creation.");
+            }
         }
         private static byte[] Numeric(Column column, decimal value) {
             if (column.Precision < 1 || column.Precision > 28 || column.Scale > column.Precision) throw new NotSupportedException("Native Decimal requires precision 1–28 and scale no greater than precision.");

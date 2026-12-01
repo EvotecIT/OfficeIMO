@@ -15,6 +15,17 @@ internal sealed class BZip2WriteStream : Stream {
     private bool _faulted;
     private bool _disposed;
 
+    /// <summary>Conservative packed size for a member with a known ZIP32 input extent.</summary>
+    internal static long MaximumEncodedSize(uint rawSize) {
+        const int footerBits = 48 + 32;
+        long fullBlocks = rawSize / BZip2BlockEncoder.RawBlockCapacity;
+        int tail = (int)(rawSize % BZip2BlockEncoder.RawBlockCapacity);
+        long bits = 8 * Header.Length + footerBits
+            + fullBlocks * BZip2BlockEncoder.MaximumEncodedBits(BZip2BlockEncoder.RawBlockCapacity);
+        if (tail != 0) bits += BZip2BlockEncoder.MaximumEncodedBits(tail);
+        return (bits + 7) / 8;
+    }
+
     internal BZip2WriteStream(Stream destination, bool leaveOpen, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));

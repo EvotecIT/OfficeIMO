@@ -7,7 +7,9 @@ The files use original inert byte strings and public test passwords. They contai
 Copy `verify-fixtures.py`, `format_probe.py` and `fixtures.sha256` to a fresh
 scratch directory. Copy the files named in `fixtures.sha256` into its `fixtures/`
 directory from the [independent corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZipAes/).
-Then run the replay with Python, its optional `cryptography` package, and 7-Zip.
+The replay and generator require Python, the Python `cryptography` package, and 7-Zip.
+Install it with `python3 -m pip install cryptography` in the same Python environment
+used for replay or generation.
 
 ```sh
 python3 -B ./verify-fixtures.py --seven-zip /absolute/path/to/7zz

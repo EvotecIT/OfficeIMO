@@ -51,6 +51,11 @@ namespace OfficeIMO.Archives {
                         work = checked(work + _package.WorkFor(ordinal));
                     } else if (_rar5 != null) {
                         continue;
+                    } else if (_rarLegacy != null) {
+                        decoded = checked(decoded + entry.Length);
+                        compressed = checked(compressed + entry.CompressedLength!.Value);
+                        work = checked(work + entry.CompressedLength.Value);
+                        if (index == 0) work = checked(work + _rarLegacy.PendingFooterWork);
                     } else if (_sevenZip != null) {
                         if (entry.FolderOrdinal is int folder && folders.Add((string.Empty, folder))) {
                             var sourceFolder = _sevenZip.Folder(folder);

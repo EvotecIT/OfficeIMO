@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using OfficeIMO.Email;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
@@ -76,6 +77,166 @@ public sealed class HostConversionRouteTests {
             Assert.Contains("Attachments (1)", rendered, StringComparison.Ordinal);
             Assert.Contains("notes.txt", rendered, StringComparison.Ordinal);
             Assert.DoesNotContain("Attachments (1)", AssertPdfText(archival, "Message body."), StringComparison.Ordinal);
+        } finally { Directory.Delete(directory, true); }
+    }
+
+    [Theory]
+    [InlineData("message.msg", EmailFileFormat.OutlookMsg, "message.eml", EmailFileFormat.Eml)]
+    [InlineData("winmail.dat", EmailFileFormat.Tnef, "message.msg", EmailFileFormat.OutlookMsg)]
+    public async Task EmailArtifactRouteWritesTheRequestedFormatWithBodyAndAttachment(
+        string inputName, EmailFileFormat sourceFormat, string outputName, EmailFileFormat targetFormat) {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, inputName);
+            string output = Path.Combine(directory, outputName);
+            var message = new EmailDocument { Format = sourceFormat, Subject = Marker };
+            message.Body.Text = "Message body.";
+            message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("copy@example.test")));
+            byte[] attachment = [1, 2, 3];
+            message.Attachments.Add(new EmailAttachment { FileName = "notes.bin", Content = attachment });
+            File.WriteAllBytes(source, new EmailDocumentWriter().ToBytes(message, sourceFormat));
+
+            string diagnostics = await ConvertAsync(source, output);
+
+            EmailDocument converted = EmailDocument.Load(output);
+            Assert.Equal(targetFormat, converted.Format);
+            Assert.Equal(Marker, converted.Subject);
+            Assert.Equal("Message body.", converted.Body.Text?.TrimEnd('\r', '\n'));
+            Assert.Equal("copy@example.test", Assert.Single(converted.Recipients,
+                recipient => recipient.Kind == EmailRecipientKind.Bcc).Address.Address);
+            EmailAttachment outputAttachment = Assert.Single(converted.Attachments);
+            Assert.Equal("notes.bin", outputAttachment.FileName);
+            Assert.Equal(attachment, outputAttachment.Content);
+            if (sourceFormat == EmailFileFormat.OutlookMsg) {
+                Assert.Contains("Warning " + EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
+                    diagnostics, StringComparison.Ordinal);
+                byte[] originalOutput = File.ReadAllBytes(output);
+                using var error = new StringWriter();
+                int exit = await OfficeImoToolApp.RunAsync(
+                    ["convert", source, output, "--require-no-loss", "--force"], Stream.Null, Stream.Null, error);
+                Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exit);
+                Assert.Contains("Error " + EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
+                    error.ToString(), StringComparison.Ordinal);
+                Assert.Equal(originalOutput, File.ReadAllBytes(output));
+            }
+        } finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task EmailArtifactRouteBlocksAnOutlookNoteThatHasNoEmlRepresentation() {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "note.msg");
+            string output = Path.Combine(directory, "note.eml");
+            var note = new EmailDocument {
+                Format = EmailFileFormat.OutlookMsg,
+                OutlookItemKind = OutlookItemKind.Note,
+                Subject = Marker,
+                Note = new OutlookNote()
+            };
+            note.Body.Text = "A sticky note.";
+            File.WriteAllBytes(source, new EmailDocumentWriter().ToBytes(note, EmailFileFormat.OutlookMsg));
+            using var error = new StringWriter();
+
+            int exit = await OfficeImoToolApp.RunAsync(["convert", source, output], Stream.Null, Stream.Null, error);
+
+            Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exit);
+            Assert.Contains("EMAIL_OUTLOOK_ITEM_EML_REPRESENTATION_MISSING", error.ToString(), StringComparison.Ordinal);
+            Assert.False(File.Exists(output));
+        } finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task EmailArtifactRouteRejectsUnexpectedSourceFormatBeforePublication() {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "message.msg");
+            string output = Path.Combine(directory, "message.eml");
+            File.WriteAllText(source, "Subject: Message\r\n\r\nActually EML.\r\n");
+            using var error = new StringWriter();
+
+            int exit = await OfficeImoToolApp.RunAsync(["convert", source, output], Stream.Null, Stream.Null, error);
+
+            Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, exit);
+            Assert.Contains(OfficeDiagnosticCodes.ConversionInputUnsupported, error.ToString(), StringComparison.Ordinal);
+            Assert.False(File.Exists(output));
+        } finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task EmailArtifactRouteBlocksLossAndPreservesTheExistingDestination() {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "winmail.dat");
+            string output = Path.Combine(directory, "message.msg");
+            var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = Marker };
+            message.Body.Text = "Message body.";
+            message.TnefAttributes.Add(new TnefAttribute(TnefAttributeLevel.Message, 0x0006F001, [7, 8]));
+            File.WriteAllBytes(source, new EmailDocumentWriter().ToBytes(message, EmailFileFormat.Tnef));
+            byte[] existingDestination = [1, 2, 3];
+            File.WriteAllBytes(output, existingDestination);
+            using var error = new StringWriter();
+
+            int exit = await OfficeImoToolApp.RunAsync(["convert", source, output, "--force"], Stream.Null, Stream.Null, error);
+
+            Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exit);
+            Assert.Contains("EMAIL_TNEF_ATTRIBUTES_NOT_REPRESENTED_IN_MSG", error.ToString(), StringComparison.Ordinal);
+            Assert.Equal(existingDestination, File.ReadAllBytes(output));
+        } finally { Directory.Delete(directory, true); }
+    }
+
+    [Theory]
+    [InlineData(0x00038005u, "attDateSent", false)]
+    [InlineData(0x00038006u, "attDateRecd", true)]
+    public async Task EmailArtifactRouteRejectsAnUndecodableTnefDate(
+        uint tag, string attributeName, bool incomplete) {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "winmail.dat");
+            string output = Path.Combine(directory, "message.msg");
+            var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = Marker };
+            File.WriteAllBytes(source, new EmailDocumentWriter().ToBytes(message, EmailFileFormat.Tnef));
+            // Write a complete attribute envelope carrying February 31 or an incomplete date record.
+            byte[] date = [0xEA, 0x07, 2, 0, (byte)(incomplete ? 28 : 31), 0, 12, 0, 0, 0, 0, 0, 1, 0];
+            byte[] payload = incomplete ? date[..12] : date;
+            using (var wire = new BinaryWriter(File.Open(source, FileMode.Append))) {
+                wire.Write((byte)TnefAttributeLevel.Message);
+                wire.Write(tag);
+                wire.Write(payload.Length);
+                wire.Write(payload);
+                wire.Write((ushort)payload.Sum(value => (int)value));
+            }
+            byte[] existingDestination = [1, 2, 3];
+            File.WriteAllBytes(output, existingDestination);
+            using var error = new StringWriter();
+
+            int exit = await OfficeImoToolApp.RunAsync(["convert", source, output, "--force"], Stream.Null, Stream.Null, error);
+
+            Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exit);
+            Assert.Contains($"EMAIL_TNEF_DATE_INVALID [OfficeIMO.Email] [tnef/{attributeName}]",
+                error.ToString(), StringComparison.Ordinal);
+            Assert.Equal(existingDestination, File.ReadAllBytes(output));
+        } finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task EmailArtifactRouteReopensTheMcpWorkflowOutputBeforePublishing() {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "winmail.dat");
+            string output = Path.Combine(directory, "message.msg");
+            var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = Marker };
+            message.Body.Text = "Message body.";
+            File.WriteAllBytes(source, new EmailDocumentWriter().ToBytes(message, EmailFileFormat.Tnef));
+            var service = new OfficeImoAgentService();
+
+            AgentConvertResult result = await service.ConvertAsync(source, output, "msg");
+
+            Assert.True(result.Workflow?.Succeeded, result.Workflow?.Summary);
+            Assert.Contains(result.Workflow!.Diagnostics,
+                diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ConversionOutputReopened);
+            Assert.Equal(64, result.Sha256.Length);
+            Assert.Equal(Marker, EmailDocument.Load(output).Subject);
         } finally { Directory.Delete(directory, true); }
     }
 
@@ -232,11 +393,12 @@ public sealed class HostConversionRouteTests {
         } finally { Directory.Delete(directory, true); }
     }
 
-    private static async Task ConvertAsync(string input, string output, params string[] options) {
+    private static async Task<string> ConvertAsync(string input, string output, params string[] options) {
         await using var standardOutput = new MemoryStream();
         using var error = new StringWriter();
         int exit = await OfficeImoToolApp.RunAsync(["convert", input, output, .. options], Stream.Null, standardOutput, error);
         Assert.True(exit == (int)OfficeImoToolExitCode.Success, error.ToString());
+        return error.ToString();
     }
 
     private static string AssertPdfText(string path, string expected) {

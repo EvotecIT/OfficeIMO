@@ -8,7 +8,7 @@ public sealed class EmailStorePstConversionReport : OfficeConversionReport {
         EmailStorePstWriteReport writeReport, int sourceFolders, int convertedItems,
         int skippedItems, EmailStorePstVerificationReport? verification,
         IReadOnlyList<EmailStoreDiagnostic> diagnostics, EmailStoreSourceIdentity sourceIdentity,
-        bool wasResumed) {
+        bool wasResumed, int? inspectedItems = null, bool wasTruncated = false) {
         SourceFormat = sourceFormat;
         WriteReport = writeReport;
         SourceFolders = sourceFolders;
@@ -18,6 +18,8 @@ public sealed class EmailStorePstConversionReport : OfficeConversionReport {
         NativeDiagnostics = diagnostics;
         SourceIdentity = sourceIdentity;
         WasResumed = wasResumed;
+        InspectedItems = inspectedItems ?? checked(convertedItems + skippedItems);
+        WasTruncated = wasTruncated;
         var additional = new List<OfficeDiagnostic>();
         if (skippedItems > 0) {
             additional.Add(EmailStoreFidelityProjection.Create(
@@ -46,6 +48,10 @@ public sealed class EmailStorePstConversionReport : OfficeConversionReport {
     public EmailStorePstWriteReport WriteReport { get; }
     /// <summary>Number of source folders considered.</summary>
     public int SourceFolders { get; }
+    /// <summary>Number of source item references processed across the complete migration, including resume.</summary>
+    public int InspectedItems { get; }
+    /// <summary>Whether the item budget stopped the migration before the selected enumeration ended.</summary>
+    public bool WasTruncated { get; }
     /// <summary>Number of items written.</summary>
     public int ConvertedItems { get; }
     /// <summary>Number of items skipped after a reported read or fidelity failure.</summary>
@@ -59,7 +65,7 @@ public sealed class EmailStorePstConversionReport : OfficeConversionReport {
     /// <summary>True when this run continued an integrity-checked migration checkpoint.</summary>
     public bool WasResumed { get; }
     /// <summary>Strict final loss disposition.</summary>
-    public EmailStoreMigrationDisposition Disposition => SkippedItems == 0 && !HasDataLoss
+    public EmailStoreMigrationDisposition Disposition => !WasTruncated && SkippedItems == 0 && !HasDataLoss
         ? EmailStoreMigrationDisposition.Completed
         : EmailStoreMigrationDisposition.CompletedWithAcceptedLoss;
     /// <summary>True when the conversion emitted a warning or error.</summary>

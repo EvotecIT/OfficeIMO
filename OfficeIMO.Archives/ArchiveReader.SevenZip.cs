@@ -3,6 +3,20 @@ using OfficeIMO.Archives.SevenZip;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
+    /// <summary>Lists the file table of the supplied 7z parts in order from their current positions, leaving every part open.</summary>
+    public static IReadOnlyList<SevenZipArchiveEntry> ListSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes,
+        ArchiveReadOptions? options = null, CancellationToken cancellationToken = default) {
+        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        return ListSevenZip(source, options, cancellationToken);
+    }
+
+    /// <summary>Reads selected regular files from the supplied 7z parts in order from their current positions and leaves every part open.</summary>
+    public static IReadOnlyList<ArchiveEntryData> ReadSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes,
+        ArchiveReadOptions? options = null, CancellationToken cancellationToken = default) {
+        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        return ReadSevenZip(source, options, cancellationToken);
+    }
+
     /// <summary>Lists the validated file table of a 7z archive. Encoded metadata may be decompressed,
     /// but file payloads are not decoded. The source is read from its current position and left open.</summary>
     /// <exception cref="NotSupportedException">The archive uses an unsupported structure, codec or encryption profile.</exception>

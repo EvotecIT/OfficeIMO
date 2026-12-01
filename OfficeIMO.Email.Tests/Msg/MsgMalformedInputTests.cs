@@ -6,6 +6,43 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class MsgMalformedInputTests {
     [Fact]
+    public void MissingBodyAndInvalidSentDateAreReportedAsOmissionsWithoutAbortingTheRead() {
+        const string bodyStream = "__substg1.0_1000001F";
+        const string propertiesStream = "__properties_version1.0";
+        const uint sentDateTag = 0x00390040;
+        var source = new EmailDocument {
+            Format = EmailFileFormat.OutlookMsg, Subject = "Readable subject",
+            Date = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero)
+        };
+        DateTimeOffset createdDate = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
+        source.MessageMetadata.CreatedDate = createdDate;
+        source.Body.Text = "Portable body";
+        byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
+        Assert.True(OfficeCompoundFileReader.TryRead(valid, out OfficeCompoundFile? compound, out string? error), error);
+        byte[] properties = compound!.Streams[propertiesStream];
+        int sentDateOffset = Enumerable.Range(0, (properties.Length - 32) / 16)
+            .Select(index => 32 + index * 16)
+            .Single(offset => MsgBinary.ReadUInt32(properties, offset) == sentDateTag);
+        MsgBinary.WriteUInt64(properties, sentDateOffset + 8, long.MaxValue);
+        Assert.True(compound.Streams.ContainsKey(bodyStream));
+        byte[] incomplete = OfficeCompoundFileWriter.Write(compound.Streams
+            .Where(stream => stream.Key != bodyStream)
+            .Select(stream => new OfficeCompoundStream(stream.Key, stream.Value)).ToArray());
+
+        using EmailReadResult read = new EmailDocumentReader().ReadDocument(incomplete);
+
+        Assert.False(read.HasErrors);
+        Assert.Equal("Readable subject", read.Document.Subject);
+        Assert.Null(read.Document.Body.Text);
+        Assert.Null(read.Document.Mapi.GetNullableValue(MapiKnownProperties.PidTag.ClientSubmitTime));
+        Assert.Equal(createdDate, read.Document.Date);
+        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MSG_PROPERTY_STREAM_MISSING" &&
+            diagnostic.Location == bodyStream && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MSG_PROPERTY_INVALID" &&
+            diagnostic.LossKind == OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
     public void CorruptNamedPropertyGuidIsDiagnosedWithoutDroppingStandardMessageData() {
         var source = new EmailDocument {
             Format = EmailFileFormat.OutlookMsg,

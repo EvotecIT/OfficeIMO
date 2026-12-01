@@ -95,6 +95,26 @@ public class YamlDocumentKeyTests {
         Assert.False(list.ContainsKey("missing"));
     }
 
+    [Fact]
+    public void MergeLookupSkipsRevisitedMappingsAndKeepsSourcePrecedence() {
+        var mapping = new YamlMapping();
+        var primary = new YamlMapping { { "port", 80 } };
+        var fallback = new YamlMapping { { "port", 8080 } };
+        mapping.SetAnchor("current");
+        primary.SetAnchor("primary");
+        fallback.SetAnchor("fallback");
+        var sources = new YamlSequence {
+            new YamlAlias(mapping),
+            new YamlAlias(primary),
+            new YamlAlias(fallback)
+        };
+        mapping.Add(new YamlScalar("<<", YamlStyle.Plain).SetTag("tag:yaml.org,2002:merge"), sources);
+
+        Assert.Equal(80, mapping["port"].GetValue<int>());
+        Assert.False(mapping.TryGetValue("missing", out YamlNode? missing));
+        Assert.Null(missing);
+    }
+
     // Compose and GitLab CI files merge without a %YAML 1.1 directive; strict loads keep '<<' an ordinary 1.2 key.
     [Fact]
     public void MergeKeysResolveUnderTheCoreSchemaWithOneNotePerDocumentUnlessStrict() {
