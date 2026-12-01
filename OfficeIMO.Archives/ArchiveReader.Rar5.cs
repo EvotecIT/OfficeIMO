@@ -73,23 +73,8 @@ public static partial class ArchiveReader {
     private static T WithRar5Volumes<T>(IReadOnlyList<Stream> volumes, ArchiveReadOptions? options, CancellationToken token,
         Func<Rar5Archive, T> consume) {
         ArgumentNullException.ThrowIfNull(volumes);
-        token.ThrowIfCancellationRequested();
-        int count = volumes.Count;
-        if (count == 0) throw new ArgumentException("Supply at least one RAR5 volume.", nameof(volumes));
-        ArchiveLimits.Check(count, Rar5Archive.MaxVolumeCount, "MaxVolumeCount");
         ArchiveLimits limits = (options ?? new ArchiveReadOptions()).Limits();
-        var snapshots = new List<Stream>(count);
-        long total = 0;
-        try {
-            for (int i = 0; i < count; i++) {
-                Stream input = volumes[i] ?? throw new ArgumentException("A RAR5 volume stream cannot be null.", nameof(volumes));
-                Stream snapshot = Snapshot(input, limits, token, limits.Input - total);
-                snapshots.Add(snapshot);
-                total += snapshot.Length;
-            }
-            return consume(Rar5Archive.Open(snapshots, limits, token));
-        } finally {
-            foreach (Stream snapshot in snapshots) snapshot.Dispose();
-        }
+        using Rar5VolumeSnapshots snapshots = Rar5VolumeSnapshots.Create(volumes, limits, token, restoreSeekablePositions: false);
+        return consume(Rar5Archive.Open(snapshots.Volumes, limits, token));
     }
 }

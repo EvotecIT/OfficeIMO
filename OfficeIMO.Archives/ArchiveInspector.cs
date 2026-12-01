@@ -1,9 +1,10 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Archives.Rar5;
 
 namespace OfficeIMO.Archives;
 
 /// <summary>Creates bounded archive inventories and verifies complete member reads without extracting files or executing installer actions.</summary>
-public static class ArchiveInspector {
+public static partial class ArchiveInspector {
     private const long MaximumInMemorySnapshotBytes = 64L * 1024 * 1024;
     /// <summary>Snapshots one package and indexes its authored members without decoding their payloads. ZIP input above 64 MiB uses private temporary storage.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
@@ -25,6 +26,28 @@ public static class ArchiveInspector {
     public static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) =>
         Open(source, options, cancellationToken, null);
+
+    /// <summary>Snapshots one complete RAR5 set from explicitly ordered paths. All source handles are closed
+    /// before returning. The resulting session owns its snapshots and supports planning and verified reads.</summary>
+    public static ArchiveInspection OpenRar5Volumes(IReadOnlyList<string> volumePaths, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(volumePaths);
+        ArchiveInspectionOptions requested = options ?? new ArchiveInspectionOptions();
+        ArchiveLimits limits = CreateLimits(requested);
+        return new ArchiveInspection(Rar5VolumeSnapshots.Create(volumePaths, limits, cancellationToken), limits, cancellationToken);
+    }
+
+    /// <summary>Snapshots one complete RAR5 set from explicitly ordered streams within one aggregate input limit.
+    /// Seekable streams are read from their beginning and their original positions are restored. Nonseekable streams
+    /// are consumed from their current positions. All caller streams remain open.</summary>
+    public static ArchiveInspection OpenRar5Volumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(volumes);
+        ArchiveInspectionOptions requested = options ?? new ArchiveInspectionOptions();
+        ArchiveLimits limits = CreateLimits(requested);
+        var snapshots = Rar5VolumeSnapshots.Create(volumes, limits, cancellationToken, restoreSeekablePositions: true);
+        return new ArchiveInspection(snapshots, limits, cancellationToken);
+    }
 
     private static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options, CancellationToken cancellationToken,
         string? sourceName) {

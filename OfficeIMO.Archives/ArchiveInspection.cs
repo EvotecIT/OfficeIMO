@@ -85,6 +85,8 @@ public sealed partial class ArchiveInspection : IDisposable {
     public ArchiveFormat Format { get; }
     /// <summary>Complete input snapshot size.</summary>
     public long InputLength { get; }
+    /// <summary>Number of input volumes in the logical archive. Single-input inspections report one.</summary>
+    public int VolumeCount { get; } = 1;
     /// <summary>Authored ZIP/CAB records or MSI File rows in source order, including aliases and unsupported source profiles.</summary>
     public IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
     /// <summary>Inert raw MSI storage streams in compound directory traversal order; empty for ZIP/CAB.</summary>
@@ -170,6 +172,7 @@ public sealed partial class ArchiveInspection : IDisposable {
             _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_package?.Work ?? 0);
             _package = null;
             _sevenZip = null; _rar5 = null;
+            _rar5VolumeSnapshots?.Dispose(); _rar5VolumeSnapshots = null;
             (_snapshot ?? _zipSource)?.Dispose(); _snapshot = null; _zipSource = null; _zipRecords = null;
         }
     }

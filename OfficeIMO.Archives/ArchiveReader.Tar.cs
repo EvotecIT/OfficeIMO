@@ -68,9 +68,10 @@ public static partial class ArchiveReader {
     }
 
     /// <summary>Copies a readable stream from its current position to EOF into a seekable snapshot under the input limit.</summary>
-    internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null) {
+    internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null,
+        int memoryLimit = ArchiveSpillStream.DefaultMemoryLimit) {
         if (!source.CanRead) throw new ArgumentException("A readable stream is required.", nameof(source));
-        var snapshot = new ArchiveSpillStream();
+        var snapshot = new ArchiveSpillStream(memoryLimit);
         try {
             var buffer = new byte[81920];
             limits.Operation.AdmitInput(0);
