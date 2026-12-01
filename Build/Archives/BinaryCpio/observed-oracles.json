@@ -1,0 +1,981 @@
+{
+  "versions": {
+    "gnu_cpio": "cpio (GNU cpio) 2.15",
+    "windows_bsdtar": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled",
+    "linux_bsdtar": "bsdtar 3.7.2 - libarchive 3.7.2 zlib/1.3 liblzma/5.4.5 bz2lib/1.0.8 liblz4/1.9.4 libzstd/1.5.5"
+  },
+  "listings": {
+    "controls/bad-magic.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: skipped 34 bytes of junk\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "tar.exe: Error opening archive: Unrecognized archive format\r\n"
+      }
+    },
+    "controls/directory-nonzero-size.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "drwxr-xr-x   2 13398    17767           3 Sep  5  1979 d\n-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "drwxr-xr-x  2 13398  17767       3 wrz 05  1979 d\r\n-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/embedded-name-nul.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 a\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 a\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/empty-archive.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    "controls/file-size-sign-bit.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "-rw-r--r--   1 13398    17767    2147483648 Sep  5  1979 ab\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "-rw-r--r--  1 13398  17767 2147483648 wrz 05  1979 ab\r\n",
+        "stderr": "tar.exe: Truncated input file (needed 2147483648 bytes, only 0 available)\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/filename-legacy-byte.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 caf\\351\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 caf\\xda\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/hardlink-conflicting-payloads.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   2 13398    17767           3 Sep  5  1979 first\n-rw-r--r--   2 13398    17767           3 Sep  5  1979 last\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  2 13398  17767       3 wrz 05  1979 first\r\n-rw-r--r--  2 13398  17767       3 wrz 05  1979 last link to first\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/hardlink-same-inode-other-device.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   2 13398    17767           3 Sep  5  1979 first\n-rw-r--r--   2 13398    17767           3 Sep  5  1979 last\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  2 13398  17767       3 wrz 05  1979 first\r\n-rw-r--r--  2 13398  17767       3 wrz 05  1979 last\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/hardlink-same-inode-single-link.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 first\n-rw-r--r--   1 13398    17767           3 Sep  5  1979 last\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 first\r\n-rw-r--r--  1 13398  17767       3 wrz 05  1979 last\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/hardlink-zero-body-first.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   2 13398    17767           0 Sep  5  1979 first\n-rw-r--r--   2 13398    17767           3 Sep  5  1979 last\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  2 13398  17767       0 wrz 05  1979 first\r\n-rw-r--r--  2 13398  17767       3 wrz 05  1979 last link to first\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/hardlink-zero-body-last.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   2 13398    17767           3 Sep  5  1979 first\n-rw-r--r--   2 13398    17767           0 Sep  5  1979 last\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  2 13398  17767       3 wrz 05  1979 first\r\n-rw-r--r--  2 13398  17767       0 wrz 05  1979 last link to first\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/max-file-size-no-body.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "-rw-r--r--   1 13398    17767    2147483647 Sep  5  1979 ab\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "-rw-r--r--  1 13398  17767 2147483647 wrz 05  1979 ab\r\n",
+        "stderr": "tar.exe: Truncated input file (needed 2147483648 bytes, only 0 available)\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/minimal-be.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: archive header has reverse byte-order\n"
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/minimal-le.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/missing-name-nul.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: malformed header: file name is not nul-terminated\n/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: skipped 1 byte of junk\n"
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 abZ\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/missing-trailer.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": "tar.exe: End of file trying to read next cpio header\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/mtime-upper-bit-be.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Feb  7  2106 ab\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: archive header has reverse byte-order\n"
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 lut 07  2106 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/mtime-upper-bit-le.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Jan 19  2038 ab\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 sty 19  2038 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/nonzero-post-trailer.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/nonzero-record-padding.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/switched-word-order.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n-rw-r--r--   1 13398    17767           2 Sep  5  1979 q\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: archive header has reverse byte-order\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": "tar.exe: (null)\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/symlink-embedded-nul.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "lrwxrwxrwx   1 13398    17767           4 Sep  5  1979 s -> ab\n-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "lrwxrwxrwx  1 13398  17767       4 wrz 05  1979 s -> ab\r\n-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/trailer-nonzero-name-pad.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/trailer-nonzero-size.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/truncated-header.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "tar.exe: End of file trying to read next cpio header\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/truncated-name-padding.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": "tar.exe: Truncated input file (needed 4 bytes, only 0 available)\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/truncated-name.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "tar.exe: (null)\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/truncated-payload-padding.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": "tar.exe: Truncated input file (needed 4 bytes, only 3 available)\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/truncated-payload.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": "tar.exe: Truncated input file (needed 4 bytes, only 2 available)\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "controls/truncated-trailer-padding.cpio": {
+      "gnu_cpio": {
+        "exit": 2,
+        "stdout": "-rw-r--r--   1 13398    17767           3 Sep  5  1979 ab\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: premature end of file\n"
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rw-r--r--  1 13398  17767       3 wrz 05  1979 ab\r\n",
+        "stderr": ""
+      }
+    },
+    "controls/zero-name-length.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: malformed header: file name of zero length\n/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: skipped 4 bytes of junk\n"
+      },
+      "windows_bsdtar": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "tar.exe: Archive entry has empty or unreadable filename ... skipping\r\ntar.exe: Invalid hardlink entry with no pathname\r\ntar.exe: Error exit delayed from previous errors\r\n"
+      }
+    },
+    "fixtures/gnu-bin-be-wide.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rwxrwxrwx   1 0        0           65539 Sep  5  1979 wide\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: archive header has reverse byte-order\n"
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rwxrwxrwx  1 0      0       65539 wrz 05  1979 wide\r\n",
+        "stderr": ""
+      }
+    },
+    "fixtures/gnu-bin-be.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "drwxrwxrwx   2 0        0               0 Sep  5  1979 d\n-rwxrwxrwx   2 0        0               3 Sep  5  1979 d/ab\n-rwxrwxrwx   1 0        0               0 Sep  5  1979 empty\n-rwxrwxrwx   1 0        0               2 Sep  5  1979 even\nlrwxrwxrwx   1 0        0               4 Sep  5  1979 sym -> d/ab\nlrwxrwxrwx   1 0        0               5 Sep  5  1979 oddlink -> empty\n-rwxrwxrwx   2 0        0               3 Sep  5  1979 hard\n",
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: archive header has reverse byte-order\n"
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "drwxrwxrwx  2 0      0           0 wrz 05  1979 d\r\n-rwxrwxrwx  2 0      0           3 wrz 05  1979 d/ab\r\n-rwxrwxrwx  1 0      0           0 wrz 05  1979 empty\r\n-rwxrwxrwx  1 0      0           2 wrz 05  1979 even\r\nlrwxrwxrwx  1 0      0           4 wrz 05  1979 sym -> d/ab\r\nlrwxrwxrwx  1 0      0           5 wrz 05  1979 oddlink -> empty\r\n-rwxrwxrwx  2 0      0           3 wrz 05  1979 hard link to d/ab\r\n",
+        "stderr": ""
+      }
+    },
+    "fixtures/gnu-bin-le-wide.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "-rwxrwxrwx   1 0        0           65539 Sep  5  1979 wide\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "-rwxrwxrwx  1 0      0       65539 wrz 05  1979 wide\r\n",
+        "stderr": ""
+      }
+    },
+    "fixtures/gnu-bin-le.cpio": {
+      "gnu_cpio": {
+        "exit": 0,
+        "stdout": "drwxrwxrwx   2 0        0               0 Sep  5  1979 d\n-rwxrwxrwx   2 0        0               3 Sep  5  1979 d/ab\n-rwxrwxrwx   1 0        0               0 Sep  5  1979 empty\n-rwxrwxrwx   1 0        0               2 Sep  5  1979 even\nlrwxrwxrwx   1 0        0               4 Sep  5  1979 sym -> d/ab\nlrwxrwxrwx   1 0        0               5 Sep  5  1979 oddlink -> empty\n-rwxrwxrwx   2 0        0               3 Sep  5  1979 hard\n",
+        "stderr": ""
+      },
+      "windows_bsdtar": {
+        "exit": 0,
+        "stdout": "drwxrwxrwx  2 0      0           0 wrz 05  1979 d\r\n-rwxrwxrwx  2 0      0           3 wrz 05  1979 d/ab\r\n-rwxrwxrwx  1 0      0           0 wrz 05  1979 empty\r\n-rwxrwxrwx  1 0      0           2 wrz 05  1979 even\r\nlrwxrwxrwx  1 0      0           4 wrz 05  1979 sym -> d/ab\r\nlrwxrwxrwx  1 0      0           5 wrz 05  1979 oddlink -> empty\r\n-rwxrwxrwx  2 0      0           3 wrz 05  1979 hard link to d/ab\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  "extraction": {
+    "gnu_cpio": {
+      "controls/hardlink-conflicting-payloads.cpio": {
+        "entries": {
+          "first": {
+            "hex": "414243",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "414243",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "first",
+            "last"
+          ]
+        ],
+        "stderr": ""
+      },
+      "controls/hardlink-same-inode-other-device.cpio": {
+        "entries": {
+          "first": {
+            "hex": "414243",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "controls/hardlink-same-inode-single-link.cpio": {
+        "entries": {
+          "first": {
+            "hex": "414243",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "controls/hardlink-zero-body-first.cpio": {
+        "entries": {
+          "first": {
+            "hex": "",
+            "length": 0,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "",
+            "length": 0,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "first",
+            "last"
+          ]
+        ],
+        "stderr": ""
+      },
+      "controls/hardlink-zero-body-last.cpio": {
+        "entries": {
+          "first": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "first",
+            "last"
+          ]
+        ],
+        "stderr": ""
+      },
+      "controls/mtime-upper-bit-be.cpio": {
+        "entries": {
+          "ab": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 4294967295,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: archive header has reverse byte-order\n"
+      },
+      "controls/mtime-upper-bit-le.cpio": {
+        "entries": {
+          "ab": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 2147483648,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "controls/symlink-embedded-nul.cpio": {
+        "entries": {
+          "ab": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "s": {
+            "target": "ab",
+            "type": "symbolic link"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "fixtures/gnu-bin-be-wide.cpio": {
+        "entries": {
+          "wide": {
+            "length": 65539,
+            "mtime": 305419896,
+            "sha256": "72c4633e2adc884c3965eddd157448bc0fdab0514e4acd06953c922bbdd596b3",
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: archive header has reverse byte-order\n"
+      },
+      "fixtures/gnu-bin-be.cpio": {
+        "entries": {
+          "d": {
+            "type": "directory"
+          },
+          "d/ab": {
+            "hex": "410042",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "empty": {
+            "hex": "",
+            "length": 0,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "even": {
+            "hex": "4546",
+            "length": 2,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "hard": {
+            "hex": "410042",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "oddlink": {
+            "target": "empty",
+            "type": "symbolic link"
+          },
+          "sym": {
+            "target": "d/ab",
+            "type": "symbolic link"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "d/ab",
+            "hard"
+          ]
+        ],
+        "stderr": "/mnt/d/Dev/Scratch/OfficeIMO-binary-cpio-spec/oracles/gnu/usr/bin/cpio: warning: archive header has reverse byte-order\n"
+      },
+      "fixtures/gnu-bin-le-wide.cpio": {
+        "entries": {
+          "wide": {
+            "length": 65539,
+            "mtime": 305419896,
+            "sha256": "72c4633e2adc884c3965eddd157448bc0fdab0514e4acd06953c922bbdd596b3",
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "fixtures/gnu-bin-le.cpio": {
+        "entries": {
+          "d": {
+            "type": "directory"
+          },
+          "d/ab": {
+            "hex": "410042",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "empty": {
+            "hex": "",
+            "length": 0,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "even": {
+            "hex": "4546",
+            "length": 2,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "hard": {
+            "hex": "410042",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "oddlink": {
+            "target": "empty",
+            "type": "symbolic link"
+          },
+          "sym": {
+            "target": "d/ab",
+            "type": "symbolic link"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "d/ab",
+            "hard"
+          ]
+        ],
+        "stderr": ""
+      }
+    },
+    "linux_bsdtar": {
+      "controls/hardlink-conflicting-payloads.cpio": {
+        "entries": {
+          "first": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "first",
+            "last"
+          ]
+        ],
+        "stderr": ""
+      },
+      "controls/hardlink-same-inode-other-device.cpio": {
+        "entries": {
+          "first": {
+            "hex": "414243",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "controls/hardlink-same-inode-single-link.cpio": {
+        "entries": {
+          "first": {
+            "hex": "414243",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "controls/hardlink-zero-body-first.cpio": {
+        "entries": {
+          "first": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "first",
+            "last"
+          ]
+        ],
+        "stderr": ""
+      },
+      "controls/hardlink-zero-body-last.cpio": {
+        "entries": {
+          "first": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "last": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "first",
+            "last"
+          ]
+        ],
+        "stderr": ""
+      },
+      "controls/mtime-upper-bit-be.cpio": {
+        "entries": {
+          "ab": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 4294967295,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "controls/mtime-upper-bit-le.cpio": {
+        "entries": {
+          "ab": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 2147483648,
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "controls/symlink-embedded-nul.cpio": {
+        "entries": {
+          "ab": {
+            "hex": "58595a",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "s": {
+            "target": "ab",
+            "type": "symbolic link"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "fixtures/gnu-bin-be-wide.cpio": {
+        "entries": {
+          "wide": {
+            "length": 65539,
+            "mtime": 305419896,
+            "sha256": "72c4633e2adc884c3965eddd157448bc0fdab0514e4acd06953c922bbdd596b3",
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "fixtures/gnu-bin-be.cpio": {
+        "entries": {
+          "d": {
+            "type": "directory"
+          },
+          "d/ab": {
+            "hex": "410042",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "empty": {
+            "hex": "",
+            "length": 0,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "even": {
+            "hex": "4546",
+            "length": 2,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "hard": {
+            "hex": "410042",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "oddlink": {
+            "target": "empty",
+            "type": "symbolic link"
+          },
+          "sym": {
+            "target": "d/ab",
+            "type": "symbolic link"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "d/ab",
+            "hard"
+          ]
+        ],
+        "stderr": ""
+      },
+      "fixtures/gnu-bin-le-wide.cpio": {
+        "entries": {
+          "wide": {
+            "length": 65539,
+            "mtime": 305419896,
+            "sha256": "72c4633e2adc884c3965eddd157448bc0fdab0514e4acd06953c922bbdd596b3",
+            "type": "regular file"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [],
+        "stderr": ""
+      },
+      "fixtures/gnu-bin-le.cpio": {
+        "entries": {
+          "d": {
+            "type": "directory"
+          },
+          "d/ab": {
+            "hex": "410042",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "empty": {
+            "hex": "",
+            "length": 0,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "even": {
+            "hex": "4546",
+            "length": 2,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "hard": {
+            "hex": "410042",
+            "length": 3,
+            "mtime": 305419896,
+            "type": "regular file"
+          },
+          "oddlink": {
+            "target": "empty",
+            "type": "symbolic link"
+          },
+          "sym": {
+            "target": "d/ab",
+            "type": "symbolic link"
+          }
+        },
+        "exit": 0,
+        "hardlink_groups": [
+          [
+            "d/ab",
+            "hard"
+          ]
+        ],
+        "stderr": ""
+      }
+    }
+  }
+}
