@@ -9,7 +9,7 @@ internal static class YamlPath {
     public static YamlNode? Select(YamlDocument document, string path) {
         if (path is null) throw new ArgumentNullException(nameof(path));
         IReadOnlyList<YamlDocumentPart> parts = document.Documents;
-        if (parts.Count > 1 && path.Length > 1 && path[0] == '$' && path[1] == '[') {
+        if (StartsWithDocumentIndex(path, parts.Count)) {
             int i = 2;
             long index = ReadIndex(path, ref i);
             YamlNode? root = index < parts.Count ? parts[(int)index].Root : null;
@@ -69,17 +69,21 @@ internal static class YamlPath {
         public long Index { get; }
     }
 
-    /// <summary>Parses a path into its document index (-1 for none) and steps, with the grammar <see cref="Select(YamlNode?, string, int)"/> reads.</summary>
-    private static List<Step> Parse(string path, out long document) {
+    /// <summary>Only a rooted numeric index in a multi-document stream selects a document part.</summary>
+    private static bool StartsWithDocumentIndex(string path, int documentCount) =>
+        documentCount > 1 && path.Length > 2 && path[0] == '$' && path[1] == '[' && path[2] is >= '0' and <= '9';
+
+    /// <summary>Parses a path into its document index (-1 for none) and steps, with the grammar <see cref="Select(YamlDocument, string)"/> reads.</summary>
+    private static List<Step> Parse(YamlDocument document, string path, out long documentIndex) {
         if (path is null) throw new ArgumentNullException(nameof(path));
         var steps = new List<Step>();
-        document = -1;
+        documentIndex = -1;
         int i = 0;
         if (i < path.Length && path[i] == '$') {
             i++;
-            if (path.Length > 2 && path[1] == '[' && path[2] >= '0' && path[2] <= '9') {
+            if (StartsWithDocumentIndex(path, document.Documents.Count)) {
                 i = 2;
-                document = ReadIndex(path, ref i);
+                documentIndex = ReadIndex(path, ref i);
             }
         } else if (i < path.Length && path[i] != '.' && path[i] != '[') {
             steps.Add(new Step(ReadName(path, ref i)));
@@ -106,7 +110,7 @@ internal static class YamlPath {
     }
 
     public static YamlNode Set(YamlDocument document, string path, YamlNode value) {
-        List<Step> steps = Parse(path, out long index);
+        List<Step> steps = Parse(document, path, out long index);
         if (steps.Count == 0) {
             YamlDocumentPart? part = PartFor(document, index, create: true, null);
             if (part is null) return document.AddDocument(value).Root;
@@ -118,7 +122,7 @@ internal static class YamlPath {
     }
 
     public static YamlNode Add(YamlDocument document, string path, YamlNode value) {
-        List<Step> steps = Parse(path, out long index);
+        List<Step> steps = Parse(document, path, out long index);
         YamlNode target = steps.Count == 0
             ? (PartFor(document, index, create: true, new YamlSequence()) ?? document.AddDocument(new YamlSequence())).Root
             : Walk(document, path, steps, index, steps.Count, create: true, lastIsSequence: true)!;
@@ -127,7 +131,7 @@ internal static class YamlPath {
     }
 
     public static bool Remove(YamlDocument document, string path) {
-        List<Step> steps = Parse(path, out long index);
+        List<Step> steps = Parse(document, path, out long index);
         if (steps.Count == 0) throw new ArgumentException("A path to a document root cannot be removed; set the root instead.", nameof(path));
         YamlNode? parent = Walk(document, path, steps, index, steps.Count - 1, create: false);
         if (parent is null) return false;
@@ -162,8 +166,9 @@ internal static class YamlPath {
     }
 
     /// <summary>
-    /// Follows <paramref name="count"/> steps from a document root. With <paramref name="create"/>, missing keys get new
-    /// mappings (or a sequence when the next step is an index) and an index equal to a sequence's count appends.
+    /// Follows <paramref name="count"/> steps to an edit location, through local entries and explicit aliases.
+    /// With <paramref name="create"/>, missing or inherited keys get new mappings or sequences, and an index equal
+    /// to a sequence's count appends.
     /// </summary>
     private static YamlNode? Walk(YamlDocument document, string path, List<Step> steps, long documentIndex, int count, bool create, bool lastIsSequence = false) {
         YamlDocumentPart? part = PartFor(document, documentIndex, create, create ? NewContainer(steps[0]) : null);
@@ -183,11 +188,8 @@ internal static class YamlPath {
                     if (!create) return null;
                     throw new InvalidOperationException("The path '" + path + "' has a key step where " + Describe(node) + " is.");
                 }
-                // Own scalar keys first, then keys merges provide (reading only), then collection keys, as Select finds them.
-                int own = mapping.IndexOf(step.Key);
+                int own = OwnIndex(mapping, step.Key);
                 next = own >= 0 ? mapping.EntryAt(own).Value : null;
-                if (next is null && !create && mapping.TryGetValue(step.Key, out YamlNode? merged)) next = merged;
-                if (next is null && (own = mapping.IndexOfCollectionKey(step.Key)) >= 0) next = mapping.EntryAt(own).Value;
                 if (next is null || (create && next is YamlScalar && next.IsNull && s + 1 < steps.Count)) {
                     if (!create) return null;
                     next = mapping.Set(step.Key, ContainerFor(steps, s + 1, lastIsSequence));
@@ -223,7 +225,7 @@ internal static class YamlPath {
         if (resolved is YamlScalar) throw ThroughScalar(path, parent);
         if (step.Key is not null) {
             if (resolved is not YamlMapping mapping) throw new InvalidOperationException("The path '" + path + "' has a key step where " + Describe(parent) + " is.");
-            int own = mapping.IndexOf(step.Key) >= 0 ? -1 : mapping.IndexOfCollectionKey(step.Key);
+            int own = OwnIndex(mapping, step.Key);
             return own >= 0 ? YamlEdit.ReplaceValue(mapping, own, value) : mapping.Set(step.Key, value);
         }
         if (resolved is not YamlSequence sequence) throw new InvalidOperationException("The path '" + path + "' has an index step where " + Describe(parent) + " is.");
@@ -288,7 +290,7 @@ internal static class YamlPath {
     public static string AppendIndex(string path, int index) => path + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
 
     private static bool IsName(string text) {
-        if (text.Length == 0 || text[0] == '$') return false;
+        if (text.Length == 0 || text[0] == '$' || text == "*") return false;
         foreach (char c in text) {
             if (c == '.' || c == '[' || c == ']' || c == '"' || c == '\\' || char.IsWhiteSpace(c) || char.IsControl(c)) return false;
         }
@@ -320,10 +322,15 @@ internal static class YamlPath {
         return index >= 0 ? mapping.EntryAt(index).Value : null;
     }
 
-    /// <summary>The mapping's own entry a key step names: a scalar key by its text, otherwise a collection key by its YAML text.</summary>
+    /// <summary>
+    /// Finds the local entry the path addresses. A merged scalar key takes precedence over a local collection key
+    /// with the same spelling, so the caller can add a local override or leave the inherited entry alone.
+    /// </summary>
     private static int OwnIndex(YamlMapping mapping, string key) {
         int index = mapping.IndexOf(key);
-        return index >= 0 ? index : mapping.IndexOfCollectionKey(key);
+        if (index >= 0) return index;
+        index = mapping.IndexOfCollectionKey(key);
+        return index >= 0 && mapping.ContainsKey(key) ? -1 : index;
     }
 
     private static string ReadName(string path, ref int i) {

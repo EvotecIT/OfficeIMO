@@ -630,7 +630,7 @@ namespace OfficeIMO.Excel {
                 .ToList();
             var customXmlDetails = DescribeParts(allParts, part =>
                 part.Uri.OriginalString.IndexOf("/customXml/", StringComparison.OrdinalIgnoreCase) >= 0
-                && !IsCombinedPivotInteractionMetadataPart(part));
+                && !IsCombinedPivotInteractionMetadataPart(ExcelPartRef.FromSdk(part)));
             var embeddedPackageDetails = DescribePartsByUri(allParts, "/embeddings/");
             var signatureDetails = DescribePartsByUriOrContentType(allParts, "signature")
                 .Concat(DescribePartsByUriOrContentType(allParts, "xmlsignatures"))

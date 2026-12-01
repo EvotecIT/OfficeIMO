@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>Creates native offline <c>.onetoc2</c> table-of-contents files.</summary>
@@ -19,8 +21,6 @@ public static class OneNoteTableOfContentsWriter {
         ArgumentNullException.ThrowIfNull(path);
         byte[] data = Write(notebook, options);
         string fullPath = Path.GetFullPath(path);
-        string? directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-        File.WriteAllBytes(fullPath, data);
+        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length));
     }
 }

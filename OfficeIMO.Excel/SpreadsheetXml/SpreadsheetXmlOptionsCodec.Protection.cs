@@ -1,6 +1,4 @@
 using System.Xml.Linq;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
@@ -14,18 +12,18 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         ["AllowSort"] = "sort", ["AllowUsePivotTables"] = "pivotTables"
     };
 
-    private static void ReadProtection(XElement worksheetSource, XElement source, Worksheet worksheet) {
+    private static void ReadProtection(XElement worksheetSource, XElement source, OfficeXmlNode worksheet) {
         if (worksheetSource.Attribute(Ss + "Protected") is not XAttribute protect || !SpreadsheetXmlGeometry.Flag(protect.Value)) return;
-        var value = new SheetProtection { Sheet = true,
-            Objects = source.Element(X + "ProtectObjects") is XElement objects && SpreadsheetXmlGeometry.Flag(objects.Value),
-            Scenarios = source.Element(X + "ProtectScenarios") is XElement scenarios && SpreadsheetXmlGeometry.Flag(scenarios.Value) };
-        foreach (var permission in ProtectionPermissions)
-            value.SetAttribute(new OpenXmlAttribute(permission.Value, "", source.Element(X + permission.Key) != null ? "0" : "1"));
         string? selection = source.Element(X + "EnableSelection")?.Value;
         if (selection is not null and not "UnlockedCells" and not "NoSelection") throw new InvalidDataException("Invalid worksheet selection permission.");
-        value.SelectLockedCells = selection is "UnlockedCells" or "NoSelection";
-        value.SelectUnlockedCells = selection == "NoSelection";
-        worksheet.AddChild(value, true);
+        OfficeXmlNode value = WorksheetChild(worksheet, "sheetProtection");
+        value.SetBooleanAttribute("sheet", true);
+        value.SetBooleanAttribute("objects", source.Element(X + "ProtectObjects") is XElement objects && SpreadsheetXmlGeometry.Flag(objects.Value));
+        value.SetBooleanAttribute("scenarios", source.Element(X + "ProtectScenarios") is XElement scenarios && SpreadsheetXmlGeometry.Flag(scenarios.Value));
+        foreach (var permission in ProtectionPermissions)
+            value.SetAttribute(permission.Value, source.Element(X + permission.Key) != null ? "0" : "1");
+        value.SetBooleanAttribute("selectLockedCells", selection is "UnlockedCells" or "NoSelection");
+        value.SetBooleanAttribute("selectUnlockedCells", selection == "NoSelection");
     }
 
     private static void WriteProtection(XElement target, OfficeXmlNode protection, SpreadsheetXmlContext context) {
@@ -61,7 +59,8 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         }
         foreach (OfficeXmlNode view in worksheet.Child(Ns, "sheetViews").Children(Ns, "sheetView")) {
             foreach (OfficeXmlNode child in view.Children())
-                if (!child.Is(Ns, "pane")) context.Omitted("sheetView/" + child.LocalName);
+                if (!child.Is(Ns, "pane") && !ExcelSheet.IsNeutralSheetSelection(child))
+                    context.Omitted("sheetView/" + child.LocalName);
         }
     }
 }

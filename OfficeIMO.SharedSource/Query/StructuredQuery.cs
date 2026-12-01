@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Json;
 
 namespace OfficeIMO.Query;
 
@@ -20,22 +22,59 @@ internal enum QueryScalarKind : byte {
 
 /// <summary>A scalar value as filters compare it.</summary>
 internal readonly struct QueryScalar {
-    private QueryScalar(QueryScalarKind kind, bool boolean, double number, string? text) {
+    private readonly JsonExactNumber? _exactNumber;
+    private readonly double _specialNumber;
+
+    private QueryScalar(QueryScalarKind kind, bool boolean = false, JsonExactNumber? exactNumber = null, double specialNumber = 0, string? text = null) {
         Kind = kind;
         Boolean = boolean;
-        Number = number;
+        _exactNumber = exactNumber;
+        _specialNumber = specialNumber;
         Text = text;
     }
 
     public QueryScalarKind Kind { get; }
     public bool Boolean { get; }
-    public double Number { get; }
     public string? Text { get; }
 
-    public static QueryScalar Null => new QueryScalar(QueryScalarKind.Null, false, 0, null);
-    public static QueryScalar FromBoolean(bool value) => new QueryScalar(QueryScalarKind.Boolean, value, 0, null);
-    public static QueryScalar FromNumber(double value) => new QueryScalar(QueryScalarKind.Number, false, value, null);
-    public static QueryScalar FromString(string value) => new QueryScalar(QueryScalarKind.String, false, 0, value);
+    public static QueryScalar Null => new QueryScalar(QueryScalarKind.Null);
+    public static QueryScalar FromBoolean(bool value) => new QueryScalar(QueryScalarKind.Boolean, boolean: value);
+    public static QueryScalar FromString(string value) => new QueryScalar(QueryScalarKind.String, text: value);
+
+    public static QueryScalar FromNumber(long value) => FromExactNumber(JsonExactNumber.FromInt64(value));
+
+    public static QueryScalar FromNumber(double value) {
+        // Use the decimal that round-trips the model's float, so an ordinary spelling such as 0.1 still matches.
+        if (double.IsInfinity(value) || double.IsNaN(value)) return new QueryScalar(QueryScalarKind.Number, specialNumber: value);
+        JsonExactNumber.TryParse(OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture), out JsonExactNumber exact);
+        return FromExactNumber(exact);
+    }
+
+    public static QueryScalar FromNumber(JsonData value) => value.HasExact ? FromExactNumber(value.Exact) : FromNumber(value.DoubleValue);
+
+    public static bool TryParseNumber(string text, out QueryScalar value) {
+        if (JsonExactNumber.TryParse(text, out JsonExactNumber exact)) {
+            value = FromExactNumber(exact);
+            return true;
+        }
+        value = default;
+        return false;
+    }
+
+    public static QueryScalar FromExactNumber(JsonExactNumber value) => new QueryScalar(QueryScalarKind.Number, exactNumber: value);
+
+    public bool NumberEquals(QueryScalar other) =>
+        CompareNumber(other) == 0 || (double.IsNaN(_specialNumber) && double.IsNaN(other._specialNumber));
+
+    public int? CompareNumber(QueryScalar other) {
+        if (double.IsNaN(_specialNumber) || double.IsNaN(other._specialNumber)) return null;
+        if (_exactNumber is { } exact) {
+            if (other._exactNumber is { } otherExact) return JsonExactNumber.Compare(exact, otherExact);
+            return double.IsPositiveInfinity(other._specialNumber) ? -1 : 1;
+        }
+        if (other._exactNumber.HasValue) return double.IsPositiveInfinity(_specialNumber) ? 1 : -1;
+        return _specialNumber.CompareTo(other._specialNumber);
+    }
 }
 
 /// <summary>A child of a node: a mapping value with its key text, or a sequence item with its index.</summary>
@@ -392,8 +431,8 @@ internal sealed class StructuredQuery {
             int start = _i;
             _i++;
             while (_i < text.Length && (char.IsDigit(text[_i]) || text[_i] == '.' || text[_i] == 'e' || text[_i] == 'E' || ((text[_i] == '+' || text[_i] == '-') && (text[_i - 1] == 'e' || text[_i - 1] == 'E')))) _i++;
-            if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text.Substring(start, _i - start), NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) throw Malformed(start, "the number is not valid");
-            return QueryOperand.FromScalar(QueryScalar.FromNumber(number));
+            if (!QueryScalar.TryParseNumber(text.Substring(start, _i - start), out QueryScalar number)) throw Malformed(start, "the number is not valid");
+            return QueryOperand.FromScalar(number);
         }
         if (TryWord("true")) return QueryOperand.FromScalar(QueryScalar.FromBoolean(true));
         if (TryWord("false")) return QueryOperand.FromScalar(QueryScalar.FromBoolean(false));
@@ -573,7 +612,7 @@ internal sealed class QueryExpression {
         return a.Kind switch {
             QueryScalarKind.Null => true,
             QueryScalarKind.Boolean => a.Boolean == b.Boolean,
-            QueryScalarKind.Number => a.Number.Equals(b.Number),
+            QueryScalarKind.Number => a.NumberEquals(b),
             _ => string.Equals(a.Text, b.Text, StringComparison.Ordinal)
         };
     }
@@ -582,10 +621,7 @@ internal sealed class QueryExpression {
     private static int? Compare(Value left, Value right) {
         if (!left.Found || !right.Found || !left.IsScalar || !right.IsScalar) return null;
         QueryScalar a = left.Scalar, b = right.Scalar;
-        if (a.Kind == QueryScalarKind.Number && b.Kind == QueryScalarKind.Number) {
-            if (double.IsNaN(a.Number) || double.IsNaN(b.Number)) return null;
-            return a.Number.CompareTo(b.Number);
-        }
+        if (a.Kind == QueryScalarKind.Number && b.Kind == QueryScalarKind.Number) return a.CompareNumber(b);
         if (a.Kind == QueryScalarKind.String && b.Kind == QueryScalarKind.String) return string.CompareOrdinal(a.Text, b.Text);
         return null;
     }

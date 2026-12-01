@@ -1,5 +1,4 @@
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -64,19 +63,16 @@ namespace OfficeIMO.Excel {
                 return bytes;
             }
 
-            SpreadsheetDocumentType originalType = _spreadSheetDocument.DocumentType;
+            ExcelDocumentType originalType = ReadOpenDocumentType();
             bool containsMacroContent = HasMacros
-                || originalType == SpreadsheetDocumentType.MacroEnabledWorkbook
-                || originalType == SpreadsheetDocumentType.MacroEnabledTemplate;
+                || originalType == ExcelDocumentType.MacroEnabledWorkbook
+                || originalType == ExcelDocumentType.MacroEnabledTemplate;
             EnsureMacroCompatibleCopy(containsMacroContent, filePath);
             try {
                 AlignSpreadsheetDocumentTypeWithFilePath(filePath);
                 return ToBytes(format, options);
             } finally {
-                if (_spreadSheetDocument.DocumentType != originalType) {
-                    ChangeSpreadsheetDocumentType(originalType);
-                    MarkPackageDirty();
-                }
+                RestoreOpenDocumentType(originalType);
             }
         }
     }

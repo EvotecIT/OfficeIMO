@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.Utilities;
@@ -40,7 +40,6 @@ namespace OfficeIMO.Excel {
 
             cancellationToken.ThrowIfCancellationRequested();
             FileStream? packageStream = null;
-            SpreadsheetDocument? package = null;
             try {
                 packageStream = OfficeTemporaryFile.Create(
                     "OfficeIMO.Excel-Edit-",
@@ -60,38 +59,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 packageStream.Position = 0;
-                OpenSettings effectiveOpenSettings = CreateOpenSettings(resolved.OpenSettings);
-                bool normalized = ExcelPackageUtilities.NormalizeContentTypes(
-                    packageStream,
-                    leaveOpen: true,
-                    maxCharactersInPart: effectiveOpenSettings.MaxCharactersInPart);
-                cancellationToken.ThrowIfCancellationRequested();
-                packageStream.Position = 0;
-                bool readOnly = resolved.AccessMode == DocumentAccessMode.ReadOnly;
-                package = SpreadsheetDocument.Open(packageStream, !readOnly, effectiveOpenSettings);
-                cancellationToken.ThrowIfCancellationRequested();
-                ExcelDocument document = CreateDocument(
-                    package,
-                    filePath,
-                    packageStream: null,
-                    sourceStream: null,
-                    copyPackageToSourceOnDispose: false,
-                    leaveSourceStreamOpen: true,
-                    copyPackageToFilePathOnDispose: false,
-                    ownedOpenStream: packageStream,
-                    packageContentTypesKnownNormalized: normalized,
-                    unchangedPackageBytes: null,
-                    persistenceMode: resolved.PersistenceMode);
-                document._sourceMaxCharactersInPart = effectiveOpenSettings.MaxCharactersInPart;
-                document._usesFileBackedPackage = true;
-                document._readSnapshotAllowed = effectiveOpenSettings.MaxCharactersInPart == 0
-                    && effectiveOpenSettings.MarkupCompatibilityProcessSettings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess;
-                cancellationToken.ThrowIfCancellationRequested();
-                package = null;
+                ExcelDocument document = OpenMaterializedFileBackedPackage(packageStream, filePath, resolved, cancellationToken);
                 packageStream = null;
                 return document;
             } catch {
-                package?.Dispose();
                 packageStream?.Dispose();
                 throw;
             }
@@ -139,7 +110,7 @@ namespace OfficeIMO.Excel {
 
             cancellationToken.ThrowIfCancellationRequested();
             PrepareWorkbookForSave(options);
-            var carriageReturnParts = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
+            var carriageReturnParts = CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this));
             var worksheetGrids = CollectLoadedWorksheetGrids();
             PackagePropertiesSnapshot properties = PackagePropertiesSnapshot.Capture(this);
             long temporaryLimit = ResolveFileBackedTemporaryPackageLimit(options);
@@ -153,8 +124,8 @@ namespace OfficeIMO.Excel {
                     stagedFile,
                     temporaryLimit,
                     leaveOpen: true,
-                    cancellationToken))
-                using (_spreadSheetDocument.Clone(bounded)) {
+                    cancellationToken)) {
+                    CopyMaterializedPackage(bounded);
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();

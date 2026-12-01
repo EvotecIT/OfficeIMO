@@ -462,7 +462,7 @@ namespace OfficeIMO.Excel {
                 if (richRun.Color.HasValue) properties.Append(ExcelColor.ToSpreadsheetColor(richRun.Color.Value, _excelDocument.ColorTheme));
                 if (!string.IsNullOrWhiteSpace(richRun.FontFamily)) properties.Append(new RunFont { Val = richRun.FontFamily });
                 if (richRun.FontSize.HasValue) properties.Append(new FontSize { Val = richRun.FontSize.Value.ToPoints() });
-                ExcelRichTextRun.AppendFontMetadata(properties, richRun);
+                ExcelRichTextRun.AppendFontMetadata(OfficeXmlNode.FromSdk(properties), richRun);
                 if (properties.HasChildren) {
                     run.Append(properties);
                 }

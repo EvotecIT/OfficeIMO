@@ -57,6 +57,27 @@ Describe 'Notebook command workflows' {
         $saved.cells[1].source | Should -Be '# Review notes'
     }
 
+    It 'honors strict open and explicit archival save through the notebook commands' {
+        $path = Join-Path $TestDrive 'historical.ipynb'
+        $destination = Join-Path $TestDrive 'archived.ipynb'
+        [IO.File]::WriteAllText($path, '{"nbformat":4,"nbformat_minor":5,"metadata":"legacy metadata","cells":[]}')
+        [IO.File]::WriteAllText($destination, 'Existing destination')
+        { Open-OfficeNotebook -LiteralPath $path -LoadOptions @{ RequireValidStructure = $true } -ErrorAction Stop } |
+            Should -Throw
+
+        $notebook = Open-OfficeNotebook -LiteralPath $path
+        try {
+            { $notebook | Save-OfficeNotebook -Path $destination -AllowLoss -ErrorAction Stop } | Should -Throw
+            [IO.File]::ReadAllText($destination) | Should -Be 'Existing destination'
+
+            $notebook | Save-OfficeNotebook -Path $destination -PreserveMalformedSource -ErrorAction Stop
+            $archived = Get-Content -LiteralPath $destination -Raw | ConvertFrom-Json
+            $archived.metadata | Should -Be 'legacy metadata'
+        } finally {
+            $notebook | Close-OfficeNotebook
+        }
+    }
+
     It 'matches a caller-selected companion through the explicit Jupytext profile and reports a mismatched file' {
         $source = Join-Path $TestDrive 'paired.py'
         $companion = Join-Path $TestDrive 'saved.ipynb'

@@ -1,6 +1,5 @@
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -42,16 +41,16 @@ namespace OfficeIMO.Excel {
             byte[]? source = _packageBaselineBytes;
             if (source == null
                 || options?.DisableFastPackageWriter == true
-                || _spreadSheetDocument.DigitalSignatureOriginPart != null
-                || CollectLoadedCarriageReturnParts(WorkbookPartRoot).Count > 0) {
+                || HasMaterializedSignatureOrigin()
+                || HasLoadedCarriageReturnParts()) {
                 return null;
             }
 
             // Writing the package only to read its parts back here compresses every part, so that waits for a stream
             // that outlives this save.
             CommitPendingPartStreams();
-            ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
-            if (_packageStream != null || _usesFileBackedPackage) _spreadSheetDocument.Save();
+            CommitMaterializedPivotXml();
+            if (_packageStream != null || _usesFileBackedPackage) FlushMaterializedPackage();
             byte[]? package = ExcelPackageEntrySplicer.TryEdit(source, SpliceLivePackage);
             if (package == null) return null;
 
@@ -65,8 +64,9 @@ namespace OfficeIMO.Excel {
                 throw new InvalidOperationException("Signed extended properties take the full save.");
             }
             var relationshipSets = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-            var parts = new Dictionary<string, OpenXmlPart>(StringComparer.OrdinalIgnoreCase);
-            CollectLiveRelationships(_spreadSheetDocument, string.Empty, relationshipSets, parts);
+            var parts = new Dictionary<string, ExcelPartRef>(StringComparer.OrdinalIgnoreCase);
+            CollectLiveRelationships(string.Empty, ReadPackageRootPartRelationships(), ReadPackageRootReferenceRelationships(),
+                HasPackageRootDataPartReferences(), relationshipSets, parts);
 
             KeyValuePair<string, byte[]> core = RewriteCoreProperties(splicer);
             var removedParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
 
             var buffer = new ExcelPartBuffer();
             try {
-                foreach (KeyValuePair<string, OpenXmlPart> pair in parts) {
+                foreach (KeyValuePair<string, ExcelPartRef> pair in parts) {
                     string name = pair.Key.TrimStart('/');
                     if (!splicer.Contains(name)) throw new InvalidDataException($"Part '{name}' is new.");
                     if (string.Equals(name, core.Key, StringComparison.OrdinalIgnoreCase)) continue;
@@ -109,17 +109,15 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Leaves a changed root in its part as well, so nothing that reads the live package sees it stale.</summary>
-        private static void SpliceLivePart(ExcelPackageEntrySplicer splicer, string name, OpenXmlPart part, ExcelPartBuffer buffer) {
-            bool serialized = part.IsRootElementLoaded && part.RootElement != null;
+        private static void SpliceLivePart(ExcelPackageEntrySplicer splicer, string name, ExcelPartRef part, ExcelPartBuffer buffer) {
+            bool serialized = part.IsRootLoaded && part.Root.Exists;
             buffer.Clear();
-            WorksheetPart? worksheet = part as WorksheetPart;
-            ExcelWorksheetGrid? grid = null;
-            if (worksheet != null && ExcelSheet.TryGetLoadedGrid(worksheet, out grid)) {
+            if (part.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)) {
                 ExcelSheet.WriteWorksheet(grid, buffer);
             } else if (serialized) {
-                part.RootElement!.Save(buffer);
+                WritePackagePartRoot(part, buffer);
             } else {
-                using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+                using Stream stream = part.OpenRead();
                 buffer.ReadFrom(stream);
             }
             if (splicer.Matches(name, buffer.Buffer, buffer.ContentLength)) return;
@@ -127,37 +125,34 @@ namespace OfficeIMO.Excel {
             Buffer.BlockCopy(buffer.Buffer, 0, content, 0, content.Length);
             splicer.Replace(name, content);
             if (serialized && grid == null) {
-                using (Stream target = part.GetStream(FileMode.Create, FileAccess.Write)) {
+                using (Stream target = part.OpenWrite()) {
                     target.Write(content, 0, content.Length);
                 }
             }
         }
 
         private static void CollectLiveRelationships(
-            OpenXmlPartContainer container,
             string owner,
+            IEnumerable<(string Id, ExcelPartRef Part)> childParts,
+            IEnumerable<(string Id, string Type, string Target, bool External)> references,
+            bool hasDataPartReferences,
             Dictionary<string, HashSet<string>> relationshipSets,
-            Dictionary<string, OpenXmlPart> parts) {
-            if (container.DataPartReferenceRelationships.Any()) throw new InvalidDataException("Data parts are outside the splice model.");
+            Dictionary<string, ExcelPartRef> parts) {
+            if (hasDataPartReferences) throw new InvalidDataException("Data parts are outside the splice model.");
             var relationships = new HashSet<string>(StringComparer.Ordinal);
             relationshipSets.Add(owner, relationships);
-            foreach (IdPartPair pair in container.Parts) {
-                OpenXmlPart part = pair.OpenXmlPart;
-                string path = part.Uri.OriginalString;
-                relationships.Add(pair.RelationshipId + "\n" + part.RelationshipType + "\n" + path);
-                if (parts.TryGetValue(path, out OpenXmlPart? known)) {
-                    if (!ReferenceEquals(known, part)) throw new InvalidDataException("Two parts share a name.");
+            foreach (var (id, part) in childParts) {
+                string path = part.Name;
+                relationships.Add(id + "\n" + part.RelationshipType + "\n" + path);
+                if (parts.TryGetValue(path, out ExcelPartRef known)) {
+                    if (known != part) throw new InvalidDataException("Two parts share a name.");
                     continue;
                 }
                 parts.Add(path, part);
-                CollectLiveRelationships(part, path, relationshipSets, parts);
+                CollectLiveRelationships(path, part.Parts, part.ReferenceRelationships(), part.HasDataPartReferences, relationshipSets, parts);
             }
-            foreach (ExternalRelationship relationship in container.ExternalRelationships) {
-                relationships.Add(relationship.Id + "\n" + relationship.RelationshipType + "\nexternal:" + relationship.Uri.OriginalString);
-            }
-            foreach (HyperlinkRelationship relationship in container.HyperlinkRelationships) {
-                relationships.Add(relationship.Id + "\n" + relationship.RelationshipType + "\n"
-                    + (relationship.IsExternal ? "external:" : string.Empty) + relationship.Uri.OriginalString);
+            foreach (var (id, type, target, external) in references) {
+                relationships.Add(id + "\n" + type + "\n" + (external ? "external:" : string.Empty) + target);
             }
         }
 
@@ -166,7 +161,7 @@ namespace OfficeIMO.Excel {
             string entry,
             string owner,
             HashSet<string> live,
-            Dictionary<string, OpenXmlPart> parts,
+            Dictionary<string, ExcelPartRef> parts,
             HashSet<string> removedParts,
             HashSet<string> sourceTargets) {
             XDocument document = LoadPackageXml(splicer.Read(entry));
@@ -195,7 +190,7 @@ namespace OfficeIMO.Excel {
 
         private static void ReconcileContentTypes(
             ExcelPackageEntrySplicer splicer,
-            Dictionary<string, OpenXmlPart> parts,
+            Dictionary<string, ExcelPartRef> parts,
             HashSet<string> removedParts) {
             XDocument document = LoadPackageXml(splicer.Read("[Content_Types].xml"));
             XElement root = document.Root ?? throw new InvalidDataException("Content types are empty.");
@@ -208,7 +203,7 @@ namespace OfficeIMO.Excel {
                 defaults[(string?)item.Attribute("Extension") ?? string.Empty] = (string?)item.Attribute("ContentType") ?? string.Empty;
             }
 
-            foreach (KeyValuePair<string, OpenXmlPart> pair in parts) {
+            foreach (KeyValuePair<string, ExcelPartRef> pair in parts) {
                 string extension = Path.GetExtension(pair.Key).TrimStart('.');
                 string? declared = overrides.TryGetValue(pair.Key, out XElement? item)
                     ? (string?)item.Attribute("ContentType")

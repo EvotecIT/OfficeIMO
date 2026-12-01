@@ -55,6 +55,25 @@ public sealed class ComicReaderTests {
     }
 
     [Fact]
+    public void CbtExportRestoresSparsePageBytesBeforePublishingCbz() {
+        using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "sparse-page.cbt"));
+        using var output = new MemoryStream();
+
+        var report = ComicWriter.ExportCbz(source, "sparse-page.cbt", output, failOnLoss: true);
+
+        Assert.Equal(1, report.ItemsWritten);
+        output.Position = 0;
+        using var exported = new ZipArchive(output, ZipArchiveMode.Read);
+        ZipArchiveEntry page = Assert.Single(exported.Entries);
+        Assert.Equal("page1.png", page.FullName);
+        Assert.Equal(16_465L, page.Length);
+        using Stream content = page.Open();
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        Assert.Equal("6C9022BD01290CB9BE7FBF00D93CC3405CF9E57F696285FA83EECA7BC3BCCC76",
+            BitConverter.ToString(sha256.ComputeHash(content)).Replace("-", ""));
+    }
+
+    [Fact]
     public void CbzOutputLimitLeavesTheCallerDestinationIntact() {
         using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.cbt"));
         using var output = new MemoryStream();

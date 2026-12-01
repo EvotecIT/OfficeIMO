@@ -3,6 +3,30 @@ using OfficeIMO.Archives.SevenZip;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveExtractor {
+    /// <summary>Extracts a bounded sequence of numeric 7z volumes starting with the .7z.001 path.</summary>
+    public static ArchiveExtractionResult ExtractSevenZipVolumes(string firstVolumePath, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        using Stream source = SevenZipVolumeStream.Open(firstVolumePath, cancellationToken);
+        return ExtractSevenZipVolumes(source, destinationDirectory, options, cancellationToken);
+    }
+
+    /// <summary>Extracts the supplied 7z parts in order from their current positions, leaving each part open.</summary>
+    public static ArchiveExtractionResult ExtractSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
+        ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
+        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        return ExtractSevenZipVolumes(source, destinationDirectory, options, cancellationToken);
+    }
+
+    private static ArchiveExtractionResult ExtractSevenZipVolumes(Stream source, string destinationDirectory,
+        ArchiveExtractionOptions? options, CancellationToken token) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+        var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+        token.ThrowIfCancellationRequested();
+        var output = ResolveDestination(destinationDirectory);
+        using Stream snapshot = ArchiveReader.Snapshot(source, limits, token);
+        return Extract(snapshot, output, limits, null, token, inputAdmitted: true, formatHint: ArchiveFormat.SevenZip);
+    }
+
     private static void ExtractSevenZip(Stream source, string staging, ArchiveLimits limits, List<ExtractedArchiveFile> files,
         ref long total, CancellationToken token) {
         long stagedBytes = total;

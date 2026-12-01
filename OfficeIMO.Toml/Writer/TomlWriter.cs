@@ -130,7 +130,9 @@ public sealed class TomlWriter : IDisposable {
     }
 
     /// <summary>Writes a date, time or date-time value.</summary>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is the default struct value.</exception>
     public void WriteDateTime(TomlDateTime value) {
+        if (!value.IsInitialized) throw new ArgumentException(TomlDateTime.UninitializedMessage, nameof(value));
         BeginValue();
         TomlFormatter.AppendDateTime(_buffer, value, 'T');
         EndValue();

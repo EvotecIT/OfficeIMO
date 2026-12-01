@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel;
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Office2010.Excel.SparklineTypeValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelSparklineType {
     /// <summary>Represents the Open XML value <c>line</c>.</summary>
     Line,
@@ -14,7 +14,7 @@ public enum ExcelSparklineType {
     Stacked,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.BorderStyleValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelBorderStyle {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -46,7 +46,7 @@ public enum ExcelBorderStyle {
     SlantDashDot,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.CellValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelCellValueType {
     /// <summary>Represents the Open XML value <c>b</c>.</summary>
     Boolean,
@@ -64,7 +64,7 @@ public enum ExcelCellValueType {
     Date,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelConditionalFormatType {
     /// <summary>Represents the Open XML value <c>expression</c>.</summary>
     Expression,
@@ -104,7 +104,7 @@ public enum ExcelConditionalFormatType {
     AboveAverage,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.ConditionalFormattingOperatorValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelConditionalFormattingOperator {
     /// <summary>Represents the Open XML value <c>lessThan</c>.</summary>
     LessThan,
@@ -132,7 +132,7 @@ public enum ExcelConditionalFormattingOperator {
     EndsWith,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.DataConsolidateFunctionValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelPivotDataFunction {
     /// <summary>Represents the Open XML value <c>average</c>.</summary>
     Average,
@@ -158,7 +158,7 @@ public enum ExcelPivotDataFunction {
     VarianceP,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.DataValidationErrorStyleValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelDataValidationErrorStyle {
     /// <summary>Represents the Open XML value <c>stop</c>.</summary>
     Stop,
@@ -168,7 +168,7 @@ public enum ExcelDataValidationErrorStyle {
     Information,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.DataValidationOperatorValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelDataValidationOperator {
     /// <summary>Represents the Open XML value <c>between</c>.</summary>
     Between,
@@ -188,7 +188,7 @@ public enum ExcelDataValidationOperator {
     GreaterThanOrEqual,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.FieldSortValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelPivotFieldSort {
     /// <summary>Represents the Open XML value <c>manual</c>.</summary>
     Manual,
@@ -198,7 +198,7 @@ public enum ExcelPivotFieldSort {
     Descending,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.GroupByValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelPivotGroupBy {
     /// <summary>Represents the Open XML value <c>range</c>.</summary>
     Range,
@@ -218,7 +218,7 @@ public enum ExcelPivotGroupBy {
     Years,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.HorizontalAlignmentValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelHorizontalAlignment {
     /// <summary>Represents the Open XML value <c>general</c>.</summary>
     General,
@@ -238,7 +238,7 @@ public enum ExcelHorizontalAlignment {
     Distributed,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.IconSetValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelIconSet {
     /// <summary>Represents the Open XML value <c>3Arrows</c>.</summary>
     ThreeArrows,
@@ -276,7 +276,7 @@ public enum ExcelIconSet {
     FiveQuarters,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.PivotFilterValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelPivotFilterType {
     /// <summary>Represents the Open XML value <c>unknown</c>.</summary>
     Unknown,
@@ -412,7 +412,7 @@ public enum ExcelPivotFilterType {
     December,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.PivotTableAxisValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelPivotTableAxis {
     /// <summary>Represents the Open XML value <c>axisRow</c>.</summary>
     AxisRow,
@@ -424,7 +424,7 @@ public enum ExcelPivotTableAxis {
     AxisValues,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.ShowDataAsValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelPivotShowDataAs {
     /// <summary>Represents the Open XML value <c>normal</c>.</summary>
     Normal,
@@ -446,7 +446,7 @@ public enum ExcelPivotShowDataAs {
     Index,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.TimePeriodValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelConditionalTimePeriod {
     /// <summary>Represents the Open XML value <c>today</c>.</summary>
     Today,
@@ -470,7 +470,7 @@ public enum ExcelConditionalTimePeriod {
     NextWeek,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.TotalsRowFunctionValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelTableTotalsFunction {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -494,7 +494,7 @@ public enum ExcelTableTotalsFunction {
     Custom,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.UnderlineValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelUnderlineStyle {
     /// <summary>Represents the Open XML value <c>single</c>.</summary>
     Single,
@@ -508,7 +508,7 @@ public enum ExcelUnderlineStyle {
     None,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentRunValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelVerticalTextAlignment {
     /// <summary>Represents the Open XML value <c>baseline</c>.</summary>
     Baseline,
@@ -518,7 +518,7 @@ public enum ExcelVerticalTextAlignment {
     Subscript,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentValues.</summary>
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelVerticalAlignment {
     /// <summary>Represents the Open XML value <c>top</c>.</summary>
     Top,
@@ -532,24 +532,12 @@ public enum ExcelVerticalAlignment {
     Distributed,
 }
 
-internal static class ExcelOpenXmlValueTypeExtensions {
+internal static partial class ExcelOpenXmlValueTypeExtensions {
     private static readonly string[] ExcelSparklineTypeTokens = {
         "line",
         "column",
         "stacked",
     };
-
-    internal static DocumentFormat.OpenXml.Office2010.Excel.SparklineTypeValues ToOpenXml(this ExcelSparklineType value) =>
-        new(GetToken(value, ExcelSparklineTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Office2010.Excel.SparklineTypeValues? ToOpenXml(this ExcelSparklineType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelSparklineType ToOfficeEnum(this DocumentFormat.OpenXml.Office2010.Excel.SparklineTypeValues value) =>
-        (ExcelSparklineType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelSparklineTypeTokens, nameof(ExcelSparklineType));
-
-    internal static ExcelSparklineType? ToOfficeEnum(this DocumentFormat.OpenXml.Office2010.Excel.SparklineTypeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelSparklineType value) {
         int index = Array.IndexOf(ExcelSparklineTypeTokens, token);
@@ -576,18 +564,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "slantDashDot",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.BorderStyleValues ToOpenXml(this ExcelBorderStyle value) =>
-        new(GetToken(value, ExcelBorderStyleTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.BorderStyleValues? ToOpenXml(this ExcelBorderStyle? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelBorderStyle ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.BorderStyleValues value) =>
-        (ExcelBorderStyle)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelBorderStyleTokens, nameof(ExcelBorderStyle));
-
-    internal static ExcelBorderStyle? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.BorderStyleValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelBorderStyle value) {
         int index = Array.IndexOf(ExcelBorderStyleTokens, token);
         value = index < 0 ? default : (ExcelBorderStyle)index;
@@ -605,18 +581,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "inlineStr",
         "d",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.CellValues ToOpenXml(this ExcelCellValueType value) =>
-        new(GetToken(value, ExcelCellValueTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.CellValues? ToOpenXml(this ExcelCellValueType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelCellValueType ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.CellValues value) =>
-        (ExcelCellValueType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelCellValueTypeTokens, nameof(ExcelCellValueType));
-
-    internal static ExcelCellValueType? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.CellValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelCellValueType value) {
         int index = Array.IndexOf(ExcelCellValueTypeTokens, token);
@@ -647,18 +611,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "aboveAverage",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatValues ToOpenXml(this ExcelConditionalFormatType value) =>
-        new(GetToken(value, ExcelConditionalFormatTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatValues? ToOpenXml(this ExcelConditionalFormatType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelConditionalFormatType ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatValues value) =>
-        (ExcelConditionalFormatType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelConditionalFormatTypeTokens, nameof(ExcelConditionalFormatType));
-
-    internal static ExcelConditionalFormatType? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelConditionalFormatType value) {
         int index = Array.IndexOf(ExcelConditionalFormatTypeTokens, token);
         value = index < 0 ? default : (ExcelConditionalFormatType)index;
@@ -682,18 +634,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "endsWith",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.ConditionalFormattingOperatorValues ToOpenXml(this ExcelConditionalFormattingOperator value) =>
-        new(GetToken(value, ExcelConditionalFormattingOperatorTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.ConditionalFormattingOperatorValues? ToOpenXml(this ExcelConditionalFormattingOperator? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelConditionalFormattingOperator ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.ConditionalFormattingOperatorValues value) =>
-        (ExcelConditionalFormattingOperator)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelConditionalFormattingOperatorTokens, nameof(ExcelConditionalFormattingOperator));
-
-    internal static ExcelConditionalFormattingOperator? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.ConditionalFormattingOperatorValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelConditionalFormattingOperator value) {
         int index = Array.IndexOf(ExcelConditionalFormattingOperatorTokens, token);
         value = index < 0 ? default : (ExcelConditionalFormattingOperator)index;
@@ -716,18 +656,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "varp",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.DataConsolidateFunctionValues ToOpenXml(this ExcelPivotDataFunction value) =>
-        new(GetToken(value, ExcelPivotDataFunctionTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.DataConsolidateFunctionValues? ToOpenXml(this ExcelPivotDataFunction? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelPivotDataFunction ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.DataConsolidateFunctionValues value) =>
-        (ExcelPivotDataFunction)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelPivotDataFunctionTokens, nameof(ExcelPivotDataFunction));
-
-    internal static ExcelPivotDataFunction? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.DataConsolidateFunctionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelPivotDataFunction value) {
         int index = Array.IndexOf(ExcelPivotDataFunctionTokens, token);
         value = index < 0 ? default : (ExcelPivotDataFunction)index;
@@ -741,18 +669,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "warning",
         "information",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.DataValidationErrorStyleValues ToOpenXml(this ExcelDataValidationErrorStyle value) =>
-        new(GetToken(value, ExcelDataValidationErrorStyleTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.DataValidationErrorStyleValues? ToOpenXml(this ExcelDataValidationErrorStyle? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelDataValidationErrorStyle ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.DataValidationErrorStyleValues value) =>
-        (ExcelDataValidationErrorStyle)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelDataValidationErrorStyleTokens, nameof(ExcelDataValidationErrorStyle));
-
-    internal static ExcelDataValidationErrorStyle? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.DataValidationErrorStyleValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelDataValidationErrorStyle value) {
         int index = Array.IndexOf(ExcelDataValidationErrorStyleTokens, token);
@@ -773,18 +689,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "greaterThanOrEqual",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.DataValidationOperatorValues ToOpenXml(this ExcelDataValidationOperator value) =>
-        new(GetToken(value, ExcelDataValidationOperatorTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.DataValidationOperatorValues? ToOpenXml(this ExcelDataValidationOperator? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelDataValidationOperator ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.DataValidationOperatorValues value) =>
-        (ExcelDataValidationOperator)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelDataValidationOperatorTokens, nameof(ExcelDataValidationOperator));
-
-    internal static ExcelDataValidationOperator? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.DataValidationOperatorValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelDataValidationOperator value) {
         int index = Array.IndexOf(ExcelDataValidationOperatorTokens, token);
         value = index < 0 ? default : (ExcelDataValidationOperator)index;
@@ -798,18 +702,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "ascending",
         "descending",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.FieldSortValues ToOpenXml(this ExcelPivotFieldSort value) =>
-        new(GetToken(value, ExcelPivotFieldSortTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.FieldSortValues? ToOpenXml(this ExcelPivotFieldSort? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelPivotFieldSort ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.FieldSortValues value) =>
-        (ExcelPivotFieldSort)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelPivotFieldSortTokens, nameof(ExcelPivotFieldSort));
-
-    internal static ExcelPivotFieldSort? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.FieldSortValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelPivotFieldSort value) {
         int index = Array.IndexOf(ExcelPivotFieldSortTokens, token);
@@ -830,18 +722,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "years",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.GroupByValues ToOpenXml(this ExcelPivotGroupBy value) =>
-        new(GetToken(value, ExcelPivotGroupByTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.GroupByValues? ToOpenXml(this ExcelPivotGroupBy? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelPivotGroupBy ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.GroupByValues value) =>
-        (ExcelPivotGroupBy)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelPivotGroupByTokens, nameof(ExcelPivotGroupBy));
-
-    internal static ExcelPivotGroupBy? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.GroupByValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelPivotGroupBy value) {
         int index = Array.IndexOf(ExcelPivotGroupByTokens, token);
         value = index < 0 ? default : (ExcelPivotGroupBy)index;
@@ -860,18 +740,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "centerContinuous",
         "distributed",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.HorizontalAlignmentValues ToOpenXml(this ExcelHorizontalAlignment value) =>
-        new(GetToken(value, ExcelHorizontalAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.HorizontalAlignmentValues? ToOpenXml(this ExcelHorizontalAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelHorizontalAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.HorizontalAlignmentValues value) =>
-        (ExcelHorizontalAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelHorizontalAlignmentTokens, nameof(ExcelHorizontalAlignment));
-
-    internal static ExcelHorizontalAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.HorizontalAlignmentValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelHorizontalAlignment value) {
         int index = Array.IndexOf(ExcelHorizontalAlignmentTokens, token);
@@ -900,18 +768,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "5Rating",
         "5Quarters",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.IconSetValues ToOpenXml(this ExcelIconSet value) =>
-        new(GetToken(value, ExcelIconSetTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.IconSetValues? ToOpenXml(this ExcelIconSet? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelIconSet ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.IconSetValues value) =>
-        (ExcelIconSet)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelIconSetTokens, nameof(ExcelIconSet));
-
-    internal static ExcelIconSet? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.IconSetValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelIconSet value) {
         int index = Array.IndexOf(ExcelIconSetTokens, token);
@@ -990,18 +846,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "M12",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.PivotFilterValues ToOpenXml(this ExcelPivotFilterType value) =>
-        new(GetToken(value, ExcelPivotFilterTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.PivotFilterValues? ToOpenXml(this ExcelPivotFilterType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelPivotFilterType ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.PivotFilterValues value) =>
-        (ExcelPivotFilterType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelPivotFilterTypeTokens, nameof(ExcelPivotFilterType));
-
-    internal static ExcelPivotFilterType? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.PivotFilterValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelPivotFilterType value) {
         int index = Array.IndexOf(ExcelPivotFilterTypeTokens, token);
         value = index < 0 ? default : (ExcelPivotFilterType)index;
@@ -1016,18 +860,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "axisPage",
         "axisValues",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.PivotTableAxisValues ToOpenXml(this ExcelPivotTableAxis value) =>
-        new(GetToken(value, ExcelPivotTableAxisTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.PivotTableAxisValues? ToOpenXml(this ExcelPivotTableAxis? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelPivotTableAxis ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.PivotTableAxisValues value) =>
-        (ExcelPivotTableAxis)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelPivotTableAxisTokens, nameof(ExcelPivotTableAxis));
-
-    internal static ExcelPivotTableAxis? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.PivotTableAxisValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelPivotTableAxis value) {
         int index = Array.IndexOf(ExcelPivotTableAxisTokens, token);
@@ -1048,18 +880,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "percentOfTotal",
         "index",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.ShowDataAsValues ToOpenXml(this ExcelPivotShowDataAs value) =>
-        new(GetToken(value, ExcelPivotShowDataAsTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.ShowDataAsValues? ToOpenXml(this ExcelPivotShowDataAs? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelPivotShowDataAs ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.ShowDataAsValues value) =>
-        (ExcelPivotShowDataAs)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelPivotShowDataAsTokens, nameof(ExcelPivotShowDataAs));
-
-    internal static ExcelPivotShowDataAs? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.ShowDataAsValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelPivotShowDataAs value) {
         int index = Array.IndexOf(ExcelPivotShowDataAsTokens, token);
@@ -1082,18 +902,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "nextWeek",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.TimePeriodValues ToOpenXml(this ExcelConditionalTimePeriod value) =>
-        new(GetToken(value, ExcelConditionalTimePeriodTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.TimePeriodValues? ToOpenXml(this ExcelConditionalTimePeriod? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelConditionalTimePeriod ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.TimePeriodValues value) =>
-        (ExcelConditionalTimePeriod)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelConditionalTimePeriodTokens, nameof(ExcelConditionalTimePeriod));
-
-    internal static ExcelConditionalTimePeriod? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.TimePeriodValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelConditionalTimePeriod value) {
         int index = Array.IndexOf(ExcelConditionalTimePeriodTokens, token);
         value = index < 0 ? default : (ExcelConditionalTimePeriod)index;
@@ -1115,18 +923,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "custom",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.TotalsRowFunctionValues ToOpenXml(this ExcelTableTotalsFunction value) =>
-        new(GetToken(value, ExcelTableTotalsFunctionTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.TotalsRowFunctionValues? ToOpenXml(this ExcelTableTotalsFunction? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelTableTotalsFunction ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.TotalsRowFunctionValues value) =>
-        (ExcelTableTotalsFunction)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelTableTotalsFunctionTokens, nameof(ExcelTableTotalsFunction));
-
-    internal static ExcelTableTotalsFunction? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.TotalsRowFunctionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelTableTotalsFunction value) {
         int index = Array.IndexOf(ExcelTableTotalsFunctionTokens, token);
         value = index < 0 ? default : (ExcelTableTotalsFunction)index;
@@ -1143,18 +939,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "none",
     };
 
-    internal static DocumentFormat.OpenXml.Spreadsheet.UnderlineValues ToOpenXml(this ExcelUnderlineStyle value) =>
-        new(GetToken(value, ExcelUnderlineStyleTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.UnderlineValues? ToOpenXml(this ExcelUnderlineStyle? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelUnderlineStyle ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.UnderlineValues value) =>
-        (ExcelUnderlineStyle)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelUnderlineStyleTokens, nameof(ExcelUnderlineStyle));
-
-    internal static ExcelUnderlineStyle? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.UnderlineValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out ExcelUnderlineStyle value) {
         int index = Array.IndexOf(ExcelUnderlineStyleTokens, token);
         value = index < 0 ? default : (ExcelUnderlineStyle)index;
@@ -1168,18 +952,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "superscript",
         "subscript",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentRunValues ToOpenXml(this ExcelVerticalTextAlignment value) =>
-        new(GetToken(value, ExcelVerticalTextAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentRunValues? ToOpenXml(this ExcelVerticalTextAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelVerticalTextAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentRunValues value) =>
-        (ExcelVerticalTextAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelVerticalTextAlignmentTokens, nameof(ExcelVerticalTextAlignment));
-
-    internal static ExcelVerticalTextAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentRunValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelVerticalTextAlignment value) {
         int index = Array.IndexOf(ExcelVerticalTextAlignmentTokens, token);
@@ -1196,18 +968,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "justify",
         "distributed",
     };
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentValues ToOpenXml(this ExcelVerticalAlignment value) =>
-        new(GetToken(value, ExcelVerticalAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentValues? ToOpenXml(this ExcelVerticalAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static ExcelVerticalAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentValues value) =>
-        (ExcelVerticalAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, ExcelVerticalAlignmentTokens, nameof(ExcelVerticalAlignment));
-
-    internal static ExcelVerticalAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Spreadsheet.VerticalAlignmentValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelVerticalAlignment value) {
         int index = Array.IndexOf(ExcelVerticalAlignmentTokens, token);
@@ -1229,18 +989,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "trillions",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues ToOpenXml(this OfficeChartDisplayUnit value) =>
-        new(GetToken(value, OfficeChartDisplayUnitTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues? ToOpenXml(this OfficeChartDisplayUnit? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartDisplayUnit ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues value) =>
-        (OfficeChartDisplayUnit)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartDisplayUnitTokens, nameof(OfficeChartDisplayUnit));
-
-    internal static OfficeChartDisplayUnit? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartDisplayUnit value) {
         int index = Array.IndexOf(OfficeChartDisplayUnitTokens, token);
         value = index < 0 ? default : (OfficeChartDisplayUnit)index;
@@ -1253,18 +1001,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "between",
         "midCat",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues ToOpenXml(this OfficeChartAxisCrossBetween value) =>
-        new(GetToken(value, OfficeChartAxisCrossBetweenTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues? ToOpenXml(this OfficeChartAxisCrossBetween? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartAxisCrossBetween ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues value) =>
-        (OfficeChartAxisCrossBetween)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartAxisCrossBetweenTokens, nameof(OfficeChartAxisCrossBetween));
-
-    internal static OfficeChartAxisCrossBetween? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartAxisCrossBetween value) {
         int index = Array.IndexOf(OfficeChartAxisCrossBetweenTokens, token);
@@ -1279,18 +1015,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "max",
         "min",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.CrossesValues ToOpenXml(this OfficeChartAxisCrossingPosition value) =>
-        new(GetToken(value, OfficeChartAxisCrossingPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.CrossesValues? ToOpenXml(this OfficeChartAxisCrossingPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartAxisCrossingPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.CrossesValues value) =>
-        (OfficeChartAxisCrossingPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartAxisCrossingPositionTokens, nameof(OfficeChartAxisCrossingPosition));
-
-    internal static OfficeChartAxisCrossingPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.CrossesValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartAxisCrossingPosition value) {
         int index = Array.IndexOf(OfficeChartAxisCrossingPositionTokens, token);
@@ -1312,18 +1036,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "t",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues ToOpenXml(this OfficeChartDataLabelPosition value) =>
-        new(GetToken(value, OfficeChartDataLabelPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues? ToOpenXml(this OfficeChartDataLabelPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartDataLabelPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues value) =>
-        (OfficeChartDataLabelPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartDataLabelPositionTokens, nameof(OfficeChartDataLabelPosition));
-
-    internal static OfficeChartDataLabelPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartDataLabelPosition value) {
         int index = Array.IndexOf(OfficeChartDataLabelPositionTokens, token);
         value = index < 0 ? default : (OfficeChartDataLabelPosition)index;
@@ -1339,18 +1051,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "r",
         "t",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues ToOpenXml(this OfficeChartLegendPosition value) =>
-        new(GetToken(value, OfficeChartLegendPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues? ToOpenXml(this OfficeChartLegendPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartLegendPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues value) =>
-        (OfficeChartLegendPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartLegendPositionTokens, nameof(OfficeChartLegendPosition));
-
-    internal static OfficeChartLegendPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartLegendPosition value) {
         int index = Array.IndexOf(OfficeChartLegendPositionTokens, token);
@@ -1375,18 +1075,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "x",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues ToOpenXml(this OfficeChartMarkerShape value) =>
-        new(GetToken(value, OfficeChartMarkerShapeTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues? ToOpenXml(this OfficeChartMarkerShape? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartMarkerShape ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues value) =>
-        (OfficeChartMarkerShape)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartMarkerShapeTokens, nameof(OfficeChartMarkerShape));
-
-    internal static OfficeChartMarkerShape? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartMarkerShape value) {
         int index = Array.IndexOf(OfficeChartMarkerShapeTokens, token);
         value = index < 0 ? default : (OfficeChartMarkerShape)index;
@@ -1401,18 +1089,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "nextTo",
         "none",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues ToOpenXml(this OfficeChartAxisTickLabelPosition value) =>
-        new(GetToken(value, OfficeChartAxisTickLabelPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues? ToOpenXml(this OfficeChartAxisTickLabelPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartAxisTickLabelPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues value) =>
-        (OfficeChartAxisTickLabelPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartAxisTickLabelPositionTokens, nameof(OfficeChartAxisTickLabelPosition));
-
-    internal static OfficeChartAxisTickLabelPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartAxisTickLabelPosition value) {
         int index = Array.IndexOf(OfficeChartAxisTickLabelPositionTokens, token);
@@ -1431,18 +1107,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "power",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues ToOpenXml(this OfficeChartTrendlineType value) =>
-        new(GetToken(value, OfficeChartTrendlineTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues? ToOpenXml(this OfficeChartTrendlineType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartTrendlineType ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues value) =>
-        (OfficeChartTrendlineType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartTrendlineTypeTokens, nameof(OfficeChartTrendlineType));
-
-    internal static OfficeChartTrendlineType? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartTrendlineType value) {
         int index = Array.IndexOf(OfficeChartTrendlineTypeTokens, token);
         value = index < 0 ? default : (OfficeChartTrendlineType)index;
@@ -1457,9 +1121,4 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return tokens[index];
     }
 
-    private static int FindToken(string token, string[] tokens, string enumName) {
-        int index = Array.IndexOf(tokens, token);
-        if (index < 0) throw new ArgumentOutOfRangeException(nameof(token), token, $"Unsupported {enumName} token.");
-        return index;
-    }
 }

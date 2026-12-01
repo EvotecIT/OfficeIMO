@@ -9,6 +9,7 @@ public sealed class NotebookCell {
     private string? _source;
     private string? _language;
     private int? _executionCount;
+    private HashSet<string>? _editedAttachmentNames;
 
     internal NotebookCell(NotebookCellKind kind, string originalKind, string id, int sourceIndex,
         JsonElement original, JsonElement source, string? normalizedSource, int? executionCount,
@@ -106,7 +107,7 @@ public sealed class NotebookCell {
             throw new InvalidOperationException("Only Markdown and raw cells can contain attachments.");
         }
         _attachments[name] = new ReadOnlyDictionary<string, JsonElement>(NotebookJson.CopyMap(data));
-        AttachmentsEdited = true;
+        (_editedAttachmentNames ??= new HashSet<string>(StringComparer.Ordinal)).Add(name);
     }
 
     internal void SetImportedId(string id) => Id = id;
@@ -120,7 +121,8 @@ public sealed class NotebookCell {
     internal bool MetadataEdited { get; private set; }
     internal bool ExecutionCountEdited { get; private set; }
     internal bool OutputsEdited { get; private set; }
-    internal bool AttachmentsEdited { get; private set; }
+    internal bool AttachmentsEdited => _editedAttachmentNames != null;
+    internal bool WasAttachmentEdited(string name) => _editedAttachmentNames?.Contains(name) == true;
 
     internal string GetSource(int maxChars, out bool truncated) => _source != null
         ? NotebookJson.LimitText(_source, maxChars, out truncated)

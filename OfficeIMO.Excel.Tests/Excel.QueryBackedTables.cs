@@ -252,6 +252,107 @@ namespace OfficeIMO.Tests {
             Assert.Empty(document.ValidateOpenXml());
         }
 
+        [Fact]
+        public async Task Test_QueryBackedTable_DiscardsInFlightResultsForAReplacementBinding() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data");
+            var options = new ExcelQueryBackedTableOptions {
+                ConnectionName = "Pending", WorksheetName = "Data", TableName = "Results",
+                CommandText = "same-command", ColumnNames = new[] { "Value" }
+            };
+            ExcelQueryBackedTableInfo original = document.AddQueryBackedTable(options);
+            var host = new DeferredQueryHost();
+            Task<ExcelQueryRefreshResult> refresh = document.RefreshQueryAsync("Results", host,
+                new ExcelQueryExecutionPolicy { AllowExecution = true });
+
+            Assert.True(document.RemoveQueryBackedTable("Results", preserveTable: false));
+            ExcelQueryBackedTableInfo replacement = document.AddQueryBackedTable(options);
+            Assert.Equal(original.ConnectionId, replacement.ConnectionId);
+            host.Result.SetResult(new ExcelQueryExecutionResult(new[] { "Value" },
+                new IReadOnlyList<object?>[] { new object?[] { "Old results" } }));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => refresh);
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
+            Assert.Equal("A1:A1", Assert.Single(reopened.GetQueryBackedTables()).Range);
+            Assert.True(string.IsNullOrEmpty(reopened["Data"].Cell(2, 1).GetValue<string>()));
+        }
+
+        [Fact]
+        public async Task Test_QueryBackedTable_CompletesARefreshAcrossSaveAndReload() {
+            using var storage = new MemoryStream();
+            using ExcelDocument document = ExcelDocument.Create(storage);
+            document.AddSheet("Data");
+            document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+                ConnectionName = "Pending", WorksheetName = "Data", TableName = "Results",
+                CommandText = "get-data", ColumnNames = new[] { "Value" }
+            });
+            var host = new DeferredQueryHost();
+            Task<ExcelQueryRefreshResult> refresh = document.RefreshQueryAsync("Results", host,
+                new ExcelQueryExecutionPolicy { AllowExecution = true });
+            document.Save(storage, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            host.Result.SetResult(new ExcelQueryExecutionResult(new[] { "Value" },
+                new IReadOnlyList<object?>[] { new object?[] { "Fresh" } }));
+
+            Assert.Equal("A1:A2", (await refresh).Range);
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
+            Assert.Equal("Fresh", reopened["Data"].Cell(2, 1).GetValue<string>());
+        }
+
+        [Fact]
+        public async Task Test_QueryBackedTable_BulkRefreshDoesNotDispatchRemovedBindings() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data");
+            var first = document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+                ConnectionName = "FirstQuery", WorksheetName = "Data", TableName = "FirstResults",
+                CommandText = "first-command", ColumnNames = new[] { "Value" }
+            });
+            var second = document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+                ConnectionName = "SecondQuery", WorksheetName = "Data", TableName = "SecondResults", StartCell = "C1",
+                CommandText = "second-command", ColumnNames = new[] { "Value" }
+            });
+            var host = new DeferredQueryHost();
+            Task<IReadOnlyList<ExcelQueryRefreshResult>> refresh = document.RefreshQueriesAsync(host,
+                new ExcelQueryExecutionPolicy { AllowExecution = true });
+            Assert.True(document.RemoveQueryBackedTable(second.TableName));
+            host.Result.SetResult(new ExcelQueryExecutionResult(new[] { "Value" },
+                new IReadOnlyList<object?>[] { new object?[] { "Fresh" } }));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => refresh);
+            Assert.Equal(first.ConnectionName, Assert.Single(host.Requests).ConnectionName);
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
+            Assert.Equal(first.TableName, Assert.Single(reopened.GetQueryBackedTables()).TableName);
+            Assert.Equal("Fresh", reopened["Data"].Cell(2, 1).GetValue<string>());
+        }
+
+        [Fact]
+        public void Test_QueryBackedTable_RejectsUnsupportedConnectionRootsWithoutAddingATable() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Existing");
+            document.AddWorkbookConnectionMetadata("<connections/>");
+
+            Assert.Throws<InvalidDataException>(() => document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+                ConnectionName = "Pending", WorksheetName = "Data", TableName = "Results",
+                CommandText = "get-data", ColumnNames = new[] { "Value" }
+            }));
+            using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
+            Assert.Empty(reopened.GetQueryBackedTables());
+            Assert.Empty(reopened["Data"].GetTables());
+            Assert.Equal("Existing", reopened["Data"].Cell(1, 1).GetValue<string>());
+        }
+
+        private sealed class DeferredQueryHost : IExcelQueryExecutionHost {
+            internal TaskCompletionSource<ExcelQueryExecutionResult> Result { get; } =
+                new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            internal List<ExcelQueryExecutionRequest> Requests { get; } = new();
+
+            public Task<ExcelQueryExecutionResult> ExecuteAsync(ExcelQueryExecutionRequest request, CancellationToken cancellationToken) {
+                Requests.Add(request);
+                return Result.Task;
+            }
+        }
+
         private sealed class StubQueryHost : IExcelQueryExecutionHost {
             private readonly ExcelQueryExecutionResult _result;
 

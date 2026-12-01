@@ -1,8 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Projection;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.IO.Compression;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -25,8 +23,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document), cancellationToken);
             if (stylesheet.IsNone) stylesheet = ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(ExcelDocument.CreatedStylesXml(null))).Root;
             byte[] stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out int cellFormatCount, maximumBytes);
-            var richText = new XlsbRichTextFontTable(stylesheet,
-                new XlsbCellTextRuns(document.WorkbookPartRoot.SharedStringTablePart?.SharedStringTable));
+            var richText = new XlsbRichTextFontTable(stylesheet, XlsbCellTextRuns.ForWorkbook(document));
             long remainingBytes = maximumBytes - stylesPart.Length;
             var worksheetParts = new byte[sheets.Length][];
             var hyperlinkPlans = new XlsbWorksheetHyperlinkPlan[sheets.Length];
@@ -121,7 +118,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
                 WriteDirectTabularPackage(dateSystem, destination, source.SheetName, stylesPart,
-                    sharedStringsPart, CreateThemeWriter(document.WorkbookPartRoot.ThemePart), plan, cancellationToken);
+                    sharedStringsPart, CreateThemeWriter(ExcelPartRef.Workbook(document).Theme), plan, cancellationToken);
                 if (destination.CanSeek) destination.SetLength(destination.Position);
                 return true;
             } finally {
@@ -157,7 +154,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, maximumSharedStringBytes);
                 cancellationToken.ThrowIfCancellationRequested();
                 WriteDirectTabularWorkbookEntries(archive, dateSystem, source.SheetName,
-                    stylesPart != null, sharedStringsPart.HasValue, CreateThemeWriter(document.WorkbookPartRoot.ThemePart));
+                    stylesPart != null, sharedStringsPart.HasValue, CreateThemeWriter(ExcelPartRef.Workbook(document).Theme));
                 if (stylesPart != null) archive.WriteEntry("xl/styles.bin", stylesPart, CompressionLevel.Fastest);
                 if (sharedStringsPart.HasValue) archive.WriteEntry("xl/sharedStrings.bin", sharedStringsPart.Value, CompressionLevel.Fastest);
             }
@@ -185,8 +182,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 stream => stream.Write(themePart, 0, themePart.Length), plan, cancellationToken);
         }
 
-        private static Action<Stream>? CreateThemeWriter(ThemePart? theme) =>
-            theme == null ? null : stream => theme.Theme!.Save(stream);
+        private static Action<Stream>? CreateThemeWriter(ExcelPartRef theme) =>
+            theme.IsNone ? null : stream => ExcelDocument.WritePackagePartRoot(theme, stream);
 
         private static void WriteDirectTabularPackage(
             ExcelDateSystem dateSystem,
@@ -236,14 +233,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             IReadOnlyList<XlsbWorksheetPackageParts> packageParts,
             ArraySegment<byte>? sharedStringsPart,
             XlsbNewWorkbookFormulaContext formulas) {
-            ThemePart? theme = document.WorkbookPartRoot.ThemePart;
+            ExcelPartRef theme = ExcelPartRef.Workbook(document).Theme;
             XlsbDocumentPropertyParts documentProperties = XlsbDocumentPropertyParts.Capture(document);
             using var positionReportingDestination = destination.CanSeek
                 ? null
                 : new ExcelPositionReportingWriteStream(destination);
             Stream packageDestination = positionReportingDestination ?? destination;
             using (var archive = new ZipArchive(packageDestination, ZipArchiveMode.Create, leaveOpen: true)) {
-                WriteEntry(archive, "[Content_Types].xml", CreateContentTypes(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme != null, documentProperties,
+                WriteEntry(archive, "[Content_Types].xml", CreateContentTypes(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists, documentProperties,
                     packageParts.SelectMany(parts => parts.Parts)));
                 WriteEntry(archive, "_rels/.rels", documentProperties.CreateRootRelationships("xl/workbook.bin"));
                 documentProperties.WriteEntries((name, content) => WriteEntry(archive, name, content));
@@ -255,7 +252,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbDefinedNameProjector.CollectionName),
                     XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbCalculationPropertiesProjector.ElementName),
                     formulas));
-                WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme != null));
+                WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists));
                 WriteTheme(archive, theme, CompressionLevel.Optimal);
                 for (int index = 0; index < worksheetParts.Count; index++) {
                     WriteEntry(archive, WorksheetPartName(index), worksheetParts[index]);
@@ -280,85 +277,82 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         // MS-XLSB 2.1.7.52 uses the ordinary DrawingML XML theme part. Preserve
         // it on every writer path; theme-linked style colors must keep their palette.
-        private static void WriteTheme(ZipArchive archive, ThemePart? theme, CompressionLevel compression) {
-            if (theme == null) return;
+        private static void WriteTheme(ZipArchive archive, ExcelPartRef theme, CompressionLevel compression) {
+            if (theme.IsNone) return;
             ZipArchiveEntry entry = archive.CreateEntry("xl/theme/theme1.xml", compression);
             entry.LastWriteTime = ReproducibleEntryTime;
             using Stream output = entry.Open();
-            theme.Theme!.Save(output);
+            ExcelDocument.WritePackagePartRoot(theme, output);
         }
 
-        private static void ValidateTheme(ExcelDocument document) {
-            ThemePart[] themes = document.WorkbookPartRoot.GetPartsOfType<ThemePart>().ToArray();
-            if (themes.Length > 1) throw new NotSupportedException("Native XLSB generation supports at most one workbook theme.");
-            ThemePart? theme = themes.SingleOrDefault();
-            if (theme != null && (theme.Theme == null || theme.Parts.Any()
-                || theme.ExternalRelationships.Any() || theme.HyperlinkRelationships.Any())) {
-                throw new NotSupportedException("Native XLSB generation requires a standalone DrawingML workbook theme without related parts.");
-            }
-        }
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+
+        private static readonly (string Name, string Label)[] WorkbookElements = {
+            ("workbookPr", "workbook properties"), ("workbookProtection", "workbook protection"),
+            ("bookViews", "workbook views"), ("sheets", "worksheet collections"),
+            ("definedNames", "defined-name collections"), ("calcPr", "calculation properties")
+        };
 
         private static void ValidateWorkbook(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
             if (sheets.Count == 0) {
                 throw new NotSupportedException("Native XLSB generation requires at least one worksheet.");
             }
 
-            ThrowIfDuplicateWorkbookElement<WorkbookProperties>(document.WorkbookRoot, "workbook properties");
-            ThrowIfDuplicateWorkbookElement<WorkbookProtection>(document.WorkbookRoot, "workbook protection");
-            ThrowIfDuplicateWorkbookElement<BookViews>(document.WorkbookRoot, "workbook views");
-            ThrowIfDuplicateWorkbookElement<Sheets>(document.WorkbookRoot, "worksheet collections");
-            ThrowIfDuplicateWorkbookElement<DefinedNames>(document.WorkbookRoot, "defined-name collections");
-            ThrowIfDuplicateWorkbookElement<CalculationProperties>(document.WorkbookRoot, "calculation properties");
-
-            OpenXmlElement? unsupportedWorkbookChild = document.WorkbookRoot.ChildElements
-                .FirstOrDefault(element => element is not Sheets
-                    && element is not WorkbookProperties
-                    && element is not WorkbookProtection
-                    && element is not BookViews
-                    && element is not DefinedNames
-                    && element is not CalculationProperties);
-            if (unsupportedWorkbookChild != null) {
-                throw new NotSupportedException($"Native XLSB generation does not yet support workbook metadata '{unsupportedWorkbookChild.LocalName}'.");
+            ExcelPartRef part = ExcelPartRef.Workbook(document);
+            OfficeXmlNode workbook = part.Root;
+            foreach (var element in WorkbookElements) {
+                if (workbook.Children(Spreadsheet, element.Name).Count > 1)
+                    throw new NotSupportedException($"Native XLSB generation does not support multiple {element.Label} elements.");
+            }
+            if (ExcelDocument.HasMiscellaneousPartChildren(workbook))
+                throw new NotSupportedException("Native XLSB generation does not support miscellaneous workbook markup.");
+            foreach (OfficeXmlNode child in workbook.Children()) {
+                if (child.NamespaceId != Spreadsheet || !WorkbookElements.Any(element => element.Name == child.LocalName))
+                    throw new NotSupportedException($"Native XLSB generation does not yet support workbook metadata '{child.LocalName}'.");
             }
 
-            XlsbWorkbookViewWriter.Validate(XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbWorkbookViewWriter.ElementName), sheets.Count);
-            XlsbWorkbookProtectionWriter.Validate(XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbWorkbookProtectionProjector.ElementName));
-            XlsbDefinedNameWriter.Validate(document, XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbDefinedNameProjector.CollectionName), sheets);
-            XlsbCalculationPropertiesWriter.Validate(XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbCalculationPropertiesProjector.ElementName));
+            XlsbWorkbookViewWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookViewWriter.ElementName), sheets.Count);
+            XlsbWorkbookProtectionWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName));
+            XlsbDefinedNameWriter.Validate(document, workbook.Child(Spreadsheet, XlsbDefinedNameProjector.CollectionName), sheets);
+            XlsbCalculationPropertiesWriter.Validate(workbook.Child(Spreadsheet, XlsbCalculationPropertiesProjector.ElementName));
 
-            WorkbookProperties? properties = document.WorkbookRoot.GetFirstChild<WorkbookProperties>();
-            if (properties != null) {
-                OpenXmlAttribute? unsupported = XlsbOpenXmlAttributeValidator.FindUnsupported(
-                    properties, new[] { "date1904" }, IsDefaultWorkbookProperty);
-                if (properties.HasChildren || unsupported != null) {
-                    throw new NotSupportedException(unsupported == null
-                        ? "Native XLSB generation does not yet support workbook property extensions."
-                        : $"Native XLSB generation does not yet support workbook property '{unsupported.Value.LocalName}' with value '{unsupported.Value.Value}'.");
-                }
+            OfficeXmlNode properties = workbook.Child(Spreadsheet, "workbookPr");
+            foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
+                if (attribute.NamespaceUri.Length == 0 && attribute.LocalName == "date1904" || IsDefaultWorkbookProperty(attribute)) continue;
+                throw new NotSupportedException($"Native XLSB generation does not yet support workbook property '{attribute.LocalName}' with value '{attribute.Value}'.");
             }
+            if (properties.FirstChild.Exists)
+                throw new NotSupportedException("Native XLSB generation does not yet support workbook property extensions.");
 
-            if (document.WorkbookPartRoot.ExternalRelationships.Any()) {
+            ValidateWorkbookParts(part, describeThreadedComments: true);
+        }
+
+        private static void ValidateWorkbookParts(ExcelPartRef workbook, bool describeThreadedComments) {
+            if (workbook.HasExternalRelationships) {
                 throw new NotSupportedException("Native XLSB generation does not yet support external workbook relationships.");
             }
 
-            ValidateTheme(document);
-            OpenXmlPart? unsupportedPart = document.WorkbookPartRoot.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .FirstOrDefault(part => part is not WorksheetPart
-                    && part is not SharedStringTablePart
-                    && part is not WorkbookStylesPart
-                    && part is not ThemePart);
-            if (unsupportedPart is WorkbookPersonPart) {
-                throw new NotSupportedException("Native XLSB generation does not support threaded comments; legacy notes (SetComment) are supported.");
+            ExcelPartRef[] themes = workbook.PartsOfKind(ExcelPartKind.Theme).ToArray();
+            if (themes.Length > 1) throw new NotSupportedException("Native XLSB generation supports at most one workbook theme.");
+            if (themes.Length == 1 && (themes[0].Root.IsNone || ExcelDocument.HasPartRelationships(themes[0]))) {
+                throw new NotSupportedException("Native XLSB generation requires a standalone DrawingML workbook theme without related parts.");
             }
-            if (unsupportedPart != null) {
-                throw new NotSupportedException($"Native XLSB generation does not yet support workbook part '{unsupportedPart.ContentType}'.");
+
+            foreach (var relationship in workbook.Parts) {
+                ExcelPartRef part = relationship.Part;
+                if (part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Theme
+                    || part.RelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings"
+                    || part.RelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles") continue;
+                if (describeThreadedComments && part.RelationshipType == "http://schemas.microsoft.com/office/2017/10/relationships/person") {
+                    throw new NotSupportedException("Native XLSB generation does not support threaded comments; legacy notes (SetComment) are supported.");
+                }
+                throw new NotSupportedException($"Native XLSB generation does not yet support workbook part '{part.ContentType}'.");
             }
         }
 
         // The generated BrtWbProp carries date1904. Other attributes are accepted only at the
         // values its zeroed flags already mean, which is how XLS imports state them.
-        private static bool IsDefaultWorkbookProperty(OpenXmlAttribute attribute) {
+        private static bool IsDefaultWorkbookProperty(OfficeXmlAttribute attribute) {
             if (!string.IsNullOrEmpty(attribute.NamespaceUri)) return false;
             switch (attribute.LocalName) {
                 case "showObjects":
@@ -387,32 +381,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (sheets.Count != 1 || !string.Equals(sheets[0].Name, sheetName, StringComparison.Ordinal)) {
                 throw new NotSupportedException("Native XLSB direct tabular generation requires exactly one matching worksheet.");
             }
-            if (document.WorkbookRoot.ChildElements.Any(element => element is not Sheets
-                && !(element is BookViews views && ExcelDocument.IsNeutralWorkbookViews(views))
-                && !(element is WorkbookProperties properties && ExcelDocument.HasOnlyDateSystemWorkbookProperties(properties)))) {
+            ExcelPartRef part = ExcelPartRef.Workbook(document);
+            OfficeXmlNode workbook = part.Root;
+            if (ExcelDocument.HasMiscellaneousPartChildren(workbook))
+                throw new NotSupportedException("Native XLSB direct tabular generation requires default workbook metadata.");
+            foreach (OfficeXmlNode child in workbook.Children()) {
+                if (child.Is(Spreadsheet, "sheets")
+                    || child.Is(Spreadsheet, "bookViews") && ExcelDocument.IsNeutralWorkbookViews(child)
+                    || child.Is(Spreadsheet, "workbookPr") && ExcelDocument.HasOnlyDateSystemWorkbookProperties(child)) continue;
                 throw new NotSupportedException("Native XLSB direct tabular generation requires default workbook metadata.");
             }
-            if (document.WorkbookPartRoot.ExternalRelationships.Any()) {
-                throw new NotSupportedException("Native XLSB generation does not yet support external workbook relationships.");
-            }
-
-            ValidateTheme(document);
-            OpenXmlPart? unsupportedPart = document.WorkbookPartRoot.Parts
-                .Select(pair => pair.OpenXmlPart)
-                .FirstOrDefault(part => part is not WorksheetPart
-                    && part is not SharedStringTablePart
-                    && part is not WorkbookStylesPart
-                    && part is not ThemePart);
-            if (unsupportedPart != null) {
-                throw new NotSupportedException($"Native XLSB generation does not yet support workbook part '{unsupportedPart.ContentType}'.");
-            }
-        }
-
-        private static void ThrowIfDuplicateWorkbookElement<T>(Workbook workbook, string detail)
-            where T : OpenXmlElement {
-            if (workbook.Elements<T>().Skip(1).Any()) {
-                throw new NotSupportedException($"Native XLSB generation does not support multiple {detail} elements.");
-            }
+            ValidateWorkbookParts(part, describeThreadedComments: false);
         }
 
         private static string CreateContentTypes(int worksheetCount, bool hasStyles, bool hasSharedStrings, bool hasTheme,

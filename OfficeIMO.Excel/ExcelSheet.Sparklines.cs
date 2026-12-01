@@ -219,7 +219,7 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private const string SparklineExtensionUri = "{05C60535-1F16-4fd2-B633-F4F36F0B64E0}";
+        internal const string SparklineExtensionUri = "{05C60535-1F16-4fd2-B633-F4F36F0B64E0}";
         private const string SparklineNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
 
         private static OfficeXmlNode AppendSparklineElement(OfficeXmlNode parent, string name) =>

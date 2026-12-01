@@ -73,7 +73,8 @@ public static partial class ComicWriter {
 
     private static byte[] ReadCbtMember(TarSource tar, TarArchiveEntry entry, CancellationToken token) {
         var bytes = new byte[checked((int)entry.Length)];
-        TarArchiveContent.ReadExactly(tar.Stream, entry.DataOffset, bytes, token);
+        using Stream payload = entry.OpenPayload(tar.Stream, token);
+        TarArchiveContent.ReadExactly(payload, bytes, token);
         return bytes;
     }
 

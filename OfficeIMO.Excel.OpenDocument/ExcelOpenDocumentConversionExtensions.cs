@@ -371,7 +371,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         if (convertedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, convertedCharts,
             "Bounded column, bar, line, pie, and doughnut charts retain worksheet-linked categories, numeric series, title, approximate placement, and supported point fills, hatches, and outlines; other styling, axes, legends, and interactions are not transferred.");
         int sourceChartObjects = sourceChartFrames +
-            Math.Max(0, snapshot.ChartPartCount - CountReferencedChartParts(source));
+            Math.Max(0, snapshot.ChartPartCount - source.CountReferencedClassicChartParts());
         AddUnsupported(report, "charts", Math.Max(0, sourceChartObjects - convertedCharts),
             "Excel charts outside the bounded worksheet-linked column, bar, line, pie, and doughnut subset, including unsupported point appearances, are not translated to ODS.");
         AddUnsupported(report, "chart-radial-layout", unsupportedRadialGeometry,

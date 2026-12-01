@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
                 if (rowMap.Count > 0) {
                     _excelDocument.MarkFormulaInputMutation();
                 }
-                WorksheetRoot.Save();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 ClearHeaderCache();
             });
         }
@@ -84,14 +84,14 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemapSortedComments(IReadOnlyDictionary<int, int> rowMap, int firstRow, int lastRow, int firstColumn, int lastColumn) {
-            var commentsPart = WorksheetCommentsPartRoot;
-            if (commentsPart?.Comments?.CommentList == null) {
-                return;
-            }
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef notes = ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            OfficeXmlNode comments = notes.Root.Child(spreadsheet, "commentList");
+            if (comments.IsNone) return;
 
             var moved = new List<((int Row, int Col) OldCell, (int Row, int Col) NewCell)>();
-            foreach (var comment in commentsPart.Comments.CommentList.Elements<Comment>()) {
-                if (comment.Reference?.Value is not string reference) {
+            foreach (OfficeXmlNode comment in comments.Children(spreadsheet, "comment")) {
+                if (comment.Attribute("ref") is not string reference) {
                     continue;
                 }
 
@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (rowMap.TryGetValue(cell.Row, out int targetRow)) {
-                    comment.Reference = ExcelA1.CellReference(targetRow, cell.Col);
+                    comment.SetAttribute("ref", ExcelA1.CellReference(targetRow, cell.Col));
                     moved.Add((cell, (targetRow, cell.Col)));
                 }
             }
@@ -110,18 +110,15 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            commentsPart.Comments.Save();
+            notes.SaveRoot();
             RemapCommentVmlShapes(Array.Empty<(int Row, int Col)>(), moved);
         }
 
         private void RemapSortedHyperlinks(IReadOnlyDictionary<int, int> rowMap, int firstRow, int lastRow, int firstColumn, int lastColumn) {
-            var hyperlinks = WorksheetRoot.GetFirstChild<Hyperlinks>();
-            if (hyperlinks == null) {
-                return;
-            }
-
-            foreach (var link in hyperlinks.Elements<Hyperlink>().ToList()) {
-                if (link.Reference?.Value is not string reference
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode hyperlinks = WorksheetMetadataRoot.Child(spreadsheet, "hyperlinks");
+            foreach (OfficeXmlNode link in hyperlinks.Children(spreadsheet, "hyperlink").ToList()) {
+                if (link.Attribute("ref") is not string reference
                     || !TryRemapReferenceForSortedRange(reference, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) {
                     continue;
                 }
@@ -130,15 +127,14 @@ namespace OfficeIMO.Excel {
                 var insertAfter = link;
                 foreach (ReferenceListPart remappedReference in SplitReferenceList(remapped)) {
                     if (firstReference) {
-                        link.Reference = remappedReference.ToString();
+                        link.SetAttribute("ref", remappedReference.ToString());
                         firstReference = false;
                         continue;
                     }
 
-                    var clone = (Hyperlink)link.CloneNode(true);
-                    clone.Reference = remappedReference.ToString();
-                    hyperlinks.InsertAfter(clone, insertAfter);
-                    insertAfter = clone;
+                    OfficeXmlNode clone = link.Clone(preserveMarkup: true);
+                    clone.SetAttribute("ref", remappedReference.ToString());
+                    insertAfter = hyperlinks.InsertBefore(clone, insertAfter.NextSibling);
                 }
             }
         }

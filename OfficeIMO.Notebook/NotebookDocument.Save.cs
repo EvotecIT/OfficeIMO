@@ -47,8 +47,26 @@ public sealed partial class NotebookDocument {
     private NotebookSaveOptions PrepareSave(NotebookSaveOptions? options, CancellationToken cancellationToken) {
         CheckDisposed();
         cancellationToken.ThrowIfCancellationRequested();
-        var effective = new NotebookSaveOptions { Indented = options?.Indented ?? true, AllowLoss = options?.AllowLoss ?? false };
-        if (!effective.AllowLoss) new OfficeConversionReport("Jupyter Notebook", "Jupyter Notebook", diagnostics: Diagnostics).ThrowIfLoss();
+        var effective = new NotebookSaveOptions {
+            Indented = options?.Indented ?? true,
+            AllowLoss = options?.AllowLoss ?? false,
+            PreserveMalformedSource = options?.PreserveMalformedSource ?? false
+        };
+        var diagnostics = new List<OfficeDiagnostic>();
+        var validation = new NotebookStructureValidation(diagnostics);
+        validation.CheckSaveRoot(Root, Metadata, _editedMetadataKeys, effective.PreserveMalformedSource);
+        bool legacy = NbFormat == 3;
+        bool allowOpaqueMime = !legacy && NbFormatMinor > CurrentMinor;
+        for (int i = 0; i < _cells.Count; i++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            validation.CheckSaveCell(_cells[i], i, legacy, effective.PreserveMalformedSource, allowOpaqueMime, cancellationToken);
+        }
+        if (!effective.AllowLoss) {
+            diagnostics.AddRange(Diagnostics.Where(static diagnostic => !NotebookStructureValidation.IsStructureFinding(diagnostic)));
+        }
+        if (diagnostics.Count != 0) {
+            new OfficeConversionReport("Jupyter Notebook", "Jupyter Notebook", diagnostics: diagnostics).ThrowIfLoss();
+        }
         return effective;
     }
 
@@ -105,7 +123,7 @@ public sealed partial class NotebookDocument {
         NotebookJson.CopyProperties(writer, Root, IsAdditionalSourceProperty);
         writer.WriteNumber("nbformat", 4);
         writer.WriteNumber("nbformat_minor", NbFormat == 3 ? CurrentMinor : Math.Max(CurrentMinor, NbFormatMinor));
-        if (_metadataEdited || !NotebookJson.WriteOriginal(writer, "metadata", NotebookJson.Property(Root, "metadata"))) {
+        if (_editedMetadataKeys != null || !NotebookJson.WriteOriginal(writer, "metadata", NotebookJson.Property(Root, "metadata"))) {
             NotebookJson.WriteMap(writer, "metadata", Metadata);
         }
         writer.WriteStartArray("cells");

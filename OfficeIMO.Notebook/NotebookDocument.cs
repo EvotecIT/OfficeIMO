@@ -9,7 +9,7 @@ public sealed partial class NotebookDocument : IDisposable {
     private readonly JsonDocument? _json;
     private readonly string? _path;
     private bool _disposed;
-    private bool _metadataEdited;
+    private HashSet<string>? _editedMetadataKeys;
 
     private NotebookDocument(string? path, JsonDocument? json, int? major, int? minor) {
         _path = path;
@@ -98,7 +98,7 @@ public sealed partial class NotebookDocument : IDisposable {
         CheckDisposed();
         ArgumentNullException.ThrowIfNull(name);
         _metadata[name] = NotebookJson.CloneValue(value);
-        _metadataEdited = true;
+        (_editedMetadataKeys ??= new HashSet<string>(StringComparer.Ordinal)).Add(name);
     }
 
     /// <summary>Releases the parsed JSON backing store and invalidates source-backed values.</summary>

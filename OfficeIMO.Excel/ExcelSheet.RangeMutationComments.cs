@@ -1,7 +1,7 @@
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -13,11 +13,12 @@ namespace OfficeIMO.Excel {
             int lastRow,
             int lastColumn) {
             bool legacyChanged = false;
-            Comments? comments = _worksheetPart.WorksheetCommentsPart?.Comments;
-            foreach (Comment comment in comments?.CommentList?.Elements<Comment>().ToList()
-                ?? new List<Comment>()) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            ExcelPartRef notes = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            foreach (OfficeXmlNode comment in notes.Root.Child(spreadsheet, "commentList").Children(spreadsheet, "comment").ToList()) {
                 if (!TryGetDestinationOnlyCommentCell(
-                        comment.Reference?.Value,
+                        comment.Attribute("ref"),
                         source,
                         firstRow,
                         firstColumn,
@@ -29,15 +30,14 @@ namespace OfficeIMO.Excel {
                 RemoveCommentVmlShape(row, column);
                 legacyChanged = true;
             }
-            if (legacyChanged) comments!.Save();
+            if (legacyChanged) notes.SaveRoot();
 
-            foreach (WorksheetThreadedCommentsPart part in _worksheetPart.WorksheetThreadedCommentsParts.ToList()) {
-                Threaded.ThreadedComments? threaded = part.ThreadedComments;
-                if (threaded == null) continue;
+            foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.ThreadedComments).ToList()) {
+                OfficeXmlNode threaded = part.Root;
                 bool changed = false;
-                foreach (Threaded.ThreadedComment comment in threaded.Elements<Threaded.ThreadedComment>().ToList()) {
+                foreach (OfficeXmlNode comment in ThreadedChildren(threaded, "threadedComment").ToList()) {
                     if (!TryGetDestinationOnlyCommentCell(
-                            comment.Ref?.Value,
+                            comment.Attribute("ref"),
                             source,
                             firstRow,
                             firstColumn,
@@ -49,8 +49,8 @@ namespace OfficeIMO.Excel {
                     changed = true;
                 }
                 if (!changed) continue;
-                if (threaded.Elements<Threaded.ThreadedComment>().Any()) threaded.Save();
-                else _worksheetPart.DeletePart(part);
+                if (ThreadedChildren(threaded, "threadedComment").Any()) part.SaveRoot();
+                else worksheet.DeletePart(part);
             }
 
             CleanupCommentArtifacts();
@@ -58,13 +58,15 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Remaps legacy note shapes alongside comment references during range mutations.</summary>
         internal void RemapMutationCommentVml(Func<ExcelReference, ExcelReference?> transform) {
-            CommentList? comments = _worksheetPart.WorksheetCommentsPart?.Comments?.CommentList;
-            if (comments == null) return;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode comments = ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.WorksheetComments)
+                .Root.Child(spreadsheet, "commentList");
+            if (comments.IsNone) return;
 
             var removed = new List<(int Row, int Col)>();
             var moved = new List<((int Row, int Col) OldCell, (int Row, int Col) NewCell)>();
-            foreach (Comment comment in comments.Elements<Comment>()) {
-                if (comment.Reference?.Value is not string value
+            foreach (OfficeXmlNode comment in comments.Children(spreadsheet, "comment")) {
+                if (comment.Attribute("ref") is not string value
                     || !ExcelReference.TryParse(value, out ExcelReference? reference)) continue;
                 ExcelReference? mapped = transform(reference!);
                 var oldCell = (reference!.Start.Row, reference.Start.Column);
@@ -84,10 +86,7 @@ namespace OfficeIMO.Excel {
             ExcelReference source,
             ExcelReference destination,
             MutationPlanScanBudget? budget) {
-            VmlDrawingPart? vmlPart = TryGetCommentVmlPart();
-            if (vmlPart == null) return;
-            XDocument document = LoadOrCreateVmlDocument(vmlPart);
-            XElement? root = document.Root;
+            XElement? root = ReadCommentVmlForRangeMutation()?.Root;
             if (root == null) return;
             XNamespace v = XNamespace.Get("urn:schemas-microsoft-com:vml");
             XNamespace x = XNamespace.Get("urn:schemas-microsoft-com:office:excel");
