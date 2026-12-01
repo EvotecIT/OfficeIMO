@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 import subprocess
 
+from replay import oracle_environment
 from sparse_wire import archive, pax_records, record
 
 
@@ -33,7 +34,7 @@ def write_cases(source, output):
         (output / f"hand-dense-{location}-sparse-deletion.tar").write_bytes(data)
 
 
-def verify_single_version(source, output, gnu_tar, bsdtar):
+def verify_single_version(source, output, gnu_tar, bsdtar, env):
     name = "hand-1.2-unknown-single-version.tar"
     original = (source / "hand-1.0-leading-zero-number.tar").read_bytes()
     marker = b" GNU.sparse.minor=0\n"
@@ -44,8 +45,8 @@ def verify_single_version(source, output, gnu_tar, bsdtar):
     if digest != "739e64e59141e7d1195442e2f401409f62b94d666e148eb91c3089786f49c43e":
         raise RuntimeError(f"Retained fixture digest differs for {name}")
     (output / name).write_bytes(data)
-    gnu = subprocess.run([gnu_tar, "-tf", name], cwd=output, capture_output=True, timeout=30)
-    bsd = subprocess.run([bsdtar, "-tf", name], cwd=output, capture_output=True, timeout=30)
+    gnu = subprocess.run([gnu_tar, "-tf", name], cwd=output, env=env, capture_output=True, timeout=30)
+    bsd = subprocess.run([bsdtar, "-tf", name], cwd=output, env=env, capture_output=True, timeout=30)
     if gnu.returncode != 0 or gnu.stdout.splitlines() != [b"docs/probe.bin", b"tail.txt"]:
         raise RuntimeError(f"Independent {gnu_tar.name} listing differs for {name}")
     if (bsd.returncode != 1 or bsd.stdout.splitlines() != [b"docs/probe.bin", b"tail.txt"]
@@ -66,14 +67,15 @@ def main():
     gnu_tar = args.gnu_tar.resolve(strict=True)
     bsdtar = args.bsdtar.resolve(strict=True)
     output = args.output.resolve()
+    env = oracle_environment()
     write_cases(args.replay / "fixtures", output)
     for path in sorted(output.glob("*.tar")):
         dense = path.name.startswith("hand-dense-")
         member = "dense.txt" if dense else "docs/probe.bin"
         print(sha(path.read_bytes()), path.name)
         for tar, expected_exit in ((gnu_tar, 2 if dense else 0), (bsdtar, 0)):
-            listing = subprocess.run([tar, "-tf", path.name], cwd=output, capture_output=True, timeout=30)
-            result = subprocess.run([tar, "-xOf", path.name, member], cwd=output, capture_output=True, timeout=30)
+            listing = subprocess.run([tar, "-tf", path.name], cwd=output, env=env, capture_output=True, timeout=30)
+            result = subprocess.run([tar, "-xOf", path.name, member], cwd=output, env=env, capture_output=True, timeout=30)
             expected_sha = (sha(b"Dense PAX record\n") if dense
                             else "ac3a559cdffe08f2e5988e893515059675b9297ef1d679d0bf792dcfd4196764")
             expected_names = [member] if dense else [member, "tail.txt"]
@@ -82,7 +84,7 @@ def main():
                     or sha(result.stdout) != expected_sha):
                 raise RuntimeError(f"Independent {tar.name} result differs for {path.name}")
             print(f"  {tar.name}: {expected_exit}, {expected_sha}")
-    verify_single_version(args.replay / "fixtures", output, gnu_tar, bsdtar)
+    verify_single_version(args.replay / "fixtures", output, gnu_tar, bsdtar, env)
 
 
 if __name__ == "__main__":

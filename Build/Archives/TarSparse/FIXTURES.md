@@ -10,20 +10,21 @@ Run the replay from WSL with the two recorded tool builds. Give the replay a new
 python3 Build/Archives/TarSparse/replay.py \
   --gnu-tar /usr/bin/tar \
   --bsdtar /mnt/c/Windows/System32/tar.exe \
-  --output /mnt/d/Dev/Scratch/tar-sparse-replay
-python3 Build/Archives/TarSparse/verify_manifest.py /mnt/d/Dev/Scratch/tar-sparse-replay
-cmp Build/Archives/TarSparse/evidence/SHA256SUMS /mnt/d/Dev/Scratch/tar-sparse-replay/SHA256SUMS
+  --output /mnt/d/Dev/Scratch/tar-sparse-replay &&
+python3 Build/Archives/TarSparse/verify_manifest.py /mnt/d/Dev/Scratch/tar-sparse-replay &&
+cmp Build/Archives/TarSparse/evidence/SHA256SUMS /mnt/d/Dev/Scratch/tar-sparse-replay/SHA256SUMS &&
 cmp Build/Archives/TarSparse/evidence/observations.json /mnt/d/Dev/Scratch/tar-sparse-replay/observations.json
 ```
 
 The UTF-8 name control was compared using the extracted disk files from both tools and GNU tar's stdout. Windows bsdtar's console name conversion affected its stdout selection. Libarchive also preserves the declared final hole without an EOF sentinel, and reads a fully sparse file with a zero-entry map. Output lengths and hashes distinguish those results from the GNU tar observations.
 
-The test-only gzip fixture wraps the normalized `native-1.0-seek.tar` bytes using GNU `gzip -n`. The `hand-1.2-unknown-single-version.tar` control changes the single `GNU.sparse.minor` value from `0` to `2` in `hand-1.0-leading-zero-number.tar`. Both tools listed the member and tail. GNU tar exited successfully, and Windows bsdtar reported an unrecognized sparse format and exited with an error. The distinct repeated-version control remains a malformed PAX header.
+The test-only gzip fixture wraps the normalized `native-1.0-seek.tar` bytes using GNU gzip 1.12 with `/usr/bin/gzip -n -9`. The `hand-1.2-unknown-single-version.tar` control changes the single `GNU.sparse.minor` value from `0` to `2` in `hand-1.0-leading-zero-number.tar`. Both tools listed the member and tail. GNU tar exited successfully, and Windows bsdtar reported an unrecognized sparse format and exited with an error. The distinct repeated-version control remains a malformed PAX header.
 
 The supplemental replay reconstructs the single-version control from the
 portable corpus, checks its retained SHA-256, and verifies both native
-listings. It also checks the name-order and deletion controls. Both native tools use `GNU.sparse.name` for conflicting
-per-file names in both tested record orders. Windows bsdtar accepts empty
+listings. It also checks the name-order and deletion controls. Both replay
+scripts clear `TAR_OPTIONS` before invoking the native tools. Both tools use
+`GNU.sparse.name` for conflicting per-file names in both tested record orders. Windows bsdtar accepts empty
 sparse attribute deletions on dense members. GNU tar emits the same dense
 bytes and reports a malformed sparse attribute.
 

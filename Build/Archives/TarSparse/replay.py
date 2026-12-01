@@ -3,7 +3,6 @@
 
 import argparse
 import errno
-import gzip
 import hashlib
 import json
 import os
@@ -25,6 +24,13 @@ SAMPLE_STORED = DATA[:512] + b'XYZ'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def oracle_environment():
+    env = dict(os.environ, LC_ALL='C.UTF-8', TZ='UTC')
+    env.pop('TAR_OPTIONS', None)
+    env.pop('GZIP', None)
+    return env
 
 
 def authored_sources():
@@ -90,9 +96,7 @@ class Replay:
         self.native_bytes = {}
 
     def run(self, tool, args, *, cwd=None):
-        env = dict(os.environ, LC_ALL='C.UTF-8', TZ='UTC')
-        env.pop('TAR_OPTIONS', None)
-        result = subprocess.run([str(self.tools[tool]), *args], cwd=cwd or self.fixtures, env=env,
+        result = subprocess.run([str(self.tools[tool]), *args], cwd=cwd or self.fixtures, env=oracle_environment(),
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30, check=False)
         self.commands.append(dict(tool=tool, args=args, exit=result.returncode, bytes=len(result.stdout),
                                   out_sha256=sha(result.stdout), stderr=result.stderr.decode(errors='replace').strip()))
@@ -238,7 +242,8 @@ def native_matrix(replay):
         record_many = replay.observations['native-1.0-multiblock-map.tar']['layout'][0]
         assert record_many['map_padded'] > 512
         assert wrapped is not None
-        gz = gzip.compress(wrapped, mtime=0)
+        gz = subprocess.run(['/usr/bin/gzip', '-n', '-9'], input=wrapped, env=oracle_environment(),
+                            capture_output=True, timeout=30, check=True).stdout
         (replay.fixtures / 'native-1.0-seek.tar.gz').write_bytes(gz)
         replay.observations['native-1.0-seek.tar.gz'] = dict(sha256=sha(gz), bytes=len(gz), expanded_bytes=len(wrapped), expanded_sha256=sha(wrapped))
         replay.native_results('native-1.0-seek.tar.gz', source, extract=True)
@@ -325,6 +330,8 @@ def map_controls(replay):
 
 
 def main():
+    if not __debug__:
+        raise SystemExit('The fixture replay requires validation assertions to be enabled.')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--gnu-tar', required=True, type=Path)
     parser.add_argument('--bsdtar', required=True, type=Path)
