@@ -248,7 +248,7 @@ using (var target = File.Create("notes"))
 
 `XzArchive` reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, ARM or ARM64 filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters raise `NotSupportedException`. `LzipArchive` reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
 
-Both readers stream through a sliding dictionary with memory bounded by the dictionary size and fixed working buffers. `MaxWindowBytes` defaults to 64 MiB, which fits `xz -9` and `lzip -9`. The output is limited by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` covers decoded bytes, each block or member, and each xz inverse filter pass. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
+Both readers stream the decoded payload through a sliding dictionary and fixed working buffers. The XZ reader also keeps per-block records and buffers the index for verification. `MaxWindowBytes` defaults to 64 MiB, which fits `xz -9` and `lzip -9`. The output is limited by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` covers decoded bytes, each block or member, and each xz inverse filter pass. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
 
 ## Read ZIP content in memory
 
