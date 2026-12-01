@@ -55,6 +55,9 @@ internal sealed class BZip2WriteStream : Stream {
         if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
         if (count > buffer.Length - offset) throw new ArgumentException("The offset and count exceed the source buffer.");
 
+#if NET8_0_OR_GREATER
+        WriteInput(buffer.AsSpan(offset, count));
+#else
         try {
             _token.ThrowIfCancellationRequested();
             while (count != 0) {
@@ -69,7 +72,31 @@ internal sealed class BZip2WriteStream : Stream {
             Abort();
             throw;
         }
+#endif
     }
+
+#if NET8_0_OR_GREATER
+    public override void Write(ReadOnlySpan<byte> buffer) {
+        EnsureWritable();
+        WriteInput(buffer);
+    }
+
+    private void WriteInput(ReadOnlySpan<byte> buffer) {
+        try {
+            _token.ThrowIfCancellationRequested();
+            while (!buffer.IsEmpty) {
+                int take = Math.Min(buffer.Length, _input.Length - _buffered);
+                buffer.Slice(0, take).CopyTo(_input.AsSpan(_buffered));
+                _buffered += take;
+                buffer = buffer.Slice(take);
+                if (_buffered == _input.Length) WriteBlock();
+            }
+        } catch {
+            Abort();
+            throw;
+        }
+    }
+#endif
 
     /// <summary>Completes the member exactly once, including its combined CRC and final byte padding.</summary>
     internal void Finish() {

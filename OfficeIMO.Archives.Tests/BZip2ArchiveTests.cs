@@ -152,6 +152,11 @@ public sealed class BZip2ArchiveTests {
         Assert.Equal(expected, one.ToArray());
         Assert.Equal(expected, many.ToArray());
         Assert.True(many.CanWrite);
+#if NET8_0_OR_GREATER
+        using var span = new MemoryStream();
+        using (Stream writer = BZip2Archive.CreateWriter(span, leaveOpen: true)) writer.Write(plain.AsSpan());
+        Assert.Equal(expected, span.ToArray());
+#endif
     }
 
     [Fact]
