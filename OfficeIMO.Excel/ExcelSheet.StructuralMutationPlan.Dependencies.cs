@@ -338,11 +338,11 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            VmlDrawingPart? commentVmlPart = TryGetCommentVmlPart();
-            if (commentVmlPart != null) {
+            ExcelPartRef commentVmlPart = TryGetCommentVmlPart();
+            if (commentVmlPart.Exists) {
                 budget.Consume();
                 CommitCommentVmlChanges();
-                ConsumeVmlElementsForMutationPlan(commentVmlPart.GetStream, budget);
+                ConsumeVmlElementsForMutationPlan(commentVmlPart.OpenRead, budget);
                 XDocument document = LoadOrCreateVmlDocument(commentVmlPart);
                 XNamespace vmlNamespace = "urn:schemas-microsoft-com:vml";
                 XNamespace excelNamespace =

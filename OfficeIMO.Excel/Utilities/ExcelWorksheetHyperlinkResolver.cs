@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         /// <summary>Resolves both the external source and its optional document bookmark for public metadata.</summary>
-        private static ExcelHyperlinkInfo? CreateSnapshot(OfficeXmlNode hyperlink, Func<string, Uri?> resolveTarget) {
+        internal static ExcelHyperlinkInfo? CreateSnapshot(OfficeXmlNode hyperlink, Func<string, Uri?> resolveTarget) {
             string? relationshipId = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
             Uri? resolved = !string.IsNullOrWhiteSpace(relationshipId) ? resolveTarget(relationshipId!) : null;
             bool isExternal = resolved != null;

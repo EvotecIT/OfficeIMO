@@ -8,12 +8,14 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal static SheetViews CreateDefaultSheetViews() => new SheetViews(DefaultSheetViewsXml);
 
-        private XDocument? ReadCommentVmlForRangeMutation() =>
-            TryGetCommentVmlPart() is { } part ? LoadOrCreateVmlDocument(part) : null;
+        private XDocument? ReadCommentVmlForRangeMutation() {
+            ExcelPartRef part = TryGetCommentVmlPart();
+            return part.Exists ? LoadOrCreateVmlDocument(part) : null;
+        }
 
-        private XDocument ReadStructuralVml(ExcelPartRef part) => LoadOrCreateVmlDocument((VmlDrawingPart)part.SdkPart!);
+        private XDocument ReadStructuralVml(ExcelPartRef part) => LoadOrCreateVmlDocument(part);
 
-        private void CommitWorkbookNoteDrawings() => CommitPendingCommentDrawings(WorkbookPartRoot);
+        private void CommitWorkbookNoteDrawings() => CommitPendingCommentDrawings(ExcelPartRef.Workbook(_excelDocument));
 
         /// <summary>A sheet a new workbook added before its SDK opened is a new worksheet to the model, as one it adds is.</summary>
         internal void MarkAsNewWorksheet() {

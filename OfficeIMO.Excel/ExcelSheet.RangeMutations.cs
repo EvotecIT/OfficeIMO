@@ -626,7 +626,7 @@ namespace OfficeIMO.Excel {
             int destinationRow,
             int destinationColumn,
             bool transpose) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this));
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
                 foreach (OfficeXmlNode connection in root.Connections) {
@@ -651,7 +651,7 @@ namespace OfficeIMO.Excel {
             ExcelCellShiftDirection direction,
             bool inserting,
             MutationPlanScanBudget? budget) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this), budget);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots(budget)) {
                 foreach (OfficeXmlNode connection in InspectMutationPlanElements(root.Connections, budget)) {
                     foreach (OfficeXmlNode parameter in InspectMutationPlanElements(EnumerateConnectionParameters(connection), budget)) {
@@ -679,7 +679,7 @@ namespace OfficeIMO.Excel {
             ExcelReference affected,
             ExcelCellShiftDirection direction,
             bool inserting) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this));
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
                 foreach (OfficeXmlNode connection in root.Connections) {

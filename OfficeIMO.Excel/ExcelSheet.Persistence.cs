@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
             ? WorksheetPersistenceStates.GetValue(_deferredEntry, static _ => new WorksheetPersistenceState())
             : WorksheetPersistenceStates.GetValue(_worksheetPart, static _ => new WorksheetPersistenceState());
         private HashSet<ExcelPartRef> PendingPartSaves => Persistence.PartSaves;
-        private Dictionary<VmlDrawingPart, XDocument> PendingCommentVmlDocuments => Persistence.CommentVmlDocuments;
+        private Dictionary<ExcelPartRef, XDocument> PendingCommentVmlDocuments => Persistence.CommentVmlDocuments;
         private bool _requiresSavePreparation {
             get => Persistence.RequiresSavePreparation;
             set => Persistence.RequiresSavePreparation = value;
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
         private sealed class WorksheetPersistenceState {
             internal readonly WorksheetReadCache ReadCaches = new();
             internal readonly HashSet<ExcelPartRef> PartSaves = new();
-            internal readonly Dictionary<VmlDrawingPart, XDocument> CommentVmlDocuments = new();
+            internal readonly Dictionary<ExcelPartRef, XDocument> CommentVmlDocuments = new();
             internal CommentVmlShapeIndex? CommentVmlShapes;
             internal bool RequiresSavePreparation;
             /// <summary>Print settings on this sheet were chosen by the table defaults, not by the caller.</summary>

@@ -339,6 +339,7 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelPartRef AddNewPart(ExcelPartKind kind, string? id = null) {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
+                ExcelPartKind.WorksheetComments => id == null ? _part.AddNewPart<WorksheetCommentsPart>() : _part.AddNewPart<WorksheetCommentsPart>(id),
                 ExcelPartKind.VmlDrawing => id == null ? _part.AddNewPart<VmlDrawingPart>() : _part.AddNewPart<VmlDrawingPart>(id),
                 ExcelPartKind.Connections => id == null ? _part.AddNewPart<ConnectionsPart>() : _part.AddNewPart<ConnectionsPart>(id),
                 ExcelPartKind.CustomXml when id == null => ((WorkbookPart)_part).AddCustomXmlPart(CustomXmlPartType.CustomXml),
@@ -435,6 +436,8 @@ namespace OfficeIMO.Excel.OpenXml {
                 yield return (relationship.Id, relationship.Uri, relationship.IsExternal);
             }
         }
+
+        internal string AddExternalHyperlink(Uri target) => _part!.AddHyperlinkRelationship(target, isExternal: true).Id;
 
         internal string AddExternalHyperlink(Uri target, string id) =>
             _part!.AddHyperlinkRelationship(target, isExternal: true, id).Id;

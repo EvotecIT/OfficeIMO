@@ -618,7 +618,7 @@ namespace OfficeIMO.Excel {
         // Structural edits move these nodes; adopting arbitrary current values would hide external edits.
         private static void RefreshDynamicSpillOwnershipAfterMutation(WorkbookPart workbook) {
             foreach (WorksheetPart part in workbook.WorksheetParts) {
-                if (!DynamicSpillOwnerships.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
+                if (!DynamicSpillOwnership.ByPart.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
                 ownership.WriteIndexInitialized = false;
                 var moved = new Dictionary<long, DynamicSpillCacheSnapshot>();
                 if (!TryGetLoadedGrid(part, out ExcelWorksheetGrid grid)) continue;
@@ -646,13 +646,13 @@ namespace OfficeIMO.Excel {
             // Reference rewrites can also affect arrays on other worksheets.
             foreach (ExcelSheet sheet in EnumerateDynamicSpillMutationSheets()) {
                 sheet.CaptureOriginalDynamicSpillFingerprintIfSafe();
-                if (DynamicSpillOwnerships.TryGetValue(sheet._worksheetPart, out DynamicSpillOwnership? original)
+                if (DynamicSpillOwnership.ByPart.TryGetValue(sheet._worksheetPart, out DynamicSpillOwnership? original)
                     && original.OriginalFingerprint != null && !original.OriginalScanAttempted)
                     sheet.TryCaptureOriginalDynamicSpillCaches(sheet.BuildFixedArraySheetIndex());
             }
             var state = new Dictionary<Uri, DynamicSpillOwnership>();
             foreach (WorksheetPart part in workbook.WorksheetParts) {
-                if (!DynamicSpillOwnerships.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
+                if (!DynamicSpillOwnership.ByPart.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
                 var copy = new DynamicSpillOwnership {
                     OriginalFingerprintAttempted = ownership.OriginalFingerprintAttempted,
                     OriginalFingerprint = ownership.OriginalFingerprint,
@@ -671,7 +671,7 @@ namespace OfficeIMO.Excel {
         private void RestoreDynamicSpillMutationState(Dictionary<Uri, DynamicSpillOwnership> state) {
             foreach (ExcelSheet sheet in EnumerateDynamicSpillMutationSheets()) {
                 WorksheetPart part = sheet._worksheetPart;
-                DynamicSpillOwnerships.Remove(part);
+                DynamicSpillOwnership.ByPart.Remove(part);
                 if (!state.TryGetValue(part.Uri, out DynamicSpillOwnership? ownership)) continue;
                 ExcelFormulaSheetModel model = sheet.FormulaModel;
                 foreach (var entry in ownership.Cells) {
@@ -680,7 +680,7 @@ namespace OfficeIMO.Excel {
                     var cell = new ExcelFormulaCell(model.Find(row, column));
                     if (cell.Record != null && MatchesDynamicSpillSnapshot(cell, entry.Value)) entry.Value.SourceCell = cell;
                 }
-                DynamicSpillOwnerships.Add(part, ownership);
+                DynamicSpillOwnership.ByPart.Add(part, ownership);
             }
         }
     }

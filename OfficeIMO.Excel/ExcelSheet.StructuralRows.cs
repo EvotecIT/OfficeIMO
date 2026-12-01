@@ -679,7 +679,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ValidateConnectionParameterCapacity(int firstRow, int count) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this));
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 foreach (OfficeXmlNode connection in root.Connections) {
                     foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
@@ -694,7 +694,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ValidateConnectionParameterDeletion(int firstDeletedRow, int lastDeletedRow) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this));
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 foreach (OfficeXmlNode connection in root.Connections) {
                     foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
@@ -716,7 +716,7 @@ namespace OfficeIMO.Excel {
 
         private void ValidateCommentVmlAnchorCapacity(int firstRow, int count) {
             XNamespace excelNamespace = "urn:schemas-microsoft-com:office:excel";
-            foreach (VmlDrawingPart vmlPart in _worksheetPart.VmlDrawingParts) {
+            foreach (ExcelPartRef vmlPart in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.VmlDrawing)) {
                 XDocument document = LoadOrCreateVmlDocument(vmlPart);
                 foreach (XElement clientData in document.Descendants(excelNamespace + "ClientData")
                     .Where(element => string.Equals(

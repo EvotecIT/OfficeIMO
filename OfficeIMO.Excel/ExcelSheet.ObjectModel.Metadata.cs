@@ -182,7 +182,7 @@ namespace OfficeIMO.Excel {
             int rowDelta,
             int? lastDeletedRow,
             CancellationToken cancellationToken = default) {
-            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
+            HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this));
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
                 foreach (OfficeXmlNode connection in root.Connections) {
@@ -220,20 +220,19 @@ namespace OfficeIMO.Excel {
         }
 
         private static HashSet<uint> GetWorksheetQueryConnectionIds(
-            WorksheetPart worksheetPart,
+            ExcelPartRef worksheet,
             MutationPlanScanBudget? budget = null) {
-            var result = new HashSet<uint>(InspectMutationPlanElements(ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.FromSdk(worksheetPart)), budget)
-                .Select(part => ExcelPackageQueryTableParts.ReadConnectionMarkup(part).UInt32Attribute("connectionId"))
-                .Where(id => id.HasValue)
-                .Select(id => id!.Value));
-            foreach (TableDefinitionPart tablePart in InspectMutationPlanElements(worksheetPart.TableDefinitionParts, budget)) {
-                if (tablePart.Table?.ConnectionId?.Value is uint connectionId) result.Add(connectionId);
+            var result = new HashSet<uint>();
+            foreach (ExcelPartRef part in InspectMutationPlanElements(ExcelPackageQueryTableParts.Enumerate(worksheet), budget)) {
+                if (ExcelPackageQueryTableParts.ReadConnectionMarkup(part).UInt32Attribute("connectionId") is uint id) result.Add(id);
             }
-            foreach (SingleXmlCell cell in InspectMutationPlanElements(
-                worksheetPart.SingleCellTablePart?.SingleXmlCells?.Elements<SingleXmlCell>()
-                    ?? Enumerable.Empty<SingleXmlCell>(),
-                budget)) {
-                if (cell.ConnectionId?.Value is uint connectionId) result.Add(connectionId);
+            foreach (ExcelPartRef part in InspectMutationPlanElements(worksheet.PartsOfKind(ExcelPartKind.Table), budget)) {
+                if (part.Root.UInt32Attribute("connectionId") is uint id) result.Add(id);
+            }
+            OfficeXmlNode singleCells = worksheet.FirstPartOfKind(ExcelPartKind.SingleCellTable).Root;
+            foreach (OfficeXmlNode cell in singleCells.Children(WorksheetMarkup, "singleXmlCell")) {
+                budget?.Consume();
+                if (cell.UInt32Attribute("connectionId") is uint id) result.Add(id);
             }
             return result;
         }

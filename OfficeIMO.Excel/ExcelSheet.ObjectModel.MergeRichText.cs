@@ -220,7 +220,7 @@ namespace OfficeIMO.Excel {
             return runs;
         }
 
-        private void AppendRichInlineRun(OfficeXmlNode inline, string text, ExcelRichTextRun run) {
+        private void AppendRichInlineRun(OfficeXmlNode inline, string text, ExcelRichTextRun run, bool encodeText = true) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode node = inline.Append(inline.CreateElement(spreadsheet, "r"));
             OfficeXmlNode properties = node.CreateElement(spreadsheet, "rPr");
@@ -249,7 +249,13 @@ namespace OfficeIMO.Excel {
             if (run.FontFamilyClassification is byte family) Add("family").SetUInt32Attribute("val", family);
             if (run.FontCharacterSet is byte characterSet) Add("charset").SetUInt32Attribute("val", characterSet);
             if (properties.FirstChild.Exists) node.Append(properties);
-            ExcelGridMarkup.AppendInlineText(node, text);
+            if (encodeText) {
+                ExcelGridMarkup.AppendInlineText(node, text);
+            } else {
+                OfficeXmlNode value = node.Append(node.CreateElement(spreadsheet, "t"));
+                value.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                value.SetInnerText(text);
+            }
         }
     }
 }

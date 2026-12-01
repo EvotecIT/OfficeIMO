@@ -440,7 +440,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            HashSet<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
+            HashSet<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.WorksheetForMetadata(this), budget);
             foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.WorksheetForMetadata(this))) {
                 budget.Consume();
                 OfficeXmlNode root = queryPart.Root;

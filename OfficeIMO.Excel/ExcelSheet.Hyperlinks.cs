@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -41,26 +42,9 @@ namespace OfficeIMO.Excel {
                 }
 
                 var reference = ExcelA1.CellReference(row, column);
-                // Ensure Hyperlinks container exists
-                var ws = WorksheetRoot;
-                var hyperlinks = ws.Elements<Hyperlinks>().FirstOrDefault();
-                if (hyperlinks == null) {
-                    hyperlinks = new Hyperlinks();
-                    // place near the end but before TableParts per schema order
-                    var tableParts = ws.Elements<TableParts>().FirstOrDefault();
-                    if (tableParts != null) ws.InsertBefore(hyperlinks, tableParts); else ws.Append(hyperlinks);
-                } else {
-                    RemoveHyperlinksByReference(hyperlinks, reference);
-                }
-
-                // Add external relationship
-                var rel = _worksheetPart.AddHyperlinkRelationship(CreateExternalHyperlinkUri(url), true);
-                var hl = new Hyperlink {
-                    Reference = reference,
-                    Id = rel.Id,
-                    Tooltip = string.IsNullOrWhiteSpace(tooltip) ? null : tooltip
-                };
-                hyperlinks.Append(hl);
+                OfficeXmlNode hyperlinks = PrepareHyperlinkContainer(reference);
+                AddHyperlinkMarkup(hyperlinks, reference, tooltip,
+                    relationshipId: ExcelPartRef.WorksheetForMetadata(this).AddExternalHyperlink(CreateExternalHyperlinkUri(url)));
                 if (style) {
                     if (buffered) TryWritePendingCellStyle(row, column, ApplyHyperlinkStyle);
                     else ApplyHyperlinkStyle(cell!);
@@ -77,22 +61,9 @@ namespace OfficeIMO.Excel {
             Uri uri = CreateExternalHyperlinkUri(url);
 
             WriteLock(() => {
-                var ws = WorksheetRoot;
-                var hyperlinks = ws.Elements<Hyperlinks>().FirstOrDefault();
-                if (hyperlinks == null) {
-                    hyperlinks = new Hyperlinks();
-                    var tableParts = ws.Elements<TableParts>().FirstOrDefault();
-                    if (tableParts != null) ws.InsertBefore(hyperlinks, tableParts); else ws.Append(hyperlinks);
-                } else {
-                    RemoveHyperlinksByReference(hyperlinks, reference);
-                }
-
-                var rel = _worksheetPart.AddHyperlinkRelationship(uri, true);
-                hyperlinks.Append(new Hyperlink {
-                    Reference = reference,
-                    Id = rel.Id,
-                    Tooltip = string.IsNullOrWhiteSpace(tooltip) ? null : tooltip
-                });
+                OfficeXmlNode hyperlinks = PrepareHyperlinkContainer(reference);
+                AddHyperlinkMarkup(hyperlinks, reference, tooltip,
+                    relationshipId: ExcelPartRef.WorksheetForMetadata(this).AddExternalHyperlink(uri));
                 if (style) {
                     ApplyHyperlinkStyle(reference);
                 }
@@ -132,21 +103,8 @@ namespace OfficeIMO.Excel {
                 : location;
 
             WriteLock(() => {
-                var ws = WorksheetRoot;
-                var hyperlinks = ws.Elements<Hyperlinks>().FirstOrDefault();
-                if (hyperlinks == null) {
-                    hyperlinks = new Hyperlinks();
-                    var tableParts = ws.Elements<TableParts>().FirstOrDefault();
-                    if (tableParts != null) ws.InsertBefore(hyperlinks, tableParts); else ws.Append(hyperlinks);
-                } else {
-                    RemoveHyperlinksByReference(hyperlinks, reference);
-                }
-
-                hyperlinks.Append(new Hyperlink {
-                    Reference = reference,
-                    Location = normalizedLocation,
-                    Tooltip = string.IsNullOrWhiteSpace(tooltip) ? null : tooltip
-                });
+                OfficeXmlNode hyperlinks = PrepareHyperlinkContainer(reference);
+                AddHyperlinkMarkup(hyperlinks, reference, tooltip, location: normalizedLocation);
                 if (style) {
                     ApplyHyperlinkStyle(reference);
                 }
@@ -157,23 +115,18 @@ namespace OfficeIMO.Excel {
         /// Gets worksheet hyperlinks keyed by their A1 cell or range reference.
         /// </summary>
         public IReadOnlyDictionary<string, ExcelHyperlinkInfo> GetHyperlinks() {
-            var ws = WorksheetRoot;
-            var hyperlinks = ws.Elements<Hyperlinks>().FirstOrDefault();
-            if (hyperlinks == null) {
-                return new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
-            }
-
-            var externalRelationships = _worksheetPart.HyperlinkRelationships
-                .Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
-                .ToDictionary(relationship => relationship.Id!, relationship => relationship, StringComparer.OrdinalIgnoreCase);
+            OfficeXmlNode hyperlinks = SelectedHyperlinkMarkup(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
             var result = new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
-            foreach (var hyperlink in hyperlinks.Elements<Hyperlink>()) {
-                string? reference = hyperlink.Reference?.Value;
-                if (string.IsNullOrWhiteSpace(reference)) {
-                    continue;
-                }
+            if (hyperlinks.IsNone) return result;
 
-                ExcelHyperlinkInfo? snapshot = Utilities.ExcelWorksheetHyperlinkResolver.CreateSnapshot(hyperlink, externalRelationships);
+            var targets = ExcelPartRef.WorksheetForMetadata(this).Hyperlinks()
+                .Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
+                .ToDictionary(relationship => relationship.Id, relationship => relationship.Target, StringComparer.OrdinalIgnoreCase);
+            Uri? ResolveTarget(string id) => targets.TryGetValue(id, out Uri? target) ? target : null;
+            foreach (OfficeXmlNode hyperlink in SelectedHyperlinkMarkup(hyperlinks, "hyperlink")) {
+                string? reference = hyperlink.Attribute("ref");
+                if (string.IsNullOrWhiteSpace(reference)) continue;
+                ExcelHyperlinkInfo? snapshot = Utilities.ExcelWorksheetHyperlinkResolver.CreateSnapshot(hyperlink, ResolveTarget);
                 if (snapshot != null) result[reference!] = snapshot;
             }
 
@@ -236,21 +189,8 @@ namespace OfficeIMO.Excel {
                 string text = string.IsNullOrEmpty(display) ? normalizedLocation : display!;
                 CellValueCore(row, column, text);
                 var reference = ExcelA1.CellReference(row, column);
-                var ws = WorksheetRoot;
-                var hyperlinks = ws.Elements<Hyperlinks>().FirstOrDefault();
-                if (hyperlinks == null) {
-                    hyperlinks = new Hyperlinks();
-                    var tableParts = ws.Elements<TableParts>().FirstOrDefault();
-                    if (tableParts != null) ws.InsertBefore(hyperlinks, tableParts); else ws.Append(hyperlinks);
-                } else {
-                    RemoveHyperlinksByReference(hyperlinks, reference);
-                }
-                var hl = new Hyperlink {
-                    Reference = reference,
-                    Location = normalizedLocation,
-                    Tooltip = string.IsNullOrWhiteSpace(tooltip) ? null : tooltip
-                };
-                hyperlinks.Append(hl);
+                OfficeXmlNode hyperlinks = PrepareHyperlinkContainer(reference);
+                AddHyperlinkMarkup(hyperlinks, reference, tooltip, location: normalizedLocation);
                 // Defer save to caller; final document Save() will persist
                 var cell = GetCell(row, column);
                 if (style) ApplyHyperlinkStyle(cell);
@@ -316,35 +256,56 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void RemoveHyperlinksByReference(Hyperlinks hyperlinks, string reference) {
-            var matches = hyperlinks.Elements<Hyperlink>()
-                .Where(h => string.Equals(h.Reference?.Value, reference, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+        private OfficeXmlNode PrepareHyperlinkContainer(string reference) {
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            OfficeXmlNode hyperlinks = SelectedHyperlinkMarkup(worksheet, "hyperlinks").FirstOrDefault();
+            if (hyperlinks.IsNone) {
+                return worksheet.InsertBefore(worksheet.CreateElement(WorksheetMarkup, "hyperlinks"),
+                    worksheet.Child(WorksheetMarkup, "tableParts"));
+            }
+            RemoveHyperlinksByReference(hyperlinks, reference);
+            return hyperlinks;
+        }
+
+        private static void AddHyperlinkMarkup(OfficeXmlNode hyperlinks, string reference, string? tooltip,
+            string? relationshipId = null, string? location = null) {
+            OfficeXmlNode hyperlink = hyperlinks.Append(hyperlinks.CreateElement(WorksheetMarkup, "hyperlink"));
+            hyperlink.SetAttribute("ref", reference);
+            if (relationshipId != null) hyperlink.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
+            if (location != null) hyperlink.SetAttribute("location", location);
+            hyperlink.SetAttribute("tooltip", string.IsNullOrWhiteSpace(tooltip) ? string.Empty : tooltip);
+        }
+
+        private static IEnumerable<OfficeXmlNode> SelectedHyperlinkMarkup(OfficeXmlNode parent, string name, int depth = 0) {
+            foreach (OfficeXmlNode child in parent.Children()) {
+                if (child.Is(WorksheetMarkup, name)) {
+                    yield return child;
+                } else if (depth < 32 && child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                    foreach (OfficeXmlNode selected in SelectedHyperlinkMarkup(GetWorksheetCompatibilityBranch(child), name, depth + 1))
+                        yield return selected;
+                }
+            }
+        }
+
+        private void RemoveHyperlinksByReference(OfficeXmlNode hyperlinks, string reference) {
+            List<OfficeXmlNode> matches = SelectedHyperlinkMarkup(hyperlinks, "hyperlink")
+                .Where(link => string.Equals(link.Attribute("ref"), reference, StringComparison.OrdinalIgnoreCase)).ToList();
             if (matches.Count == 0) return;
 
-            var matchSet = new HashSet<Hyperlink>(matches);
-            var remainingRelationIds = new HashSet<string>(
-                hyperlinks.Elements<Hyperlink>()
-                    .Where(h => !matchSet.Contains(h))
-                    .Select(h => h.Id?.Value)
-                    .Where(id => !string.IsNullOrEmpty(id))
-                    .Select(id => id!),
-                StringComparer.OrdinalIgnoreCase);
-            var deletedRelationIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var removedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeXmlNode hyperlink in matches) {
+                if (hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id") is { Length: > 0 } id) removedIds.Add(id);
+                hyperlink.Remove();
+            }
+            if (removedIds.Count == 0) return;
 
-            foreach (var existing in matches) {
-                var relId = existing.Id?.Value;
-                if (!string.IsNullOrEmpty(relId)) {
-                    var rid = relId!;
-                    if (!remainingRelationIds.Contains(rid) && deletedRelationIds.Add(rid)) {
-                        var rel = _worksheetPart.HyperlinkRelationships
-                            .FirstOrDefault(r => string.Equals(r.Id, rid, StringComparison.OrdinalIgnoreCase));
-                        if (rel != null) {
-                            _worksheetPart.DeleteReferenceRelationship(rel);
-                        }
-                    }
-                }
-                existing.Remove();
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            foreach (OfficeXmlNode link in worksheet.Descendants(WorksheetMarkup, "hyperlink")) {
+                if (link.Attribute(OfficeXmlNamespaces.Relationships, "id") is string id) removedIds.Remove(id);
+            }
+            ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
+            foreach (var relationship in part.Hyperlinks().Where(relationship => removedIds.Contains(relationship.Id)).ToList()) {
+                if (!HasWorksheetRelationshipReference(worksheet, relationship.Id)) part.RemoveHyperlink(relationship.Id);
             }
         }
 
@@ -354,29 +315,29 @@ namespace OfficeIMO.Excel {
             int destinationFirstColumn,
             int destinationLastRow,
             int destinationLastColumn) {
-            Hyperlinks? hyperlinks = WorksheetRoot.GetFirstChild<Hyperlinks>();
-            if (hyperlinks == null) return;
+            OfficeXmlNode hyperlinks = SelectedHyperlinkMarkup(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
+            if (hyperlinks.IsNone) return;
             ExcelReference destination = ExcelReference.Parse(
                 ExcelA1.CellReference(destinationFirstRow, destinationFirstColumn) + ":" +
                 ExcelA1.CellReference(destinationLastRow, destinationLastColumn));
-            foreach (Hyperlink hyperlink in hyperlinks.Elements<Hyperlink>().ToList()) {
-                if (hyperlink.Reference?.Value is not string referenceText
+            foreach (OfficeXmlNode hyperlink in SelectedHyperlinkMarkup(hyperlinks, "hyperlink").ToList()) {
+                if (hyperlink.Attribute("ref") is not string referenceText
                     || !ExcelReference.TryParse(referenceText, out ExcelReference? reference)
                     || !reference!.Intersects(destination)
                     || reference.Intersects(source)) continue;
                 RemoveHyperlinksByReference(hyperlinks, referenceText);
             }
-            if (!hyperlinks.Elements<Hyperlink>().Any()) hyperlinks.Remove();
+            if (hyperlinks.FirstChild.IsNone && !hyperlinks.HasAttributes && !ExcelDocument.HasMiscellaneousPartChildren(hyperlinks)) hyperlinks.Remove();
         }
 
         private void ValidateRangeMoveHyperlinks(
             ExcelReference source,
             ExcelReference destination,
             MutationPlanScanBudget? budget) {
-            Hyperlinks? hyperlinks = WorksheetRoot.GetFirstChild<Hyperlinks>();
-            if (hyperlinks == null) return;
-            foreach (Hyperlink hyperlink in InspectMutationPlanElements(hyperlinks.Elements<Hyperlink>(), budget)) {
-                if (hyperlink.Reference?.Value is not string referenceText
+            OfficeXmlNode hyperlinks = SelectedHyperlinkMarkup(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
+            if (hyperlinks.IsNone) return;
+            foreach (OfficeXmlNode hyperlink in InspectMutationPlanElements(SelectedHyperlinkMarkup(hyperlinks, "hyperlink"), budget)) {
+                if (hyperlink.Attribute("ref") is not string referenceText
                     || !ExcelReference.TryParse(referenceText, out ExcelReference? reference)) continue;
                 bool intersectsSource = reference!.Intersects(source);
                 bool containedInSource = ReferenceIsContainedBy(reference, source);

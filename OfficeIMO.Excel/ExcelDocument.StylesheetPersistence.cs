@@ -408,7 +408,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Writes the stylesheet and note drawings kept in memory, before something copies or reads the package streams.</summary>
         internal void CommitPendingPartStreams() {
             CommitPendingStylesheet();
-            if (_workBookPartValue != null) ExcelSheet.CommitPendingCommentDrawings(_workBookPartValue);
+            if (_workBookPartValue != null) ExcelSheet.CommitPendingCommentDrawings(ExcelPartRef.FromSdk(_workBookPartValue));
         }
     }
 }
