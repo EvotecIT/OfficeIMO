@@ -314,6 +314,13 @@ namespace OfficeIMO.Excel {
 
         private bool HasMaterializedSignatureOrigin() => _spreadSheetDocument.DigitalSignatureOriginPart != null;
 
+        private int CountMaterializedPackageSignatures() =>
+            _spreadSheetDocument.DigitalSignatureOriginPart?.XmlSignatureParts.Count() ?? 0;
+
+        private void RemoveMaterializedPackageSignatureOrigin() {
+            if (_spreadSheetDocument.DigitalSignatureOriginPart is { } origin) _spreadSheetDocument.DeletePart(origin);
+        }
+
         private bool HasLoadedCarriageReturnParts() => CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this)).Count > 0;
 
         private void CommitMaterializedPivotXml() => ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
