@@ -9,8 +9,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ArgumentNullException.ThrowIfNull(slide);
             unsupportedReason = null;
             PowerPointShape[] slideShapes = slide.Shapes.ToArray();
-            PowerPointDocument presentation = OwnerDocumentForWrite(slide);
-            EnsureShapeWrappersCanBind(presentation);
             if (!ShowsLayoutShapes(slide.PartRef.Root)) {
                 return slideShapes;
             }
@@ -24,8 +22,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 checked(tree.Children().Count + slideShapes.Length));
             foreach (OfficeXmlNode element in tree.Children()) {
                 if (IsGroupProperties(element)) continue;
-                PowerPointShape? shape = WrapShapeForWrite(presentation,
-                    layoutPart, element);
+                PowerPointShape? shape = WrapShapeForWrite(layoutPart, element);
                 if (shape == null) {
                     unsupportedReason ??=
                         $"The slide layout contains '{element.LocalName}' content that is not yet materialized by the native binary writer.";

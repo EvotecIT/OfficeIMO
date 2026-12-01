@@ -129,10 +129,19 @@ public sealed class ReaderLoadedNativeProjectionTests {
             AddPayload(document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single());
             return new Fixture(document, (options, token) => document.ReadDocument("archive!/current-model", options, cancellationToken: token), () => document.InspectEmbeddedPayloads());
         }
-        PowerPointDocument presentation = PowerPointDocument.Create();
-        var slide = presentation.AddSlide(); slide.AddTextBox("Current model evidence",global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(2000000),global::OfficeIMO.OfficeLength.Emus(500000));
+        using var seed = PowerPointDocument.Create();
+        seed.AddSlide();
+        using var bytes = new MemoryStream();
+        byte[] markup = seed.ToBytes();
+        bytes.Write(markup, 0, markup.Length);
+        bytes.Position = 0;
+        using (var package = PresentationDocument.Open(bytes, true))
+            AddPayload(package.PresentationPart!.SlideParts.Single());
+        var presentation = PowerPointDocument.Load(new MemoryStream(bytes.ToArray()));
+        var slide = presentation.Slides[0];
+        slide.AddTextBox("Current model evidence", OfficeLength.Emus(100000), OfficeLength.Emus(100000),
+            OfficeLength.Emus(2000000), OfficeLength.Emus(500000));
         using (var picture = new MemoryStream(Pixel, writable: false)) slide.AddImage(picture, OfficeImageFormat.Png);
-        AddPayload(presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single());
         return new Fixture(presentation, (options, token) => presentation.ReadDocument("archive!/current-model", options, cancellationToken: token), () => presentation.InspectEmbeddedPayloads());
     }
 

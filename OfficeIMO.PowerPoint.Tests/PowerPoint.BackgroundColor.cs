@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
@@ -12,7 +13,9 @@ public sealed class PowerPointBackgroundColorTests {
         using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
         var slide = document.AddSlide();
         slide.SetBackgroundColor(OfficeColor.Accent1);
-        var fill = slide.SlidePart.Slide.CommonSlideData!.Background!.BackgroundProperties!.GetFirstChild<A.SolidFill>()!;
+        using var authored = PowerPointPackageFixture.Open(document);
+        var fill = authored.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!
+            .Background!.BackgroundProperties!.GetFirstChild<A.SolidFill>()!;
         Assert.Equal(A.SchemeColorValues.Accent1, fill.SchemeColor!.Val!.Value);
         Assert.Null(fill.RgbColorModelHex);
         document.SetThemeColor(PowerPointThemeColor.Accent1, "123456");
@@ -20,7 +23,8 @@ public sealed class PowerPointBackgroundColorTests {
         using var input = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(input);
         Assert.Equal("123456", reopened.Slides[0].GetBackground().Color);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
+        using var package = PowerPointPackageFixture.Open(input.ToArray());
+        Assert.Empty(new OpenXmlValidator().Validate(package));
     }
 
     [Fact]
@@ -32,7 +36,8 @@ public sealed class PowerPointBackgroundColorTests {
         using var input = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(input);
         Assert.Equal("11223380", reopened.Slides[0].GetBackground().Color);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
+        using var package = PowerPointPackageFixture.Open(input.ToArray());
+        Assert.Empty(new OpenXmlValidator().Validate(package));
     }
 
     [Fact]
@@ -52,10 +57,11 @@ public sealed class PowerPointBackgroundColorTests {
         foreach (var background in backgrounds) {
             background();
             slide.ClearBackground();
-            Assert.Null(slide.SlidePart.Slide.CommonSlideData!.Background);
+            const int p = OfficeXmlNamespaces.PresentationML;
+            Assert.True(slide.PartRef.Root.Child(p, "cSld").Child(p, "bg").IsNone);
             Assert.Equal(inherited.Kind, slide.GetBackground().Kind);
             Assert.Equal(inherited.Color, slide.GetBackground().Color);
-            Assert.Empty(slide.SlidePart.ImageParts);
+            Assert.Empty(slide.PartRef.RelatedParts(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image"));
         }
     }
 }

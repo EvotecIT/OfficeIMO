@@ -145,16 +145,10 @@ namespace OfficeIMO.PowerPoint {
             ProjectLegacyComments(parts, legacy,
                 slideProjections.Select(item => item.Target.PartRef).ToList());
 
-            // From here the engine may open the SDK (titles, OLE objects, media, tables, notes); parts the slides still
-            // need are written into the saved package.
             ProjectLegacyLateTables(parts, slidePartsByLegacyId, soundContext);
             foreach ((LegacyPptSlide legacySlide, PowerPointSlide slide) in slideProjections) {
                 cancellationToken.ThrowIfCancellationRequested();
                 ProjectLegacyTransition(slide, legacySlide.Transition, soundContext);
-                if (HasLegacyGroupedTable(legacySlide.Shapes)) {
-                    // Grouped tables are built through the SDK, so it opens before the group's tree is read.
-                    EnsureLegacySdk(projected);
-                }
                 var projectedShapeIds = new Dictionary<uint, uint>();
                 foreach (LegacyPptShape shape in legacySlide.Shapes) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -166,7 +160,7 @@ namespace OfficeIMO.PowerPoint {
                 ProjectLegacyAnimations(slide, legacySlide.Shapes,
                     projectedShapeIds, soundContext);
                 if (legacySlide.NotesPage != null) {
-                    ProjectLegacyNotesPageThroughSdk(slide, legacySlide.NotesPage,
+                    ProjectLegacyNotesPage(parts, slide, legacySlide.NotesPage,
                         slidePartsByLegacyId, soundContext);
                 } else if (!string.IsNullOrWhiteSpace(legacySlide.NotesText)) {
                     slide.Notes.Text = legacySlide.NotesText;
@@ -176,20 +170,21 @@ namespace OfficeIMO.PowerPoint {
             cancellationToken.ThrowIfCancellationRequested();
             bool readOnlyProjection = loadOptions.AccessMode ==
                 DocumentAccessMode.ReadOnly;
-            if (readOnlyProjection) {
-                LegacyPptPropertySetCodec.Apply(projected, legacy.Package);
+            LegacyPptPackage? pendingProperties = legacy.Package;
+            if (readOnlyProjection && projected.EditablePackage is { } editable) {
+                LegacyPptPropertySetCodec.Apply(editable, pendingProperties);
+                projected.MarkPackageEdited();
+                pendingProperties = null;
             }
-
-            byte[] packageBytes = CreateLegacyProjectedPackageBytes(projected);
-            packageBytes = parts.ApplyPending(packageBytes);
+            byte[] packageBytes = projected.CreatePackageBytesForSave(options: null, preserveVbaProject: true);
+            packageBytes = parts.ApplyPending(packageBytes, pendingProperties);
             cancellationToken.ThrowIfCancellationRequested();
             if (legacy.VbaProject != null) {
                 packageBytes = ConvertProjectedVbaPackageToMacroEnabled(
                     packageBytes, loadOptions);
             }
             PowerPointDocument presentation = LoadPackage(packageBytes,
-                sourcePath, sourceStream, loadOptions, captureSourcePackageSecurity: false,
-                allowDeferredSdk: true);
+                sourcePath, sourceStream, loadOptions, captureSourcePackageSecurity: false);
             try {
                 cancellationToken.ThrowIfCancellationRequested();
             } catch {
@@ -199,8 +194,6 @@ namespace OfficeIMO.PowerPoint {
             if (readOnlyProjection) {
                 LegacyPptPropertySetCodec.ApplyReadOnlyDateOverrides(
                     presentation, legacy.Package);
-            } else {
-                LegacyPptPropertySetCodec.Apply(presentation, legacy.Package);
             }
             LegacyPptProjectionMap projectionMap = LegacyPptProjectionMap.Create(presentation, legacy);
             presentation.MarkLoadedFromLegacyPpt(sourcePath, legacy, projectionMap, sourceFormat);
@@ -236,10 +229,6 @@ namespace OfficeIMO.PowerPoint {
 
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }
-
-        private static bool HasLegacyGroupedTable(IEnumerable<LegacyPptShape> shapes) =>
-            shapes.Any(shape => shape.Kind == LegacyPptShapeKind.Group
-                && EnumerateLegacyShapes(shape.Children).Any(child => child.Kind == LegacyPptShapeKind.Table));
 
         private static OfficeXmlNode ProjectLegacyShape(PowerPointSlide slide, LegacyPptShape shape,
             IReadOnlyDictionary<uint, PowerPointPartRef> slidePartsByLegacyId,
@@ -335,7 +324,7 @@ namespace OfficeIMO.PowerPoint {
                     }
                     break;
                 case LegacyPptShapeKind.Table:
-                    projectedShape = ProjectLegacyTableThroughSdk(slide, shape,
+                    projectedShape = ProjectLegacyTable(slide, shape,
                         slidePartsByLegacyId, soundContext);
                     break;
                 case LegacyPptShapeKind.Group:
@@ -477,13 +466,12 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyDictionary<uint, PowerPointPartRef> slidePartsByLegacyId,
             LegacyPptSoundProjectionContext soundContext) {
             if (parts.LateTables.Count == 0) return;
-            EnsureLegacySdk(parts.Document);
             foreach (LegacyPptLateTable table in parts.LateTables) {
                 OfficeXmlNode placeholder = FindLegacyShapeById(table.Owner.Root, table.ShapeId);
                 if (placeholder.IsNone) {
                     throw new InvalidDataException("A projected master table lost its place before the slides were projected.");
                 }
-                OfficeXmlNode frame = placeholder.Parent.InsertBefore(CreateLegacyTableFrameElement(table.Owner,
+                OfficeXmlNode frame = placeholder.Parent.InsertBefore(CreateLegacyTableFrameElement(placeholder.Parent, table.Owner,
                     table.Source, table.ShapeId, slidePartsByLegacyId, soundContext, deferredInteractions: null), placeholder);
                 placeholder.Remove();
                 ApplyLegacyShapeMetadata(frame, table.Source);

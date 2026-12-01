@@ -8,6 +8,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.AsciiDoc;
 using OfficeIMO.AsciiDoc.Markdown;
 using OfficeIMO.AsciiDoc.Pdf;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Reports;
 using OfficeIMO.Excel.Pdf;
@@ -26,7 +27,6 @@ using OfficeIMO.Rtf.Pdf;
 using OfficeIMO.Word.Pdf;
 using DrawingCore = OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
-using TransformGroup = DocumentFormat.OpenXml.Drawing.TransformGroup;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -2490,16 +2490,16 @@ public sealed class PdfConversionScenarioManifestTests {
         first.FillColor = OfficeColor.Parse("FF0000");
         PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20));
         second.FillColor = OfficeColor.Parse("00AA00");
-        slide.GroupShapes(new PowerPointShape[] { first, second }, "Dashboard group");
-        DocumentFormat.OpenXml.Presentation.GroupShape group = slide.SlidePart.Slide!.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.GroupShape>()
-            .Single();
-        TransformGroup transform = group.GroupShapeProperties!.TransformGroup!;
-        transform.Extents!.Cx = PowerPointUnits.FromPoints(140);
-        transform.Extents.Cy = PowerPointUnits.FromPoints(40);
-        transform.ChildExtents!.Cx = PowerPointUnits.FromPoints(70);
-        transform.ChildExtents.Cy = PowerPointUnits.FromPoints(20);
-        slide.SlidePart.Slide.Save();
+        PowerPointGroupShape group = slide.GroupShapes(new PowerPointShape[] { first, second }, "Dashboard group");
+        const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+        var transform = group.XmlElement.Child(p, "grpSpPr").Child(a, "xfrm");
+        var extents = transform.Child(a, "ext");
+        var childExtents = transform.Child(a, "chExt");
+        extents.SetInt64Attribute("cx", PowerPointUnits.FromPoints(140));
+        extents.SetInt64Attribute("cy", PowerPointUnits.FromPoints(40));
+        childExtents.SetInt64Attribute("cx", PowerPointUnits.FromPoints(70));
+        childExtents.SetInt64Attribute("cy", PowerPointUnits.FromPoints(20));
+        slide.PartRef.MarkEdited();
 
         var options = new PowerPointPdfExportOptions {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),

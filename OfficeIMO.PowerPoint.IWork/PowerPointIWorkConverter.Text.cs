@@ -64,7 +64,6 @@ public static partial class PowerPointIWorkConverter {
                 listState.StartsAtSourceLabel(sourceParagraph));
             WriteParagraphContent(paragraph, sourceParagraph, cancellationToken, resolveHyperlink);
         }
-        notes.Save();
     }
 
     private static void ApplyParagraphStyle(PowerPointParagraph paragraph,

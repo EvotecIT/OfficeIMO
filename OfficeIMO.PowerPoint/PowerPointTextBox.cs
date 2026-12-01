@@ -26,11 +26,40 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointTextBox(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
+        internal PowerPointTextBox(OpenXml.PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        }
+
         private OfficeXmlNode ShapeElement => XmlElement;
 
-        private OfficeXmlNode BodyElement => ShapeElement.Child(OfficeXmlNamespaces.PresentationML, "txBody");
+        internal OfficeXmlNode BodyElement => ShapeElement.Child(OfficeXmlNamespaces.PresentationML, "txBody");
 
         private OfficeXmlNode BodyPropertiesElement => BodyElement.Child(OfficeXmlNamespaces.DrawingML, "bodyPr");
+
+        internal OfficeXmlNode TextListStyleElement => BodyElement.Child(OfficeXmlNamespaces.DrawingML, "lstStyle");
+
+        internal OfficeXmlNode TextMasterStyleElement {
+            get {
+                const int presentation = OfficeXmlNamespaces.PresentationML;
+                OfficeXmlNode styles = PowerPointThemeScope.For(SlidePartRef).Master.Root.Child(presentation, "txStyles");
+                return styles.Child(presentation, ShapePlaceholderType switch {
+                    PowerPointPlaceholderType.Title or PowerPointPlaceholderType.CenteredTitle => "titleStyle",
+                    PowerPointPlaceholderType.Body or PowerPointPlaceholderType.Object or PowerPointPlaceholderType.SubTitle => "bodyStyle",
+                    _ => "otherStyle"
+                });
+            }
+        }
+
+        internal void ClearParagraphs() {
+            BodyElement.RemoveChildren(OfficeXmlNamespaces.DrawingML, "p");
+            MarkEdited();
+        }
+
+        internal void DisableTextWrapping() {
+            OfficeXmlNode bodyProperties = BodyPropertiesElement;
+            if (bodyProperties.IsNone) return;
+            bodyProperties.SetAttribute("wrap", "none");
+            MarkEdited();
+        }
 
         private OfficeXmlNode PlaceholderElement =>
             ShapeElement.Child(OfficeXmlNamespaces.PresentationML, "nvSpPr").Child(OfficeXmlNamespaces.PresentationML, "nvPr").Child(OfficeXmlNamespaces.PresentationML, "ph");
@@ -466,7 +495,6 @@ namespace OfficeIMO.PowerPoint {
         public global::OfficeIMO.OfficeColor? Color {
             get => PowerPointDrawingColor.Read(FirstRunRunProperties.Child(OfficeXmlNamespaces.DrawingML, "solidFill"));
             set {
-                // The theme can open the SDK, so it is read before anything is edited.
                 OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(value) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide) : null;
                 FormatRuns(properties => PowerPointTextPropertyFormatting.SetColor(properties, value, theme));
             }
@@ -506,8 +534,7 @@ namespace OfficeIMO.PowerPoint {
 
         private IReadOnlyList<PowerPointParagraph> ReplaceParagraphs<T>(IEnumerable<T> items,
             Func<T, OfficeXmlNode, PowerPointParagraph> addParagraph) {
-            // The items are read before anything is removed: a source that opens the SDK while it is read then does so
-            // before the body below is taken.
+            // Materialize the input before removing paragraphs in case it reads this text body.
             List<T> list = items as List<T> ?? items.ToList();
             OfficeXmlNode body = EnsureBody();
             List<string> soundIds = SoundIds(body);

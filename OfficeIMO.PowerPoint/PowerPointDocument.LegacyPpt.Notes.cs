@@ -1,55 +1,44 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        private static void ProjectLegacyNotesPage(PowerPointSlide slide,
-            LegacyPptNotesPage source,
-            IReadOnlyDictionary<uint, SlidePart> slidePartsByLegacyId,
+        private static void ProjectLegacyNotesPage(LegacyPptImportParts parts, PowerPointSlide slide,
+            LegacyPptNotesPage source, IReadOnlyDictionary<uint, PowerPointPartRef> slidePartsByLegacyId,
             LegacyPptSoundProjectionContext soundContext) {
+            PowerPointPartRef owner = slide.PartRef;
+            if (owner.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
+                parts.Document.TryCreatePackageNotes(owner.Name, rootedTargets: true);
+            }
             slide.Notes.Text = source.Text;
-            NotesSlidePart part = slide.SlidePart.NotesSlidePart
-                ?? throw new InvalidDataException("The projected slide has no notes part.");
-            NotesSlide target = part.NotesSlide
-                ?? throw new InvalidDataException("The projected notes part has no NotesSlide root.");
+            PowerPointPartRef part = slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+            if (part.IsNone) throw new InvalidDataException("The projected slide has no notes part.");
+            OfficeXmlNode target = part.Root;
+            const int presentation = LegacyPptXml.P;
+            if (!target.Is(presentation, "notes")) {
+                throw new InvalidDataException("The projected notes part has no NotesSlide root.");
+            }
 
+            OfficeXmlNode data = target.Child(presentation, "cSld");
             if (source.Shapes.Count > 0) {
-                target.CommonSlideData = new CommonSlideData(CreateLegacyShapeTree(part,
-                    source.Shapes, source.ConnectorRules,
-                    slidePartsByLegacyId, soundContext)) {
-                    Name = "Binary Notes Page"
-                };
+                OfficeXmlNode replacement = target.CreateElement(presentation, "cSld");
+                replacement.SetAttribute("name", "Binary Notes Page");
+                WriteLegacyShapeTree(replacement.AddP("spTree"), part, source.Shapes, source.ConnectorRules,
+                    slidePartsByLegacyId, soundContext);
+                data = PowerPointLayoutNativeText.Replace(target, presentation, "cSld", replacement, PNotesSlideView.Order);
             }
-            ApplyLegacyRoundTripTheme(part, source.RoundTripTheme);
-            target.ShowMasterShapes = source.FollowsMasterObjects;
-            if (!source.FollowsMasterColorScheme && source.ColorScheme != null
-                && source.RoundTripTheme?.ThemeXml == null) {
-                ApplyLegacyColorScheme(part, source.ColorScheme);
+            ApplyLegacyRoundTripTheme(parts, part, source.RoundTripTheme);
+            target.SetBooleanAttribute("showMasterSp", source.FollowsMasterObjects);
+            if (!source.FollowsMasterColorScheme && source.ColorScheme != null && source.RoundTripTheme?.ThemeXml == null) {
+                ApplyLegacyColorSchemeOverride(parts, part, part.RelatedPart(LegacyNotesMasterRelationshipType), source.ColorScheme);
             }
-            if (!source.FollowsMasterBackground && target.CommonSlideData != null) {
-                if (source.Background != null) {
-                    ApplyLegacyBackground(part, target.CommonSlideData, source.Background);
-                } else if (source.ColorScheme != null) {
-                    ApplyLegacyBackground(target.CommonSlideData,
-                        source.ColorScheme.Background);
-                }
+            if (!source.FollowsMasterBackground && data.Exists) {
+                if (source.Background != null) ApplyLegacyBackground(part, data, source.Background);
+                else if (source.ColorScheme != null) ApplyLegacyBackground(data, source.ColorScheme.Background);
             }
-            target.Save();
-        }
-
-        private static void ApplyLegacyColorScheme(NotesSlidePart notesPart,
-            LegacyPptColorScheme source) {
-            A.ColorScheme? masterScheme = notesPart.NotesMasterPart?.ThemePart?
-                .Theme?.ThemeElements?.ColorScheme;
-            A.ColorScheme target = masterScheme?.CloneNode(true) as A.ColorScheme
-                ?? new A.ColorScheme { Name = "Binary PowerPoint" };
-            SetLegacyThemeColors(target, source);
-            ThemeOverridePart overridePart = notesPart.ThemeOverridePart
-                ?? notesPart.AddNewPart<ThemeOverridePart>();
-            overridePart.ThemeOverride = new A.ThemeOverride(target);
-            overridePart.ThemeOverride.Save();
+            part.MarkEdited();
         }
     }
 }

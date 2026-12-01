@@ -1,9 +1,11 @@
 <Project>
-  <!-- CodeQL builds net10 for multi-targeted projects while single-targeted
-       projects keep their own framework identity. A global TargetFramework on
-       the solution forks duplicate single-target instances into the same output. -->
-  <PropertyGroup Condition="'$(OfficeIMOCodeQLBuild)' == 'true' And '$(TargetFrameworks)' != ''">
-    <TargetFrameworks>net10.0</TargetFrameworks>
+  <!-- Select a framework for multi-targeted projects in CI. A solution-wide
+       TargetFramework can build a single-targeted project twice into the same output. -->
+  <PropertyGroup>
+    <OfficeIMOBuildTargetFramework Condition="'$(OfficeIMOCodeQLBuild)' == 'true' And '$(OfficeIMOBuildTargetFramework)' == ''">net10.0</OfficeIMOBuildTargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OfficeIMOBuildTargetFramework)' != '' And '$(TargetFrameworks)' != ''">
+    <TargetFrameworks>$(OfficeIMOBuildTargetFramework)</TargetFrameworks>
   </PropertyGroup>
 
   <!-- Exercise the legacy library graph from a modern test host without substituting

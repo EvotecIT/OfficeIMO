@@ -5415,7 +5415,7 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
     <value>Nie wybrano faktury</value>
   </data>
   <data name="Assembly.Status.Ready" xml:space="preserve">
-    <value>Dodaj dokumenty, obrazy, foldery lub archiwa ZIP w żądanej kolejności.</value>
+    <value>Dodaj dokumenty, obrazy, foldery lub archiwa w wybranej kolejności.</value>
   </data>
   <data name="Assembly.Summary.Empty" xml:space="preserve">
     <value>Jeszcze nie wykonano łączenia</value>

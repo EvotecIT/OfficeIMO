@@ -1,8 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -21,54 +20,53 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Inventories masters, layouts, placeholders, theme tokens, assets, footer content, and safe areas.</summary>
         internal PowerPointTemplateInventory InspectTemplate() {
             ThrowIfDisposed();
+            const int p = OfficeXmlNamespaces.PresentationML;
             var masters = new List<PowerPointTemplateMasterInfo>();
             var assets = new List<PowerPointTemplateAssetInfo>();
             var footerContents = new List<string>();
-            SlideMasterPart[] masterParts = SdkPresentationPart.SlideMasterParts.ToArray();
-            PowerPointLayoutBox slideBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0L),OfficeIMO.OfficeLength.Emus(0L),OfficeIMO.OfficeLength.Emus(SlideSize.Width.ToEmus()),                OfficeIMO.OfficeLength.Emus(SlideSize.Height.ToEmus()));
-            PowerPointLayoutBox fallbackSafeArea = SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(1D));
+            PowerPointPartRef presentation = ReadInspectionPresentationPart();
+            PowerPointLayoutBox slideBounds = new(OfficeLength.Emus(0L), OfficeLength.Emus(0L), SlideSize.Width, SlideSize.Height);
+            PowerPointLayoutBox fallbackSafeArea = SlideSize.GetContentBox(OfficeLength.Centimeters(1D));
 
-            for (int masterIndex = 0; masterIndex < masterParts.Length; masterIndex++) {
-                SlideMasterPart masterPart = masterParts[masterIndex];
-                string masterName = masterPart.SlideMaster?.CommonSlideData?.Name?.Value
-                    ?? "Master " + (masterIndex + 1);
-                string themeName = masterPart.ThemePart?.Theme?.Name?.Value ?? string.Empty;
+            foreach (PowerPointPartRef master in presentation.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType)) {
+                int masterIndex = masters.Count;
+                OfficeXmlNode masterData = ReadInspectionRoot(master).Child(p, "cSld");
+                string masterName = masterData.Attribute("name") ?? "Master " + (masterIndex + 1);
+                string themeName = ReadInspectionRoot(master.RelatedPart(PowerPointPartRef.ThemeRelationshipType))
+                    .Attribute("name") ?? string.Empty;
                 var layouts = new List<PowerPointTemplateLayoutInfo>();
-                SlideLayoutPart[] layoutParts = masterPart.SlideLayoutParts.ToArray();
 
-                CollectAssets(masterPart, masterPart.SlideMaster?.CommonSlideData?.ShapeTree, masterIndex, null,
-                    assets);
-                for (int layoutIndex = 0; layoutIndex < layoutParts.Length; layoutIndex++) {
-                    SlideLayoutPart layoutPart = layoutParts[layoutIndex];
-                    SlideLayout? layout = layoutPart.SlideLayout;
-                    ShapeTree? tree = layout?.CommonSlideData?.ShapeTree;
+                CollectTemplateAssets(master, masterData.Child(p, "spTree"), masterIndex, null, assets);
+                foreach (PowerPointPartRef layoutPart in master.RelatedParts(PowerPointPartRef.SlideLayoutRelationshipType)) {
+                    int layoutIndex = layouts.Count;
+                    OfficeXmlNode layout = ReadInspectionRoot(layoutPart);
+                    OfficeXmlNode layoutData = layout.Child(p, "cSld");
+                    OfficeXmlNode tree = layoutData.Child(p, "spTree");
                     var placeholders = new List<PowerPointTemplatePlaceholderInfo>();
-                    if (tree != null) {
-                        foreach (OpenXmlElement element in tree.ChildElements) {
-                            PlaceholderShape? placeholder = GetTemplatePlaceholder(element);
-                            if (placeholder == null) continue;
-                            string name = GetTemplateElementName(element);
-                            string? defaultText = string.IsNullOrWhiteSpace(element.InnerText)
-                                ? null
-                                : element.InnerText;
-                            PowerPointTemplatePlaceholderRole role = InferPlaceholderRole(
-                                placeholder.Type?.Value, name);
-                            placeholders.Add(new PowerPointTemplatePlaceholderInfo(name,
-                                placeholder.Type?.Value.ToOfficeEnum(), placeholder.Index?.Value, role,
-                                GetTemplateElementBounds(element), defaultText));
-                            if (role == PowerPointTemplatePlaceholderRole.Footer && defaultText != null) {
-                                footerContents.Add(defaultText);
-                            }
-                        }
+                    foreach (OfficeXmlNode element in tree.Children()) {
+                        OfficeXmlNode properties = GetTemplateElementProperties(element);
+                        OfficeXmlNode placeholder = properties.Child(p, "nvPr").Child(p, "ph");
+                        if (placeholder.IsNone) continue;
+                        string name = properties.Child(p, "cNvPr").Attribute("name") ?? string.Empty;
+                        string text = element.InnerText;
+                        string? defaultText = string.IsNullOrWhiteSpace(text) ? null : text;
+                        PowerPointPlaceholderType? type = placeholder.Attribute("type") is { } token &&
+                            PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointPlaceholderType parsed) ? parsed : null;
+                        PowerPointTemplatePlaceholderRole role = InferPlaceholderRole(type, name);
+                        placeholders.Add(new PowerPointTemplatePlaceholderInfo(name, type,
+                            placeholder.UInt32Attribute("idx"), role,
+                            GetTemplateElementBounds(element, TemplateBoundsMapping.Identity), defaultText));
+                        if (role == PowerPointTemplatePlaceholderRole.Footer && defaultText != null) footerContents.Add(defaultText);
                     }
 
                     PowerPointLayoutBox safeArea = ResolveSafeArea(placeholders, fallbackSafeArea, slideBounds);
                     PowerPointLayoutBox? titleArea = placeholders.FirstOrDefault(placeholder =>
                         placeholder.Role == PowerPointTemplatePlaceholderRole.Title)?.Bounds;
+                    PowerPointSlideLayoutType? layoutType = PowerPointSlideLayoutTypeTokens.TryParse(layout.Attribute("type"),
+                        out PowerPointSlideLayoutType parsedLayout) ? parsedLayout : null;
                     layouts.Add(new PowerPointTemplateLayoutInfo(masterIndex, layoutIndex,
-                        layout?.CommonSlideData?.Name?.Value ?? string.Empty, layout?.Type?.Value,
-                        placeholders, safeArea, titleArea));
-                    CollectAssets(layoutPart, tree, masterIndex, layoutIndex, assets);
+                        layoutData.Attribute("name") ?? string.Empty, layoutType, placeholders, safeArea, titleArea));
+                    CollectTemplateAssets(layoutPart, tree, masterIndex, layoutIndex, assets);
                 }
 
                 masters.Add(new PowerPointTemplateMasterInfo(masterIndex, masterName, themeName,
@@ -77,37 +75,39 @@ namespace OfficeIMO.PowerPoint {
             }
 
             string? sourcePath = string.IsNullOrWhiteSpace(_filePath) ? null : Path.GetFullPath(_filePath);
-            return new PowerPointTemplateInventory(sourcePath, Slides.Count, slideBounds, masters, assets,
-                footerContents);
+            return new PowerPointTemplateInventory(sourcePath, Slides.Count, slideBounds, masters, assets, footerContents);
         }
 
-        private static void CollectAssets(OpenXmlPartContainer owner, ShapeTree? tree, int masterIndex,
+        private static void CollectTemplateAssets(PowerPointPartRef part, OfficeXmlNode tree, int masterIndex,
             int? layoutIndex, IList<PowerPointTemplateAssetInfo> assets) {
-            if (tree == null) return;
-            foreach (DocumentFormat.OpenXml.Presentation.Picture picture in
-                     tree.Descendants<DocumentFormat.OpenXml.Presentation.Picture>()) {
-                NonVisualDrawingProperties? properties = picture.NonVisualPictureProperties?
-                    .NonVisualDrawingProperties;
-                string name = properties?.Name?.Value ?? string.Empty;
-                string? description = properties?.Description?.Value;
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int a = OfficeXmlNamespaces.DrawingML;
+            var pending = new Stack<(OfficeXmlNode Element, TemplateBoundsMapping Mapping)>();
+            pending.Push((tree.FirstChild, TemplateBoundsMapping.Identity));
+            while (pending.Count > 0) {
+                (OfficeXmlNode element, TemplateBoundsMapping mapping) = pending.Pop();
+                if (element.IsNone) continue;
+                if (element.NextSibling is { Exists: true } sibling) pending.Push((sibling, mapping));
+
+                if (element.Is(p, "grpSp")) {
+                    pending.Push((element.FirstChild, mapping.Compose(CreateTemplateGroupMapping(element))));
+                    continue;
+                }
+                if (!element.Is(p, "pic")) continue;
+                OfficeXmlNode properties = GetTemplateElementProperties(element).Child(p, "cNvPr");
+                string name = properties.Attribute("name") ?? string.Empty;
+                string? description = properties.Attribute("descr");
                 string combined = name + " " + description;
                 PowerPointTemplateAssetKind kind = ContainsAny(combined, "logo", "brand", "wordmark")
                     ? PowerPointTemplateAssetKind.Logo
                     : PowerPointTemplateAssetKind.Picture;
-                string? contentType = ResolvePictureContentType(owner, picture);
+                string? relationshipId = element.Child(p, "blipFill").Child(a, "blip")
+                    .Attribute(OfficeXmlNamespaces.Relationships, "embed");
+                string? contentType = relationshipId != null && part.TryGetRelationship(relationshipId, out PowerPointRelationship relationship)
+                    && !relationship.IsExternal && OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) == ImageRelationshipType
+                    ? relationship.TargetPart.ContentType : null;
                 assets.Add(new PowerPointTemplateAssetInfo(kind, masterIndex, layoutIndex, name, description,
-                    contentType, GetTemplateElementBounds(picture)));
-            }
-        }
-
-        private static string? ResolvePictureContentType(OpenXmlPartContainer owner,
-            DocumentFormat.OpenXml.Presentation.Picture picture) {
-            string? relationshipId = picture.BlipFill?.Blip?.Embed?.Value;
-            if (string.IsNullOrWhiteSpace(relationshipId)) return null;
-            try {
-                return (owner.GetPartById(relationshipId!) as ImagePart)?.ContentType;
-            } catch (ArgumentOutOfRangeException) {
-                return null;
+                    contentType, GetTemplateElementBounds(element, mapping)));
             }
         }
 
@@ -133,30 +133,30 @@ namespace OfficeIMO.PowerPoint {
                 : fallback;
         }
 
-        private static PowerPointTemplatePlaceholderRole InferPlaceholderRole(PlaceholderValues? type,
+        private static PowerPointTemplatePlaceholderRole InferPlaceholderRole(PowerPointPlaceholderType? type,
             string name) {
             if (type.HasValue) {
-                PlaceholderValues value = type.Value;
-                if (value == PlaceholderValues.Title || value == PlaceholderValues.CenteredTitle)
+                PowerPointPlaceholderType value = type.Value;
+                if (value == PowerPointPlaceholderType.Title || value == PowerPointPlaceholderType.CenteredTitle)
                     return PowerPointTemplatePlaceholderRole.Title;
-                if (value == PlaceholderValues.SubTitle)
+                if (value == PowerPointPlaceholderType.SubTitle)
                     return PowerPointTemplatePlaceholderRole.Subtitle;
-                if (value == PlaceholderValues.Body)
+                if (value == PowerPointPlaceholderType.Body)
                     return PowerPointTemplatePlaceholderRole.Body;
-                if (value == PlaceholderValues.Picture || value == PlaceholderValues.Media ||
-                    value == PlaceholderValues.ClipArt)
+                if (value == PowerPointPlaceholderType.Picture || value == PowerPointPlaceholderType.Media ||
+                    value == PowerPointPlaceholderType.ClipArt)
                     return PowerPointTemplatePlaceholderRole.Image;
-                if (value == PlaceholderValues.Chart)
+                if (value == PowerPointPlaceholderType.Chart)
                     return PowerPointTemplatePlaceholderRole.Chart;
-                if (value == PlaceholderValues.Table)
+                if (value == PowerPointPlaceholderType.Table)
                     return PowerPointTemplatePlaceholderRole.Table;
-                if (value == PlaceholderValues.Footer)
+                if (value == PowerPointPlaceholderType.Footer)
                     return PowerPointTemplatePlaceholderRole.Footer;
-                if (value == PlaceholderValues.DateAndTime)
+                if (value == PowerPointPlaceholderType.DateAndTime)
                     return PowerPointTemplatePlaceholderRole.Date;
-                if (value == PlaceholderValues.SlideNumber)
+                if (value == PowerPointPlaceholderType.SlideNumber)
                     return PowerPointTemplatePlaceholderRole.SlideNumber;
-                if (value == PlaceholderValues.Object)
+                if (value == PowerPointPlaceholderType.Object)
                     return PowerPointTemplatePlaceholderRole.Content;
             }
 
@@ -179,81 +179,46 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
-        private static PlaceholderShape? GetTemplatePlaceholder(OpenXmlElement element) => element switch {
-            Shape shape => shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape,
-            DocumentFormat.OpenXml.Presentation.Picture picture => picture.NonVisualPictureProperties?
-                .ApplicationNonVisualDrawingProperties?.PlaceholderShape,
-            GraphicFrame frame => frame.NonVisualGraphicFrameProperties?
-                .ApplicationNonVisualDrawingProperties?.PlaceholderShape,
-            _ => null
-        };
-
-        private static string GetTemplateElementName(OpenXmlElement element) => element switch {
-            Shape shape => shape.NonVisualShapeProperties?.NonVisualDrawingProperties?.Name?.Value ?? string.Empty,
-            DocumentFormat.OpenXml.Presentation.Picture picture => picture.NonVisualPictureProperties?
-                .NonVisualDrawingProperties?.Name?.Value ?? string.Empty,
-            GraphicFrame frame => frame.NonVisualGraphicFrameProperties?.NonVisualDrawingProperties?.Name?.Value
-                ?? string.Empty,
-            _ => string.Empty
-        };
-
-        private static PowerPointLayoutBox? GetTemplateElementBounds(OpenXmlElement element) {
-            PowerPointLayoutBox? localBounds = element switch {
-                Shape shape => GetTemplateBounds(shape.ShapeProperties?.Transform2D),
-                DocumentFormat.OpenXml.Presentation.Picture picture => GetTemplateBounds(
-                    picture.ShapeProperties?.Transform2D),
-                GraphicFrame frame => GetTemplateBounds(frame.Transform),
-                _ => null
+        private static OfficeXmlNode GetTemplateElementProperties(OfficeXmlNode element) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            if (element.NamespaceId != p) return default;
+            return element.LocalName switch {
+                "sp" => element.Child(p, "nvSpPr"),
+                "pic" => element.Child(p, "nvPicPr"),
+                "graphicFrame" => element.Child(p, "nvGraphicFramePr"),
+                _ => default
             };
-            if (!localBounds.HasValue) return null;
-
-            TemplateBoundsMapping mapping = TemplateBoundsMapping.Identity;
-            foreach (GroupShape group in element.Ancestors<GroupShape>().Reverse()) {
-                mapping = mapping.Compose(CreateTemplateGroupMapping(group));
-            }
-            return mapping.TryMap(localBounds.Value, out PowerPointLayoutBox mapped) ? mapped : null;
         }
 
-        private static TemplateBoundsMapping CreateTemplateGroupMapping(GroupShape group) {
-            A.TransformGroup? transform = group.GroupShapeProperties?.TransformGroup;
-            long? groupX = transform?.Offset?.X?.Value;
-            long? groupY = transform?.Offset?.Y?.Value;
-            long? groupWidth = transform?.Extents?.Cx?.Value;
-            long? groupHeight = transform?.Extents?.Cy?.Value;
-            long? childX = transform?.ChildOffset?.X?.Value;
-            long? childY = transform?.ChildOffset?.Y?.Value;
-            long? childWidth = transform?.ChildExtents?.Cx?.Value;
-            long? childHeight = transform?.ChildExtents?.Cy?.Value;
-            if (!groupX.HasValue || !groupY.HasValue || !groupWidth.HasValue || !groupHeight.HasValue ||
-                !childX.HasValue || !childY.HasValue || !childWidth.HasValue || !childHeight.HasValue ||
-                childWidth.Value == 0L || childHeight.Value == 0L) {
-                return TemplateBoundsMapping.Identity;
-            }
-
-            double scaleX = groupWidth.Value / (double)childWidth.Value;
-            double scaleY = groupHeight.Value / (double)childHeight.Value;
-            return new TemplateBoundsMapping(groupX.Value - (childX.Value * scaleX),
-                groupY.Value - (childY.Value * scaleY), scaleX, scaleY);
+        private static PowerPointLayoutBox? GetTemplateElementBounds(OfficeXmlNode element, TemplateBoundsMapping mapping) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode transform = element.Is(p, "graphicFrame")
+                ? element.Child(p, "xfrm")
+                : element.Child(p, "spPr").Child(a, "xfrm");
+            OfficeXmlNode offset = transform.Child(a, "off"), extent = transform.Child(a, "ext");
+            if (offset.Int64Attribute("x") is not long x || offset.Int64Attribute("y") is not long y ||
+                extent.Int64Attribute("cx") is not long width || extent.Int64Attribute("cy") is not long height) return null;
+            var bounds = new PowerPointLayoutBox(OfficeLength.Emus(x), OfficeLength.Emus(y),
+                OfficeLength.Emus(width), OfficeLength.Emus(height));
+            return mapping.TryMap(bounds, out PowerPointLayoutBox mapped) ? mapped : null;
         }
 
-        private static PowerPointLayoutBox? GetTemplateBounds(A.Transform2D? transform) {
-            long? x = transform?.Offset?.X?.Value;
-            long? y = transform?.Offset?.Y?.Value;
-            long? width = transform?.Extents?.Cx?.Value;
-            long? height = transform?.Extents?.Cy?.Value;
-            return x.HasValue && y.HasValue && width.HasValue && height.HasValue
-                ? new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(x.Value),OfficeIMO.OfficeLength.Emus(y.Value),OfficeIMO.OfficeLength.Emus(width.Value),OfficeIMO.OfficeLength.Emus(height.Value))
-                : null;
-        }
+        private static TemplateBoundsMapping CreateTemplateGroupMapping(OfficeXmlNode group) {
+            const int a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode transform = group.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").Child(a, "xfrm");
+            OfficeXmlNode groupOffset = transform.Child(a, "off"), groupExtent = transform.Child(a, "ext");
+            OfficeXmlNode childOffset = transform.Child(a, "chOff"), childExtent = transform.Child(a, "chExt");
+            if (groupOffset.Int64Attribute("x") is not long groupX || groupOffset.Int64Attribute("y") is not long groupY ||
+                groupExtent.Int64Attribute("cx") is not long groupWidth || groupExtent.Int64Attribute("cy") is not long groupHeight ||
+                childOffset.Int64Attribute("x") is not long childX || childOffset.Int64Attribute("y") is not long childY ||
+                childExtent.Int64Attribute("cx") is not long childWidth || childExtent.Int64Attribute("cy") is not long childHeight ||
+                childWidth == 0L || childHeight == 0L) return TemplateBoundsMapping.Identity;
 
-        private static PowerPointLayoutBox? GetTemplateBounds(Transform? transform) {
-            long? x = transform?.Offset?.X?.Value;
-            long? y = transform?.Offset?.Y?.Value;
-            long? width = transform?.Extents?.Cx?.Value;
-            long? height = transform?.Extents?.Cy?.Value;
-            return x.HasValue && y.HasValue && width.HasValue && height.HasValue
-                ? new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(x.Value),OfficeIMO.OfficeLength.Emus(y.Value),OfficeIMO.OfficeLength.Emus(width.Value),OfficeIMO.OfficeLength.Emus(height.Value))
-                : null;
+            double scaleX = groupWidth / (double)childWidth;
+            double scaleY = groupHeight / (double)childHeight;
+            return new TemplateBoundsMapping(groupX - (childX * scaleX),
+                groupY - (childY * scaleY), scaleX, scaleY);
         }
 
         private readonly struct TemplateBoundsMapping {

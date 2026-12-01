@@ -1,8 +1,5 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Drawing;
 using OfficeIMO.Drawing;
-using A = DocumentFormat.OpenXml.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
 
@@ -272,20 +269,15 @@ public static partial class PowerPointPdfConverterExtensions {
         }
     }
 
-    private static OfficeTextDecorationStyle MapPowerPointUnderline(TextUnderlineValues? style) {
-        if (!style.HasValue || style.Value == TextUnderlineValues.None) return OfficeTextDecorationStyle.None;
-        if (style.Value == TextUnderlineValues.Double || style.Value == TextUnderlineValues.WavyDouble) return OfficeTextDecorationStyle.Double;
-        if (style.Value == TextUnderlineValues.Dotted || style.Value == TextUnderlineValues.HeavyDotted) return OfficeTextDecorationStyle.Dotted;
-        if (style.Value == TextUnderlineValues.Wavy || style.Value == TextUnderlineValues.WavyHeavy) return OfficeTextDecorationStyle.Wavy;
-        if (style.Value == TextUnderlineValues.Dash || style.Value == TextUnderlineValues.DashHeavy ||
-            style.Value == TextUnderlineValues.DashLong || style.Value == TextUnderlineValues.DashLongHeavy ||
-            style.Value == TextUnderlineValues.DotDash || style.Value == TextUnderlineValues.DotDashHeavy ||
-            style.Value == TextUnderlineValues.DotDotDash || style.Value == TextUnderlineValues.DotDotDashHeavy) {
-            return OfficeTextDecorationStyle.Dashed;
-        }
-
-        return OfficeTextDecorationStyle.Single;
-    }
+    private static OfficeTextDecorationStyle MapPowerPointUnderline(string? style) => style switch {
+        null or "none" => OfficeTextDecorationStyle.None,
+        "dbl" or "wavyDbl" => OfficeTextDecorationStyle.Double,
+        "dotted" or "dottedHeavy" => OfficeTextDecorationStyle.Dotted,
+        "wavy" or "wavyHeavy" => OfficeTextDecorationStyle.Wavy,
+        "dash" or "dashHeavy" or "dashLong" or "dashLongHeavy" or "dotDash" or "dotDashHeavy" or
+            "dotDotDash" or "dotDotDashHeavy" => OfficeTextDecorationStyle.Dashed,
+        _ => OfficeTextDecorationStyle.Single
+    };
 
     private static PdfCore.PdfTextBaseline MapPowerPointBaseline(
         double? baselinePercent,
@@ -394,9 +386,9 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             return;
         }
-        OfficeShape? shape = CreateOfficeShape(autoShape.ShapeType.ToOpenXml(), width, height);
+        OfficeShape? shape = CreateOfficeShape(autoShape.ShapeType, width, height);
         if (shape == null) {
-            AddWarning(options, slideNumber, "unsupported-auto-shape", "Skipped unsupported PowerPoint auto-shape type '" + GetShapePresetName(autoShape.ShapeType.ToOpenXml()) + "'.", lossKind: OfficeConversionLossKind.Omission);
+            AddWarning(options, slideNumber, "unsupported-auto-shape", "Skipped unsupported PowerPoint auto-shape type '" + GetShapePresetName(autoShape.ShapeType) + "'.", lossKind: OfficeConversionLossKind.Omission);
             return;
         }
 
@@ -406,8 +398,8 @@ public static partial class PowerPointPdfConverterExtensions {
     }
 
     private static bool RenderTextBoxGeometry(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
-        ShapeTypeValues? type = textBox.ShapeType.ToOpenXml();
-        if (type == ShapeTypeValues.Rectangle) {
+        OfficePresetShapeType? type = textBox.ShapeType;
+        if (type == OfficePresetShapeType.Rectangle) {
             return false;
         }
 
@@ -422,17 +414,17 @@ public static partial class PowerPointPdfConverterExtensions {
         return true;
     }
 
-    private static OfficeShape? CreateOfficeShape(ShapeTypeValues? type, double width, double height) {
+    private static OfficeShape? CreateOfficeShape(OfficePresetShapeType? type, double width, double height) {
         return type.HasValue &&
                OfficeShapePresets.TryCreate(GetShapePresetName(type), width, height, false, false, out OfficeShape? shape)
             ? shape
             : null;
     }
 
-    private static string? GetShapePresetName(ShapeTypeValues? type) {
+    private static string? GetShapePresetName(OfficePresetShapeType? type) {
         if (!type.HasValue) return null;
-        return type.Value == ShapeTypeValues.Line || type.Value == ShapeTypeValues.StraightConnector1
-            ? "line" : ((DocumentFormat.OpenXml.IEnumValue)type.Value).Value;
+        return type.Value == OfficePresetShapeType.Line || type.Value == OfficePresetShapeType.StraightConnector1
+            ? "line" : type.Value.ToOpenXmlToken();
     }
 
     private static void ApplyShapeAppearance(PptCore.PowerPointShape source, OfficeShape target,
@@ -477,44 +469,44 @@ public static partial class PowerPointPdfConverterExtensions {
 
 
 
-    private static global::OfficeIMO.OfficeAlignment MapAlign(TextAlignmentTypeValues? alignment) {
-        if (alignment == TextAlignmentTypeValues.Center) {
+    private static global::OfficeIMO.OfficeAlignment MapAlign(PptCore.PowerPointTextAlignment? alignment) {
+        if (alignment == PptCore.PowerPointTextAlignment.Center) {
             return global::OfficeIMO.OfficeAlignment.Center;
         }
 
-        if (alignment == TextAlignmentTypeValues.Right) {
+        if (alignment == PptCore.PowerPointTextAlignment.Right) {
             return global::OfficeIMO.OfficeAlignment.Right;
         }
 
         return global::OfficeIMO.OfficeAlignment.Left;
     }
 
-    private static global::OfficeIMO.OfficeAlignment? MapColumnAlign(TextAlignmentTypeValues? alignment) {
-        if (alignment == TextAlignmentTypeValues.Center) {
+    private static global::OfficeIMO.OfficeAlignment? MapColumnAlign(PptCore.PowerPointTextAlignment? alignment) {
+        if (alignment == PptCore.PowerPointTextAlignment.Center) {
             return global::OfficeIMO.OfficeAlignment.Center;
         }
 
-        if (alignment == TextAlignmentTypeValues.Right) {
+        if (alignment == PptCore.PowerPointTextAlignment.Right) {
             return global::OfficeIMO.OfficeAlignment.Right;
         }
 
-        if (alignment == TextAlignmentTypeValues.Left) {
+        if (alignment == PptCore.PowerPointTextAlignment.Left) {
             return global::OfficeIMO.OfficeAlignment.Left;
         }
 
         return null;
     }
 
-    private static PdfCore.PdfCellVerticalAlign? MapVerticalAlign(TextAnchoringTypeValues? alignment) {
-        if (alignment == TextAnchoringTypeValues.Center) {
+    private static PdfCore.PdfCellVerticalAlign? MapVerticalAlign(PptCore.PowerPointTextVerticalAlignment? alignment) {
+        if (alignment == PptCore.PowerPointTextVerticalAlignment.Center) {
             return PdfCore.PdfCellVerticalAlign.Middle;
         }
 
-        if (alignment == TextAnchoringTypeValues.Bottom) {
+        if (alignment == PptCore.PowerPointTextVerticalAlignment.Bottom) {
             return PdfCore.PdfCellVerticalAlign.Bottom;
         }
 
-        if (alignment == TextAnchoringTypeValues.Top) {
+        if (alignment == PptCore.PowerPointTextVerticalAlignment.Top) {
             return PdfCore.PdfCellVerticalAlign.Top;
         }
 
@@ -529,28 +521,6 @@ public static partial class PowerPointPdfConverterExtensions {
         return string.IsNullOrWhiteSpace(fontName)
             ? null
             : PdfCore.PdfStandardFont.Helvetica;
-    }
-
-    private static OfficeStrokeDashStyle MapDash(PresetLineDashValues? dash) {
-        if (!dash.HasValue) {
-            return OfficeStrokeDashStyle.Solid;
-        }
-
-        string value = dash.Value.ToString();
-        if (value.IndexOf("Dot", StringComparison.OrdinalIgnoreCase) >= 0 &&
-            value.IndexOf("Dash", StringComparison.OrdinalIgnoreCase) >= 0) {
-            return OfficeStrokeDashStyle.DashDot;
-        }
-
-        if (value.IndexOf("Dot", StringComparison.OrdinalIgnoreCase) >= 0) {
-            return OfficeStrokeDashStyle.Dot;
-        }
-
-        if (value.IndexOf("Dash", StringComparison.OrdinalIgnoreCase) >= 0) {
-            return OfficeStrokeDashStyle.Dash;
-        }
-
-        return OfficeStrokeDashStyle.Solid;
     }
 
     private static OfficeLinearGradient? CreateLinearGradient(string startColor, string endColor, double angleDegrees) {

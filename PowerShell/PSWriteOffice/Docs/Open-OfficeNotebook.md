@@ -173,7 +173,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `System.String`
+- `System.String`: A path string binds to Path and accepts FileSystem wildcards.
+- `System.IO.FileInfo`: A file from Get-Item supplies FullName to LiteralPath.
 
 ## OUTPUTS
 

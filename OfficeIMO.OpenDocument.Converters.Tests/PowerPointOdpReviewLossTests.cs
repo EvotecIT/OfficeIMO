@@ -33,14 +33,16 @@ public sealed class PowerPointOdpReviewLossTests {
             new PowerPointCreateOptions());
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
         slide.Notes.Text = "Speaker text";
-        source.OpenXmlDocument.PresentationPart!.NotesMasterPart!.NotesMaster!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.NotesMasterPart!.NotesMaster!
             .CommonSlideData!.Background = new Background(new BackgroundProperties(
                 new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
 
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "notes-master" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
@@ -50,7 +52,8 @@ public sealed class PowerPointOdpReviewLossTests {
             new PowerPointCreateOptions());
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
         slide.Notes.Text = "Speaker text";
-        source.OpenXmlDocument.PresentationPart!.NotesMasterPart!.NotesMaster!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.NotesMasterPart!.NotesMaster!
             .CommonSlideData!.ShapeTree!.Append(new Shape(
                 new NonVisualShapeProperties(
                     new NonVisualDrawingProperties { Id = 2U, Name = "Notes body position" },
@@ -62,7 +65,8 @@ public sealed class PowerPointOdpReviewLossTests {
                     new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle }),
                 new TextBody(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph())));
 
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "notes-master" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
@@ -134,13 +138,15 @@ public sealed class PowerPointOdpReviewLossTests {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        source.OpenXmlDocument.PackageProperties.Language = "en-US";
-        source.OpenXmlDocument.PackageProperties.Identifier = "urn:example:presentation";
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOpenDocumentWithEvidence();
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PackageProperties.Language = "en-US";
+        fixture.Package.PackageProperties.Identifier = "urn:example:presentation";
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("en-US", result.Value.Properties.Language);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "document-metadata" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
@@ -222,12 +228,14 @@ public sealed class PowerPointOdpReviewLossTests {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.Single().SlideMaster!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.Single().SlideMaster!
             .CommonSlideData!.Name = "Corporate";
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 
@@ -236,10 +244,12 @@ public sealed class PowerPointOdpReviewLossTests {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.Single().SlideMaster!.TextStyles!
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.Single().SlideMaster!.TextStyles!
             .ChildElements.First().Append(new A.Level1ParagraphProperties(
                 new A.DefaultRunProperties { Bold = true }));
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
@@ -249,12 +259,14 @@ public sealed class PowerPointOdpReviewLossTests {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
-        source.OpenXmlDocument.PresentationPart!.SlideMasterParts.Single()
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideMasterParts.Single()
             .SlideMaster!.ColorMap!.Accent1 = A.ColorSchemeIndexValues.Accent2;
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOpenDocumentWithEvidence();
+        using PowerPointDocument loaded = fixture.Load();
+        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
             new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
     }
 

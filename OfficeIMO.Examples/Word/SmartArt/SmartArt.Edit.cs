@@ -19,7 +19,6 @@ namespace OfficeIMO.Examples.Word {
 
             document.Save();
             if (openWord) document.OpenInApplication();
-            OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
         }
 
         // Exact-parity custom template 2: full text edit flow
@@ -37,7 +36,6 @@ namespace OfficeIMO.Examples.Word {
 
             document.Save();
             if (openWord) document.OpenInApplication();
-            OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
         }
 
         // Flexible algorithmic layout: BasicProcess with add/insert/remove and text edits
@@ -62,7 +60,6 @@ namespace OfficeIMO.Examples.Word {
 
             document.Save();
             if (openWord) document.OpenInApplication();
-            OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
         }
 
         // Flexible algorithmic layout: Cycle with add/insert/remove and text edits
@@ -88,7 +85,6 @@ namespace OfficeIMO.Examples.Word {
 
             document.Save();
             if (openWord) document.OpenInApplication();
-            OfficeIMO.Examples.Utils.Validation.ValidateDoc(filePath);
         }
     }
 }

@@ -6,6 +6,9 @@
 | `ArchiveReader.ReadZip` | ZIP | Strict metadata/path preflight and complete selected-content length, framing and CRC verification; selected arrays belong to the caller. Input streams stay open. No partial result or filesystem output. |
 | `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 groups share required predecessor work. |
 | `ArchiveInspection.Verify` / `CopyTo` | Same as inspection | Structured verification results include the integrity checks performed on each member. |
+| `ArchiveInspector.OpenRar5Volumes` | Explicitly ordered RAR5 paths or streams | One inventory and ordinal space for planning, verification, selected copy and grouped reads across volumes. Seekable inputs are restored; snapshots belong to the inspection. |
+| `ArchiveInspection.ReadMembersToTemporaryStorage` | Supported regular members | Verified, read-only member streams in request order, backed by one bounded temporary file. The batch owns the file and streams. CAB/MSI, 7z and RAR5 preserve grouped decoding. |
+| `ArchiveInspector.ReadMsiMetadata` | Ordinary Windows Installer database | Authored properties, optional selected summary fields and optional inert CustomAction rows. The metadata read leaves embedded and external payloads unopened. |
 | `ArchiveReader.ListSevenZip` / `ReadSevenZip` | 7z | Validated file table and portable paths. Selected reads verify each complete containing folder and return caller-owned arrays. |
 | RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 64 MiB. Encryption and writing are unsupported. |
 | Legacy RAR | RAR 4 marker at byte zero, ASCII stored members with unpack version 20, directories, passive compressed inventory, explicitly ordered volume sets. | Compressed payloads, legacy name encodings, encryption, comment and service records, links, SFX and writing are unsupported. |
@@ -20,7 +23,7 @@
 | `Lz4Archive.Decompress` / `Compress` / `CreateWriter` | LZ4 | Modern frames, independent and linked blocks, concatenation and skippable frames, and optional block and content checksums. History is bounded to 64 KiB. Legacy framing and preset dictionary IDs are unsupported. The writer emits deterministic independent 64 KiB blocks, with block and content checksums. |
 | `ZstandardArchive.Compress` / `CreateWriter` | Zstandard | Deterministic checksummed frames with a 64 KiB window, raw and RLE blocks, and block-local matches with predefined entropy tables. |
 | `BZip2Archive.Decompress` / `Compress` / `CreateWriter` | bzip2 | Concatenated nonrandomized members with block and stream checksums. Header levels 1–9, block workspace, compressed input, decoded output and work are bounded. The writer emits one deterministic BZh1 member with fixed raw block boundaries. `TarCompression.BZip2` uses that writer. |
-| `SevenZipArchiveWriter` | 7z | One Copy stream per nonempty file, inline names and times, and checksums. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload in total and 32 MiB of encoded names. Path creation is atomic. |
+| `SevenZipArchiveWriter` | 7z | One independent Copy or LZMA2 stream per nonempty file, inline names and times, and checksums. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload in total and 32 MiB of encoded names. Path creation is atomic. |
 | `ZipArchiveWriter` / `ZipArchiveEditor` | ZIP | Stored, Deflate, or unencrypted bzip2 (method 12) or Zstandard (method 93), with data descriptors and ZIP64 sizes and offsets. Stored and Deflate support optional WinZip AES-256 AE-2. Unencrypted creation is reproducible. Transactional editing preserves retained payloads in unsigned single-disk ZIPs whose end record and declared comment reach EOF. |
 | `CabArchiveWriter` | CAB | One MSZIP folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
 | `ArArchiveWriter` | ar | Flat regular files with BSD inline names when needed. It emits no linker index. |
@@ -119,7 +122,8 @@ after Copy, LZMA or LZMA2. A data folder can instead apply x86 BCJ, ARM or ARM64
 The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
 Deflate and Deflate64 data folders require one complete raw stream. Their history is capped at
 32 KiB and 64 KiB respectively and also observes `MaxWindowBytes`.
-The writer emits plain headers and one Copy stream per nonempty file.
+The writer emits plain headers and one stream per nonempty file. Copy is the
+default compression method. LZMA2 is opt-in.
 Extraction preserves authored modification times and unfiltered empty directories.
 Unix execute bits can be restored on supported Unix runtimes.
 

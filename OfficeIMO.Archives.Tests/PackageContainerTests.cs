@@ -50,6 +50,8 @@ public sealed class PackageContainerTests {
         Assert.Equal(ArchiveFormat.Cpio, archive.Format);
         Assert.Equal(new[] { ".", "notes", "notes/message.txt", "other-name.txt", "notes/passive-link" },
             archive.Entries.Select(entry => entry.RawName));
+        Assert.Equal(new string?[] { null, "notes", "notes/message.txt", "other-name.txt", "notes/passive-link" },
+            archive.GetPortablePaths());
         var file = Assert.Single(archive.Entries, entry => entry.Kind == ArchiveEntryKind.File);
         var alias = Assert.Single(archive.Entries, entry => entry.Kind == ArchiveEntryKind.HardLink);
         Assert.Equal(file.RawName, alias.LinkTarget);
@@ -81,7 +83,9 @@ public sealed class PackageContainerTests {
         bytes[payloadOffset] ^= 1;
         using var archive = ArchiveInspector.Open(new MemoryStream(bytes));
         int ordinal = Assert.Single(archive.Entries, entry => entry.Kind == ArchiveEntryKind.File).Ordinal;
-        Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(archive.Verify(new[] { ordinal }).Members).Status);
+        ArchiveMemberVerification outcome = Assert.Single(archive.Verify(new[] { ordinal }).Members);
+        Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
+        Assert.Equal(payloadOffset, outcome.ErrorOffset);
         using var destination = new MemoryStream();
         destination.WriteByte(42);
         var error = Assert.Throws<ArchiveCorruptionException>(() => archive.CopyTo(ordinal, destination));

@@ -1,57 +1,56 @@
-using DocumentFormat.OpenXml.Packaging;
-using P = DocumentFormat.OpenXml.Presentation;
-using P188 = DocumentFormat.OpenXml.Office2021.PowerPoint.Comment;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         private const string ModernCommentExtensionUri = "{6950BFC3-D8DA-4A85-94F7-54DA5524770B}";
 
-        // A package relationship alone does not provide the explicit slide reference
-        // defined by MS-PPTX 2.2.10. Keep that reference alongside the comment part.
-        private static void EnsureModernCommentRelationship(SlidePart slide, PowerPointCommentPart part) {
-            string relationshipId = slide.GetIdOfPart(part);
-            P.Slide root = slide.Slide ?? throw new InvalidOperationException("The comment slide has no root element.");
-            P.SlideExtensionList? extensions = root.SlideExtensionList;
-            if (extensions == null) {
-                extensions = new P.SlideExtensionList();
-                root.AddChild(extensions, true);
+        // The slide's extension points to the threaded comments part through the slide relationship.
+        private static void EnsureModernCommentRelationship(PowerPointPartRef slide, PowerPointPartRef part) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int r = OfficeXmlNamespaces.Relationships;
+            string relationship = slide.RelationshipIdOf(part, ModernReviewCommentsRelationship)
+                ?? throw new InvalidOperationException("The comment part is not attached to its slide.");
+            OfficeXmlNode root = slide.Root;
+            if (root.IsNone) throw new InvalidOperationException("The comment slide has no root element.");
+            OfficeXmlNode list = root.GetOrAddChild(p, "extLst", PSlideView.Order);
+            OfficeXmlNode target = default;
+            foreach (OfficeXmlNode extension in list.Children(p, "ext")) {
+                if (!IsModernCommentExtension(extension)) continue;
+                foreach (OfficeXmlNode reference in ModernReviewChildren(extension, "commentRel")) {
+                    if (reference.Attribute(r, "id") == relationship) return;
+                }
+                if (target.IsNone && extension.FirstChild.IsNone) target = extension;
             }
-            P.SlideExtension[] commentExtensions = extensions.Elements<P.SlideExtension>()
-                .Where(IsModernCommentExtension).ToArray();
-            if (commentExtensions.SelectMany(extension => extension.Elements<P188.CommentRelationship>())
-                .Any(reference => string.Equals(reference.Id?.Value, relationshipId, StringComparison.Ordinal))) {
-                return;
+            if (target.IsNone) {
+                target = list.AppendNew(p, "ext");
+                target.SetAttribute("uri", ModernCommentExtensionUri);
             }
-            P.SlideExtension? target = commentExtensions.FirstOrDefault(extension => !extension.HasChildren);
-            if (target == null) {
-                target = new P.SlideExtension { Uri = ModernCommentExtensionUri };
-                extensions.Append(target);
-            }
-            target.Append(new P188.CommentRelationship { Id = relationshipId });
+            AppendModernReviewElement(target, "commentRel").SetAttribute(r, "id", relationship);
+            slide.MarkEdited();
         }
 
-        internal static void RemoveModernCommentRelationship(SlidePart slide, PowerPointCommentPart part) {
-            string relationshipId = slide.GetIdOfPart(part);
-            P.SlideExtensionList? extensions = slide.Slide?.SlideExtensionList;
-            if (extensions == null) return;
-            foreach (P.SlideExtension extension in extensions.Elements<P.SlideExtension>()
-                .Where(IsModernCommentExtension).ToArray()) {
-                P188.CommentRelationship[] references = extension.Elements<P188.CommentRelationship>()
-                    .Where(reference => string.Equals(reference.Id?.Value, relationshipId, StringComparison.Ordinal)).ToArray();
+        internal static void RemoveModernCommentRelationship(PowerPointPartRef slide, PowerPointPartRef part) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int r = OfficeXmlNamespaces.Relationships;
+            string? relationship = slide.RelationshipIdOf(part, ModernReviewCommentsRelationship);
+            if (relationship == null) return;
+            OfficeXmlNode list = slide.Root.Child(p, "extLst");
+            foreach (OfficeXmlNode extension in list.Children(p, "ext").ToList()) {
+                if (!IsModernCommentExtension(extension)) continue;
+                OfficeXmlNode[] references = ModernReviewChildren(extension, "commentRel")
+                    .Where(reference => reference.Attribute(r, "id") == relationship).ToArray();
                 if (references.Length == 0) continue;
-                foreach (P188.CommentRelationship reference in references) {
-                    reference.Remove();
-                }
-                if (!extension.HasChildren && !extension.ExtendedAttributes.Any() && extension.MCAttributes == null) {
-                    extension.Remove();
-                }
+                foreach (OfficeXmlNode reference in references) reference.Remove();
+                if (IsEmptyReviewContainer(extension, allowUri: true)) extension.Remove();
             }
-            if (!extensions.HasChildren && !extensions.ExtendedAttributes.Any() && extensions.MCAttributes == null) {
-                extensions.Remove();
-            }
+            if (IsEmptyReviewContainer(list)) list.Remove();
+            slide.MarkEdited();
         }
 
-        private static bool IsModernCommentExtension(P.SlideExtension extension) =>
-            string.Equals(extension.Uri?.Value, ModernCommentExtensionUri, StringComparison.OrdinalIgnoreCase);
+        private static bool IsModernCommentExtension(OfficeXmlNode extension) =>
+            string.Equals(extension.Attribute("uri"), ModernCommentExtensionUri, StringComparison.OrdinalIgnoreCase);
+
     }
 }

@@ -1,6 +1,4 @@
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.PowerPoint;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.Examples.PowerPoint {
     /// <summary>

@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointParagraph textBoxParagraph = slide.AddTextBox("seed",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(135),global::OfficeIMO.OfficeLength.Points(60)).Paragraphs[0];
-            textBoxParagraph.Paragraph.RemoveAllChildren<A.Run>();
+            textBoxParagraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
             textBoxParagraph.AddField("text field", "custom", null, run => {
                 run.Bold = true;
                 run.Italic = true;
@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(175),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(55)).GetCell(0, 0);
             cell.Text = "seed";
             PowerPointParagraph cellParagraph = cell.Paragraphs[0];
-            cellParagraph.Paragraph.RemoveAllChildren<A.Run>();
+            cellParagraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
             cellParagraph.AddField("table field", "custom", null, run => {
                 run.Bold = true;
                 run.FontFamily = "Consolas";
@@ -126,15 +126,15 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointParagraph textParagraph = slide.AddTextBox("izmir",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(50)).Paragraphs[0];
-            textParagraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(
-                new A.DefaultRunProperties { Capital = A.TextCapsValues.All, Language = "tr-TR" });
+            textParagraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
+                new A.DefaultRunProperties { Capital = A.TextCapsValues.All, Language = "tr-TR" }));
             textParagraph.Runs[0].BaselinePercent = 5D;
 
             PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(50)).GetCell(0, 0);
             cell.Text = "small caps";
             PowerPointParagraph cellParagraph = cell.Paragraphs[0];
-            cellParagraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(
-                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Language = "en-US" });
+            cellParagraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
+                new A.DefaultRunProperties { Capital = A.TextCapsValues.Small, Language = "en-US" }));
             cellParagraph.Runs[0].BaselinePercent = 80D;
 
             OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);

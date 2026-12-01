@@ -5415,7 +5415,7 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
     <value>Aucune facture sélectionnée</value>
   </data>
   <data name="Assembly.Status.Ready" xml:space="preserve">
-    <value>Ajoutez des documents, des images, des dossiers ou des ZIP dans l'ordre souhaité.</value>
+    <value>Ajoutez des documents, des images, des dossiers ou des archives dans l'ordre souhaité.</value>
   </data>
   <data name="Assembly.Summary.Empty" xml:space="preserve">
     <value>Aucun assemblage effectué</value>

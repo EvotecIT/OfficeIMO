@@ -16,6 +16,9 @@ namespace OfficeIMO.PowerPoint {
 
         private static readonly string[] ColorChoiceNames = { "scrgbClr", "srgbClr", "hslClr", "sysClr", "schemeClr", "prstClr" };
 
+        /// <summary>Whether this shape or a shape in its group has custom DrawingML geometry.</summary>
+        public bool ContainsCustomGeometry => XmlElement.ContentDescendants(D, "custGeom").Count != 0;
+
         /// <summary>
         ///     Gets or sets the local fill color, retaining native theme slots and opacity.
         /// </summary>

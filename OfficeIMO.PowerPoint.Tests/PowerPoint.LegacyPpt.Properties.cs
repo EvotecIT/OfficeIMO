@@ -1,3 +1,7 @@
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml.CustomProperties;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.VariantTypes;
@@ -75,9 +79,7 @@ namespace OfficeIMO.Tests {
                 reopened.ApplicationProperties.Company);
             Assert.Equal("Automation",
                 reopened.ApplicationProperties.Manager);
-            CustomDocumentProperty custom = Assert.Single(reopened
-                .OpenXmlDocument.CustomFilePropertiesPart!.Properties!
-                .Elements<CustomDocumentProperty>());
+            CustomDocumentProperty custom = ReadNativeProperty(reopened);
             Assert.Equal("ReleaseStatus", custom.Name!.Value);
             Assert.Equal("Ready", custom.VTLPWSTR!.Text);
             Assert.Empty(reopened.ValidateDocument());
@@ -88,9 +90,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.AddSlide();
-            CustomFilePropertiesPart part = presentation.OpenXmlDocument
-                .AddCustomFilePropertiesPart();
-            part.Properties = new Properties(new CustomDocumentProperty(
+            AddFixtureProperty(presentation, new CustomDocumentProperty(
                 new VTFloat("1.25")) {
                 FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}",
                 PropertyId = 2,
@@ -102,9 +102,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(input);
-            CustomDocumentProperty custom = Assert.Single(reopened
-                .OpenXmlDocument.CustomFilePropertiesPart!.Properties!
-                .Elements<CustomDocumentProperty>());
+            CustomDocumentProperty custom = ReadNativeProperty(reopened);
             Assert.Equal("1.25", custom.VTFloat?.Text);
             Assert.Null(custom.VTDouble);
             Assert.Empty(reopened.ValidateDocument());
@@ -166,10 +164,9 @@ namespace OfficeIMO.Tests {
             imported.Properties.Title = "Edited";
             imported.Properties.Category = "Published";
             imported.ApplicationProperties.Company = "After";
-            CustomDocumentProperty custom = Assert.Single(imported
-                .OpenXmlDocument.CustomFilePropertiesPart!.Properties!
-                .Elements<CustomDocumentProperty>());
-            custom.VTLPWSTR!.Text = "Ready";
+            PowerPointPartRef propertyPart = FixtureProperties(imported);
+            propertyPart.Root.Child(OfficeXmlNamespaces.CustomProperties, "property").FirstChild.SetInnerText("Ready");
+            propertyPart.MarkEdited();
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -200,9 +197,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Published",
                 reopened.Properties.Category);
             Assert.Equal("After", reopened.ApplicationProperties.Company);
-            Assert.Equal("Ready", Assert.Single(reopened.OpenXmlDocument
-                .CustomFilePropertiesPart!.Properties!
-                .Elements<CustomDocumentProperty>()).VTLPWSTR!.Text);
+            PowerPointPackageFixture.Inspect(reopened, savedPackage =>
+                Assert.Equal("Ready", Assert.Single(savedPackage
+                    .CustomFilePropertiesPart!.Properties!
+                    .Elements<CustomDocumentProperty>()).VTLPWSTR!.Text));
             Assert.Empty(reopened.ValidateDocument());
         }
 
@@ -280,19 +278,46 @@ namespace OfficeIMO.Tests {
 
         private static void AddCustomTextProperty(
             PowerPointDocument presentation, string name, string value) {
-            CustomFilePropertiesPart part = presentation.OpenXmlDocument
-                .CustomFilePropertiesPart
-                ?? presentation.OpenXmlDocument.AddCustomFilePropertiesPart();
-            part.Properties ??= new Properties();
-            int id = part.Properties.Elements<CustomDocumentProperty>()
-                .Select(property => property.PropertyId?.Value ?? 1)
-                .DefaultIfEmpty(1).Max() + 1;
-            part.Properties.Append(new CustomDocumentProperty(
-                new VTLPWSTR(value)) {
+            AddFixtureProperty(presentation, new CustomDocumentProperty(new VTLPWSTR(value)) {
                 FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}",
-                PropertyId = id,
+                PropertyId = 2,
                 Name = name
             });
+        }
+
+        private const string CustomPropertyType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
+
+        private static PowerPointPartRef FixtureProperties(PowerPointDocument document) {
+            OfficeXmlTree tree = document.ReadablePackage!.GetRelationships(null);
+            var root = new OfficeXmlNode(tree, tree.Root);
+            OfficeXmlNode edge = root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship").ToList()
+                .FirstOrDefault(item => item.Attribute("Type") == CustomPropertyType);
+            string? part = OfficeOpcPartNames.ResolveRelationshipTarget("/_rels/.rels", edge.Attribute("Target"));
+            return part == null ? default : PowerPointPartRef.Package(document, part);
+        }
+
+        private static CustomDocumentProperty ReadNativeProperty(PowerPointDocument document) {
+            using var package = PowerPointPackageFixture.Open(document);
+            return (CustomDocumentProperty)Assert.Single(package.CustomFilePropertiesPart!.Properties!
+                .Elements<CustomDocumentProperty>()).CloneNode(true);
+        }
+
+        private static void AddFixtureProperty(PowerPointDocument document, CustomDocumentProperty property) {
+            PowerPointPartRef part = FixtureProperties(document);
+            if (part.IsNone) {
+                const string name = "/docProps/custom.xml";
+                document.EditablePackage!.CreateBinaryPart(name,
+                    "application/vnd.openxmlformats-officedocument.custom-properties+xml",
+                    Encoding.UTF8.GetBytes(new Properties(property).OuterXml));
+                document.EditablePackage.AddRelationship(null, CustomPropertyType, name);
+                document.PresentationPartRef.MarkEdited();
+                return;
+            }
+
+            property.PropertyId = part.Root.Children(OfficeXmlNamespaces.CustomProperties, "property").ToList()
+                .Select(item => item.Int32Attribute("pid") ?? 1).DefaultIfEmpty(1).Max() + 1;
+            part.Root.Append(PowerPointPackageFixture.ReadNode(property));
+            part.MarkEdited();
         }
 
         private static byte[] CreateSummaryWithUnknownProperty() {

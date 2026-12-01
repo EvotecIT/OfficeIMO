@@ -458,7 +458,7 @@ Clears any AutoFilter on the current worksheet.
 Clears values, formulas, styles and range metadata from a range, a header column or whole sheets.
 
 ### [Clear-OfficeNotebookOutput](Clear-OfficeNotebookOutput.md)
-Clears saved results from a code cell, optionally including its execution count.
+Clears a code cell's saved outputs and optionally its execution count.
 
 ### [Close-OfficeAccess](Close-OfficeAccess.md)
 Closes a native database without implicitly saving it.
@@ -556,6 +556,9 @@ Copies a native slide within its document, preserving its content and relationsh
 ### [Edit-OfficeExcelRow](Edit-OfficeExcelRow.md)
 Runs a script block against each editable row of a range and writes the changes back.
 
+### [Expand-OfficeArchive](Expand-OfficeArchive.md)
+Extracts verified archive members to a new or empty directory.
+
 ### [Export-OfficeCsv](Export-OfficeCsv.md)
 Exports objects or a CSV document to a CSV file.
 
@@ -615,6 +618,9 @@ Streams native or modeled table rows as PowerShell objects.
 
 ### [Get-OfficeAccessTable](Get-OfficeAccessTable.md)
 Lists native table definitions and schema without executing their content.
+
+### [Get-OfficeArchive](Get-OfficeArchive.md)
+Lists archive members or runs the available integrity checks on their payloads.
 
 ### [Get-OfficeConfluenceAttachment](Get-OfficeConfluenceAttachment.md)
 Lists or downloads Confluence page attachments.

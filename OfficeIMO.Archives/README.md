@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2 and Unix compress as standalone files or TAR wrappers. It creates deterministic ZIP, Copy-method 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2 and Unix compress as standalone files or TAR wrappers. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -307,7 +307,16 @@ foreach (var member in verification.Members)
 // OpenRead and ReadMembers also work for ZIP, preserving duplicate source ordinals.
 ```
 
-`Verify` returns structured `Verified`, `Unsupported` and `Invalid` outcomes, retaining each entry and stable diagnostic code. Verification decodes each selected CAB, MSI or 7z folder and each required RAR5 solid prefix once, using a discard sink. A RAR5 failure marks the failed member and dependent selections invalid. Earlier verified members retain their outcome. Cancellation and quota exhaustion throw instead of returning an incomplete report. Verification checks the integrity of supported content.
+`Verify` reports `Verified`, `Unsupported`, `Invalid`, `PasswordRequired` or `PasswordRejected` for each selected ordinal, with a diagnostic code and an offset when the decoder reports one. Verification decodes each selected CAB, MSI or 7z folder and each required RAR5 solid prefix once, using a discard sink. A RAR5 failure marks the failed member and dependent selections invalid. Earlier verified members retain their outcome. Cancellation and quota exhaustion throw instead of returning an incomplete report.
+
+`ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes)` verifies the entire selection before returning any result. It decodes the same shared groups once and keeps selected bytes in one private file capped by both `maxSelectedBytes` and `MaxTemporaryBytes` (256 MiB by default). The returned batch owns the file and its bounded, read-only member streams. Dispose the batch after use. The streams remain usable after the inspection is disposed. `GetPortablePaths()` validates and maps authored names to portable relative paths by ordinal before filesystem publication.
+
+For ZIP intake that applies expansion limits to selected members, set
+`ArchiveInspectionOptions.DeferZipExpansionLimitsUntilRead`. Inventory still
+checks the input and entry-count limits. Reads continue to enforce per-entry
+and cumulative expansion. RAR5 inventory exposes `Rar5SolidGroupOrdinal`
+for members that share decoder state. Use `PlanRead` to include required
+predecessors and the actual source cost of a file-copy reference.
 
 `inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. RAR5 also verifies required solid predecessors and declared split-part checksums. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy (default 256 MiB; zero permits only empty members). The declared member size is checked before staging or read charges. This limit excludes input snapshots, in-memory reads and filesystem extraction. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
 
@@ -317,7 +326,7 @@ Pass the same `ArchiveOperationBudget` to related operations and `CreateNested()
 
 See [the opt-in qualification consumer](../Build/Archives/README.md) for independent producer and package validation, including evidence boundaries.
 
-## Write a compressed TAR or a stored 7z archive
+## Write compressed TAR and 7z archives
 
 ```csharp
 var entries = new[] {
@@ -325,12 +334,15 @@ var entries = new[] {
 };
 TarArchiveWriter.Create("docs.tar.zst", entries,
     new TarArchiveWriterOptions { Compression = TarCompression.Zstandard });
-SevenZipArchiveWriter.Create("docs.7z", entries);
+SevenZipArchiveWriter.Create("docs.7z", entries,
+    new SevenZipArchiveWriterOptions { Compression = SevenZipCompressionMethod.Lzma2 });
 ```
 
 The 7z writer records directories, empty files, UTF-16 names, UTC times
-and CRC-32 for nonempty members. It uses one independent Copy stream per
-nonempty file. Use `TarCompression.Lz4` for .tar.lz4. The Zstandard and LZ4 writers emit bounded, checksummed frames.
+and CRC-32 for nonempty members. Copy is the default. The opt-in LZMA2 mode
+uses one independent stream per nonempty file and stores chunks when
+compression would make them larger. Use `TarCompression.Lz4` for .tar.lz4.
+The Zstandard and LZ4 writers emit bounded, checksummed frames.
 
 ## Read and extract RAR5 archives
 
@@ -346,6 +358,16 @@ Use `ReadRar5` for verified file bytes or `ArchiveExtractor.Extract` to
 publish a fresh directory. Compressed reads support methods 1–5 in unencrypted
 RAR5 archives using algorithm version 0 and dictionaries of at most 64 MiB.
 This includes solid groups and compressed members split across volumes. Pass all
-paths in order to `ArchiveExtractor.ExtractRar5Volumes`, or all streams in order
-to `ArchiveReader.ReadRar5Volumes`. See
+paths in order to `ArchiveInspector.OpenRar5Volumes` to inventory, plan, verify
+or copy across the set. Pass paths to `ArchiveExtractor.ExtractRar5Volumes` to
+publish a directory, or streams to `ArchiveReader.ReadRar5Volumes` to read into
+memory. See
 [RAR5 reading](SUPPORT.md#rar5-reading) for integrity checks, metadata and limits.
+
+## Read installer metadata
+
+`ArchiveInspector.ReadMsiMetadata(path)` returns authored properties including the
+product and upgrade codes, manufacturer, version and `ALLUSERS` value. It also
+reads selected summary fields and the authored CustomAction table by default.
+Both are optional. Values remain literal, and the managed reader opens only the
+installer database. Use `ArchiveInspector.Open` for the file and media inventory.

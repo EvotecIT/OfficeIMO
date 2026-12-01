@@ -22,6 +22,36 @@ public static partial class ComicReader {
         long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
         var diagnostics = new List<OfficeDiagnostic>();
         var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken);
+        return CreatePublication(sourceName, format, pages, comicInfo, diagnostics, cancellationToken);
+    }
+
+    /// <summary>Projects a complete explicitly ordered RAR5 comic set into a fixed-layout EPUB publication.
+    /// The caller's streams stay open and seekable volume positions are restored.</summary>
+    public static OfficeConversionResult<EpubPublication> ImportRar5Volumes(IReadOnlyList<Stream> volumes,
+        string sourceName = "comic.cbr", long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
+        using var inspection = ArchiveInspector.OpenRar5Volumes(volumes,
+            ComicInspectionOptions(Math.Min(maximumInputBytes, MaximumInputBytes), StandardComicExpandedBytes), cancellationToken);
+        return ImportSelectedVolumes(inspection, sourceName, cancellationToken);
+    }
+
+    private static OfficeConversionResult<EpubPublication> ImportSelectedVolumes(ArchiveInspection inspection, string sourceName,
+        CancellationToken token) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
+        var diagnostics = new List<OfficeDiagnostic>();
+        var (pages, metadata) = SelectComicMembers(inspection, "CBR", diagnostics, token);
+        var requested = pages.Concat(metadata).ToArray();
+        using ArchiveReadBatch batch = inspection.ReadMembersToTemporaryStorage(requested.Select(item => item.Entry.Ordinal).ToArray(),
+            StandardComicExpandedBytes, token);
+        var pageData = new ArchiveEntryData[pages.Length];
+        for (int index = 0; index < pageData.Length; index++) pageData[index] = ReadComicMember(batch.Members[index],
+            pages[index].Path, token);
+        ArchiveEntryData? comicInfo = metadata.Length == 0 ? null
+            : ReadComicMember(batch.Members[pages.Length], metadata[0].Path, token);
+        return CreatePublication(sourceName, "CBR", pageData, comicInfo, diagnostics, token);
+    }
+
+    private static OfficeConversionResult<EpubPublication> CreatePublication(string sourceName, string format,
+        ArchiveEntryData[] pages, ArchiveEntryData? comicInfo, List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
         XElement? metadata = ReadMetadata(comicInfo, format, diagnostics, cancellationToken);
 
         string title = Text(metadata, "Title") ?? Path.GetFileNameWithoutExtension(sourceName);
@@ -105,10 +135,10 @@ public static partial class ComicReader {
         }
     }
 
-    private static bool IsSevenZip(string? sourceName) =>
+    internal static bool IsSevenZip(string? sourceName) =>
         sourceName?.EndsWith(".cb7", StringComparison.OrdinalIgnoreCase) == true;
 
-    private static bool IsCbr(string? name) => name?.EndsWith(".cbr", StringComparison.OrdinalIgnoreCase) == true;
+    internal static bool IsCbr(string? name) => name?.EndsWith(".cbr", StringComparison.OrdinalIgnoreCase) == true;
 
     private static OfficeDiagnostic Loss(string code, string message, string? path = null) =>
         new(code, OfficeDiagnosticSeverity.Warning, message, path, Component, OfficeConversionLossKind.Omission);

@@ -1,28 +1,29 @@
+using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Chart edits on a loaded presentation write the same chart part without the SDK as through it, and don't open it.</summary>
 public class PowerPointChartsWithoutSdkTests {
     [Fact]
-    public void ChartEditsWriteTheSameChartPartWithoutTheSdk() {
-        byte[] source = CreateDeck();
-
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            Edit(presentation.Slides[0].Charts.Single());
-            throughSdk = presentation.ToBytes();
-        }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Edit(presentation.Slides[0].Charts.Single());
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            withoutSdk = presentation.ToBytes();
-        }
-
-        Assert.Equal(PowerPointTablesWithoutSdkTests.Parts(throughSdk, "ppt/charts/chart"), PowerPointTablesWithoutSdkTests.Parts(withoutSdk, "ppt/charts/chart"));
+    public void ChartEditsAreWrittenToTheSavedChartPart() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
+        Edit(presentation.Slides[0].Charts.Single());
+        using var package = PowerPointPackageFixture.Open(presentation.ToBytes());
+        using Stream markup = package.PresentationPart!.SlideParts.Single().ChartParts.Single().GetStream();
+        XElement space = XElement.Load(markup);
+        XNamespace c = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement chart = space.Element(c + "chart")!;
+        Assert.Equal("Revenueby quarter", string.Concat(chart.Element(c + "title")!.Descendants(a + "t")
+            .Select(text => text.Value.Replace("\n", ""))));
+        var legend = chart.Element(c + "legend")!;
+        Assert.Equal("b", (string?)legend.Element(c + "legendPos")!.Attribute("val"));
+        Assert.Contains((string?)legend.Element(c + "overlay")!.Attribute("val"), new[] { "1", "true" });
+        var axis = chart.Descendants(c + "valAx").Single();
+        Assert.Equal("Amount", axis.Element(c + "title")!.Descendants(a + "t").Single().Value);
+        Assert.Equal("0.0", (string?)axis.Element(c + "numFmt")!.Attribute("formatCode"));
+        Assert.Contains(chart.Descendants(c + "separator"), separator => separator.Value == "|");
     }
 
     private static void Edit(PowerPointChart chart) {

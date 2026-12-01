@@ -1,8 +1,12 @@
+#if !OFFICEIMO_OWNED_CHARTS
 using DocumentFormat.OpenXml.Packaging;
+#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+#if !OFFICEIMO_OWNED_CHARTS
 using C = DocumentFormat.OpenXml.Drawing.Charts;
-using S = DocumentFormat.OpenXml.Spreadsheet;
+#endif
+using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWorkbookSecurity;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -19,20 +23,46 @@ internal static class OfficeOpenXmlChartAxisNumberFormats {
         IOfficeChartEmbeddedPackage? embedded = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(chartPart);
         if (embedded == null)
             throw new NotSupportedException("The source-linked chart axis has no qualified embedded workbook.");
-        using var source = embedded.OpenRead();
-        byte[] bytes = OfficeOpenXmlChartWorkbookSecurity.ReadAndValidate(source);
-        // The embedded workbook is still read through the SDK: bytes in, a verdict out.
-        using var stream = new MemoryStream(bytes, writable: false);
-        using var workbook = SpreadsheetDocument.Open(stream, false, OfficeOpenXmlChartWorkbookSecurity.CreateOpenSettings());
-        if (workbook.WorkbookPart?.Workbook == null ||
-            workbook.WorkbookPart.WorkbookStylesPart?.Stylesheet?.CellFormats?.Elements<S.CellFormat>()
-                .FirstOrDefault()?.NumberFormatId?.Value is uint defaultFormat && defaultFormat != 0 ||
-            workbook.WorkbookPart.WorksheetParts.Any(part => part.Worksheet == null ||
-                part.Worksheet.Descendants<S.Cell>().Any(cell => cell.StyleIndex?.Value is uint index && index != 0) ||
-                part.Worksheet.Descendants<S.Row>().Any(row => row.StyleIndex?.Value is uint index && index != 0) ||
-                part.Worksheet.Descendants<S.Column>().Any(column => column.Style?.Value is uint index && index != 0)))
+        using OfficeOpcPackage workbook = OpenWorkbook(embedded);
+        string? main = GetWorkbookPart(workbook);
+        if (main == null || !HasGeneralWorksheetStyles(workbook, main))
             throw new NotSupportedException("The source-linked chart axis requires workbook number-format projection.");
         return "General";
+    }
+
+    private static bool HasGeneralWorksheetStyles(OfficeOpcPackage workbook, string main) {
+        const int s = SpreadsheetNamespace;
+        OfficeXmlNode root = ReadRoot(workbook, main, out OfficePooledBytes mainBytes);
+        using (mainBytes) {
+            if (!root.Is(s, "workbook")) return false;
+        }
+        string? styles = workbook.GetRelatedPartName(main, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles");
+        if (styles != null) {
+            workbook.RequireContentType(styles, "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml");
+            OfficeXmlNode styleSheet = ReadRoot(workbook, styles, out OfficePooledBytes styleBytes);
+            using (styleBytes) {
+                if (!styleSheet.Is(s, "styleSheet") ||
+                    styleSheet.Child(s, "cellXfs").Child(s, "xf").UInt32Attribute("numFmtId") is uint format && format != 0) return false;
+            }
+        }
+        foreach (OfficeOpcRelationship relationship in workbook.GetRelationships(main)) {
+            if (relationship.Type != WorksheetRelationship || relationship.TargetPartName is not { } worksheet) continue;
+            workbook.RequireContentType(worksheet, WorksheetContentType);
+            OfficeXmlNode sheet = ReadRoot(workbook, worksheet, out OfficePooledBytes sheetBytes);
+            using (sheetBytes) {
+                if (!sheet.Is(s, "worksheet") || sheet.DescendantsWhere(HasNonDefaultStyle, limit: 1).Count != 0) return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool HasNonDefaultStyle(OfficeXmlNode node) {
+        if (node.NamespaceId != SpreadsheetNamespace) return false;
+        return node.LocalName switch {
+            "c" or "row" => node.UInt32Attribute("s") is uint index && index != 0,
+            "col" => node.UInt32Attribute("style") is uint index && index != 0,
+            _ => false
+        };
     }
 
     private static bool HasOnlyGeneralCodes(string?[] codes) =>
@@ -48,7 +78,9 @@ internal static class OfficeOpenXmlChartAxisNumberFormats {
             string.Equals(format.InnerText, "General", StringComparison.OrdinalIgnoreCase)));
     }
 
+#if !OFFICEIMO_OWNED_CHARTS
     // SDK callers
     internal static string ResolveSourceLinkedGeneral(ChartPart chartPart, C.ValueAxis? axis = null) =>
         ResolveSourceLinkedGeneral(new OfficeSdkChartPart(chartPart), OfficeXmlNode.FromSdk(axis));
+#endif
 }

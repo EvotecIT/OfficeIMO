@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
         }
 
         /// <summary>One token per grid cell: "RxC" for an anchor, h/v/hv for covered cells and "-" for a plain cell.</summary>
-        private static string Shape(PowerPointTable table) => string.Join(" / ", table.TableElement.Elements<A.TableRow>().Select(row =>
+        private static string Shape(PowerPointTable table) => string.Join(" / ", table.ReadFixtureTable().Elements<A.TableRow>().Select(row =>
             string.Join(" ", row.Elements<A.TableCell>().Select(cell => {
                 string covered = (cell.HorizontalMerge?.Value == true ? "h" : string.Empty) + (cell.VerticalMerge?.Value == true ? "v" : string.Empty);
                 if (covered.Length > 0) return covered;

@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
+using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
@@ -14,27 +15,169 @@ public sealed class PowerPointEmbeddedPayloadTests {
     private const string RelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "package";
 
     [Fact]
-    public void OwnedInventoryKeepsTheSdkDescriptorAndIgnoresAnOrphanMentionedInAnExtension() {
+    public void InventoryDescribesThePayloadAndIgnoresAnOrphanMentionedInAnExtension() {
         byte[] package = CreateFixture(128);
-        using var baseline = PowerPointDocument.Load(new MemoryStream(package, writable: false));
-        _ = baseline.OpenXmlDocument;
-        OfficeEmbeddedPayloadInfo expected = Assert.Single(baseline.GetEmbeddedPayloads(includeSha256: true));
         using var presentation = PowerPointDocument.Load(new MemoryStream(package, writable: false));
         OfficeEmbeddedPayloadInfo actual = Assert.Single(presentation.GetEmbeddedPayloads(includeSha256: true));
         Assert.Equal(OfficeEmbeddedPayloadKind.EmbeddedPackage, actual.Kind);
         Assert.Equal(PayloadIdentity, actual.Id);
-        Assert.Equal(expected.PartUri, actual.PartUri);
-        Assert.Equal(expected.ContentType, actual.ContentType);
-        Assert.Equal(expected.SuggestedFileName, actual.SuggestedFileName);
-        Assert.Equal(expected.Length, actual.Length);
-        Assert.Equal(expected.Sha256, actual.Sha256);
-        Assert.False(presentation.IsSdkLoaded);
+        Assert.Equal(PackagePart, actual.PartUri);
+        Assert.Equal("application/octet-stream", actual.ContentType);
+        Assert.Equal("attached%20file.bin", actual.SuggestedFileName);
+        Assert.Equal(128, actual.Length);
+        Assert.Equal(Hash(Enumerable.Repeat((byte)29, 128).ToArray()), actual.Sha256);
 
         presentation.Slides[0].AddTextBox("Pending slide edit");
         OfficeEmbeddedPayloadInfo metadata = Assert.Single(presentation.GetEmbeddedPayloads());
         Assert.Equal(actual.Length, metadata.Length);
         Assert.Null(metadata.Sha256);
-        Assert.False(presentation.IsSdkLoaded);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ImportingASlidePreservesOpaquePartBytesAndRelationshipIds(bool strictDestination) {
+        const string vendor = "urn:officeimo:fixture:opaque";
+        const string nested = "urn:officeimo:fixture:nested";
+        const string payload = "/ppt/slides/udata/data.vendor";
+        const string child = "/ppt/slides/udata/udata/data2.vendor";
+        const string id = "rIdVendorPayload";
+        const string childId = "rIdVendorChild";
+        const string hyperlink = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
+        const string vendorType = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
+        byte[] original = System.Text.Encoding.UTF8.GetBytes(
+            "<vendor xmlns:r=\"http://purl.oclc.org/ooxml/officeDocument/relationships\" />");
+        byte[] originalChild = { 23, 41 };
+        using var authored = PowerPointDocument.Create();
+        authored.AddSlide().AddTextBox("Source slide");
+        using var sourcePackage = OfficeOpcEditablePackage.Open(new MemoryStream(authored.ToBytes(), writable: false));
+        sourcePackage.CreateBinaryPart(payload, vendorType, original);
+        sourcePackage.CreateBinaryPart(child, vendorType, originalChild);
+        sourcePackage.AddRelationship(Slide, vendor, payload, id: id);
+        sourcePackage.AddRelationship(payload, nested, child, id: childId);
+        sourcePackage.AddRelationship(payload, hyperlink, "udata/data2.vendor#record", id: "rIdVendorHyperlink");
+        sourcePackage.AddRelationship(payload, hyperlink, "../slide1.xml#source", id: "rIdSourceSlide");
+
+        const int presentation = OfficeXmlNamespaces.PresentationML;
+        OfficeXmlTree sourceSlide = sourcePackage.GetXml(Slide);
+        int extensionList = PowerPointDocument.Append(sourceSlide, sourceSlide.Root, presentation, "extLst");
+        int extension = PowerPointDocument.Append(sourceSlide, extensionList, presentation, "ext");
+        sourceSlide.SetAttribute(extension, OfficeXmlNamespaces.None, "uri", vendor);
+        int vendorNode = PowerPointDocument.Append(sourceSlide, extension, sourcePackage.Namespaces.GetId(vendor), "payload");
+        sourceSlide.SetAttribute(vendorNode, OfficeXmlNamespaces.Relationships, "id", id);
+
+        using var fixture = new MemoryStream();
+        sourcePackage.Save(fixture);
+        fixture.Position = 0;
+        using var source = PowerPointDocument.Load(fixture);
+        using var existing = PowerPointDocument.Create();
+        existing.AddSlide().AddTextBox("Existing slide");
+        byte[] targetBytes = existing.ToBytes();
+        if (strictDestination) targetBytes = PowerPointUnchangedSaveTests.CreateStrictDeck(targetBytes);
+        using var target = PowerPointDocument.Load(new MemoryStream(targetBytes, writable: false));
+        Assert.Equal("Source slide", Assert.Single(target.ImportSlide(source, 0).TextBoxes).Text);
+
+        using var output = OfficeOpcPackage.Open(new MemoryStream(target.ToBytes(), writable: false));
+        const string importedSlide = "/ppt/slides/slide2.xml";
+        OfficeOpcRelationship link = Assert.Single(output.GetRelationships(importedSlide), relationship => relationship.Type == vendor);
+        Assert.Equal(id, link.Id);
+        Assert.Equal("/ppt/slides/udata/datarIdVendorPayload", link.Target);
+        using OfficePooledBytes payloadBytes = output.ReadPart(link.TargetPartName!);
+        Assert.Equal(original, payloadBytes.Array.AsSpan(0, payloadBytes.Length).ToArray());
+        OfficeOpcRelationship nestedLink = Assert.Single(output.GetRelationships(link.TargetPartName), relationship => relationship.Type == nested);
+        Assert.Equal(childId, nestedLink.Id);
+        Assert.Equal("/ppt/slides/udata/udata/data2rIdVendorChild", nestedLink.Target);
+        using OfficePooledBytes nestedBytes = output.ReadPart(nestedLink.TargetPartName!);
+        Assert.Equal(originalChild, nestedBytes.Array.AsSpan(0, nestedBytes.Length).ToArray());
+        OfficeOpcRelationship alias = Assert.Single(output.GetRelationships(link.TargetPartName),
+            relationship => relationship.Type == hyperlink && relationship.Id == "rIdVendorHyperlink");
+        Assert.Equal("udata/data2rIdVendorChild#record", alias.Target);
+        Assert.Equal(nestedLink.TargetPartName, alias.TargetPartName);
+        OfficeOpcRelationship back = Assert.Single(output.GetRelationships(link.TargetPartName),
+            relationship => relationship.Type == hyperlink && relationship.Id == "rIdSourceSlide");
+        Assert.Equal("../slide2.xml#source", back.Target);
+        Assert.Equal(importedSlide, back.TargetPartName);
+
+        using OfficePooledBytes slide = output.ReadPart(importedSlide);
+        OfficeXmlTree actual = OfficeXmlTree.Parse(slide.Array, slide.Length, new OfficeXmlNamespaces.Table());
+        int list = actual.FindChild(actual.Root, presentation, "extLst");
+        int entry = actual.FindChild(list, presentation, "ext");
+        int vendorPayload = actual.FindChild(entry, actual.Namespaces.GetId(vendor), "payload");
+        Assert.Equal(id, actual.GetAttribute(vendorPayload, OfficeXmlNamespaces.Relationships, "id"));
+    }
+
+    [Fact]
+    public void ImportingSharedOpaquePartsCopiesOnePartPerSourceIdentity() {
+        const string vendor = "urn:officeimo:fixture:shared";
+        const int levels = 8;
+        using var authored = PowerPointDocument.Create();
+        authored.AddSlide().AddTextBox("Shared parts");
+        using var package = OfficeOpcEditablePackage.Open(new MemoryStream(authored.ToBytes(), writable: false));
+        for (int level = 0; level < levels; level++) {
+            string left = Name(level, 'a');
+            string right = Name(level, 'b');
+            package.CreateBinaryPart(left, "application/octet-stream", new byte[] { 5, 7 });
+            package.CreateBinaryPart(right, "application/octet-stream", new byte[] { 11, 13 });
+            if (level == 0) {
+                Link(Slide);
+            } else {
+                Link(Name(level - 1, 'a'));
+                Link(Name(level - 1, 'b'));
+            }
+
+            void Link(string owner) {
+                package.AddRelationship(owner, vendor, left, id: "rIdLeft");
+                package.AddRelationship(owner, vendor, right, id: "rIdRight");
+            }
+        }
+
+        using var fixture = new MemoryStream();
+        package.Save(fixture);
+        fixture.Position = 0;
+        using var source = PowerPointDocument.Load(fixture);
+        using var target = PowerPointDocument.Create();
+        target.ImportSlide(source, 0);
+
+        using var output = OfficeOpcPackage.Open(new MemoryStream(target.ToBytes(), writable: false));
+        string[] first = Targets(Slide);
+        Assert.Equal(2, first.Length);
+        for (int level = 1; level < levels; level++) {
+            string[] next = Targets(first[0]);
+            Assert.Equal(2, next.Length);
+            Assert.Equal(next, Targets(first[1]));
+            first = next;
+        }
+        Assert.Empty(Targets(first[0]));
+        Assert.Empty(Targets(first[1]));
+
+        string[] Targets(string owner) => output.GetRelationships(owner)
+            .Where(relationship => relationship.Type == vendor).Select(relationship => relationship.TargetPartName!).ToArray();
+
+        static string Name(int level, char side) => "/vendor/part" + level.ToString(System.Globalization.CultureInfo.InvariantCulture) + side + ".bin";
+    }
+
+    [Fact]
+    public void ImportRejectsVendorRelationshipCountsOverTheLimitBeforeEditing() {
+        const string vendor = "urn:officeimo:fixture:vendor-budget";
+        const string payload = "/vendor/data.bin";
+        using var authored = PowerPointDocument.Create();
+        authored.AddSlide().AddTextBox("Budget boundary");
+        using var package = OfficeOpcEditablePackage.Open(new MemoryStream(authored.ToBytes(), writable: false));
+        package.CreateBinaryPart(payload, "application/octet-stream", new byte[] { 3 });
+        package.AddRelationship(Slide, vendor, payload);
+        int limit = OfficePackageSecurityOptions.SecureDefaults.MaxRelationships;
+        for (int index = 0; index <= limit; index++) {
+            package.AddRelationship(payload, vendor, "https://example.test/item", external: true);
+        }
+
+        using var bytes = new MemoryStream();
+        package.Save(bytes);
+        bytes.Position = 0;
+        using var source = PowerPointDocument.Load(bytes);
+        using var target = PowerPointDocument.Create();
+
+        Assert.Throws<InvalidDataException>(() => target.ImportSlide(source, 0));
+        Assert.Empty(target.Slides);
     }
 
     [Fact]
@@ -57,25 +200,48 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.InRange(source.BytesRead, 1, 64 * 1024);
 
         using Stream detached = presentation.OpenEmbeddedPayload(PayloadIdentity, payloadLength);
-        Assert.False(presentation.IsSdkLoaded);
         using var session = presentation.InspectEmbeddedPayloads();
-        _ = presentation.OpenXmlDocument;
-        using Stream rebound = session.OpenRead(0);
-        Assert.Equal(payloadLength, rebound.Length);
+        _ = presentation.Slides[0].Shapes.Count;
+        using Stream inspected = session.OpenRead(0);
+        Assert.Equal(payloadLength, inspected.Length);
         presentation.Dispose();
 
         Assert.Equal(payloadLength, detached.Length);
         Assert.Equal(29, detached.ReadByte());
     }
 
-#if !NET8_0
-    // These packages open through the Open XML SDK, whose System.IO.Packaging 8.0 cannot read interleaved parts.
     [Fact]
     public void InterleavedRelationshipsStillExposeTheOriginalEmbeddedPayload() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateInterleavedFixture(), writable: false));
         OfficeEmbeddedPayloadInfo info = Assert.Single(presentation.GetEmbeddedPayloads());
         Assert.Equal(PayloadIdentity, info.Id);
         Assert.Equal(256, info.Length);
+        using OfficeEmbeddedPayloadInspection inspection = presentation.InspectEmbeddedPayloads();
+        Assert.Equal(PayloadIdentity, Assert.Single(inspection.Payloads).Id);
+        Assert.Equal(0, inspection.ReadBytes);
+        using Stream payload = presentation.OpenEmbeddedPayload(PayloadIdentity, 256);
+        Assert.Equal(256, payload.Length);
+        Assert.Equal(29, payload.ReadByte());
+    }
+
+    [Fact]
+    public void EditsAnInterleavedTemplateWithoutOpeningTheSdk() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateInterleavedFixture(template: true), writable: false));
+        Assert.Equal(".potx", presentation.SourceFormatDescriptor.Extension);
+        Assert.Single(presentation.Slides).AddTextBox("Edited template");
+        byte[] saved = presentation.ToBytes();
+
+        using var output = PresentationDocument.Open(new MemoryStream(saved), false);
+        SlidePart slide = Assert.Single(output.PresentationPart!.SlideParts);
+        Assert.Contains("Edited template", slide.Slide!.InnerText, StringComparison.Ordinal);
+        using Stream payload = Assert.Single(slide.EmbeddedPackageParts).GetStream();
+        Assert.Equal(256, payload.Length);
+        Assert.Equal(29, payload.ReadByte());
+        using var package = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
+        Assert.False(package.PartExists("/ppt/embeddings/orphan.bin"));
+        OfficeOpcRelationship layout = Assert.Single(package.GetRelationships(Slide), link =>
+            link.Type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideLayout");
+        Assert.Equal(layout.TargetPartName, layout.Target);
     }
 
     [Fact]
@@ -92,11 +258,48 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.False(package.HasInterleavedParts);
     }
 
-    private static byte[] CreateInterleavedFixture() {
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClearingSlidesPreservesPackageMediaAndTemplateRelationships(bool usedByMaster) {
+        const string audio = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+        const string media = "/media/mediadatawav";
+        const string master = "/ppt/slideMasters/slideMaster1.xml";
+        byte[] payload = { 5, 8, 13, 21 };
+        using var source = PowerPointDocument.Create();
+        using var input = new MemoryStream(payload, writable: false);
+        source.AddSlide().AddAudio(input, "audio/wav", ".wav");
+        using var package = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes(), writable: false));
+        Assert.True(package.PartExists(media));
+        if (usedByMaster) package.AddRelationship(master, audio, media, id: "rIdMasterAudio");
+        using var fixture = new MemoryStream();
+        package.Save(fixture);
+        fixture.Position = 0;
+
+        using var presentation = PowerPointDocument.Load(fixture);
+        presentation.ClearSlides();
+        byte[] saved = presentation.ToBytes();
+
+        Assert.Empty(presentation.Slides);
+        using var reopened = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
+        Assert.True(reopened.PartExists(media));
+        using Stream content = reopened.OpenPartContentStream(media, default);
+        using var copy = new MemoryStream();
+        content.CopyTo(copy);
+        Assert.Equal(payload, copy.ToArray());
+        Assert.Equal(usedByMaster ? media : null, reopened.GetRelatedPartName(master, audio));
+    }
+
+    private static byte[] CreateInterleavedFixture(bool template = false) {
         byte[] fixture = CreateFixture(256);
         using var bytes = new MemoryStream();
         bytes.Write(fixture, 0, fixture.Length);
         bytes.Position = 0;
+        if (template) {
+            using var document = PresentationDocument.Open(bytes, true);
+            document.ChangeDocumentType(DocumentFormat.OpenXml.PresentationDocumentType.Template);
+        }
         using (var archive = new ZipArchive(bytes, ZipArchiveMode.Update, leaveOpen: true)) {
             string path = OfficeOpcPartNames.GetRelationshipsPartName(Slide).TrimStart('/');
             ZipArchiveEntry original = archive.GetEntry(path)!;
@@ -113,8 +316,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
 
         return bytes.ToArray();
     }
-#endif
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -135,41 +336,33 @@ public sealed class PowerPointEmbeddedPayloadTests {
         using var bytes = new MemoryStream();
         storage.Save(bytes);
         byte[] fixture = bytes.ToArray();
-        using var baseline = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        Exception? expected = Record.Exception(() => {
-            _ = baseline.OpenXmlDocument;
-            baseline.InspectEmbeddedPayloads().Dispose();
-        });
-
-        Assert.NotNull(expected);
-        Assert.IsType(expected.GetType(), Record.Exception(() => presentation.InspectEmbeddedPayloads().Dispose()));
+        Assert.Throws<InvalidDataException>(() => presentation.InspectEmbeddedPayloads().Dispose());
     }
 
     [Fact]
     public void PayloadReadsAndHashesStopAtTheDeclaredDecodedLength() {
         byte[] fixture = CreateFixture(256);
         SetDeclaredPayloadSize(fixture, 1);
-        using var baseline = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        _ = baseline.OpenXmlDocument;
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         OfficeEmbeddedPayloadInfo metadata = Assert.Single(presentation.GetEmbeddedPayloads());
         Assert.Equal(1, metadata.Length);
 #if NETFRAMEWORK
-        Exception? baselineFailure = Record.Exception(() => baseline.GetEmbeddedPayloads(includeSha256: true));
-        Assert.Equal("System.IO.FileFormatException", baselineFailure?.GetType().FullName);
         Assert.Throws<InvalidDataException>(() => presentation.GetEmbeddedPayloads(includeSha256: true));
         Assert.Throws<InvalidDataException>(() => presentation.OpenEmbeddedPayload(PayloadIdentity, 1));
 #else
-        OfficeEmbeddedPayloadInfo expected = Assert.Single(baseline.GetEmbeddedPayloads(includeSha256: true));
         OfficeEmbeddedPayloadInfo hashed = Assert.Single(presentation.GetEmbeddedPayloads(includeSha256: true));
         using Stream payload = presentation.OpenEmbeddedPayload(PayloadIdentity, 1);
-        Assert.Equal(expected.Length, hashed.Length);
-        Assert.Equal(expected.Sha256, hashed.Sha256);
+        Assert.Equal(1, hashed.Length);
+        Assert.Equal(Hash(new byte[] { 29 }), hashed.Sha256);
         Assert.Equal(1, payload.Length);
         Assert.Equal(29, payload.ReadByte());
 #endif
-        Assert.False(presentation.IsSdkLoaded);
+    }
+
+    private static string Hash(byte[] bytes) {
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
 
     private static void SetDeclaredPayloadSize(byte[] fixture, uint size) {

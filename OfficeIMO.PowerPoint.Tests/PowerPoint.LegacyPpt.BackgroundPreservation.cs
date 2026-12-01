@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -16,9 +18,7 @@ namespace OfficeIMO.Tests {
                    PowerPointDocument.Create()) {
                 PowerPointSlide slide = presentation.AddSlide(
                     PowerPointSlideLayoutType.Blank);
-                A.ThemeElements masterElements = slide.SlidePart
-                    .SlideLayoutPart!.SlideMasterPart!.ThemePart!.Theme!
-                    .ThemeElements!;
+                A.ThemeElements masterElements = PowerPointPackageFixture.ReadMasterTheme(slide);
                 A.FormatScheme format = (A.FormatScheme)masterElements
                     .FormatScheme!.CloneNode(true);
                 A.BackgroundFillStyleList fills = format
@@ -26,16 +26,14 @@ namespace OfficeIMO.Tests {
                 fills.RemoveAllChildren();
                 fills.Append(new A.SolidFill(
                     new A.RgbColorModelHex { Val = "12AB34" }));
-                ThemeOverridePart overridePart = slide.SlidePart
-                    .AddNewPart<ThemeOverridePart>();
-                overridePart.ThemeOverride = new A.ThemeOverride(
+                PowerPointPackageFixture.AddThemeOverride(slide.PartRef, new A.ThemeOverride(
                     masterElements.ColorScheme!.CloneNode(true),
-                    masterElements.FontScheme!.CloneNode(true), format);
-                slide.SlidePart.Slide!.CommonSlideData!.Background =
-                    new P.Background(new P.BackgroundStyleReference(
+                    masterElements.FontScheme!.CloneNode(true), format));
+                PowerPointPackageFixture.SetBackground(slide.PartRef,
+                new P.Background(new P.BackgroundStyleReference(
                         new A.SchemeColor {
                             Val = A.SchemeColorValues.PhColor
-                        }) { Index = 1001U });
+                        }) { Index = 1001U }));
 
                 LegacyPptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
@@ -57,10 +55,10 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
-            slide.SlidePart.Slide!.CommonSlideData!.Background =
+            PowerPointPackageFixture.SetBackground(slide.PartRef,
                 new P.Background(new P.BackgroundStyleReference {
                     Index = uint.MaxValue
-                });
+                }));
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -127,28 +125,24 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(37, 99, 235);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            PowerPointSlide tiled = AddPictureBackgroundSlide(presentation,
-                imageBytes);
-            A.BlipFill tiledFill = tiled.SlidePart.Slide!.CommonSlideData!
-                .Background!.BackgroundProperties!
-                .GetFirstChild<A.BlipFill>()!;
-            tiledFill.RemoveAllChildren<A.Stretch>();
-            tiledFill.Append(new A.Tile());
+            for (int index = 0; index < 3; index++) AddPictureBackgroundSlide(presentation, imageBytes);
+            using var input = new MemoryStream();
+            PowerPointPackageFixture.WriteBytes(input, presentation.ToBytes());
+            input.Position = 0;
+            using (var package = PresentationDocument.Open(input, true)) {
+                SlidePart[] slides = package.PresentationPart!.SlideParts.ToArray();
+                A.BlipFill GetBackground(SlidePart slide) => slide.Slide!.CommonSlideData!
+                    .Background!.BackgroundProperties!.GetFirstChild<A.BlipFill>()!;
 
-            PowerPointSlide cropped = AddPictureBackgroundSlide(presentation,
-                imageBytes);
-            cropped.SlidePart.Slide!.CommonSlideData!.Background!
-                .BackgroundProperties!.GetFirstChild<A.BlipFill>()!
-                .SourceRectangle = new A.SourceRectangle { Left = 10000 };
-
-            PowerPointSlide effected = AddPictureBackgroundSlide(presentation,
-                imageBytes);
-            effected.SlidePart.Slide!.CommonSlideData!.Background!
-                .BackgroundProperties!.GetFirstChild<A.BlipFill>()!.Blip!
-                .Append(new A.Grayscale());
-
-            LegacyPptWritePreflightReport preflight = presentation
-                .AnalyzeLegacyPptWrite();
+                A.BlipFill tiled = GetBackground(slides[0]);
+                tiled.RemoveAllChildren<A.Stretch>();
+                tiled.Append(new A.Tile());
+                GetBackground(slides[1]).SourceRectangle = new A.SourceRectangle { Left = 10000 };
+                GetBackground(slides[2]).Blip!.Append(new A.Grayscale());
+            }
+            input.Position = 0;
+            using var loaded = PowerPointDocument.Load(input);
+            LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>
@@ -362,16 +356,12 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes, writable: false);
             using PowerPointDocument imported = PowerPointDocument.Load(
                 input);
-            SlidePart slidePart = imported.Slides[0].SlidePart;
-            string relationshipId = slidePart.Slide!.CommonSlideData!
-                .Background!.BackgroundProperties!
-                .GetFirstChild<A.BlipFill>()!.Blip!.Embed!.Value!;
-            ImagePart imagePart = Assert.IsType<ImagePart>(
-                slidePart.GetPartById(relationshipId));
-            using (var replacement = new MemoryStream(replacementImage,
-                       writable: false)) {
-                imagePart.FeedData(replacement);
-            }
+            PowerPointSlide slide = imported.Slides[0];
+            string relationshipId = PowerPointPackageFixture.ReadSlideMarkup(slide).CommonSlideData!
+                .Background!.BackgroundProperties!.GetFirstChild<A.BlipFill>()!.Blip!.Embed!.Value!;
+            Assert.True(slide.PartRef.TryGetRelationship(relationshipId, out var image));
+            Assert.Equal("image/png", image.TargetPart.ContentType);
+            image.TargetPart.ReplaceBytes(replacementImage);
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -404,19 +394,17 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            SlideLayoutPart layoutPart = imported.Slides[0].SlidePart
-                .SlideLayoutPart!;
-            Assert.All(imported.Slides, slide => Assert.Same(layoutPart,
-                slide.SlidePart.SlideLayoutPart));
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(imported.Slides[0]);
+            Assert.All(imported.Slides, slide => Assert.Equal(layoutPart, PowerPointPackageFixture.LayoutPart(slide)));
             Assert.All(imported.LegacyPptProjectionMap!.Slides,
                 slide => Assert.False(slide.HasExplicitBackground));
             Assert.True(imported.LegacyPptProjectionMap
                 .IsEditableProjectedLayoutBackgroundPart(
-                    layoutPart.Uri.ToString()));
-            layoutPart.SlideLayout!.CommonSlideData!.Background =
+                    layoutPart.Name));
+            PowerPointPackageFixture.SetBackground(layoutPart,
                 new P.Background(new P.BackgroundProperties(
                     new A.SolidFill(
-                        new A.RgbColorModelHex { Val = "315274" })));
+                        new A.RgbColorModelHex { Val = "315274" }))));
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -465,18 +453,13 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes, writable: false);
             using PowerPointDocument imported = PowerPointDocument.Load(
                 input);
-            SlideLayoutPart layoutPart = imported.Slides[0].SlidePart
-                .SlideLayoutPart!;
-            ImagePart imagePart = layoutPart.AddNewPart<ImagePart>("image/png");
-            using (var image = new MemoryStream(imageBytes, writable: false)) {
-                imagePart.FeedData(image);
-            }
-            layoutPart.SlideLayout!.CommonSlideData!.Background =
-                new P.Background(new P.BackgroundProperties(new A.BlipFill(
-                    new A.Blip {
-                        Embed = layoutPart.GetIdOfPart(imagePart)
-                    },
-                    new A.Stretch(new A.FillRectangle()))));
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(imported.Slides[0]);
+            const string partName = "/ppt/media/fixture-layout-bg.png";
+            imported.EditablePackage!.CreateBinaryPart(partName, "image/png", imageBytes);
+            string imageId = imported.EditablePackage.AddRelationship(layoutPart.Name,
+                OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", partName);
+            PowerPointPackageFixture.SetBackground(layoutPart, new P.Background(new P.BackgroundProperties(
+                new A.BlipFill(new A.Blip { Embed = imageId }, new A.Stretch(new A.FillRectangle())))));
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -506,17 +489,17 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide center = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
-            center.SlidePart.Slide!.CommonSlideData!.Background =
+            PowerPointSlide shape = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
+            PowerPointPackageFixture.SetBackground(center.PartRef,
                 CreatePathGradientBackground(A.PathShadeValues.Circle,
                     ("112233", 0, 25000),
                     ("778899", 50000, 50000),
-                    ("DDEEFF", 100000, 75000));
-            PowerPointSlide shape = presentation.AddSlide(
-                PowerPointSlideLayoutType.Blank);
-            shape.SlidePart.Slide!.CommonSlideData!.Background =
+                    ("DDEEFF", 100000, 75000)));
+            PowerPointPackageFixture.SetBackground(shape.PartRef,
                 CreatePathGradientBackground(A.PathShadeValues.Shape,
                     ("102030", 0, 100000),
-                    ("A0B0C0", 100000, 100000));
+                    ("A0B0C0", 100000, 100000)));
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -542,7 +525,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(stream);
             A.GradientFill projectedCenter = Assert.IsType<A.GradientFill>(
-                reopened.Slides[0].SlidePart.Slide!.CommonSlideData!.Background!
+                PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[0]).CommonSlideData!.Background!
                     .BackgroundProperties!.GetFirstChild<A.GradientFill>());
             Assert.Equal(A.PathShadeValues.Circle, projectedCenter
                 .GetFirstChild<A.PathGradientFill>()!.Path!.Value);
@@ -557,7 +540,7 @@ namespace OfficeIMO.Tests {
                 alpha => Assert.InRange(alpha, 49990, 50010),
                 alpha => Assert.InRange(alpha, 74890, 74910));
             A.GradientFill projectedShape = Assert.IsType<A.GradientFill>(
-                reopened.Slides[1].SlidePart.Slide!.CommonSlideData!.Background!
+                PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[1]).CommonSlideData!.Background!
                     .BackgroundProperties!.GetFirstChild<A.GradientFill>());
             Assert.Equal(A.PathShadeValues.Shape, projectedShape
                 .GetFirstChild<A.PathGradientFill>()!.Path!.Value);
@@ -570,11 +553,11 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
-            slide.SlidePart.Slide!.CommonSlideData!.Background =
+            PowerPointPackageFixture.SetBackground(slide.PartRef,
                 CreatePathGradientBackground(A.PathShadeValues.Circle,
                     ("112233", 0, 20000),
                     ("778899", 50000, 90000),
-                    ("DDEEFF", 100000, 40000));
+                    ("DDEEFF", 100000, 40000)));
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -601,10 +584,10 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            imported.Slides[0].SlidePart.Slide!.CommonSlideData!.Background =
+            PowerPointPackageFixture.SetBackground(imported.Slides[0].PartRef,
                 CreatePathGradientBackground(A.PathShadeValues.Circle,
                     ("224466", 0, 100000),
-                    ("AACCEE", 100000, 100000));
+                    ("AACCEE", 100000, 100000)));
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();

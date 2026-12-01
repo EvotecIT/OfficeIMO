@@ -1,6 +1,7 @@
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -12,35 +13,26 @@ namespace OfficeIMO.PowerPoint {
         private Dictionary<string, DateTime?>? _packageDateOverrides;
 
         internal string? ReadBuiltinProperty(int propertyNamespace, string name) =>
-            TryGetPackagePropertyRoot(core: true, edit: false, create: false, out OfficeXmlNode root)
-                ? ReadDirectPropertyText(root.Child(propertyNamespace, name)) : PowerPointUtils.ReadSdkBuiltinProperty(this, name);
+            ReadDirectPropertyText(GetPackagePropertyRoot(core: true, edit: false, create: false).Child(propertyNamespace, name));
 
         internal void WriteBuiltinProperty(int propertyNamespace, string name, string? value) {
-            if (!TryGetPackagePropertyRoot(core: true, edit: true, create: value != null, out OfficeXmlNode root)) {
-                PowerPointUtils.WriteSdkBuiltinProperty(this, name, value);
-                return;
-            }
-            if (root.Exists) {
-                SetCoreProperty(root, propertyNamespace, name, value);
-                MarkPackageEdited();
-            }
+            OfficeXmlNode root = GetPackagePropertyRoot(core: true, edit: true, create: value != null);
+            if (root.IsNone) return;
+            SetCoreProperty(root, propertyNamespace, name, value);
+            MarkPackageEdited();
         }
 
         internal DateTime? ReadBuiltinDateProperty(int propertyNamespace, string name) {
-            if (TryGetPackagePropertyRoot(core: true, edit: false, create: false, out OfficeXmlNode root)) {
-                if (_packageDateOverrides != null && _packageDateOverrides.TryGetValue(name, out DateTime? assigned)) return assigned;
-                if (ReadDirectPropertyText(root.Child(propertyNamespace, name)) is not { } text) return null;
-                if (TryReadPackageDate(text, out DateTime date)) return date;
-            }
-            return PowerPointUtils.ReadSdkBuiltinDateProperty(this, name);
+            OfficeXmlNode root = GetPackagePropertyRoot(core: true, edit: false, create: false);
+            if (_packageDateOverrides?.TryGetValue(name, out DateTime? assigned) == true) return assigned;
+            if (ReadDirectPropertyText(root.Child(propertyNamespace, name)) is not { } text) return null;
+            DateTime date = XmlConvert.ToDateTime(text, XmlDateTimeSerializationMode.RoundtripKind);
+            return date.Kind == DateTimeKind.Utc ? date.ToLocalTime() : date;
         }
 
         internal void WriteBuiltinDateProperty(int propertyNamespace, string name, DateTime? value) {
-            if (!TryGetPackagePropertyRoot(core: true, edit: true, create: value.HasValue, out OfficeXmlNode root)) {
-                PowerPointUtils.WriteSdkBuiltinDateProperty(this, name, value);
-                return;
-            }
-            if (!root.Exists) return;
+            OfficeXmlNode root = GetPackagePropertyRoot(core: true, edit: true, create: value.HasValue);
+            if (root.IsNone) return;
             SetCoreProperty(root, propertyNamespace, name, value.HasValue ? FormatPackageDate(value.Value) : null);
             RememberAssignedPackageDate(name, value);
             MarkPackageEdited();
@@ -50,21 +42,11 @@ namespace OfficeIMO.PowerPoint {
         private void RememberAssignedPackageDate(string name, DateTime? value) =>
             (_packageDateOverrides ??= new Dictionary<string, DateTime?>(StringComparer.Ordinal))[name] = value;
 
-        private void RestoreAssignmentsAfterOpeningSdk() {
-            Dictionary<string, DateTime?>? assignedDates = _packageDateOverrides;
-            _packageDateOverrides = null;
-            if (assignedDates == null) return;
-            foreach (KeyValuePair<string, DateTime?> assignment in assignedDates) {
-                PowerPointUtils.WriteSdkBuiltinDateProperty(this, assignment.Key, assignment.Value);
-            }
-        }
-
-        private static bool TryReadPackageDate(string text, out DateTime date) {
+        private static bool TryReadPackageDate(string? text, out DateTime date) {
             date = default;
-            if (text.Length < 19 || text[10] != 'T' || text != text.Trim()) return false;
+            if (text == null) return false;
             try {
                 date = XmlConvert.ToDateTime(text, XmlDateTimeSerializationMode.RoundtripKind);
-                if (date.Kind == DateTimeKind.Utc) date = date.ToLocalTime();
                 return true;
             } catch (FormatException) {
                 return false;
@@ -72,17 +54,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal string ReadApplicationProperty(string name) =>
-            TryGetPackagePropertyRoot(core: false, edit: false, create: false, out OfficeXmlNode root)
-                ? ReadDirectPropertyText(root.Child(OfficeXmlNamespaces.ExtendedProperties, name)) ?? string.Empty
-                : PowerPointUtils.ReadSdkApplicationProperty(this, name);
+            ReadDirectPropertyText(GetPackagePropertyRoot(core: false, edit: false, create: false)
+                .Child(OfficeXmlNamespaces.ExtendedProperties, name)) ?? string.Empty;
 
         internal void WriteApplicationProperty(string name, string? value) {
-            if (!TryGetPackagePropertyRoot(core: false, edit: true, create: true, out OfficeXmlNode root)) {
-                PowerPointUtils.WriteSdkApplicationProperty(this, name, value);
-                return;
-            }
+            OfficeXmlNode root = GetPackagePropertyRoot(core: false, edit: true, create: true);
             SetApplicationProperty(root, name, value);
             MarkPackageEdited();
+        }
+
+        private OfficeXmlNode GetPackagePropertyRoot(bool core, bool edit, bool create) {
+            if (GetPackage(edit) == null)
+                throw new InvalidOperationException(edit ? "The presentation cannot be edited." : "The presentation cannot be read.");
+            return TryGetPackagePropertyRoot(core, edit, create, out OfficeXmlNode root)
+                ? root : throw new InvalidDataException("The presentation's package properties could not be read.");
         }
 
         private static string? ReadDirectPropertyText(OfficeXmlNode property) => property.Tree?.GetInnerText(property.Node);
@@ -90,20 +75,20 @@ namespace OfficeIMO.PowerPoint {
         private bool TryGetPackagePropertyRoot(bool core, bool edit, bool create, out OfficeXmlNode root) {
             root = default;
             if (GetPackage(edit) is not { } package) return false;
-            if (!TryReadPropertyPartNames(package, out string? applicationPart, out string? corePart)) return false;
+            if (!TryReadPropertyPartNames(package, out string? applicationPart, out string? corePart, exactType: _strictSource)) return false;
             if ((core ? corePart : applicationPart) is { } name) {
-                if (GetPackageXml(name) is not { } tree) return false;
+                if (GetPackageXml(name, enforceCharacterLimit: !core) is not { } tree) return false;
                 root = new OfficeXmlNode(tree, tree.Root);
                 return core ? IsValidCoreProperties(root) : root.Is(OfficeXmlNamespaces.ExtendedProperties, "Properties");
             }
 
             if (!create) return true;
-            if (!core && package.PartExists(ApplicationPropertiesPartName)) return false;
-            root = core ? CreateCorePropertiesPart(package) : CreateApplicationPropertiesPart(package);
+            root = core ? CreateCorePropertiesPart(package) : CreateApplicationPropertiesPart(package, useGeneratedRelationshipId: _strictSource);
             return true;
         }
 
-        private static bool TryReadPropertyPartNames(OfficeOpcEditablePackage package, out string? application, out string? core) {
+        private static bool TryReadPropertyPartNames(OfficeOpcEditablePackage package, out string? application, out string? core,
+            bool exactType = false) {
             application = null;
             core = null;
             string part = OfficeOpcPartNames.GetRelationshipsPartName(null);
@@ -111,11 +96,16 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlTree tree = package.GetXml(part);
             for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
                  node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                string type = OfficeXmlNamespaces.NormalizeRelationshipType(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type") ?? string.Empty);
+                string type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type") ?? string.Empty;
+                if (!exactType) type = OfficeXmlNamespaces.NormalizeRelationshipType(type);
                 if (type != ExtendedPropertiesRelationshipType && type != CorePropertiesRelationshipType) continue;
-                string? target = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)
-                    ? null : OfficeOpcPartNames.ResolveRelationshipTarget(part, tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
-                if (!RecordPropertyPart(type, target, ref application, ref core)) return false;
+                bool external = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
+                RejectExternalCoreProperties(type, external);
+                string? target = external ? null : OfficeOpcPartNames.ResolveRelationshipTarget(part,
+                    tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
+                if (!RecordPropertyPart(type, target, ref application, ref core)) {
+                    return !exactType && TryReadPropertyPartNames(package, out application, out core, exactType: true);
+                }
             }
             return true;
         }
@@ -125,7 +115,30 @@ namespace OfficeIMO.PowerPoint {
             core = null;
             foreach (OfficeOpcRelationship relationship in package.GetRelationships(null)) {
                 if (relationship.Type != ExtendedPropertiesRelationshipType && relationship.Type != CorePropertiesRelationshipType) continue;
-                if (!RecordPropertyPart(relationship.Type, relationship.TargetPartName, ref application, ref core)) return false;
+                RejectExternalCoreProperties(relationship.Type, relationship.IsExternal);
+                if (!RecordPropertyPart(relationship.Type, relationship.TargetPartName, ref application, ref core)) {
+                    // A saved Strict source can carry an opaque Strict application edge alongside the new one.
+                    return TryReadExactPackagePropertyPartNames(package, out application, out core);
+                }
+            }
+            return true;
+        }
+
+        private static bool TryReadExactPackagePropertyPartNames(OfficeOpcPackage package, out string? application, out string? core) {
+            application = core = null;
+            string part = OfficeOpcPartNames.GetRelationshipsPartName(null);
+            OfficeXmlPullReader reader = package.OpenXml(part, out OfficePooledBytes content, processMarkupCompatibility: false);
+            using (content) {
+                while (reader.Read()) {
+                    if (reader.Depth != 2 || reader.NodeKind != OfficeXmlNodeKind.StartElement ||
+                        !reader.IsElement(OfficeXmlNamespaces.PackageRelationships, "Relationship") ||
+                        !reader.TryGetAttribute(OfficeXmlNamespaces.None, "Type", out string type) ||
+                        type != ExtendedPropertiesRelationshipType && type != CorePropertiesRelationshipType) continue;
+                    if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "Id", out string id)) return false;
+                    OfficeOpcRelationship? relationship = package.FindRelationship(null, id);
+                    RejectExternalCoreProperties(type, relationship?.IsExternal == true);
+                    if (!RecordPropertyPart(type, relationship?.TargetPartName, ref application, ref core)) return false;
+                }
             }
             return true;
         }
@@ -135,6 +148,11 @@ namespace OfficeIMO.PowerPoint {
             if (previous != null || target == null) return false;
             previous = target;
             return true;
+        }
+
+        private static void RejectExternalCoreProperties(string relationshipType, bool external) {
+            if (external && relationshipType == CorePropertiesRelationshipType)
+                throw new InvalidDataException("The presentation core properties relationship must target a package part.");
         }
 
         private static bool IsValidCoreProperties(OfficeXmlNode root) {
@@ -171,11 +189,17 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static OfficeXmlNode CreateApplicationPropertiesPart(OfficeOpcEditablePackage package) {
-            const string contentType = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
-            OfficeXmlTree application = package.CreateXmlPart(ApplicationPropertiesPartName, contentType,
+        private static OfficeXmlNode CreateApplicationPropertiesPart(OfficeOpcEditablePackage package, bool useGeneratedRelationshipId = false) {
+            string name = ApplicationPropertiesPartName;
+            bool occupied = package.PartExists(name);
+            if (occupied) {
+                int sequence = 1;
+                name = NextFreePartName(package, "/docProps/app", ".xml", ref sequence);
+            }
+            OfficeXmlTree application = package.CreateXmlPart(name, PowerPointPackageModel.ExtendedPropertiesContentType,
                 OfficeXmlNamespaces.ExtendedProperties, "Properties");
-            package.AddRelationship(null, ExtendedPropertiesRelationshipType, ApplicationPropertiesPartName);
+            package.AddRelationship(null, ExtendedPropertiesRelationshipType, name,
+                id: useGeneratedRelationshipId || occupied ? NewRelationshipId() : null);
             return new OfficeXmlNode(application, application.Root);
         }
 
@@ -222,7 +246,7 @@ namespace OfficeIMO.PowerPoint {
                 if (propertyNamespace == OfficeXmlNamespaces.DublinCoreTerms) {
                     if (child.LookupNamespace("dcterms") != DateTermsNamespace) child.DeclareNamespace("dcterms", DateTermsNamespace);
                     if (child.LookupNamespace("xsi") != SchemaInstanceNamespace) child.DeclareNamespace("xsi", SchemaInstanceNamespace);
-                    child.SetAttribute(SchemaInstanceNamespace, "type", "dcterms:W3CDTF", "xsi");
+                    child.SetAttribute(SchemaInstanceNamespace, "type", "dcterms:W3CDTF");
                 }
             }
             if (!string.Equals(ReadDirectPropertyText(child), value, StringComparison.Ordinal)) child.SetInnerText(value);

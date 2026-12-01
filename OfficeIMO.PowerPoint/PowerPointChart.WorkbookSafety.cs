@@ -11,14 +11,16 @@ namespace OfficeIMO.PowerPoint {
         internal static bool IsSafeChartWorkbookPart(IOfficeChartPart chartPart, IOfficeChartEmbeddedPackage package) {
             ArgumentNullException.ThrowIfNull(chartPart);
             ArgumentNullException.ThrowIfNull(package);
-            if (!string.Equals(package.ContentType, ChartWorkbookContentType, StringComparison.OrdinalIgnoreCase)) {
+            return IsSafeChartWorkbookPart(chartPart.ChartSpace, package.RelationshipId, package.ContentType, package.OpenRead);
+        }
+
+        private static bool IsSafeChartWorkbookPart(OfficeXmlNode chartSpace, string relationshipId, string? contentType, Func<Stream> openRead) {
+            if (!string.Equals(contentType, ChartWorkbookContentType, StringComparison.OrdinalIgnoreCase)) {
                 return false;
             }
 
-            string relationshipId = package.RelationshipId;
-            OfficeXmlNode chartSpace = chartPart.ChartSpace;
             bool isReferenced = !chartSpace.IsNone
-                && chartSpace.ContentDescendants(OfficeXmlNamespaces.Chart, "externalData")
+                && ReportDescendants(chartSpace, OfficeXmlNamespaces.Chart, "externalData")
                     .Any(externalData => string.Equals(
                         externalData.Attribute(OfficeXmlNamespaces.Relationships, "id"), relationshipId, StringComparison.Ordinal));
             if (!isReferenced) {
@@ -26,7 +28,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             try {
-                using Stream stream = package.OpenRead();
+                using Stream stream = openRead();
                 byte[] workbookBytes = OfficeOpenXmlChartWorkbookSecurity.ReadAndValidate(stream);
                 return PowerPointChartWorkbookEditor.IsSafelyEditable(workbookBytes);
             } catch (Exception exception) when (IsUnreadableChartWorkbook(exception)) {

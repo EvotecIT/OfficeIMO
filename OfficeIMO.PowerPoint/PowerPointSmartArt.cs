@@ -20,6 +20,9 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointSmartArt(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
+        internal PowerPointSmartArt(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        }
+
         /// <summary>
         ///     Gets the number of editable SmartArt nodes.
         /// </summary>
@@ -107,7 +110,8 @@ namespace OfficeIMO.PowerPoint {
             XElement layout = XElement.Parse(layoutMarkup);
             if (layout.Name != DiagramNamespace + "layoutDef") return false;
             if (type == PowerPointSmartArtType.BasicList) {
-                XElement? storedAspectRatio = layout.Descendants(DiagramNamespace + "param")
+                XElement? storedAspectRatio = layout.Element(DiagramNamespace + "layoutNode")?.Element(DiagramNamespace + "alg")
+                    ?.Elements(DiagramNamespace + "param")
                     .FirstOrDefault(parameter => string.Equals(
                         (string?)parameter.Attribute("type"), "ar",
                         StringComparison.Ordinal));
@@ -118,12 +122,48 @@ namespace OfficeIMO.PowerPoint {
                 expected = CanonicalLayoutDefinitionXml(type, nodeCount, aspectRatio);
                 if (string.Equals(layoutMarkup, expected, StringComparison.Ordinal)) return true;
             }
-            // The SDK writes the canonical layout exactly as built; a package tree writes the same markup its own way.
-            if (XNode.DeepEquals(layout, XElement.Parse(expected!))) {
+            // Namespace declaration placement and attribute order do not change a canonical layout.
+            XElement canonical = XElement.Parse(expected!);
+            if (HasSameLayoutContent(layout, canonical)) {
                 return true;
             }
             return type == PowerPointSmartArtType.BasicProcess
                 && IsMicrosoftBasicProcessLayout(layout);
+        }
+
+        private static bool HasSameLayoutContent(XElement layout, XElement canonical) {
+            using IEnumerator<XElement> actual = layout.DescendantsAndSelf().GetEnumerator();
+            using IEnumerator<XElement> expected = canonical.DescendantsAndSelf().GetEnumerator();
+            while (actual.MoveNext()) {
+                if (!expected.MoveNext()) return false;
+                XElement left = actual.Current;
+                XElement right = expected.Current;
+                if (left.Name != right.Name || left.Elements().Count() != right.Elements().Count() ||
+                    left.Nodes().OfType<XText>().Any(text => !string.IsNullOrWhiteSpace(text.Value)) ||
+                    left.Attributes().Count(attribute => !attribute.IsNamespaceDeclaration) != right.Attributes().Count(attribute => !attribute.IsNamespaceDeclaration)) {
+                    return false;
+                }
+                foreach (XAttribute attribute in right.Attributes()) {
+                    if (!attribute.IsNamespaceDeclaration && left.Attribute(attribute.Name)?.Value != attribute.Value) return false;
+                }
+            }
+            return !expected.MoveNext();
+        }
+
+        private static readonly Dictionary<(PowerPointSmartArtType, int, double), string> CanonicalLayouts = new();
+
+        private static string CanonicalLayoutDefinitionXml(PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
+            var key = (type, nodeCount, aspectRatio);
+            lock (CanonicalLayouts) {
+                if (CanonicalLayouts.TryGetValue(key, out string? cached)) return cached;
+            }
+            string markup = PowerPointSlide.CanonicalSmartArtLayoutMarkup(type, nodeCount, aspectRatio);
+            lock (CanonicalLayouts) {
+                // The aspect ratio varies for each list diagram.
+                if (CanonicalLayouts.Count >= 256) CanonicalLayouts.Clear();
+                CanonicalLayouts[key] = markup;
+            }
+            return markup;
         }
 
         private static bool IsMicrosoftBasicProcessLayout(XElement layout) {

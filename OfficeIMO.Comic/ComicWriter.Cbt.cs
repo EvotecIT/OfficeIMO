@@ -4,9 +4,9 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Comic;
 
 public static partial class ComicWriter {
-    private const long StandardComicExpandedBytes = 120L * 1024 * 1024;
-    private const int ComicEntryCount = 2_000;
-    private const int ComicPathDepth = 16;
+    private const long StandardComicExpandedBytes = ComicReader.StandardComicExpandedBytes;
+    private const int ComicEntryCount = ComicReader.ComicEntryCount;
+    private const int ComicPathDepth = ComicReader.ComicPathDepth;
     private const string CbtFormat = "CBT";
 
     private static OfficeConversionReport ExportCbt(Stream source, string sourceName, Stream destination,
@@ -14,11 +14,7 @@ public static partial class ComicWriter {
         using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
         var report = WriteCbtToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes,
             failOnLoss, token, sourceIsPrivateSnapshot: false);
-        VerifyStagedCbz(staged, maximumOutputBytes, allowLargeCbt: true, token);
-        token.ThrowIfCancellationRequested();
-        // The destination may be nonseekable. Once publication begins, finish the verified copy without cancellation.
-        staged.Position = 0;
-        OfficeStreamWriter.WriteAll(destination, staged);
+        PublishStagedComic(staged, destination, maximumOutputBytes, token);
         return report;
     }
 
@@ -77,15 +73,15 @@ public static partial class ComicWriter {
         return bytes;
     }
 
-    internal static void VerifyStagedCbz(Stream output, long maximumOutputBytes, bool allowLargeCbt, CancellationToken token) {
+    internal static void VerifyStagedCbz(Stream output, long maximumOutputBytes, bool allowLargeComic, CancellationToken token) {
         var options = new ArchiveInspectionOptions {
-            MaxInputBytes = allowLargeCbt ? maximumOutputBytes : Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes),
+            MaxInputBytes = allowLargeComic ? maximumOutputBytes : Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes),
             MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveReadOptions.DefaultMaxEntryBytes,
-            MaxExpandedBytes = allowLargeCbt ? Math.Max(StandardComicExpandedBytes, maximumOutputBytes) : StandardComicExpandedBytes,
+            MaxExpandedBytes = allowLargeComic ? Math.Max(StandardComicExpandedBytes, maximumOutputBytes) : StandardComicExpandedBytes,
             MaxPathDepth = ComicPathDepth
         };
         // The ZIP verifier charges the stored size plus two passes over the plaintext. There is no compression in our CBZ.
-        if (allowLargeCbt) {
+        if (allowLargeComic) {
             long work = output.Length > long.MaxValue / 3 ? long.MaxValue : 3 * output.Length;
             options.MaxDecompressionWorkBytes = Math.Max(options.MaxDecompressionWorkBytes, work);
         }

@@ -1,8 +1,8 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
-using A = DocumentFormat.OpenXml.Drawing;
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -16,40 +16,26 @@ namespace OfficeIMO.PowerPoint {
         internal bool OwnsLayoutTheme => _baseTheme != null;
         private PowerPointLayoutDeck? _layoutDeck;
 
-        /// <summary>The presentation part the layout system reads and restyles; reaching it opens the SDK.</summary>
-        internal OpenXml.PowerPointPartRef LayoutPresentationPartRef => OpenXml.PowerPointPartRef.FromSdk(SdkPresentationPart);
-
         /// <summary>
         ///     Replaces the child of <paramref name="parent"/> that <paramref name="markup"/> names with the element it
         ///     describes, or adds it where the schema places it. The element keeps the namespace declarations the markup
         ///     carries, as an element built from its outer XML does, so the layout system writes the same XML.
         /// </summary>
-        internal static OfficeXmlNode ReplaceWithLayoutMarkup(OfficeXmlNode parent, string markup) {
-            OpenXmlElement target = parent.SdkElement as OpenXmlElement
-                ?? throw new InvalidOperationException("The layout system writes masters and layouts through the SDK.");
-            OpenXmlElement probe = target.CloneNode(false);
-            probe.InnerXml = markup;
-            OpenXmlElement child = probe.FirstChild ?? throw new InvalidOperationException("The markup holds no element.");
-            child.Remove();
-            OpenXmlElement? existing = target.ChildElements.FirstOrDefault(element =>
-                element.LocalName == child.LocalName && element.NamespaceUri == child.NamespaceUri);
-            if (existing != null) target.ReplaceChild(child, existing);
-            else if (target is OpenXmlCompositeElement composite) composite.AddChild(child, throwOnError: true);
-            else target.AppendChild(child);
-            return OfficeXmlNode.FromSdk(child);
+        internal static OfficeXmlNode ReplaceWithLayoutMarkup(OfficeXmlNode parent, string markup, OfficeXmlChildOrder order) {
+            byte[] bytes = Encoding.UTF8.GetBytes(markup);
+            OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, parent.Tree?.Namespaces ?? new OfficeXmlNamespaces.Table());
+            var replacement = new OfficeXmlNode(tree, tree.Root);
+            return PowerPointLayoutNativeText.Replace(parent, replacement.NamespaceId, replacement.LocalName, replacement, order);
         }
 
-        /// <summary>Writes a part the layout system restyled back to its package part.</summary>
-        internal static void SaveLayoutPart(OpenXml.PowerPointPartRef part) {
-            if (part.Current.SdkPart is OpenXmlPart sdk) sdk.RootElement?.Save();
-            else part.MarkEdited();
-        }
+        /// <summary>Records a layout part that was restyled.</summary>
+        internal static void SaveLayoutPart(PowerPointPartRef part) => part.MarkEdited();
 
         /// <summary>Writes the theme part, master text styles, placeholders and layouts of a new presentation.</summary>
         internal void ApplyLayoutTheme(OfficeTheme theme) {
             _baseTheme = theme;
             _layoutTheme = PowerPointLayoutTheme.From(theme);
-            PowerPointLayoutMasterWriter.Apply(LayoutPresentationPartRef, _layoutTheme);
+            PowerPointLayoutMasterWriter.Apply(PresentationPartRef, _layoutTheme);
         }
 
         /// <summary>
@@ -61,10 +47,11 @@ namespace OfficeIMO.PowerPoint {
         public void ApplyTheme(OfficeTheme theme, int? masterIndex = null) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(theme);
-            SlideMasterPart? selected = masterIndex.HasValue ? GetSlideMasterPart(masterIndex.Value) : null;
-            bool allMasters = selected == null || SdkPresentationPart.SlideMasterParts.Count() == 1;
+            List<PowerPointPartRef> masters = MasterPartRefs();
+            PowerPointPartRef selected = masterIndex is int index ? RequireMaster(masters, index) : default;
+            bool allMasters = selected.IsNone || masters.Count == 1;
             PowerPointLayoutTheme layout = PowerPointLayoutTheme.From(theme);
-            PowerPointLayoutMasterWriter.Apply(LayoutPresentationPartRef, layout, allMasters ? default : OpenXml.PowerPointPartRef.FromSdk(selected),
+            PowerPointLayoutMasterWriter.Apply(PresentationPartRef, layout, allMasters ? default : selected,
                 keepMasterContent: !OwnsLayoutTheme);
             if (allMasters) SetThemeNameForAllMasters(theme.Name);
             else SetThemeName(theme.Name, masterIndex!.Value);
@@ -76,8 +63,13 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="masterIndex">Zero-based master position.</param>
         public OfficeTheme GetTheme(int masterIndex = 0) {
             ThrowIfDisposed();
-            GetSlideMasterPart(masterIndex);
-            return ReadLayoutTheme(masterIndex).Theme;
+            return ReadLayoutTheme(RequireMaster(MasterPartRefs(), masterIndex), default, default).Theme;
+        }
+
+        private static PowerPointPartRef RequireMaster(List<PowerPointPartRef> masters, int masterIndex) {
+            ArgumentOutOfRangeException.ThrowIfNegative(masterIndex);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(masterIndex, masters.Count);
+            return masters[masterIndex];
         }
 
         private void RefreshLayoutTheme(int masterIndex) {
@@ -87,7 +79,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Rewrites the theme-derived parts for a designer theme mapped onto the presentation's theme.</summary>
         internal void ApplyLayoutTheme(PowerPointLayoutTheme theme) {
             _layoutTheme = theme;
-            PowerPointLayoutMasterWriter.Apply(LayoutPresentationPartRef, theme);
+            PowerPointLayoutMasterWriter.Apply(PresentationPartRef, theme);
         }
 
         /// <summary>

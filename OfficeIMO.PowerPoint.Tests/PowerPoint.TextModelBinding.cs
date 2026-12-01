@@ -7,30 +7,26 @@ using P = DocumentFormat.OpenXml.Presentation;
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Runs and paragraphs keep editing the content that is saved when the SDK opens part-way through an edit, follow the
-/// SDK's live slide order once it is open, and leave nothing half-done when an edit fails.
+/// Runs and paragraphs follow slide order and leave nothing half-done when an edit fails.
 /// </summary>
 public class PowerPointTextModelBindingTests {
     [Fact]
-    public void HyperlinksFollowSlideOrderChangedThroughTheSdk() {
+    public void HyperlinksFollowSlideOrderAfterMovingASlide() {
         byte[] source = CreateDeck(3);
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
-        PowerPointTextRun run = presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0];
+        PowerPointSlide first = presentation.Slides[0];
+        PowerPointTextRun run = first.TextBoxes.Single().Paragraphs[0].Runs[0];
         run.SetHyperlink(presentation.Slides[1]);
-        PresentationPart part = presentation.OpenXmlDocument.PresentationPart!;
-        P.SlideIdList list = part.Presentation!.SlideIdList!;
-        P.SlideId second = list.Elements<P.SlideId>().ElementAt(1);
 
-        // Move the linked slide last directly in the SDK.
-        second.Remove();
-        list.Append(second);
+        presentation.MoveSlide(1, 2);
 
         Assert.Equal("#slide-3", run.Hyperlink!.OriginalString);
         run.SetHyperlink("#slide-2");
-        string id = part.SlideParts.First(slide => slide.Slide!.Descendants<A.HyperlinkOnClick>().Any())
-            .Slide!.Descendants<A.HyperlinkOnClick>().Single().Id!.Value!;
-        SlidePart target = (SlidePart)part.SlideParts.First(slide => slide.Slide!.Descendants<A.HyperlinkOnClick>().Any()).GetPartById(id);
-        Assert.Equal(list.Elements<P.SlideId>().ElementAt(1).RelationshipId!.Value, part.GetIdOfPart(target));
+        string expected = presentation.Slides[1].PartRef.Name;
+        PowerPointPackageFixture.InspectSlide(first, part => {
+            string id = part.Slide!.Descendants<A.HyperlinkOnClick>().Single().Id!.Value!;
+            Assert.Equal(expected, part.GetPartById(id).Uri.OriginalString);
+        });
     }
 
     [Fact]
@@ -90,7 +86,6 @@ public class PowerPointTextModelBindingTests {
         using (var presentation = PowerPointDocument.Load(new MemoryStream(linked))) {
             PowerPointTextRun run = presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0];
             run.SetHyperlink(run.Hyperlink!);
-            Assert.False(presentation.IsSdkLoaded);
             saved = presentation.ToBytes();
         }
 

@@ -5,6 +5,39 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class PowerPointNativeTextContinuationTests {
+    [Fact]
+    public void HeldRunEditsTheContinuationThatNowOwnsIt() {
+        using var document = PowerPointDocument.Create();
+        PowerPointTextRun held;
+        var uri = new Uri("https://example.test/continuation");
+        using (var materialization = new PowerPointLayoutMaterialization(document)) {
+            var body = new PowerPointLayoutNativeText(materialization.CreateTextBody());
+            for (int index = 1; index <= 30; index++) {
+                body.Box.AddParagraph($"Checkpoint {index:D2} links the control to its owner and evidence.");
+            }
+            held = body.Box.AddParagraph().AddText("Before relocation");
+            held.SetHyperlink(uri);
+            body.Freeze();
+            var plan = new PowerPointContentPlanSlide("Live authoring", new PowerPointLayoutBlock[] {
+                new PowerPointLayoutText(body.Box.Text) { NativeBody = body }
+            }, PowerPointLayout.Auto);
+            var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#008C95", "continued-content"));
+            options.ApplyTheme = false;
+            materialization.Complete(plan, options);
+        }
+
+        held.Text = "After relocation";
+        byte[] saved = document.ToBytes();
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+        Assert.True(reopened.Slides.Count > 1);
+        Assert.DoesNotContain(reopened.Slides[0].TextBoxes, box => box.Text.Contains("After relocation", StringComparison.Ordinal));
+        PowerPointTextRun persisted = Assert.Single(reopened.Slides.Skip(1)
+            .SelectMany(slide => slide.TextBoxes).SelectMany(box => box.Paragraphs)
+            .SelectMany(paragraph => paragraph.Runs), run => run.Text == "After relocation");
+        Assert.Equal(uri, persisted.Hyperlink);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

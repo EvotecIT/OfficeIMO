@@ -266,11 +266,39 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode ThemeElements(PowerPointPartRef master) =>
             master.RelatedPart(PowerPointPartRef.ThemeRelationshipType).Root.Child(ThemeNamespace, "themeElements");
 
-        // A master's theme part with its theme elements; a master without a theme gets one, as the model adds it.
         private PowerPointPartRef EnsureThemePart(PowerPointPartRef master) {
             PowerPointPartRef theme = master.RelatedPart(PowerPointPartRef.ThemeRelationshipType);
-            if (theme.IsNone || theme.Root.IsNone) theme = PowerPointUtils.EnsureThemePart(this, master);
-            theme.Root.GetOrAddChild(ThemeNamespace, "themeElements", AOfficeStyleSheetView.Order);
+            OfficeXmlNode root = theme.Root;
+            if (root.IsNone) {
+                OfficeOpcEditablePackage package = EditablePackage
+                    ?? throw new InvalidOperationException("The slide master's theme cannot be edited.");
+                string partName;
+                if (theme.IsNone) {
+                    partName = NextPartName(package, MasterThemeContentType, PartDirectory(master.Name) + "theme/theme", ".xml");
+                    OfficeXmlTree tree = package.CreateXmlPart(partName, MasterThemeContentType, ThemeNamespace, "theme");
+                    try {
+                        package.AddRelationship(master.Name, PowerPointPartRef.ThemeRelationshipType, partName, id: NewRelationshipId());
+                    } catch {
+                        package.DeletePart(partName);
+                        throw;
+                    }
+                    root = new OfficeXmlNode(tree, tree.Root);
+                    theme = PowerPointPartRef.Package(this, partName);
+                    InvalidatePackageRelationships();
+                } else {
+                    partName = theme.Name;
+                    if (!package.TryGetBinaryLength(partName, out long length) || length != 0) {
+                        throw new InvalidDataException("The slide master's theme part is not valid XML.");
+                    }
+                    OfficeXmlTree tree = OfficeXmlTree.Create(package.Namespaces, ThemeNamespace, "theme");
+                    theme.ReplaceBytes(tree.WriteElement(tree.Root));
+                    root = theme.Root;
+                }
+                MarkPackageEdited();
+            }
+
+            if (!root.Is(ThemeNamespace, "theme")) throw new InvalidDataException("The slide master's theme part has no theme root.");
+            root.GetOrAddChild(ThemeNamespace, "themeElements", AOfficeStyleSheetView.Order);
             return theme;
         }
 
