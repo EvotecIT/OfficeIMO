@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 using System.Security.Cryptography;
 
@@ -12,6 +13,8 @@ internal sealed class EmailStorePstMerger {
     private readonly List<EmailStoreMergeSourceReport> _sourceReports = new List<EmailStoreMergeSourceReport>();
     private readonly Dictionary<string, DestinationFolder> _mergedFolders =
         new Dictionary<string, DestinationFolder>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<EmailStoreSpecialFolderKind, string?> _folderRoleCandidates =
+        new Dictionary<EmailStoreSpecialFolderKind, string?>();
     private readonly HashSet<string> _sourceRootNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private bool _diagnosticsTruncated;
     private int _inspected;
@@ -42,9 +45,21 @@ internal sealed class EmailStorePstMerger {
     }
 
     internal EmailStorePstMergeReport Run() {
+        if (!_options.OverwriteExisting && File.Exists(_destination))
+            throw new IOException("The destination PST already exists and overwriteExisting is false.");
+
+        string stagingPath = OfficeFileCommit.CreateStagingPath(_destination);
+        try {
+            return WriteVerifyAndCommit(stagingPath);
+        } finally {
+            OfficeFileCommit.DeleteIfExists(stagingPath);
+        }
+    }
+
+    private EmailStorePstMergeReport WriteVerifyAndCommit(string stagingPath) {
         var writerOptions = new EmailStorePstWriterOptions(
             _options.DisplayName,
-            _options.OverwriteExisting,
+            overwriteExisting: false,
             failOnLoss: false,
             _options.MaxFolderCount,
             _options.MaxItems,
@@ -52,27 +67,54 @@ internal sealed class EmailStorePstMerger {
             maxIndexRecordsInMemory: _options.MaxIndexRecordsInMemory,
             retainCheckpointOnDispose: false,
             maxDiagnostics: _options.MaxDiagnostics);
-        using var writer = EmailStorePstWriter.Create(_destination, writerOptions);
+        using var writer = EmailStorePstWriter.Create(stagingPath, writerOptions);
         using EmailSemanticDedupIndex? deduplication = _options.Deduplicate
-            ? new EmailSemanticDedupIndex(_destination)
+            ? new EmailSemanticDedupIndex(stagingPath)
             : null;
+        using var mappings = new PstConversionMappingJournal(stagingPath, includeSourceFingerprint: true);
+        EmailSemanticComparisonOptions verificationOptions =
+            EmailStoreSession.CreatePrivateVerificationOptions(_options.MaxNestedMessageDepth);
 
         for (int sourceIndex = 0; sourceIndex < _sources.Length; sourceIndex++) {
             _cancellationToken.ThrowIfCancellationRequested();
-            ProcessSource(writer, deduplication, sourceIndex);
-            if (_inspected >= _options.MaxItems) break;
+            if (_inspected == _options.MaxItems) {
+                _sourceReports.Add(new EmailStoreMergeSourceReport(_sources[sourceIndex].Path,
+                    EmailStoreFormat.Unknown, 0, 0, 0, 0, 0, 0, completed: false, wasTruncated: true));
+                continue;
+            }
+            ProcessSource(writer, deduplication, mappings, verificationOptions, sourceIndex);
+        }
+        if (_sourceReports.Any(source => source.WasTruncated)) {
+            AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_PST_MERGE_ITEM_LIMIT",
+                "The merge reached MaxItems before it could verify enumeration of every source.",
+                EmailStoreDiagnosticSeverity.Warning, location: null, operation: "PST merge",
+                byteOffset: null, limitName: nameof(_options.MaxItems), actualValue: null,
+                maximumValue: _options.MaxItems, disposition: EmailDiagnosticDisposition.Stopped,
+                dataLossRisk: EmailDataLossRisk.Possible,
+                suggestedAction: "Increase the item budget to inspect the remaining sources."));
         }
 
+        IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> expectedFolderRoles = ConfigureMergedFolderRoles(writer);
         ReportProgress(EmailStoreMergeStage.Finalizing, Math.Max(0, _sources.Length - 1));
         EmailStorePstWriteReport writeReport = writer.Complete(_cancellationToken);
         foreach (EmailStoreDiagnostic diagnostic in writeReport.NativeDiagnostics) AddDiagnostic(diagnostic);
+        var verificationDiagnostics = new List<EmailStoreDiagnostic>();
+        EmailStorePstVerificationReport verification = EmailStoreSession.VerifyStagedPst(writeReport,
+            mappings, verificationOptions, _options.MaxDiagnostics, verificationDiagnostics, _cancellationToken,
+            expectedFolderRoles: expectedFolderRoles,
+            sourceReadBounds: _sources.Select(source => source.ReaderOptions ?? EmailStoreReaderOptions.Default));
+        foreach (EmailStoreDiagnostic diagnostic in verificationDiagnostics) AddDiagnostic(diagnostic);
+        if (verification.FailedItems != 0 || verification.FailedFolderRoles != 0)
+            throw new InvalidDataException("The staged PST merge could not verify its written items or default-folder roles.");
+        EmailStoreSession.PublishStagedPst(stagingPath, _destination, _options.OverwriteExisting, _cancellationToken);
         ReportProgress(EmailStoreMergeStage.Completed, Math.Max(0, _sources.Length - 1));
-        return new EmailStorePstMergeReport(writeReport, _sourceReports.AsReadOnly(),
+        return new EmailStorePstMergeReport(writeReport.WithDestination(_destination), _sourceReports.AsReadOnly(),
             _inspected, _written, _duplicates, _skipped, _retries,
-            _diagnostics.AsReadOnly(), _diagnosticsTruncated || writeReport.DiagnosticsTruncated);
+            _diagnostics.AsReadOnly(), _diagnosticsTruncated || writeReport.DiagnosticsTruncated, verification);
     }
 
     private void ProcessSource(EmailStorePstWriter writer, EmailSemanticDedupIndex? deduplication,
+        PstConversionMappingJournal mappings, EmailSemanticComparisonOptions verificationOptions,
         int sourceIndex) {
         EmailStoreMergeSource source = _sources[sourceIndex];
         int inspectedBefore = _inspected;
@@ -83,27 +125,31 @@ internal sealed class EmailStorePstMerger {
         EmailStoreFormat format = EmailStoreFormat.Unknown;
         int folderCount = 0;
         bool completed = false;
+        bool truncated = false;
         bool destinationWriteInProgress = false;
         ReportProgress(EmailStoreMergeStage.OpeningSource, sourceIndex);
         try {
             using EmailStoreSession session = OpenWithRetry(source);
             format = session.Format;
             folderCount = session.Folders.Count;
-            foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) AddDiagnostic(diagnostic);
             ReportProgress(EmailStoreMergeStage.MappingFolders, sourceIndex);
             Dictionary<string, string> folderMap = CreateFolderMap(writer, session, source, sourceIndex);
+            CollectFolderRoleCandidates(session, folderMap);
             ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
             int remaining = _options.MaxItems - _inspected;
-            if (remaining <= 0) return;
             var enumeration = new EmailStoreEnumerationOptions(
                 includeAssociatedItems: _options.IncludeAssociatedItems,
                 includeOrphanedItems: _options.IncludeOrphanedItems,
-                maxItems: remaining);
+                maxItems: remaining == int.MaxValue ? int.MaxValue : remaining + 1);
             var readOptions = new EmailStoreItemReadOptions(
                 EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
             foreach (EmailStoreItemReference reference in session.EnumerateItems(
                 enumeration, _cancellationToken)) {
                 _cancellationToken.ThrowIfCancellationRequested();
+                if (_inspected == _options.MaxItems) {
+                    truncated = true;
+                    break;
+                }
                 _inspected++;
                 if (!folderMap.TryGetValue(reference.FolderId, out string? destinationFolder)) {
                     _skipped++;
@@ -114,9 +160,12 @@ internal sealed class EmailStorePstMerger {
                     continue;
                 }
                 PreparedItem prepared;
+                byte[] expectedFingerprint;
                 try {
                     prepared = PrepareWithRetry(session, reference, readOptions,
                         deduplication != null);
+                    expectedFingerprint = EmailSemanticComparer.CreateFingerprint(
+                        prepared.Item.Document, verificationOptions, _cancellationToken).Digest;
                 } catch (Exception exception) when (CanSkipItem(exception)) {
                     _skipped++;
                     AddDiagnostic(new EmailStoreDiagnostic(
@@ -127,18 +176,20 @@ internal sealed class EmailStorePstMerger {
                     ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
                     continue;
                 }
-                if (prepared.Digest != null && deduplication!.Contains(prepared.Digest)) {
-                    _duplicates++;
-                    ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
-                    continue;
-                }
 
                 // Destination mutations are intentionally outside the skippable source-read boundary.
                 // Any writer or dedup-index failure aborts the atomic merge instead of continuing from
                 // an uncertain intermediate state.
                 destinationWriteInProgress = true;
-                writer.AddItem(destinationFolder, prepared.Item.Document, reference.IsAssociated,
-                    _cancellationToken);
+                if (prepared.Digest != null && deduplication!.Contains(prepared.Digest)) {
+                    destinationWriteInProgress = false;
+                    _duplicates++;
+                    ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
+                    continue;
+                }
+                string destinationItem = writer.AddItem(destinationFolder, prepared.Item.Document,
+                    reference.IsAssociated, _cancellationToken);
+                mappings.Add(_written + 1, reference, destinationFolder, destinationItem, expectedFingerprint);
                 if (prepared.Digest != null && !deduplication!.Add(prepared.Digest)) {
                     throw new InvalidDataException("The semantic deduplication index changed unexpectedly.");
                 }
@@ -151,9 +202,9 @@ internal sealed class EmailStorePstMerger {
                         EmailStoreDiagnosticSeverity.Information));
                 }
                 ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
-                if (_inspected >= _options.MaxItems) break;
             }
-            completed = true;
+            foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) AddDiagnostic(diagnostic);
+            completed = !truncated && !session.Diagnostics.Any(diagnostic => diagnostic.IndicatesIncompleteCatalog);
         } catch (Exception exception) when (!destinationWriteInProgress && CanSkipSource(exception)) {
             AddDiagnostic(new EmailStoreDiagnostic(
                 "EMAIL_STORE_MERGE_SOURCE_SKIPPED",
@@ -164,7 +215,7 @@ internal sealed class EmailStorePstMerger {
             _sourceReports.Add(new EmailStoreMergeSourceReport(source.Path, format, folderCount,
                 _inspected - inspectedBefore, _written - writtenBefore,
                 _duplicates - duplicateBefore, _skipped - skippedBefore,
-                _retries - retriesBefore, completed));
+                _retries - retriesBefore, completed, truncated));
         }
     }
 
@@ -218,8 +269,9 @@ internal sealed class EmailStorePstMerger {
             baseFolder = writer.AddFolder(label, writer.RootFolderId);
         }
         foreach (EmailStoreFolderInfo folder in session.Folders) {
-            if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Root ||
-                folder.SpecialFolderKind == EmailStoreSpecialFolderKind.IpmSubtree) {
+            if (folder.ClassificationSource == EmailStoreFolderClassificationSource.SourceIdentifier &&
+                (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Root ||
+                 folder.SpecialFolderKind == EmailStoreSpecialFolderKind.IpmSubtree)) {
                 map[folder.Id] = baseFolder;
             }
         }
@@ -259,6 +311,47 @@ internal sealed class EmailStorePstMerger {
                 EmailStoreDiagnosticSeverity.Warning));
         }
         return map;
+    }
+
+    private void CollectFolderRoleCandidates(EmailStoreSession session, IReadOnlyDictionary<string, string> folderMap) {
+        foreach (EmailStoreFolderInfo folder in session.Folders) {
+            EmailStoreSpecialFolderKind role = folder.SpecialFolderKind;
+            if (folder.ClassificationSource != EmailStoreFolderClassificationSource.SourceIdentifier ||
+                role == EmailStoreSpecialFolderKind.Unknown || role == EmailStoreSpecialFolderKind.Root ||
+                role == EmailStoreSpecialFolderKind.IpmSubtree) continue;
+            // A new PST synthesizes these two mandatory containers. Report roles with source
+            // content whose mapped folders do not take on the corresponding native role.
+            if ((role == EmailStoreSpecialFolderKind.DeletedItems || role == EmailStoreSpecialFolderKind.SearchRoot) &&
+                folder.ItemCount == 0 && folder.AssociatedItemCount == 0) continue;
+            string? candidate = null;
+            if (_options.FolderMode != EmailStoreMergeFolderMode.Flatten && !folder.IsSearchFolder &&
+                PstStoreWriterCore.CanAssignUserSpecialFolder(role)) {
+                folderMap.TryGetValue(folder.Id, out candidate);
+            }
+            if (_folderRoleCandidates.TryGetValue(role, out string? previous) &&
+                !string.Equals(previous, candidate, StringComparison.Ordinal)) {
+                candidate = null;
+            }
+            _folderRoleCandidates[role] = candidate;
+        }
+    }
+
+    private IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> ConfigureMergedFolderRoles(EmailStorePstWriter writer) {
+        var destinationCounts = _folderRoleCandidates.Values.OfType<string>()
+            .GroupBy(folder => folder, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        var roles = new Dictionary<EmailStoreSpecialFolderKind, string>();
+        foreach (KeyValuePair<EmailStoreSpecialFolderKind, string?> candidate in _folderRoleCandidates) {
+            if (candidate.Value != null && destinationCounts[candidate.Value] == 1 &&
+                writer.TryConfigureFolderRole(candidate.Value, candidate.Key)) {
+                roles.Add(candidate.Key, candidate.Value);
+            } else {
+                AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_PST_MERGE_FOLDER_ROLE_UNREPRESENTED",
+                    "The merge did not preserve the source-native " + candidate.Key + " default-folder role.",
+                    EmailStoreDiagnosticSeverity.Warning));
+            }
+        }
+        return roles;
     }
 
     private string MapFolder(EmailStorePstWriter writer, string parent, EmailStoreFolderInfo folder) {

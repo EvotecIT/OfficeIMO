@@ -7,7 +7,8 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
     internal EmailStorePstMergeReport(EmailStorePstWriteReport writeReport,
         IReadOnlyList<EmailStoreMergeSourceReport> sources, int inspectedItems,
         int writtenItems, int duplicateItems, int skippedItems, int retryCount,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, bool diagnosticsTruncated) {
+        IReadOnlyList<EmailStoreDiagnostic> diagnostics, bool diagnosticsTruncated,
+        EmailStorePstVerificationReport? verification = null) {
         WriteReport = writeReport;
         Sources = sources;
         InspectedItems = inspectedItems;
@@ -17,6 +18,7 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
         RetryCount = retryCount;
         NativeDiagnostics = diagnostics;
         DiagnosticsTruncated = diagnosticsTruncated;
+        Verification = verification;
         var aggregate = new List<OfficeDiagnostic>();
         if (duplicateItems > 0) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
@@ -39,6 +41,13 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
                 OfficeConversionLossKind.Failure,
                 writeReport.DestinationPath));
         }
+        if (verification?.IsSuccessful == false) {
+            aggregate.Add(EmailStoreFidelityProjection.Create(
+                "EMAIL_STORE_PST_MERGE_VERIFICATION_FAILED",
+                "Post-write PST verification did not preserve the selected source semantics.",
+                OfficeConversionLossKind.Failure,
+                writeReport.DestinationPath));
+        }
         if (diagnosticsTruncated) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
                 "EMAIL_STORE_MERGE_DIAGNOSTICS_TRUNCATED",
@@ -57,6 +66,10 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
     public EmailStorePstWriteReport WriteReport { get; }
     /// <summary>Per-source aggregate reports.</summary>
     public IReadOnlyList<EmailStoreMergeSourceReport> Sources { get; }
+    /// <summary>Whether the item budget stopped or prevented enumeration of any source.</summary>
+    public bool WasTruncated => Sources.Any(source => source.WasTruncated);
+    /// <summary>Semantic verification performed on the staged destination before publication.</summary>
+    public EmailStorePstVerificationReport? Verification { get; }
     /// <summary>Total source items inspected.</summary>
     public int InspectedItems { get; }
     /// <summary>Total items written.</summary>
@@ -72,7 +85,8 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
     /// <summary>Whether additional detailed diagnostics were omitted.</summary>
     public bool DiagnosticsTruncated { get; }
     /// <summary>Whether any warning or error was reported.</summary>
-    public bool HasIssues => NativeDiagnostics.Any(diagnostic =>
+    public bool HasIssues => DiagnosticsTruncated || Verification?.IsSuccessful == false ||
+        NativeDiagnostics.Any(diagnostic =>
         diagnostic.Severity != EmailStoreDiagnosticSeverity.Information);
 
     /// <summary>Category-preserving merge, omission, completion, and writer diagnostics.</summary>

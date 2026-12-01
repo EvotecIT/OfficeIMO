@@ -21,6 +21,7 @@ internal static partial class MimeParser {
         int bodyOffset = MimeHeaderParser.Parse(data, offset, count, state.Options, headers, state.Diagnostics, location);
         foreach (EmailHeader header in headers) document.Headers.Add(header);
         PopulateEnvelope(document, headers, state.Diagnostics, location);
+        RecordAddressRegenerationLosses(document, headers);
         MimeMessageMetadataProjection.Apply(document, headers);
 
         int end = offset + count;
@@ -93,6 +94,18 @@ internal static partial class MimeParser {
             }
 
             List<ArraySegment<byte>> parts = SplitMultipart(data, offset, count, boundary!, state, location);
+            bool isAlternative = string.Equals(contentType.Value, "multipart/alternative", StringComparison.OrdinalIgnoreCase);
+            if (entityProtection == EmailProtectionKind.None && !isAlternative &&
+                !contentType.Value.Equals("multipart/mixed", StringComparison.OrdinalIgnoreCase) &&
+                !contentType.Value.Equals("multipart/related", StringComparison.OrdinalIgnoreCase) && parts.Count > 0) {
+                RecordStructureRegenerationLoss(document, location,
+                    "The multipart container type is absent from the message model and cannot be regenerated.");
+            }
+            if (isAlternative && parts.Count == 1) {
+                RecordStructureRegenerationLoss(document, location,
+                    "The writer does not recreate a multipart/alternative container with one representation.");
+            }
+            int previousAlternativeOrder = 0;
             string childDefaultContentType = string.Equals(contentType.Value, "multipart/digest", StringComparison.OrdinalIgnoreCase)
                 ? "message/rfc822"
                 : "text/plain";
@@ -100,6 +113,13 @@ internal static partial class MimeParser {
             string? rawRelatedRootContentId = isRelated ? contentType.GetParameter("start") : null;
             if (isRelated) {
                 ReportInvalidRelatedRootIdentifier(rawRelatedRootContentId, state.Diagnostics, location);
+                if (parts.Count > 0) {
+                    if (document.MimeHasRelatedScope) {
+                        RecordStructureRegenerationLoss(document, location,
+                            "Separate multipart/related scopes cannot share one regenerated resource set without changing resource ownership.");
+                    }
+                    document.MimeHasRelatedScope = true;
+                }
             }
             if (isRelated && document.Body.RelatedContentTypeParameters.Count == 0) {
                 foreach (KeyValuePair<string, string> parameter in contentType.Parameters) {
@@ -119,6 +139,10 @@ internal static partial class MimeParser {
                 ArraySegment<byte> part = parts[i];
                 int partBodyOffset = MimeHeaderParser.Parse(data, part.Offset, part.Count, state.Options,
                     partHeaders, state.Diagnostics, partLocation);
+                if (isAlternative) {
+                    previousAlternativeOrder = RecordAlternativeRegenerationLoss(
+                        document, partHeaders, partLocation, previousAlternativeOrder);
+                }
                 int partEnd = part.Offset + part.Count;
                 bool partIsExplicitRelatedRoot = hasExplicitRelatedRoot
                     && ContentIdentifiersMatch(
@@ -205,6 +229,10 @@ internal static partial class MimeParser {
                 : document.Body.Rtf == null;
         bool isBody = isBodyCandidate && bodySlotAvailable;
         bool additionalInlineBody = isBodyCandidate && !bodySlotAvailable;
+        if (additionalInlineBody && (isRelatedSibling || document.Body.IsHtmlRelatedRoot)) {
+            RecordStructureRegenerationLoss(document, location,
+                "A repeated body representation would lose its role as a related root during regeneration.");
+        }
         if (additionalInlineBody && string.Equals(contentType.Value, "text/html", StringComparison.OrdinalIgnoreCase)) {
             state.Diagnostics.Add(new EmailDiagnostic(
                 MultipleHtmlBodyDiagnosticCode,

@@ -11,8 +11,8 @@ internal static class EmailConversionAnalyzer {
             document.Format == targetFormat && document.RawSource != null &&
             document.RawSourceModelFingerprint != null &&
             EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint);
-        // Exact artifact reuse serializes no projection, including any embedded models.
-        if (!reusesSource) {
+        // Both source-byte paths keep the MIME content, including any embedded messages.
+        if (!reusesSource && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
             EmailTransportIntegrity.Analyze(document, options, diagnostics, targetFormat == EmailFileFormat.Eml);
             AnalyzeDocumentTree(document, targetFormat, options, preservesAppleMailMetadata, diagnostics);
         }
@@ -40,9 +40,20 @@ internal static class EmailConversionAnalyzer {
                     "Write the unchanged artifact in its source format, or explicitly choose a non-blocking conversion loss policy.",
                     "protection"));
             }
+            if (item.Document.MimeRegenerationLosses != null) {
+                foreach (MimeRegenerationLoss loss in item.Document.MimeRegenerationLosses) {
+                    if (loss.AppliesTo(item.Document, targetFormat, options)) {
+                        Add(CreateLossDiagnostic(options.ConversionLossPolicy, loss.Code, loss.Message, loss.Location));
+                    }
+                }
+            }
             var semanticDiagnostics = new List<EmailDiagnostic>();
-            if (targetFormat == EmailFileFormat.Eml) semanticDiagnostics.AddRange(AnalyzePortableContent(item.Document, options));
-            else AddSemanticMutationDiagnostic(item.Document, options, semanticDiagnostics);
+            if (targetFormat == EmailFileFormat.Eml) {
+                semanticDiagnostics.AddRange(AnalyzePortableContent(item.Document, options));
+                AnalyzePortableEnvelope(item.Document, options, semanticDiagnostics);
+            } else {
+                AddSemanticMutationDiagnostic(item.Document, options, semanticDiagnostics);
+            }
             foreach (EmailDiagnostic diagnostic in semanticDiagnostics) Add(diagnostic);
             if (targetFormat != EmailFileFormat.Eml && item.Document.MimeSemanticProjectionIsIncomplete) {
                 Add(CreateLossDiagnostic(options.ConversionLossPolicy,
@@ -59,7 +70,7 @@ internal static class EmailConversionAnalyzer {
             }
             if (targetFormat == EmailFileFormat.Eml &&
                 HasSourceSpecificMetadata(item.Document)) {
-                Add(CreateLossDiagnostic(options.ConversionLossPolicy, "EMAIL_SOURCE_METADATA_NOT_REPRESENTED_IN_EML",
+                Add(CreateLossDiagnostic(options.ConversionLossPolicy, EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
                     "The common message content is representable, but opaque MAPI, TNEF, compound-storage, conversation, reaction, or editor metadata has no portable EML equivalent.",
                     "source-metadata"));
             }
@@ -87,6 +98,41 @@ internal static class EmailConversionAnalyzer {
                     diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
                     diagnostic.IsRetryable, diagnostic.LossKind));
             }
+        }
+    }
+
+    private static void AnalyzePortableEnvelope(EmailDocument document, EmailWriterOptions options,
+        IList<EmailDiagnostic> diagnostics) {
+        if (document.OutlookItemKind is not (OutlookItemKind.Message or OutlookItemKind.Unknown)) return;
+        bool isNativeSource = document.Format is EmailFileFormat.OutlookMsg or EmailFileFormat.OutlookTemplate or EmailFileFormat.Tnef;
+        CheckAddress(document.From, "headers/from");
+        CheckAddress(document.Sender, "headers/sender");
+        for (int index = 0; index < document.Recipients.Count; index++) {
+            EmailRecipient recipient = document.Recipients[index];
+            if (recipient.Kind == EmailRecipientKind.Bcc && !options.IncludeBccHeader) continue;
+            string location = "recipients/" + index.ToString(CultureInfo.InvariantCulture);
+            if (recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Bcc or EmailRecipientKind.ReplyTo) {
+                CheckAddress(recipient.Address, location);
+            } else {
+                diagnostics.Add(CreateLossDiagnostic(options.ConversionLossPolicy,
+                    EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml,
+                    "An Outlook-specific or unknown recipient role has no equivalent RFC message header and will be omitted.", location));
+            }
+        }
+
+        void CheckAddress(EmailAddress? address, string location) {
+            if (address == null) return;
+            bool hasNativeAddressType = !string.IsNullOrWhiteSpace(address.AddressType) &&
+                !string.Equals(address.AddressType, "SMTP", StringComparison.OrdinalIgnoreCase);
+            // MAPI keeps the source address type even when its projected Address is already a resolved SMTP address.
+            if ((!isNativeSource && !hasNativeAddressType) || EmailSmtpAddress.NormalizeValue(address.Address) != null) return;
+            diagnostics.Add(new EmailDiagnostic(EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
+                "A native message address has no resolved SMTP mailbox for its RFC message header.",
+                EmailDiagnosticSeverity.Error, location, "artifact-conversion", null, null, null, null,
+                EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.Confirmed,
+                "Resolve the address to SMTP or use a native message format that retains it.",
+                isRetryable: false,
+                lossKind: OfficeConversionLossKind.Omission));
         }
     }
 

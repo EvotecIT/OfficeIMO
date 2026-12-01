@@ -85,6 +85,11 @@ public sealed class EmailStorePstWriter : IDisposable {
         _core.ConfigureFolderMetadata(folderId, name, containerClass);
     }
 
+    internal bool TryConfigureFolderRole(string folderId, EmailStoreSpecialFolderKind role) {
+        ThrowIfUnavailable();
+        return _core.TryConfigureFolderRole(folderId, role);
+    }
+
     /// <summary>Adds a folder. A null parent places it under <see cref="RootFolderId"/>.</summary>
     public string AddFolder(string name, string? parentFolderId = null,
         string? containerClass = null) {

@@ -242,7 +242,7 @@ public sealed partial class EmailStoreSession {
                     "A planned split part did not contain any writable selected items.");
                 writeReport = writer.Complete(cancellationToken);
                 diagnostics.AddRange(writeReport.NativeDiagnostics);
-                verification = VerifyPstConversion(stagingPath, mappings,
+                verification = VerifyPstConversion(writeReport, mappings,
                     conversionOptions, diagnostics, manifestStagingPath: null, cancellationToken);
             }
             if (!verification.IsSuccessful) throw new InvalidDataException(
