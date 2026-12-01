@@ -458,7 +458,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 soundCatalog, out sound, out reason);
         }
 
-        // The checks PowerPointCustomShowAction.TryValidateSupportedHyperlink makes, on the element's markup.
         private static bool TryValidateSupportedCustomShowHyperlink(
             OfficeXmlNode hyperlink, out uint customShowId,
             out bool returnsToSlide, out string? reason) {

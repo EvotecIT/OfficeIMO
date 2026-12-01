@@ -1,5 +1,7 @@
-using DocumentFormat.OpenXml.Presentation;
-using A = DocumentFormat.OpenXml.Drawing;
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
@@ -9,22 +11,35 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         internal PowerPointShape AppendLayoutShape(string markup, bool textBox) {
             ArgumentNullException.ThrowIfNull(markup);
-            var shape = new Shape(markup);
-            NonVisualDrawingProperties? properties = shape.NonVisualShapeProperties?.NonVisualDrawingProperties;
-            if (properties != null) {
-                properties.Id = AllocateShapeId();
-                string baseName = string.IsNullOrWhiteSpace(properties.Name?.Value) ? "Shape" : properties.Name!.Value!;
-                // A name that already carries its index ("Screenshot Annotation 2") is kept when it is unique.
+            PowerPointPartRef part = PartRef;
+            OfficeXmlNode root = part.Root;
+            OfficeXmlTree fragment = ReadLayoutDrawing(markup, root);
+            var shape = new OfficeXmlNode(fragment, fragment.Root);
+            OfficeXmlNode properties = PowerPointShape.NonVisualDrawingElement(shape, create: false);
+            if (properties.Exists) {
+                properties.SetUInt32Attribute("id", AllocateShapeId());
+                string? name = properties.Attribute("name");
+                string baseName = string.IsNullOrWhiteSpace(name) ? "Shape" : name!;
                 bool indexed = baseName.Length > 0 && char.IsDigit(baseName[baseName.Length - 1]);
-                properties.Name = indexed && !ShapeList.Any(s => s.Name == baseName) ? baseName : GenerateUniqueName(baseName);
+                properties.SetAttribute("name", indexed && !ShapeList.Any(s => s.Name == baseName) ? baseName : GenerateUniqueName(baseName));
             }
+            OfficeXmlNode tree = new PSlideView(part.Root).GetOrAddCSld().GetOrAddSpTree().Element;
+            OfficeXmlNode inserted = tree.InsertFragment(fragment, FindTerminalPresentationExtension(tree), default);
+            part.MarkEdited();
+            if (inserted.Tree is { } owned) {
+                OwnerDocument?.KeepRootedLayoutTargets();
+                return textBox ? TrackShape(new PowerPointTextBox(this, owned, inserted.Node))
+                    : TrackShape(new PowerPointAutoShape(this, owned, inserted.Node));
+            }
+            return textBox ? TrackShape(new PowerPointTextBox(part, inserted))
+                : TrackShape(new PowerPointAutoShape(part, inserted));
+        }
 
-            CommonSlideData data = SlideRoot.CommonSlideData ??= new CommonSlideData(new ShapeTree());
-            ShapeTree tree = data.ShapeTree ??= new ShapeTree();
-            tree.AppendChild(shape);
-            return textBox
-                ? TrackShape(new PowerPointTextBox(shape, SlidePart))
-                : TrackShape(new PowerPointAutoShape(shape));
+        private static OfficeXmlTree ReadLayoutDrawing(string markup, OfficeXmlNode target) {
+            byte[] bytes = Encoding.UTF8.GetBytes(markup);
+            OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, target.Tree?.Namespaces ?? new OfficeXmlNamespaces.Table());
+            if (!HasBoundedCopyDepth(new OfficeXmlNode(tree, tree.Root))) throw new InvalidDataException("The layout drawing is nested too deeply.");
+            return tree;
         }
 
         /// <summary>
@@ -32,23 +47,33 @@ namespace OfficeIMO.PowerPoint {
         ///     the layout system to fill with copies of its paragraphs.
         /// </summary>
         internal static PowerPointTextBox CopyLayoutTextBox(PowerPointTextBox box) {
-            var shape = (Shape)box.Element.CloneNode(true);
-            var copy = box.RelationshipOwnerPart != null
-                ? new PowerPointTextBox(shape, box.RelationshipOwnerPart)
-                : new PowerPointTextBox(shape, box.SlidePart);
-            if (box.OwnerSlide != null) copy.AttachTo(box.OwnerSlide, box.RelationshipOwnerPart);
+            OfficeXmlNode clone = box.XmlElement.Clone();
+            if (clone.Tree is { } tree) {
+                if (box.OwnerSlide is { } slide) {
+                    slide.RetainDetachedPackageShape(tree, clone.Node);
+                    return new PowerPointTextBox(slide, tree, clone.Node);
+                }
+                return new PowerPointTextBox(box.OwnerPartRef, tree, clone.Node);
+            }
+            var copy = new PowerPointTextBox(box.OwnerPartRef, clone);
+            if (box.OwnerSlide != null) copy.AttachToPackageSlide(box.OwnerSlide);
             return copy;
         }
 
         /// <summary>Replaces the table of a layout-generated table frame with the table <paramref name="markup"/> describes.</summary>
         internal static void ReplaceLayoutTable(PowerPointTable table, string markup) {
-            A.Table element = table.TableElement;
-            A.GraphicData data = (A.GraphicData)element.Parent!;
-            element.Remove();
-            data.AppendChild(new A.Table(markup));
+            const int a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode graphic = table.XmlElement.Child(a, "graphic").Child(a, "graphicData");
+            OfficeXmlNode prior = graphic.Child(a, "tbl");
+            OfficeXmlTree fragment = ReadLayoutDrawing(markup, graphic);
+            graphic.InsertFragment(fragment, prior, default);
+            if (prior.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(prior.Node);
+            else prior.Remove();
+            table.OwnerPartRef.MarkEdited();
         }
 
         /// <summary>Name of the slide layout this slide uses, or null.</summary>
-        internal string? SlideLayoutName => SlidePart.SlideLayoutPart?.SlideLayout?.CommonSlideData?.Name?.Value;
+        internal string? SlideLayoutName => PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType).Root
+            .Child(OfficeXmlNamespaces.PresentationML, "cSld").Attribute("name");
     }
 }

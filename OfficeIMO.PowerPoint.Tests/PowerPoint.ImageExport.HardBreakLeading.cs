@@ -26,8 +26,7 @@ namespace OfficeIMO.Tests {
                 box.FontSize = OfficeLength.Points(20);
                 box.TextAutoFit = PowerPointTextAutoFit.None;
                 box.SetTextMargins(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
-                slide.SlidePart.Slide.Descendants<A.BodyProperties>().Single().Wrap =
-                    wrap ? A.TextWrappingValues.Square : A.TextWrappingValues.None;
+                if (!wrap) box.DisableTextWrapping();
                 paragraph = box.Paragraphs[0];
             }
             paragraph.Runs[0].FontSize = OfficeLength.Points(15);

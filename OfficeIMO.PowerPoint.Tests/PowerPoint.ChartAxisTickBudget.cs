@@ -12,9 +12,10 @@ public sealed class PowerPointChartAxisTickBudgetTests {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 3d, 4d }) });
         PowerPointChart radar = presentation.AddSlide().AddChart(OfficeChartType.Radar, data);
-        C.ValueAxis radarAxis = presentation.Slides.Last().SlidePart.ChartParts.Single()
-            .ChartSpace!.Descendants<C.ValueAxis>().Single();
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(radar);
+        C.ValueAxis radarAxis = markup.Descendants<C.ValueAxis>().Single();
         radarAxis.AddChild(new C.MajorUnit { Val = 1 }, true);
+        PowerPointPackageFixture.WriteChartSpace(radar, markup);
         Assert.False(radar.TryGetOfficeSnapshot(out _));
     }
 
@@ -29,20 +30,23 @@ public sealed class PowerPointChartAxisTickBudgetTests {
                 horizontal ? new[] { 0d, 100d } : null)
         });
         PowerPointChart chart = presentation.AddSlide().AddChart(kind, data);
-        C.ValueAxis axis = presentation.Slides.Single().SlidePart.ChartParts.Single()
-            .ChartSpace!.Descendants<C.ValueAxis>().Single(item =>
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.ValueAxis axis = markup.Descendants<C.ValueAxis>().Single(item =>
                 horizontal ? item.AxisPosition?.Val?.Value == C.AxisPositionValues.Bottom :
                     item.AxisPosition?.Val?.Value == C.AxisPositionValues.Left);
         axis.Scaling!.AddChild(new C.MinAxisValue { Val = 0 }, true);
         axis.Scaling.AddChild(new C.MaxAxisValue { Val = 100 }, true);
         axis.AddChild(new C.MajorUnit { Val = 2 }, true);
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
         axis.GetFirstChild<C.MajorUnit>()!.Val = 25;
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         if (!horizontal) {
             axis.GetFirstChild<C.MajorUnit>()!.Val = 4;
             axis.AddChild(new C.MinorTickMark { Val = C.TickMarkValues.Outside }, true);
             Assert.Equal(C.TickMarkValues.Outside, axis.GetFirstChild<C.MinorTickMark>()?.Val?.Value);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot native));
             Assert.Equal(OfficeChartAxisTickMark.Outside, native.Layout.VerticalAxisMinorTickMark);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -56,10 +60,11 @@ public sealed class PowerPointChartAxisTickBudgetTests {
             new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Values", new[] { 1d, 2d })
             }));
-        C.ValueAxis axis = presentation.Slides.Single().SlidePart.ChartParts.Single()
-            .ChartSpace!.Descendants<C.ValueAxis>().Single();
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.ValueAxis axis = markup.Descendants<C.ValueAxis>().Single();
         axis.AddChild(new C.Delete(), true);
 
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.False(snapshot.Layout.ShowValueAxis);
     }

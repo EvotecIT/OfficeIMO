@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -18,23 +19,20 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 PowerPointAutoShape macroShape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                GetDrawingProperties(macroShape).Append(new A.HyperlinkOnClick {
+                AppendDrawingAction(macroShape, new A.HyperlinkOnClick {
                     Id = string.Empty,
                     Action = "ppaction://macro?name=" + MacroName,
                     HighlightClick = true
                 });
 
                 PowerPointTextBox textBox = slide.AddTextBox("Run tool",                    global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(800000),global::OfficeIMO.OfficeLength.Emus(1000000),global::OfficeIMO.OfficeLength.Emus(500000));
-                HyperlinkRelationship programRelationship = slide.SlidePart
-                    .AddHyperlinkRelationship(programUri, true);
-                A.Run run = ((P.Shape)textBox.Element).TextBody!
-                    .Descendants<A.Run>().Single();
-                run.RunProperties ??= new A.RunProperties();
-                run.RunProperties.Append(new A.HyperlinkOnMouseOver {
-                    Id = programRelationship.Id,
+                string programRelationship = slide.PartRef.AddExternalHyperlink(programUri);
+                var run = Assert.Single(Assert.Single(textBox.Paragraphs).Runs);
+                run.EditFixtureRunProperties(properties => properties.Append(new A.HyperlinkOnMouseOver {
+                    Id = programRelationship,
                     Action = "ppaction://program",
                     EndSound = true
-                });
+                }));
 
                 LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
@@ -60,7 +58,7 @@ namespace OfficeIMO.Tests {
 
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
-            A.HyperlinkOnClick projectedMacro = projected.Slides[0].SlidePart.Slide!
+            A.HyperlinkOnClick projectedMacro = PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0])
                 .Descendants<A.HyperlinkOnClick>().Single(link =>
                     link.Action?.Value?.StartsWith("ppaction://macro?name=",
                         StringComparison.Ordinal) == true);
@@ -68,14 +66,12 @@ namespace OfficeIMO.Tests {
                 projectedMacro.Action?.Value);
             Assert.True(projectedMacro.HighlightClick?.Value);
             Assert.Equal(string.Empty, projectedMacro.Id?.Value);
-            A.HyperlinkOnMouseOver projectedProgram = projected.Slides[0]
-                .SlidePart.Slide!.Descendants<A.HyperlinkOnMouseOver>().Single();
+            A.HyperlinkOnMouseOver projectedProgram = PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0]).Descendants<A.HyperlinkOnMouseOver>().Single();
             Assert.Equal("ppaction://program", projectedProgram.Action?.Value);
             Assert.True(projectedProgram.EndSound?.Value);
-            HyperlinkRelationship projectedRelationship = projected.Slides[0]
-                .SlidePart.HyperlinkRelationships.Single(relationship =>
-                    relationship.Id == projectedProgram.Id?.Value);
-            Assert.Equal(programUri, projectedRelationship.Uri);
+            PowerPointPackageFixture.InspectSlide(projected.Slides[0], savedPart =>
+                Assert.Equal(programUri, savedPart.HyperlinkRelationships.Single(relationship =>
+                    relationship.Id == projectedProgram.Id?.Value).Uri));
             Assert.Empty(projected.ValidateDocument());
             LegacyPptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
@@ -102,8 +98,7 @@ namespace OfficeIMO.Tests {
             byte[] addedBytes;
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                GetDrawingProperties(Assert.Single(imported.Slides[0].Shapes))
-                    .Append(new A.HyperlinkOnClick {
+                AppendDrawingAction(Assert.Single(imported.Slides[0].Shapes), new A.HyperlinkOnClick {
                         Id = string.Empty,
                         Action = "ppaction://macro?name=Module1.First",
                         HighlightClick = true
@@ -128,13 +123,10 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(addedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 PowerPointSlide slide = imported.Slides[0];
-                P.NonVisualDrawingProperties properties = GetDrawingProperties(
-                    Assert.Single(slide.Shapes));
-                properties.RemoveAllChildren<A.HyperlinkOnClick>();
-                HyperlinkRelationship relationship = slide.SlidePart
-                    .AddHyperlinkRelationship(programUri, true);
-                properties.Append(new A.HyperlinkOnClick {
-                    Id = relationship.Id,
+                RemoveDrawingAction(Assert.Single(slide.Shapes));
+                string relationship = slide.PartRef.AddExternalHyperlink(programUri);
+                AppendDrawingAction(Assert.Single(slide.Shapes), new A.HyperlinkOnClick {
+                    Id = relationship,
                     Action = "ppaction://program",
                     EndSound = true
                 });
@@ -155,8 +147,7 @@ namespace OfficeIMO.Tests {
             byte[] removedBytes;
             using (var input = new MemoryStream(editedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                GetDrawingProperties(Assert.Single(imported.Slides[0].Shapes))
-                    .RemoveAllChildren<A.HyperlinkOnClick>();
+                RemoveDrawingAction(Assert.Single(imported.Slides[0].Shapes));
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -173,7 +164,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             PowerPointAutoShape shape = source.AddSlide(PowerPointSlideLayoutType.Blank).AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-            GetDrawingProperties(shape).Append(new A.HyperlinkOnClick {
+            AppendDrawingAction(shape, new A.HyperlinkOnClick {
                 Id = string.Empty,
                 Action = "ppaction://macro?name=Module1.RunReport",
                 History = true

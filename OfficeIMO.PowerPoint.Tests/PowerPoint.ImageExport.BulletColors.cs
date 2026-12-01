@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -21,33 +22,31 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(180));
             var slide = presentation.AddSlide();
             PowerPointParagraph paragraph;
-            A.ListStyle listStyle;
+            OfficeXmlNode listStyle;
             if (tableCell) {
                 var cell = slide.AddTable(1, 1, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(280), OfficeLength.Points(130)).GetCell(0, 0);
                 cell.Text = "Bullet body";
                 cell.FontSize = OfficeLength.Points(18);
                 cell.Color = OfficeColor.Parse("111111");
                 paragraph = cell.Paragraphs[0];
-                listStyle = cell.Cell.TextBody!.ListStyle!;
+                listStyle = cell.TextListStyleElement;
             } else {
                 var box = slide.AddTextBox("Bullet body", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(280), OfficeLength.Points(130));
                 box.FontSize = OfficeLength.Points(18);
                 box.Color = OfficeColor.Parse("111111");
                 paragraph = box.Paragraphs[0];
-                listStyle = box.TextBody!.ListStyle!;
+                listStyle = box.TextListStyleElement;
             }
             paragraph.SetBullet();
             var green = new A.BulletColor(new A.RgbColorModelHex { Val = "1DA155" });
             if (colorSource == "Theme") {
-                var theme = slide.SlidePart.SlideLayoutPart!.SlideMasterPart!.ThemePart!.Theme;
-                theme.ThemeElements!.ColorScheme!.Accent1Color = new A.Accent1Color(new A.RgbColorModelHex { Val = "1DA155" });
-                theme.Save();
+                presentation.SetThemeColor(PowerPointThemeColor.Accent1, "1DA155");
                 green = new A.BulletColor(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 });
             }
-            if (colorSource is "Direct" or "Theme") paragraph.Paragraph.ParagraphProperties!.PrependChild(green);
-            if (colorSource is "ListStyle" or "Reset") listStyle.Append(new A.Level1ParagraphProperties(green));
+            if (colorSource is "Direct" or "Theme") paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(green));
+            if (colorSource is "ListStyle" or "Reset") listStyle.Append(PowerPointPackageFixture.ReadNode(new A.Level1ParagraphProperties(green)));
             if (colorSource is "FollowText" or "Reset")
-                paragraph.Paragraph.ParagraphProperties!.PrependChild(new A.BulletColorText());
+                paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(new A.BulletColorText()));
 
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
             Assert.Empty(saved.ValidateDocument());

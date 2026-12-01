@@ -50,15 +50,15 @@ namespace OfficeIMO.Tests {
                         .SetSeriesLineColor(0, OfficeColor.Parse("654321"), width: OfficeLength.Points(2.5D))
                         .SetDataLabels(showValue: true)
                         .SetSeriesDataLabels(0, showValue: true, numberFormat: "0.0");
-                    ChartPart authoredChartPart = presentation.Slides[0].SlidePart.ChartParts.Single();
-                    C.BubbleChart authoredBubble = authoredChartPart.ChartSpace!
-                        .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!
-                        .GetFirstChild<C.BubbleChart>()!;
-                    authoredBubble.GetFirstChild<C.BubbleScale>()!.Val = 145U;
-                    authoredBubble.GetFirstChild<C.ShowNegativeBubbles>()!.Val = true;
-                    authoredBubble.GetFirstChild<C.SizeRepresents>()!.Val =
-                        C.SizeRepresentsValues.Width;
-                    authoredChartPart.ChartSpace.Save();
+                    PowerPointPackageFixture.EditChartSpace(chart, space => {
+                        C.BubbleChart authoredBubble = space
+                            .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!
+                            .GetFirstChild<C.BubbleChart>()!;
+                        authoredBubble.GetFirstChild<C.BubbleScale>()!.Val = 145U;
+                        authoredBubble.GetFirstChild<C.ShowNegativeBubbles>()!.Val = true;
+                        authoredBubble.GetFirstChild<C.SizeRepresents>()!.Val =
+                            C.SizeRepresentsValues.Width;
+                    });
 
                     chart.UpdateData(updated);
                     Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                         Assert.Single(pdfSnapshot.Data.Series).MarkerOutlineColor);
                     Assert.Equal(2.5D,
                         Assert.Single(pdfSnapshot.Data.Series).MarkerOutlineWidth?.ToPoints());
-                    C.BubbleChart preservedBubble = authoredChartPart.ChartSpace!
+                    C.BubbleChart preservedBubble = PowerPointPackageFixture.ReadChartSpace(chart)
                         .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!
                         .GetFirstChild<C.BubbleChart>()!;
                     Assert.Equal(145U,
@@ -183,8 +183,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointChart chart = presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble, data);
-            C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.BubbleChartSeries nativeSeries = PowerPointPackageFixture.ReadChartSpace(chart)
                 .Descendants<C.BubbleChartSeries>().Single();
             DocumentFormat.OpenXml.Drawing.Outline outline = nativeSeries
                 .GetFirstChild<C.ChartShapeProperties>()!
@@ -219,8 +218,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointChart chart = presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble, data);
-            C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.BubbleChartSeries nativeSeries = PowerPointPackageFixture.ReadChartSpace(chart)
                 .Descendants<C.BubbleChartSeries>().Single();
             C.ChartShapeProperties seriesProperties =
                 nativeSeries.GetFirstChild<C.ChartShapeProperties>()!;
@@ -257,8 +255,8 @@ namespace OfficeIMO.Tests {
                     new[] { 2D },
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
-            C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries nativeSeries = markup
                 .Descendants<C.BubbleChartSeries>().Single();
             DocumentFormat.OpenXml.Drawing.Outline outline = nativeSeries
                 .GetFirstChild<C.ChartShapeProperties>()!
@@ -266,6 +264,7 @@ namespace OfficeIMO.Tests {
             outline.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>();
             outline.Append(new DocumentFormat.OpenXml.Drawing.NoFill());
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
             OfficeSeries series = Assert.Single(snapshot.Data.Series);
             Assert.False(series.ShowMarkerOutline);
@@ -277,23 +276,24 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0D, bubble.Shape.StrokeWidth);
 
             chart.SetSeriesLineColor(0, OfficeColor.Parse("445566"), width: OfficeLength.Points(1.25D));
+            markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            outline = markup.Descendants<C.BubbleChartSeries>().Single()
+                .GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!;
             Assert.Null(outline.GetFirstChild<A.NoFill>());
             Assert.Equal("445566", outline.GetFirstChild<A.SolidFill>()!
                 .RgbColorModelHex!.Val!.Value);
-            Assert.Empty(new OpenXmlValidator().Validate(
-                presentation.Slides[0].SlidePart.ChartParts.Single()));
+            Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
 
             outline.RemoveAllChildren<A.SolidFill>();
             outline.Append(new A.NoFill());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.UpdateData(CreateBubbleData(
                 new[] { 2D }, new[] { 3D }, new[] { 5D }));
-            outline = presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+            outline = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.BubbleChartSeries>().Single()
                 .GetFirstChild<C.ChartShapeProperties>()!
                 .GetFirstChild<A.Outline>()!;
             Assert.Null(outline.GetFirstChild<A.NoFill>());
-            Assert.Empty(new OpenXmlValidator().Validate(
-                presentation.Slides[0].SlidePart.ChartParts.Single()));
+            Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
         }
 
         [Fact]
@@ -310,10 +310,11 @@ namespace OfficeIMO.Tests {
                     showInLegend: false)
             });
             PowerPointChart chart = slide.AddChart(OfficeChartType.Bubble, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(420), Height = global::OfficeIMO.OfficeLength.Points(250) });
-            C.Delete nativeDelete = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.Descendants<C.LegendEntry>().Single()
-                .GetFirstChild<C.Delete>()!;
-            nativeDelete.Val = null;
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.Delete nativeDelete = space.Descendants<C.LegendEntry>().Single()
+                    .GetFirstChild<C.Delete>()!;
+                nativeDelete.Val = null;
+            });
 
             Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot native));
             Assert.False(Assert.Single(native.Data.Series).ShowInLegend);
@@ -345,9 +346,10 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.Chart nativeChart = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.GetFirstChild<C.Chart>()!;
-            nativeChart.GetFirstChild<C.Legend>()!.Remove();
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.Chart nativeChart = space.GetFirstChild<C.Chart>()!;
+                nativeChart.GetFirstChild<C.Legend>()!.Remove();
+            });
 
             Assert.True(chart.TryGetOfficeSnapshot(
                 out OfficeChartSnapshot snapshot));
@@ -376,20 +378,21 @@ namespace OfficeIMO.Tests {
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             chart.SetLegend(OfficeChartLegendPosition.Top, overlay: true);
-            C.Legend legend = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.GetFirstChild<C.Chart>()!
-                .GetFirstChild<C.Legend>()!;
-            C.Layout layout = legend.GetFirstChild<C.Layout>() ??
-                legend.PrependChild(new C.Layout());
-            layout.Append(new C.ManualLayout(
-                new C.LayoutTarget { Val = C.LayoutTargetValues.Inner },
-                new C.LeftMode { Val = C.LayoutModeValues.Factor },
-                new C.TopMode { Val = C.LayoutModeValues.Factor },
-                new C.Left { Val = 0.2D },
-                new C.Top { Val = 0.1D }));
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.Legend legend = space.GetFirstChild<C.Chart>()!
+                    .GetFirstChild<C.Legend>()!;
+                C.Layout layout = legend.GetFirstChild<C.Layout>() ??
+                    legend.PrependChild(new C.Layout());
+                layout.Append(new C.ManualLayout(
+                    new C.LayoutTarget { Val = C.LayoutTargetValues.Inner },
+                    new C.LeftMode { Val = C.LayoutModeValues.Factor },
+                    new C.TopMode { Val = C.LayoutModeValues.Factor },
+                    new C.Left { Val = 0.2D },
+                    new C.Top { Val = 0.1D }));
+            });
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
-            layout.GetFirstChild<C.ManualLayout>()!.Remove();
+            PowerPointPackageFixture.EditChartSpace(chart, space => space.Descendants<C.ManualLayout>().Single().Remove());
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             chart.SetLegendTextStyle(
@@ -417,8 +420,8 @@ namespace OfficeIMO.Tests {
                 .SetScatterYAxisTitle("Return")
                 .SetScatterXAxisNumberFormat("0.0x")
                 .SetScatterYAxisNumberFormat("0.0y");
-            C.Chart nativeChart = slide.SlidePart.ChartParts.Single()
-                .ChartSpace!.GetFirstChild<C.Chart>()!;
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.Chart nativeChart = markup.GetFirstChild<C.Chart>()!;
             nativeChart.GetFirstChild<C.Title>()!
                 .GetFirstChild<C.Overlay>()!.Val = true;
             C.PlotArea plotArea = nativeChart.GetFirstChild<C.PlotArea>()!;
@@ -439,6 +442,7 @@ namespace OfficeIMO.Tests {
             verticalAxis.GetFirstChild<C.MinorTickMark>()!.Val =
                 C.TickMarkValues.Outside;
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(
                 out OfficeChartSnapshot snapshot));
             Assert.True(snapshot.Layout.OverlayTitle);
@@ -475,16 +479,6 @@ namespace OfficeIMO.Tests {
                         new[] { 4D }))
                 .SetScatterXAxisTitle("Risk")
                 .SetScatterYAxisTitle("Return");
-            C.PlotArea plotArea = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.GetFirstChild<C.Chart>()!
-                .GetFirstChild<C.PlotArea>()!;
-            C.BubbleChart bubble =
-                plotArea.GetFirstChild<C.BubbleChart>()!;
-            uint[] axisIds = bubble.Elements<C.AxisId>()
-                .Select(axis => axis.Val!.Value).ToArray();
-            C.ValueAxis horizontal = plotArea.Elements<C.ValueAxis>()
-                .Single(axis => axis.AxisId!.Val!.Value == axisIds[0]);
-
             chart.SetScatterXAxisTitleTextStyle(
                 fontSize: OfficeLength.Points(11D), bold: true,
                 color: OfficeColor.Parse("445566"), fontFamily: "Arial");
@@ -499,14 +493,26 @@ namespace OfficeIMO.Tests {
             chart.ClearScatterXAxisLabelTextStyle();
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plotArea = markup.GetFirstChild<C.Chart>()!
+                .GetFirstChild<C.PlotArea>()!;
+            C.BubbleChart bubble =
+                plotArea.GetFirstChild<C.BubbleChart>()!;
+            uint[] axisIds = bubble.Elements<C.AxisId>()
+                .Select(axis => axis.Val!.Value).ToArray();
+            C.ValueAxis horizontal = plotArea.Elements<C.ValueAxis>()
+                .Single(axis => axis.AxisId!.Val!.Value == axisIds[0]);
+
             C.Title axisTitle = horizontal.GetFirstChild<C.Title>()!;
             C.Layout titleLayout =
                 axisTitle.GetFirstChild<C.Layout>()!;
             titleLayout.Append(new C.ManualLayout(
                 new C.LeftMode { Val = C.LayoutModeValues.Factor },
                 new C.Left { Val = 0.15D }));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
             titleLayout.GetFirstChild<C.ManualLayout>()!.Remove();
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             horizontal.AddChild(
@@ -516,6 +522,7 @@ namespace OfficeIMO.Tests {
                             new A.RgbColorModelHex {
                                 Val = "AABBCC"
                             }))), true);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot paintedAxis));
             Assert.Equal(OfficeColor.Parse("#AABBCC"), paintedAxis.Style.CategoryAxisColor);
         }
@@ -530,8 +537,8 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.PlotArea plotArea = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.GetFirstChild<C.Chart>()!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plotArea = markup.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
             C.BubbleChart nativeChart =
                 plotArea.GetFirstChild<C.BubbleChart>()!;
@@ -542,8 +549,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(defaultColor,
                 OfficeOpenXmlThemeColorResolver.ResolveColor(
-                    nativeSeries.GetFirstChild<C.ChartShapeProperties>()!
-                        .GetFirstChild<A.SolidFill>(), colorScheme: null));
+                    PowerPointPackageFixture.ReadNode(nativeSeries.GetFirstChild<C.ChartShapeProperties>()!
+                        .GetFirstChild<A.SolidFill>()), colorScheme: default));
 
             uint[] axisIds = nativeChart.Elements<C.AxisId>()
                 .Select(axis => axis.Val!.Value).ToArray();
@@ -561,8 +568,8 @@ namespace OfficeIMO.Tests {
                 gridlineOutline.Width!.Value);
             Assert.Equal(OfficeChartStyle.Default.GridLineColor,
                 OfficeOpenXmlThemeColorResolver.ResolveColor(
-                    gridlineOutline.GetFirstChild<A.SolidFill>(),
-                    colorScheme: null));
+                    PowerPointPackageFixture.ReadNode(gridlineOutline.GetFirstChild<A.SolidFill>()),
+                    colorScheme: default));
 
             Assert.True(chart.TryGetOfficeSnapshot(
                 out OfficeChartSnapshot snapshot));
@@ -570,18 +577,22 @@ namespace OfficeIMO.Tests {
                 Assert.Single(snapshot.Data.Series).Color);
 
             horizontalAxis.AddChild(new C.MajorGridlines(), true);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
             horizontalAxis.GetFirstChild<C.MajorGridlines>()!.Remove();
 
             gridlineOutline.Width = checked((int)global::OfficeIMO.OfficeLength.Points(1D).ToEmus());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot widerGrid));
             Assert.Equal(1D, widerGrid.Style.ValueGridLineWidth);
             gridlineOutline.Width =
                 checked((int)global::OfficeIMO.OfficeLength.Points(0.5D).ToEmus());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             nativeSeries.GetFirstChild<C.ChartShapeProperties>()!
                 .RemoveAllChildren<A.SolidFill>();
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -595,8 +606,8 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.PlotArea plotArea = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.GetFirstChild<C.Chart>()!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plotArea = markup.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
             C.BubbleChart nativeChart =
                 plotArea.GetFirstChild<C.BubbleChart>()!;
@@ -608,12 +619,15 @@ namespace OfficeIMO.Tests {
                 .Single(axis => axis.AxisId!.Val!.Value == axisIds[1]);
 
             horizontal.AxisPosition!.Val = C.AxisPositionValues.Top;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             horizontal.AxisPosition.Val = C.AxisPositionValues.Bottom;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             vertical.AxisPosition!.Val = C.AxisPositionValues.Right;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -627,12 +641,8 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            ChartPart chartPart = presentation.Slides[0].SlidePart
-                .ChartParts.Single();
-            C.PlotArea plotArea = chartPart.ChartSpace!
-                .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
-            C.Chart nativeChart = chartPart.ChartSpace!
-                .GetFirstChild<C.Chart>()!;
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.Chart nativeChart = markup.GetFirstChild<C.Chart>()!;
             C.Title title = nativeChart.GetFirstChild<C.Title>() ??
                 nativeChart.PrependChild(new C.Title());
             C.Layout titleLayout = title.GetFirstChild<C.Layout>() ??
@@ -641,9 +651,11 @@ namespace OfficeIMO.Tests {
                 new C.ManualLayout(
                     new C.LeftMode { Val = C.LayoutModeValues.Factor },
                     new C.Left { Val = 0.2D }));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             titleManualLayout.Remove();
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             chart.SetTitle("Styled title")
@@ -658,7 +670,8 @@ namespace OfficeIMO.Tests {
             chart.ClearTitleTextStyle();
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
-            C.Layout layout = plotArea.GetFirstChild<C.Layout>()!;
+            markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.Layout layout = markup.GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.Layout>()!;
             C.ManualLayout manualLayout = layout.AppendChild(
                 new C.ManualLayout(
                     new C.LayoutTarget {
@@ -668,15 +681,19 @@ namespace OfficeIMO.Tests {
                     new C.TopMode { Val = C.LayoutModeValues.Factor },
                     new C.Left { Val = 0.1D },
                     new C.Top { Val = 0.1D }));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             manualLayout.Remove();
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("112233"));
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
-            chartPart.ChartSpace!.GetFirstChild<C.ShapeProperties>()!.Remove();
+            markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            markup.GetFirstChild<C.ShapeProperties>()!.Remove();
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             chart.SetPlotAreaStyle(
@@ -706,16 +723,17 @@ namespace OfficeIMO.Tests {
                 Width = OfficeLength.Points(300), Height = OfficeLength.Points(200)
             });
 
-            ChartPart[] chartParts = slide.SlidePart.ChartParts.ToArray();
-            C.PlotArea bubblePlot = chartParts[0].ChartSpace!
+            C.ChartSpace[] chartSpaces = slide.Charts.Select(PowerPointPackageFixture.ReadChartSpace).ToArray();
+            C.PlotArea bubblePlot = chartSpaces[0]
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
-            C.PlotArea columnPlot = chartParts[1].ChartSpace!
+            C.PlotArea columnPlot = chartSpaces[1]
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
-            C.PlotArea linePlot = chartParts[2].ChartSpace!
+            C.PlotArea linePlot = chartSpaces[2]
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
             C.StockChart stockChart = bubblePlot.InsertBefore(
                 new C.StockChart(),
                 bubblePlot.GetFirstChild<C.ValueAxis>())!;
+            PowerPointPackageFixture.WriteChartSpace(bubble, chartSpaces[0]);
             Assert.False(bubble.TryGetOfficeSnapshot(out _));
             stockChart.Remove();
 
@@ -726,6 +744,7 @@ namespace OfficeIMO.Tests {
                 linePlot.GetFirstChild<C.LineChart>()!.CloneNode(true),
                 bubblePlot.GetFirstChild<C.ValueAxis>());
 
+            PowerPointPackageFixture.WriteChartSpace(bubble, chartSpaces[0]);
             Assert.False(bubble.TryGetOfficeSnapshot(out _));
         }
 
@@ -858,10 +877,12 @@ namespace OfficeIMO.Tests {
 
             PowerPointChart imported = slide.AddChart(OfficeChartType.Bubble,
                 CreateBubbleData(new[] { 1D }, new[] { 2D }, new[] { 4D }));
-            C.BubbleSize bubbleSize = slide.SlidePart.ChartParts.Single().ChartSpace!
-                .Descendants<C.BubbleSize>().Single();
-            bubbleSize.NumberReference!.NumberingCache!.Elements<C.NumericPoint>()
-                .Single().NumericValue!.Text = "-4";
+            PowerPointPackageFixture.EditChartSpace(imported, space => {
+                C.BubbleSize bubbleSize = space
+                    .Descendants<C.BubbleSize>().Single();
+                bubbleSize.NumberReference!.NumberingCache!.Elements<C.NumericPoint>()
+                    .Single().NumericValue!.Text = "-4";
+            });
             Assert.False(imported.TryGetOfficeSnapshot(out _));
         }
 
@@ -973,11 +994,12 @@ namespace OfficeIMO.Tests {
                     new[] { 1D, 2D, 3D },
                     new[] { 2D, 4D, 6D },
                     new[] { 4D, 9D, 16D }));
-            C.NumberingCache sizeCache = presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.BubbleSize>().Single()
-                .NumberReference!.NumberingCache!;
-            sizeCache.Elements<C.NumericPoint>().Last().Remove();
-            sizeCache.PointCount!.Val = 2U;
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.NumberingCache sizeCache = space.Descendants<C.BubbleSize>().Single()
+                    .NumberReference!.NumberingCache!;
+                sizeCache.Elements<C.NumericPoint>().Last().Remove();
+                sizeCache.PointCount!.Val = 2U;
+            });
 
             Assert.False(chart.TryGetOfficeSnapshot(out _));
         }
@@ -993,10 +1015,11 @@ namespace OfficeIMO.Tests {
                         new[] { 1D },
                         new[] { 2D },
                         new[] { 4D }));
-                C.NumericPoint point = presentation.Slides[0].SlidePart.ChartParts
-                    .Single().ChartSpace!.Descendants<C.BubbleSize>().Single()
-                    .NumberReference!.NumberingCache!.Elements<C.NumericPoint>().Single();
-                point.NumericValue!.Text = malformed;
+                PowerPointPackageFixture.EditChartSpace(chart, space => {
+                    C.NumericPoint point = space.Descendants<C.BubbleSize>().Single()
+                        .NumberReference!.NumberingCache!.Elements<C.NumericPoint>().Single();
+                    point.NumericValue!.Text = malformed;
+                });
 
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
             }
@@ -1012,8 +1035,8 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries nativeSeries = markup
                 .Descendants<C.BubbleChartSeries>().Single();
             nativeSeries.GetFirstChild<C.YValues>()!.NumberReference!
                 .NumberingCache!.Elements<C.NumericPoint>().Single()
@@ -1023,12 +1046,15 @@ namespace OfficeIMO.Tests {
                 nativeSeries.GetFirstChild<C.XValues>())!;
 
             invertIfNegative.Val = true;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             invertIfNegative.Val = null;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             invertIfNegative.Val = false;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -1042,31 +1068,37 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.BubbleChart nativeChart = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.Descendants<C.BubbleChart>().Single();
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChart nativeChart = markup.Descendants<C.BubbleChart>().Single();
             C.BubbleChartSeries nativeSeries =
                 nativeChart.Elements<C.BubbleChartSeries>().Single();
 
             nativeChart.GetFirstChild<C.Bubble3D>()!.Val = true;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             nativeChart.GetFirstChild<C.Bubble3D>()!.Val = false;
             nativeSeries.GetFirstChild<C.Bubble3D>()!.Val = true;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             nativeSeries.GetFirstChild<C.Bubble3D>()!.Val = false;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             nativeSeries.GetFirstChild<C.Bubble3D>()!.Val = null;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             nativeSeries.GetFirstChild<C.Bubble3D>()!.Val = false;
             C.DataPoint point = nativeSeries.PrependChild(new C.DataPoint(
                 new C.Index { Val = 0U },
                 new C.Bubble3D()));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             point.GetFirstChild<C.Bubble3D>()!.Val = false;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -1080,97 +1112,121 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.PlotArea plotArea = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.GetFirstChild<C.Chart>()!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plotArea = markup.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
 
             foreach (C.ValueAxis axis in plotArea.Elements<C.ValueAxis>()) {
                 var logBase = new C.LogBase { Val = 10D };
                 axis.GetFirstChild<C.Scaling>()!.AddChild(logBase, true);
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 logBase.Remove();
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 var minimum = new C.MinAxisValue { Val = 0D };
                 axis.GetFirstChild<C.Scaling>()!.AddChild(minimum, true);
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 minimum.Remove();
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 var maximum = new C.MaxAxisValue { Val = 10D };
                 axis.GetFirstChild<C.Scaling>()!.AddChild(maximum, true);
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 maximum.Remove();
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 C.Orientation orientation =
                     axis.GetFirstChild<C.Scaling>()!
                         .GetFirstChild<C.Orientation>()!;
                 orientation.Val = C.OrientationValues.MaxMin;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 orientation.Val = C.OrientationValues.MinMax;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 C.Delete delete = axis.GetFirstChild<C.Delete>()!;
                 delete.Val = true;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 delete.Val = false;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 var majorUnit = new C.MajorUnit { Val = 2D };
                 axis.AddChild(majorUnit, true);
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 majorUnit.Remove();
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 var minorUnit = new C.MinorUnit { Val = 1D };
                 axis.AddChild(minorUnit, true);
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 minorUnit.Remove();
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 C.Crosses crosses = axis.GetFirstChild<C.Crosses>()!;
                 crosses.Val = C.CrossesValues.Maximum;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 crosses.Val = C.CrossesValues.AutoZero;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 var crossesAt = new C.CrossesAt { Val = 1D };
                 axis.AddChild(crossesAt, true);
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 crossesAt.Remove();
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 C.TickLabelPosition tickLabels =
                     axis.GetFirstChild<C.TickLabelPosition>()!;
                 tickLabels.Val = C.TickLabelPositionValues.None;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 tickLabels.Val = C.TickLabelPositionValues.High;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 tickLabels.Val = null;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 tickLabels.Val = C.TickLabelPositionValues.NextTo;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 axis.AddChild(new C.DisplayUnits(
                     new C.BuiltInUnit {
                         Val = C.BuiltInUnitValues.Millions
                     }), true);
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.False(chart.TryGetOfficeSnapshot(out _));
 
                 axis.GetFirstChild<C.DisplayUnits>()!.Remove();
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 C.NumberingFormat numberingFormat =
@@ -1178,16 +1234,20 @@ namespace OfficeIMO.Tests {
                 string? originalFormat = numberingFormat.FormatCode?.Value;
                 // Spreadsheet formats draw through the cell formatter; an invalid code draws as General.
                 numberingFormat.FormatCode = "0.0\"x";
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot invalidFormat));
                 Assert.DoesNotContain("0.0\"x", new[] { invalidFormat.Layout.HorizontalAxisNumberFormat, invalidFormat.Layout.VerticalAxisNumberFormat });
 
                 numberingFormat.FormatCode = "0.00E+00";
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 numberingFormat.FormatCode = "\"E+00\"0.0x";
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
 
                 numberingFormat.FormatCode = originalFormat;
+                PowerPointPackageFixture.WriteChartSpace(chart, markup);
                 Assert.True(chart.TryGetOfficeSnapshot(out _));
             }
         }
@@ -1202,8 +1262,8 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.PlotArea plotArea = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.GetFirstChild<C.Chart>()!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plotArea = markup.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
             C.BubbleChart original = plotArea.GetFirstChild<C.BubbleChart>()!;
             C.BubbleChart secondary =
@@ -1213,8 +1273,10 @@ namespace OfficeIMO.Tests {
                 C.SizeRepresentsValues.Area;
             plotArea.InsertAfter(secondary, original);
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.SetBubbleSizing(180U, OfficeChartBubbleSizeMode.Width);
 
+            plotArea = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<C.Chart>()!.PlotArea!;
             Assert.Equal(2, plotArea.Elements<C.BubbleChart>().Count());
             Assert.All(plotArea.Elements<C.BubbleChart>(), bubble => {
                 Assert.Equal(180U,
@@ -1235,20 +1297,22 @@ namespace OfficeIMO.Tests {
                     new[] { 2D },
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
-            C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries nativeSeries = markup
                 .Descendants<C.BubbleChartSeries>().Single();
             C.ChartShapeProperties seriesProperties =
                 nativeSeries.GetFirstChild<C.ChartShapeProperties>() ??
                 nativeSeries.AppendChild(new C.ChartShapeProperties());
             seriesProperties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>();
             seriesProperties.PrependChild(new DocumentFormat.OpenXml.Drawing.NoFill());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out var noSeriesFill));
             Assert.True(noSeriesFill.Data.Series[0].SeriesStyle!.NoFill);
 
             seriesProperties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.NoFill>();
             seriesProperties.PrependChild(
                 new DocumentFormat.OpenXml.Drawing.GradientFill());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             seriesProperties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.GradientFill>();
@@ -1260,6 +1324,7 @@ namespace OfficeIMO.Tests {
                 new C.Index { Val = 0U },
                 new C.ChartShapeProperties(
                     new DocumentFormat.OpenXml.Drawing.NoFill())));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot noFillSnapshot));
             Assert.True(noFillSnapshot.Data.Series[0].PointStyles![0]!.NoFill);
 
@@ -1267,6 +1332,7 @@ namespace OfficeIMO.Tests {
                 point.GetFirstChild<C.ChartShapeProperties>()!;
             pointProperties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.NoFill>();
             pointProperties.Append(new DocumentFormat.OpenXml.Drawing.PatternFill());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             pointProperties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.PatternFill>();
@@ -1275,6 +1341,7 @@ namespace OfficeIMO.Tests {
                     new DocumentFormat.OpenXml.Drawing.RgbColorModelHex {
                         Val = "445566"
                     })));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot outlineSnapshot));
             Assert.Equal(OfficeColor.Parse("#445566"), outlineSnapshot.Data.Series[0].PointStyles![0]!.OutlineColor);
         }
@@ -1290,28 +1357,32 @@ namespace OfficeIMO.Tests {
                     new[] { 2D },
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
-            C.ChartShapeProperties properties = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.ChartShapeProperties properties = markup
                 .Descendants<C.BubbleChartSeries>().Single()
                 .GetFirstChild<C.ChartShapeProperties>()!;
             properties.RemoveAllChildren<A.SolidFill>();
             properties.PrependChild(new A.BlipFill());
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.SetSeriesFillColor(0, OfficeColor.Parse("445566"));
 
+            markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            properties = markup.Descendants<C.BubbleChartSeries>().Single().GetFirstChild<C.ChartShapeProperties>()!;
             Assert.Null(properties.GetFirstChild<A.BlipFill>());
             Assert.Equal("445566", properties.GetFirstChild<A.SolidFill>()!
                 .RgbColorModelHex!.Val!.Value);
 
             properties.RemoveAllChildren<A.SolidFill>();
             properties.PrependChild(new A.GroupFill());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.SetSeriesFillColor(0, OfficeColor.Parse("778899"));
 
+            properties = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.BubbleChartSeries>().Single().GetFirstChild<C.ChartShapeProperties>()!;
             Assert.Null(properties.GetFirstChild<A.GroupFill>());
             Assert.Equal("778899", properties.GetFirstChild<A.SolidFill>()!
                 .RgbColorModelHex!.Val!.Value);
-            Assert.Empty(new OpenXmlValidator().Validate(
-                presentation.Slides[0].SlidePart.ChartParts.Single()));
+            Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
         }
 
         [Fact]
@@ -1325,8 +1396,8 @@ namespace OfficeIMO.Tests {
                     new[] { 2D },
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
-            C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries nativeSeries = markup
                 .Descendants<C.BubbleChartSeries>().Single();
             C.ChartShapeProperties properties =
                 nativeSeries.GetFirstChild<C.ChartShapeProperties>() ??
@@ -1337,31 +1408,37 @@ namespace OfficeIMO.Tests {
             outline.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>();
             outline.Append(new DocumentFormat.OpenXml.Drawing.GradientFill());
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             outline.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.GradientFill>();
             outline.Append(new DocumentFormat.OpenXml.Drawing.PresetDash {
                 Val = DocumentFormat.OpenXml.Drawing.PresetLineDashValues.Dash
             });
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             outline.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.PresetDash>();
             outline.Append(new DocumentFormat.OpenXml.Drawing.CustomDash());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             outline.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.CustomDash>();
             outline.CompoundLineType =
                 DocumentFormat.OpenXml.Drawing.CompoundLineValues.Double;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             outline.CompoundLineType =
                 DocumentFormat.OpenXml.Drawing.CompoundLineValues.Single;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             outline.PrependChild(new DocumentFormat.OpenXml.Drawing.SolidFill(
                 new DocumentFormat.OpenXml.Drawing.RgbColorModelHex {
                     Val = "445566"
                 }));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -1375,8 +1452,8 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.Descendants<C.BubbleChartSeries>().Single();
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries nativeSeries = markup.Descendants<C.BubbleChartSeries>().Single();
             C.ChartShapeProperties properties =
                 nativeSeries.GetFirstChild<C.ChartShapeProperties>() ??
                 nativeSeries.InsertAfter(
@@ -1387,8 +1464,11 @@ namespace OfficeIMO.Tests {
             outline.RemoveAllChildren<A.SolidFill>();
             outline.Append(new A.GradientFill());
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.SetSeriesLineColor(0, OfficeColor.Parse("445566"), width: OfficeLength.Points(1.25D));
 
+            markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            outline = markup.Descendants<C.BubbleChartSeries>().Single().GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!;
             Assert.Null(outline.GetFirstChild<A.GradientFill>());
             Assert.Equal("445566",
                 outline.GetFirstChild<A.SolidFill>()!
@@ -1396,8 +1476,11 @@ namespace OfficeIMO.Tests {
 
             outline.RemoveAllChildren<A.SolidFill>();
             outline.Append(new A.PatternFill());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.SetSeriesLineColor(0, OfficeColor.Parse("778899"), width: OfficeLength.Points(1.5D));
 
+            markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            outline = markup.Descendants<C.BubbleChartSeries>().Single().GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!;
             Assert.Null(outline.GetFirstChild<A.PatternFill>());
             Assert.Equal("778899",
                 outline.GetFirstChild<A.SolidFill>()!
@@ -1406,16 +1489,18 @@ namespace OfficeIMO.Tests {
             outline.Append(new A.PresetDash {
                 Val = A.PresetLineDashValues.Dash
             });
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.SetSeriesLineColor(
                 0, OfficeColor.Parse("AABBCC"), width: OfficeLength.Points(2D));
 
+            markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            outline = markup.Descendants<C.BubbleChartSeries>().Single().GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!;
             List<OpenXmlElement> outlineChildren =
                 outline.ChildElements.ToList();
             Assert.True(
                 outlineChildren.FindIndex(child => child is A.SolidFill) <
                 outlineChildren.FindIndex(child => child is A.PresetDash));
-            Assert.Empty(new OpenXmlValidator().Validate(
-                presentation.Slides[0].SlidePart.ChartParts.Single()));
+            Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
         }
 
         [Fact]
@@ -1452,8 +1537,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(
                 OfficeChartStyle.Default.GetSeriesColor(1),
                 snapshot.Data.Series[1].Color);
-            Assert.Empty(new OpenXmlValidator().Validate(
-                presentation.Slides[0].SlidePart.ChartParts.Single()));
+            Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
         }
 
         [Fact]
@@ -1466,17 +1550,20 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.VaryColors varyColors = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.Descendants<C.BubbleChart>().Single()
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.VaryColors varyColors = markup.Descendants<C.BubbleChart>().Single()
                 .GetFirstChild<C.VaryColors>()!;
 
             varyColors.Val = true;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             varyColors.Val = null;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             varyColors.Val = false;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -1493,15 +1580,15 @@ namespace OfficeIMO.Tests {
 
             chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear);
 
-            Assert.NotNull(presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.Trendline>().Single());
+            Assert.NotNull(PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.Trendline>().Single());
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
-            C.BubbleChartSeries series = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries series = markup
                 .Descendants<C.BubbleChartSeries>().Single();
             series.RemoveAllChildren<C.Trendline>();
             series.Append(new C.ErrorBars());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -1522,8 +1609,7 @@ namespace OfficeIMO.Tests {
                 new[] { 5D, 10D },
                 new[] { 16D, 25D }));
 
-            Assert.Single(presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.Trendline>());
+            Assert.Single(PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.Trendline>());
             chart.ClearSeriesTrendline(0);
             Assert.True(chart.TryGetOfficeSnapshot(
                 out OfficeChartSnapshot snapshot));
@@ -1546,8 +1632,8 @@ namespace OfficeIMO.Tests {
             PowerPointChart chart = presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble, initial);
             chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear);
-            C.BubbleChartSeries[] nativeSeries = presentation.Slides[0]
-                .SlidePart.ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries[] nativeSeries = markup
                 .Descendants<C.BubbleChartSeries>().ToArray();
             nativeSeries[0].Index!.Val = 5U;
             nativeSeries[0].Order!.Val = 5U;
@@ -1560,10 +1646,10 @@ namespace OfficeIMO.Tests {
                     "Second", new[] { 7D }, new[] { 8D }, new[] { 25D })
             });
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.UpdateData(updated);
 
-            nativeSeries = presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.BubbleChartSeries>().ToArray();
+            nativeSeries = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.BubbleChartSeries>().ToArray();
             Assert.NotNull(nativeSeries[0].GetFirstChild<C.Trendline>());
             Assert.Null(nativeSeries[1].GetFirstChild<C.Trendline>());
             Assert.Equal(0U, nativeSeries[0].Index!.Val!.Value);
@@ -1584,8 +1670,8 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.PlotArea plotArea = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.GetFirstChild<C.Chart>()!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.PlotArea plotArea = markup.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
             C.BubbleChart nativeChart =
                 plotArea.GetFirstChild<C.BubbleChart>()!;
@@ -1600,13 +1686,13 @@ namespace OfficeIMO.Tests {
             yAxis.Remove();
             plotArea.InsertBefore(yAxis, xAxis);
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.UpdateData(CreateBubbleData(
                 new[] { 3D },
                 new[] { 5D },
                 new[] { 16D }));
 
-            plotArea = presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.GetFirstChild<C.Chart>()!
+            plotArea = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.PlotArea>()!;
             nativeChart = plotArea.GetFirstChild<C.BubbleChart>()!;
             referencedIds = nativeChart.Elements<C.AxisId>()
@@ -1634,27 +1720,26 @@ namespace OfficeIMO.Tests {
                     new[] { 2D },
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
-            C.ChartShapeProperties properties = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.ChartShapeProperties properties = markup
                 .Descendants<C.BubbleChartSeries>().Single()
                 .GetFirstChild<C.ChartShapeProperties>()!;
             properties.RemoveAllChildren<A.SolidFill>();
             properties.PrependChild(new A.GradientFill());
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.UpdateData(CreateBubbleData(
                 new[] { 3D },
                 new[] { 5D },
                 new[] { 16D },
                 seriesColor: OfficeColor.Parse("#445566")));
 
-            properties = presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+            properties = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.BubbleChartSeries>().Single()
                 .GetFirstChild<C.ChartShapeProperties>()!;
             Assert.Null(properties.GetFirstChild<A.GradientFill>());
             Assert.Equal("445566", properties.GetFirstChild<A.SolidFill>()!
                 .RgbColorModelHex!.Val!.Value);
-            Assert.Empty(new OpenXmlValidator().Validate(
-                presentation.Slides[0].SlidePart.ChartParts.Single()));
+            Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
         }
 
         [Fact]
@@ -1668,13 +1753,14 @@ namespace OfficeIMO.Tests {
                     new[] { 2D },
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
-            A.Outline outline = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            A.Outline outline = markup.Descendants<C.BubbleChartSeries>().Single()
                 .GetFirstChild<C.ChartShapeProperties>()!
                 .GetFirstChild<A.Outline>()!;
             outline.RemoveAllChildren<A.SolidFill>();
             outline.Append(new A.GradientFill());
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.UpdateData(CreateBubbleData(
                 new[] { 3D },
                 new[] { 5D },
@@ -1683,8 +1769,8 @@ namespace OfficeIMO.Tests {
                 markerOutlineColor: OfficeColor.Parse("#778899"),
                 markerOutlineWidth: 1.5D));
 
-            outline = presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+            markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            outline = markup.Descendants<C.BubbleChartSeries>().Single()
                 .GetFirstChild<C.ChartShapeProperties>()!
                 .GetFirstChild<A.Outline>()!;
             Assert.Null(outline.GetFirstChild<A.GradientFill>());
@@ -1693,6 +1779,7 @@ namespace OfficeIMO.Tests {
 
             outline.RemoveAllChildren<A.SolidFill>();
             outline.Append(new A.GroupFill());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.UpdateData(CreateBubbleData(
                 new[] { 7D },
                 new[] { 11D },
@@ -1700,14 +1787,12 @@ namespace OfficeIMO.Tests {
                 seriesColor: OfficeColor.Parse("#445566"),
                 showMarkerOutline: false));
 
-            outline = presentation.Slides[0].SlidePart.ChartParts.Single()
-                .ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+            outline = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.BubbleChartSeries>().Single()
                 .GetFirstChild<C.ChartShapeProperties>()!
                 .GetFirstChild<A.Outline>()!;
             Assert.Null(outline.GetFirstChild<A.GroupFill>());
             Assert.NotNull(outline.GetFirstChild<A.NoFill>());
-            Assert.Empty(new OpenXmlValidator().Validate(
-                presentation.Slides[0].SlidePart.ChartParts.Single()));
+            Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
         }
 
         [Fact]
@@ -1728,16 +1813,14 @@ namespace OfficeIMO.Tests {
                 new[] { 16D },
                 markerOutlineWidth: 2.5D));
 
-            A.Outline outline = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+            A.Outline outline = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.BubbleChartSeries>().Single()
                 .GetFirstChild<C.ChartShapeProperties>()!
                 .GetFirstChild<A.Outline>()!;
             Assert.Equal("112233", outline.GetFirstChild<A.SolidFill>()!
                 .RgbColorModelHex!.Val!.Value);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(2.5D).ToEmus(),
                 outline.Width!.Value);
-            Assert.Empty(new OpenXmlValidator().Validate(
-                presentation.Slides[0].SlidePart.ChartParts.Single()));
+            Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
         }
 
         [Fact]
@@ -1750,8 +1833,8 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }));
-            C.BubbleChartSeries nativeSeries = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries nativeSeries = markup
                 .Descendants<C.BubbleChartSeries>().Single();
             var nativePoint = new C.DataPoint(
                 new C.Index { Val = 0U },
@@ -1765,6 +1848,7 @@ namespace OfficeIMO.Tests {
                     }));
             nativeSeries.AddChild(nativePoint, true);
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             chart.UpdateData(CreateBubbleData(
                 new[] { 3D },
                 new[] { 5D },
@@ -1773,8 +1857,7 @@ namespace OfficeIMO.Tests {
                     OfficeColor.Parse("#445566")
                 }));
 
-            C.DataPoint point = presentation.Slides[0].SlidePart.ChartParts
-                .Single().ChartSpace!.Descendants<C.BubbleChartSeries>().Single()
+            C.DataPoint point = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.BubbleChartSeries>().Single()
                 .Elements<C.DataPoint>().Single();
             C.ChartShapeProperties properties =
                 point.GetFirstChild<C.ChartShapeProperties>()!;
@@ -1785,8 +1868,7 @@ namespace OfficeIMO.Tests {
                 .RgbColorModelHex!.Val!.Value);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.25D).ToEmus(),
                 outline.Width!.Value);
-            List<ValidationErrorInfo> validation = new OpenXmlValidator()
-                .Validate(presentation.Slides[0].SlidePart.ChartParts.Single())
+            List<ValidationErrorInfo> validation = PowerPointPackageFixture.ValidateChart(chart)
                 .ToList();
             Assert.True(validation.Count == 0, string.Join(
                 Environment.NewLine, validation.Select(error =>
@@ -1807,8 +1889,8 @@ namespace OfficeIMO.Tests {
                     new[] { 2D },
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
-            C.BubbleChartSeries series = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChartSeries series = markup
                 .Descendants<C.BubbleChartSeries>().Single();
             C.ChartShapeProperties seriesProperties =
                 series.GetFirstChild<C.ChartShapeProperties>()!;
@@ -1826,6 +1908,7 @@ namespace OfficeIMO.Tests {
                     new A.SolidFill(
                         new A.SchemeColor { Val = A.SchemeColorValues.Accent4 }))));
 
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
             OfficeSeries bubble = Assert.Single(snapshot.Data.Series);
             Assert.Equal(OfficeColor.Parse("#2468AC"), bubble.Color);
@@ -1838,6 +1921,7 @@ namespace OfficeIMO.Tests {
 
             seriesProperties.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val =
                 A.SchemeColorValues.PhColor;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
         }
 
@@ -1853,17 +1937,20 @@ namespace OfficeIMO.Tests {
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
             chart.SetDataLabels(showValue: false);
-            C.BubbleChart nativeChart = presentation.Slides[0].SlidePart
-                .ChartParts.Single().ChartSpace!.Descendants<C.BubbleChart>().Single();
+            C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+            C.BubbleChart nativeChart = markup.Descendants<C.BubbleChart>().Single();
             C.DataLabels labels = nativeChart.GetFirstChild<C.DataLabels>()!;
             labels.GetFirstChild<C.ShowValue>()!.Val = true;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             labels.GetFirstChild<C.ShowValue>()!.Val = false;
             labels.GetFirstChild<C.ShowBubbleSize>()!.Val = true;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             labels.GetFirstChild<C.ShowBubbleSize>()!.Val = false;
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             var customLabel = new C.DataLabel(
@@ -1877,10 +1964,12 @@ namespace OfficeIMO.Tests {
                                 new A.RunProperties { Language = "en-US" },
                                 new A.Text { Text = "Custom" })))));
             labels.PrependChild(customLabel);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             customLabel.InsertAfter(new C.Delete(),
                 customLabel.GetFirstChild<C.Index>());
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
             C.BubbleChartSeries series =
@@ -1891,6 +1980,7 @@ namespace OfficeIMO.Tests {
                 new A.Glow(new A.RgbColorModelHex { Val = "445566" }) {
                     Radius = 12700L
                 }));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             properties.RemoveAllChildren<A.EffectList>();
@@ -1898,6 +1988,7 @@ namespace OfficeIMO.Tests {
                 "a", "scene3d",
                 "http://schemas.openxmlformats.org/drawingml/2006/main");
             properties.Append(scene3D);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             scene3D.Remove();
@@ -1907,6 +1998,7 @@ namespace OfficeIMO.Tests {
             series.PrependChild(new C.DataPoint(
                 new C.Index { Val = 0U },
                 new C.ChartShapeProperties(shape3D)));
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
         }
 

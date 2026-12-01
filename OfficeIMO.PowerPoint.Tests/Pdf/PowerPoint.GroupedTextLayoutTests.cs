@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
@@ -75,11 +76,12 @@ public sealed class PowerPointGroupedTextLayoutTests {
         box.Paragraphs[0].Runs[0].Underline = true;
         var group = slide.GroupShapes(new PowerPointShape[] { box, slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
         if (nested) group = slide.GroupShapes(new PowerPointShape[] { group, slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(130), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
-        var xmlGroup = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.GroupShape>().Single();
-        var transform = xmlGroup.GroupShapeProperties!.TransformGroup!;
-        transform.Extents!.Cx = (long)Math.Round(transform.ChildExtents!.Cx!.Value * scaleX);
-        transform.Extents.Cy = (long)Math.Round(transform.ChildExtents.Cy!.Value * scaleY);
+        var transform = group.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").Child(OfficeXmlNamespaces.DrawingML, "xfrm");
+        var extents = transform.Child(OfficeXmlNamespaces.DrawingML, "ext");
+        var childExtents = transform.Child(OfficeXmlNamespaces.DrawingML, "chExt");
+        extents.SetInt64Attribute("cx", (long)Math.Round(childExtents.Int64Attribute("cx")!.Value * scaleX));
+        extents.SetInt64Attribute("cy", (long)Math.Round(childExtents.Int64Attribute("cy")!.Value * scaleY));
+        slide.PartRef.MarkEdited();
         var imageOptions = new PowerPointImageExportOptions();
         imageOptions.UseRenderingProfile(profile);
         byte[] svg = slide.ToImage(OfficeImageExportFormat.Svg, imageOptions).Bytes;
@@ -117,15 +119,15 @@ public sealed class PowerPointGroupedTextLayoutTests {
         box.FontFamily = "Fixture";
         box.FontSize = global::OfficeIMO.OfficeLength.Points(14);
         box.Paragraphs[0].Runs[0].SetHyperlink("https://officeimo.net/group");
-        slide.GroupShapes(new PowerPointShape[] { box, slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
+        var group = slide.GroupShapes(new PowerPointShape[] { box, slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
         var options = new PowerPointPdfExportOptions().UseRenderingProfile(profile);
         using var before = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var original = before.GetPage(1).Letters[0];
-        var transform = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!
-            .Elements<DocumentFormat.OpenXml.Presentation.GroupShape>().Single().GroupShapeProperties!.TransformGroup!;
-        transform.Rotation = (int)(rotation * 60000D);
-        transform.HorizontalFlip = horizontalFlip;
-        transform.VerticalFlip = verticalFlip;
+        var transform = group.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").Child(OfficeXmlNamespaces.DrawingML, "xfrm");
+        transform.SetInt32Attribute("rot", (int)(rotation * 60000D));
+        transform.SetBooleanAttribute("flipH", horizontalFlip);
+        transform.SetBooleanAttribute("flipV", verticalFlip);
+        slide.PartRef.MarkEdited();
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using var after = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var letters = after.GetPage(1).Letters;

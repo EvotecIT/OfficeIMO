@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             byte[] binary;
             using (PowerPointDocument created = PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("VBA");
-                SetVbaProject(created, projectBytes);
+                created.SetVbaProject(projectBytes);
 
                 LegacyPptWritePreflightReport preflight = created.AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -45,8 +45,8 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(binary);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
             Assert.Equal(PresentationDocumentType.MacroEnabledPresentation,
-                projected.OpenXmlDocument.DocumentType);
-            Assert.Equal(projectBytes, ReadVbaProject(projected));
+                PowerPointPackageFixture.DocumentType(projected));
+            Assert.Equal(projectBytes, projected.GetVbaProjectBytes());
             Assert.Empty(projected.ValidateDocument());
             LegacyPptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Macro source");
-                SetVbaProject(created, projectBytes);
+                created.SetVbaProject(projectBytes);
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
                     document.DocumentType);
                 Assert.Null(document.PresentationPart!.VbaProjectPart);
             }
-            Assert.Equal(projectBytes, ReadVbaProject(imported));
+            Assert.Equal(projectBytes, imported.GetVbaProjectBytes());
             byte[] binaryAfterPptxExport = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeConversionLossPolicy.Allow
                 });
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Macro source");
-                SetVbaProject(created, projectBytes);
+                created.SetVbaProject(projectBytes);
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
             await imported.SaveAsync(asyncDestination);
             AssertMacroFreeBytes(asyncDestination.ToArray());
 
-            Assert.Equal(projectBytes, ReadVbaProject(imported));
+            Assert.Equal(projectBytes, imported.GetVbaProjectBytes());
         }
 
         [Fact]
@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument created =
                        PowerPointDocument.Create()) {
                     created.AddSlide().AddTitle("PPTM source");
-                    SetVbaProject(created, projectBytes);
+                    created.SetVbaProject(projectBytes);
                     created.SaveCopy(sourcePath);
                     created.SaveEncrypted(encryptedPath,
                         "OfficeIMO-pptm-pass");
@@ -144,13 +144,13 @@ namespace OfficeIMO.Tests {
                            "OfficeIMO-pptm-pass")) {
                     Assert.Equal(
                         PresentationDocumentType.MacroEnabledPresentation,
-                        encrypted.OpenXmlDocument.DocumentType);
-                    Assert.Equal(projectBytes, ReadVbaProject(encrypted));
+                        PowerPointPackageFixture.DocumentType(encrypted));
+                    Assert.Equal(projectBytes, encrypted.GetVbaProjectBytes());
                 }
 
                 using (PowerPointDocument loaded =
                        PowerPointDocument.Load(sourcePath)) {
-                    Assert.Equal(projectBytes, ReadVbaProject(loaded));
+                    Assert.Equal(projectBytes, loaded.GetVbaProjectBytes());
                     loaded.Slides[0].TextBoxes.Single().Text =
                         "PPTM saved";
                     loaded.Save();
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument created = PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Replace VBA");
-                SetVbaProject(created, originalProject);
+                created.SetVbaProject(originalProject);
                 sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument source = LegacyPptDocument.Load(sourceBytes);
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
             using (var sourceStream = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported = PowerPointDocument.Load(
                        sourceStream)) {
-                SetVbaProject(imported, replacementProject);
+                imported.SetVbaProject(replacementProject);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -205,9 +205,7 @@ namespace OfficeIMO.Tests {
             using (var replacedStream = new MemoryStream(replacedBytes))
             using (PowerPointDocument imported = PowerPointDocument.Load(
                        replacedStream)) {
-                PresentationPart presentationPart = imported.OpenXmlDocument
-                    .PresentationPart!;
-                presentationPart.DeletePart(presentationPart.VbaProjectPart!);
+                Assert.True(imported.RemoveVbaProject());
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -233,7 +231,7 @@ namespace OfficeIMO.Tests {
             byte[] savedBytes;
             using (var input = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                SetVbaProject(imported, projectBytes);
+                imported.SetVbaProject(projectBytes);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -268,7 +266,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 source.AddSlide().AddTextBox("Bounded VBA import");
-                SetVbaProject(source, projectBytes);
+                source.SetVbaProject(projectBytes);
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -313,7 +311,7 @@ namespace OfficeIMO.Tests {
             byte[] uncompressedBytes;
             using (PowerPointDocument created = PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Compressed VBA");
-                SetVbaProject(created, projectBytes);
+                created.SetVbaProject(projectBytes);
                 uncompressedBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             byte[] sourceBytes = ConvertVbaStorageToCompressed(
@@ -329,7 +327,7 @@ namespace OfficeIMO.Tests {
             byte[] savedBytes;
             using (var input = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                Assert.Equal(projectBytes, ReadVbaProject(imported));
+                Assert.Equal(projectBytes, imported.GetVbaProjectBytes());
                 LegacyPptWritePreflightReport exactPreflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(exactPreflight.CanWrite);
@@ -405,26 +403,6 @@ namespace OfficeIMO.Tests {
                 invalidProjectId, out _));
             Assert.False(LegacyPptVbaProjectCodec.IsValidProject(
                 corruptModule, out _));
-        }
-
-        private static void SetVbaProject(PowerPointDocument presentation,
-            byte[] bytes) {
-            PresentationPart presentationPart = presentation.OpenXmlDocument
-                .PresentationPart!;
-            VbaProjectPart part = presentationPart.VbaProjectPart
-                ?? presentationPart.AddNewPart<VbaProjectPart>();
-            using var source = new MemoryStream(bytes, writable: false);
-            part.FeedData(source);
-        }
-
-        private static byte[] ReadVbaProject(
-            PowerPointDocument presentation) {
-            using Stream stream = presentation.OpenXmlDocument
-                .PresentationPart!.VbaProjectPart!.GetStream(
-                    FileMode.Open, FileAccess.Read);
-            using var output = new MemoryStream();
-            stream.CopyTo(output);
-            return output.ToArray();
         }
 
         private static void AssertMacroEnabledPackage(string path,

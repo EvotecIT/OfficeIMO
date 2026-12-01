@@ -37,7 +37,7 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointLayoutRect? MasterTitle { get; private set; }
 
         private PowerPointLayoutGrid? TemplateGrid(PowerPointDocument document) {
-            PowerPointPartRef master = document.LayoutPresentationPartRef.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
+            PowerPointPartRef master = document.PresentationPartRef.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
             if (master.IsNone) return null;
             PowerPointPartRef[] layouts = master.RelatedParts(PowerPointPartRef.SlideLayoutRelationshipType).ToArray();
             PowerPointPartRef layout = layouts.FirstOrDefault(l => l.Root.Attribute("type") == "obj");

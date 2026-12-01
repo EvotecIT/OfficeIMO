@@ -1,31 +1,36 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
-using Dgm = DocumentFormat.OpenXml.Drawing.Diagrams;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        internal static Dgm.LayoutDefinition CreateSmartArtLayoutDefinition(
+        private static readonly XNamespace SmartArtDiagram = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+        private static readonly XNamespace DiagramRelationships =
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+        private static XElement DiagramElement(string name, params object[] content) => new(SmartArtDiagram + name, content);
+
+        internal static string CanonicalSmartArtLayoutMarkup(PowerPointSmartArtType type, int nodeCount, double aspectRatio) =>
+            CreateSmartArtLayoutDefinition(type, nodeCount, aspectRatio).ToString(SaveOptions.DisableFormatting);
+
+        private static XElement CreateSmartArtLayoutDefinition(
             PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
-            Dgm.LayoutDefinition layout = new() {
-                UniqueId = GetSmartArtLayoutId(type)
-            };
-            layout.AddNamespaceDeclaration("dgm",
-                "http://schemas.openxmlformats.org/drawingml/2006/diagram");
-            layout.AddNamespaceDeclaration("a",
-                "http://schemas.openxmlformats.org/drawingml/2006/main");
-            layout.Append(new Dgm.Title { Val = string.Empty });
-            layout.Append(new Dgm.Description { Val = string.Empty });
-            layout.Append(new Dgm.CategoryList(new Dgm.Category {
-                Type = GetSmartArtCategory(type),
-                Priority = 400U
-            }));
-            layout.Append(CreateSmartArtRootLayoutNode(type, nodeCount,
+            XElement layout = DiagramElement("layoutDef",
+                new XAttribute(XNamespace.Xmlns + "r", DiagramRelationships),
+                new XAttribute(XNamespace.Xmlns + "dgm", SmartArtDiagram),
+                new XAttribute(XNamespace.Xmlns + "a", "http://schemas.openxmlformats.org/drawingml/2006/main"),
+                new XAttribute("uniqueId", GetSmartArtLayoutId(type)));
+            layout.Add(DiagramElement("title", new XAttribute("val", string.Empty)));
+            layout.Add(DiagramElement("desc", new XAttribute("val", string.Empty)));
+            layout.Add(DiagramElement("catLst", DiagramElement("cat",
+                new XAttribute("type", GetSmartArtCategory(type)),
+                new XAttribute("pri", 400U))));
+            layout.Add(CreateSmartArtRootLayoutNode(type, nodeCount,
                 aspectRatio));
             return layout;
         }
 
-        private static Dgm.LayoutNode CreateSmartArtRootLayoutNode(
+        private static XElement CreateSmartArtRootLayoutNode(
             PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
             switch (type) {
                 case PowerPointSmartArtType.BasicProcess:
@@ -48,28 +53,28 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static Dgm.LayoutNode CreateLinearSmartArtLayout() {
-            Dgm.LayoutNode root = CreateSmartArtCanvas("process",
-                CreateAlgorithm(Dgm.AlgorithmValues.Linear,
-                    (Dgm.ParameterIdValues.LinearDirection, "fromL")));
-            root.Append(CreateRootNodeConstraints("node", heightToWidth: 0.6D,
+        private static XElement CreateLinearSmartArtLayout() {
+            XElement root = CreateSmartArtCanvas("process",
+                CreateAlgorithm("lin",
+                    ("linDir", "fromL")));
+            root.Add(CreateRootNodeConstraints("node", heightToWidth: 0.6D,
                 fontSize: 50D));
-            root.Append(new Dgm.RuleList());
-            Dgm.ForEach nodes = CreateNodeIterator("processNodes",
+            root.Add(DiagramElement("ruleLst"));
+            XElement nodes = CreateNodeIterator("processNodes",
                 CreateTextLayoutNode("node", "roundRect", square: false));
-            nodes.Append(CreateSiblingSpacerIterator("processSpacing"));
-            root.Append(nodes);
+            nodes.Add(CreateSiblingSpacerIterator("processSpacing"));
+            root.Add(nodes);
             return root;
         }
 
-        private static Dgm.LayoutNode CreateListSmartArtLayout(int nodeCount,
+        private static XElement CreateListSmartArtLayout(int nodeCount,
             double aspectRatio) {
-            Dgm.LayoutNode root = CreateSmartArtCanvas("list",
-                CreateAlgorithm(Dgm.AlgorithmValues.Composite,
-                    (Dgm.ParameterIdValues.AspectRatio,
+            XElement root = CreateSmartArtCanvas("list",
+                CreateAlgorithm("composite",
+                    ("ar",
                         OfficeIMO.Core.Internal.OfficeRoundTripText.Format(aspectRatio,
                             CultureInfo.InvariantCulture))));
-            Dgm.Constraints constraints = new();
+            XElement constraints = DiagramElement("constrLst");
             int count = Math.Max(1, nodeCount);
             double nodeHeight = 0.68D / count;
             for (int index = 0; index < count; index++) {
@@ -78,27 +83,26 @@ namespace OfficeIMO.PowerPoint {
                     width: 0.94D, height: nodeHeight,
                     centerX: 0.5D, centerY: (index + 0.5D) / count);
             }
-            constraints.Append(new Dgm.Constraint {
-                Type = Dgm.ConstraintValues.PrimaryFontSize,
-                For = Dgm.ConstraintRelationshipValues.Descendant,
-                PointType = Dgm.ElementValues.Node,
-                Operator = Dgm.BoolOperatorValues.Equal,
-                Val = 42D
-            });
-            root.Append(constraints);
-            root.Append(new Dgm.RuleList());
+            constraints.Add(DiagramElement("constr",
+                new XAttribute("type", "primFontSz"),
+                new XAttribute("for", "des"),
+                new XAttribute("ptType", "node"),
+                new XAttribute("op", "equ"),
+                new XAttribute("val", 42D)));
+            root.Add(constraints);
+            root.Add(DiagramElement("ruleLst"));
             for (int index = 1; index <= count; index++) {
-                root.Append(CreateIndexedTextLayoutNode($"listNode{index}",
+                root.Add(CreateIndexedTextLayoutNode($"listNode{index}",
                     "rect", (uint)index, square: false));
             }
             return root;
         }
 
-        private static Dgm.LayoutNode CreateMatrixSmartArtLayout(int nodeCount) {
-            Dgm.LayoutNode root = CreateSmartArtCanvas("matrix",
-                CreateAlgorithm(Dgm.AlgorithmValues.Composite,
-                    (Dgm.ParameterIdValues.AspectRatio, "1")));
-            Dgm.Constraints constraints = new();
+        private static XElement CreateMatrixSmartArtLayout(int nodeCount) {
+            XElement root = CreateSmartArtCanvas("matrix",
+                CreateAlgorithm("composite",
+                    ("ar", "1")));
+            XElement constraints = DiagramElement("constrLst");
             int count = Math.Max(1, nodeCount);
             int columns = (int)Math.Ceiling(Math.Sqrt(count));
             int rows = (int)Math.Ceiling(count / (double)columns);
@@ -111,41 +115,40 @@ namespace OfficeIMO.PowerPoint {
                     centerX: (column + 0.5D) / columns,
                     centerY: (row + 0.5D) / rows);
             }
-            constraints.Append(new Dgm.Constraint {
-                Type = Dgm.ConstraintValues.PrimaryFontSize,
-                For = Dgm.ConstraintRelationshipValues.Descendant,
-                PointType = Dgm.ElementValues.Node,
-                Operator = Dgm.BoolOperatorValues.Equal,
-                Val = 65D
-            });
-            root.Append(constraints);
-            root.Append(new Dgm.RuleList());
+            constraints.Add(DiagramElement("constr",
+                new XAttribute("type", "primFontSz"),
+                new XAttribute("for", "des"),
+                new XAttribute("ptType", "node"),
+                new XAttribute("op", "equ"),
+                new XAttribute("val", 65D)));
+            root.Add(constraints);
+            root.Add(DiagramElement("ruleLst"));
             for (int index = 1; index <= count; index++) {
-                root.Append(CreateIndexedTextLayoutNode($"matrixNode{index}",
+                root.Add(CreateIndexedTextLayoutNode($"matrixNode{index}",
                     "roundRect", (uint)index));
             }
             return root;
         }
 
-        private static Dgm.LayoutNode CreateCycleSmartArtLayout() {
-            Dgm.LayoutNode root = CreateSmartArtCanvas("cycle",
-                CreateAlgorithm(Dgm.AlgorithmValues.Cycle,
-                    (Dgm.ParameterIdValues.StartAngle, "-90"),
-                    (Dgm.ParameterIdValues.SpanAngle, "360")));
-            root.Append(CreateRootNodeConstraints("node", heightToWidth: 1D,
+        private static XElement CreateCycleSmartArtLayout() {
+            XElement root = CreateSmartArtCanvas("cycle",
+                CreateAlgorithm("cycle",
+                    ("stAng", "-90"),
+                    ("spanAng", "360")));
+            root.Add(CreateRootNodeConstraints("node", heightToWidth: 1D,
                 widthFact: 0.72D, fontSize: 42D));
-            root.Append(new Dgm.RuleList());
-            Dgm.ForEach nodes = CreateNodeIterator("cycleNodes",
+            root.Add(DiagramElement("ruleLst"));
+            XElement nodes = CreateNodeIterator("cycleNodes",
                 CreateTextLayoutNode("node", "ellipse", square: true));
-            nodes.Append(CreateCycleConnectorIterator());
-            root.Append(nodes);
+            nodes.Add(CreateCycleConnectorIterator());
+            root.Add(nodes);
             return root;
         }
 
-        private static Dgm.LayoutNode CreateHierarchySmartArtLayout(int nodeCount) {
-            Dgm.LayoutNode root = CreateSmartArtCanvas("hierarchy",
-                CreateAlgorithm(Dgm.AlgorithmValues.Composite));
-            Dgm.Constraints hierarchyConstraints = new();
+        private static XElement CreateHierarchySmartArtLayout(int nodeCount) {
+            XElement root = CreateSmartArtCanvas("hierarchy",
+                CreateAlgorithm("composite"));
+            XElement hierarchyConstraints = DiagramElement("constrLst");
             AppendPositionConstraints(hierarchyConstraints, "hierarchyRootNode",
                 width: 0.36D, height: 0.24D, centerX: 0.5D, centerY: 0.22D);
             int childCount = Math.Max(0, nodeCount - 1);
@@ -162,33 +165,32 @@ namespace OfficeIMO.PowerPoint {
                     centerX: (column + 0.5D) / columns,
                     centerY: 0.5D + (row + 0.5D) * (0.45D / rows));
             }
-            hierarchyConstraints.Append(new Dgm.Constraint {
-                Type = Dgm.ConstraintValues.PrimaryFontSize,
-                For = Dgm.ConstraintRelationshipValues.Descendant,
-                PointType = Dgm.ElementValues.Node,
-                Operator = Dgm.BoolOperatorValues.Equal,
-                Val = 30D
-            });
-            root.Append(hierarchyConstraints);
-            root.Append(new Dgm.RuleList());
-            root.Append(CreateMappedTextLayoutNode("hierarchyRootNode", "roundRect",
+            hierarchyConstraints.Add(DiagramElement("constr",
+                new XAttribute("type", "primFontSz"),
+                new XAttribute("for", "des"),
+                new XAttribute("ptType", "node"),
+                new XAttribute("op", "equ"),
+                new XAttribute("val", 30D)));
+            root.Add(hierarchyConstraints);
+            root.Add(DiagramElement("ruleLst"));
+            root.Add(CreateMappedTextLayoutNode("hierarchyRootNode", "roundRect",
                 axis: "ch", pointType: "node",
                 start: new[] { 1 }, count: new[] { 1U }));
             for (int index = 1; index <= childCount; index++) {
-                root.Append(CreateMappedTextLayoutNode(
+                root.Add(CreateMappedTextLayoutNode(
                     $"hierarchyChild{index}", "roundRect",
                     axis: "ch ch", pointType: "node node",
                     start: new[] { 1, index },
                     count: new[] { 1U, 1U }));
-                root.Append(CreateHierarchyConnectorIterator(index));
+                root.Add(CreateHierarchyConnectorIterator(index));
             }
             return root;
         }
 
-        private static Dgm.LayoutNode CreatePyramidSmartArtLayout(int nodeCount) {
-            Dgm.LayoutNode root = CreateSmartArtCanvas("pyramid",
-                CreateAlgorithm(Dgm.AlgorithmValues.Composite));
-            Dgm.Constraints constraints = new();
+        private static XElement CreatePyramidSmartArtLayout(int nodeCount) {
+            XElement root = CreateSmartArtCanvas("pyramid",
+                CreateAlgorithm("composite"));
+            XElement constraints = DiagramElement("constrLst");
             int count = Math.Max(1, nodeCount);
             for (int index = 0; index < count; index++) {
                 OfficeDiagramNodeBounds bounds =
@@ -199,326 +201,286 @@ namespace OfficeIMO.PowerPoint {
                     centerX: bounds.X + bounds.Width / 2D,
                     centerY: bounds.Y + bounds.Height / 2D);
             }
-            constraints.Append(new Dgm.Constraint {
-                Type = Dgm.ConstraintValues.PrimaryFontSize,
-                For = Dgm.ConstraintRelationshipValues.Descendant,
-                PointType = Dgm.ElementValues.Node,
-                Operator = Dgm.BoolOperatorValues.Equal,
-                Val = 34D
-            });
-            root.Append(constraints);
-            root.Append(new Dgm.RuleList());
+            constraints.Add(DiagramElement("constr",
+                new XAttribute("type", "primFontSz"),
+                new XAttribute("for", "des"),
+                new XAttribute("ptType", "node"),
+                new XAttribute("op", "equ"),
+                new XAttribute("val", 34D)));
+            root.Add(constraints);
+            root.Add(DiagramElement("ruleLst"));
             for (int index = 1; index <= count; index++) {
-                root.Append(CreateIndexedTextLayoutNode($"level{index}",
+                root.Add(CreateIndexedTextLayoutNode($"level{index}",
                     "trapezoid", (uint)index, square: false));
             }
             return root;
         }
 
-        private static Dgm.LayoutNode CreateRelationshipSmartArtLayout() {
-            Dgm.LayoutNode root = CreateSmartArtCanvas("relationship",
-                CreateAlgorithm(Dgm.AlgorithmValues.Cycle,
-                    (Dgm.ParameterIdValues.StartAngle, "-90"),
-                    (Dgm.ParameterIdValues.SpanAngle, "360"),
-                    (Dgm.ParameterIdValues.CenterShapeMapping, "fNode")));
-            Dgm.Constraints relationshipConstraints = CreateRootNodeConstraints(
+        private static XElement CreateRelationshipSmartArtLayout() {
+            XElement root = CreateSmartArtCanvas("relationship",
+                CreateAlgorithm("cycle",
+                    ("stAng", "-90"),
+                    ("spanAng", "360"),
+                    ("ctrShpMap", "fNode")));
+            XElement relationshipConstraints = CreateRootNodeConstraints(
                 "center", heightToWidth: 1D, fontSize: 38D);
             AppendConstraints(relationshipConstraints, CreateRootNodeConstraints(
                 "node", heightToWidth: 1D, widthFact: 0.72D, fontSize: 38D));
-            root.Append(relationshipConstraints);
-            root.Append(new Dgm.RuleList());
+            root.Add(relationshipConstraints);
+            root.Add(DiagramElement("ruleLst"));
 
-            Dgm.ForEach centerBranch = CreateNodeIterator("relationshipBranch",
+            XElement centerBranch = CreateNodeIterator("relationshipBranch",
                 count: 1U);
-            centerBranch.Append(CreateTextLayoutNode("center", "ellipse", square: true,
+            centerBranch.Add(CreateTextLayoutNode("center", "ellipse", square: true,
                 selfOnly: true));
-            Dgm.ForEach surrounding = new() {
-                Name = "relationshipChildren",
-                Axis = AxisList("ch")
-            };
-            surrounding.Append(CreateSelfNodeIterator("relationshipNodeSelector",
+            XElement surrounding = DiagramElement("forEach",
+                new XAttribute("name", "relationshipChildren"),
+                new XAttribute("axis", "ch"));
+            surrounding.Add(CreateSelfNodeIterator("relationshipNodeSelector",
                 CreateTextLayoutNode("node", "ellipse", square: true, selfOnly: true)));
-            centerBranch.Append(surrounding);
-            root.Append(centerBranch);
+            centerBranch.Add(surrounding);
+            root.Add(centerBranch);
             return root;
         }
 
-        private static Dgm.LayoutNode CreateSmartArtCanvas(string name,
-            Dgm.Algorithm algorithm) {
-            Dgm.LayoutNode root = new() { Name = name };
-            root.Append(algorithm);
-            root.Append(CreateLayoutShape());
-            root.Append(new Dgm.PresentationOf());
+        private static XElement CreateSmartArtCanvas(string name,
+            XElement algorithm) {
+            XElement root = DiagramElement("layoutNode", new XAttribute("name", name));
+            root.Add(algorithm);
+            root.Add(CreateLayoutShape());
+            root.Add(DiagramElement("presOf"));
             return root;
         }
 
-        private static Dgm.Algorithm CreateAlgorithm(Dgm.AlgorithmValues type,
-            params (Dgm.ParameterIdValues Type, string Value)[] parameters) {
-            Dgm.Algorithm algorithm = new() { Type = type };
-            foreach ((Dgm.ParameterIdValues parameterType, string value) in parameters) {
-                algorithm.Append(new Dgm.Parameter {
-                    Type = parameterType,
-                    Val = value
-                });
+        private static XElement CreateAlgorithm(string type,
+            params (string Type, string Value)[] parameters) {
+            XElement algorithm = DiagramElement("alg", new XAttribute("type", type));
+            foreach ((string parameterType, string value) in parameters) {
+                algorithm.Add(DiagramElement("param",
+                    new XAttribute("type", parameterType),
+                    new XAttribute("val", value)));
             }
             return algorithm;
         }
 
-        private static Dgm.Shape CreateLayoutShape(string? shapeType = null) {
-            Dgm.Shape shape = new() { Blip = string.Empty };
+        private static XElement CreateLayoutShape(string? shapeType = null) {
+            XElement shape = DiagramElement("shape", new XAttribute(XNamespace.Xmlns + "r", DiagramRelationships));
             if (!string.IsNullOrWhiteSpace(shapeType)) {
-                shape.Type = shapeType;
+                shape.SetAttributeValue("type", shapeType);
             }
-            shape.AddNamespaceDeclaration("r",
-                "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
-            shape.Append(new Dgm.AdjustList());
+            shape.Add(new XAttribute(DiagramRelationships + "blip", string.Empty));
+            shape.Add(DiagramElement("adjLst"));
             return shape;
         }
 
-        private static Dgm.Constraints CreateRootNodeConstraints(string nodeName,
+        private static XElement CreateRootNodeConstraints(string nodeName,
             double heightToWidth, double widthFact = 1D, double fontSize = 65D) {
-            Dgm.Constraints constraints = new();
-            constraints.Append(new Dgm.Constraint {
-                Type = Dgm.ConstraintValues.Width,
-                For = Dgm.ConstraintRelationshipValues.Child,
-                ForName = nodeName,
-                ReferenceType = Dgm.ConstraintValues.Width,
-                Fact = widthFact
-            });
-            constraints.Append(new Dgm.Constraint {
-                Type = Dgm.ConstraintValues.Height,
-                For = Dgm.ConstraintRelationshipValues.Child,
-                ForName = nodeName,
-                ReferenceType = Dgm.ConstraintValues.Width,
-                ReferenceFor = Dgm.ConstraintRelationshipValues.Child,
-                ReferenceForName = nodeName,
-                Fact = heightToWidth
-            });
-            constraints.Append(new Dgm.Constraint {
-                Type = Dgm.ConstraintValues.PrimaryFontSize,
-                For = Dgm.ConstraintRelationshipValues.Child,
-                ForName = nodeName,
-                Operator = Dgm.BoolOperatorValues.Equal,
-                Val = fontSize
-            });
+            XElement constraints = DiagramElement("constrLst");
+            constraints.Add(DiagramElement("constr",
+                new XAttribute("type", "w"),
+                new XAttribute("for", "ch"),
+                new XAttribute("forName", nodeName),
+                new XAttribute("refType", "w"),
+                new XAttribute("fact", widthFact)));
+            constraints.Add(DiagramElement("constr",
+                new XAttribute("type", "h"),
+                new XAttribute("for", "ch"),
+                new XAttribute("forName", nodeName),
+                new XAttribute("refType", "w"),
+                new XAttribute("refFor", "ch"),
+                new XAttribute("refForName", nodeName),
+                new XAttribute("fact", heightToWidth)));
+            constraints.Add(DiagramElement("constr",
+                new XAttribute("type", "primFontSz"),
+                new XAttribute("for", "ch"),
+                new XAttribute("forName", nodeName),
+                new XAttribute("op", "equ"),
+                new XAttribute("val", fontSize)));
             return constraints;
         }
 
-        private static Dgm.LayoutNode CreateTextLayoutNode(string name,
+        private static XElement CreateTextLayoutNode(string name,
             string shapeType, bool square, bool selfOnly = false) {
-            Dgm.LayoutNode node = new() { Name = name, StyleLabel = "node" };
-            node.Append(new Dgm.Algorithm { Type = Dgm.AlgorithmValues.Text });
-            node.Append(CreateLayoutShape(shapeType));
-            node.Append(new Dgm.PresentationOf {
-                Axis = AxisList(selfOnly ? "self" : "desOrSelf"),
-                PointType = PointTypeList("node")
-            });
-            Dgm.Constraints constraints = new();
+            XElement node = DiagramElement("layoutNode", new XAttribute("name", name), new XAttribute("styleLbl", "node"));
+            node.Add(DiagramElement("alg", new XAttribute("type", "tx")));
+            node.Add(CreateLayoutShape(shapeType));
+            node.Add(DiagramElement("presOf",
+                new XAttribute("axis", selfOnly ? "self" : "desOrSelf"),
+                new XAttribute("ptType", "node")));
+            XElement constraints = DiagramElement("constrLst");
             if (square) {
-                constraints.Append(new Dgm.Constraint {
-                    Type = Dgm.ConstraintValues.Height,
-                    ReferenceType = Dgm.ConstraintValues.Width
-                });
+                constraints.Add(DiagramElement("constr",
+                    new XAttribute("type", "h"),
+                    new XAttribute("refType", "w")));
             }
-            constraints.Append(CreateMarginConstraint(Dgm.ConstraintValues.LeftMargin));
-            constraints.Append(CreateMarginConstraint(Dgm.ConstraintValues.RightMargin));
-            constraints.Append(CreateMarginConstraint(Dgm.ConstraintValues.TopMargin));
-            constraints.Append(CreateMarginConstraint(Dgm.ConstraintValues.BottomMargin));
-            node.Append(constraints);
-            Dgm.RuleList rules = new();
-            rules.Append(new Dgm.Rule {
-                Type = Dgm.ConstraintValues.PrimaryFontSize,
-                Val = 5D,
-                Fact = new DoubleValue { InnerText = "NaN" },
-                Max = new DoubleValue { InnerText = "NaN" }
-            });
-            node.Append(rules);
+            constraints.Add(CreateMarginConstraint("lMarg"));
+            constraints.Add(CreateMarginConstraint("rMarg"));
+            constraints.Add(CreateMarginConstraint("tMarg"));
+            constraints.Add(CreateMarginConstraint("bMarg"));
+            node.Add(constraints);
+            XElement rules = DiagramElement("ruleLst");
+            rules.Add(DiagramElement("rule",
+                new XAttribute("type", "primFontSz"),
+                new XAttribute("val", 5D),
+                new XAttribute("fact", "NaN"),
+                new XAttribute("max", "NaN")));
+            node.Add(rules);
             return node;
         }
 
-        private static Dgm.LayoutNode CreateIndexedTextLayoutNode(string name,
+        private static XElement CreateIndexedTextLayoutNode(string name,
             string shapeType, uint index, bool square = true) =>
             CreateMappedTextLayoutNode(name, shapeType,
                 axis: "ch desOrSelf", pointType: "node node",
                 start: new[] { (int)index, 1 }, count: new[] { 1U, 0U },
                 square: square);
 
-        private static Dgm.LayoutNode CreateMappedTextLayoutNode(string name,
+        private static XElement CreateMappedTextLayoutNode(string name,
             string shapeType, string axis, string pointType,
             int[] start, uint[] count, bool square = false) {
-            Dgm.LayoutNode node = CreateTextLayoutNode(name, shapeType, square,
+            XElement node = CreateTextLayoutNode(name, shapeType, square,
                 selfOnly: true);
-            Dgm.PresentationOf presentation = node.GetFirstChild<Dgm.PresentationOf>()!;
-            presentation.Axis = AxisList(axis);
-            presentation.PointType = PointTypeList(pointType);
-            presentation.Start = IntList(start);
-            presentation.Count = UIntList(count);
+            XElement presentation = node.Element(SmartArtDiagram + "presOf")!;
+            presentation.SetAttributeValue("axis", axis);
+            presentation.SetAttributeValue("ptType", pointType);
+            presentation.SetAttributeValue("st", FormatList(start));
+            presentation.SetAttributeValue("cnt", FormatList(count));
             return node;
         }
 
-        private static Dgm.Constraint CreateNamedConstraint(
-            Dgm.ConstraintValues type, string name,
-            Dgm.ConstraintValues referenceType, double fact) => new() {
-                Type = type,
-                For = Dgm.ConstraintRelationshipValues.Child,
-                ForName = name,
-                ReferenceType = referenceType,
-                Fact = fact
-            };
+        private static XElement CreateNamedConstraint(
+            string type, string name,
+            string referenceType, double fact) => DiagramElement("constr",
+                new XAttribute("type", type),
+                new XAttribute("for", "ch"),
+                new XAttribute("forName", name),
+                new XAttribute("refType", referenceType),
+                new XAttribute("fact", fact));
 
-        private static void AppendPositionConstraints(Dgm.Constraints constraints,
+        private static void AppendPositionConstraints(XElement constraints,
             string name, double width, double height, double centerX,
             double centerY) {
-            constraints.Append(CreateNamedConstraint(Dgm.ConstraintValues.Width,
-                name, Dgm.ConstraintValues.Width, width));
-            constraints.Append(CreateNamedConstraint(Dgm.ConstraintValues.Height,
-                name, Dgm.ConstraintValues.Height, height));
-            constraints.Append(CreateNamedConstraint(Dgm.ConstraintValues.CenterWidth,
-                name, Dgm.ConstraintValues.Width, centerX));
-            constraints.Append(CreateNamedConstraint(Dgm.ConstraintValues.CenterHeight,
-                name, Dgm.ConstraintValues.Height, centerY));
+            constraints.Add(CreateNamedConstraint("w",
+                name, "w", width));
+            constraints.Add(CreateNamedConstraint("h",
+                name, "h", height));
+            constraints.Add(CreateNamedConstraint("ctrY",
+                name, "w", centerX));
+            constraints.Add(CreateNamedConstraint("ctrX",
+                name, "h", centerY));
         }
 
-        private static void AppendConstraints(Dgm.Constraints target,
-            Dgm.Constraints source) {
-            foreach (Dgm.Constraint constraint in source.Elements<Dgm.Constraint>().ToList()) {
-                target.Append(constraint.CloneNode(true));
+        private static void AppendConstraints(XElement target,
+            XElement source) {
+            foreach (XElement constraint in source.Elements(SmartArtDiagram + "constr").ToList()) {
+                target.Add(new XElement(constraint));
             }
         }
 
-        private static Dgm.ForEach CreateSiblingSpacerIterator(string name) {
-            Dgm.ForEach iterator = new() {
-                Name = name,
-                Axis = AxisList("followSib"),
-                PointType = PointTypeList("sibTrans"),
-                Count = UIntList(1U)
-            };
-            Dgm.LayoutNode spacer = CreateSmartArtCanvas("sibTrans",
-                CreateAlgorithm(Dgm.AlgorithmValues.Space));
-            spacer.Append(new Dgm.Constraints());
-            spacer.Append(new Dgm.RuleList());
-            iterator.Append(spacer);
+        private static XElement CreateSiblingSpacerIterator(string name) {
+            XElement iterator = DiagramElement("forEach",
+                new XAttribute("name", name),
+                new XAttribute("axis", "followSib"),
+                new XAttribute("ptType", "sibTrans"),
+                new XAttribute("cnt", FormatList(1U)));
+            XElement spacer = CreateSmartArtCanvas("sibTrans",
+                CreateAlgorithm("sp"));
+            spacer.Add(DiagramElement("constrLst"));
+            spacer.Add(DiagramElement("ruleLst"));
+            iterator.Add(spacer);
             return iterator;
         }
 
-        private static Dgm.ForEach CreateCycleConnectorIterator() {
-            Dgm.ForEach iterator = new() {
-                Name = "cycleTransitions",
-                Axis = AxisList("followSib"),
-                PointType = PointTypeList("sibTrans"),
-                HideLastTrans = new ListValue<BooleanValue> { InnerText = "0" },
-                Count = UIntList(1U)
-            };
-            Dgm.LayoutNode connector = new() { Name = "cycleConnector" };
-            connector.Append(CreateAlgorithm(Dgm.AlgorithmValues.Connector,
-                (Dgm.ParameterIdValues.BeginningPoints, "radial"),
-                (Dgm.ParameterIdValues.EndPoints, "radial")));
-            connector.Append(CreateLayoutShape("conn"));
-            connector.Append(new Dgm.PresentationOf { Axis = AxisList("self") });
-            connector.Append(new Dgm.Constraints(
-                new Dgm.Constraint {
-                    Type = Dgm.ConstraintValues.Height,
-                    ReferenceType = Dgm.ConstraintValues.Width,
-                    Fact = 1.35D
-                },
-                new Dgm.Constraint {
-                    Type = Dgm.ConstraintValues.ConnectionDistance
-                }));
-            connector.Append(new Dgm.RuleList());
-            iterator.Append(connector);
+        private static XElement CreateCycleConnectorIterator() {
+            XElement iterator = DiagramElement("forEach",
+                new XAttribute("name", "cycleTransitions"),
+                new XAttribute("axis", "followSib"),
+                new XAttribute("ptType", "sibTrans"),
+                new XAttribute("hideLastTrans", "0"),
+                new XAttribute("cnt", FormatList(1U)));
+            XElement connector = DiagramElement("layoutNode", new XAttribute("name", "cycleConnector"));
+            connector.Add(CreateAlgorithm("conn",
+                ("begPts", "radial"),
+                ("endPts", "radial")));
+            connector.Add(CreateLayoutShape("conn"));
+            connector.Add(DiagramElement("presOf", new XAttribute("axis", "self")));
+            connector.Add(DiagramElement("constrLst",
+                DiagramElement("constr",
+                    new XAttribute("type", "h"),
+                    new XAttribute("refType", "w"),
+                    new XAttribute("fact", 1.35D)),
+                DiagramElement("constr",
+                    new XAttribute("type", "connDist"))));
+            connector.Add(DiagramElement("ruleLst"));
+            iterator.Add(connector);
             return iterator;
         }
 
-        private static Dgm.ForEach CreateHierarchyConnectorIterator(
+        private static XElement CreateHierarchyConnectorIterator(
             int childIndex) {
-            Dgm.ForEach iterator = new() {
-                Name = $"hierarchyTransition{childIndex}",
-                Axis = AxisList("ch ch self"),
-                PointType = PointTypeList("node node parTrans"),
-                Start = IntList(1, childIndex, 1),
-                Count = UIntList(1U, 1U, 1U)
-            };
-            Dgm.LayoutNode connector = new() {
-                Name = $"hierarchyConnector{childIndex}"
-            };
-            connector.Append(CreateAlgorithm(Dgm.AlgorithmValues.Connector,
-                (Dgm.ParameterIdValues.ConnectorDimension, "1D"),
-                (Dgm.ParameterIdValues.EndStyle, "noArr"),
-                (Dgm.ParameterIdValues.ConnectionRoute, "bend"),
-                (Dgm.ParameterIdValues.BendPoint, "end"),
-                (Dgm.ParameterIdValues.BeginningPoints, "bCtr"),
-                (Dgm.ParameterIdValues.EndPoints, "tCtr"),
-                (Dgm.ParameterIdValues.SourceNode, "hierarchyRootNode"),
-                (Dgm.ParameterIdValues.DestinationNode,
+            XElement iterator = DiagramElement("forEach",
+                new XAttribute("name", $"hierarchyTransition{childIndex}"),
+                new XAttribute("axis", "ch ch self"),
+                new XAttribute("ptType", "node node parTrans"),
+                new XAttribute("st", FormatList(1, childIndex, 1)),
+                new XAttribute("cnt", FormatList(1U, 1U, 1U)));
+            XElement connector = DiagramElement("layoutNode",
+                new XAttribute("name", $"hierarchyConnector{childIndex}"));
+            connector.Add(CreateAlgorithm("conn",
+                ("dim", "1D"),
+                ("endSty", "noArr"),
+                ("connRout", "bend"),
+                ("bendPt", "end"),
+                ("begPts", "bCtr"),
+                ("endPts", "tCtr"),
+                ("srcNode", "hierarchyRootNode"),
+                ("dstNode",
                     $"hierarchyChild{childIndex}")));
-            connector.Append(CreateLayoutShape("conn"));
-            connector.Append(new Dgm.PresentationOf {
-                Axis = AxisList("self")
-            });
-            connector.Append(new Dgm.Constraints(
-                new Dgm.Constraint {
-                    Type = Dgm.ConstraintValues.BeginningPadding
-                },
-                new Dgm.Constraint {
-                    Type = Dgm.ConstraintValues.EndPadding
-                }));
-            connector.Append(new Dgm.RuleList());
-            iterator.Append(connector);
+            connector.Add(CreateLayoutShape("conn"));
+            connector.Add(DiagramElement("presOf",
+                new XAttribute("axis", "self")));
+            connector.Add(DiagramElement("constrLst",
+                DiagramElement("constr",
+                    new XAttribute("type", "begPad")),
+                DiagramElement("constr",
+                    new XAttribute("type", "endPad"))));
+            connector.Add(DiagramElement("ruleLst"));
+            iterator.Add(connector);
             return iterator;
         }
 
-        private static Dgm.Constraint CreateMarginConstraint(
-            Dgm.ConstraintValues type) => new() {
-                Type = type,
-                ReferenceType = Dgm.ConstraintValues.PrimaryFontSize,
-                Fact = 0.2D
-            };
+        private static XElement CreateMarginConstraint(
+            string type) => DiagramElement("constr",
+                new XAttribute("type", type),
+                new XAttribute("refType", "primFontSz"),
+                new XAttribute("fact", 0.2D));
 
-        private static Dgm.ForEach CreateNodeIterator(string name,
-            Dgm.LayoutNode? child = null, uint? count = null) {
-            Dgm.ForEach iterator = new() {
-                Name = name,
-                Axis = AxisList("ch"),
-                PointType = PointTypeList("node")
-            };
+        private static XElement CreateNodeIterator(string name,
+            XElement? child = null, uint? count = null) {
+            XElement iterator = DiagramElement("forEach",
+                new XAttribute("name", name),
+                new XAttribute("axis", "ch"),
+                new XAttribute("ptType", "node"));
             if (count.HasValue) {
-                iterator.Count = new ListValue<UInt32Value> {
-                    InnerText = count.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                };
+                iterator.SetAttributeValue("cnt", count.Value);
             }
             if (child != null) {
-                iterator.Append(child);
+                iterator.Add(child);
             }
             return iterator;
         }
 
-        private static Dgm.ForEach CreateSelfNodeIterator(string name,
-            Dgm.LayoutNode child) {
-            Dgm.ForEach iterator = new() {
-                Name = name,
-                Axis = AxisList("self"),
-                PointType = PointTypeList("node")
-            };
-            iterator.Append(child);
+        private static XElement CreateSelfNodeIterator(string name,
+            XElement child) {
+            XElement iterator = DiagramElement("forEach",
+                new XAttribute("name", name),
+                new XAttribute("axis", "self"),
+                new XAttribute("ptType", "node"));
+            iterator.Add(child);
             return iterator;
         }
 
-        private static ListValue<EnumValue<Dgm.AxisValues>> AxisList(string value) =>
-            new() { InnerText = value };
-
-        private static ListValue<EnumValue<Dgm.ElementValues>> PointTypeList(string value) =>
-            new() { InnerText = value };
-
-        private static ListValue<UInt32Value> UIntList(params uint[] values) =>
-            new() {
-                InnerText = string.Join(" ", values.Select(value =>
-                    value.ToString(System.Globalization.CultureInfo.InvariantCulture)))
-            };
-
-        private static ListValue<Int32Value> IntList(params int[] values) =>
-            new() {
-                InnerText = string.Join(" ", values.Select(value =>
-                    value.ToString(System.Globalization.CultureInfo.InvariantCulture)))
-            };
+        private static string FormatList<T>(params T[] values) where T : IFormattable =>
+            string.Join(" ", values.Select(value => value.ToString(null, CultureInfo.InvariantCulture)));
     }
 }

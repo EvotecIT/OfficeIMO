@@ -86,8 +86,8 @@ public sealed class PowerPointNativeTextLayoutTests {
         box.FontFamily = "NativeFixture";
         box.FontSize = OfficeIMO.OfficeLength.Points(13);
         PowerPointParagraph paragraph = box.Paragraphs[0];
-        paragraph.Paragraph.ParagraphProperties = new A.ParagraphProperties(
-            new A.DefaultRunProperties(new A.LatinFont { Typeface = inheritedFamily }) { FontSize = 1800 });
+        paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
+            new A.DefaultRunProperties(new A.LatinFont { Typeface = inheritedFamily }) { FontSize = 1800 }));
         if (field) {
             paragraph.AddField(" beta gamma", "slidenum", "{44444444-4444-4444-4444-444444444444}",
                 run => run.Italic = true);

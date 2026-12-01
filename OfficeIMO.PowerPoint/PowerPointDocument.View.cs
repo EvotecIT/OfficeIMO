@@ -213,7 +213,7 @@ namespace OfficeIMO.PowerPoint {
 
 
         private static void AppendGuide(OfficeXmlNode list, PowerPointGuideOrientation orientation, int position) {
-            OfficeXmlNode element = list.Append(list.CreateElement(ViewPml, "guide"));
+            OfficeXmlNode element = list.InsertBefore(list.CreateElement(ViewPml, "guide"), list.Child(ViewPml, "extLst"));
             element.SetAttribute("orient", orientation == PowerPointGuideOrientation.Vertical ? "vert" : "horz");
             element.SetInt32Attribute("pos", position);
         }
@@ -230,23 +230,25 @@ namespace OfficeIMO.PowerPoint {
             get {
                 PowerPointPartRef presentation = PresentationPartRef;
                 PowerPointPartRef view = presentation.RelatedPart(ViewRelationshipType);
-                if (presentation.IsSdk || ReadablePackage is not { } package) return view;
+                if (ReadablePackage is not { } package) return view;
                 bool supported = view.IsNone
                     ? !HasRelationshipOfType(package, presentation.Name, ViewRelationshipType)
                     : string.Equals(package.GetContentType(view.Name), ViewContentType, StringComparison.OrdinalIgnoreCase)
-                        && view.Root.Is(ViewPml, "viewPr");
-                if (supported) return view.Current;
-                OpenSdkForPackageCompatibility();
-                return PresentationPartRef.RelatedPart(ViewRelationshipType);
+                        && (view.Root.Is(ViewPml, "viewPr") ||
+                            package.TryGetBinaryLength(view.Name, out long length) && length == 0);
+                if (supported) return view;
+                throw new InvalidDataException("The presentation has an invalid view properties part.");
             }
         }
 
         private PowerPointPartRef EnsureViewPart() {
             PowerPointPartRef existing = ViewPart;
-            if (existing.Root.Exists) return existing.Current;
+            if (existing.Root.Exists) return existing;
 
             PowerPointPartRef presentation = PresentationPartRef;
-            if (!presentation.IsSdk && EditablePackage is { } package && existing.IsNone) {
+            OfficeOpcEditablePackage package = EditablePackage ??
+                throw new InvalidOperationException("View properties require an editable presentation.");
+            if (existing.IsNone) {
                 string path = UniquePartName(package, ViewContentType,
                     presentation.Name.Substring(0, presentation.Name.LastIndexOf('/') + 1) + "viewProps.xml");
                 package.CreateXmlPart(path, ViewContentType, ViewPml, "viewPr", 16);
@@ -261,7 +263,11 @@ namespace OfficeIMO.PowerPoint {
                 return PowerPointPartRef.Package(this, path);
             }
 
-            return EnsureSdkViewPart();
+            OfficeXmlTree root = OfficeXmlTree.Create(package.Namespaces, ViewPml, "viewPr", 16);
+            byte[] markup = root.WriteFragment(root.Root);
+            package.ReplacePart(existing.Name, markup, markup.Length);
+            MarkPackageEdited();
+            return existing;
         }
 
         private OfficeLength ReadGridSpacing(string name) {
