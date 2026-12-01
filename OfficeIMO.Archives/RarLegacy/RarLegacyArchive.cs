@@ -177,9 +177,7 @@ internal sealed partial class RarLegacyArchive {
         long work = PendingFooterWork;
         ArchiveLimits.Add(ref work, member.PackedLength, _limits.DecompressionWork.MaximumBytes - _budget.Work,
             nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
-        _limits.Operation.CheckRead(member.Length, member.Length, work);
-        _budget.Charge(member.Length, work);
-        _limits.Operation.Select(member.Length);
+        _budget.Charge(member.Length, work, selected: member.Length);
         CheckFooters(token);
     }
 
@@ -239,6 +237,7 @@ internal sealed partial class RarLegacyArchive {
         internal long Length => Identity.Unpacked;
         internal long PackedLength { get; private set; }
         internal byte Method => Identity.Method;
+        internal int? UnixMode => Identity.Host == 3 ? (int)(Identity.Attributes & 0x0fff) : null;
         internal bool IsDirectory => Identity.IsDirectory;
         internal bool CanRead => !IsDirectory && Method == Stored && Identity.Version == VerifiedStoredVersion;
         internal IReadOnlyList<Part> Parts => _parts;

@@ -13,6 +13,9 @@ CASES = {
     "extended-time-624.rar": {
         "FULL.BIN": (19, "a2b66ac5438b30f91c3a5a97c032a33c48c97a9332f0c13b15191c14d0e154af"),
     },
+    "executable-624.rar": {
+        "MODE.BIN": (15, "528b1763f3bdd69f5f97ae960a2f22b0daa1fca92fc60909c696da3cc07b8d12"),
+    },
     "split/vol.part1.rar": {"FULL.BIN": FULL},
     "dos/VOL.RAR": {
         "A.BIN": (32711, "e11c7e74bc49bfba7de4e4334ce77ef45349d4acdb40c57b736cacdf99d4036a"),

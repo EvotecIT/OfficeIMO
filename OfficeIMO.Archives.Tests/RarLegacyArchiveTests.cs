@@ -16,6 +16,30 @@ public sealed class RarLegacyArchiveTests {
     }
 
     [Fact]
+    public void RestoresOnlyAuthoredExecuteBitsWhenRequested() {
+        string archive = Fixture("executable-624.rar");
+        using var defaults = new ArchiveFixtures();
+        using var restored = new ArchiveFixtures();
+        ArchiveExtractor.Extract(archive, defaults.Destination);
+        ArchiveExtractor.Extract(archive, restored.Destination, new ArchiveExtractionOptions { RestoreUnixExecutePermissions = true });
+        string original = Path.Combine(defaults.Destination, "MODE.BIN");
+        string changed = Path.Combine(restored.Destination, "MODE.BIN");
+        Assert.Equal("RAR4 Unix mode\n", File.ReadAllText(changed));
+#if NET6_0_OR_GREATER
+        if (!OperatingSystem.IsWindows()) {
+            const UnixFileMode execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+            UnixFileMode defaultMode = File.GetUnixFileMode(original);
+            UnixFileMode restoredMode = File.GetUnixFileMode(changed);
+            Assert.Equal((UnixFileMode)0, defaultMode & execute);
+            Assert.Equal(UnixFileMode.UserExecute | UnixFileMode.OtherExecute, restoredMode & execute);
+            Assert.Equal(defaultMode & ~execute, restoredMode & ~execute);
+        }
+#else
+        Assert.Equal(File.ReadAllBytes(original), File.ReadAllBytes(changed));
+#endif
+    }
+
+    [Fact]
     public void ListsCompressedMembersWithAnExplicitReadDiagnostic() {
         using var inspection = ArchiveInspector.Open(Fixture("compressed-624.rar"));
         Assert.Equal(ArchiveFormat.RarLegacy, inspection.Format);

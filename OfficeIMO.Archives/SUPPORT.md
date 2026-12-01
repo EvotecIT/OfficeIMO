@@ -125,7 +125,8 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
 
 - Use `ArchiveInspector.Open` or `ArchiveReader.ReadRarLegacy` for one complete archive. Use
   `OpenRarLegacyVolumes` and `ReadRarLegacyVolumes` for ordered stream sets. Stream-set APIs
-  snapshot each stream from its current position and leave caller streams open.
+  snapshot each stream from its current position and leave caller streams open. A volume
+  set uses one private snapshot that spills after 8 MiB of aggregate input.
 - `ExtractRarLegacyVolumes` accepts ordered streams or explicitly supplied paths. Path
   sets begin at `.part1.rar` with a consistent digit width, or at `.rar` followed by
   `.r00`, `.r01` and later suffixes through `.r99`. Old-style paths preserve the
@@ -138,6 +139,8 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
   Represented footer indices are checked during inventory and optional volume CRCs are
   checked before verified data is exposed. Extraction uses portable paths and private staging.
   The header check validates the extent of optional extended-time fields.
+  On supported Unix runtimes, `RestoreUnixExecutePermissions` applies only the three execute
+  bits from regular files authored by a Unix host.
 - Compressed member payloads return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
   records producer files and separately checked checksum cases.

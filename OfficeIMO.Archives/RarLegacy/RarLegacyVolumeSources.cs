@@ -1,46 +1,58 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives.RarLegacy;
 
-/// <summary>Opens explicitly ordered volumes using shared snapshot and input limits.</summary>
-internal static class RarLegacyVolumeSources {
-    internal static Stream[] Snapshot(IReadOnlyList<Stream> volumes, ArchiveLimits limits, CancellationToken token) {
-        ArgumentNullException.ThrowIfNull(volumes);
-        ValidateCount(volumes.Count);
-        var snapshots = new List<Stream>(volumes.Count);
-        long total = 0;
-        try {
-            for (int i = 0; i < volumes.Count; i++) {
-                token.ThrowIfCancellationRequested();
-                Stream source = volumes[i] ?? throw new ArgumentException("A legacy RAR volume stream cannot be null.", nameof(volumes));
-                Stream snapshot = ArchiveReader.Snapshot(source, limits, token, limits.Input - total);
-                snapshots.Add(snapshot);
-                total += snapshot.Length;
-            }
-            return snapshots.ToArray();
-        } catch {
-            foreach (Stream snapshot in snapshots) snapshot.Dispose();
-            throw;
-        }
+/// <summary>Owns the aggregate snapshot of an explicitly ordered legacy RAR volume set.</summary>
+internal sealed class RarLegacyVolumeSources : IDisposable {
+    private readonly ArchiveSpillStream _snapshot;
+
+    private RarLegacyVolumeSources(ArchiveSpillStream snapshot, Stream[] volumes, bool? newNaming) {
+        _snapshot = snapshot;
+        Volumes = volumes;
+        NewNaming = newNaming;
     }
 
-    internal static T WithPaths<T>(IReadOnlyList<string> volumePaths, CancellationToken token,
-        Func<IReadOnlyList<Stream>, bool, T> action) {
+    internal IReadOnlyList<Stream> Volumes { get; }
+    internal long Length => _snapshot.Length;
+    internal bool? NewNaming { get; }
+
+    internal static RarLegacyVolumeSources Snapshot(IReadOnlyList<Stream> volumes, ArchiveLimits limits, CancellationToken token) {
+        ArgumentNullException.ThrowIfNull(volumes);
+        int count = volumes.Count;
+        ValidateCount(count);
+        return Snapshot(count, i => volumes[i] ?? throw new ArgumentException("A legacy RAR volume stream cannot be null.", nameof(volumes)),
+            leaveOpen: true, newNaming: null, limits, token);
+    }
+
+    internal static RarLegacyVolumeSources SnapshotPaths(IReadOnlyList<string> volumePaths, ArchiveLimits limits, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(volumePaths);
         ValidateCount(volumePaths.Count);
         string[] paths = volumePaths.ToArray();
         bool newNaming = CheckPaths(paths, token);
-        var sources = new List<Stream>(paths.Length);
-        try {
-            foreach (string path in paths) {
-                token.ThrowIfCancellationRequested();
-                sources.Add(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read));
-            }
-            return action(sources, newNaming);
-        } finally {
-            foreach (Stream source in sources) source.Dispose();
-        }
+        return Snapshot(paths.Length, i => new FileStream(paths[i], FileMode.Open, FileAccess.Read, FileShare.Read),
+            leaveOpen: false, newNaming, limits, token);
     }
+
+    private static RarLegacyVolumeSources Snapshot(int count, Func<int, Stream> open, bool leaveOpen, bool? newNaming,
+        ArchiveLimits limits, CancellationToken token) {
+        var spool = new ArchiveSpillStream();
+        try {
+            var volumes = new Stream[count];
+            var buffer = new byte[81920];
+            for (int i = 0; i < count; i++) {
+                token.ThrowIfCancellationRequested();
+                Stream source = open(i);
+                using var owned = leaveOpen ? null : source;
+                long offset = spool.Length;
+                ArchiveReader.AppendSnapshot(source, spool, limits, buffer, token);
+                volumes[i] = new SeekableReadWindowStream(spool, offset, spool.Length - offset);
+            }
+            return new RarLegacyVolumeSources(spool, volumes, newNaming);
+        } catch { spool.Dispose(); throw; }
+    }
+
+    public void Dispose() => _snapshot.Dispose();
 
     private static bool CheckPaths(string[] paths, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(paths[0]);

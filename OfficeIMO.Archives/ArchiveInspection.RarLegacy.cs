@@ -3,18 +3,18 @@ using OfficeIMO.Archives.RarLegacy;
 namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
-    private Stream[]? _rarLegacySnapshots;
+    private RarLegacyVolumeSources? _rarLegacySnapshots;
     private RarLegacyArchive? _rarLegacy;
 
-    internal ArchiveInspection(Stream[] snapshots, ArchiveLimits limits, int directoryRecords, CancellationToken token) {
+    internal ArchiveInspection(RarLegacyVolumeSources snapshots, ArchiveLimits limits, int directoryRecords, CancellationToken token) {
         _limits = limits;
         _directoryRecords = directoryRecords;
         _rarLegacySnapshots = snapshots;
-        InputLength = snapshots.Sum(snapshot => snapshot.Length);
+        InputLength = snapshots.Length;
         Format = ArchiveFormat.RarLegacy;
         StorageStreams = Array.Empty<ArchiveStorageStream>();
         try {
-            _rarLegacy = RarLegacyArchive.Open(snapshots, limits, token, validatePaths: false);
+            _rarLegacy = RarLegacyArchive.Open(snapshots.Volumes, limits, token, validatePaths: false);
             Entries = ReadRarLegacyInventory(_rarLegacy, token);
             token.ThrowIfCancellationRequested();
         } catch {

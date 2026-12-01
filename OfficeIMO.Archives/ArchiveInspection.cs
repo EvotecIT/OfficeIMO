@@ -174,10 +174,8 @@ public sealed partial class ArchiveInspection : IDisposable {
             _tar?.Dispose(); _tar = null; _tarOffsets = null;
             _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_rarLegacy?.Work ?? 0) + (_package?.Work ?? 0);
             _rarLegacy = null;
-            if (_rarLegacySnapshots != null) {
-                foreach (Stream snapshot in _rarLegacySnapshots) snapshot.Dispose();
-                _rarLegacySnapshots = null;
-            }
+            _rarLegacySnapshots?.Dispose();
+            _rarLegacySnapshots = null;
             _package = null;
             _sevenZip = null; _rar5 = null;
             (_snapshot ?? _zipSource)?.Dispose(); _snapshot = null; _zipSource = null; _zipRecords = null;

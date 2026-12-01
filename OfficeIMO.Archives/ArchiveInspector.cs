@@ -7,12 +7,13 @@ namespace OfficeIMO.Archives;
 public static class ArchiveInspector {
     private const long MaximumInMemorySnapshotBytes = 64L * 1024 * 1024;
     /// <summary>Snapshots a complete legacy RAR set in explicit volume order and lists its authored members.
-    /// Each stream is consumed from its current position through EOF and left open.</summary>
+    /// Each stream is consumed from its current position through EOF and left open. The combined snapshot
+    /// spills to private temporary storage above 8 MiB.</summary>
     public static ArchiveInspection OpenRarLegacyVolumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         var requested = options ?? new ArchiveInspectionOptions();
         ArchiveLimits limits = CreateLimits(requested);
-        Stream[] snapshots = RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken);
+        RarLegacyVolumeSources snapshots = RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken);
         return new ArchiveInspection(snapshots, limits, requested.MaxDirectoryRecords, cancellationToken);
     }
 

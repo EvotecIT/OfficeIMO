@@ -16,18 +16,14 @@ public static partial class ArchiveReader {
     public static IReadOnlyList<ArchiveEntryData> ReadRarLegacyVolumes(IReadOnlyList<Stream> volumes,
         ArchiveReadOptions? options = null, CancellationToken cancellationToken = default) {
         var limits = (options ?? new ArchiveReadOptions()).Limits();
-        Stream[] snapshots = RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken);
-        try {
-            var archive = RarLegacyArchive.Open(snapshots, limits, cancellationToken);
-            var results = new List<ArchiveEntryData>();
-            var selection = SelectRarLegacy(archive, limits, cancellationToken);
-            foreach (int ordinal in selection)
-                results.Add(new ArchiveEntryData(archive.Members[ordinal].RelativePath, archive.ReadMember(ordinal, cancellationToken)));
-            cancellationToken.ThrowIfCancellationRequested();
-            return results.AsReadOnly();
-        } finally {
-            foreach (Stream snapshot in snapshots) snapshot.Dispose();
-        }
+        using var snapshots = RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken);
+        var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, cancellationToken);
+        var results = new List<ArchiveEntryData>();
+        var selection = SelectRarLegacy(archive, limits, cancellationToken);
+        foreach (int ordinal in selection)
+            results.Add(new ArchiveEntryData(archive.Members[ordinal].RelativePath, archive.ReadMember(ordinal, cancellationToken)));
+        cancellationToken.ThrowIfCancellationRequested();
+        return results.AsReadOnly();
     }
 
     internal static List<int> SelectRarLegacy(RarLegacyArchive archive, ArchiveLimits limits, CancellationToken token) {
