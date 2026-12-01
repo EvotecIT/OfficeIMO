@@ -121,6 +121,25 @@ internal sealed partial class WordPackageView {
         }
     }
 
+    internal static object SdkEnsureFontTablePart(object part) {
+        var main = (MainDocumentPart)part;
+        FontTablePart fontTable = main.FontTablePart ?? main.AddNewPart<FontTablePart>();
+        fontTable.Fonts ??= new Fonts();
+        return fontTable;
+    }
+
+    internal static string SdkAddTrueTypeFont(object part, byte[] content) {
+        var fontTable = (FontTablePart)part;
+        FontPart font = fontTable.AddFontPart(FontPartType.FontTtf);
+        try {
+            SdkReplaceContent(font, content);
+            return fontTable.GetIdOfPart(font);
+        } catch {
+            fontTable.DeletePart(font);
+            throw;
+        }
+    }
+
     internal static string SdkAddImagePart(object part, string contentType, Stream content) {
         var owner = (OpenXmlPart)part;
         ImagePart imagePart = owner switch {
