@@ -5,15 +5,21 @@ base=$PWD
 mkdir -p oracles
 cd oracles
 
-fetch() {
-    local url=$1
-    local digest=$2
-    local file=${url##*/}
-    if [[ ! -f $file ]]; then
-        curl --fail --silent --show-error --location --output "$file" "$url"
+fetch() (
+    url=$1
+    digest=$2
+    file=${url##*/}
+    if [[ -f $file ]] && printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status; then
+        printf '%s: OK\n' "$file"
+        return
     fi
-    printf '%s  %s\n' "$digest" "$file" | sha256sum --check
-}
+
+    partial=$(mktemp "./$file.part.XXXXXXXX") || exit
+    trap 'rm -f -- "$partial"' EXIT
+    curl --fail --silent --show-error --location --output "$partial" "$url" || exit
+    printf '%s  %s\n' "$digest" "$partial" | sha256sum --check || exit
+    mv -fT -- "$partial" "$file"
+)
 
 ubuntu=https://archive.ubuntu.com/ubuntu/pool
 main=https://deb.debian.org/debian/pool/main
