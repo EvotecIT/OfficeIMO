@@ -26,7 +26,7 @@ internal static partial class ArchiveReaderAdapter {
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw LimitExceeded(error, nestedDepth);
         }
-        int? SolidGroup(ArchiveInspectionEntry entry) => inspection.Rar5SolidGroup(entry.Ordinal);
+        static int? SolidGroup(ArchiveInspectionEntry entry) => entry.Rar5SolidGroupOrdinal;
         bool Grouped(ArchiveInspectionEntry entry) => groupedFolders || SolidGroup(entry).HasValue;
 
         using (inspection) {

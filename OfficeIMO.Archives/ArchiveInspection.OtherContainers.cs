@@ -60,6 +60,7 @@ public sealed partial class ArchiveInspection {
 
     private Stream OpenSevenZipMember(int ordinal, CancellationToken token) {
         ArchiveInspectionEntry entry = Entries[ordinal];
+        _limits.CheckEntry(entry.Length);
         _limits.Operation.Select(entry.Length);
         if (entry.FolderOrdinal is not int folder) return SevenZipPayload(entry, Array.Empty<byte>());
         byte[] decoded = DecodeSevenZipFolder(folder, token, entry.RawName);

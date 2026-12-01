@@ -15,7 +15,7 @@ Set-OfficeNotebookCell -Cell <NotebookCell> [-Source <string>] [-ExecutionCount 
 ```
 
 ## DESCRIPTION
-Updates cell text or a saved code-cell execution count without running code.
+Supply -Source, -ExecutionCount, or both. Use -ExecutionCount $null to clear the saved count.
 
 ## EXAMPLES
 

@@ -37,6 +37,7 @@
     <ProjectReference Include="$(OfficeIMORoot)\OfficeIMO.Workflows.IWork\OfficeIMO.Workflows.IWork.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\OfficeIMO\OfficeIMO.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\OfficeIMO.Core\OfficeIMO.Core.csproj" />
+    <ProjectReference Include="$(OfficeIMORoot)\OfficeIMO.Archives\OfficeIMO.Archives.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\OfficeIMO.Project\OfficeIMO.Project.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\OfficeIMO.Notebook.Spreadsheet\OfficeIMO.Notebook.Spreadsheet.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\OfficeIMO.Notebook.PowerShell\OfficeIMO.Notebook.PowerShell.csproj" />

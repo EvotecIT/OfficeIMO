@@ -21,6 +21,7 @@ namespace OfficeIMO.Archives {
                 // The verified read classifies the missing credential after checking the stored pack where applicable.
                 if (entry.Diagnostic != null && entry.Diagnostic.Code is not (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired))
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
                 ArchiveLimits.Check(entry.Length, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
                 using var spool = ArchiveTemporaryFile.Create();
                 CopyMemberToPrivateSink(entry, entry.Length, spool, cancellationToken);

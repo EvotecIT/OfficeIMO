@@ -23,7 +23,7 @@ public sealed class ArchiveToolInteropTests {
         using (var output = File.Create(gz)) GZipArchive.Compress(new MemoryStream(ZipArchiveWriterTests.Text), output);
 
         Run("unzip", "-t", zip);
-        Assert.Contains("docs/zażółć-gęślą-jaźń.txt", Run("python3", "-I", "-c",
+        Assert.Contains("docs/zażółć-gęślą-jaźń.txt", Run("python3", "-I", "-X", "utf8", "-c",
             "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print('\\n'.join(z.namelist()))", zip));
         foreach (string archive in new[] { tar, tgz }) {
             string listing = Run("tar", "-tvf", archive);
@@ -55,23 +55,27 @@ public sealed class ArchiveToolInteropTests {
     }
 
     [SevenZipToolInteropFact]
-    public void SevenZipAcceptsWrittenCopyMembers() {
+    public void SevenZipAcceptsWrittenCopyAndLzma2Members() {
         using var fixture = new ArchiveFixtures();
-        string archive = Path.Combine(fixture.Root, "out.7z");
         const string name = "docs/café.txt";
-        byte[] expected = Encoding.UTF8.GetBytes("7z Copy and UTF-16 names.\n");
-        SevenZipArchiveWriter.Create(archive, new[] {
+        byte[] expected = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("7z payload and UTF-16 names.\n", 2500)));
+        ArchiveWriteEntry[] entries = {
             ArchiveWriteEntry.Directory("docs/empty"),
             ArchiveWriteEntry.File("docs/zero.txt", Array.Empty<byte>()),
             ArchiveWriteEntry.File(name, expected)
-        });
+        };
 
         string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
-        Run(tool, "t", archive);
-        Run(tool, "x", "-y", "-o" + fixture.Destination, archive);
-        Assert.Equal(expected, File.ReadAllBytes(Path.Combine(fixture.Destination, name)));
-        Assert.Empty(File.ReadAllBytes(Path.Combine(fixture.Destination, "docs/zero.txt")));
-        Assert.True(Directory.Exists(Path.Combine(fixture.Destination, "docs/empty")));
+        foreach (SevenZipCompressionMethod method in Enum.GetValues<SevenZipCompressionMethod>()) {
+            string archive = Path.Combine(fixture.Root, method + ".7z");
+            string destination = Path.Combine(fixture.Root, method.ToString());
+            SevenZipArchiveWriter.Create(archive, entries, new SevenZipArchiveWriterOptions { Compression = method });
+            Run(tool, "t", archive);
+            Run(tool, "x", "-y", "-o" + destination, archive);
+            Assert.Equal(expected, File.ReadAllBytes(Path.Combine(destination, name)));
+            Assert.Empty(File.ReadAllBytes(Path.Combine(destination, "docs/zero.txt")));
+            Assert.True(Directory.Exists(Path.Combine(destination, "docs/empty")));
+        }
     }
 
     private sealed class SevenZipToolInteropFactAttribute : FactAttribute {
