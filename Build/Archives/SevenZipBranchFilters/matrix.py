@@ -265,14 +265,41 @@ def native_auto(z):
     return report
 
 
-def staged_existing(z, xz, root):
-    fixture_root = root / "OfficeIMO.Archives.Tests" / "Fixtures"
+def existing_fixture_inputs(root):
+    fixture_root = root.resolve() / "OfficeIMO.Archives.Tests" / "Fixtures"
+    seven_zip_dir = fixture_root / "IndependentSevenZip"
+    xz_dir = fixture_root / "IndependentXzLzip"
+    text_x86 = xz_dir / "text-x86.xz"
+    required = [seven_zip_dir / "manifest.json", xz_dir / "manifest.json", text_x86]
+    missing = [file for file in required if not file.is_file()]
+    if missing:
+        raise FileNotFoundError("Missing comparison inputs: " + ", ".join(map(str, missing)))
+
+    def files_in(directory, suffix):
+        manifest = directory / "manifest.json"
+        fixtures = json.loads(manifest.read_text(encoding="utf-8"))["fixtures"]
+        files = sorted(directory / item["file"] for item in fixtures if item["file"].endswith(suffix))
+        if not files:
+            raise ValueError(f"No {suffix} comparison fixtures declared in {manifest}")
+        return files
+
+    seven_zip_files = files_in(seven_zip_dir, ".7z")
+    xz_files = files_in(xz_dir, ".xz")
+    if text_x86 not in xz_files:
+        raise ValueError(f"Missing comparison declaration for {text_x86}")
+    missing = [file for file in seven_zip_files + xz_files if not file.is_file()]
+    if missing:
+        raise FileNotFoundError("Missing comparison fixtures: " + ", ".join(map(str, missing)))
+    return seven_zip_files, xz_files
+
+
+def staged_existing(z, xz, seven_zip_files, xz_files):
     report = {}
-    for file in sorted((fixture_root / "IndependentSevenZip").glob("*.7z")):
+    for file in seven_zip_files:
         result = p.run([z, "l", "-slt", "-pfixture", str(file)])
         methods = sorted({line.split(" = ", 1)[1] for line in result.stdout.decode().splitlines() if line.startswith("Method = ")})
         report[file.name] = dict(sha256=p.sha(file.read_bytes()), methods=methods)
-    for file in sorted((fixture_root / "IndependentXzLzip").glob("*.xz")):
+    for file in xz_files:
         result = p.run([xz, "--robot", "--list", "-vv", str(file)])
         rows = [line.split("\t") for line in result.stdout.decode().splitlines() if line.startswith("block\t")]
         filters = sorted({r[-1] for r in rows})
@@ -294,8 +321,9 @@ def main():
     parser.add_argument("--repo", type=Path, required=True, help="Path to an OfficeIMO checkout for existing-fixture comparisons")
     args = parser.parse_args()
     z, xz = args.seven, args.xz
+    fixture_inputs = existing_fixture_inputs(args.repo)
     report = {"x86": x86_cases(z, xz), "arm": arm_cases(z, xz), "arm64": arm64_cases(z, xz),
-              "auto_detection": native_auto(z), "existing_fixtures": staged_existing(z, xz, args.repo)}
+              "auto_detection": native_auto(z), "existing_fixtures": staged_existing(z, xz, *fixture_inputs)}
     (p.ROOT / "matrix-observations.json").write_text(json.dumps(report, indent=2) + "\n")
     (p.ROOT / "matrix-commands.txt").write_text("\n".join(p.COMMANDS) + "\n")
     (p.ROOT / "sha256.txt").write_text("".join(f"{p.sha(file.read_bytes())}  fixtures/{file.name}\n" for file in sorted(p.FIXTURES.iterdir()) if file.is_file()))
