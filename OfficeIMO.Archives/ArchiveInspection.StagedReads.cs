@@ -6,6 +6,7 @@ namespace OfficeIMO.Archives;
 public sealed partial class ArchiveInspection {
     /// <summary>Stages complete selected members to a private temporary file and returns them in request order
     /// only after the entire selection verifies. Shared folders and RAR5 predecessors are processed once.
+    /// MaxTemporaryBytes covers the selected output and the peak BCJ2 intermediate storage.
     /// The batch owns its read-only streams and temporary file independently of this inspection.</summary>
     /// <param name="ordinals">Distinct source ordinals from the inventory.</param>
     /// <param name="maxSelectedBytes">Maximum aggregate selected output. The inspection's MaxTemporaryBytes also applies.</param>
@@ -16,7 +17,18 @@ public sealed partial class ArchiveInspection {
         lock (_gate) {
             ArchiveReadPlan plan = PlanRead(ordinals, cancellationToken, out Rar5Archive.ReadSelection? rar5Plan);
             ArchiveLimits.Check(plan.SelectedBytes, maxSelectedBytes, nameof(maxSelectedBytes));
-            ArchiveLimits.Check(plan.SelectedBytes, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
+            long maximumFolderTemporaryBytes = 0;
+            if (_sevenZip is { } sevenZip) {
+                // Folder decoders run sequentially while the selected output stays on disk.
+                foreach (ArchiveInspectionEntry entry in plan.Entries) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (entry.FolderOrdinal is int folder)
+                        maximumFolderTemporaryBytes = Math.Max(maximumFolderTemporaryBytes, sevenZip.Folder(folder).TemporaryBytes);
+                }
+            }
+            long temporaryBytes = plan.SelectedBytes;
+            ArchiveLimits.Add(ref temporaryBytes, maximumFolderTemporaryBytes, _limits.TemporaryBytes,
+                nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
             long remainingExpansion = _limits.Expanded - _readBytes;
             ArchiveLimits.Check(_tar != null ? plan.SelectedBytes : plan.DecodedBytes, remainingExpansion,
                 nameof(ArchiveInspectionOptions.MaxExpandedBytes));

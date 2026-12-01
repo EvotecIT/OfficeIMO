@@ -146,6 +146,33 @@ public sealed class SevenZipBcj2Tests {
     }
 
     [Fact]
+    public void StagedReadAdmitsTheBatchAndBcj2SpillTogether() {
+        const long size = 9L * 1024 * 1024;
+        byte[] archive = Fixture("native-main-lzma2-spill.7z");
+        using var tooSmallSource = new MemoryStream(archive, writable: false);
+        using var tooSmall = ArchiveInspector.Open(tooSmallSource,
+            new ArchiveInspectionOptions { MaxTemporaryBytes = 2 * size - 1 });
+        int[] selection = { Assert.Single(tooSmall.Entries).Ordinal };
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+            using var batch = tooSmall.ReadMembersToTemporaryStorage(selection, size);
+        });
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxTemporaryBytes), error.LimitName);
+        Assert.Equal(0, tooSmall.ResourceUsage.SelectedBytes);
+        Assert.Equal(0, tooSmall.ResourceUsage.ExpandedBytes);
+
+        using var exactSource = new MemoryStream(archive, writable: false);
+        using var exact = ArchiveInspector.Open(exactSource,
+            new ArchiveInspectionOptions { MaxTemporaryBytes = 2 * size });
+        using ArchiveReadBatch result = exact.ReadMembersToTemporaryStorage(selection, size);
+        var member = Assert.Single(result.Members);
+        using SHA256 sha256 = SHA256.Create();
+        Assert.Equal(size, member.Content.Length);
+        Assert.Equal(Convert.FromBase64String("Zrck8nfMQtSKx7IQ4IKM0KB9P63Wb+ykO9KLeGQ6S8M="), sha256.ComputeHash(member.Content));
+        Assert.Equal(size, exact.ResourceUsage.SelectedBytes);
+        Assert.Equal(size, exact.ResourceUsage.ExpandedBytes);
+    }
+
+    [Fact]
     public void ReconstructsBothSolidFilesWithinOneFolderExpansion() {
         byte[] expected = Fixture("graph-all-lzma.bin");
         using var output = new ArchiveFixtures();
