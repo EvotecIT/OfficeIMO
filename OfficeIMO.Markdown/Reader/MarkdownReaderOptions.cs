@@ -118,6 +118,7 @@ public sealed class MarkdownLoadOptions {
             CustomContainers = CustomContainers,
             Math = Math,
             SingleTildeStrikethrough = SingleTildeStrikethrough,
+            GitHubHtmlTagFilter = GitHubHtmlTagFilter,
             Highlight = Highlight,
             Inserted = Inserted,
             Superscript = Superscript,
@@ -235,6 +236,7 @@ public sealed class MarkdownLoadOptions {
             AllowLooseHtmlBlockStartTags = true,
             PreserveHtmlBlockBlankLineContent = false,
             SingleTildeStrikethrough = true,
+            GitHubHtmlTagFilter = true,
             Highlight = false,
             Inserted = false,
             Superscript = false,
@@ -379,6 +381,15 @@ public sealed class MarkdownLoadOptions {
     /// Default: <c>false</c>.
     /// </summary>
     public bool SingleTildeStrikethrough { get; set; } = false;
+
+    /// <summary>
+    /// When <c>true</c>, raw HTML read from the document is marked for the GitHub Flavored Markdown tag filter:
+    /// when it is rendered as allowed raw HTML, the leading <c>&lt;</c> of <c>title</c>, <c>textarea</c>,
+    /// <c>style</c>, <c>xmp</c>, <c>iframe</c>, <c>noembed</c>, <c>noframes</c>, <c>script</c> and
+    /// <c>plaintext</c> tags is escaped. Default: <c>false</c>; enabled by
+    /// <see cref="CreateGitHubFlavoredMarkdownProfile"/>.
+    /// </summary>
+    public bool GitHubHtmlTagFilter { get; set; } = false;
     /// <summary>
     /// When <c>true</c>, Markdig emphasis-extra highlight/mark delimiters (<c>==text==</c>) are enabled.
     /// This is disabled by strict CommonMark, GFM, and portable profiles unless explicitly opted in.

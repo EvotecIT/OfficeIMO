@@ -1008,7 +1008,7 @@ internal static partial class MarkdownReader {
 
                 if (TryConsumeRawInlineHtmlTag(text, pos, sourceMap, out int consumedRawHtmlTag, out string rawInlineHtml)
                     && IsTableCellInlineHtmlAllowed(rawInlineHtml, tableCellHtmlMode)) {
-                    AddRawNode(new HtmlRawInline(rawInlineHtml), pos, consumedRawHtmlTag);
+                    AddRawNode(new HtmlRawInline(rawInlineHtml) { AppliesGitHubHtmlTagFilter = options.GitHubHtmlTagFilter }, pos, consumedRawHtmlTag);
                     pos += consumedRawHtmlTag;
                     continue;
                 }
