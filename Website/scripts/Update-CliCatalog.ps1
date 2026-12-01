@@ -17,6 +17,7 @@ param(
     [string] $RepositoryRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
     [string] $Framework = 'net10.0',
     [string] $Configuration = 'Release',
+    [string] $ToolPath,
     [string] $OutputPath
 )
 
@@ -31,6 +32,7 @@ $docsUrls = [ordered]@{
     'reader'      = '/docs/cli/extract-and-inspect/'
     'markup'      = '/docs/cli/markup/'
     'tabular'     = '/docs/cli/convert/#spreadsheets-and-delimited-files'
+    'mailbox'     = '/docs/cli/extract-and-inspect/#migrate-an-outlook-mailbox'
     'query'       = '/docs/cli/extract-and-inspect/#query-yaml-json-and-toml'
     'workflow'    = '/docs/cli/batch-and-jobs/'
     'invoice'     = '/docs/cli/invoices/'
@@ -47,18 +49,21 @@ if (-not $OutputPath) {
     $OutputPath = Join-Path $SiteRoot 'data/cli/commands.json'
 }
 
-$project = Join-Path $RepositoryRoot 'OfficeIMO.Tool/OfficeIMO.Tool.csproj'
-if (-not (Test-Path -LiteralPath $project -PathType Leaf)) {
-    throw "OfficeIMO.Tool project was not found: $project"
+if (-not $ToolPath) {
+    $project = Join-Path $RepositoryRoot 'OfficeIMO.Tool/OfficeIMO.Tool.csproj'
+    if (-not (Test-Path -LiteralPath $project -PathType Leaf)) {
+        throw "OfficeIMO.Tool project was not found: $project"
+    }
+    & dotnet build $project -f $Framework -c $Configuration -nologo -v quiet | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        throw "Building OfficeIMO.Tool failed with exit code $LASTEXITCODE."
+    }
+    $ToolPath = Join-Path $RepositoryRoot "OfficeIMO.Tool/bin/$Configuration/$Framework/OfficeIMO.Tool.dll"
 }
-
-& dotnet build $project -f $Framework -c $Configuration -nologo -v quiet | Out-Host
-if ($LASTEXITCODE -ne 0) {
-    throw "Building OfficeIMO.Tool failed with exit code $LASTEXITCODE."
+if (-not (Test-Path -LiteralPath $ToolPath -PathType Leaf)) {
+    throw "The built OfficeIMO.Tool assembly was not found: $ToolPath"
 }
-
-$toolPath = Join-Path $RepositoryRoot "OfficeIMO.Tool/bin/$Configuration/$Framework/OfficeIMO.Tool.dll"
-$json = & dotnet $toolPath help --format json
+$json = & dotnet $ToolPath help --format json
 if ($LASTEXITCODE -ne 0) {
     throw "officeimo help --format json failed with exit code $LASTEXITCODE."
 }

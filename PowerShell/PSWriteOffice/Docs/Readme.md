@@ -511,6 +511,9 @@ Compares two worksheets or ranges cell by cell.
 ### [Convert-OfficeDocument](Convert-OfficeDocument.md)
 Converts files through OfficeIMO's native routes and portable batch engine.
 
+### [Convert-OfficeEmailStore](Convert-OfficeEmailStore.md)
+Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.
+
 ### [ConvertFrom-OfficeCsv](ConvertFrom-OfficeCsv.md)
 Converts CSV text into PSCustomObjects, dictionaries, a DataTable, a data reader or a CsvDocument.
 
@@ -630,6 +633,9 @@ Inspects format, native counts and encryption without changing a source or reope
 
 ### [Get-OfficeDocumentProvenance](Get-OfficeDocumentProvenance.md)
 Collects structural, text-integrity, and optional provider verification evidence for a file.
+
+### [Get-OfficeEmailMigrationPlan](Get-OfficeEmailMigrationPlan.md)
+Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.
 
 ### [Get-OfficeEpubChapter](Get-OfficeEpubChapter.md)
 Projects chapters to searchable PowerShell objects.
@@ -1560,6 +1566,9 @@ Checks Word, Excel and PowerPoint files for accessibility issues. The input is n
 
 ### [Test-OfficeDocument](Test-OfficeDocument.md)
 Validates native document structure, schema, security, accessibility or compliance without changing the input.
+
+### [Test-OfficeEmailMigration](Test-OfficeEmailMigration.md)
+Reopens a published mailbox bundle and verifies its contents against the migration manifest.
 
 ### [Test-OfficeExcelTemplate](Test-OfficeExcelTemplate.md)
 Tests whether supplied values bind every template marker.

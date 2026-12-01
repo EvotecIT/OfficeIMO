@@ -77,6 +77,20 @@ public sealed class EmailMailboxWriter {
         return CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss);
     }
 
+    internal EmailWriteResult WriteThunderbirdEntry(EmailMailboxEntry entry, Stream stream, int flags,
+        CancellationToken cancellationToken, out string frameFingerprint) {
+        var diagnostics = new List<EmailDiagnostic>();
+        bool hasAcceptedLoss = false;
+        byte[] headers = Encoding.ASCII.GetBytes(string.Concat("X-Mozilla-Status: ",
+            (flags & 0xFFFF).ToString("X4", CultureInfo.InvariantCulture), "\nX-Mozilla-Status2: ",
+            (flags & ~0xFFFF).ToString("X8", CultureInfo.InvariantCulture), "\n"));
+        byte[] bytes = SerializeEntry(entry, 0, diagnostics, cancellationToken, ref hasAcceptedLoss,
+            leadingHeaders: headers);
+        frameFingerprint = bytes.Length == 0 ? string.Empty : EmailHashing.ComputeSha256HexLower(bytes);
+        if (bytes.Length != 0) stream.Write(bytes, 0, bytes.Length);
+        return CreateMailboxResult(bytes.Length, diagnostics, bytes.Length == 0, hasAcceptedLoss);
+    }
+
     /// <summary>Asynchronously writes a mailbox file.</summary>
     public async Task<EmailWriteResult> WriteAsync(EmailMailbox mailbox, string filePath,
         CancellationToken cancellationToken = default) {
@@ -145,7 +159,7 @@ public sealed class EmailMailboxWriter {
 
     private byte[] SerializeEntry(EmailMailboxEntry entry, int index, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, ref bool hasAcceptedLoss,
-        EmailDocumentWriter? existingWriter = null) {
+        EmailDocumentWriter? existingWriter = null, byte[]? leadingHeaders = null) {
         var messageWriter = existingWriter ?? new EmailDocumentWriter(_options.MessageOptions);
         byte[] eml;
         EmailWriteResult messageResult;
@@ -169,10 +183,19 @@ public sealed class EmailMailboxWriter {
 
         byte[] fromBytes = CreateEnvelopeLine(entry, index, diagnostics);
         byte[] escaped = Escape(NormalizeLineEndings(eml), _options.Variant);
-        using (var output = new MemoryStream(checked(fromBytes.Length + escaped.Length + 1))) {
+        bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
+        if (leadingHeaders != null) {
+            long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
+            long maximum = EmailReaderOptions.Default.MaxInputBytes;
+            if (decodedFrameBytes > maximum) throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), decodedFrameBytes, maximum);
+        }
+        using (var output = new MemoryStream(checked(fromBytes.Length + escaped.Length + 2 +
+                   (leadingHeaders?.Length ?? 0)))) {
             output.Write(fromBytes, 0, fromBytes.Length);
+            if (leadingHeaders != null) output.Write(leadingHeaders, 0, leadingHeaders.Length);
             output.Write(escaped, 0, escaped.Length);
-            if (escaped.Length == 0 || escaped[escaped.Length - 1] != '\n') output.WriteByte((byte)'\n');
+            if (needsLineEnding) output.WriteByte((byte)'\n');
+            if (leadingHeaders != null) output.WriteByte((byte)'\n');
             cancellationToken.ThrowIfCancellationRequested();
             return output.ToArray();
         }

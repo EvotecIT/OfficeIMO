@@ -64,14 +64,25 @@
       ],
       "inputFormats": [
         "123",
+        "7z",
+        "a",
         "adoc",
+        "ar",
         "asc",
         "asciidoc",
+        "azw",
+        "azw3",
         "bash",
         "bat",
         "bmp",
+        "bz2",
         "c",
         "c++",
+        "cab",
+        "cb7",
+        "cbr",
+        "cbt",
+        "cbz",
         "cc",
         "cfg",
         "chm",
@@ -80,6 +91,7 @@
         "cljs",
         "cmd",
         "conf",
+        "cpio",
         "cpp",
         "cs",
         "css",
@@ -88,9 +100,11 @@
         "cts",
         "cxx",
         "dart",
+        "dat",
         "dbf",
         "dbk",
         "dbx",
+        "deb",
         "deepnote",
         "dif",
         "djv",
@@ -110,6 +124,8 @@
         "erl",
         "ex",
         "exs",
+        "fb2",
+        "fb2.zip",
         "fodg",
         "fodp",
         "fods",
@@ -157,6 +173,8 @@
         "log",
         "lua",
         "lwp",
+        "lz",
+        "lz4",
         "mak",
         "markdown",
         "mbox",
@@ -170,6 +188,7 @@
         "mk",
         "mkd",
         "mm",
+        "mobi",
         "mp",
         "mp1",
         "mp2",
@@ -194,6 +213,7 @@
         "oxps",
         "pages",
         "pcx",
+        "pdb",
         "pdf",
         "php",
         "pl",
@@ -210,6 +230,7 @@
         "ppt",
         "pptm",
         "pptx",
+        "prc",
         "properties",
         "proto",
         "ps1",
@@ -223,6 +244,7 @@
         "qmd",
         "qpw",
         "r",
+        "rar",
         "rb",
         "rmd",
         "rs",
@@ -239,17 +261,22 @@
         "swift",
         "tab",
         "tar",
+        "tbz",
+        "tbz2",
         "tex",
         "tf",
         "tgz",
         "tif",
         "tiff",
+        "tlz",
         "tnef",
         "toml",
         "ts",
         "tsv",
         "tsx",
         "txt",
+        "txz",
+        "tzst",
         "vb",
         "vcard",
         "vcf",
@@ -307,21 +334,26 @@
         "xlw",
         "xml",
         "xps",
+        "xz",
         "yaml",
         "yml",
         "zip",
         "zpln",
-        "zsh"
+        "zsh",
+        "zst"
       ],
       "outputFormats": [
+        "cbz",
         "csv",
         "docx",
+        "eml",
         "epub",
         "html",
         "ipynb",
         "json",
         "jsonl",
         "md",
+        "msg",
         "odp",
         "ods",
         "odt",
@@ -400,6 +432,177 @@
             ".csv"
           ],
           "targetExtension": ".yaml"
+        },
+        {
+          "id": "ebook-cb7-cbz",
+          "source": "Comic book 7z",
+          "target": "Comic book ZIP",
+          "sourceExtensions": [
+            ".cb7"
+          ],
+          "targetExtension": ".cbz"
+        },
+        {
+          "id": "ebook-cb7-epub",
+          "source": "Comic book 7z",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".cb7"
+          ],
+          "targetExtension": ".epub"
+        },
+        {
+          "id": "ebook-cb7-html",
+          "source": "Comic book 7z",
+          "target": "HTML",
+          "sourceExtensions": [
+            ".cb7"
+          ],
+          "targetExtension": ".html"
+        },
+        {
+          "id": "ebook-cb7-markdown",
+          "source": "Comic book 7z",
+          "target": "Markdown",
+          "sourceExtensions": [
+            ".cb7"
+          ],
+          "targetExtension": ".md"
+        },
+        {
+          "id": "ebook-cb7-pdf",
+          "source": "Comic book 7z",
+          "target": "PDF",
+          "sourceExtensions": [
+            ".cb7"
+          ],
+          "targetExtension": ".pdf"
+        },
+        {
+          "id": "ebook-cbr-cbz",
+          "source": "Comic book RAR 5",
+          "target": "Comic book ZIP",
+          "sourceExtensions": [
+            ".cbr"
+          ],
+          "targetExtension": ".cbz"
+        },
+        {
+          "id": "ebook-cbr-epub",
+          "source": "Comic book RAR 5",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".cbr"
+          ],
+          "targetExtension": ".epub"
+        },
+        {
+          "id": "ebook-cbr-html",
+          "source": "Comic book RAR 5",
+          "target": "HTML",
+          "sourceExtensions": [
+            ".cbr"
+          ],
+          "targetExtension": ".html"
+        },
+        {
+          "id": "ebook-cbr-markdown",
+          "source": "Comic book RAR 5",
+          "target": "Markdown",
+          "sourceExtensions": [
+            ".cbr"
+          ],
+          "targetExtension": ".md"
+        },
+        {
+          "id": "ebook-cbr-pdf",
+          "source": "Comic book RAR 5",
+          "target": "PDF",
+          "sourceExtensions": [
+            ".cbr"
+          ],
+          "targetExtension": ".pdf"
+        },
+        {
+          "id": "ebook-cbt-cbz",
+          "source": "Comic book TAR",
+          "target": "Comic book ZIP",
+          "sourceExtensions": [
+            ".cbt"
+          ],
+          "targetExtension": ".cbz"
+        },
+        {
+          "id": "ebook-cbt-epub",
+          "source": "Comic book TAR",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".cbt"
+          ],
+          "targetExtension": ".epub"
+        },
+        {
+          "id": "ebook-cbt-html",
+          "source": "Comic book TAR",
+          "target": "HTML",
+          "sourceExtensions": [
+            ".cbt"
+          ],
+          "targetExtension": ".html"
+        },
+        {
+          "id": "ebook-cbt-markdown",
+          "source": "Comic book TAR",
+          "target": "Markdown",
+          "sourceExtensions": [
+            ".cbt"
+          ],
+          "targetExtension": ".md"
+        },
+        {
+          "id": "ebook-cbt-pdf",
+          "source": "Comic book TAR",
+          "target": "PDF",
+          "sourceExtensions": [
+            ".cbt"
+          ],
+          "targetExtension": ".pdf"
+        },
+        {
+          "id": "ebook-cbz-epub",
+          "source": "Comic book ZIP",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".cbz"
+          ],
+          "targetExtension": ".epub"
+        },
+        {
+          "id": "ebook-cbz-html",
+          "source": "Comic book ZIP",
+          "target": "HTML",
+          "sourceExtensions": [
+            ".cbz"
+          ],
+          "targetExtension": ".html"
+        },
+        {
+          "id": "ebook-cbz-markdown",
+          "source": "Comic book ZIP",
+          "target": "Markdown",
+          "sourceExtensions": [
+            ".cbz"
+          ],
+          "targetExtension": ".md"
+        },
+        {
+          "id": "ebook-cbz-pdf",
+          "source": "Comic book ZIP",
+          "target": "PDF",
+          "sourceExtensions": [
+            ".cbz"
+          ],
+          "targetExtension": ".pdf"
         },
         {
           "id": "chm-epub",
@@ -499,6 +702,46 @@
             ".msg",
             ".oft",
             ".tnef"
+          ],
+          "targetExtension": ".pdf"
+        },
+        {
+          "id": "ebook-fb2-epub",
+          "source": "FictionBook 2",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".fb2",
+            ".fb2.zip"
+          ],
+          "targetExtension": ".epub"
+        },
+        {
+          "id": "ebook-fb2-html",
+          "source": "FictionBook 2",
+          "target": "HTML",
+          "sourceExtensions": [
+            ".fb2",
+            ".fb2.zip"
+          ],
+          "targetExtension": ".html"
+        },
+        {
+          "id": "ebook-fb2-markdown",
+          "source": "FictionBook 2",
+          "target": "Markdown",
+          "sourceExtensions": [
+            ".fb2",
+            ".fb2.zip"
+          ],
+          "targetExtension": ".md"
+        },
+        {
+          "id": "ebook-fb2-pdf",
+          "source": "FictionBook 2",
+          "target": "PDF",
+          "sourceExtensions": [
+            ".fb2",
+            ".fb2.zip"
           ],
           "targetExtension": ".pdf"
         },
@@ -715,6 +958,15 @@
           "targetExtension": ".pdf"
         },
         {
+          "id": "email-msg-eml",
+          "source": "MSG",
+          "target": "EML",
+          "sourceExtensions": [
+            ".msg"
+          ],
+          "targetExtension": ".eml"
+        },
+        {
           "id": "markdown-docx",
           "source": "Markdown",
           "target": "DOCX",
@@ -743,6 +995,58 @@
             ".md",
             ".markdown",
             ".txt"
+          ],
+          "targetExtension": ".pdf"
+        },
+        {
+          "id": "ebook-mobi-epub",
+          "source": "Mobipocket and Kindle",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".mobi",
+            ".prc",
+            ".pdb",
+            ".azw",
+            ".azw3"
+          ],
+          "targetExtension": ".epub"
+        },
+        {
+          "id": "ebook-mobi-html",
+          "source": "Mobipocket and Kindle",
+          "target": "HTML",
+          "sourceExtensions": [
+            ".mobi",
+            ".prc",
+            ".pdb",
+            ".azw",
+            ".azw3"
+          ],
+          "targetExtension": ".html"
+        },
+        {
+          "id": "ebook-mobi-markdown",
+          "source": "Mobipocket and Kindle",
+          "target": "Markdown",
+          "sourceExtensions": [
+            ".mobi",
+            ".prc",
+            ".pdb",
+            ".azw",
+            ".azw3"
+          ],
+          "targetExtension": ".md"
+        },
+        {
+          "id": "ebook-mobi-pdf",
+          "source": "Mobipocket and Kindle",
+          "target": "PDF",
+          "sourceExtensions": [
+            ".mobi",
+            ".prc",
+            ".pdb",
+            ".azw",
+            ".azw3"
           ],
           "targetExtension": ".pdf"
         },
@@ -941,6 +1245,16 @@
             ".rtf"
           ],
           "targetExtension": ".pdf"
+        },
+        {
+          "id": "email-tnef-msg",
+          "source": "TNEF",
+          "target": "MSG",
+          "sourceExtensions": [
+            ".tnef",
+            ".dat"
+          ],
+          "targetExtension": ".msg"
         },
         {
           "id": "toml-csv",
@@ -1332,14 +1646,25 @@
       "keyOptions": [],
       "inputFormats": [
         "123",
+        "7z",
+        "a",
         "adoc",
+        "ar",
         "asc",
         "asciidoc",
+        "azw",
+        "azw3",
         "bash",
         "bat",
         "bmp",
+        "bz2",
         "c",
         "c++",
+        "cab",
+        "cb7",
+        "cbr",
+        "cbt",
+        "cbz",
         "cc",
         "cfg",
         "chm",
@@ -1348,6 +1673,7 @@
         "cljs",
         "cmd",
         "conf",
+        "cpio",
         "cpp",
         "cs",
         "css",
@@ -1359,6 +1685,7 @@
         "dbf",
         "dbk",
         "dbx",
+        "deb",
         "dif",
         "djv",
         "djvu",
@@ -1377,6 +1704,8 @@
         "erl",
         "ex",
         "exs",
+        "fb2",
+        "fb2.zip",
         "fodg",
         "fodp",
         "fods",
@@ -1420,6 +1749,8 @@
         "log",
         "lua",
         "lwp",
+        "lz",
+        "lz4",
         "mak",
         "markdown",
         "mbox",
@@ -1433,6 +1764,7 @@
         "mk",
         "mkd",
         "mm",
+        "mobi",
         "mp",
         "mp1",
         "mp2",
@@ -1455,6 +1787,7 @@
         "oxps",
         "pages",
         "pcx",
+        "pdb",
         "pdf",
         "php",
         "pl",
@@ -1471,6 +1804,7 @@
         "ppt",
         "pptm",
         "pptx",
+        "prc",
         "properties",
         "proto",
         "ps1",
@@ -1483,6 +1817,7 @@
         "pyw",
         "qpw",
         "r",
+        "rar",
         "rb",
         "rs",
         "rtf",
@@ -1497,17 +1832,22 @@
         "svg",
         "swift",
         "tar",
+        "tbz",
+        "tbz2",
         "tex",
         "tf",
         "tgz",
         "tif",
         "tiff",
+        "tlz",
         "tnef",
         "toml",
         "ts",
         "tsv",
         "tsx",
         "txt",
+        "txz",
+        "tzst",
         "vb",
         "vcard",
         "vcf",
@@ -1565,10 +1905,12 @@
         "xlw",
         "xml",
         "xps",
+        "xz",
         "yaml",
         "yml",
         "zip",
-        "zsh"
+        "zsh",
+        "zst"
       ],
       "outputFormats": [
         "json",
@@ -1593,14 +1935,25 @@
       "keyOptions": [],
       "inputFormats": [
         "123",
+        "7z",
+        "a",
         "adoc",
+        "ar",
         "asc",
         "asciidoc",
+        "azw",
+        "azw3",
         "bash",
         "bat",
         "bmp",
+        "bz2",
         "c",
         "c++",
+        "cab",
+        "cb7",
+        "cbr",
+        "cbt",
+        "cbz",
         "cc",
         "cfg",
         "chm",
@@ -1609,6 +1962,7 @@
         "cljs",
         "cmd",
         "conf",
+        "cpio",
         "cpp",
         "cs",
         "css",
@@ -1620,6 +1974,7 @@
         "dbf",
         "dbk",
         "dbx",
+        "deb",
         "dif",
         "djv",
         "djvu",
@@ -1638,6 +1993,8 @@
         "erl",
         "ex",
         "exs",
+        "fb2",
+        "fb2.zip",
         "fodg",
         "fodp",
         "fods",
@@ -1681,6 +2038,8 @@
         "log",
         "lua",
         "lwp",
+        "lz",
+        "lz4",
         "mak",
         "markdown",
         "mbox",
@@ -1694,6 +2053,7 @@
         "mk",
         "mkd",
         "mm",
+        "mobi",
         "mp",
         "mp1",
         "mp2",
@@ -1716,6 +2076,7 @@
         "oxps",
         "pages",
         "pcx",
+        "pdb",
         "pdf",
         "php",
         "pl",
@@ -1732,6 +2093,7 @@
         "ppt",
         "pptm",
         "pptx",
+        "prc",
         "properties",
         "proto",
         "ps1",
@@ -1744,6 +2106,7 @@
         "pyw",
         "qpw",
         "r",
+        "rar",
         "rb",
         "rs",
         "rtf",
@@ -1758,17 +2121,22 @@
         "svg",
         "swift",
         "tar",
+        "tbz",
+        "tbz2",
         "tex",
         "tf",
         "tgz",
         "tif",
         "tiff",
+        "tlz",
         "tnef",
         "toml",
         "ts",
         "tsv",
         "tsx",
         "txt",
+        "txz",
+        "tzst",
         "vb",
         "vcard",
         "vcf",
@@ -1826,10 +2194,12 @@
         "xlw",
         "xml",
         "xps",
+        "xz",
         "yaml",
         "yml",
         "zip",
-        "zsh"
+        "zsh",
+        "zst"
       ],
       "outputFormats": [],
       "resultFormats": [
@@ -2270,14 +2640,25 @@
       ],
       "inputFormats": [
         "123",
+        "7z",
+        "a",
         "adoc",
+        "ar",
         "asc",
         "asciidoc",
+        "azw",
+        "azw3",
         "bash",
         "bat",
         "bmp",
+        "bz2",
         "c",
         "c++",
+        "cab",
+        "cb7",
+        "cbr",
+        "cbt",
+        "cbz",
         "cc",
         "cfg",
         "chm",
@@ -2286,6 +2667,7 @@
         "cljs",
         "cmd",
         "conf",
+        "cpio",
         "cpp",
         "cs",
         "css",
@@ -2297,6 +2679,7 @@
         "dbf",
         "dbk",
         "dbx",
+        "deb",
         "dif",
         "djv",
         "djvu",
@@ -2315,6 +2698,8 @@
         "erl",
         "ex",
         "exs",
+        "fb2",
+        "fb2.zip",
         "fodg",
         "fodp",
         "fods",
@@ -2358,6 +2743,8 @@
         "log",
         "lua",
         "lwp",
+        "lz",
+        "lz4",
         "mak",
         "markdown",
         "mbox",
@@ -2371,6 +2758,7 @@
         "mk",
         "mkd",
         "mm",
+        "mobi",
         "mp",
         "mp1",
         "mp2",
@@ -2393,6 +2781,7 @@
         "oxps",
         "pages",
         "pcx",
+        "pdb",
         "pdf",
         "php",
         "pl",
@@ -2409,6 +2798,7 @@
         "ppt",
         "pptm",
         "pptx",
+        "prc",
         "properties",
         "proto",
         "ps1",
@@ -2421,6 +2811,7 @@
         "pyw",
         "qpw",
         "r",
+        "rar",
         "rb",
         "rs",
         "rtf",
@@ -2435,17 +2826,22 @@
         "svg",
         "swift",
         "tar",
+        "tbz",
+        "tbz2",
         "tex",
         "tf",
         "tgz",
         "tif",
         "tiff",
+        "tlz",
         "tnef",
         "toml",
         "ts",
         "tsv",
         "tsx",
         "txt",
+        "txz",
+        "tzst",
         "vb",
         "vcard",
         "vcf",
@@ -2503,10 +2899,12 @@
         "xlw",
         "xml",
         "xps",
+        "xz",
         "yaml",
         "yml",
         "zip",
-        "zsh"
+        "zsh",
+        "zst"
       ],
       "outputFormats": [
         "json",
@@ -2869,6 +3267,117 @@
       ],
       "resultFormats": [
         "text"
+      ]
+    },
+    {
+      "id": "mailbox",
+      "title": "Mailbox",
+      "summary": "Plan, resume and verify offline Outlook PST migration to Thunderbird Local Folders.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#migrate-an-outlook-mailbox",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo mailbox <command> [options]"
+      ],
+      "subcommands": [
+        {
+          "name": "plan",
+          "names": [
+            "plan"
+          ],
+          "summary": "Review the source folders, checkpoint and output paths.",
+          "usage": [
+            "officeimo mailbox plan <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+          ],
+          "options": [
+            {
+              "name": "--loss-policy",
+              "value": "<block|warn|allow>"
+            },
+            {
+              "name": "--max-items",
+              "value": "<count>"
+            },
+            {
+              "name": "--resume",
+              "value": null
+            },
+            {
+              "name": "--checkpoint-interval",
+              "value": "<count>"
+            }
+          ]
+        },
+        {
+          "name": "migrate",
+          "names": [
+            "migrate"
+          ],
+          "summary": "Write and verify a Thunderbird mailbox bundle.",
+          "usage": [
+            "officeimo mailbox migrate <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+          ],
+          "options": [
+            {
+              "name": "--loss-policy",
+              "value": "<block|warn|allow>"
+            },
+            {
+              "name": "--max-items",
+              "value": "<count>"
+            },
+            {
+              "name": "--resume",
+              "value": null
+            },
+            {
+              "name": "--checkpoint-interval",
+              "value": "<count>"
+            }
+          ]
+        },
+        {
+          "name": "verify",
+          "names": [
+            "verify"
+          ],
+          "summary": "Reopen a published bundle and reconcile it with its manifest.",
+          "usage": [
+            "officeimo mailbox verify <destination>"
+          ],
+          "options": []
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--loss-policy",
+          "value": "<policy>",
+          "description": "Block known loss by default, or record accepted loss as warnings or information."
+        },
+        {
+          "name": "--max-items",
+          "value": "<count>",
+          "description": "Bound the number of source items inspected. The default is 1,000,000."
+        },
+        {
+          "name": "--resume",
+          "value": null,
+          "description": "Use the saved checkpoint for the same source, destination and options."
+        },
+        {
+          "name": "--checkpoint-interval",
+          "value": "<count>",
+          "description": "Record progress after this many inspected items. The default is 128."
+        }
+      ],
+      "inputFormats": [
+        "pst"
+      ],
+      "outputFormats": [
+        "mbox"
+      ],
+      "resultFormats": [
+        "json"
       ]
     },
     {
@@ -3445,8 +3954,15 @@
         }
       ],
       "inputFormats": [
+        "azw",
+        "azw3",
+        "cb7",
+        "cbr",
+        "cbt",
+        "cbz",
         "chm",
         "csv",
+        "dat",
         "deepnote",
         "djv",
         "djvu",
@@ -3458,6 +3974,8 @@
         "dotx",
         "eml",
         "epub",
+        "fb2",
+        "fb2.zip",
         "fodg",
         "fodp",
         "fods",
@@ -3472,6 +3990,7 @@
         "jsonl",
         "markdown",
         "md",
+        "mobi",
         "msg",
         "ndjson",
         "odg",
@@ -3481,6 +4000,7 @@
         "oft",
         "oibook",
         "oxps",
+        "pdb",
         "pdf",
         "potm",
         "potx",
@@ -3489,6 +4009,7 @@
         "ppsx",
         "pptm",
         "pptx",
+        "prc",
         "pub",
         "qmd",
         "rmd",
@@ -5053,7 +5574,7 @@
           ],
           "summary": "Convert a document to Markdown, JSON or an Office or PDF file.",
           "usage": [
-            "officeimo agent convert <path> --output <file> [--format markdown|json|docx|xlsx|pptx|pdf] [--force]"
+            "officeimo agent convert <path> --output <file> [--format markdown|json|docx|xlsx|pptx|pdf|eml|msg] [--force]"
           ],
           "options": [
             {
@@ -5062,7 +5583,7 @@
             },
             {
               "name": "--format",
-              "value": "markdown|json|docx|xlsx|pptx|pdf"
+              "value": "markdown|json|docx|xlsx|pptx|pdf|eml|msg"
             },
             {
               "name": "--force",
@@ -5132,14 +5653,25 @@
       ],
       "inputFormats": [
         "123",
+        "7z",
+        "a",
         "adoc",
+        "ar",
         "asc",
         "asciidoc",
+        "azw",
+        "azw3",
         "bash",
         "bat",
         "bmp",
+        "bz2",
         "c",
         "c++",
+        "cab",
+        "cb7",
+        "cbr",
+        "cbt",
+        "cbz",
         "cc",
         "cfg",
         "chm",
@@ -5148,6 +5680,7 @@
         "cljs",
         "cmd",
         "conf",
+        "cpio",
         "cpp",
         "cs",
         "css",
@@ -5159,6 +5692,7 @@
         "dbf",
         "dbk",
         "dbx",
+        "deb",
         "dif",
         "djv",
         "djvu",
@@ -5177,6 +5711,8 @@
         "erl",
         "ex",
         "exs",
+        "fb2",
+        "fb2.zip",
         "fodg",
         "fodp",
         "fods",
@@ -5220,6 +5756,8 @@
         "log",
         "lua",
         "lwp",
+        "lz",
+        "lz4",
         "mak",
         "markdown",
         "mbox",
@@ -5233,6 +5771,7 @@
         "mk",
         "mkd",
         "mm",
+        "mobi",
         "mp",
         "mp1",
         "mp2",
@@ -5255,6 +5794,7 @@
         "oxps",
         "pages",
         "pcx",
+        "pdb",
         "pdf",
         "php",
         "pl",
@@ -5271,6 +5811,7 @@
         "ppt",
         "pptm",
         "pptx",
+        "prc",
         "properties",
         "proto",
         "ps1",
@@ -5283,6 +5824,7 @@
         "pyw",
         "qpw",
         "r",
+        "rar",
         "rb",
         "rs",
         "rtf",
@@ -5297,17 +5839,22 @@
         "svg",
         "swift",
         "tar",
+        "tbz",
+        "tbz2",
         "tex",
         "tf",
         "tgz",
         "tif",
         "tiff",
+        "tlz",
         "tnef",
         "toml",
         "ts",
         "tsv",
         "tsx",
         "txt",
+        "txz",
+        "tzst",
         "vb",
         "vcard",
         "vcf",
@@ -5365,10 +5912,12 @@
         "xlw",
         "xml",
         "xps",
+        "xz",
         "yaml",
         "yml",
         "zip",
-        "zsh"
+        "zsh",
+        "zst"
       ],
       "outputFormats": [
         "docx",

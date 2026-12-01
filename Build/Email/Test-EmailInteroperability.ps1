@@ -10,7 +10,7 @@ caller-selected output directory. A requested lane must execute every named test
 [CmdletBinding()]
 param(
     [ValidateSet('Managed', 'MsgReader', 'MimeKit', 'LibPff', 'Outlook', 'Smime',
-        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain')]
+        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain', 'NativeOutlookMailbox')]
     [string[]] $Lane = @('Managed'),
     [ValidateSet('net8.0', 'net10.0', 'net472')]
     [string] $Framework = 'net8.0',
@@ -61,6 +61,9 @@ $lanes = [ordered] @{
         $tests + 'OutlookInteropTests.ExchangesMailAppointmentContactAndTaskMsgFilesWithInstalledOutlookWhenEnabled'
         $stores + 'OutlookPstWriterInteropTests.Generated_unicode_pst_passes_scanpst_without_repair_or_byte_changes'
         $stores + 'OutlookPstWriterInteropTests.Generated_unicode_pst_can_be_mounted_read_and_removed_by_classic_outlook'
+    )
+    NativeOutlookMailbox = @(
+        $stores + 'NativeOutlookMailboxMigrationTests.ResumesClassicOutlookArchiveAndMimeKitReopensEveryMessageInItsThunderbirdFolder'
     )
     Smime = @($tests + 'ExternalOutlookSmimeCorpusTests.VerifiesAndDecryptsRealOutlookEmlAndMsgCorpusWhenAvailable')
     PrivateStores = @($stores + 'ExternalEmailStoreCorpusTests.ReadsBoundedPrivatePstAndOstCorpusWithoutTableTraversalFailures')

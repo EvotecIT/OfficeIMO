@@ -271,11 +271,7 @@ public sealed partial class EmailStoreSession {
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
             MboxStatusFlags.WriteToHeaders(item.Document);
-            var mailboxEntry = new EmailMailboxEntry(item.Document) {
-                EnvelopeSender = GetMboxEnvelopeSender(item.Document),
-                EnvelopeDate = GetMboxEnvelopeDate(item.Document),
-                RawFromLine = GetMboxRawFromLine(item.Document)
-            };
+            EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
             EmailWriteResult result = writer.WriteEntries(
                 new[] { mailboxEntry }, output, cancellationToken);
             foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
@@ -309,6 +305,12 @@ public sealed partial class EmailStoreSession {
         }
         return new EmailStoreMboxExportEntry(reference, bytesWritten, diagnostics);
     }
+
+    internal static EmailMailboxEntry CreateMboxEntry(EmailDocument document) => new EmailMailboxEntry(document) {
+        EnvelopeSender = GetMboxEnvelopeSender(document),
+        EnvelopeDate = GetMboxEnvelopeDate(document),
+        RawFromLine = GetMboxRawFromLine(document)
+    };
 
     private static string? GetMboxEnvelopeSender(EmailDocument document) {
         if (document.Properties.TryGetValue("Mbox:EnvelopeSender", out object? value) &&

@@ -1,0 +1,24 @@
+namespace OfficeIMO.Email.Store;
+
+public static partial class EmailStoreConverter {
+    /// <summary>Checks an Outlook PST and a proposed Thunderbird mailbox destination without writing files.</summary>
+    public static EmailStoreMailboxMigrationPlan PlanMailboxMigration(string sourcePath, string destinationDirectory,
+        EmailStoreMailboxMigrationOptions? options = null, CancellationToken cancellationToken = default) =>
+        new ThunderbirdMailboxMigration(sourcePath, destinationDirectory,
+            options ?? new EmailStoreMailboxMigrationOptions()).Plan(cancellationToken);
+
+    /// <summary>
+    /// Exports an Outlook PST into a verified Thunderbird Local Folders bundle. Cancellation retains the
+    /// last durable checkpoint for an explicit resume. The source and existing destination are left untouched.
+    /// </summary>
+    public static EmailStoreMailboxMigrationReport MigrateMailbox(string sourcePath, string destinationDirectory,
+        EmailStoreMailboxMigrationOptions? options = null, IProgress<EmailStoreMailboxMigrationProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        new ThunderbirdMailboxMigration(sourcePath, destinationDirectory,
+            options ?? new EmailStoreMailboxMigrationOptions()).Run(progress, cancellationToken);
+
+    /// <summary>Reopens a published Thunderbird bundle and checks each mailbox against its migration manifest.</summary>
+    public static EmailStoreMailboxMigrationVerification VerifyMailboxMigration(string destinationDirectory,
+        CancellationToken cancellationToken = default) =>
+        ThunderbirdMailboxMigration.VerifyPublished(destinationDirectory, cancellationToken);
+}

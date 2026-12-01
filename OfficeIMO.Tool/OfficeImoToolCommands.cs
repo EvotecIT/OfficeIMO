@@ -4,6 +4,7 @@ using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Tool.Commands.HiddenData;
 using OfficeIMO.Tool.Commands.Html;
 using OfficeIMO.Tool.Commands.Invoice;
+using OfficeIMO.Tool.Commands.Mailbox;
 using OfficeIMO.Tool.Commands.Markup;
 using OfficeIMO.Tool.Commands.Mcp;
 using OfficeIMO.Tool.Commands.Pdf;
@@ -208,6 +209,22 @@ internal static class OfficeImoToolCommands {
             InputFormats = static () => ["xlsx", "xlsm", "xltx", "xltm", "xlam", "xlsb", "xls", "csv", "tsv"],
             OutputFormats = static () => ["xlsx", "xlsb", "xls", "csv", "tsv"],
             ResultFormats = ["text"]
+        },
+        new() {
+            Id = "mailbox",
+            Title = "Mailbox",
+            Summary = "Plan, resume and verify offline Outlook PST migration to Thunderbird Local Folders.",
+            Synopsis = "<command> [options]",
+            Run = static (args, _, output, error, token) => MailboxCommand.RunAsync(args, output, error, token),
+            Help = [MailboxCommand.Usage],
+            Subcommands = new Dictionary<string, string> {
+                ["plan"] = "Review the source folders, checkpoint and output paths.",
+                ["migrate"] = "Write and verify a Thunderbird mailbox bundle.",
+                ["verify"] = "Reopen a published bundle and reconcile it with its manifest."
+            },
+            InputFormats = static () => ["pst"],
+            OutputFormats = static () => ["mbox"],
+            ResultFormats = ["json"]
         },
         new() {
             Id = "workflow",

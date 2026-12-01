@@ -1,0 +1,356 @@
+using OfficeIMO.Email;
+
+namespace OfficeIMO.Email.Store.Tests;
+
+public sealed class EmailStoreMailboxMigrationTests {
+    private const string ManifestName = "officeimo-mailbox-manifest.tsv";
+    private const string MailboxName = "Migration Mail";
+    private const string EmptyFolderName = "Empty Folder";
+    private const string UncommittedTail = "uncommitted data after the durable checkpoint\n";
+    private static readonly byte[] AttachmentBytes = { 0, 1, 23, 128, 255 };
+
+    [Fact]
+    public void ResumeRetainsCommittedBytesAndDiscardsUncommittedMailboxAndManifestTails() {
+        using var fixture = new MailboxFixture();
+        byte[] sourceBytes = File.ReadAllBytes(fixture.Source);
+        string stagedBundle = InterruptAfterFirstMessage(fixture);
+        AssertOwnerOnlyDirectory(Path.GetDirectoryName(stagedBundle)!);
+        AssertOwnerOnlyDirectory(stagedBundle);
+        string mailbox = FindMailbox(stagedBundle);
+        string manifest = Path.Combine(stagedBundle, ManifestName);
+        byte[] committedMailbox = File.ReadAllBytes(mailbox);
+        Assert.Equal("First", Assert.Single(new EmailMailboxReader().ReadEntries(mailbox)).Entry.Document.Subject);
+        File.AppendAllText(mailbox, UncommittedTail, Encoding.ASCII);
+        File.AppendAllText(manifest, UncommittedTail, Encoding.ASCII);
+
+        EmailStoreMailboxMigrationReport report = Resume(fixture);
+
+        Assert.True(report.WasResumed);
+        AssertCommittedAndVerified(report);
+        Assert.False(Directory.Exists(report.CheckpointDirectory));
+        AssertOwnerOnlyDirectory(fixture.Destination);
+        string published = FindMailbox(fixture.Destination);
+        byte[] publishedBytes = File.ReadAllBytes(published);
+        Assert.Equal(committedMailbox, publishedBytes.Take(committedMailbox.Length).ToArray());
+        Assert.DoesNotContain(UncommittedTail, Encoding.ASCII.GetString(publishedBytes), StringComparison.Ordinal);
+        Assert.DoesNotContain(UncommittedTail, File.ReadAllText(Path.Combine(fixture.Destination, ManifestName)),
+            StringComparison.Ordinal);
+        Assert.Equal(0L, new FileInfo(Path.Combine(published + ".sbd", EmptyFolderName)).Length);
+
+        EmailDocument[] reopened = new EmailMailboxReader(new EmailMailboxReaderOptions(variant: MboxVariant.Mboxrd))
+            .ReadEntries(published).Select(entry => entry.Entry.Document).ToArray();
+        Assert.Equal(new[] { "First", "Second" }, reopened.Select(document => document.Subject));
+        string firstStatus = Assert.Single(reopened[0].Headers, header =>
+            header.Name.Equals("X-Mozilla-Status", StringComparison.OrdinalIgnoreCase)).Value;
+        Assert.Equal("0005", firstStatus);
+        Assert.Equal("1000", Assert.Single(reopened[1].Headers, header => header.Name == "X-Mozilla-Status").Value);
+        string firstBody = Assert.IsType<string>(reopened[0].Body.Text).Replace("\r\n", "\n");
+        Assert.Contains("\nFrom a body line\n>From an already quoted body line\n", firstBody, StringComparison.Ordinal);
+        EmailAttachment attachment = Assert.Single(reopened[0].Attachments);
+        Assert.Equal("payload.bin", attachment.FileName);
+        Assert.Equal(AttachmentBytes, attachment.Content);
+        Assert.Empty(reopened[1].Attachments);
+
+        EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration(fixture.Destination);
+        Assert.True(verification.IsSuccessful);
+        Assert.Equal(2, verification.ItemCount);
+        Assert.Equal(1, verification.AttachmentCount);
+        Assert.Equal(sourceBytes, File.ReadAllBytes(fixture.Source));
+    }
+
+    [Fact]
+    public void ResumeRejectsAChangedSourceOfTheSameLengthEvenWhenItsItemsStillOpen() {
+        using var fixture = new MailboxFixture();
+        long offset = new FileInfo(fixture.Source).Length;
+        WriteByte(fixture.Source, offset, 0x11);
+        string stagedBundle = InterruptAfterFirstMessage(fixture);
+        string mailbox = FindMailbox(stagedBundle);
+        byte[] committedMailbox = File.ReadAllBytes(mailbox);
+        WriteByte(fixture.Source, offset, 0x22);
+        Assert.Equal(offset + 1, new FileInfo(fixture.Source).Length);
+        using (EmailStoreSession changed = EmailStoreSession.Open(fixture.Source)) {
+            Assert.Equal(2, changed.EnumerateItems().Count());
+        }
+
+        Assert.Throws<InvalidDataException>(() => Resume(fixture));
+
+        Assert.Equal(committedMailbox, File.ReadAllBytes(mailbox));
+        Assert.False(Directory.Exists(fixture.Destination));
+        WriteByte(fixture.Source, offset, 0x11);
+        AssertCommittedAndVerified(Resume(fixture));
+    }
+
+    [Fact]
+    public void ResumeDoesNotTruncateAStageWhoseCommittedMessageChanged() {
+        using var fixture = new MailboxFixture();
+        string stagedBundle = InterruptAfterFirstMessage(fixture);
+        string mailbox = FindMailbox(stagedBundle);
+        string manifest = Path.Combine(stagedBundle, ManifestName);
+        SetReadFlagToUnread(mailbox);
+        File.AppendAllText(mailbox, UncommittedTail, Encoding.ASCII);
+        File.AppendAllText(manifest, UncommittedTail, Encoding.ASCII);
+        byte[] modifiedMailbox = File.ReadAllBytes(mailbox);
+        byte[] modifiedManifest = File.ReadAllBytes(manifest);
+
+        Assert.Throws<InvalidDataException>(() => Resume(fixture));
+
+        Assert.False(Directory.Exists(fixture.Destination));
+        Assert.Equal(modifiedMailbox, File.ReadAllBytes(mailbox));
+        Assert.Equal(modifiedManifest, File.ReadAllBytes(manifest));
+    }
+
+    [Fact]
+    public void ResumeRejectsAZeroItemFolderCursorThatDisagreesWithTheJournalBeforeTruncatingAnyTail() {
+        using var fixture = new MailboxFixture();
+        EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination);
+        Assert.True(plan.CanMigrate);
+        using var cancellation = new CancellationTokenSource();
+        int? inspectedAtInterruption = null;
+        var progress = new InlineProgress(status => {
+            inspectedAtInterruption = status.InspectedItems;
+            cancellation.Cancel();
+        });
+        Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(fixture.Source,
+            fixture.Destination, Options(), progress, cancellation.Token));
+        Assert.Equal(0, inspectedAtInterruption);
+
+        string checkpoint = Path.Combine(plan.CheckpointDirectory, "checkpoint.bin");
+        byte[] validCheckpoint = File.ReadAllBytes(checkpoint);
+        using (var stream = new FileStream(checkpoint, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        using (var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true))
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true)) {
+            _ = reader.ReadInt32(); // The persisted schema version precedes the folder cursor.
+            int currentFolder = reader.ReadInt32();
+            Assert.InRange(currentFolder, 1, plan.FolderCount - 2);
+            Assert.Equal(0, reader.ReadInt32());
+            stream.Position = sizeof(int);
+            writer.Write(currentFolder + 1);
+        }
+        string manifest = Path.Combine(plan.CheckpointDirectory, "bundle", ManifestName);
+        File.AppendAllText(manifest, UncommittedTail, Encoding.ASCII);
+        byte[] journalWithTail = File.ReadAllBytes(manifest);
+
+        Assert.Throws<InvalidDataException>(() => Resume(fixture));
+
+        Assert.Equal(journalWithTail, File.ReadAllBytes(manifest));
+        Assert.False(Directory.Exists(fixture.Destination));
+        File.WriteAllBytes(checkpoint, validCheckpoint);
+        AssertCommittedAndVerified(Resume(fixture));
+    }
+
+    [Fact]
+    public void PublishedVerificationRejectsAChangedFlagInAnOtherwiseReadableMessage() {
+        using var fixture = new MailboxFixture();
+        AssertCommittedAndVerified(EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination,
+            Options()));
+        string mailbox = FindMailbox(fixture.Destination);
+        long originalLength = new FileInfo(mailbox).Length;
+        SetReadFlagToUnread(mailbox);
+        Assert.Equal(originalLength, new FileInfo(mailbox).Length);
+        Assert.Equal(2, new EmailMailboxReader().ReadEntries(mailbox).Count());
+
+        EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration(fixture.Destination);
+
+        Assert.False(verification.IsSuccessful);
+        Assert.Contains(verification.Diagnostics, diagnostic =>
+            diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_VERIFICATION_FAILED");
+    }
+
+    [Fact]
+    public void StrictMigrationDoesNotPublishWhenTheItemBudgetOmitsAMessage() {
+        using var fixture = new MailboxFixture();
+
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source,
+            fixture.Destination, new EmailStoreMailboxMigrationOptions(maxItems: 1));
+
+        Assert.Equal(1, report.InspectedItems);
+        Assert.True(report.HasLoss);
+        Assert.False(report.IsCommitted);
+        Assert.False(Directory.Exists(fixture.Destination));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_ITEM_LIMIT");
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED");
+    }
+
+    [Fact]
+    public void PlanReportsThunderbirdFolderRenamesBeforeWritingAndExportKeepsDistinctPortableFolders() {
+        string prefix = new string('A', 55);
+        using var fixture = new MailboxFixture(additionalFolders: new[] { prefix + " east", prefix + " west" });
+
+        EmailStoreMailboxMigrationPlan strict = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination);
+        Assert.False(strict.CanMigrate);
+        Assert.Equal(2, strict.Diagnostics.Count(diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_RENAMED"));
+        EmailStoreMailboxMigrationReport blocked = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination);
+        Assert.False(blocked.IsCommitted);
+        Assert.True(blocked.HasLoss);
+        Assert.Equal(0, blocked.InspectedItems);
+        Assert.False(Directory.Exists(blocked.CheckpointDirectory));
+        Assert.False(Directory.Exists(fixture.Destination));
+
+        Assert.True(EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination, Options()).CanMigrate);
+        EmailStoreMailboxMigrationReport accepted = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options());
+        AssertCommittedAndVerified(accepted);
+        Assert.True(accepted.HasLoss);
+        string[] names = Directory.EnumerateFiles(Path.Combine(fixture.Destination, "Local Folders"), "A*", SearchOption.AllDirectories)
+            .Select(static path => Path.GetFileName(path)!).OrderBy(static name => name, StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { new string('A', 53) + "-2", prefix }, names);
+        string manifest = Path.Combine(fixture.Destination, ManifestName);
+        Assert.Equal(2, File.ReadLines(manifest).Count(line =>
+            line.StartsWith("note\t", StringComparison.Ordinal) &&
+            line.Contains("\tEMAIL_STORE_MAILBOX_MIGRATION_FOLDER_RENAMED\t1", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void StrictResumeRetainsSourceContentLossRecordedAtAnInterruptedCheckpoint() {
+        using var fixture = new MailboxFixture(partialMessage: true);
+        using (EmailStoreSession source = EmailStoreSession.Open(fixture.Source)) {
+            EmailStoreItemReference first = source.EnumerateItems().First();
+            Assert.True(source.ReadItem(first).ContentAvailability.IsPotentiallyPartial);
+        }
+        using var cancellation = new CancellationTokenSource();
+        var progress = new InlineProgress(status => {
+            if (status.InspectedItems == 1) cancellation.Cancel();
+        });
+        Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(fixture.Source,
+            fixture.Destination, new EmailStoreMailboxMigrationOptions(checkpointInterval: 1), progress, cancellation.Token));
+
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source,
+            fixture.Destination, new EmailStoreMailboxMigrationOptions(resume: true, checkpointInterval: 1));
+
+        Assert.True(report.WasResumed);
+        Assert.True(report.HasLoss);
+        Assert.False(report.IsCommitted);
+        Assert.False(Directory.Exists(fixture.Destination));
+        Assert.Contains("EMAIL_STORE_MAILBOX_MIGRATION_PARTIAL_MESSAGE",
+            File.ReadAllText(Path.Combine(report.CheckpointDirectory, "bundle", ManifestName)), StringComparison.Ordinal);
+    }
+
+    private static EmailStoreMailboxMigrationOptions Options(bool resume = false) =>
+        new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn, resume: resume, checkpointInterval: 1);
+
+    private static EmailStoreMailboxMigrationReport Resume(MailboxFixture fixture) =>
+        EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options(resume: true));
+
+    private static string InterruptAfterFirstMessage(MailboxFixture fixture) {
+        EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination);
+        Assert.True(plan.CanMigrate);
+        Assert.False(Directory.Exists(plan.CheckpointDirectory));
+        using var cancellation = new CancellationTokenSource();
+        int writtenAtInterruption = 0;
+        var progress = new InlineProgress(status => {
+            if (status.WrittenItems <= 0) return;
+            writtenAtInterruption = status.WrittenItems;
+            cancellation.Cancel();
+        });
+        Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(fixture.Source,
+            fixture.Destination, Options(), progress, cancellation.Token));
+        Assert.Equal(1, writtenAtInterruption);
+        Assert.False(Directory.Exists(fixture.Destination));
+        return Path.Combine(plan.CheckpointDirectory, "bundle");
+    }
+
+    private static void AssertCommittedAndVerified(EmailStoreMailboxMigrationReport report) {
+        string diagnostics = string.Join(Environment.NewLine,
+            report.Diagnostics.Select(diagnostic => diagnostic.Code + " " + diagnostic.Message));
+        Assert.True(report.IsCommitted, diagnostics);
+        Assert.Equal(2, report.InspectedItems);
+        Assert.Equal(2, report.WrittenItems);
+        Assert.Equal(0, report.SkippedItems);
+        var verification = Assert.IsType<EmailStoreMailboxMigrationVerification>(report.Verification);
+        Assert.True(verification.IsSuccessful);
+        Assert.Equal(2, verification.ItemCount);
+        Assert.Equal(1, verification.AttachmentCount);
+    }
+
+    private static string FindMailbox(string bundle) => Assert.Single(
+        Directory.EnumerateFiles(Path.Combine(bundle, "Local Folders"), "*", SearchOption.AllDirectories),
+        path => Path.GetFileName(path) == MailboxName);
+
+    private static void SetReadFlagToUnread(string mailbox) {
+        const string startingStatus = "X-Mozilla-Status: 0005";
+        int firstStatus = File.ReadAllText(mailbox, Encoding.ASCII).IndexOf(startingStatus, StringComparison.Ordinal);
+        Assert.True(firstStatus >= 0);
+        WriteByte(mailbox, firstStatus + startingStatus.Length - 1, (byte)'4');
+    }
+
+    private static void WriteByte(string path, long offset, byte value) {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None);
+        stream.Position = offset;
+        stream.WriteByte(value);
+    }
+
+    private static void AssertOwnerOnlyDirectory(string directory) {
+#if NET8_0_OR_GREATER
+        if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD()) {
+            const UnixFileMode ownerAccess = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+            const UnixFileMode otherAccess = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
+                UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+            Assert.Equal(ownerAccess, File.GetUnixFileMode(directory) & (ownerAccess | otherAccess));
+        }
+#endif
+    }
+
+    private sealed class InlineProgress : IProgress<EmailStoreMailboxMigrationProgress> {
+        private readonly Action<EmailStoreMailboxMigrationProgress> _onProgress;
+
+        internal InlineProgress(Action<EmailStoreMailboxMigrationProgress> onProgress) => _onProgress = onProgress;
+
+        public void Report(EmailStoreMailboxMigrationProgress value) => _onProgress(value);
+    }
+
+    private sealed class MailboxFixture : IDisposable {
+        private readonly string _root = Path.Combine(Path.GetTempPath(), "officeimo-verified-mailbox-" + Guid.NewGuid().ToString("N"));
+
+        internal MailboxFixture(bool partialMessage = false, IReadOnlyList<string>? additionalFolders = null) {
+            Directory.CreateDirectory(_root);
+            Source = Path.Combine(_root, "source.pst");
+            Destination = Path.Combine(_root, "destination");
+            try {
+                WriteArchive(Source, partialMessage, additionalFolders ?? Array.Empty<string>());
+            } catch {
+                Dispose();
+                throw;
+            }
+        }
+
+        internal string Source { get; }
+        internal string Destination { get; }
+
+        public void Dispose() => Directory.Delete(_root, recursive: true);
+
+        private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders) {
+            using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
+            string folder = writer.AddFolder(MailboxName);
+            writer.AddFolder(EmptyFolderName, folder);
+            foreach (string name in additionalFolders) writer.AddFolder(name);
+
+            EmailDocument first = CreateMessage("First");
+            first.Body.Text = "Body start\r\nFrom a body line\r\n>From an already quoted body line\r\nBody end";
+            first.MessageMetadata.IsRead = true;
+            first.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged;
+            if (partialMessage) first.MapiWritePatch.Set(MapiKnownProperties.PidTag.MessageStatus, 0x1000);
+            first.Attachments.Add(new EmailAttachment {
+                FileName = "payload.bin", ContentType = "application/octet-stream",
+                Content = AttachmentBytes, Length = AttachmentBytes.Length
+            });
+            writer.AddItem(folder, first);
+
+            EmailDocument second = CreateMessage("Second");
+            second.MessageMetadata.IsRead = false;
+            second.MapiProperties.Add(new MapiProperty(0x1081, MapiPropertyType.Integer32, 104));
+            writer.AddItem(folder, second);
+            writer.Complete();
+        }
+
+        private static EmailDocument CreateMessage(string subject) {
+            var message = new EmailDocument {
+                Subject = subject,
+                MessageClass = "IPM.Note",
+                From = new EmailAddress("sender@example.test", "Migration Sender"),
+                Date = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero),
+                MessageId = subject + "@example.test"
+            };
+            message.Body.Text = subject + " body";
+            return message;
+        }
+    }
+}

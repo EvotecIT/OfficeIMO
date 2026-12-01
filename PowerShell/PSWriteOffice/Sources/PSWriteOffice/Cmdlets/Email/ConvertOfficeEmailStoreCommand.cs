@@ -1,0 +1,30 @@
+using System.Management.Automation;
+using OfficeIMO.Email.Store;
+
+namespace PSWriteOffice.Cmdlets.Email;
+
+/// <summary>Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.</summary>
+/// <example>
+/// <summary>Migrate a local Outlook archive and return the report.</summary>
+/// <code>$report = Convert-OfficeEmailStore -Path .Archive.pst -OutputDirectory .Migrated</code>
+/// </example>
+/// <example>
+/// <summary>Resume with the same source, destination and options after stopping an earlier run.</summary>
+/// <code>Convert-OfficeEmailStore -Path .Archive.pst -OutputDirectory .Migrated -Resume</code>
+/// </example>
+[Cmdlet(VerbsData.Convert, "OfficeEmailStore", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
+[OutputType(typeof(EmailStoreMailboxMigrationReport))]
+public sealed class ConvertOfficeEmailStoreCommand : OfficeEmailMigrationSourceCmdlet {
+    /// <inheritdoc />
+    protected override void ProcessSource(string source, string destination, EmailStoreMailboxMigrationOptions options, CancellationToken token) {
+        if (!ShouldProcess(destination, "Migrate and verify Outlook mailbox")) return;
+
+        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(
+            source, destination, options, cancellationToken: token);
+        WriteObject(report);
+        if (!report.IsCommitted) {
+            ItemError(new InvalidOperationException("The mailbox migration did not publish. See the migration report diagnostics."),
+                "mailbox-migration-not-committed", destination);
+        }
+    }
+}
