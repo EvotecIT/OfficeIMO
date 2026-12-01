@@ -6560,6 +6560,12 @@ Styled hyperlinks retain alignment, protection and font details while applying b
 
 `ExcelSaveOptions.ValidateOpenXml` and the workbook doctor's Open XML checks validate the workbook's package relationships, worksheet structure, cells, and references to styles and shared strings. The PowerShell options `-ValidateOpenXml` and `-NoOpenXmlValidation` control these checks. Run version-specific schema validation against the exported workbook from a test or build helper.
 
+`ExcelExecutionPolicy.UseOpenXmlValidatorInDebug` now checks worksheet element ordering in debug builds. The grid integrity checks continue to follow `WorksheetValidation`.
+
+## Excel query connection metadata
+
+Create connections for `AddQueryBackedTable` with a SpreadsheetML `connections` root. Excel rejects an incompatible connection container before keeping an authored query. An extended worksheet query part can supply a connection ID for cell-backed parameter edits in the current session. Structural edits leave the XML of opaque extended query parts intact. Native query-table parts support structural reference updates.
+
 ## Excel future-function spelling
 
 Normal and array formula authoring stores `IFNA`, `MINIFS` and `MAXIFS` with the XLSX `_xlfn.` prefix. For example, `CellFormula(1, 1, "IFNA(NA(),99)")` stores `_xlfn.IFNA(NA(),99)`, which `GetFormulaText` returns. Update literal formula-text comparisons to use that stored spelling. Prefix expansion above 8,192 characters throws before changing the destination cells.
