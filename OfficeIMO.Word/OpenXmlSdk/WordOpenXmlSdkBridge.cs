@@ -60,14 +60,14 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal void AttachSdkPackage(byte[] packageBytes, WordSdkDeferredLoad load) {
             OpenSettings settings = CreateOpenSettings(load.OpenSettings);
-            Stream packageStream = OfficePackageLoadSource.CreatePackageStream(packageBytes,
-                load.ReadOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite);
+            Stream packageStream = CreateLegacyValidationPackageStream(packageBytes, load.ReadOnly, int.MaxValue);
             try {
                 WordZipPackage? zipPackage = null;
                 WordprocessingDocument wordDocument = load.ReadOnly
                     ? OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenWordprocessing(packageStream, settings)
                     : OpenOwnedEditablePackage(packageStream, settings, out zipPackage);
                 _ownedPackageStream = packageStream;
+                _legacyValidationEncodedPackageBytes = CaptureLegacyValidationEncodedPackage(packageBytes, load.ReadOnly);
                 _ownedZipPackage = zipPackage;
                 _wordprocessingDocument = wordDocument;
                 _document = wordDocument.MainDocumentPart?.Document ?? throw new InvalidOperationException("Document is missing.");
@@ -85,6 +85,7 @@ namespace OfficeIMO.Word {
             } catch {
                 packageStream.Dispose();
                 _ownedPackageStream = null;
+                _legacyValidationEncodedPackageBytes = null;
                 _ownedZipPackage = null;
                 _wordprocessingDocumentValue = null;
                 _documentValue = null;
