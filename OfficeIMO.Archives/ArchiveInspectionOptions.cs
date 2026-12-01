@@ -45,7 +45,9 @@ public sealed class ArchiveInspectionOptions {
     public int MaxStringPoolEntries { get; set; } = 200000;
     /// <summary>Maximum CAB folder, file and CFDATA records visited while building the inventory, summed across all cabinets.
     /// Also bounds the MSI compound directory slots. Defaults to 1,000,000.</summary>
-    public int MaxDirectoryRecords { get; set; } = 1000000;
+    public int MaxDirectoryRecords { get; set; } = DefaultMaxDirectoryRecords;
+
+    internal const int DefaultMaxDirectoryRecords = 1000000;
     /// <summary>Maximum structural depth of authored MSI directories.</summary>
     public int MaxPathDepth { get; set; } = 64;
     /// <summary>Maximum characters in an assembled authored MSI target path.</summary>

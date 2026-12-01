@@ -24,8 +24,10 @@ internal sealed class OfficeCabinetWorkBudget {
     /// <summary>Charges a frame before checksumming, buffering or decoding it. The 32 KiB
     /// minimum bounds frame setup; input bytes and MSZIP dictionary replay can increase the charge.
     /// Units describe bounded processing work, rather than exact CPU time or newly expanded content.</summary>
-    internal void ConsumeFrame(int compressedLength, int expandedLength, int reserveLength, int dictionaryLength, long offset) {
-        long workBytes = FrameWork(compressedLength, expandedLength, reserveLength, dictionaryLength);
+    internal void ConsumeFrame(int compressedLength, int expandedLength, int reserveLength, int dictionaryLength, long offset) =>
+        ConsumeFrame(FrameWork(compressedLength, expandedLength, reserveLength, dictionaryLength), expandedLength, offset);
+
+    internal void ConsumeFrame(long workBytes, int expandedLength, long offset) {
         if (workBytes > _remainingBytes) {
             throw new OfficeCabinetException("CAB_WORK_LIMIT", "CAB frame processing exceeds the configured aggregate decompression-work byte limit.", offset);
         }
@@ -34,8 +36,10 @@ internal sealed class OfficeCabinetWorkBudget {
     }
 
     /// <summary>The same deterministic frame charge used by passive planning and actual admission.</summary>
-    internal static long FrameWork(int compressedLength, int expandedLength, int reserveLength, int dictionaryLength) {
-        long recordBytes = 8L + reserveLength + compressedLength;
+    internal static long FrameWork(int compressedLength, int expandedLength, int reserveLength, int dictionaryLength) =>
+        FrameWork(8L + reserveLength + compressedLength, expandedLength, dictionaryLength);
+
+    internal static long FrameWork(long recordBytes, int expandedLength, int dictionaryLength) {
         long decodedBytes = (long)expandedLength + dictionaryLength;
         return Math.Max(OfficeMsZipDecoder.WindowBytes, Math.Max(recordBytes, decodedBytes));
     }

@@ -155,6 +155,28 @@ The callback sees the source central-directory order. Use `Remove` or `Replace` 
 
 Set `ZipArchiveWriterOptions.WinZipAesPassword` to create AES-256 AE-2 Stored or Deflate files or to encrypt those files when added or replaced during an update. Directory records remain clear. A fresh salt per file makes encrypted output vary between runs. Set `ZipPassword` on the reader for decryption.
 
+## Read and extract cabinet sets
+
+Pass the complete set in cabinet order, starting with cabinet index zero.
+`OpenCabinetVolumes` inventories each logical member once. Use `PlanRead`,
+`Verify`, `ReadMembers`, or `CopyTo` on the returned inspection. A continued
+folder keeps its decoder history across cabinet boundaries and verifies the
+available checksums on every physical piece.
+
+```csharp
+using var first = File.OpenRead("part1.cab");
+using var second = File.OpenRead("part2.cab");
+using var inspection = ArchiveInspector.OpenCabinetVolumes(new Stream[] { first, second });
+var verification = inspection.Verify();
+```
+
+Use `ArchiveExtractor.ExtractCabinetVolumes` with fresh streams to publish
+selected files into an absent or empty directory. Both APIs consume inputs
+from their current positions and leave them open. Embedded link names are
+inert. Supply every cabinet explicitly. The qualified set profile covers
+Store, MSZIP, and LZX with a 32 KiB window. See the [CAB support matrix](SUPPORT.md)
+for the profile and limits.
+
 ## Write MSZIP cabinets
 
 ```csharp

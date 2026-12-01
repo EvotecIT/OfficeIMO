@@ -7,6 +7,18 @@ namespace OfficeIMO.Archives;
 /// <summary>Creates bounded archive inventories and verifies complete member reads without extracting files or executing installer actions.</summary>
 public static class ArchiveInspector {
     private const long MaximumInMemorySnapshotBytes = 64L * 1024 * 1024;
+    /// <summary>Snapshots one complete CAB set in explicit volume order and lists its logical members.
+    /// Streams are consumed from their current positions and left open. The combined input and cabinet-count limits apply.
+    /// Embedded cabinet links are metadata and never select additional sources.</summary>
+    public static ArchiveInspection OpenCabinetVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(orderedVolumes);
+        var requested = options ?? new ArchiveInspectionOptions();
+        ArchiveLimits limits = CreateLimits(requested);
+        byte[][] parts = CabinetVolumeSources.Snapshot(orderedVolumes, limits, cancellationToken, out long length);
+        return new ArchiveInspection(parts, length, limits, requested.MaxDirectoryRecords, cancellationToken);
+    }
+
     /// <summary>Snapshots a complete legacy RAR set in explicit volume order and lists its authored members.
     /// Each stream is consumed from its current position through EOF and left open. The combined snapshot
     /// spills to private temporary storage above 8 MiB.</summary>
