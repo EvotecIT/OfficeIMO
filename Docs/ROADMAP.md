@@ -642,8 +642,8 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
 - [ ] Read TAR sparse members (GNU 0.0, 0.1 and 1.0).
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
-- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods and bzip2 ZIP writing through the shared codecs.
-- [ ] Read ZIP Deflate64, PPMd and legacy Shrink, Reduce and Implode. Qualify producer-generated split and multi-disk ZIP sets and prepended self-extracting stubs. Add Zstandard ZIP writing with Stored and Deflate as the defaults for existing calls.
+- [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the shared codecs.
+- [ ] Read ZIP Deflate64, PPMd and legacy Shrink, Reduce and Implode. Qualify producer-generated split and multi-disk ZIP sets and prepended self-extracting stubs.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Add LZMA, LZMA2, solid folders and encoded headers to the 7z writer. Qualify optional AES-256 separately from deterministic unencrypted output.
 - [ ] Read legacy LZMA-alone and Unix compress streams, multi-cabinet CAB sets and binary cpio headers.
