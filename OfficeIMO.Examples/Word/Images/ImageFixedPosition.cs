@@ -27,9 +27,6 @@ namespace OfficeIMO.Examples.Word {
 
             Console.WriteLine("PRE position edit.");
             // Before editing, we can assess the RelativeFrom and PositionOffset properties of the image.
-            //DocumentFormat.OpenXml.EnumValue<HorizontalRelativePositionValues> hRelativeFrom;
-            //string hOffset, vOffset;
-            //DocumentFormat.OpenXml.EnumValue<VerticalRelativePositionValues> vRelativeFrom;
             checkImageProps(image);
 
             // Begin editing the fixed position properties of the image. You may edit both, however it
