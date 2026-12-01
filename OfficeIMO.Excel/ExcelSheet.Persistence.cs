@@ -1,7 +1,7 @@
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using System.Runtime.CompilerServices;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Excel {
@@ -9,14 +9,14 @@ namespace OfficeIMO.Excel {
         // Sheet wrappers can be recreated when caching is disabled or a sheet is added.
         // Pending serialization belongs to the package part and must outlive any one wrapper.
         private static readonly ConditionalWeakTable<object, WorksheetPersistenceState> WorksheetPersistenceStates = new();
-        private static readonly ConditionalWeakTable<WorksheetPart, WorksheetGridAttachment> WorksheetGridAttachments = new();
+        private static readonly ConditionalWeakTable<object, WorksheetGridAttachment> WorksheetGridAttachments = new();
         private WorksheetPersistenceState? _worksheetPersistence;
         private WorksheetGridAttachment? _worksheetGridAttachment;
         private WorksheetGridAttachment GridAttachment => _worksheetGridAttachment ??=
-            WorksheetGridAttachments.GetValue(BoundWorksheetPart, static _ => new WorksheetGridAttachment());
-        private WorksheetPersistenceState Persistence => _worksheetPersistence ??= _worksheetPartValue == null && _deferredEntry != null
-            ? WorksheetPersistenceStates.GetValue(_deferredEntry, static _ => new WorksheetPersistenceState())
-            : WorksheetPersistenceStates.GetValue(_worksheetPart, static _ => new WorksheetPersistenceState());
+            WorksheetGridAttachments.GetValue(BoundWorksheetMetadataPart.SdkPart!, static _ => new WorksheetGridAttachment());
+        private WorksheetPersistenceState Persistence => _worksheetPersistence ??=
+            WorksheetPersistenceStates.GetValue(DeferredEntry is { } entry ? entry : ExcelPartRef.WorksheetForMetadata(this).SdkPart!,
+                static _ => new WorksheetPersistenceState());
         private HashSet<ExcelPartRef> PendingPartSaves => Persistence.PartSaves;
         private Dictionary<ExcelPartRef, XDocument> PendingCommentVmlDocuments => Persistence.CommentVmlDocuments;
         private bool _requiresSavePreparation {
@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
 
         internal void CommitPendingParts() => CommitPendingPartChanges();
 
-        internal static bool TryGetLoadedGrid(WorksheetPart part, out ExcelWorksheetGrid grid) {
+        internal static bool TryGetLoadedGrid(object part, out ExcelWorksheetGrid grid) {
             grid = null!;
             if (!WorksheetGridAttachments.TryGetValue(part, out WorksheetGridAttachment? attachment)
                 || attachment.Grid == null) return false;
@@ -63,23 +63,19 @@ namespace OfficeIMO.Excel {
         }
 
         internal static void WriteWorksheet(ExcelWorksheetGrid grid, System.IO.Stream destination) {
-            Worksheet worksheet = (Worksheet)grid.Metadata.SdkElement!;
+            OfficeXmlNode worksheet = grid.Metadata;
             var metadata = new ExcelPartBuffer();
             try {
-                if (ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet)) {
-                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo);
-                } else {
-                    worksheet.Save(metadata);
-                }
+                NewLineHandling lineEndings = ExcelDocument.HasMaterializedCarriageReturnText(worksheet)
+                    ? NewLineHandling.Entitize : NewLineHandling.Replace;
+                Utilities.ExcelXmlPartWriter.Write(metadata, writer => ExcelPartRef.WriteMarkup(worksheet, writer), lineEndings);
                 ExcelWorksheetGridSerializer.Write(destination, grid, metadata.Buffer, metadata.ContentLength);
             } finally {
                 metadata.Release();
             }
         }
 
-        internal void SaveWorksheetMetadata() {
-            WorksheetRoot.Save();
-        }
+        internal void SaveWorksheetMetadata() => ExcelPartRef.SaveWorksheetElement(this);
 
         private void CommitPendingPartChanges() {
             if (PendingPartSaves.Count != 0) {
@@ -97,13 +93,13 @@ namespace OfficeIMO.Excel {
         /// <summary>Flushes deferred payloads before a transaction captures the package streams for rollback.</summary>
         private void FlushPendingPartsBeforeMutationSnapshot() {
             _excelDocument.CommitPendingStylesheet();
-            if (_excelDocument.IsOpenXmlDocumentExposed) ExcelPivotParts.CommitLoadedXml(_excelDocument.WorkbookPartRoot);
+            if (_excelDocument.IsOpenXmlDocumentExposed) _excelDocument.CommitMaterializedPivotXml();
             foreach (ExcelSheet sheet in _excelDocument.GetSheetsForLockedOperation()) sheet.CommitPendingPartChanges();
         }
 
         private void ResetPendingPartsAfterMutationRollback() {
-            foreach (WorksheetPart part in _excelDocument.WorkbookPartRoot.WorksheetParts) {
-                if (!WorksheetPersistenceStates.TryGetValue(part, out WorksheetPersistenceState? state)) continue;
+            foreach (ExcelPartRef part in ExcelPartRef.Workbook(_excelDocument).PartsOfKind(ExcelPartKind.Worksheet)) {
+                if (!WorksheetPersistenceStates.TryGetValue(part.SdkPart!, out WorksheetPersistenceState? state)) continue;
                 state.PartSaves.Clear();
                 state.CommentVmlDocuments.Clear();
                 state.CommentVmlShapes = null;
@@ -141,8 +137,6 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Queues a worksheet-owned XML part for the next workbook save.</summary>
-        internal void DeferPartSave(OpenXmlPart part) => DeferPartSave(ExcelPartRef.FromSdk(part));
-
         internal void DeferPartSave(ExcelPartRef part) {
             PendingPartSaves.Add(part);
             MarkRequiresSavePreparation();

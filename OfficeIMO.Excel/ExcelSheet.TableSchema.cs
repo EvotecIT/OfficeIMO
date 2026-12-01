@@ -674,7 +674,6 @@ namespace OfficeIMO.Excel {
         }
 
         private static IEnumerable<OfficeXmlNode> ReadSchemaFormulaLeaves(OfficeXmlNode root) {
-            const string chartEx = "http://schemas.microsoft.com/office/drawing/2014/chartex";
             string rootNamespace = root.NamespaceUri;
             var pending = new Stack<OfficeXmlNode>();
             OfficeXmlNode node = root.FirstChild;
@@ -683,11 +682,13 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode child = default;
                 if (node.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
                     child = ExcelSheet.GetWorksheetCompatibilityBranch(node).FirstChild;
+                } else if (root.NamespaceId == ExcelChartXml.C && node.Is(ExcelChartXml.C, "extLst")) {
+                    foreach (OfficeXmlNode formula in ReadChartDataLabelFormulas(node)) yield return formula;
                 } else if (node.NamespaceUri == rootNamespace && node.LocalName != "extLst") {
                     child = node.FirstChild;
                     if (child.IsNone && (node.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
                             && node.LocalName is ("f" or "formula" or "formula1" or "formula2" or "definedName")
-                        || (node.NamespaceId == OfficeXmlNamespaces.Chart || rootNamespace == chartEx) && node.LocalName == "f")) {
+                        || (node.NamespaceId == OfficeXmlNamespaces.Chart || rootNamespace == ExcelChartXml.ChartExUri) && node.LocalName == "f")) {
                         yield return node;
                     }
                 }
@@ -698,6 +699,17 @@ namespace OfficeIMO.Excel {
                     next = pending.Pop();
                 }
                 node = next;
+            }
+        }
+
+        private static IEnumerable<OfficeXmlNode> ReadChartDataLabelFormulas(OfficeXmlNode extensions) {
+            const string dataLabelRangeExtension = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
+            foreach (OfficeXmlNode extension in extensions.Children(ExcelChartXml.C, "ext")) {
+                if (!string.Equals(extension.Attribute("uri"), dataLabelRangeExtension, StringComparison.OrdinalIgnoreCase)) continue;
+                OfficeXmlNode labels = extension.Child(ExcelChartXml.C15Uri, "datalabelsRange");
+                for (OfficeXmlNode formula = labels.FirstChild; formula.Exists; formula = formula.NextSibling) {
+                    if (formula.Is(ExcelChartXml.C15Uri, "f") && formula.FirstChild.IsNone) yield return formula;
+                }
             }
         }
 

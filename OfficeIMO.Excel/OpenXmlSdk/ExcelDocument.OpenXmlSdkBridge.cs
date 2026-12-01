@@ -171,7 +171,7 @@ namespace OfficeIMO.Excel {
             string scope, out string? skipReason) => HasUnsupportedReferenceRelationships(container.HyperlinkRelationships.Any(),
                 container.ExternalRelationships.Any(), container.DataPartReferenceRelationships.Any(), allowHyperlinks, scope, out skipReason);
 
-        private static bool HasMaterializedCarriageReturnText(OfficeXmlNode root) =>
+        internal static bool HasMaterializedCarriageReturnText(OfficeXmlNode root) =>
             root.SdkElement is OpenXmlElement element && ExcelWorksheetMetadataScan.HasCarriageReturnText(element);
 
         // The schema validation callers still take SDK roots until they move to the owned package validator.
@@ -323,7 +323,7 @@ namespace OfficeIMO.Excel {
 
         private bool HasLoadedCarriageReturnParts() => CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this)).Count > 0;
 
-        private void CommitMaterializedPivotXml() => ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
+        internal void CommitMaterializedPivotXml() => ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
 
         private void FlushMaterializedPackage() => _spreadSheetDocument.Save();
 
