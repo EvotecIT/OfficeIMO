@@ -123,7 +123,7 @@ namespace OfficeIMO.Excel {
 
             private ExcelFormulaCellRecord? Wrap(ExcelGridCell? cell) => cell == null ? null : new GridFormulaCellRecord(_sheet, cell);
 
-            internal override Uri PartUri => _sheet.BoundWorksheetPart.Uri;
+            internal override Uri PartUri => _sheet.BoundWorksheetMetadataPart.Uri;
 
             // A stored cell never holds a formula, so the lookup leaves it where it is.
             internal override ExcelFormulaCellRecord? Find(int row, int column) => Wrap(_sheet.TryGetDomCell(row, column));

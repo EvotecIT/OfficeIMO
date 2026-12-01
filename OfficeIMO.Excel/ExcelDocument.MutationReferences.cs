@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
                 Transform,
                 ExcelFormulaAxisShift.Columns(firstColumn, count, deleting));
             RewriteCalculationChainColumns(editedSheetIndex, firstColumn, count, deleting);
-            RewriteDrawingColumns(editedSheet.WorksheetPart.DrawingsPart?.WorksheetDrawing, firstColumn, count, deleting);
+            RewriteDrawingColumns(ExcelPartRef.Worksheet(editedSheet).Drawings, firstColumn, count, deleting);
         }
 
         internal void RewriteMovedRangeReferences(
@@ -397,7 +397,7 @@ namespace OfficeIMO.Excel {
                     transform);
                 if (string.Equals(original, rewritten, StringComparison.Ordinal)) continue;
                 formula.Text = rewritten;
-                ExcelSheet.InvalidateChartFormulaCache(formula);
+                ExcelSheet.InvalidateChartFormulaCache(OfficeXmlNode.FromSdk(formula));
                 changed = true;
             }
             if (changed) chartRoot.Save();
@@ -542,7 +542,7 @@ namespace OfficeIMO.Excel {
                 if (rewritten.Length == 0) sparkline.Remove();
                 else location.Text = rewritten;
             }
-            sheet.CleanupEmptySparklineStructures(worksheet);
+            sheet.CleanupEmptySparklineStructures(OfficeXmlNode.FromSdk(worksheet));
         }
 
         private void RewriteCalculationChainColumns(int editedSheetIndex, int firstColumn, int count, bool deleting) {
@@ -559,7 +559,7 @@ namespace OfficeIMO.Excel {
             chain.Save();
         }
 
-        private static void RewriteDrawingColumns(Xdr.WorksheetDrawing? drawing, int firstColumn, int count, bool deleting) {
+        private static void RewriteDrawingColumns(ExcelPartRef drawing, int firstColumn, int count, bool deleting) {
             int firstZeroBased = firstColumn - 1;
             RewriteDrawingAnchors(drawing, (row, column) => {
                 int zeroBased = column - 1;
@@ -571,84 +571,83 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        /// <summary>Returns whether a marker moves after applying two-cell anchor placement semantics.</summary>
-        internal static bool DrawingMarkerMovesWithPlacement(
-            Xdr.MarkerType marker,
-            Func<Xdr.MarkerType, bool> directMarkerMoves) {
-            Xdr.TwoCellAnchor? anchor = marker.Ancestors<Xdr.TwoCellAnchor>().FirstOrDefault();
-            if (anchor == null) return directMarkerMoves(marker);
-            Xdr.EditAsValues placement = anchor.EditAs?.Value ?? Xdr.EditAsValues.TwoCell;
-            if (placement == Xdr.EditAsValues.Absolute) return false;
-            return placement == Xdr.EditAsValues.OneCell && ReferenceEquals(marker, anchor.ToMarker)
-                ? anchor.FromMarker != null && directMarkerMoves(anchor.FromMarker)
-                : directMarkerMoves(marker);
-        }
-
         /// <summary>Remaps drawing anchors while preserving absolute, move-only, and move-and-size placement behavior.</summary>
         internal static void RewriteDrawingAnchors(
-            Xdr.WorksheetDrawing? drawing,
+            ExcelPartRef drawing,
             Func<int, int, (int Row, int Column)> transform) {
-            if (drawing == null) return;
+            const int drawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
             bool changed = false;
-            foreach (Xdr.OneCellAnchor anchor in drawing.Elements<Xdr.OneCellAnchor>()) {
-                changed |= TransformDrawingMarker(anchor.FromMarker, transform);
-            }
-            foreach (Xdr.TwoCellAnchor anchor in drawing.Elements<Xdr.TwoCellAnchor>()) {
-                Xdr.EditAsValues placement = anchor.EditAs?.Value ?? Xdr.EditAsValues.TwoCell;
-                if (placement == Xdr.EditAsValues.Absolute) continue;
-                if (placement == Xdr.EditAsValues.OneCell) {
-                    if (!TryGetDrawingMarkerPoint(anchor.FromMarker, out int fromRow, out int fromColumn)) continue;
+            foreach (OfficeXmlNode anchor in ReadDrawingAnchorChildren(drawing.Root)) {
+                if (!anchor.Is(drawingNamespace, "oneCellAnchor") && !anchor.Is(drawingNamespace, "twoCellAnchor")) continue;
+                OfficeXmlNode from = anchor.Child(drawingNamespace, "from");
+                if (anchor.Is(drawingNamespace, "oneCellAnchor")) {
+                    changed |= TransformDrawingMarker(from, transform);
+                    continue;
+                }
+
+                string? placement = anchor.Attribute("editAs");
+                if (placement == "absolute") continue;
+                OfficeXmlNode to = anchor.Child(drawingNamespace, "to");
+                if (placement == "oneCell") {
+                    if (!TryGetDrawingMarkerPoint(from, out int fromRow, out int fromColumn)) continue;
                     (int mappedRow, int mappedColumn) = transform(fromRow, fromColumn);
                     int rowDelta = mappedRow - fromRow;
                     int columnDelta = mappedColumn - fromColumn;
                     if (rowDelta == 0 && columnDelta == 0) continue;
-                    changed |= SetDrawingMarkerPoint(anchor.FromMarker, mappedRow, mappedColumn);
-                    if (TryGetDrawingMarkerPoint(anchor.ToMarker, out int toRow, out int toColumn)) {
-                        changed |= SetDrawingMarkerPoint(
-                            anchor.ToMarker,
-                            checked(toRow + rowDelta),
-                            checked(toColumn + columnDelta));
+                    changed |= SetDrawingMarkerPoint(from, mappedRow, mappedColumn);
+                    if (TryGetDrawingMarkerPoint(to, out int toRow, out int toColumn)) {
+                        changed |= SetDrawingMarkerPoint(to, checked(toRow + rowDelta), checked(toColumn + columnDelta));
                     }
-                    continue;
+                } else {
+                    changed |= TransformDrawingMarker(from, transform);
+                    changed |= TransformDrawingMarker(to, transform);
                 }
-                changed |= TransformDrawingMarker(anchor.FromMarker, transform);
-                changed |= TransformDrawingMarker(anchor.ToMarker, transform);
             }
-            if (changed) drawing.Save();
+            if (changed) drawing.SaveRoot();
         }
 
-        private static bool TransformDrawingMarker(
-            Xdr.MarkerType? marker,
-            Func<int, int, (int Row, int Column)> transform) {
+        private static IEnumerable<OfficeXmlNode> ReadDrawingAnchorChildren(OfficeXmlNode drawing, int depth = 0) {
+            foreach (OfficeXmlNode child in drawing.Children()) {
+                if (depth < 32 && child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                    foreach (OfficeXmlNode selected in ReadDrawingAnchorChildren(
+                        ExcelSheet.GetWorksheetCompatibilityBranch(child, OfficeOpenXmlFileFormatVersion.Office2016), depth + 1)) yield return selected;
+                } else {
+                    yield return child;
+                }
+            }
+        }
+
+        private static bool TransformDrawingMarker(OfficeXmlNode marker, Func<int, int, (int Row, int Column)> transform) {
             if (!TryGetDrawingMarkerPoint(marker, out int row, out int column)) return false;
             (int mappedRow, int mappedColumn) = transform(row, column);
-            if (mappedRow == row && mappedColumn == column) return false;
-            return SetDrawingMarkerPoint(marker, mappedRow, mappedColumn);
+            return (mappedRow != row || mappedColumn != column) && SetDrawingMarkerPoint(marker, mappedRow, mappedColumn);
         }
 
-        private static bool TryGetDrawingMarkerPoint(
-            Xdr.MarkerType? marker,
-            out int row,
-            out int column) {
+        internal static bool TryGetDrawingMarkerPoint(OfficeXmlNode marker, out int row, out int column) {
+            const int drawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
             row = column = 0;
-            if (!int.TryParse(marker?.RowId?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBasedRow)
-                || !int.TryParse(marker?.ColumnId?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBasedColumn)) return false;
+            if (!int.TryParse(marker.Child(drawingNamespace, "row").InnerText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBasedRow)
+                || !int.TryParse(marker.Child(drawingNamespace, "col").InnerText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBasedColumn)) return false;
             row = zeroBasedRow + 1;
             column = zeroBasedColumn + 1;
             return true;
         }
 
-        private static bool SetDrawingMarkerPoint(Xdr.MarkerType? marker, int row, int column) {
-            if (marker?.RowId == null || marker.ColumnId == null) return false;
+        private static bool SetDrawingMarkerPoint(OfficeXmlNode marker, int row, int column) {
+            const int drawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
+            OfficeXmlNode rowElement = marker.Child(drawingNamespace, "row");
+            OfficeXmlNode columnElement = marker.Child(drawingNamespace, "col");
+            if (rowElement.IsNone || columnElement.IsNone) return false;
             if (row < 1 || row > ExcelA1.MaxRows || column < 1 || column > ExcelA1.MaxColumns) {
                 throw new InvalidOperationException("Structural edit would move a drawing anchor beyond worksheet limits.");
             }
             string rowText = (row - 1).ToString(CultureInfo.InvariantCulture);
             string columnText = (column - 1).ToString(CultureInfo.InvariantCulture);
-            bool changed = !string.Equals(marker.RowId.Text, rowText, StringComparison.Ordinal)
-                || !string.Equals(marker.ColumnId.Text, columnText, StringComparison.Ordinal);
-            marker.RowId.Text = rowText;
-            marker.ColumnId.Text = columnText;
+            bool changed = rowElement.InnerText != rowText || columnElement.InnerText != columnText;
+            if (changed) {
+                rowElement.SetInnerText(rowText);
+                columnElement.SetInnerText(columnText);
+            }
             return changed;
         }
     }

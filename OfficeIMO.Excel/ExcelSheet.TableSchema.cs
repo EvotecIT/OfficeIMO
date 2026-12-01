@@ -673,7 +673,7 @@ namespace OfficeIMO.Excel {
             return changed;
         }
 
-        private static IEnumerable<OfficeXmlNode> ReadSchemaFormulaLeaves(OfficeXmlNode root) {
+        internal static IEnumerable<OfficeXmlNode> ReadSchemaFormulaLeaves(OfficeXmlNode root) {
             string rootNamespace = root.NamespaceUri;
             var pending = new Stack<OfficeXmlNode>();
             OfficeXmlNode node = root.FirstChild;

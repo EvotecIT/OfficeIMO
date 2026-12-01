@@ -1,63 +1,28 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool ClearCommentsInRange(int firstRow, int firstColumn, int lastRow, int lastColumn) {
+            ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            OfficeXmlNode comments = part.Root.Child(WorksheetMarkup, "commentList");
             bool changed = false;
-            var commentsPart = WorksheetCommentsPartRoot;
-            if (commentsPart?.Comments?.CommentList != null) {
-                bool removedComment = false;
-                var commentList = commentsPart.Comments.CommentList;
-                if (CommentListOverlapsRange(commentList, firstRow, firstColumn, lastRow, lastColumn)) {
-                    foreach (var comment in commentList.Elements<Comment>().ToList()) {
-                        if (comment.Reference?.Value is not string reference) {
-                            continue;
-                        }
-
-                        var (row, col) = ExcelA1.ParseCellRef(reference);
-                        if (row >= firstRow && row <= lastRow && col >= firstColumn && col <= lastColumn) {
-                            comment.Remove();
-                            removedComment = true;
-                        }
-                    }
-                }
-
-                if (removedComment) {
-                    commentsPart.Comments.Save();
-                    changed = true;
-                }
+            foreach (OfficeXmlNode comment in comments.Children(WorksheetMarkup, "comment").ToList()) {
+                if (comment.Attribute("ref") is not string reference) continue;
+                (int row, int column) = ExcelA1.ParseCellRef(reference);
+                if (row < firstRow || row > lastRow || column < firstColumn || column > lastColumn) continue;
+                comment.RemoveKeepingLeadingMarkup();
+                changed = true;
             }
-
+            if (changed) part.SaveRoot();
             changed |= RemoveCommentVmlShapesInRange(firstRow, firstColumn, lastRow, lastColumn);
-            changed |= CleanupCommentArtifacts();
-            return changed;
+            return CleanupCommentArtifacts() | changed;
         }
 
-        private static bool CommentListOverlapsRange(CommentList commentList, int firstRow, int firstColumn, int lastRow, int lastColumn) {
-            foreach (var comment in commentList.Elements<Comment>()) {
-                if (comment.Reference?.Value is not string reference) {
-                    continue;
-                }
-
-                var (row, col) = ExcelA1.ParseCellRef(reference);
-                if (row >= firstRow && row <= lastRow && col >= firstColumn && col <= lastColumn) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
         private void RemapShiftedRowMetadata(int firstAffectedRow, int rowDelta, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedDataConsolidationReferences(firstAffectedRow, rowDelta, lastDeletedRow: null);
@@ -133,23 +98,24 @@ namespace OfficeIMO.Excel {
         }
 
         private bool RemapShiftedDefinedNames(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            var definedNames = WorkbookRoot.DefinedNames;
-            if (definedNames == null) {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            OfficeXmlNode definedNames = workbook.Root.Child(WorksheetMarkup, "definedNames");
+            if (definedNames.IsNone) {
                 return false;
             }
 
-            List<Sheet> workbookSheets = WorkbookRoot.Sheets?.Elements<Sheet>().ToList() ?? new List<Sheet>();
+            List<OfficeXmlNode> workbookSheets = workbook.Root.Child(WorksheetMarkup, "sheets").Children(WorksheetMarkup, "sheet").ToList();
             int mutatedSheetIndex = workbookSheets.FindIndex(sheet =>
-                string.Equals(sheet.Name?.Value, Name, StringComparison.OrdinalIgnoreCase));
+                string.Equals(sheet.Attribute("name"), Name, StringComparison.OrdinalIgnoreCase));
             bool changed = false;
-            foreach (var definedName in definedNames.Elements<DefinedName>()) {
-                string? text = definedName.Text;
+            foreach (var definedName in definedNames.Children(WorksheetMarkup, "definedName")) {
+                string? text = definedName.InnerText;
                 if (string.IsNullOrWhiteSpace(text)) {
                     continue;
                 }
 
                 bool rewriteUnqualifiedReferences = mutatedSheetIndex >= 0
-                    && definedName.LocalSheetId?.Value == (uint)mutatedSheetIndex;
+                    && definedName.UInt32Attribute("localSheetId") == (uint)mutatedSheetIndex;
                 string rewritten = lastDeletedRow.HasValue
                     ? RewriteDeletedFormulaReferences(
                         text,
@@ -166,13 +132,13 @@ namespace OfficeIMO.Excel {
                         rewriteUnqualifiedReferences);
 
                 if (!string.Equals(text, rewritten, StringComparison.Ordinal)) {
-                    definedName.Text = rewritten;
+                    definedName.SetInnerText(rewritten);
                     changed = true;
                 }
             }
 
             if (changed) {
-                WorkbookRoot.Save();
+                workbook.SaveRoot();
             }
             return changed;
         }
@@ -324,8 +290,9 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemapShiftedPivotLocations(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            foreach (PivotTablePart pivotPart in _worksheetPart.PivotTableParts) {
-                PivotXml.Location? location = pivotPart.ReadPivotTableDefinitionXml()?.Location;
+            foreach (ExcelPartRef pivotPart in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot)) {
+                PivotXml.PivotTableDefinition? definition = pivotPart.ReadPivotXml<PivotXml.PivotTableDefinition>();
+                PivotXml.Location? location = definition?.Location;
                 if (location?.Reference is not string locationReference
                     || !TryRemapShiftedReferenceListRows(
                         locationReference,
@@ -337,21 +304,20 @@ namespace OfficeIMO.Excel {
                 }
 
                 location.Reference = remappedLocations.Count == 0 ? "#REF!" : remappedLocations[0];
-                pivotPart.ReadPivotTableDefinitionXml()?.Save();
+                definition!.Save();
             }
         }
 
         private void RemapShiftedComments(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            var commentsPart = WorksheetCommentsPartRoot;
-            if (commentsPart?.Comments?.CommentList == null) {
-                return;
-            }
+            ExcelPartRef commentsPart = ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            OfficeXmlNode commentList = commentsPart.Root.Child(WorksheetMarkup, "commentList");
+            if (commentList.IsNone) return;
 
             var removed = new List<(int Row, int Col)>();
             var moved = new List<((int Row, int Col) OldCell, (int Row, int Col) NewCell)>();
             bool changed = false;
-            foreach (var comment in commentsPart.Comments.CommentList.Elements<Comment>().ToList()) {
-                if (comment.Reference?.Value is not string reference) {
+            foreach (var comment in commentList.Children(WorksheetMarkup, "comment").ToList()) {
+                if (comment.Attribute("ref") is not string reference) {
                     continue;
                 }
 
@@ -361,7 +327,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (remapped == null) {
-                    comment.Remove();
+                    comment.RemoveKeepingLeadingMarkup();
                     removed.Add(cell);
                     changed = true;
                     continue;
@@ -369,14 +335,14 @@ namespace OfficeIMO.Excel {
 
                 string newReference = ExcelA1.CellReference(remapped.Value.r1, remapped.Value.c1);
                 if (!string.Equals(reference, newReference, StringComparison.OrdinalIgnoreCase)) {
-                    comment.Reference = newReference;
+                    comment.SetAttribute("ref", newReference);
                     moved.Add((cell, (remapped.Value.r1, remapped.Value.c1)));
                     changed = true;
                 }
             }
 
             if (changed) {
-                commentsPart.Comments.Save();
+                commentsPart.SaveRoot();
             }
 
             RemapCommentVmlShapes(
@@ -391,16 +357,14 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemapShiftedThreadedComments(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            foreach (WorksheetThreadedCommentsPart part in _worksheetPart.WorksheetThreadedCommentsParts.ToList()) {
-                Threaded.ThreadedComments? comments = part.ThreadedComments;
-                if (comments == null) {
-                    continue;
-                }
-
-                List<Threaded.ThreadedComment> allComments = comments.Elements<Threaded.ThreadedComment>().ToList();
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.ThreadedComments).ToList()) {
+                OfficeXmlNode comments = part.Root;
+                if (comments.IsNone) continue;
+                List<OfficeXmlNode> allComments = ThreadedChildren(comments, "threadedComment").ToList();
                 var removedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (Threaded.ThreadedComment comment in allComments) {
-                    if (comment.Ref?.Value is not string reference) {
+                foreach (OfficeXmlNode comment in allComments) {
+                    if (comment.Attribute("ref") is not string reference) {
                         continue;
                     }
 
@@ -412,7 +376,7 @@ namespace OfficeIMO.Excel {
                             lastDeletedRow,
                             out var remapped)
                         && remapped == null
-                        && comment.Id?.Value is string id) {
+                        && comment.Attribute("id") is string id) {
                         removedIds.Add(id);
                     }
                 }
@@ -420,9 +384,9 @@ namespace OfficeIMO.Excel {
                 bool added;
                 do {
                     added = false;
-                    foreach (Threaded.ThreadedComment comment in allComments) {
-                        if (comment.Id?.Value is string id
-                            && comment.ParentId?.Value is string parentId
+                    foreach (OfficeXmlNode comment in allComments) {
+                        if (comment.Attribute("id") is string id
+                            && comment.Attribute("parentId") is string parentId
                             && removedIds.Contains(parentId)
                             && removedIds.Add(id)) {
                             added = true;
@@ -431,14 +395,14 @@ namespace OfficeIMO.Excel {
                 } while (added);
 
                 bool changed = false;
-                foreach (Threaded.ThreadedComment comment in allComments) {
-                    if (comment.Id?.Value is string id && removedIds.Contains(id)) {
-                        comment.Remove();
+                foreach (OfficeXmlNode comment in allComments) {
+                    if (comment.Attribute("id") is string id && removedIds.Contains(id)) {
+                        comment.RemoveKeepingLeadingMarkup();
                         changed = true;
                         continue;
                     }
 
-                    if (comment.Ref?.Value is not string reference) {
+                    if (comment.Attribute("ref") is not string reference) {
                         continue;
                     }
 
@@ -453,14 +417,14 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (remapped == null) {
-                        comment.Remove();
+                        comment.RemoveKeepingLeadingMarkup();
                         changed = true;
                         continue;
                     }
 
                     string newReference = ExcelA1.CellReference(remapped.Value.r1, remapped.Value.c1);
                     if (!string.Equals(reference, newReference, StringComparison.OrdinalIgnoreCase)) {
-                        comment.Ref = newReference;
+                        comment.SetAttribute("ref", newReference);
                         changed = true;
                     }
                 }
@@ -469,23 +433,20 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (comments.Elements<Threaded.ThreadedComment>().Any()) {
-                    comments.Save();
+                if (comments.FirstChild.Exists || ExcelDocument.HasMiscellaneousPartChildren(comments)) {
+                    part.SaveRoot();
                 } else {
-                    _worksheetPart.DeletePart(part);
+                    worksheet.DeletePart(part);
                 }
             }
 
         }
 
         private void RemapShiftedHyperlinks(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            var hyperlinks = WorksheetRoot.GetFirstChild<Hyperlinks>();
-            if (hyperlinks == null) {
-                return;
-            }
-
-            foreach (var link in hyperlinks.Elements<Hyperlink>().ToList()) {
-                if (link.Reference?.Value is not string reference
+            OfficeXmlNode hyperlinks = SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "hyperlinks").FirstOrDefault();
+            if (hyperlinks.IsNone) return;
+            foreach (OfficeXmlNode link in SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink").ToList()) {
+                if (link.Attribute("ref") is not string reference
                     || !TryRemapShiftedReferenceListRows(reference, firstAffectedRow, rowDelta, lastDeletedRow, out var remapped)) {
                     continue;
                 }
@@ -495,34 +456,35 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                link.Reference = remapped[0];
+                link.SetAttribute("ref", remapped[0]);
                 var insertAfter = link;
                 for (int index = 1; index < remapped.Count; index++) {
-                    var clone = (Hyperlink)link.CloneNode(true);
-                    clone.Reference = remapped[index];
-                    hyperlinks.InsertAfter(clone, insertAfter);
-                    insertAfter = clone;
+                    OfficeXmlNode clone = link.Clone(preserveMarkup: true);
+                    clone.SetAttribute("ref", remapped[index]);
+                    insertAfter = insertAfter.InsertAfterSelf(clone);
                 }
             }
 
-            if (!hyperlinks.Elements<Hyperlink>().Any()) {
-                hyperlinks.Remove();
+            if (hyperlinks.FirstChild.IsNone) {
+                hyperlinks.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
             }
         }
 
         private void RemapShiftedSparklines(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            foreach (X14.Sparkline sparkline in WorksheetRoot.MetadataDescendants<X14.Sparkline>().ToList()) {
-                if (sparkline.ReferenceSequence?.Text is string location
-                    && TryRemapShiftedReferenceListRows(location, firstAffectedRow, rowDelta, lastDeletedRow, out var remappedLocations)) {
+            foreach (OfficeXmlNode sparkline in FindSparklineGroups(WorksheetMetadataRoot).SelectMany(FindSparklines).ToList()) {
+                OfficeXmlNode location = sparkline.Child(ExcelFormulaNamespace, "sqref");
+                if (location.Exists
+                    && TryRemapShiftedReferenceListRows(location.InnerText, firstAffectedRow, rowDelta, lastDeletedRow, out var remappedLocations)) {
                     if (remappedLocations.Count == 0) {
-                        sparkline.Remove();
+                        sparkline.RemoveKeepingLeadingMarkup();
                         continue;
                     }
 
-                    sparkline.ReferenceSequence.Text = string.Join(" ", remappedLocations);
+                    location.SetInnerText(string.Join(" ", remappedLocations));
                 }
 
-                if (sparkline.Formula?.Text is string formula && formula.Length > 0) {
+                OfficeXmlNode formulaNode = sparkline.Child(ExcelFormulaNamespace, "f");
+                if (formulaNode.InnerText is { Length: > 0 } formula) {
                     string rewritten = lastDeletedRow.HasValue
                         ? RewriteDeletedFormulaReferences(
                             formula,
@@ -536,71 +498,71 @@ namespace OfficeIMO.Excel {
                             rowDelta,
                             Name);
                     if (!string.Equals(formula, rewritten, StringComparison.Ordinal)) {
-                        sparkline.Formula.Text = rewritten;
+                        formulaNode.SetInnerText(rewritten);
                     }
                 }
             }
 
-            CleanupEmptySparklineStructures(WorksheetRoot);
+            CleanupEmptySparklineStructures(WorksheetMetadataRoot);
         }
 
-        internal void CleanupEmptySparklineStructures(Worksheet worksheet) {
-            OfficeXmlNode root = OfficeXmlNode.FromSdk(worksheet);
+        internal void CleanupEmptySparklineStructures(OfficeXmlNode root) {
             // Match handles to their nodes before pruning changes group positions.
             var handles = Persistence.SparklineGroups == null ? null : TrackSparklineNodes(root);
-            foreach (X14.SparklineGroup group in worksheet.MetadataDescendants<X14.SparklineGroup>().ToList()) {
-                X14.Sparklines? sparklines = group.GetFirstChild<X14.Sparklines>();
-                if (sparklines == null || !sparklines.Elements<X14.Sparkline>().Any()) {
-                    group.Remove();
+            foreach (OfficeXmlNode list in SelectedWorksheetMetadataChildren(root, "extLst").ToList()) {
+                OfficeXmlNode extension = FindSparklineExtension(list);
+                OfficeXmlNode groups = extension.Child(SparklineNamespace, "sparklineGroups");
+                if (groups.IsNone) continue;
+                foreach (OfficeXmlNode group in groups.Children().ToList()) {
+                    if (group.Is(SparklineNamespace, "sparklineGroup") && !FindSparklines(group).Any()) {
+                        OfficeXmlNode sparklines = group.Child(SparklineNamespace, "sparklines");
+                        if (sparklines.FirstChild.IsNone && group.Children().ToList().All(IsKnownSparklineGroupChild)) {
+                            group.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
+                        }
+                    }
                 }
-            }
-            foreach (X14.SparklineGroups groups in worksheet.MetadataDescendants<X14.SparklineGroups>().ToList()) {
-                if (!groups.Elements<X14.SparklineGroup>().Any()) {
-                    groups.Remove();
-                }
-            }
-            foreach (Extension extension in worksheet.MetadataDescendants<Extension>().ToList()) {
-                if (!extension.ChildElements.Any()) {
-                    extension.Remove();
-                }
-            }
-            foreach (ExtensionList extensions in worksheet.Elements<ExtensionList>().ToList()) {
-                if (!extensions.Elements<Extension>().Any()) {
-                    extensions.Remove();
-                }
+                if (groups.FirstChild.IsNone) groups.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
+                if (extension.FirstChild.IsNone) extension.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
+                if (list.FirstChild.IsNone) list.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
             }
             if (handles != null) PublishSparklineHandlePositions(ReadSparklineHandlePositions(root, handles));
         }
 
+        private static bool IsKnownSparklineGroupChild(OfficeXmlNode child) =>
+            child.Is(ExcelFormulaNamespace, "f") || child.NamespaceUri == SparklineNamespace
+                && child.LocalName is ("sparklines" or "colorSeries" or "colorNegative" or "colorAxis" or "colorMarkers"
+                    or "colorFirst" or "colorLast" or "colorHigh" or "colorLow");
+
         private void RemapShiftedDrawingAnchors(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            var drawing = _worksheetPart.DrawingsPart?.WorksheetDrawing;
-            if (drawing == null) {
-                return;
-            }
+            const int drawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
+            ExcelPartRef drawing = ExcelPartRef.WorksheetForMetadata(this).Drawings;
+            if (drawing.IsNone) return;
 
             bool changed = false;
-            foreach (OpenXmlElement anchor in drawing.Descendants()
-                .Where(element => element is Xdr.OneCellAnchor || element is Xdr.TwoCellAnchor)
+            foreach (OfficeXmlNode anchor in ReadSelectedStructuralMarkup(drawing.Root, allDrawingBranches: true)
+                .Where(element => element.Is(drawingNamespace, "oneCellAnchor") || element.Is(drawingNamespace, "twoCellAnchor"))
                 .ToList()) {
-                if (anchor is Xdr.OneCellAnchor oneCellAnchor) {
-                    if (!TryRemapDrawingMarkerRow(oneCellAnchor.FromMarker, firstAffectedRow, rowDelta, lastDeletedRow, out bool markerChanged)) {
-                        oneCellAnchor.Remove();
+                OfficeXmlNode from = anchor.Child(drawingNamespace, "from");
+                if (anchor.Is(drawingNamespace, "oneCellAnchor")) {
+                    if (!TryRemapDrawingMarkerRow(from, firstAffectedRow, rowDelta, lastDeletedRow, out bool markerChanged)) {
+                        anchor.RemoveKeepingLeadingMarkup();
                         changed = true;
                         continue;
                     }
 
                     changed |= markerChanged;
-                } else if (anchor is Xdr.TwoCellAnchor twoCellAnchor) {
-                    Xdr.EditAsValues placement = twoCellAnchor.EditAs?.Value ?? Xdr.EditAsValues.TwoCell;
-                    if (placement == Xdr.EditAsValues.Absolute) {
+                } else {
+                    string? placement = anchor.Attribute("editAs");
+                    OfficeXmlNode to = anchor.Child(drawingNamespace, "to");
+                    if (placement == "absolute") {
                         continue;
                     }
 
-                    if (placement == Xdr.EditAsValues.OneCell) {
-                        int? oldFromRow = TryGetDrawingMarkerRow(twoCellAnchor.FromMarker);
-                        bool fromKept = TryRemapDrawingMarkerRow(twoCellAnchor.FromMarker, firstAffectedRow, rowDelta, lastDeletedRow, out bool fromChanged);
+                    if (placement == "oneCell") {
+                        int? oldFromRow = TryGetDrawingMarkerRow(from);
+                        bool fromKept = TryRemapDrawingMarkerRow(from, firstAffectedRow, rowDelta, lastDeletedRow, out bool fromChanged);
                         if (!fromKept) {
-                            twoCellAnchor.Remove();
+                            anchor.RemoveKeepingLeadingMarkup();
                             changed = true;
                             continue;
                         }
@@ -608,11 +570,11 @@ namespace OfficeIMO.Excel {
                         changed |= fromChanged;
                         if (fromChanged) {
                             int actualRowDelta = oldFromRow.HasValue
-                                && TryGetDrawingMarkerRow(twoCellAnchor.FromMarker) is int newFromRow
+                                && TryGetDrawingMarkerRow(from) is int newFromRow
                                 ? newFromRow - oldFromRow.Value
                                 : rowDelta;
-                            if (!TryShiftDrawingMarkerRow(twoCellAnchor.ToMarker, actualRowDelta, out bool toShifted)) {
-                                twoCellAnchor.Remove();
+                            if (!TryShiftDrawingMarkerRow(to, actualRowDelta, out bool toShifted)) {
+                                anchor.RemoveKeepingLeadingMarkup();
                                 changed = true;
                                 continue;
                             }
@@ -623,9 +585,9 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    bool rangeKept = TryRemapTwoCellAnchorRows(twoCellAnchor, firstAffectedRow, rowDelta, lastDeletedRow, out bool rangeChanged);
+                    bool rangeKept = TryRemapTwoCellAnchorRows(anchor, firstAffectedRow, rowDelta, lastDeletedRow, out bool rangeChanged);
                     if (!rangeKept) {
-                        twoCellAnchor.Remove();
+                        anchor.RemoveKeepingLeadingMarkup();
                         changed = true;
                         continue;
                     }
@@ -635,13 +597,13 @@ namespace OfficeIMO.Excel {
             }
 
             if (changed) {
-                drawing.Save();
+                drawing.SaveRoot();
             }
         }
 
-        private static bool TryRemapDrawingMarkerRow(Xdr.MarkerType? marker, int firstAffectedRow, int rowDelta, int? lastDeletedRow, out bool changed) {
+        private static bool TryRemapDrawingMarkerRow(OfficeXmlNode marker, int firstAffectedRow, int rowDelta, int? lastDeletedRow, out bool changed) {
             changed = false;
-            if (marker?.RowId?.Text is not string rowText
+            if (marker.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").InnerText is not string rowText
                 || !int.TryParse(rowText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBasedRow)) {
                 return true;
             }
@@ -658,7 +620,7 @@ namespace OfficeIMO.Excel {
 
                 int clampedZeroBasedRow = firstAffectedRow - 1;
                 if (clampedZeroBasedRow != zeroBasedRow) {
-                    marker.RowId.Text = clampedZeroBasedRow.ToString(CultureInfo.InvariantCulture);
+                    marker.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").SetInnerText(clampedZeroBasedRow.ToString(CultureInfo.InvariantCulture));
                     changed = true;
                 }
                 return true;
@@ -666,18 +628,21 @@ namespace OfficeIMO.Excel {
 
             int remappedZeroBasedRow = remapped.Value.r1 - 1;
             if (remappedZeroBasedRow != zeroBasedRow) {
-                marker.RowId.Text = remappedZeroBasedRow.ToString(CultureInfo.InvariantCulture);
+                marker.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").SetInnerText(remappedZeroBasedRow.ToString(CultureInfo.InvariantCulture));
                 changed = true;
             }
 
             return true;
         }
 
-        private static bool TryRemapTwoCellAnchorRows(Xdr.TwoCellAnchor anchor, int firstAffectedRow, int rowDelta, int? lastDeletedRow, out bool changed) {
+        private static bool TryRemapTwoCellAnchorRows(OfficeXmlNode anchor, int firstAffectedRow, int rowDelta, int? lastDeletedRow, out bool changed) {
+            const int drawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
+            OfficeXmlNode from = anchor.Child(drawingNamespace, "from").Child(drawingNamespace, "row");
+            OfficeXmlNode to = anchor.Child(drawingNamespace, "to").Child(drawingNamespace, "row");
             changed = false;
             if (rowDelta == 0
-                || anchor.FromMarker?.RowId?.Text is not string fromRowText
-                || anchor.ToMarker?.RowId?.Text is not string toRowText
+                || from.InnerText is not string fromRowText
+                || to.InnerText is not string toRowText
                 || !int.TryParse(fromRowText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int fromZeroBasedRow)
                 || !int.TryParse(toRowText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int toZeroBasedRow)) {
                 return true;
@@ -685,7 +650,7 @@ namespace OfficeIMO.Excel {
 
             int firstSpannedRow = fromZeroBasedRow + 1;
             bool toMarkerInsideRow = long.TryParse(
-                    anchor.ToMarker?.RowOffset?.Text,
+                    anchor.Child(drawingNamespace, "to").Child(drawingNamespace, "rowOff").InnerText,
                     NumberStyles.Integer,
                     CultureInfo.InvariantCulture,
                     out long toRowOffset)
@@ -706,11 +671,11 @@ namespace OfficeIMO.Excel {
 
                 int clampedZeroBasedRow = firstAffectedRow - 1;
                 if (clampedZeroBasedRow != fromZeroBasedRow) {
-                    anchor.FromMarker.RowId!.Text = clampedZeroBasedRow.ToString(CultureInfo.InvariantCulture);
+                    from.SetInnerText(clampedZeroBasedRow.ToString(CultureInfo.InvariantCulture));
                     changed = true;
                 }
                 if (clampedZeroBasedRow != toZeroBasedRow) {
-                    anchor.ToMarker!.RowId!.Text = clampedZeroBasedRow.ToString(CultureInfo.InvariantCulture);
+                    to.SetInnerText(clampedZeroBasedRow.ToString(CultureInfo.InvariantCulture));
                     changed = true;
                 }
                 return true;
@@ -723,21 +688,21 @@ namespace OfficeIMO.Excel {
             }
 
             if (remappedFromZeroBasedRow != fromZeroBasedRow) {
-                anchor.FromMarker.RowId!.Text = remappedFromZeroBasedRow.ToString(CultureInfo.InvariantCulture);
+                from.SetInnerText(remappedFromZeroBasedRow.ToString(CultureInfo.InvariantCulture));
                 changed = true;
             }
 
             if (remappedToZeroBasedRow != toZeroBasedRow) {
-                anchor.ToMarker!.RowId!.Text = remappedToZeroBasedRow.ToString(CultureInfo.InvariantCulture);
+                to.SetInnerText(remappedToZeroBasedRow.ToString(CultureInfo.InvariantCulture));
                 changed = true;
             }
 
             return true;
         }
 
-        private static int? TryGetDrawingMarkerRow(Xdr.MarkerType? marker) {
+        private static int? TryGetDrawingMarkerRow(OfficeXmlNode marker) {
             return int.TryParse(
-                marker?.RowId?.Text,
+                marker.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").InnerText,
                 NumberStyles.Integer,
                 CultureInfo.InvariantCulture,
                 out int row)
@@ -745,10 +710,10 @@ namespace OfficeIMO.Excel {
                 : (int?)null;
         }
 
-        private static bool TryShiftDrawingMarkerRow(Xdr.MarkerType? marker, int rowDelta, out bool changed) {
+        private static bool TryShiftDrawingMarkerRow(OfficeXmlNode marker, int rowDelta, out bool changed) {
             changed = false;
             if (rowDelta == 0
-                || marker?.RowId?.Text is not string rowText
+                || marker.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").InnerText is not string rowText
                 || !int.TryParse(rowText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zeroBasedRow)) {
                 return true;
             }
@@ -759,7 +724,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (shiftedRow != zeroBasedRow) {
-                marker.RowId.Text = shiftedRow.ToString(CultureInfo.InvariantCulture);
+                marker.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "row").SetInnerText(shiftedRow.ToString(CultureInfo.InvariantCulture));
                 changed = true;
             }
 
@@ -767,35 +732,9 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemapShiftedChartReferences(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            var drawingPart = _worksheetPart.DrawingsPart;
-            if (drawingPart == null) {
-                return;
-            }
-
-            foreach (var chartPart in drawingPart.ChartParts) {
-                var chartSpace = chartPart.ChartSpace;
-                if (chartSpace == null) {
-                    continue;
-                }
-
-                bool changed = false;
-                foreach (OpenXmlLeafTextElement formula in chartSpace.Descendants<OpenXmlLeafTextElement>()
-                    .Where(element => string.Equals(element.LocalName, "f", StringComparison.Ordinal))) {
-                    bool formulaChanged = RewriteStructuralFormulaText(
-                        formula,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        rewriteUnqualifiedReferences: true);
-                    changed |= formulaChanged;
-                    if (formulaChanged) {
-                        InvalidateChartFormulaCache(formula);
-                    }
-                }
-
-                if (changed) {
-                    chartSpace.Save();
-                }
+            ExcelPartRef drawings = ExcelPartRef.WorksheetForMetadata(this).Drawings;
+            foreach (ExcelPartRef part in drawings.PartsOfKind(ExcelPartKind.Chart)) {
+                RewriteChartRootReferences(part, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: true);
             }
         }
 
@@ -826,11 +765,11 @@ namespace OfficeIMO.Excel {
             if (!SparklinesOverlap(bounds)) return false;
 
             bool changed = false;
-            foreach (var sparkline in WorksheetRoot.MetadataDescendants<DocumentFormat.OpenXml.Office2010.Excel.Sparkline>().ToList()) {
-                var reference = sparkline.ReferenceSequence?.Text;
+            foreach (var sparkline in FindSparklineGroups(WorksheetMetadataRoot).SelectMany(FindSparklines).ToList()) {
+                string reference = sparkline.Child(ExcelFormulaNamespace, "sqref").InnerText;
                 if (!string.IsNullOrWhiteSpace(reference) && TryParseReference(reference!, out var sparklineBounds)) {
                     if (RangesOverlapInclusive(bounds, sparklineBounds)) {
-                        sparkline.Remove();
+                        sparkline.RemoveKeepingLeadingMarkup();
                         changed = true;
                     }
                 }
@@ -840,8 +779,8 @@ namespace OfficeIMO.Excel {
         }
 
         private bool SparklinesOverlap((int r1, int c1, int r2, int c2) bounds) {
-            foreach (var sparkline in WorksheetRoot.MetadataDescendants<DocumentFormat.OpenXml.Office2010.Excel.Sparkline>()) {
-                var reference = sparkline.ReferenceSequence?.Text;
+            foreach (var sparkline in FindSparklineGroups(WorksheetMetadataRoot).SelectMany(FindSparklines)) {
+                string reference = sparkline.Child(ExcelFormulaNamespace, "sqref").InnerText;
                 if (!string.IsNullOrWhiteSpace(reference)
                     && TryParseReference(reference!, out var sparklineBounds)
                     && RangesOverlapInclusive(bounds, sparklineBounds)) {

@@ -52,7 +52,12 @@ namespace OfficeIMO.Excel.OpenXml {
         CellMetadata,
         RichValues,
         RichValueStructures,
-        WorkbookPeople
+        WorkbookPeople,
+        DiagramColors,
+        DiagramData,
+        DiagramLayout,
+        DiagramPersistLayout,
+        DiagramStyle
     }
 
     /// <summary>
@@ -86,10 +91,10 @@ namespace OfficeIMO.Excel.OpenXml {
         // ---- Parts of the workbook --------------------------------------------------------------------------------
 
         /// <summary>The worksheet part of a sheet.</summary>
-        internal static ExcelPartRef Worksheet(ExcelSheet sheet) => new(sheet.WorksheetPart, sheet);
+        internal static ExcelPartRef Worksheet(ExcelSheet sheet) => new((WorksheetPart)sheet.GetWorksheetPartForExternalAccess()._part!, sheet);
 
         /// <summary>The worksheet part of a sheet, without the preparation <see cref="Worksheet"/> runs first.</summary>
-        internal static ExcelPartRef WorksheetForMetadata(ExcelSheet sheet) => new(sheet.DeferredMetadataWorksheetPart, sheet);
+        internal static ExcelPartRef WorksheetForMetadata(ExcelSheet sheet) => new((WorksheetPart)sheet.WorksheetMetadataPart._part!, sheet);
 
         /// <summary>The workbook part.</summary>
         internal static ExcelPartRef Workbook(ExcelDocument document) => new(document.WorkbookPartRoot);
@@ -148,6 +153,11 @@ namespace OfficeIMO.Excel.OpenXml {
             WorksheetCommentsPart => ExcelPartKind.WorksheetComments,
             WorksheetThreadedCommentsPart => ExcelPartKind.ThreadedComments,
             WorkbookPersonPart => ExcelPartKind.WorkbookPeople,
+            DiagramColorsPart => ExcelPartKind.DiagramColors,
+            DiagramDataPart => ExcelPartKind.DiagramData,
+            DiagramLayoutDefinitionPart => ExcelPartKind.DiagramLayout,
+            DiagramPersistLayoutPart => ExcelPartKind.DiagramPersistLayout,
+            DiagramStylePart => ExcelPartKind.DiagramStyle,
             VmlDrawingPart => ExcelPartKind.VmlDrawing,
             ExternalWorkbookPart => ExcelPartKind.ExternalWorkbook,
             ConnectionsPart => ExcelPartKind.Connections,
@@ -368,6 +378,7 @@ namespace OfficeIMO.Excel.OpenXml {
                 ExcelPartKind.RichValueStructures => id == null ? _part.AddNewPart<RdRichValueStructurePart>() : _part.AddNewPart<RdRichValueStructurePart>(id),
                 ExcelPartKind.ThreadedComments => id == null ? _part.AddNewPart<WorksheetThreadedCommentsPart>() : _part.AddNewPart<WorksheetThreadedCommentsPart>(id),
                 ExcelPartKind.WorkbookPeople => id == null ? _part.AddNewPart<WorkbookPersonPart>() : _part.AddNewPart<WorkbookPersonPart>(id),
+                ExcelPartKind.Worksheet => id == null ? _part.AddNewPart<WorksheetPart>() : _part.AddNewPart<WorksheetPart>(id),
                 ExcelPartKind.WorksheetComments => id == null ? _part.AddNewPart<WorksheetCommentsPart>() : _part.AddNewPart<WorksheetCommentsPart>(id),
                 ExcelPartKind.VmlDrawing => id == null ? _part.AddNewPart<VmlDrawingPart>() : _part.AddNewPart<VmlDrawingPart>(id),
                 ExcelPartKind.Connections => id == null ? _part.AddNewPart<ConnectionsPart>() : _part.AddNewPart<ConnectionsPart>(id),
@@ -385,6 +396,11 @@ namespace OfficeIMO.Excel.OpenXml {
                 ExcelPartKind.ChartStyle => id == null ? _part.AddNewPart<ChartStylePart>() : _part.AddNewPart<ChartStylePart>(id),
                 ExcelPartKind.ChartColorStyle => id == null ? _part.AddNewPart<ChartColorStylePart>() : _part.AddNewPart<ChartColorStylePart>(id),
                 ExcelPartKind.ChartDrawing => id == null ? _part.AddNewPart<ChartDrawingPart>() : _part.AddNewPart<ChartDrawingPart>(id),
+                ExcelPartKind.DiagramColors => id == null ? _part.AddNewPart<DiagramColorsPart>() : _part.AddNewPart<DiagramColorsPart>(id),
+                ExcelPartKind.DiagramData => id == null ? _part.AddNewPart<DiagramDataPart>() : _part.AddNewPart<DiagramDataPart>(id),
+                ExcelPartKind.DiagramLayout => id == null ? _part.AddNewPart<DiagramLayoutDefinitionPart>() : _part.AddNewPart<DiagramLayoutDefinitionPart>(id),
+                ExcelPartKind.DiagramPersistLayout => id == null ? _part.AddNewPart<DiagramPersistLayoutPart>() : _part.AddNewPart<DiagramPersistLayoutPart>(id),
+                ExcelPartKind.DiagramStyle => id == null ? _part.AddNewPart<DiagramStylePart>() : _part.AddNewPart<DiagramStylePart>(id),
                 ExcelPartKind.ThemeOverride => id == null ? _part.AddNewPart<ThemeOverridePart>() : _part.AddNewPart<ThemeOverridePart>(id),
                 ExcelPartKind.VbaProject => id == null ? _part.AddNewPart<VbaProjectPart>() : _part.AddNewPart<VbaProjectPart>(id),
                 _ => throw new NotSupportedException("Parts of kind " + kind + " are added with a content type.")
@@ -465,6 +481,16 @@ namespace OfficeIMO.Excel.OpenXml {
             foreach (HyperlinkRelationship relationship in _part.HyperlinkRelationships) {
                 yield return (relationship.Id, relationship.Uri, relationship.IsExternal);
             }
+        }
+
+        internal void AddHyperlink(Uri target, bool isExternal, string id) => _part!.AddHyperlinkRelationship(target, isExternal, id);
+
+        internal IEnumerable<string> RelationshipIds() {
+            if (_part == null) yield break;
+            foreach (var part in _part.Parts) yield return part.RelationshipId;
+            foreach (var relationship in _part.ExternalRelationships) yield return relationship.Id;
+            foreach (var relationship in _part.HyperlinkRelationships) yield return relationship.Id;
+            foreach (var relationship in _part.DataPartReferenceRelationships) yield return relationship.Id;
         }
 
         internal string AddExternalHyperlink(Uri target) => _part!.AddHyperlinkRelationship(target, isExternal: true).Id;

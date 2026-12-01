@@ -3,11 +3,17 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private void ReplaceWorksheetPackageBinding(ExcelPartRef workbook, OfficeXmlNode sheet, ExcelPartRef part) {
+            _workbookPartValue = workbook;
+            _sheetValue = sheet;
+            _worksheetPartValue = part;
+        }
+
         /// <summary>Retains a caller's worksheet handle when saving replaces the underlying package.</summary>
         internal void RebindAfterPackageReload(OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) {
             bool worksheetPartChanged = ExcelPartRef.WorksheetForMetadata(this) != part;
             Dictionary<int, ExcelSparklineGroup>? sparklineGroups = Persistence.SparklineGroups;
-            ReplaceWorksheetPackageBinding(sheet, part);
+            ReplaceWorksheetPackageBinding(ExcelPartRef.Workbook(_excelDocument), sheet, part);
             _spillOwnership = null;
             _worksheetPersistence = null;
             _worksheetGridAttachment = null;

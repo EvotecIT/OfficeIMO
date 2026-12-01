@@ -103,6 +103,9 @@ namespace OfficeIMO.Excel {
                 }
             });
 
+        internal OfficeXmlNode ReadConditionalDifferentialFormat(uint id, out OfficeXmlNode root) =>
+            ReadDifferentialFormat(WorkbookPartRoot, id, out root);
+
         internal static OfficeXmlNode ReadDifferentialFormat(WorkbookPart workbook, uint id, out OfficeXmlNode root) {
             WorkbookStylesState state = StylesState(workbook);
             lock (state) {

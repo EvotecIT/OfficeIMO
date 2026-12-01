@@ -215,6 +215,13 @@ namespace OfficeIMO.Excel {
         private void BindWorksheetAfterPackageReload(ExcelSheet wrapper, OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) =>
             wrapper.RebindAfterPackageReload(sheet, part, packageWasSaved);
 
+        internal uint GetNextBoundWorksheetId() => id.Max(value => value.Value) + 1U;
+
+        internal void RecordBoundWorksheetId(uint sheetId) => id.Add(sheetId);
+
+        internal static OfficeXmlNode SeedWorksheetWorkbookPart(ExcelPartRef workbook, string namespaceUri) =>
+            ExcelDocument.CreateWorksheetPartRoot(workbook, namespaceUri, "workbook", "x");
+
         internal ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
             GetWorksheetForPart((WorksheetPart)part.SdkPart!);
 

@@ -30,7 +30,29 @@ namespace OfficeIMO.Excel {
                 .ToDictionary(relationship => relationship.Id!, relationship => relationship.IsExternal ? relationship.Uri : null,
                     StringComparer.OrdinalIgnoreCase);
 
-        internal OfficeXmlNode SheetEntryMarkup => OfficeXmlNode.FromSdk(SheetElement);
+        internal Sheet SheetElement => (Sheet)SheetEntryMarkup.SdkElement!;
+
+        private WorksheetPart _worksheetPart => (WorksheetPart)WorksheetMetadataPart.SdkPart!;
+
+        internal WorksheetPart DeferredMetadataWorksheetPart => _worksheetPart;
+
+        internal WorksheetPart WorksheetPart => (WorksheetPart)GetWorksheetPartForExternalAccess().SdkPart!;
+
+        private SpreadsheetDocument _spreadSheetDocument {
+            get {
+                _excelDocument.FlushPendingPackageEditsIfAny();
+                return (SpreadsheetDocument)((WorkbookPart)WorkbookBinding.SdkPart!).OpenXmlPackage;
+            }
+        }
+
+        internal ExcelSheet(ExcelDocument excelDocument, SpreadsheetDocument package, Sheet sheet)
+            : this(excelDocument, package, sheet, registerSheetWrapper: true) { }
+
+        internal ExcelSheet(ExcelDocument excelDocument, SpreadsheetDocument package, Sheet sheet, bool registerSheetWrapper)
+            : this(excelDocument, ExcelPartRef.FromSdk(package), OfficeXmlNode.FromSdk(sheet), registerSheetWrapper) { }
+
+        internal ExcelSheet(ExcelDocument excelDocument, WorkbookPart workbookpart, SpreadsheetDocument package, string name)
+            : this(excelDocument, ExcelPartRef.FromSdk(workbookpart), name) { }
 
         /// <summary>Creates a worksheet comments part and installs its XML under the requested relationship id.</summary>
         internal void InstallLegacyComments(string id, OfficeXmlNode comments) {
@@ -50,21 +72,9 @@ namespace OfficeIMO.Excel {
                 writer => ExcelPartRef.WriteMarkup(worksheet, writer));
         }
 
-        private void ReplaceWorksheetPackageBinding(OfficeXmlNode sheet, ExcelPartRef part) {
-            var worksheetPart = (WorksheetPart)part.SdkPart!;
-            var sheetElement = (Sheet)sheet.SdkElement!;
-            _spreadSheetDocument = (SpreadsheetDocument)worksheetPart.OpenXmlPackage;
-            _sheet = sheetElement;
-            _id = sheetElement.SheetId!;
-            _worksheetPart = worksheetPart;
-        }
-
         /// <summary>Attaches the SDK's sheet element and part to a sheet the load read without the SDK.</summary>
         internal void BindToSdk(SpreadsheetDocument document, Sheet sheet, WorksheetPart part) {
-            _spreadSheetDocumentValue = document;
-            _sheetValue = sheet;
-            _idValue = sheet.SheetId!;
-            _worksheetPartValue = part;
+            ReplaceWorksheetPackageBinding(ExcelPartRef.FromSdk(document), OfficeXmlNode.FromSdk(sheet), ExcelPartRef.FromSdk(part));
             BindDeferredPageBreakHandles(ExcelPartRef.FromSdk(part));
             if (_worksheetPersistence != null) {
                 // State gathered before binding belongs to the part from now on, as it would have from the start.

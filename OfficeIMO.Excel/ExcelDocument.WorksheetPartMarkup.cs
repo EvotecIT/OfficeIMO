@@ -20,15 +20,17 @@ namespace OfficeIMO.Excel {
         internal static ExcelPartRef GetOrCreateMarkupPart(ExcelPartRef owner, ExcelPartKind kind, string namespaceUri, string localName, string prefix) {
             ExcelPartRef part = owner.FirstPartOfKind(kind);
             if (part.IsNone) part = owner.AddNewPart(kind);
-            if (part.Root.IsNone) {
-                var namespaces = new OfficeXmlNamespaces.Table();
-                int namespaceId = namespaces.GetId(namespaceUri);
-                OfficeXmlTree tree = OfficeXmlTree.Create(namespaces, namespaceId, localName, 8);
-                var root = new OfficeXmlNode(tree, tree.Root);
-                root.DeclareNamespace(prefix, namespaceUri);
-                part.SetRootMarkup(root.OuterXml());
-            }
+            if (part.Root.IsNone) CreateWorksheetPartRoot(part, namespaceUri, localName, prefix);
             return part;
+        }
+
+        internal static OfficeXmlNode CreateWorksheetPartRoot(ExcelPartRef part, string namespaceUri, string localName, string prefix) {
+            var namespaces = new OfficeXmlNamespaces.Table();
+            int namespaceId = namespaces.GetId(namespaceUri);
+            OfficeXmlTree tree = OfficeXmlTree.Create(namespaces, namespaceId, localName, 8);
+            var root = new OfficeXmlNode(tree, tree.Root);
+            root.DeclareNamespace(prefix, namespaceUri);
+            return part.SetRootMarkup(root.OuterXml());
         }
     }
 }
