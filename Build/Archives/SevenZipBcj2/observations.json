@@ -63,7 +63,7 @@
       ]
     },
     "event_count": 1,
-    "service_sha256": "972f8f8a6878ad2d8f2ab176a40214a48bc2dbaad047e961306d41e716fba67e",
+    "predicted_service_sha256": "972f8f8a6878ad2d8f2ab176a40214a48bc2dbaad047e961306d41e716fba67e",
     "source_sha256": "d77f8e8d7c0e67f8145ef02393a7b387e901fbbeb5948c1fc3d4bcb1b67e66ca"
   },
   "fitting": {
@@ -127,7 +127,7 @@
         ]
       },
       "event_count": 120,
-      "service_sha256": "b85e80eb1df69e171f9e96f0ab6f926fcd782bf2de13470b7d781bbc38d6d71e",
+      "predicted_service_sha256": "b85e80eb1df69e171f9e96f0ab6f926fcd782bf2de13470b7d781bbc38d6d71e",
       "source_sha256": "506c8ac9d2b7b2888e491fe1a3860c6441397436660363f89b1cbf496525012c"
     },
     "rules_out": {
@@ -344,7 +344,7 @@
         ]
       },
       "event_count": 1024,
-      "service_sha256": "90da1e582d0b9318c3004a183d1fca741c5131f68bbea8b54956d704f5d99c01",
+      "predicted_service_sha256": "90da1e582d0b9318c3004a183d1fca741c5131f68bbea8b54956d704f5d99c01",
       "source_sha256": "d12b4fa7055aef2044c2b111bd565eb9aaf5696adb387c6ad0deb449023bb090"
     },
     "stream_lengths": [
@@ -1096,7 +1096,7 @@
         ]
       },
       "event_count": 5,
-      "service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
       "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
     },
     "all-lzma": {
@@ -1211,7 +1211,7 @@
         ]
       },
       "event_count": 5,
-      "service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
       "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
     },
     "lzma2-and-lzma": {
@@ -1326,7 +1326,7 @@
         ]
       },
       "event_count": 5,
-      "service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
       "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
     },
     "main-only-lzma2": {
@@ -1407,7 +1407,7 @@
         ]
       },
       "event_count": 5,
-      "service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
       "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
     },
     "service-only-lzma2": {
@@ -1488,7 +1488,7 @@
         ]
       },
       "event_count": 5,
-      "service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
+      "predicted_service_sha256": "7e869500a2e97912531c717164f5763172ac2a553a143b5002bfb48ded3c0ef2",
       "source_sha256": "0c881f52c2b94573fab990d229d18cfaca12e43ac81847b8f684bbebed9604f9"
     },
     "terminal-control": {
@@ -1662,7 +1662,7 @@
           ]
         },
         "event_count": 8,
-        "service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
+        "predicted_service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
         "source_sha256": "111fa1d7b7f6d26e9fe611e68a89769ebc36cc19e79dfbe484c4722e8bcdc200"
       },
       "omit": {
@@ -1754,7 +1754,7 @@
           ]
         },
         "event_count": 8,
-        "service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
+        "predicted_service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
         "source_sha256": "468f9fa1597ee8f3833b2d1340fb3253e2c792445a4a8349353eee31d92af502"
       },
       "omit": {
@@ -1846,7 +1846,7 @@
           ]
         },
         "event_count": 8,
-        "service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
+        "predicted_service_sha256": "39cfecd0bfa1b729c8f1720128551d56d64abf5642d9c9d8c91168f071c1d02a",
         "source_sha256": "b1bba2d246298d5802af6d7ff49364acaf695ad35f8234fd80adb490b49c722c"
       },
       "omit": {
@@ -1934,7 +1934,7 @@
         ]
       },
       "event_count": 1,
-      "service_sha256": "972f8f8a6878ad2d8f2ab176a40214a48bc2dbaad047e961306d41e716fba67e",
+      "predicted_service_sha256": "972f8f8a6878ad2d8f2ab176a40214a48bc2dbaad047e961306d41e716fba67e",
       "source_sha256": "b9ac058bee2c73fdfc3bf5149071cfcd2385db2abdf9c052ab7089cda068f5b8"
     }
   },

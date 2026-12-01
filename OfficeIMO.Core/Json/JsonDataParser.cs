@@ -14,7 +14,10 @@ internal sealed class JsonDataParser {
     public JsonDataParser(string text) {
         _text = text;
         // A leading byte-order mark is not part of the value.
-        if (_text.Length > 0 && _text[0] == '﻿') _pos = 1;
+        if (_text.Length > 0 && _text[0] == '\uFEFF') {
+            _pos = 1;
+            _lineStart = 1;
+        }
     }
 
     public JsonData ParseDocument() {
@@ -96,23 +99,17 @@ internal sealed class JsonDataParser {
         int start = _pos;
         while (_pos < _text.Length) {
             char c = _text[_pos];
-            if (c == '"') {
-                string simple = _text.Substring(start, _pos - start);
-                _pos++;
-                return simple;
-            }
+            if (c == '"') return FinishString(_text.Substring(start, _pos - start));
             if (c == '\\') break;
             if (c < 0x20) throw Error("Control characters must be escaped in strings");
             _pos++;
         }
         var text = new StringBuilder(_text, start, _pos - start, Math.Max(16, (_pos - start) * 2));
         while (_pos < _text.Length) {
-            char c = _text[_pos++];
-            if (c == '"') return text.ToString();
-            if (c < 0x20) {
-                _pos--;
-                throw Error("Control characters must be escaped in strings");
-            }
+            char c = _text[_pos];
+            if (c == '"') return FinishString(text.ToString());
+            if (c < 0x20) throw Error("Control characters must be escaped in strings");
+            _pos++;
             if (c != '\\') {
                 text.Append(c);
                 continue;
@@ -141,6 +138,12 @@ internal sealed class JsonDataParser {
             }
         }
         throw Error("Unterminated string");
+    }
+
+    private string FinishString(string value) {
+        if (!JsonText.IsWellFormedUtf16(value)) throw Error("A JSON string contains an unpaired surrogate");
+        _pos++;
+        return value;
     }
 
     private JsonData ParseNumber(JsonDataLocation at) {

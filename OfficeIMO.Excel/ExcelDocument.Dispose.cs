@@ -1,12 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
-using System.IO.Packaging;
-using System.Xml;
 using System.Diagnostics;
 
 namespace OfficeIMO.Excel {
@@ -27,7 +21,7 @@ namespace OfficeIMO.Excel {
             try {
                 ReleaseReadSnapshot();
                 // A workbook that never opened its SDK package has none to close.
-                if (_deferredWorkbook != null || this._spreadSheetDocument != null) {
+                if (_deferredWorkbook != null || HasMaterializedWorkbook()) {
                     try {
                         if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
                             bool shouldSave = FileOpenAccess != FileAccess.Read &&
@@ -46,7 +40,7 @@ namespace OfficeIMO.Excel {
                         _deferredWorkbook = null;
                         _deferredPackageBytes = null;
                         _legacyXlsDeferredPreservation = null;
-                        this._spreadSheetDocumentValue = null!;
+                        ClearMaterializedPackageReference();
                     }
                 }
 
@@ -82,7 +76,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private void ReleasePackage() {
             if (_packageCopyOnWriteStream != null
-                && ReferenceEquals(_spreadSheetDocument, _packageOnCopyOnWriteStream)
+                && IsPrivateCopyOnWritePackage()
                 && !_openXmlDocumentExposed) {
                 _packageCopyOnWriteStream.Abandon();
                 return;
@@ -93,7 +87,7 @@ namespace OfficeIMO.Excel {
 #endif
             // .NET Framework's package API reads back the blocks it moves while it writes, so its writes must land.
 
-            SpreadsheetDocument package = _spreadSheetDocument;
+            IDisposable package = GetMaterializedPackageLifetime();
             try {
                 CommitPendingPartStreams();
             } finally {
@@ -114,7 +108,7 @@ namespace OfficeIMO.Excel {
             try {
                 ReleaseReadSnapshot();
                 // A workbook that never opened its SDK package has none to close.
-                if (_deferredWorkbook != null || this._spreadSheetDocument != null) {
+                if (_deferredWorkbook != null || HasMaterializedWorkbook()) {
                     try {
                         if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
                             bool shouldSave = FileOpenAccess != FileAccess.Read &&
@@ -133,7 +127,7 @@ namespace OfficeIMO.Excel {
                         _deferredWorkbook = null;
                         _deferredPackageBytes = null;
                         _legacyXlsDeferredPreservation = null;
-                        this._spreadSheetDocumentValue = null!;
+                        ClearMaterializedPackageReference();
                     }
                 }
 

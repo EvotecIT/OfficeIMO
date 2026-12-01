@@ -1,7 +1,8 @@
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -44,11 +45,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static XlsbDocumentPropertyParts Capture(ExcelDocument document) {
             ArgumentNullException.ThrowIfNull(document);
             document.SaveCustomDocumentProperties();
-            SpreadsheetDocument package = document._spreadSheetDocument;
-            return new XlsbDocumentPropertyParts(
-                HasCoreProperties(package) ? ToUtf8(ExcelDocument.CreateCorePropertiesXml(package)) : null,
-                SerializeRoot(package.ExtendedFilePropertiesPart?.Properties),
-                SerializeRoot(package.CustomFilePropertiesPart?.Properties));
+            string? core = document.ReadMaterializedCorePropertiesXml();
+            OfficeXmlNode extended = document.GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties).Root;
+            OfficeXmlNode custom = document.GetMaterializedPropertiesPart(ExcelPartKind.CustomProperties).Root;
+            return new XlsbDocumentPropertyParts(core == null ? null : ToUtf8(core),
+                SerializeRoot(extended, omitEmpty: false), SerializeRoot(custom, omitEmpty: true));
         }
 
         internal void AppendContentTypeOverrides(StringBuilder builder) {
@@ -96,11 +97,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal string? Custom { get; }
 
             internal static Snapshot Take(ExcelDocument document) {
-                SpreadsheetDocument package = document._spreadSheetDocument;
-                return new Snapshot(
-                    HasCoreProperties(package) ? ExcelDocument.CreateCorePropertiesXml(package) : null,
-                    package.ExtendedFilePropertiesPart?.Properties?.OuterXml,
-                    package.CustomFilePropertiesPart?.Properties?.OuterXml);
+                return new Snapshot(document.ReadMaterializedCorePropertiesXml(),
+                    RootMarkup(document.GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties)),
+                    RootMarkup(document.GetMaterializedPropertiesPart(ExcelPartKind.CustomProperties)));
             }
 
             internal bool Matches(ExcelDocument document) {
@@ -116,6 +115,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// </summary>
         internal static void ApplyToRewrite(
             ExcelDocument document,
+            XlsbWorkbook source,
             Snapshot loaded,
             Func<string, byte[]> readPart,
             IReadOnlyCollection<string> existingEntries,
@@ -141,16 +141,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 string? normalized = TryNormalizePartName(entry);
                 if (normalized != null) entries.Add(normalized);
             }
-            // A part the model never held (absent or unreadable in the source) is not deleted, and its
-            // relationship is never trusted as a write target; one the model held and no longer has is dropped.
+            // Treat a property part as writable only when it was readable in the native source and
+            // represented in the model. The projection may have created its own default properties.
             if (coreChanged) {
-                Apply(relationships, types, entries, replacements, deletions, CoreRelationshipType, CoreContentType, "docProps/core.xml", parts.Core, sourcePartReadable: loaded.Core != null);
+                Apply(relationships, types, entries, replacements, deletions, CoreRelationshipType, CoreContentType, "docProps/core.xml", parts.Core, sourcePartReadable: loaded.Core != null && source.CorePropertiesXml != null);
             }
             if (extendedChanged) {
-                Apply(relationships, types, entries, replacements, deletions, ExtendedRelationshipType, ExtendedContentType, "docProps/app.xml", parts.Extended, sourcePartReadable: loaded.Extended != null);
+                Apply(relationships, types, entries, replacements, deletions, ExtendedRelationshipType, ExtendedContentType, "docProps/app.xml", parts.Extended, sourcePartReadable: loaded.Extended != null && source.ExtendedPropertiesXml != null);
             }
             if (customChanged) {
-                Apply(relationships, types, entries, replacements, deletions, CustomRelationshipType, CustomContentType, "docProps/custom.xml", parts.Custom, sourcePartReadable: loaded.Custom != null);
+                Apply(relationships, types, entries, replacements, deletions, CustomRelationshipType, CustomContentType, "docProps/custom.xml", parts.Custom, sourcePartReadable: loaded.Custom != null && source.CustomPropertiesXml != null);
             }
             replacements["_rels/.rels"] = SaveXml(relationships);
             replacements["[Content_Types].xml"] = SaveXml(types);
@@ -290,29 +290,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return "rId" + next.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        private static bool HasCoreProperties(SpreadsheetDocument package) {
-            var properties = package.PackageProperties;
-            return !string.IsNullOrEmpty(properties.Title) || !string.IsNullOrEmpty(properties.Subject)
-                || !string.IsNullOrEmpty(properties.Creator) || !string.IsNullOrEmpty(properties.Keywords)
-                || !string.IsNullOrEmpty(properties.Description) || !string.IsNullOrEmpty(properties.LastModifiedBy)
-                || !string.IsNullOrEmpty(properties.Revision) || !string.IsNullOrEmpty(properties.Category)
-                || !string.IsNullOrEmpty(properties.Version) || !string.IsNullOrEmpty(properties.ContentStatus)
-                || !string.IsNullOrEmpty(properties.Identifier) || !string.IsNullOrEmpty(properties.Language)
-                || properties.LastPrinted.HasValue || properties.Created.HasValue || properties.Modified.HasValue;
+        private static string? RootMarkup(ExcelPartRef part) {
+            OfficeXmlNode root = part.Root;
+            return root.IsNone ? null : Encoding.UTF8.GetString(root.OuterXmlPreservingMarkup());
         }
 
-        private static byte[]? SerializeRoot(OpenXmlPartRootElement? root) {
-            // An empty custom root is dropped, matching SaveCustomDocumentProperties; one that still
-            // carries attributes keeps its metadata.
-            if (root == null || (root is DocumentFormat.OpenXml.CustomProperties.Properties
-                && !root.HasChildren && root.GetAttributes().Count == 0)) return null;
+        private static byte[]? SerializeRoot(OfficeXmlNode root, bool omitEmpty) {
+            // An empty custom root is dropped. Keep any attributes and opaque child markup.
+            if (root.IsNone || omitEmpty && !root.FirstChild.Exists && !root.HasAttributes
+                && !ExcelDocument.HasMiscellaneousPartChildren(root)) return null;
             using var stream = new MemoryStream();
             using (XmlWriter writer = XmlWriter.Create(stream, new XmlWriterSettings {
                 Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
                 CloseOutput = false
             })) {
                 writer.WriteStartDocument(standalone: true);
-                root.WriteTo(writer);
+                ExcelPartRef.WriteMarkup(root, writer);
             }
             return stream.ToArray();
         }

@@ -1,44 +1,55 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private const int QueryTableMarkup = OfficeXmlNamespaces.SpreadsheetML;
+
+        internal (ExcelPartRef TablePart, ExcelPartRef QueryPart) FindQueryBinding(string tableName, uint expectedConnectionId, string changedMessage) {
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            ExcelPartRef tablePart = worksheet.PartsOfKind(ExcelPartKind.Table).FirstOrDefault(part =>
+                string.Equals(part.Root.Attribute("name") ?? part.Root.Attribute("displayName"),
+                    tableName, StringComparison.OrdinalIgnoreCase));
+            if (tablePart.IsNone) throw new InvalidOperationException($"Query-backed table '{tableName}' was not found on worksheet '{Name}'.");
+            ExcelPartRef queryPart = ExcelPackageQueryTableParts.ForOwner(tablePart).FirstOrDefault();
+            if (queryPart.IsNone) throw new InvalidOperationException($"Table '{tableName}' is not query-backed.");
+            if (queryPart.Root.UInt32Attribute("connectionId") != expectedConnectionId) throw new InvalidOperationException(changedMessage);
+            return (tablePart, queryPart);
+        }
+
         internal void RemoveQueryBackedTableBinding(
             string tableName,
             uint expectedConnectionId,
             bool preserveTable) {
             ApplyTransactionalMutation(_ => {
-                TableDefinitionPart tablePart = _worksheetPart.TableDefinitionParts.FirstOrDefault(part =>
-                    string.Equals(part.Table?.Name?.Value ?? part.Table?.DisplayName?.Value, tableName, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new InvalidOperationException($"Query-backed table '{tableName}' was not found on worksheet '{Name}'.");
-                QueryTablePart queryPart = tablePart.QueryTableParts.FirstOrDefault()
-                    ?? throw new InvalidOperationException($"Table '{tableName}' is not query-backed.");
-                if (queryPart.QueryTable?.ConnectionId?.Value != expectedConnectionId) {
-                    throw new InvalidOperationException(
-                        $"Query-backed table '{tableName}' changed before its binding could be removed.");
-                }
+                var (tablePart, queryPart) = FindQueryBinding(tableName, expectedConnectionId,
+                    $"Query-backed table '{tableName}' changed before its binding could be removed.");
                 tablePart.DeletePart(queryPart);
+                ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
                 if (!preserveTable) {
-                    string relationshipId = _worksheetPart.GetIdOfPart(tablePart);
-                    TableParts? tableParts = WorksheetRoot.GetFirstChild<TableParts>();
-                    tableParts?.Elements<TablePart>().FirstOrDefault(item => item.Id?.Value == relationshipId)?.Remove();
-                    if (tableParts != null) {
-                        if (tableParts.Elements<TablePart>().Any()) tableParts.Count = (uint)tableParts.Elements<TablePart>().Count();
-                        else tableParts.Remove();
+                    string? relationshipId = worksheet.GetIdOfPart(tablePart);
+                    OfficeXmlNode tables = WorksheetMetadataRoot.Child(QueryTableMarkup, "tableParts");
+                    foreach (OfficeXmlNode entry in tables.Children(QueryTableMarkup, "tablePart")) {
+                        if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") != relationshipId) continue;
+                        entry.Remove();
+                        break;
                     }
-                    DeleteTableDefinitionPart(ExcelPartRef.FromSdk(tablePart));
+                    if (tables.Exists) {
+                        int count = tables.Children(QueryTableMarkup, "tablePart").Count;
+                        if (count > 0) tables.SetUInt32Attribute("count", (uint)count);
+                        else tables.Remove();
+                    }
+                    DeleteTableDefinitionPart(tablePart);
                 } else {
-                    Table table = tablePart.Table
-                        ?? throw new InvalidDataException($"Query-backed table '{tableName}' has no table definition.");
-                    table.ConnectionId = null;
-                    foreach (TableColumn column in table.Descendants<TableColumn>()) {
-                        column.QueryTableFieldId = null;
-                    }
-                    table.Save();
+                    OfficeXmlNode table = tablePart.Root;
+                    if (table.IsNone) throw new InvalidDataException($"Query-backed table '{tableName}' has no table definition.");
+                    table.RemoveAttribute("connectionId");
+                    foreach (OfficeXmlNode column in table.Descendants(QueryTableMarkup, "tableColumn"))
+                        column.RemoveAttribute("queryTableFieldId");
+                    tablePart.SaveRoot();
                 }
-                WorksheetRoot.Save();
+                worksheet.SaveRoot();
                 return 1;
             }, new ExcelMutationPlanOptions(), CancellationToken.None);
         }
@@ -46,30 +57,27 @@ namespace OfficeIMO.Excel {
         internal string ReplaceQueryBackedTableData(
             string tableName,
             uint expectedConnectionId,
+            ExcelPartRef expectedQueryPart,
             IReadOnlyList<string> columnNames,
             IReadOnlyList<object?[]> rows,
             CancellationToken cancellationToken) {
             string? updatedRange = null;
             ApplyTransactionalMutation(_ => {
-                TableDefinitionPart tablePart = _worksheetPart.TableDefinitionParts.FirstOrDefault(part =>
-                    string.Equals(part.Table?.Name?.Value ?? part.Table?.DisplayName?.Value, tableName, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new InvalidOperationException($"Query-backed table '{tableName}' was not found on worksheet '{Name}'.");
-                Table table = tablePart.Table ?? throw new InvalidDataException("Query-backed table definition is missing.");
-                QueryTablePart queryPart = tablePart.QueryTableParts.FirstOrDefault()
-                    ?? throw new InvalidOperationException($"Table '{tableName}' is not query-backed.");
-                if (queryPart.QueryTable?.ConnectionId?.Value != expectedConnectionId) {
-                    throw new InvalidOperationException(
-                        $"Query-backed table '{tableName}' changed while its query was executing.");
-                }
-                var current = ExcelA1.ParseRange(table.Reference?.Value
-                    ?? throw new InvalidDataException("Query-backed table range is missing."));
+                string changedMessage = $"Query-backed table '{tableName}' changed while its query was executing.";
+                var (tablePart, queryPart) = FindQueryBinding(tableName, expectedConnectionId, changedMessage);
+                if (queryPart != expectedQueryPart) throw new InvalidOperationException(changedMessage);
+                OfficeXmlNode table = tablePart.Root;
+                if (table.IsNone) throw new InvalidDataException("Query-backed table definition is missing.");
+                string reference = table.Attribute("ref")
+                    ?? throw new InvalidDataException("Query-backed table range is missing.");
+                var current = ExcelA1.ParseRange(reference);
                 NormalizeImplicitCellReferences();
-                int headerRowCount = checked((int)(table.HeaderRowCount?.Value ?? 1U));
+                int headerRowCount = checked((int)(table.UInt32Attribute("headerRowCount") ?? 1U));
                 if (headerRowCount < 0 || headerRowCount > 1) {
                     throw new InvalidDataException("Query-backed table header-row metadata is unsupported.");
                 }
-                int totalsRowCount = checked((int)(table.TotalsRowCount?.Value
-                    ?? (table.TotalsRowShown?.Value == true ? 1U : 0U)));
+                int totalsRowCount = checked((int)(table.UInt32Attribute("totalsRowCount")
+                    ?? (table.BooleanAttribute("totalsRowShown") == true ? 1U : 0U)));
                 int currentRowCount = current.r2 - current.r1 + 1;
                 if (totalsRowCount < 0 || headerRowCount + totalsRowCount > currentRowCount) {
                     throw new InvalidDataException("Query-backed table row metadata is inconsistent with its range.");
@@ -86,37 +94,43 @@ namespace OfficeIMO.Excel {
                 }
                 updatedRange = ExcelA1.CellReference(current.r1, current.c1) + ":"
                     + ExcelA1.CellReference(targetLastRow, targetLastColumn);
-                ExcelReference currentReference = ExcelReference.Parse(table.Reference!.Value!);
+                ExcelReference currentReference = ExcelReference.Parse(reference);
                 ExcelReference targetReference = ExcelReference.Parse(updatedRange);
                 EnsureQueryRefreshExpansionIsEmpty(currentReference, targetReference);
                 EnsureNoIntersectingOwnedStructures(
                     targetReference,
                     "Query refresh would overlap another table, merged cells, an array or data-table formula, or PivotTable output.",
-                    excludedTablePartName: tablePart.Uri.OriginalString);
+                    excludedTablePartName: tablePart.Name);
 
-                TableColumns columns = table.TableColumns ??= new TableColumns();
-                List<TableColumn> existing = columns.Elements<TableColumn>().ToList();
+                OfficeXmlNode columns = table.Child(QueryTableMarkup, "tableColumns");
+                if (columns.IsNone) {
+                    OfficeXmlNode following = table.Child(QueryTableMarkup, "tableStyleInfo");
+                    if (following.IsNone) following = table.Child(QueryTableMarkup, "extLst");
+                    columns = table.InsertBefore(table.CreateElement(QueryTableMarkup, "tableColumns"), following);
+                }
+                List<OfficeXmlNode> existing = columns.Children(QueryTableMarkup, "tableColumn").ToList();
                 string[] removedNames = existing.Skip(columnNames.Count)
-                    .Select(column => column.Name?.Value ?? string.Empty)
+                    .Select(column => column.Attribute("name") ?? string.Empty)
                     .Where(name => name.Length > 0)
                     .ToArray();
                 var renames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                uint nextId = existing.Count == 0 ? 1U : existing.Max(column => column.Id?.Value ?? 0U) + 1U;
+                uint nextId = existing.Count == 0 ? 1U : existing.Max(column => column.UInt32Attribute("id") ?? 0U) + 1U;
                 for (int index = 0; index < columnNames.Count; index++) {
-                    TableColumn column;
+                    OfficeXmlNode column;
                     if (index < existing.Count) {
                         column = existing[index];
-                        string oldName = column.Name?.Value ?? string.Empty;
+                        string oldName = column.Attribute("name") ?? string.Empty;
                         if (oldName.Length > 0 && !string.Equals(oldName, columnNames[index], StringComparison.Ordinal)) {
                             renames[oldName] = columnNames[index];
                         }
                     } else {
-                        column = columns.AppendChild(new TableColumn { Id = nextId++ });
+                        column = columns.Append(columns.CreateElement(QueryTableMarkup, "tableColumn"));
+                        column.SetUInt32Attribute("id", nextId++);
                     }
-                    column.Name = columnNames[index];
+                    column.SetAttribute("name", columnNames[index]);
                 }
                 for (int index = existing.Count - 1; index >= columnNames.Count; index--) existing[index].Remove();
-                columns.Count = (uint)columnNames.Count;
+                columns.SetUInt32Attribute("count", (uint)columnNames.Count);
 
                 List<(int RowOffset, int ColumnOffset, ExcelGridCell Cell)> totalsCells =
                     ExtractQueryRefreshTotalsCells(current, totalsRowCount, targetLastColumn);
@@ -156,24 +170,25 @@ namespace OfficeIMO.Excel {
                 }
 
                 _excelDocument.InvalidateTableLayouts();
-                table.Reference = updatedRange;
-                AutoFilter? filter = table.GetFirstChild<AutoFilter>();
-                if (filter != null && headerRowCount == 0) {
+                table.SetAttribute("ref", updatedRange);
+                OfficeXmlNode filter = table.Child(QueryTableMarkup, "autoFilter");
+                if (filter.Exists && headerRowCount == 0) {
                     filter.Remove();
-                } else if (filter != null) {
+                } else if (filter.Exists) {
                     int filterLastRow = targetLastRow - totalsRowCount;
-                    filter.Reference = ExcelA1.CellReference(current.r1, current.c1) + ":"
-                        + ExcelA1.CellReference(filterLastRow, targetLastColumn);
-                    foreach (FilterColumn stale in filter.Elements<FilterColumn>()
-                        .Where(item => (item.ColumnId?.Value ?? uint.MaxValue) >= (uint)columnNames.Count).ToList()) stale.Remove();
+                    filter.SetAttribute("ref", ExcelA1.CellReference(current.r1, current.c1) + ":"
+                        + ExcelA1.CellReference(filterLastRow, targetLastColumn));
+                    foreach (OfficeXmlNode stale in filter.Children(QueryTableMarkup, "filterColumn").ToList()
+                        .Where(item => (item.UInt32Attribute("colId") ?? uint.MaxValue) >= (uint)columnNames.Count)) stale.Remove();
                 }
-                string stableName = table.Name?.Value ?? table.DisplayName?.Value ?? tableName;
-                if (removedNames.Length > 0) _excelDocument.InvalidateTableColumnReferences(stableName, removedNames, this, OfficeXmlNode.FromSdk(table));
-                if (renames.Count > 0) _excelDocument.RewriteTableColumnReferences(stableName, renames, this, OfficeXmlNode.FromSdk(table));
-                ExcelDocument.SynchronizeNativeQueryFields(OfficeXmlNode.FromSdk(queryPart.QueryTable), OfficeXmlNode.FromSdk(columns), columnNames);
-                queryPart.QueryTable!.Save();
-                table.Save();
-                WorksheetRoot.Save();
+                string stableName = table.Attribute("name") ?? table.Attribute("displayName") ?? tableName;
+                if (removedNames.Length > 0) _excelDocument.InvalidateTableColumnReferences(stableName, removedNames, this, table);
+                if (renames.Count > 0) _excelDocument.RewriteTableColumnReferences(stableName, renames, this, table);
+                OfficeXmlNode query = queryPart.Root;
+                ExcelDocument.SynchronizeNativeQueryFields(query, columns, columnNames);
+                queryPart.SaveRoot();
+                tablePart.SaveRoot();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 _excelDocument.CleanupCalculationArtifacts(
                     save: false,
                     ExcelCalculationCleanupPolicy.RequestFullCalculationOnOpen);

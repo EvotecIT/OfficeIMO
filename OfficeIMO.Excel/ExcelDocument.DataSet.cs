@@ -1,5 +1,6 @@
 using System.Data;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -94,37 +95,33 @@ namespace OfficeIMO.Excel {
         }
 
         private bool HasWorkbookContentOutsideDirectDataSetImport(bool allowSheets) {
-            foreach (var child in WorkbookRoot.ChildElements) {
-                if (child is BookViews views && IsNeutralWorkbookViews(views)) {
+            // The direct DataSet candidate records its pending rows separately from the editable package.
+            // Open the workbook model before installing this candidate so the owned package writer cannot bypass it.
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode child in workbook.Children()) {
+                if (child.Is(spreadsheet, "bookViews") && IsNeutralWorkbookViews(child)) continue;
+                if (child.Is(spreadsheet, "workbookPr") && HasOnlyDateSystemWorkbookProperties(child)) continue;
+                if (child.Is(spreadsheet, "sheets")) {
+                    if (!allowSheets && child.Child(spreadsheet, "sheet").Exists) return true;
                     continue;
                 }
-                if (child is WorkbookProperties properties && HasOnlyDateSystemWorkbookProperties(properties)) {
-                    continue;
-                }
-                if (child is Sheets sheets) {
-                    if (!allowSheets && sheets.OfType<Sheet>().Any()) {
-                        return true;
-                    }
-
-                    continue;
-                }
-
                 return true;
             }
-
             return false;
         }
 
-        internal static bool HasOnlyDateSystemWorkbookProperties(WorkbookProperties properties) =>
-            !properties.HasChildren && properties.GetAttributes().All(attribute =>
-                string.Equals(attribute.LocalName, "date1904", StringComparison.Ordinal)
-                && string.Equals(attribute.NamespaceUri, string.Empty, StringComparison.Ordinal));
+        internal static bool HasOnlyDateSystemWorkbookProperties(object properties) =>
+            HasOnlyDateSystemWorkbookProperties(OfficeXmlNode.FromSdk(properties));
 
-        private static string? GetImportedTableName(ExcelSheet sheet) {
-            return sheet.WorksheetPart.TableDefinitionParts
-                .Select(part => part.Table?.Name?.Value ?? part.Table?.DisplayName?.Value)
-                .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
-        }
+        internal static bool HasOnlyDateSystemWorkbookProperties(OfficeXmlNode properties) =>
+            properties.FirstChild.IsNone && properties.Attributes().All(attribute =>
+                attribute.LocalName == "date1904" && attribute.NamespaceUri.Length == 0);
+
+        private static string? GetImportedTableName(ExcelSheet sheet) => ExcelPartRef.Worksheet(sheet)
+            .PartsOfKind(ExcelPartKind.Table)
+            .Select(part => part.Root.Attribute("name") ?? part.Root.Attribute("displayName"))
+            .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
 
         private static bool DataTableWritesCells(DataTable table, bool includeHeaders) {
             return table.Columns.Count > 0 && (includeHeaders || table.Rows.Count > 0);

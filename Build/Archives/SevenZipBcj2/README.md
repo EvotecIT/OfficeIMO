@@ -57,7 +57,7 @@ The manual describes the `d` section setting and its 240 MB default. For CALL pr
 
 ## Reproducibility
 
-Run the scratch harness inside WSL. It uses Python 3.12.3, the official 7-Zip 26.06 Linux x64 CLI, and Windows bsdtar/libarchive 3.8.9. The 7-Zip archive download is `7z2606-linux-x64.tar.xz` with SHA-256 `2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e`. The path overrides are `--seven` and `--tar`. The archive byte digests can vary when producer file attributes vary. [7-Zip download](https://www.7-zip.org/download.html), [libarchive project](https://www.libarchive.org/)
+Run the scratch harness inside WSL. It uses Python 3.12.3, the official 7-Zip 26.06 Linux x64 CLI, and Windows bsdtar/libarchive 3.8.9. The 7-Zip archive download is `7z2606-linux-x64.tar.xz` with SHA-256 `2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e`. The path overrides are `--seven` and `--tar`. Relative paths are resolved from scratch. Bare executable names use `PATH`. The archive byte digests can vary when producer file attributes vary. [7-Zip download](https://www.7-zip.org/download.html), [libarchive project](https://www.libarchive.org/)
 
 | Oracle | Executable SHA-256 |
 | --- | --- |
@@ -69,11 +69,11 @@ directory. Set `seven_zip` to the 7-Zip executable and `tar_oracle` to the
 Windows bsdtar executable as seen by WSL. Run from scratch.
 
 ```sh
-cp sha256.txt expected.sha256
-python3 -B study.py --seven "$seven_zip" --tar "$tar_oracle"
-sha256sum --check --quiet expected.sha256
-sha256sum --check --quiet sha256.txt
+tr -d '\r' < sha256.txt > expected.sha256 &&
+    python3 -B study.py --seven "$seven_zip" --tar "$tar_oracle" &&
+    cmp expected.sha256 sha256.txt &&
+    sha256sum --check --quiet expected.sha256
 ```
 
-- `observations.json` records raw streams and global folder topology for small native witnesses, model alternatives, sequence events, exact output hashes, and both readers' results.
+- `observations.json` records raw streams and global folder topology for small native witnesses, model alternatives, sequence events, exact output hashes, and both readers' results. The `predicted_service_sha256` field hashes the model output. Packed bytes are recorded separately.
 - The replay produces `commands.txt` with 290 oracle invocations and exit codes. `sha256.txt` covers the 89 retained synthetic inputs, controls and archive fixtures. The 1,024-decision holdout is regenerated in the harness.

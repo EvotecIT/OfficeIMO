@@ -78,8 +78,7 @@ namespace OfficeIMO.Excel {
         public bool SaveWorksheetAfterAutoFit { get; set; } = true;
 
         /// <summary>
-        /// Enables invoking the Open XML validator while debugging. This
-        /// incurs a significant cost and is ignored when not compiling in <c>DEBUG</c> mode.
+        /// Checks worksheet element ordering in <c>DEBUG</c> builds when worksheet validation is enabled.
         /// </summary>
         public bool UseOpenXmlValidatorInDebug { get; set; } = true;
 

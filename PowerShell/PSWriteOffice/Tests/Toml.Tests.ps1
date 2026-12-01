@@ -211,9 +211,50 @@ Describe 'Test-OfficeToml' {
         Test-OfficeToml -Text $deep -Untrusted | Should -BeFalse
         (Test-OfficeToml -Text $deep -Untrusted -Detailed).Code | Should -BeLike 'toml-limit*'
     }
+
+    It 'validates TOML text against an explicit local JSON Schema and reports the finding' {
+        $jsonSchema = Join-Path $TestDrive 'project.schema.json'
+        [IO.File]::WriteAllText($jsonSchema, '{"type":"object","properties":{"port":{"type":"integer"}}}')
+
+        Test-OfficeToml -Text 'port = 80' -JsonSchemaPath $jsonSchema | Should -BeTrue
+        Test-OfficeToml -Text 'port = "eighty"' -JsonSchemaPath $jsonSchema | Should -BeFalse
+
+        $result = Test-OfficeToml -Text 'port = "eighty"' -JsonSchemaPath $jsonSchema -Detailed
+        $result.IsValid | Should -BeFalse
+        $result.Code | Should -Be 'json-schema-validation-failed'
+        $result.Line | Should -Be 1
+        $result.Column | Should -Be 8
+        $result.SchemaValidation[0].Findings[0].InstancePath | Should -BeExactly '/port'
+        $result.SchemaValidation[0].Findings[0].Keyword | Should -BeExactly 'type'
+    }
+
+    It 'reports an invalid JSON Schema as a command argument error' {
+        $jsonSchema = Join-Path $TestDrive 'invalid.schema.json'
+        [IO.File]::WriteAllText($jsonSchema, '{"type":')
+
+        { Test-OfficeToml -Text 'port = 80' -JsonSchemaPath $jsonSchema } |
+            Should -Throw -ErrorId 'json-schema-load-failed,*'
+    }
 }
 
 Describe 'Update-OfficeToml' {
+    It 'previews a TOML merge patch without changing the live document or file' {
+        $text = Join-TomlLines "`n" @('[project]', 'name = "demo"', 'version = "1.4.0" # bumped by CI')
+        $path = Join-Path $TestDrive 'preview-project.toml'
+        [IO.File]::WriteAllText($path, $text)
+        $document = Open-OfficeToml -LiteralPath $path
+        try {
+            $diff = Update-OfficeToml -Document $document -MergePatch @{ project = @{ version = '1.5.0' } } -Preview
+            $diff | Should -BeOfType ([string])
+            $diff | Should -Match '(?m)^-version = "1\.4\.0" # bumped by CI\r?$'
+            $diff | Should -Match '(?m)^\+version = "1\.5\.0" # bumped by CI\r?$'
+            $document.ToString() | Should -BeExactly $text
+            [IO.File]::ReadAllText($path) | Should -BeExactly $text
+        } finally {
+            Close-OfficeToml -Document $document
+        }
+    }
+
     It 'applies a JSON Patch of hashtables in an Open block and changes only the patched lines' {
         $path = Join-Path $TestDrive 'pyproject.toml'
         [IO.File]::WriteAllText($path, "[project]`nname = `"demo`"`nversion = `"1.4.0`" # bumped by CI`ndependencies = [`"httpx`"]`n")

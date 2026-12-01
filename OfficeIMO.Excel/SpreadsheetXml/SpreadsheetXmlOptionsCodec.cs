@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
@@ -14,86 +12,117 @@ internal static partial class SpreadsheetXmlOptionsCodec {
     internal static void Read(XElement worksheetSource, ExcelSheet sheet, SpreadsheetXmlContext context) {
         XElement source = worksheetSource.Element(X + "WorksheetOptions") ?? new XElement(X + "WorksheetOptions");
         Inspect(source, context, "Visible", "PageSetup", "Print", "Selected", "ProtectObjects", "ProtectScenarios", "ProtectContents", "DoNotDisplayGridlines", "DoNotDisplayHeadings", "Zoom", "FitToPage", "FreezePanes", "FrozenNoSplit", "SplitHorizontal", "SplitVertical", "TopRowBottomPane", "LeftColumnRightPane", "ActivePane", "Panes", "EnableSelection", "AllowDeleteCols", "AllowDeleteRows", "AllowInsertCols", "AllowInsertRows", "AllowSizeCols", "AllowSizeRows", "AllowFormatCells", "AllowInsertHyperlinks", "AllowFilter", "AllowSort", "AllowUsePivotTables");
-        var worksheet = sheet.WorksheetRoot;
-        var views = worksheet.GetFirstChild<SheetViews>() ?? new SheetViews(new SheetView { WorkbookViewId = 0 });
-        var view = views.GetFirstChild<SheetView>()!;
-        if (source.Element(X + "DoNotDisplayGridlines") != null) view.ShowGridLines = false;
-        if (source.Element(X + "DoNotDisplayHeadings") != null) view.ShowRowColHeaders = false;
-        if (source.Element(X + "Selected") != null) view.TabSelected = true;
-        if (source.Element(X + "Zoom") is XElement zoom) view.ZoomScale = Integer(zoom.Value, 10, 400);
+        OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+        OfficeXmlNode views = WorksheetChild(worksheet, "sheetViews");
+        OfficeXmlNode view = views.Child(Ns, "sheetView");
+        if (view.IsNone) {
+            view = AppendChild(views, "sheetView");
+            view.SetUInt32Attribute("workbookViewId", 0);
+        }
+        if (view.Child(Ns, "selection").IsNone) {
+            OfficeXmlNode selection = AppendChild(view, "selection");
+            selection.SetAttribute("activeCell", "A1");
+            selection.SetAttribute("sqref", "A1");
+        }
+        if (source.Element(X + "DoNotDisplayGridlines") != null) view.SetBooleanAttribute("showGridLines", false);
+        if (source.Element(X + "DoNotDisplayHeadings") != null) view.SetBooleanAttribute("showRowColHeaders", false);
+        if (source.Element(X + "Selected") != null) view.SetBooleanAttribute("tabSelected", true);
+        if (source.Element(X + "Zoom") is XElement zoom) view.SetUInt32Attribute("zoomScale", Integer(zoom.Value, 10, 400));
         if (source.Element(X + "FreezePanes") != null) {
             double horizontal = Number(source.Element(X + "SplitHorizontal")?.Value ?? "0", 65536), vertical = Number(source.Element(X + "SplitVertical")?.Value ?? "0", 256);
             uint top = Integer(source.Element(X + "TopRowBottomPane")?.Value ?? horizontal.ToString(CultureInfo.InvariantCulture), 0, 65535);
             uint left = Integer(source.Element(X + "LeftColumnRightPane")?.Value ?? vertical.ToString(CultureInfo.InvariantCulture), 0, 255);
-            view.Pane = new Pane { State = PaneStateValues.Frozen, HorizontalSplit = vertical, VerticalSplit = horizontal, TopLeftCell = ExcelA1.CellReference((int)top + 1, (int)left + 1), ActivePane = Pane(source.Element(X + "ActivePane")?.Value ?? (vertical > 0 && horizontal > 0 ? "0" : vertical > 0 ? "1" : "2")) };
+            OfficeXmlNode pane = view.Child(Ns, "pane");
+            if (pane.IsNone) pane = view.InsertBefore(view.CreateElement(Ns, "pane"), view.FirstChild);
+            pane.SetAttribute("state", "frozen");
+            pane.SetDoubleAttribute("xSplit", vertical);
+            pane.SetDoubleAttribute("ySplit", horizontal);
+            pane.SetAttribute("topLeftCell", ExcelA1.CellReference((int)top + 1, (int)left + 1));
+            pane.SetAttribute("activePane", Pane(source.Element(X + "ActivePane")?.Value ?? (vertical > 0 && horizontal > 0 ? "0" : vertical > 0 ? "1" : "2")));
             if (source.Element(X + "Panes") != null) context.Omitted("pane selections");
         } else if (source.Element(X + "SplitHorizontal") != null || source.Element(X + "SplitVertical") != null) context.Omitted("unfrozen split panes");
-        if (worksheetSource.Attribute(Ss + "RightToLeft") is XAttribute rtl) view.RightToLeft = SpreadsheetXmlGeometry.Flag(rtl.Value);
-        worksheet.AddChild(views, true);
+        if (worksheetSource.Attribute(Ss + "RightToLeft") is XAttribute rtl) view.SetBooleanAttribute("rightToLeft", SpreadsheetXmlGeometry.Flag(rtl.Value));
         if (source.Element(X + "PageSetup") is XElement setup) ReadPageSetup(setup, worksheet, context);
         if (source.Element(X + "Print") is XElement print) ReadPrint(print, worksheet, context);
         if (source.Element(X + "FitToPage") != null) {
-            var properties = worksheet.SheetProperties ??= new SheetProperties();
-            properties.PageSetupProperties ??= new PageSetupProperties(); properties.PageSetupProperties.FitToPage = true;
+            OfficeXmlNode properties = WorksheetChild(worksheet, "sheetPr");
+            OfficeXmlNode pageSetup = properties.Child(Ns, "pageSetUpPr");
+            if (pageSetup.IsNone) pageSetup = AppendChild(properties, "pageSetUpPr");
+            pageSetup.SetBooleanAttribute("fitToPage", true);
         }
         ReadProtection(worksheetSource, source, worksheet);
-        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart.GetStream, worksheet.WriteTo);
+        sheet.SaveWorksheetMarkupPreservingLineEndings(worksheet);
     }
 
-    private static void ReadPageSetup(XElement source, Worksheet worksheet, SpreadsheetXmlContext context) {
+    private static void ReadPageSetup(XElement source, OfficeXmlNode worksheet, SpreadsheetXmlContext context) {
         Inspect(source, context, "Layout", "Header", "Footer", "PageMargins");
-        var margins = worksheet.GetFirstChild<PageMargins>() ?? new PageMargins { Left = .7, Right = .7, Top = .75, Bottom = .75, Header = .3, Footer = .3 };
+        OfficeXmlNode margins = worksheet.Child(Ns, "pageMargins");
+        if (margins.IsNone) {
+            margins = WorksheetChild(worksheet, "pageMargins");
+            margins.SetDoubleAttribute("left", .7);
+            margins.SetDoubleAttribute("right", .7);
+            margins.SetDoubleAttribute("top", .75);
+            margins.SetDoubleAttribute("bottom", .75);
+            margins.SetDoubleAttribute("header", .3);
+            margins.SetDoubleAttribute("footer", .3);
+        }
         if (source.Element(X + "PageMargins") is XElement pageMargins) {
             Attributes(pageMargins, context, "Left", "Right", "Top", "Bottom");
-            if (pageMargins.Attribute(X + "Left") is XAttribute left) margins.Left = Number(left.Value, 49);
-            if (pageMargins.Attribute(X + "Right") is XAttribute right) margins.Right = Number(right.Value, 49);
-            if (pageMargins.Attribute(X + "Top") is XAttribute top) margins.Top = Number(top.Value, 49);
-            if (pageMargins.Attribute(X + "Bottom") is XAttribute bottom) margins.Bottom = Number(bottom.Value, 49);
+            foreach (string edge in new[] { "Left", "Right", "Top", "Bottom" }) {
+                if (pageMargins.Attribute(X + edge) is XAttribute value)
+                    margins.SetDoubleAttribute(edge.ToLowerInvariant(), Number(value.Value, 49));
+            }
         }
-        var headerFooter = new HeaderFooter();
         foreach (string name in new[] { "Header", "Footer" }) if (source.Element(X + name) is XElement item) {
             Attributes(item, context, "Margin", "Data");
-            if (item.Attribute(X + "Margin") is XAttribute margin) {
-                if (name == "Header") margins.Header = Number(margin.Value, 49); else margins.Footer = Number(margin.Value, 49);
-            }
+            if (item.Attribute(X + "Margin") is XAttribute margin)
+                margins.SetDoubleAttribute(name.ToLowerInvariant(), Number(margin.Value, 49));
             if (item.Attribute(X + "Data") is XAttribute text) {
                 if (text.Value.Length > 255) throw new InvalidDataException("XML Spreadsheet header/footer exceeds 255 characters.");
-                if (name == "Header") headerFooter.OddHeader = new OddHeader(text.Value); else headerFooter.OddFooter = new OddFooter(text.Value);
+                AppendChild(WorksheetChild(worksheet, "headerFooter"), "odd" + name).SetInnerText(text.Value);
             }
         }
-        worksheet.AddChild(margins, true);
-        if (headerFooter.HasChildren) worksheet.AddChild(headerFooter, true);
         if (source.Element(X + "Layout") is XElement layout) {
             Attributes(layout, context, "Orientation", "CenterHorizontal", "CenterVertical", "StartPageNumber");
-            var page = worksheet.GetFirstChild<PageSetup>() ?? new PageSetup();
-            if ((string?)layout.Attribute(X + "Orientation") is string orientation) page.Orientation = orientation == "Landscape" ? OrientationValues.Landscape : orientation == "Portrait" ? OrientationValues.Portrait : throw new InvalidDataException("Invalid page orientation.");
-            if (layout.Attribute(X + "StartPageNumber") is XAttribute first) { page.FirstPageNumber = Integer(first.Value, 1, 32767); page.UseFirstPageNumber = true; }
-            worksheet.AddChild(page, true);
-            var options = worksheet.GetFirstChild<PrintOptions>() ?? new PrintOptions();
-            if (layout.Attribute(X + "CenterHorizontal") is XAttribute horizontal) options.HorizontalCentered = SpreadsheetXmlGeometry.Flag(horizontal.Value);
-            if (layout.Attribute(X + "CenterVertical") is XAttribute vertical) options.VerticalCentered = SpreadsheetXmlGeometry.Flag(vertical.Value);
-            worksheet.AddChild(options, true);
+            OfficeXmlNode page = WorksheetChild(worksheet, "pageSetup");
+            if ((string?)layout.Attribute(X + "Orientation") is string orientation) {
+                page.SetAttribute("orientation", orientation switch {
+                    "Landscape" => "landscape", "Portrait" => "portrait", _ => throw new InvalidDataException("Invalid page orientation.")
+                });
+            }
+            if (layout.Attribute(X + "StartPageNumber") is XAttribute first) {
+                page.SetUInt32Attribute("firstPageNumber", Integer(first.Value, 1, 32767));
+                page.SetBooleanAttribute("useFirstPageNumber", true);
+            }
+            OfficeXmlNode options = WorksheetChild(worksheet, "printOptions");
+            if (layout.Attribute(X + "CenterHorizontal") is XAttribute horizontal) options.SetBooleanAttribute("horizontalCentered", SpreadsheetXmlGeometry.Flag(horizontal.Value));
+            if (layout.Attribute(X + "CenterVertical") is XAttribute vertical) options.SetBooleanAttribute("verticalCentered", SpreadsheetXmlGeometry.Flag(vertical.Value));
         }
     }
 
-    private static void ReadPrint(XElement source, Worksheet worksheet, SpreadsheetXmlContext context) {
+    private static void ReadPrint(XElement source, OfficeXmlNode worksheet, SpreadsheetXmlContext context) {
         Inspect(source, context, "ValidPrinterInfo", "PaperSizeIndex", "Scale", "FitWidth", "FitHeight", "HorizontalResolution", "VerticalResolution", "Gridlines", "RowColHeadings", "BlackAndWhite", "DraftQuality", "LeftToRight");
-        var page = worksheet.GetFirstChild<PageSetup>() ?? new PageSetup();
-        if (source.Element(X + "PaperSizeIndex") is XElement paper) page.PaperSize = Integer(paper.Value, 1, 118);
-        if (source.Element(X + "Scale") is XElement scale) page.Scale = Integer(scale.Value, 10, 400);
-        if (source.Element(X + "FitWidth") is XElement width) page.FitToWidth = Integer(width.Value, 0, 32767);
-        if (source.Element(X + "FitHeight") is XElement height) page.FitToHeight = Integer(height.Value, 0, 32767);
-        if (source.Element(X + "HorizontalResolution") is XElement horizontal) page.HorizontalDpi = Integer(horizontal.Value, 1, 65535);
-        if (source.Element(X + "VerticalResolution") is XElement vertical) page.VerticalDpi = Integer(vertical.Value, 1, 65535);
-        if (source.Element(X + "BlackAndWhite") != null) page.BlackAndWhite = true;
-        if (source.Element(X + "DraftQuality") != null) page.Draft = true;
-        if (source.Element(X + "LeftToRight") != null) page.PageOrder = PageOrderValues.OverThenDown;
-        worksheet.AddChild(page, true);
-        var options = worksheet.GetFirstChild<PrintOptions>() ?? new PrintOptions();
-        if (source.Element(X + "Gridlines") != null) options.GridLines = true;
-        if (source.Element(X + "RowColHeadings") != null) options.Headings = true;
-        worksheet.AddChild(options, true);
+        OfficeXmlNode page = WorksheetChild(worksheet, "pageSetup");
+        if (source.Element(X + "PaperSizeIndex") is XElement paper) page.SetUInt32Attribute("paperSize", Integer(paper.Value, 1, 118));
+        if (source.Element(X + "Scale") is XElement scale) page.SetUInt32Attribute("scale", Integer(scale.Value, 10, 400));
+        if (source.Element(X + "FitWidth") is XElement width) page.SetUInt32Attribute("fitToWidth", Integer(width.Value, 0, 32767));
+        if (source.Element(X + "FitHeight") is XElement height) page.SetUInt32Attribute("fitToHeight", Integer(height.Value, 0, 32767));
+        if (source.Element(X + "HorizontalResolution") is XElement horizontal) page.SetUInt32Attribute("horizontalDpi", Integer(horizontal.Value, 1, 65535));
+        if (source.Element(X + "VerticalResolution") is XElement vertical) page.SetUInt32Attribute("verticalDpi", Integer(vertical.Value, 1, 65535));
+        if (source.Element(X + "BlackAndWhite") != null) page.SetBooleanAttribute("blackAndWhite", true);
+        if (source.Element(X + "DraftQuality") != null) page.SetBooleanAttribute("draft", true);
+        if (source.Element(X + "LeftToRight") != null) page.SetAttribute("pageOrder", "overThenDown");
+        OfficeXmlNode options = WorksheetChild(worksheet, "printOptions");
+        if (source.Element(X + "Gridlines") != null) options.SetBooleanAttribute("gridLines", true);
+        if (source.Element(X + "RowColHeadings") != null) options.SetBooleanAttribute("headings", true);
     }
+
+    private static OfficeXmlNode WorksheetChild(OfficeXmlNode worksheet, string name) {
+        OfficeXmlNode node = worksheet.Child(Ns, name);
+        return node.Exists ? node : ExcelSheet.InsertWorksheetElement(worksheet, name);
+    }
+
+    private static OfficeXmlNode AppendChild(OfficeXmlNode parent, string name) => parent.Append(parent.CreateElement(Ns, name));
 
     private const int Ns = OfficeXmlNamespaces.SpreadsheetML;
 
@@ -168,7 +197,7 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         }
     }
 
-    private static PaneValues Pane(string value) => value switch { "0" => PaneValues.BottomRight, "1" => PaneValues.TopRight, "2" => PaneValues.BottomLeft, "3" => PaneValues.TopLeft, _ => throw new InvalidDataException("Invalid pane index.") };
+    private static string Pane(string value) => value switch { "0" => "bottomRight", "1" => "topRight", "2" => "bottomLeft", "3" => "topLeft", _ => throw new InvalidDataException("Invalid pane index.") };
     private static double Number(string value, double maximum) => SpreadsheetXmlGeometry.Dimension(value, maximum);
     private static uint Integer(string value, uint minimum, uint maximum) => uint.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out uint parsed) && parsed >= minimum && parsed <= maximum ? parsed : throw new InvalidDataException("Invalid XML Spreadsheet option.");
     private static void Inspect(XElement element, SpreadsheetXmlContext context, params string[] supported) => context.Inspect(element, supported.Select(name => (X + name).ToString()).ToArray(), Array.Empty<string>());

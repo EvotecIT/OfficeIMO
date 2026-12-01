@@ -5,6 +5,7 @@ import hashlib
 import itertools
 import json
 import lzma
+import os
 import random
 import shlex
 import struct
@@ -192,7 +193,7 @@ def native(z, tar, label, original, offsets, *, keep=True, options=("-m0=BCJ2",)
     report = observations(z, tar, path, original, True)
     report["folder"] = folder
     report["event_count"] = len(events)
-    report["service_sha256"] = p.sha(streams[-1])
+    report["predicted_service_sha256"] = p.sha(streams[-1])
     report["source_sha256"] = p.sha(original)
     if keep:
         p.write(label + ".bin", original)
@@ -372,7 +373,8 @@ def tail_cases(z, tar):
                                      omit_hex=range_service(no).hex(), archive=result)
                 bad = p.write(f"tail-{label}-omit-terminal-symbol.7z",
                               archive_blob([*streams[:3], range_service(no)], original))
-                report[label]["omit"] = observations(z, tar, bad, original)
+                report[label]["omit"] = observations(z, tar, bad, original, success=False)
+                assert report[label]["omit"]["seven_zip"]["matching"], label
                 break
         else:
             raise AssertionError(f"Unable to distinguish trailing {label} decision")
@@ -499,6 +501,10 @@ def folder_reset(z):
     return dict(sha256=digest(output), folder_count=2, each_folder=[s.hex() for s in expected], structure=folder)
 
 
+def oracle_path(executable):
+    return str(Path(executable).resolve()) if os.path.dirname(executable) else executable
+
+
 def main():
     if not __debug__:
         raise SystemExit("The fixture replay requires validation assertions to be enabled.")
@@ -507,7 +513,7 @@ def main():
     parser.add_argument("--tar", required=True, help="Path to Windows bsdtar as seen by WSL")
     args = parser.parse_args()
     p.FIXTURES.mkdir(exist_ok=True)
-    z, tar = args.seven, args.tar
+    z, tar = oracle_path(args.seven), oracle_path(args.tar)
     print("Fitting service model", flush=True)
     one = bytes.fromhex("e80000000090")
     report = {"oracles": {"7zz": p.run([z, "i"]).stdout.decode().splitlines()[1],

@@ -6556,6 +6556,16 @@ Styled hyperlinks retain alignment, protection and font details while applying b
 
 `ValidateOpenXml = true` permits eligible fast package writers. Their ZIP compression favors write throughput and can produce larger files than the standard save path. Set `DisableFastPackageWriter = true` together with validation to retain standard package finalization.
 
+## Excel save and workbook doctor validation
+
+`ExcelSaveOptions.ValidateOpenXml` and the workbook doctor's Open XML checks validate the workbook's package relationships, worksheet structure, cells, and references to styles and shared strings. The PowerShell options `-ValidateOpenXml` and `-NoOpenXmlValidation` control these checks. Run version-specific schema validation against the exported workbook from a test or build helper.
+
+`ExcelExecutionPolicy.UseOpenXmlValidatorInDebug` now checks worksheet element ordering in debug builds. The grid integrity checks continue to follow `WorksheetValidation`.
+
+## Excel query connection metadata
+
+Create connections for `AddQueryBackedTable` with a SpreadsheetML `connections` root. Excel rejects an incompatible connection container before keeping an authored query. An extended worksheet query part can supply a connection ID for cell-backed parameter edits in the current session. Structural edits leave the XML of opaque extended query parts intact. Native query-table parts support structural reference updates.
+
 ## Excel future-function spelling
 
 Normal and array formula authoring stores `IFNA`, `MINIFS` and `MAXIFS` with the XLSX `_xlfn.` prefix. For example, `CellFormula(1, 1, "IFNA(NA(),99)")` stores `_xlfn.IFNA(NA(),99)`, which `GetFormulaText` returns. Update literal formula-text comparisons to use that stored spelling. Prefix expansion above 8,192 characters throws before changing the destination cells.
@@ -9622,11 +9632,15 @@ layout algorithm and preserves table and cell preferred widths. The explicit
 width helpers retain their action-oriented behavior. `SetFixedWidth(percent)`
 sets the table width only; it no longer rewrites each cell to an equal width.
 
-Excel package-metadata creation methods now return `ExcelPackagePartInfo`
-instead of an Open XML SDK package part. Use its `RelationshipId`, `Uri`,
-`ContentType`, and `RelationshipType` properties. Applications that intentionally
-perform low-level package editing can still start from
-`ExcelDocument.OpenXmlDocument`.
+Excel package-metadata creation methods return `ExcelPackagePartInfo`. Use its
+`RelationshipId`, `Uri`, `ContentType`, and `RelationshipType` properties to
+identify the part.
+
+`ExcelDocument.OpenXmlDocument` is internal in OfficeIMO 4.0. Use
+`ExcelDocument.Sheets` to edit worksheets and `ExcelDocument.Inspect()` to
+read workbook metadata. Use `AddWorkbookMetadataPart` or
+`AddWorksheetMetadataPart` to attach custom XML. For other low-level edits,
+save the workbook first and open the saved package separately.
 
 `ExcelSheet.BeginNoLock()` is no longer public. Use `ExcelSheet.Batch(...)` to
 group worksheet mutations under one write lock.

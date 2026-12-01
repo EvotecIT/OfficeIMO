@@ -10,7 +10,7 @@ namespace OfficeIMO.Json;
 /// <see cref="double"/> precision without loss.
 /// </summary>
 internal readonly struct JsonExactNumber {
-    private const int MaxExponentDigits = 9;
+    private const int MaxSignificantExponentDigits = 9;
 
     private JsonExactNumber(BigInteger mantissa, int exponent, int digits) {
         Mantissa = mantissa;
@@ -25,7 +25,7 @@ internal readonly struct JsonExactNumber {
 
     public bool IsInteger => Mantissa.IsZero || Exponent >= 0;
 
-    /// <summary>Parses <c>[+-]digits[.digits][(e|E)[+-]digits]</c>; returns false for other text or exponents beyond nine digits.</summary>
+    /// <summary>Parses <c>[+-]digits[.digits][(e|E)[+-]digits]</c>; returns false for other text or exponents beyond nine significant digits.</summary>
     public static bool TryParse(string text, out JsonExactNumber number) {
         number = default;
         int i = 0;
@@ -46,8 +46,10 @@ internal readonly struct JsonExactNumber {
             bool negativeExponent = false;
             if (i < text.Length && (text[i] == '-' || text[i] == '+')) negativeExponent = text[i++] == '-';
             int start = i;
+            while (i < text.Length && text[i] == '0') i++;
+            int significantStart = i;
             while (i < text.Length && IsDigit(text[i])) {
-                if (i - start >= MaxExponentDigits) return false;
+                if (i - significantStart >= MaxSignificantExponentDigits) return false;
                 exponent = exponent * 10 + (text[i++] - '0');
             }
             if (i == start) return false;
