@@ -5,8 +5,7 @@ using static OfficeIMO.Tests.PowerPointUnchangedSaveTests;
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Replacing text in a presentation whose Open XML SDK package is not open yet edits its slides without opening it, and
-/// gives the replacement count and saved package a replacement through the slide model gives.
+/// Package-wide replacement produces the same replacements and saved content as editing individual slides.
 /// </summary>
 public class PowerPointReplaceWithoutSdkTests {
     public static IEnumerable<object[]> CorpusPresentations() => OpenXmlSlideTextReaderTests.CorpusPresentations();
@@ -34,10 +33,8 @@ public class PowerPointReplaceWithoutSdkTests {
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         Assert.Equal(1, presentation.ReplaceAll("first slide", "Opening"));
-        Assert.False(presentation.IsSdkLoaded);
 
         byte[] saved = presentation.ToBytes();
-        Assert.False(presentation.IsSdkLoaded);
         AssertNoDifferences(Differences(source, ("first slide", "Opening", null)));
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Contains("Opening", string.Concat(reopened.ExtractMarkdownChunks().Select(chunk => chunk.Text)));
@@ -50,9 +47,7 @@ public class PowerPointReplaceWithoutSdkTests {
         presentation.ReplaceAll("Middle slide", "Centre slide");
 
         Assert.Contains("Centre slide", string.Concat(presentation.ExtractMarkdownChunks().Select(chunk => chunk.Text)));
-        Assert.False(presentation.IsSdkLoaded);
         Assert.Contains(presentation.Slides[1].TextBoxes, box => box.Text == "Centre slide");
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -66,25 +61,28 @@ public class PowerPointReplaceWithoutSdkTests {
         presentation.ReplaceAll("Third", "Last");
         presentation.Dispose();
 
-        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(destination.ToArray()));
         Assert.Contains(reopened.Slides[2].TextBoxes, box => box.Text == "Last slide");
     }
 
-    // A save the fast path declines goes through the SDK, which opens the package with the edits in it.
     [Fact]
-    public void ASaveThroughTheSdkKeepsTheEdits() {
-        byte[] source = Rewrite(CreateDeck(), "ppt/presentation.xml", xml => xml.Replace("</p:presentation>",
-            "<p:extLst><p:ext uri=\"urn:officeimo:powerpoint:footer-definitions:1\"/></p:extLst></p:presentation>"));
+    public void SavesPendingReplacementsAlongsideLegacySlideVisibility() {
+        byte[] source = Rewrite(CreateDeck(), "ppt/presentation.xml", xml =>
+            xml.Replace("<p:sldId ", "<p:sldId show=\"0\" "));
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         presentation.ReplaceAll("First", "Opening");
-        Assert.False(presentation.IsSdkLoaded);
 
         byte[] saved = presentation.ToBytes();
 
-        Assert.True(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Opening slide");
+        Assert.All(reopened.Slides, slide => Assert.True(slide.Hidden));
+
+        presentation.AddSlide();
+        var parts = ReadParts(presentation.ToBytes());
+        using var relationships = new MemoryStream(parts["ppt/slides/_rels/slide4.xml.rels"]);
+        var root = System.Xml.Linq.XElement.Load(relationships);
+        Assert.Equal("/ppt/slideLayouts/slideLayout1.xml", (string?)Assert.Single(root.Elements()).Attribute("Target"));
     }
 
     [Theory]
@@ -94,7 +92,7 @@ public class PowerPointReplaceWithoutSdkTests {
     [InlineData("split text")]
     [InlineData("cdata between runs")]
     public void ReplacesWhatTheFastPathLeavesAsTheModelDoes(string variant) {
-        byte[] source = CreateDeck();
+        byte[] source = CreateDeck(withNotes: variant == "notes");
         string replacement = "Opening";
         PowerPointTextSearchOptions? options = null;
         if (variant == "line") replacement = "Opening\nline";
@@ -106,9 +104,13 @@ public class PowerPointReplaceWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         int count = presentation.ReplaceAll("First", replacement, options);
 
-        // Runs and paragraphs edit the package themselves; notes still go through the SDK.
-        Assert.Equal(variant == "notes", presentation.IsSdkLoaded);
-        Assert.Equal(1, count);
+        Assert.Equal(variant == "notes" ? 2 : 1, count);
+        if (variant == "notes") {
+            using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+            Assert.Equal("Opening notes", reopened.Slides[0].Notes.Text);
+            Assert.Equal("Opening slide", reopened.Slides[0].TextBoxes.Single().Text);
+            return;
+        }
         if (variant == "split text") {
             // The SDK reads only the text before the CDATA section; the package keeps all of it.
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
@@ -144,8 +146,7 @@ public class PowerPointReplaceWithoutSdkTests {
             byte[]? model = null, deferred = null;
             Exception? modelFailure = Record.Exception(() => {
                 using var opened = PowerPointDocument.Load(new MemoryStream(source));
-                _ = opened.OpenXmlDocument;
-                modelCount = opened.ReplaceAll(text, replacement!, options);
+                modelCount = opened.Slides.Sum(slide => slide.ReplaceAll(text, replacement!, options));
                 model = opened.ToBytes();
             });
             Exception? deferredFailure = Record.Exception(() => {
@@ -164,9 +165,11 @@ public class PowerPointReplaceWithoutSdkTests {
         return differences;
     }
 
-    private static byte[] CreateDeck() {
+    private static byte[] CreateDeck(bool withNotes = false) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.AddSlide().AddTextBox("First slide");
+        PowerPointSlide firstSlide = presentation.AddSlide();
+        firstSlide.AddTextBox("First slide");
+        if (withNotes) firstSlide.Notes.Text = "First notes";
         presentation.AddSlide().AddTextBox("Second slide");
         presentation.AddSlide().AddTextBox("Third slide");
         return presentation.ToBytes();

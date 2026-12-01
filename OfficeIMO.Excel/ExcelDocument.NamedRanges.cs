@@ -1,10 +1,12 @@
 using OfficeIMO.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        private const int DefinedNameMarkup = OfficeXmlNamespaces.SpreadsheetML;
+
         /// <summary>Maximum length supported by an Excel workbook defined name.</summary>
         public const int MaximumDefinedNameLength = 255;
 
@@ -51,20 +53,44 @@ namespace OfficeIMO.Excel {
 
         private void StoreDefinedName(string name, string expression, ExcelSheet? scope, bool save, bool hidden) {
             uint? sheetIndex = scope == null ? null : GetSheetPositionIndex(scope);
-            var definedNames = WorkbookRoot.DefinedNames ??= new DefinedNames();
-            List<DefinedName> replaced = FindReplacedDefinedNames(definedNames, name, sheetIndex);
+            OfficeXmlNode definedNames = GetOrCreateDefinedNameList(ExcelPartRef.Workbook(this).Root);
+            List<OfficeXmlNode> replaced = FindReplacedDefinedNames(definedNames, name, sheetIndex);
             if (replaced.Count != 0) {
-                foreach (var existing in replaced) existing.Remove();
+                foreach (OfficeXmlNode existing in replaced) existing.Remove();
                 RecordRemovedDefinedNames(definedNames);
             }
-            var definition = new DefinedName { Name = name, Text = expression, Hidden = hidden ? true : (bool?)null };
-            if (sheetIndex.HasValue) definition.LocalSheetId = sheetIndex.Value;
-            DocumentFormat.OpenXml.OpenXmlElement? previousLastChild = definedNames.LastChild;
-            definedNames.Append(definition);
+            OfficeXmlNode previousLastChild = definedNames.LastChild;
+            OfficeXmlNode definition = AppendDefinedName(definedNames, name, expression, sheetIndex, hidden);
             RecordAppendedDefinedName(definedNames, previousLastChild, definition);
             InvalidateDefinedNameInputs();
             MarkPackageDirty();
             SaveWorkbookScopedChange(save);
+        }
+
+        internal static OfficeXmlNode GetOrCreateDefinedNameList(OfficeXmlNode workbook) {
+            OfficeXmlNode names = workbook.Child(DefinedNameMarkup, "definedNames");
+            if (names.Exists) return names;
+            OpenXmlWorkbookElementOrder.InsertInOrder(workbook, workbook.CreateElement(DefinedNameMarkup, "definedNames"));
+            return workbook.Child(DefinedNameMarkup, "definedNames");
+        }
+
+        internal static OfficeXmlNode AppendDefinedName(OfficeXmlNode names, string name, string expression, uint? sheetIndex, bool hidden = false) {
+            OfficeXmlNode definition = names.Append(names.CreateElement(DefinedNameMarkup, "definedName"));
+            definition.SetAttribute("name", name);
+            definition.SetUInt32Attribute("localSheetId", sheetIndex);
+            if (hidden) definition.SetBooleanAttribute("hidden", true);
+            definition.SetInnerText(expression);
+            return definition;
+        }
+
+        private static bool RemoveExactPrintName(OfficeXmlNode names, string name, uint position) {
+            bool removed = false;
+            foreach (OfficeXmlNode definition in names.Children(DefinedNameMarkup, "definedName").ToList()) {
+                if (definition.Attribute("name") != name || definition.UInt32Attribute("localSheetId") != position) continue;
+                definition.Remove();
+                removed = true;
+            }
+            return removed;
         }
 
         /// <summary>
@@ -97,18 +123,10 @@ namespace OfficeIMO.Excel {
             if (areas.Length == 0) throw new ArgumentException("At least one print area is required.", nameof(range));
             string normalized = string.Join(",", areas);
 
-            var workbook = WorkbookRoot;
-            var definedNames = workbook.DefinedNames ??= new DefinedNames();
-
-            // Remove existing sheet-local Print_Area for this sheet
+            OfficeXmlNode names = GetOrCreateDefinedNameList(ExcelPartRef.Workbook(this).Root);
             ushort sheetPos = GetSheetPositionIndex(sheet);
-            foreach (var dn in definedNames.Elements<DefinedName>().Where(d => d.Name == "_xlnm.Print_Area").ToList()) {
-                if (dn.LocalSheetId != null && dn.LocalSheetId.Value == sheetPos)
-                    dn.Remove();
-            }
-
-            var printArea = new DefinedName { Name = "_xlnm.Print_Area", LocalSheetId = sheetPos, Text = normalized };
-            definedNames.Append(printArea);
+            RemoveExactPrintName(names, "_xlnm.Print_Area", sheetPos);
+            AppendDefinedName(names, "_xlnm.Print_Area", normalized, sheetPos);
             MarkPackageDirty();
             SaveWorkbookScopedChange(save);
         }
@@ -212,21 +230,15 @@ namespace OfficeIMO.Excel {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 #endif
             using DefinedNameEditScope edit = BeginDefinedNameEdit();
-            var definedNames = WorkbookRoot.DefinedNames;
-            if (definedNames == null) return false;
+            OfficeXmlNode names = ExcelPartRef.Workbook(this).Root.Child(DefinedNameMarkup, "definedNames");
+            if (names.IsNone) return false;
 
-            DefinedName? target = null;
-            if (scope != null) {
-                ushort pos = GetSheetPositionIndex(scope);
-                target = definedNames.Elements<DefinedName>().FirstOrDefault(d => string.Equals(d.Name?.Value, name, StringComparison.OrdinalIgnoreCase) && d.LocalSheetId != null && d.LocalSheetId.Value == pos);
-            } else {
-                target = definedNames.Elements<DefinedName>().FirstOrDefault(d => string.Equals(d.Name?.Value, name, StringComparison.OrdinalIgnoreCase) && d.LocalSheetId == null);
-            }
-            if (target == null) return false;
+            uint? position = scope != null ? GetSheetPositionIndex(scope) : null;
+            OfficeXmlNode target = names.Children(DefinedNameMarkup, "definedName").ToList()
+                .FirstOrDefault(definition => IsSameDefinedName(definition, name, position));
+            if (target.IsNone) return false;
             target.Remove();
-            if (!definedNames.Elements<DefinedName>().Any()) {
-                WorkbookRoot.DefinedNames = null;
-            }
+            if (names.Child(DefinedNameMarkup, "definedName").IsNone) names.Remove();
             InvalidateDefinedNameInputs();
             MarkPackageDirty();
             SaveWorkbookScopedChange(save);
@@ -261,18 +273,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Removes the sheet-local print area.</summary>
         internal void RemovePrintArea(ExcelSheet sheet, bool save = true) {
             ArgumentNullException.ThrowIfNull(sheet);
-            DefinedNames? definedNames = WorkbookRoot.DefinedNames;
-            if (definedNames == null) return;
-            ushort sheetPos = GetSheetPositionIndex(sheet);
-            bool removed = false;
-            foreach (var dn in definedNames.Elements<DefinedName>().Where(d => d.Name == "_xlnm.Print_Area").ToList()) {
-                if (dn.LocalSheetId != null && dn.LocalSheetId.Value == sheetPos) {
-                    dn.Remove();
-                    removed = true;
-                }
-            }
-
-            if (!removed) return;
+            OfficeXmlNode names = ExcelPartRef.Workbook(this).Root.Child(DefinedNameMarkup, "definedNames");
+            if (names.IsNone || !RemoveExactPrintName(names, "_xlnm.Print_Area", GetSheetPositionIndex(sheet))) return;
             MarkPackageDirty();
             SaveWorkbookScopedChange(save);
         }
@@ -290,17 +292,9 @@ namespace OfficeIMO.Excel {
         internal void SetPrintTitlesCore(ExcelSheet sheet, int? firstRow, int? lastRow, int? firstCol, int? lastCol, bool save = true) {
             ArgumentNullException.ThrowIfNull(sheet);
 
-            var workbook = WorkbookRoot;
-            var definedNames = workbook.DefinedNames ??= new DefinedNames();
-
-            // Remove existing sheet-local Print_Titles for this sheet
+            OfficeXmlNode names = GetOrCreateDefinedNameList(ExcelPartRef.Workbook(this).Root);
             ushort sheetPos = GetSheetPositionIndex(sheet);
-            foreach (var dn in definedNames.Elements<DefinedName>().Where(d => d.Name == "_xlnm.Print_Titles").ToList()) {
-                if (dn.LocalSheetId != null && dn.LocalSheetId.Value == sheetPos) {
-                    dn.Remove();
-                    MarkPackageDirty();
-                }
-            }
+            if (RemoveExactPrintName(names, "_xlnm.Print_Titles", sheetPos)) MarkPackageDirty();
 
             // Nothing to set? stop here (clears existing titles)
             bool hasRows = firstRow.HasValue && lastRow.HasValue && firstRow.Value > 0 && lastRow.Value >= firstRow.Value;
@@ -321,8 +315,7 @@ namespace OfficeIMO.Excel {
             }
 
             string text = hasRows && hasCols ? string.Concat(rowsPart, ",", colsPart) : (rowsPart ?? colsPart)!;
-            var dnNew = new DefinedName { Name = "_xlnm.Print_Titles", LocalSheetId = sheetPos, Text = text };
-            definedNames.Append(dnNew);
+            AppendDefinedName(names, "_xlnm.Print_Titles", text, sheetPos);
             MarkPackageDirty();
             SaveWorkbookScopedChange(save);
         }
@@ -346,30 +339,31 @@ namespace OfficeIMO.Excel {
         }
 
         internal void CleanupDefinedNameArtifacts(bool includeAggressiveRepairs, bool save = true) {
-            var wb = WorkbookRoot;
-            var definedNames = wb.DefinedNames;
-            if (definedNames == null) return;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            OfficeXmlNode root = workbook.Root;
+            OfficeXmlNode definedNames = root.Child(DefinedNameMarkup, "definedNames");
+            if (definedNames.IsNone) return;
 
-            var sheets = wb.Sheets?.OfType<Sheet>().ToList() ?? new();
+            var sheets = root.Child(DefinedNameMarkup, "sheets").Children(DefinedNameMarkup, "sheet").ToList();
             int sheetCount = sheets.Count;
 
-            var toRemove = new System.Collections.Generic.HashSet<DocumentFormat.OpenXml.Spreadsheet.DefinedName>();
+            var toRemove = new HashSet<OfficeXmlNode>();
             var seen = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var dn in definedNames.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>()) {
-                string? name = dn.Name;
+            foreach (var dn in definedNames.Children(DefinedNameMarkup, "definedName")) {
+                string? name = dn.Attribute("name");
                 if (string.IsNullOrWhiteSpace(name)) { toRemove.Add(dn); continue; }
 
-                string text = dn.Text ?? string.Empty;
+                string text = dn.InnerText;
                 if (string.IsNullOrWhiteSpace(text)) { toRemove.Add(dn); continue; }
 
-                uint? local = dn.LocalSheetId?.Value;
+                uint? local = dn.UInt32Attribute("localSheetId");
                 if (local.HasValue && (local.Value >= (uint)sheetCount)) { toRemove.Add(dn); continue; }
 
                 if (IsSheetScopedBuiltInDefinedName(name!)) {
                     if (!local.HasValue) { toRemove.Add(dn); continue; }
 
-                    string expectedSheetName = sheets[(int)local.Value].Name?.Value ?? string.Empty;
+                    string expectedSheetName = sheets[(int)local.Value].Attribute("name") ?? string.Empty;
                     if (!DefinedNameReferencesExpectedSheet(text, expectedSheetName)) {
                         toRemove.Add(dn);
                         continue;
@@ -385,13 +379,11 @@ namespace OfficeIMO.Excel {
             }
 
             if (toRemove.Count > 0) {
-                if (toRemove.Any(definition => !(definition.Name?.Value ?? string.Empty).StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase)))
+                if (toRemove.Any(definition => !(definition.Attribute("name") ?? string.Empty).StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase)))
                     InvalidateDefinedNameInputs();
                 foreach (var dn in toRemove) dn.Remove();
-                if (!definedNames.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>().Any()) {
-                    wb.DefinedNames = null;
-                }
-                if (save) wb.Save();
+                if (definedNames.Child(DefinedNameMarkup, "definedName").IsNone) definedNames.Remove();
+                if (save) workbook.SaveRoot();
             }
         }
 

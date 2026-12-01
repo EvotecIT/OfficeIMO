@@ -987,7 +987,7 @@ public sealed partial class PdfReadPage {
     // Differences give; ToUnicode does not select what is painted. Symbolic fonts use built-in encodings
     // except where an explicit Difference replaces a code's glyph.
     private static bool PaintsSubstitutedEncodingGlyphs(PdfFontResource font) {
-        if (!font.HasToUnicode || font.EmbeddedTrueTypeFont != null || font.HasDeferredDrawing ||
+        if (!font.HasToUnicode || font.HasDeferredDrawing || font.EmbeddedTrueTypeFont != null ||
             font.DrawingFontFamily != null || font.Type3 != null ||
             string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal)) return false;
         if (font.IsSymbolicSubstitute) return font.Differences is { Count: > 0 };
@@ -1119,8 +1119,9 @@ public sealed partial class PdfReadPage {
             TryGetFont(fontRes, out PdfFontResource? font) &&
             string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) &&
             (font.Encoding is "Identity-H" or "Identity-V" || font.PredefinedCMap != null) ? font : null;
-        string? ResolveDrawingFontFamily(string fontRes) =>
-            TryGetFont(fontRes, out PdfFontResource? font) ? font.DrawingFontFamily : null;
+        // Spans read the drawing family from the font when a caller asks for it, so plain text never hashes programs.
+        PdfFontResource? ResolveDrawingFont(string fontRes) =>
+            TryGetFont(fontRes, out PdfFontResource? font) ? font : null;
         Dictionary<string, Func<byte, string>>? substitutedGlyphDecoders = null;
         string? DecodeSubstitutedGlyph(string fontRes, byte[] code) {
             if (code.Length != 1 || !TryGetFont(fontRes, out PdfFontResource? font) ||
@@ -1216,7 +1217,7 @@ public sealed partial class PdfReadPage {
             colorSpaces: colorSpaceResources,
             baseFontForResource: ResolveBaseFont,
             isType3FontResource: IsType3FontResource,
-            drawingFontFamilyForResource: ResolveDrawingFontFamily,
+            drawingFontForResource: ResolveDrawingFont,
             isEmptyPaintedGlyphForResource: IsEmptyPaintedGlyph,
             visualEncodingForResource: DecodeSubstitutedGlyph,
             fontWeightForResource: ResolveFontWeight,

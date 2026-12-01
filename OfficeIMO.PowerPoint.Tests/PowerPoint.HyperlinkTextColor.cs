@@ -1,4 +1,6 @@
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -30,9 +32,10 @@ public class PowerPointHyperlinkTextColorTests {
         presentation.Save(output);
         output.Position = 0;
         using var reopened = PowerPointDocument.Load(output);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
-        A.HyperlinkOnClick hyperlink = reopened.OpenXmlDocument.PresentationPart!.SlideParts
-            .Single().Slide.Descendants<A.HyperlinkOnClick>().Single();
+        Assert.Empty(PowerPointPackageFixture.Validate(reopened));
+        using var saved = PowerPointPackageFixture.Open(output.ToArray());
+        A.HyperlinkOnClick hyperlink = saved.PresentationPart!.SlideParts.Single().Slide
+            .Descendants<A.HyperlinkOnClick>().Single();
         H.HyperlinkColor color = Assert.Single(hyperlink.Descendants<H.HyperlinkColor>());
         Assert.Equal(H.HyperlinkColorEnum.Tx, color.Val!.Value);
         PowerPointTextRun actual = tableCell
@@ -48,8 +51,9 @@ public class PowerPointHyperlinkTextColorTests {
         using var presentation = PowerPointDocument.Create();
         var run = presentation.AddSlide().AddTextBox("Ordinary link").Paragraphs.Single().Runs.Single();
         run.SetHyperlink("https://example.test/source");
-        Assert.Empty(presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide
-            .Descendants<H.HyperlinkColor>());
+        PowerPointPackageFixture.Inspect(presentation, savedPackage =>
+            Assert.Empty(savedPackage.PresentationPart!.SlideParts.Single().Slide
+                .Descendants<H.HyperlinkColor>()));
     }
     [Fact]
     public void InheritedTextColorPolicyAndThemeOverrideSurviveTargetReplacement() {
@@ -72,7 +76,7 @@ public class PowerPointHyperlinkTextColorTests {
         presentation.Save(stream);
         stream.Position = 0;
         using var reopened = PowerPointDocument.Load(stream);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
+        Assert.Empty(PowerPointPackageFixture.Validate(reopened));
         var actual = reopened.Slides.Single().TextBoxes.Single().Paragraphs.Single().Runs.Single();
         Assert.False(actual.HyperlinkUsesTextColor);
         Assert.Equal(OfficeColor.Parse("FFFFFF"), actual.Color);
@@ -84,10 +88,11 @@ public class PowerPointHyperlinkTextColorTests {
         using var presentation = PowerPointDocument.Create();
         var run = presentation.AddSlide().AddTextBox("Sound link").Paragraphs.Single().Runs.Single();
         run.SetHyperlink("https://example.test/source");
-        A.HyperlinkOnClick hyperlink = presentation.OpenXmlDocument.PresentationPart!.SlideParts
-            .Single().Slide.Descendants<A.HyperlinkOnClick>().Single();
-        hyperlink.HyperlinkExtensionList = new A.HyperlinkExtensionList(
-            new A.HyperlinkExtension { Uri = "{F60F15CC-1C01-4324-90E6-D474220C5BB0}" });
+        const int drawing = OfficeXmlNamespaces.DrawingML;
+        const string extensionId = "{F60F15CC-1C01-4324-90E6-D474220C5BB0}";
+        var click = run.Element.Child(drawing, "rPr").Child(drawing, "hlinkClick");
+        var extensionList = click.Append(click.CreateElement(drawing, "extLst"));
+        extensionList.Append(extensionList.CreateElement(drawing, "ext")).SetAttribute("uri", extensionId);
         run.Color = OfficeColor.Parse("FFFFFF");
         run.Color = OfficeColor.Parse("FFDD00");
         byte[] sound = {
@@ -99,12 +104,15 @@ public class PowerPointHyperlinkTextColorTests {
         using (var audio = new MemoryStream(sound)) run.SetClickSound(audio, "Chime");
         run.SetClickStopsSound(true);
         Assert.True(run.HyperlinkUsesTextColor);
+        using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+        A.HyperlinkOnClick hyperlink = saved.PresentationPart!.SlideParts
+            .Single().Slide.Descendants<A.HyperlinkOnClick>().Single();
         Assert.Single(hyperlink.Descendants<H.HyperlinkColor>());
-        Assert.Contains(hyperlink.HyperlinkExtensionList.Elements<A.HyperlinkExtension>(),
-            extension => extension.Uri!.Value == "{F60F15CC-1C01-4324-90E6-D474220C5BB0}");
+        Assert.Contains(hyperlink.HyperlinkExtensionList!.Elements<A.HyperlinkExtension>(),
+            extension => extension.Uri!.Value == extensionId);
         Assert.True(run.ClickStopsSound);
         Assert.Equal(sound, run.GetClickSoundBytes());
-        Assert.Empty(new OpenXmlValidator().Validate(presentation.OpenXmlDocument));
+        Assert.Empty(new OpenXmlValidator().Validate(saved));
     }
 
 }

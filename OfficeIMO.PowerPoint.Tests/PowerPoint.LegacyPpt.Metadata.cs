@@ -1,3 +1,5 @@
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -64,11 +66,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             uint nextShapeId = 2;
 
-            P.GroupShape group = Assert.IsType<P.GroupShape>(
-                PowerPointDocument.CreateLegacyOpenXmlShape(
-                    OfficeIMO.PowerPoint.OpenXml.PowerPointPartRef.FromSdk(slide.SlidePart),
-                    OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(slide.SlidePart.Slide!.CommonSlideData!.ShapeTree!),
-                    source, ref nextShapeId).SdkElement);
+            var tree = slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld")
+                .Child(OfficeXmlNamespaces.PresentationML, "spTree");
+            var projected = PowerPointDocument.CreateLegacyOpenXmlShape(slide.PartRef, tree, source, ref nextShapeId);
+            var group = new P.GroupShape(Encoding.UTF8.GetString(projected.OuterXml()));
             P.Shape projectedChild = Assert.Single(group.Elements<P.Shape>());
 
             Assert.Equal("Named Group", group.NonVisualGroupShapeProperties!
@@ -218,9 +219,7 @@ namespace OfficeIMO.Tests {
             LegacyPptMaster originalMaster = mainMasters[masterIndex];
             using PowerPointDocument presentation = PowerPointDocument.Load(
                 AccessibilityFixturePath);
-            DocumentFormat.OpenXml.Packaging.SlideMasterPart masterPart =
-                presentation.OpenXmlDocument.PresentationPart!
-                    .SlideMasterParts.ElementAt(masterIndex);
+            var masterPart = PowerPointLegacyPptMasterTests.MainMaster(presentation, masterIndex);
             PowerPointShape target = PowerPointLegacyPptMasterTests.ReadMasterShapesThroughView(masterPart, out string? reason)[0];
             Assert.Null(reason);
 
@@ -262,7 +261,7 @@ namespace OfficeIMO.Tests {
                 picture.Name = "Chart preview";
                 picture.AltText = "Blue chart preview";
                 PowerPointConnectionShape connector = slide
-                    .AddConnectionShape(A.ShapeTypeValues.StraightConnector1,
+                    .AddConnectionShape(OfficePresetShapeType.StraightConnector1,
                         global::OfficeIMO.OfficeLength.Points(25).ToEmus(),
                         global::OfficeIMO.OfficeLength.Points(145).ToEmus(),
                         global::OfficeIMO.OfficeLength.Points(170).ToEmus(),

@@ -43,10 +43,11 @@ public static partial class ArchiveExtractor {
     }
 
     private static ArchiveExtractionResult Extract(Stream source, (string Destination, string Parent) output,
-        ArchiveLimits limits, string? sourceName, CancellationToken cancellationToken, bool inputAdmitted = false) {
+        ArchiveLimits limits, string? sourceName, CancellationToken cancellationToken, bool inputAdmitted = false,
+        ArchiveFormat? formatHint = null) {
         ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         var work = new ArchiveBlockBudget(limits);
-        ArchiveFormat format = Detect(source, cancellationToken, work);
+        ArchiveFormat format = formatHint ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix);
         StreamCodec codec = StreamCodecs.Of(format);
         if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)
             && (codec == StreamCodec.None || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))))
@@ -132,7 +133,10 @@ public static partial class ArchiveExtractor {
     /// <summary>Detects a seekable container from its initial bytes and restores the caller's stream position.
     /// Without a work budget, shared LZ4 and Zstandard skippable magic is only a wrapper hint.
     /// <see cref="TarSource.OpenContent"/> resolves that hint under the caller's limits before decoding.</summary>
-    internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work = null) {
+    internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work = null) =>
+        Detect(source, token, work, sevenZipPrefix: 0);
+
+    internal static ArchiveFormat Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work, int sevenZipPrefix) {
         long originalPosition = source.Position;
         try {
             source.Position = 0;
@@ -140,18 +144,25 @@ public static partial class ArchiveExtractor {
             var header = new byte[1024];
             int headerLength = Fill(source, header, 8, token);
             StreamCodec codec = StreamCodecs.Detect(header, headerLength);
-            if (codec != StreamCodec.None || CpioArchiveDirectory.HasSignature(header, headerLength)) {
+            bool cpio = CpioArchiveDirectory.HasSignature(header, headerLength);
+            if (codec != StreamCodec.None || cpio) {
                 // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
                 headerLength = Fill(source, header, 512, token, start: headerLength);
                 if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
-                if (codec == StreamCodec.None) return ArchiveFormat.Cpio;
-                if (work != null) codec = StreamCodecs.ResolveSkippable(codec, header, headerLength, source, work, token);
-                return StreamCodecs.FileFormat(codec);
+                if (codec != StreamCodec.None) {
+                    if (work != null) codec = StreamCodecs.ResolveSkippable(codec, header, headerLength, source, work, token);
+                    return StreamCodecs.FileFormat(codec);
+                }
+                // A two-byte magic alone can occur in an executable stub.
+                if (!CpioArchiveDirectory.HasImplausibleBinaryStart(header, headerLength, source.Length)) return ArchiveFormat.Cpio;
+            } else {
+                if (TryDetectMagic(header, headerLength, out ArchiveFormat format)) return format;
+                if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);
+                if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
             }
-            if (TryDetectMagic(header, headerLength, out ArchiveFormat format)) return format;
-            if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);
-            if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
+            if (sevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, sevenZipPrefix, token, out _)) return ArchiveFormat.SevenZip;
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
+            if (cpio) return ArchiveFormat.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormat.Tar;
             throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, TAR, ar, cpio, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {

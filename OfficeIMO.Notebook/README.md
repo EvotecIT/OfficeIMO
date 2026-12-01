@@ -42,7 +42,19 @@ This is structural preservation. The writer can change formatting and property
 order, gives older cells IDs, and repairs missing, invalid or duplicate IDs.
 Legacy v3 worksheets load as one ordered cell list. Saving their normalized form
 requires `NotebookSaveOptions.AllowLoss`, since v4 has no worksheet boundaries.
-`NotebookDocument.Diagnostics` describes these normalization findings.
+
+For v4 inputs, `NotebookDocument.Diagnostics` identifies malformed known fields
+by location. Set `NotebookLoadOptions.RequireValidStructure` to reject these
+inputs, missing required fields, or cell IDs that need repair. The check covers
+document structure, cell source, saved outputs, and standard kernel and language
+metadata. Opaque extensions remain supported. Run Jupyter's `nbformat.validate`
+when you need full validation against the declared schema.
+
+Save checks the current document before opening the destination. You can repair
+a field by editing the cell or replacing its outputs, then save normally. Set
+`NotebookSaveOptions.PreserveMalformedSource` to carry existing malformed JSON
+forward explicitly. Newly authored output and attachment MIME values still
+require the correct shape.
 
 Cell edits use zero-based indexes in current document order. Use
 `MoveCell(fromIndex, toIndex)` with the destination's final index and

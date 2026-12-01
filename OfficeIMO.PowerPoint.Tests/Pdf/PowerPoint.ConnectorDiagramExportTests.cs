@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Pdf;
@@ -100,24 +101,27 @@ public sealed class PowerPointConnectorDiagramExportTests {
         presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(720),OfficeIMO.OfficeLength.Points(540));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Title);
         // PowerPoint authors these editing prompts into the layout placeholders.
-        foreach (Shape placeholder in slide.SlidePart.SlideLayoutPart!.SlideLayout.CommonSlideData!.ShapeTree!.Elements<Shape>()) {
-            PlaceholderValues? type = placeholder.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value;
-            string prompt = type == PlaceholderValues.SubTitle ? "Click to edit Master subtitle style" : "Click to edit Master title style";
-            placeholder.TextBody = new TextBody(
-                "<p:txBody" + Namespaces + "><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>" + prompt + "</a:t></a:r></a:p></p:txBody>");
+        const int p = OfficeXmlNamespaces.PresentationML;
+        var layout = PowerPointPackageFixture.LayoutPart(slide);
+        foreach (var placeholder in PowerPointPackageFixture.ShapeTree(layout).Children(p, "sp")) {
+            string? type = placeholder.Child(p, "nvSpPr").Child(p, "nvPr").Child(p, "ph").Attribute("type");
+            string prompt = type == "subTitle" ? "Click to edit Master subtitle style" : "Click to edit Master title style";
+            var body = PowerPointPackageFixture.ReadNode(new TextBody(
+                "<p:txBody" + Namespaces + "><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>" + prompt + "</a:t></a:r></a:p></p:txBody>"));
+            placeholder.RemoveChildren(p, "txBody");
+            placeholder.InsertBefore(body, placeholder.Child(p, "extLst"));
         }
-        ShapeTree tree = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!;
-        foreach (OpenXmlElement shape in tree.ChildElements.Where(_ => _ is Shape or GroupShape or ConnectionShape).ToArray()) {
-            shape.Remove();
-        }
+        layout.MarkEdited();
+        var tree = PowerPointPackageFixture.ShapeTree(slide.PartRef);
+        foreach (string name in new[] { "sp", "grpSp", "cxnSp" }) tree.RemoveChildren(p, name);
 
-        tree.Append(Box(10, "Services", 40, 120, 300, 80, "accent6"));
-        tree.Append(Label(11, "User Experience", 30, 160, 110, 20));
-        tree.Append(Connector(12, "straightConnector1", 380, 100, 0, 200, head: true, tail: false));
-        tree.Append(Connector(13, "line", 60, 330, 240, 0, head: true, tail: true));
+        PowerPointPackageFixture.AppendShape(slide.PartRef, Box(10, "Services", 40, 120, 300, 80, "accent6"));
+        PowerPointPackageFixture.AppendShape(slide.PartRef, Label(11, "User Experience", 30, 160, 110, 20));
+        PowerPointPackageFixture.AppendShape(slide.PartRef, Connector(12, "straightConnector1", 380, 100, 0, 200, head: true, tail: false));
+        PowerPointPackageFixture.AppendShape(slide.PartRef, Connector(13, "line", 60, 330, 240, 0, head: true, tail: true));
         // Children are authored at twice the group size, away from the origin, so they
         // only land on the slide through the group's child offset and extent.
-        tree.Append(new GroupShape(
+        PowerPointPackageFixture.AppendShape(slide.PartRef, new GroupShape(
             "<p:grpSp" + Namespaces + "><p:nvGrpSpPr><p:cNvPr id=\"20\" name=\"Group 20\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>" +
             "<p:grpSpPr><a:xfrm><a:off x=\"" + Emu(420) + "\" y=\"" + Emu(120) + "\"/><a:ext cx=\"" + Emu(240) + "\" cy=\"" + Emu(160) + "\"/>" +
             "<a:chOff x=\"" + Emu(1000) + "\" y=\"" + Emu(500) + "\"/><a:chExt cx=\"" + Emu(480) + "\" cy=\"" + Emu(320) + "\"/></a:xfrm></p:grpSpPr>" +

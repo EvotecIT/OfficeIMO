@@ -27,18 +27,46 @@ public sealed class OpmlHead {
     /// <summary>Comma-separated expansion-state list.</summary>
     public string? ExpansionState { get => Get("expansionState"); set => Set("expansionState", value); }
 
-    private string? Get(string name) => _element.Element(name)?.Value;
+    internal static string ReadScalarText(XElement element) =>
+        string.Concat(element.Nodes().OfType<XText>().Select(text => text.Value));
+
+    private string? Get(string name) {
+        XElement? child = _element.Element(name);
+        return child == null ? null : ReadScalarText(child);
+    }
 
     private void Set(string name, string? value) {
         XElement? child = _element.Element(name);
-        if (value == null) {
-            child?.Remove();
-            _document.MarkModified();
+        if (child == null) {
+            if (value != null) InsertElement(new XElement(name, value));
             return;
         }
-        if (child == null) child = new XElement(name);
-        child.Value = value;
-        InsertElement(child);
+
+        if (value == null) {
+            if (child.HasAttributes || child.Nodes().Any(node => node is not XText)) {
+                throw new InvalidOperationException($"Removing the OPML head field '{name}' would discard its attributes or embedded markup.");
+            }
+            child.Remove();
+        } else {
+            if (string.Equals(value, ReadScalarText(child), StringComparison.Ordinal)) return;
+            ReplaceScalarText(child, value);
+        }
+        _document.MarkModified();
+    }
+
+    private static void ReplaceScalarText(XElement element, string value) {
+        XText[] textNodes = element.Nodes().OfType<XText>().ToArray();
+        if (textNodes.Length == 0) {
+            element.AddFirst(new XText(value));
+            return;
+        }
+        for (int index = 1; index < textNodes.Length; index++) {
+            if (textNodes[index - 1].NextNode != textNodes[index]) {
+                throw new InvalidOperationException($"The OPML head field '{element.Name}' contains text on both sides of embedded markup.");
+            }
+        }
+        textNodes[0].ReplaceWith(new XText(value));
+        for (int index = 1; index < textNodes.Length; index++) textNodes[index].Remove();
     }
 
     internal void InsertElement(XElement element) {

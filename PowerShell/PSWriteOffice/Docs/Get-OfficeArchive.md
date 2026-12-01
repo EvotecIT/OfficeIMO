@@ -118,7 +118,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `System.String`
+- `System.IO.FileInfo`: A file from Get-Item supplies FullName to LiteralPath.
+- `System.Management.Automation.PSObject`: Supply a LiteralPath, FullName, or PSPath property.
 
 ## OUTPUTS
 

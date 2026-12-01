@@ -58,3 +58,15 @@ through `OneNotePackageReader`.
 Source: https://github.com/apache/tika/tree/63e22d08ef249cc73a6d02da7bc199fc3623a607/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents
 
 Ink fixture source: https://github.com/msiemens/onenote.rs/blob/5138a39a3f4e72b840932f9872fecde52fa9da60/crates/parser/tests/samples/handwriting_recognition.one
+
+The files in `MicrosoftDesktopNotebook/` were created by Microsoft OneNote for
+Microsoft 365 on Windows (version 16.0.20625.20142). The fixture was generated
+in a new local notebook by creating the Independent Proof section and two blank
+pages through OneNote's standard desktop automation API, then closing the
+notebook. Its TOC uses global-identification entries copied from a preceding
+revision. Both files are unchanged output from that producer.
+
+| MicrosoftDesktopNotebook file | Size | SHA-256 |
+| --- | ---: | --- |
+| `Open Notebook.onetoc2` | 6,216 | `5A7798D3215DB44EFEC0D6F4980ABD1D1FC55C127E24DC51222273BCB807DB13` |
+| `Independent Proof.one` | 14,504 | `CC317FBD322B375831FDA8AB73165CB9B6D7E742DD593637537C006D2E53C532` |

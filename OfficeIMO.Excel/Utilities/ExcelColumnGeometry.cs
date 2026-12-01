@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
@@ -18,7 +19,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal static double GetMaximumDigitWidth(WorksheetPart? worksheetPart, out bool resolved, OfficeFontFaceCollection? fonts = null) {
             WorkbookPart? workbook = worksheetPart?.GetParentParts().OfType<WorkbookPart>().FirstOrDefault();
-            return GetMaximumDigitWidth(OfficeXmlNode.FromSdk(workbook?.WorkbookStylesPart?.Stylesheet), out resolved, fonts);
+            return GetMaximumDigitWidth(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbook)), out resolved, fonts);
         }
 
         internal static double GetMaximumDigitWidth(OfficeXmlNode stylesheet, out bool resolved, OfficeFontFaceCollection? fonts = null) {

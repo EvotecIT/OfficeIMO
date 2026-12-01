@@ -1,6 +1,5 @@
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Examples.Word {
     internal static class BlockquoteWithQuoteStyleExample {

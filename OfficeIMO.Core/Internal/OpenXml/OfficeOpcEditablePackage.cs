@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Xml;
 #if NET8_0_OR_GREATER
 using OfficeIMO.SharedSource.Packaging;
 #endif
@@ -22,6 +23,8 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private readonly DateTime _modified;
     private OfficeXmlTree? _contentTypes;
     private bool _poolTrees;
+    private long _maximumPartXmlCharacters;
+    private Action<string, OfficeXmlTree>? _processXmlPart;
     // Part identity to its Override element, built on first use.
     private Dictionary<string, int>? _overrides;
     // The catalog's change count when the override index last matched it; any other edit rebuilds the index.
@@ -37,15 +40,26 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// <summary>Namespace ids shared by every part of the package.</summary>
     internal OfficeXmlNamespaces.Table Namespaces { get; } = new();
 
+    /// <summary>Sets a projection applied when an XML part is first parsed from the package.</summary>
+    internal void SetXmlPartProcessor(Action<string, OfficeXmlTree> processor) => _processXmlPart = processor;
+
     /// <summary>Opens a package from a readable, seekable stream. The stream must stay open until the package is disposed.</summary>
     /// <param name="source">The package.</param>
     /// <param name="leaveOpen">Whether disposing the package leaves <paramref name="source"/> open.</param>
     /// <param name="poolTrees">Parse parts into storage rented from the array pool, returned when the package is
     /// disposed. Trees from such a package must not be used after it is disposed.</param>
-    internal static OfficeOpcEditablePackage Open(Stream source, bool leaveOpen = false, bool poolTrees = false) {
+    internal static OfficeOpcEditablePackage Open(Stream source, bool leaveOpen = false, bool poolTrees = false) =>
+        Open(source, maximumPartXmlCharacters: 0, leaveOpen, poolTrees);
+
+    /// <summary>Opens an editable package with a character limit on stored XML parts.</summary>
+    internal static OfficeOpcEditablePackage Open(Stream source, long maximumPartXmlCharacters, bool leaveOpen = false,
+        bool poolTrees = false) {
         OfficeZipPackageReader zip = OfficeZipPackageReader.Open(source, leaveOpen);
         try {
-            var package = new OfficeOpcEditablePackage(zip, DateTime.Now) { _poolTrees = poolTrees };
+            var package = new OfficeOpcEditablePackage(zip, DateTime.Now) {
+                _poolTrees = poolTrees,
+                _maximumPartXmlCharacters = maximumPartXmlCharacters
+            };
             for (int index = 0; index < zip.Count; index++) {
                 string member = zip.GetName(index);
                 string identity = Identity("/" + member);
@@ -74,13 +88,41 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(Identity(partName), out Part? part) && !part.Deleted;
 
-    /// <summary>Whether an attached XML part has changed, without parsing any additional parts.</summary>
-    internal bool HasChangedXml(OfficeXmlTree? except = null) {
+    /// <summary>Checks whether the effective contents differ from the package opened for editing.</summary>
+    internal bool HasContentChanges() {
         foreach (Part part in _parts) {
-            if (!part.Deleted && part.Tree is { IsChanged: true } tree && !ReferenceEquals(tree, except)) return true;
+            if (part.Deleted) {
+                if (part.FromSource) return true;
+                continue;
+            }
+            if (!part.FromSource) return true;
+            if (!part.HasXmlEdits && part.Content == null && part.StagedContent == null && part.Writer == null) continue;
+            if (!_zip!.TryRead(part.Member, out OfficePooledBytes original)) return true;
+            using (original) {
+                byte[] current = ReadPartBytes(part.Name);
+#if NET
+                if (!current.AsSpan().SequenceEqual(original.Array.AsSpan(0, original.Length))) return true;
+#else
+                if (current.Length != original.Length) return true;
+                for (int index = 0; index < current.Length; index++) {
+                    if (current[index] != original.Array[index]) return true;
+                }
+#endif
+            }
         }
         return false;
     }
+
+    /// <summary>Whether an attached XML part has changed, without parsing any additional parts.</summary>
+    internal bool HasChangedXml(OfficeXmlTree? except = null) {
+        foreach (Part part in _parts) {
+            if (!part.Deleted && part.HasXmlEdits && !ReferenceEquals(part.Tree, except)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Whether this part has XML edits after its initial read projection.</summary>
+    internal bool HasPartXmlEdits(string partName) => Find(partName)?.HasXmlEdits == true;
 
     /// <summary>Part names in package order, the content-types catalog included.</summary>
     internal IEnumerable<string> PartNames {
@@ -102,14 +144,16 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>
     /// A pull reader over a part the package has not parsed, edited or replaced, reading its stored bytes without building
-    /// a tree; false for any other part, which <see cref="GetXml"/> reads. The caller disposes <paramref name="content"/>.
+    /// a tree; false for any other part, which <see cref="GetXml(string)"/> reads. The caller disposes <paramref name="content"/>.
     /// </summary>
     internal bool TryReadUnparsed(string partName, out OfficeXmlPullReader reader, out OfficePooledBytes content,
         bool processMarkupCompatibility = true) {
         reader = default!;
         content = default;
         Part? part = Find(partName);
-        if (part == null || part.Tree != null || part.Content != null || !part.FromSource || !_zip!.TryRead(part.Member, out content)) return false;
+        if (_processXmlPart != null || part == null || part.Tree != null || part.Content != null || !part.FromSource) return false;
+        ValidateStoredXmlLength(part);
+        if (!_zip!.TryRead(part.Member, out content)) return false;
         try {
             reader = new OfficeXmlPullReader(content.Array, content.Length, Namespaces, processMarkupCompatibility);
         } catch {
@@ -120,28 +164,64 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return true;
     }
 
-    internal OfficeXmlTree GetXml(string partName) {
+    internal OfficeXmlTree GetXml(string partName) => GetXml(partName, enforceCharacterLimit: true);
+
+    internal OfficeXmlTree GetXml(string partName, bool enforceCharacterLimit) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
         CaptureForEdit(part, partName);
         if (part.Tree != null) return part.Tree;
         if (part.Content != null) {
-            part.Tree = Parse(part.Content, part.ContentLength);
+            part.Tree = Parse(part, part.Content, part.ContentLength);
             return part.Tree;
         }
-        if (part.Writer != null) {
+        if (part.Writer != null || part.StagedContent != null) {
             byte[] bytes = ReadPartBytes(partName);
-            part.Tree = Parse(bytes, bytes.Length);
+            part.Tree = Parse(part, bytes, bytes.Length);
+            part.Content = bytes;
+            part.ContentLength = bytes.Length;
             part.Writer = null;
+            part.StagedContent?.Dispose();
+            part.StagedContent = null;
             return part.Tree;
         }
+        if (enforceCharacterLimit) ValidateStoredXmlLength(part);
         if (!_zip!.TryRead(part.Member, out OfficePooledBytes content)) throw new InvalidDataException("The package has no part '" + partName + "'.");
-        part.Source = content;
-        part.Tree = Parse(content.Array, content.Length);
-        return part.Tree;
+        try {
+            part.Tree = Parse(part, content.Array, content.Length);
+            part.Source = content;
+            return part.Tree;
+        } catch {
+            content.Dispose();
+            throw;
+        }
     }
 
-    private OfficeXmlTree Parse(byte[] data, int length) =>
-        _poolTrees ? OfficeXmlTree.ParsePooled(data, length, Namespaces) : OfficeXmlTree.Parse(data, length, Namespaces);
+    private void ValidateStoredXmlLength(Part part) {
+        if (_maximumPartXmlCharacters <= 0 || part.Name.Equals(ContentTypesPartName, StringComparison.OrdinalIgnoreCase) ||
+            OfficeOpcPartNames.GetRelationshipSourceDirectory(part.Name) != null ||
+            !_zip!.TryGetLength(part.Member, out long length) || length <= _maximumPartXmlCharacters) return;
+
+        // A part within the byte limit cannot exceed the character limit. Larger Unicode parts need an exact count.
+        using Stream source = _zip.OpenMemberStream(part.Member, CancellationToken.None);
+        using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = _maximumPartXmlCharacters
+        });
+        while (reader.Read()) { }
+    }
+
+    private OfficeXmlTree Parse(Part part, byte[] data, int length) {
+        OfficeXmlTree tree = _poolTrees ? OfficeXmlTree.ParsePooled(data, length, Namespaces) : OfficeXmlTree.Parse(data, length, Namespaces);
+        try {
+            _processXmlPart?.Invoke(part.Name, tree);
+            part.ProcessedXmlVersion = tree.Version;
+            return tree;
+        } catch {
+            tree.ReleasePooledStorage();
+            throw;
+        }
+    }
 
     /// <summary>Adds an XML part with a content-type override and returns its tree.</summary>
     internal OfficeXmlTree CreateXmlPart(string partName, string contentType, int namespaceId, string rootName, int capacity = 32) {
@@ -154,8 +234,18 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// <exception cref="InvalidDataException">The package has no such part.</exception>
     internal byte[] ReadPartBytes(string partName) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        return ReadPartBytes(part, part.Tree);
+    }
+
+    /// <summary>Reads the bytes that a save writes for this part, excluding read-only projections.</summary>
+    internal byte[] ReadPartBytesForSave(string partName) {
+        Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        return ReadPartBytes(part, GetSavedTree(part));
+    }
+
+    private byte[] ReadPartBytes(Part part, OfficeXmlTree? tree) {
         using var output = new MemoryStream();
-        WritePart(part, output, new OfficeXmlUtf8Writer());
+        WritePart(part, output, new OfficeXmlUtf8Writer(), tree);
         return output.ToArray();
     }
 
@@ -165,6 +255,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
         if (part.Tree is { IsChanged: true }) return new MemoryStream(ReadPartBytes(partName), writable: false);
         if (part.Content != null) return new MemoryStream(part.Content, 0, part.ContentLength, writable: false);
+        if (part.StagedContent is { } staged) return new SeekableReadWindowStream(staged, 0, staged.Length, preserveSourcePosition: true, cancellationToken);
         if (part.FromSource) return _zip!.OpenMemberStream(part.Member, cancellationToken);
         return new MemoryStream(ReadPartBytes(partName), writable: false);
     }
@@ -188,6 +279,29 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         part.ContentLength = content.Length;
     }
 
+    /// <summary>Copies a binary part to package-owned temporary storage without retaining the caller's stream.</summary>
+    internal void CreateStagedBinaryPart(string partName, string? contentType, Stream source) {
+        FileStream staged = CaptureBinary(source);
+        try {
+            AddPart(partName, contentType).StagedContent = staged;
+        } catch {
+            staged.Dispose();
+            throw;
+        }
+    }
+
+    private static FileStream CaptureBinary(Stream source) {
+        FileStream staged = OfficeTemporaryFile.Create("officeimo-package-", ".part", FileOptions.SequentialScan, out _);
+        try {
+            source.CopyTo(staged);
+            staged.Position = 0;
+            return staged;
+        } catch {
+            staged.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>Adds a part whose content is written directly into the package on save.</summary>
     internal void CreateStreamedPart(string partName, string? contentType, Action<Stream> write) {
         ArgumentNullException.ThrowIfNull(write);
@@ -209,6 +323,22 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             return serialized;
         }
         if (part.Writer != null) throw new InvalidOperationException("The part '" + partName + "' is streamed. Use ReadPartBytes to materialize it.");
+        if (part.StagedContent is { } staged) {
+            OfficePooledBytes copy = OfficePooledBytes.Rent(checked((int)staged.Length));
+            try {
+                using var reader = new SeekableReadWindowStream(staged, 0, staged.Length, preserveSourcePosition: true);
+                int read = 0;
+                while (read < copy.Length) {
+                    int count = reader.Read(copy.Array, read, copy.Length - read);
+                    if (count == 0) throw new EndOfStreamException();
+                    read += count;
+                }
+                return copy;
+            } catch {
+                copy.Dispose();
+                throw;
+            }
+        }
         if (part.Content != null) {
             OfficePooledBytes copy = OfficePooledBytes.Rent(part.ContentLength);
             Buffer.BlockCopy(part.Content, 0, copy.Array, 0, part.ContentLength);
@@ -245,9 +375,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private void ReleaseStorage(Part part) {
         if (_poolTrees) part.Tree?.ReleasePooledStorage();
         part.Tree = null;
+        part.ProcessedXmlVersion = 0;
         part.Writer = null;
         part.Source?.Dispose();
         part.Source = null;
+        part.StagedContent?.Dispose();
+        part.StagedContent = null;
         ReturnContent(part);
     }
 
@@ -266,8 +399,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         CaptureForEdit(part, partName);
         part.DeletedContentType = GetContentType(part.Name);
         part.Deleted = true;
-        // Parsed XML may still have handles. Binary callers receive copies, so release the deleted payload immediately.
-        if (part.Tree == null) ReturnContent(part);
+        // Parsed XML may still have handles. A deleted binary part no longer needs its stored content.
+        if (part.Tree == null) {
+            ReturnContent(part);
+            part.StagedContent?.Dispose();
+            part.StagedContent = null;
+        }
         RemoveOverride(part.Name);
     }
 
@@ -285,6 +422,10 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         if (part == null || part.Tree != null) return false;
         if (part.Content != null) {
             length = part.ContentLength;
+            return true;
+        }
+        if (part.StagedContent is { } staged) {
+            length = staged.Length;
             return true;
         }
         return part.FromSource && _zip!.TryGetLength(part.Member, out length);
@@ -500,7 +641,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
                         zip.WritePrepared(member, preparedEntry);
                         continue;
                     }
-                    bool unchanged = part.FromSource && tree == part.Tree && (tree == null || !tree.IsChanged);
+                    bool unchanged = part.FromSource && (tree == null || tree == part.Tree && !tree.IsChanged);
                     if (unchanged && _zip!.TryReadStored(part.Member, out OfficeZipStoredMember stored)) {
                         using (stored) {
                             zip.WriteStored(member, stored.Method, stored.Flags, stored.DosTime, stored.DosDate, stored.Crc, stored.Size,
@@ -532,13 +673,16 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private static bool TryGetOutputPart(Part part, IReadOnlyDictionary<string, OutputPart>? outputParts,
         out string member, out OfficeXmlTree? tree) {
         member = part.Member;
-        tree = part.Tree;
+        tree = GetSavedTree(part);
         if (outputParts == null || !outputParts.TryGetValue(part.Name, out OutputPart output)) return true;
         if (output.Name == null) return false;
         if (!string.Equals(output.Name, part.Name, StringComparison.Ordinal)) member = output.Name.Substring(1);
         tree = output.Tree ?? tree;
         return true;
     }
+
+    private static OfficeXmlTree? GetSavedTree(Part part) =>
+        part.HasXmlEdits || !part.FromSource && part.Content == null ? part.Tree : null;
 
 #if NET8_0_OR_GREATER
     private const int ParallelPartBytes = 128 * 1024;
@@ -566,8 +710,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 #endif
 
-    private void WritePart(Part part, Stream output, OfficeXmlUtf8Writer xml, OfficeXmlTree? tree = null) {
-        tree ??= part.Tree;
+    private void WritePart(Part part, Stream output, OfficeXmlUtf8Writer xml) => WritePart(part, output, xml, part.Tree);
+
+    private void WritePart(Part part, Stream output, OfficeXmlUtf8Writer xml, OfficeXmlTree? tree) {
         if (tree != null) {
             xml.Target = output;
             tree.WriteTo(xml);
@@ -575,6 +720,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             xml.Target = null;
         } else if (part.Content != null) {
             output.Write(part.Content, 0, part.ContentLength);
+        } else if (part.StagedContent is { } staged) {
+            using var reader = new SeekableReadWindowStream(staged, 0, staged.Length, preserveSourcePosition: true);
+            reader.CopyTo(output);
         } else if (part.Writer != null) {
             part.Writer(output);
         } else {
@@ -624,9 +772,13 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         internal string Name { get; }
         internal string Member { get; }
         internal OfficeXmlTree? Tree { get; set; }
+        // A compatibility projection changes the read view. Only later edits change what gets saved.
+        internal int ProcessedXmlVersion { get; set; }
+        internal bool HasXmlEdits => Tree is { } tree && tree.Version != ProcessedXmlVersion;
         internal OfficePooledBytes? Source { get; set; }
         internal byte[]? Content { get; set; }
         internal Action<Stream>? Writer { get; set; }
+        internal FileStream? StagedContent { get; set; }
         internal int ContentLength { get; set; }
         internal bool Deleted { get; set; }
         internal string? DeletedContentType { get; set; }

@@ -17,10 +17,11 @@ namespace OfficeIMO.Tests {
             byte[] authored;
             using (var presentation = PowerPointDocument.Create()) {
                 presentation.AddSlide();
-                var slide = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide;
-                slide.Transition = new Transition(new FadeTransition(), new ExtensionListWithModification());
-                Assert.Empty(new OpenXmlValidator().Validate(slide));
-                authored = presentation.ToBytes();
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    var slide = package.PresentationPart!.SlideParts.Single().Slide;
+                    slide.Transition = new Transition(new FadeTransition(), new ExtensionListWithModification());
+                    Assert.Empty(new OpenXmlValidator().Validate(slide));
+                });
             }
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
@@ -32,7 +33,6 @@ namespace OfficeIMO.Tests {
                 using var sound = new MemoryStream(wave, writable: false);
                 reopened.SetTransitionSound(sound, "Chime");
             }
-            Assert.False(loaded.IsSdkLoaded);
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
             var savedSlide = saved.PresentationPart!.SlideParts.Single().Slide;
@@ -85,7 +85,6 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     slide.Transition = PowerPointSlideTransition.Morph;
-                    Assert.False(presentation.IsSdkLoaded);
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateDocument());
@@ -94,7 +93,6 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointSlide slide = presentation.Slides.Single();
                     Assert.Equal(PowerPointSlideTransition.Morph, slide.Transition);
-                    Assert.False(presentation.IsSdkLoaded);
                     Assert.Empty(presentation.ValidateDocument());
                 }
 
@@ -115,16 +113,37 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void MorphTransitionKeepsTypedBranchesOnAnOpenSdkSlide() {
+        public void MorphTransitionWritesTypedBranchesToTheSavedSlide() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            var package = presentation.OpenXmlDocument;
-
             slide.Transition = PowerPointSlideTransition.Morph;
 
+            using var package = PowerPointPackageFixture.Open(presentation);
             Transition[] transitions = GetAlternateTransitions(package.PresentationPart!.SlideParts.Single());
             Assert.Equal(2, transitions.Length);
             Assert.IsType<FadeTransition>(transitions[1].FirstChild);
+        }
+
+        [Theory]
+        [InlineData(OfficeOpenXmlFileFormatVersion.Office2013, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, PowerPointSlideTransition.Fade)]
+        [InlineData(OfficeOpenXmlFileFormatVersion.Office2016, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, PowerPointSlideTransition.Morph)]
+        [InlineData(OfficeOpenXmlFileFormatVersion.Microsoft365, OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly, PowerPointSlideTransition.Morph)]
+        [InlineData(OfficeOpenXmlFileFormatVersion.Microsoft365, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, PowerPointSlideTransition.Morph)]
+        public void MorphTransitionRoundTripsWithTargetCompatibility(OfficeOpenXmlFileFormatVersion version,
+            OfficeOpenXmlMarkupCompatibilityMode mode, PowerPointSlideTransition expected) {
+            using PowerPointDocument source = PowerPointDocument.Create();
+            source.AddSlide().Transition = PowerPointSlideTransition.Morph;
+            using PowerPointDocument processed = PowerPointDocument.Load(new MemoryStream(source.ToBytes()), new PowerPointLoadOptions {
+                OpenSettings = new OfficeOpenXmlLoadSettings {
+                    MarkupCompatibilityMode = mode,
+                    MarkupCompatibilityTargetVersion = version
+                }
+            });
+
+            Assert.Equal(expected, Assert.Single(processed.Slides).Transition);
+
+            using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(processed.ToBytes()));
+            Assert.Equal(expected, Assert.Single(reopened.Slides).Transition);
         }
 
         [Fact]
@@ -160,7 +179,6 @@ namespace OfficeIMO.Tests {
 
             slide.Transition = PowerPointSlideTransition.WipeDown;
             Assert.Equal(PowerPointSlideTransition.WipeDown, slide.Transition);
-            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
@@ -182,7 +200,6 @@ namespace OfficeIMO.Tests {
                                writable: false)) {
                         start.SetTransitionSound(sound, "Morph sound");
                     }
-                    Assert.False(presentation.IsSdkLoaded);
                     start.Transition = PowerPointSlideTransition.Morph;
 
                     PowerPointSlide stop = presentation.AddSlide();
@@ -215,7 +232,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(PowerPointSlideTransition.Morph,
                     stopSlide.Transition);
                 Assert.True(stopSlide.TransitionStopsSound);
-                Assert.False(reopened.IsSdkLoaded);
                 Assert.Empty(reopened.ValidateDocument());
 
                 using PresentationDocument document =
@@ -494,19 +510,20 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
+                    var shape = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
                         new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 1d }) }));
-                    ChartSpace chart = presentation.Slides[0].SlidePart.ChartParts.Single().ChartSpace!;
+                    ChartSpace chart = PowerPointPackageFixture.ReadChartSpace(shape);
                     uint oldId = chart.Descendants<AxisId>().First().Val!.Value;
                     foreach (AxisId axis in chart.Descendants<AxisId>().Where(axis => axis.Val?.Value == oldId))
                         axis.Val = uint.MaxValue;
+                    PowerPointPackageFixture.WriteChartSpace(shape, chart);
                     presentation.Save();
                 }
 
                 using PowerPointDocument imported = PowerPointDocument.Load(filePath);
                 imported.AddSlide().AddChart(OfficeChartType.ColumnClustered,
                     new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("New", new[] { 2d }) }));
-                Assert.All(imported.Slides.Last().SlidePart.ChartParts.Single().ChartSpace!.Descendants<AxisId>(),
+                Assert.All(PowerPointPackageFixture.ReadChartSpace(imported.Slides.Last().Charts.Single()).Descendants<AxisId>(),
                     axis => Assert.NotEqual(uint.MaxValue, axis.Val!.Value));
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);
@@ -519,21 +536,22 @@ namespace OfficeIMO.Tests {
             try {
                 uint existingId;
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
+                    var shape = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
                         new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 1d }) }));
-                    ChartSpace chart = presentation.Slides[0].SlidePart.ChartParts.Single().ChartSpace!;
+                    ChartSpace chart = PowerPointPackageFixture.ReadChartSpace(shape);
                     // Far ahead of the shared seed, so only reading the loaded deck can move past it.
                     existingId = PowerPointChartAxisIdGenerator.GetNextId() + 100000U;
                     uint[] oldIds = chart.Descendants<AxisId>().Select(axis => axis.Val!.Value).Distinct().ToArray();
                     foreach (AxisId axis in chart.Descendants<AxisId>())
                         axis.Val = existingId + (uint)Array.IndexOf(oldIds, axis.Val!.Value);
+                    PowerPointPackageFixture.WriteChartSpace(shape, chart);
                     presentation.Save();
                 }
 
                 using PowerPointDocument loaded = PowerPointDocument.Load(filePath);
                 loaded.AddSlide().AddChart(OfficeChartType.ColumnClustered,
                     new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("New", new[] { 2d }) }));
-                Assert.All(loaded.Slides.Last().SlidePart.ChartParts.Single().ChartSpace!.Descendants<AxisId>(),
+                Assert.All(PowerPointPackageFixture.ReadChartSpace(loaded.Slides.Last().Charts.Single()).Descendants<AxisId>(),
                     axis => Assert.True(axis.Val!.Value > existingId + 1U, $"Axis id {axis.Val!.Value} is not above the loaded deck's ids."));
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);

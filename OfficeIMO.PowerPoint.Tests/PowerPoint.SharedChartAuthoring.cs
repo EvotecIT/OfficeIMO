@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             chart.UpdateData(new OfficeChartData(new[] { "A" }, new[] {
                 new OfficeSeries("Values", new[] { 3d }, xValues) }));
 
-            var series = presentation.Slides[0].SlidePart.ChartParts.Single().ChartSpace!.Descendants()
+            var series = PowerPointPackageFixture.ReadChartSpace(chart).Descendants()
                 .OfType<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(item => item.LocalName == "ser");
             Assert.Equal(C.MarkerStyleValues.Diamond, series.GetFirstChild<C.Marker>()!.Symbol!.Val!.Value);
         }
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data);
 
-            C.Legend legend = slide.SlidePart.ChartParts.Single().ChartSpace!.GetFirstChild<C.Chart>()!
+            C.Legend legend = PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts)).GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.Legend>()!;
             Assert.IsType<C.LegendPosition>(legend.ChildElements[0]);
             C.LegendEntry entry = Assert.IsType<C.LegendEntry>(legend.ChildElements[1]);
@@ -179,7 +179,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Radar update", snapshot.Title);
             Assert.Equal(new[] { 20D, 22D, 24D }, snapshot.Data.Series[0].Values);
             Assert.False(snapshot.Data.Series[1].ShowInLegend);
-            C.PlotArea plotArea = slide.SlidePart.ChartParts.Single().ChartSpace!
+            C.PlotArea plotArea = PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts))
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
             Assert.Equal(2, Assert.Single(plotArea.Elements<C.RadarChart>())
                 .Elements<C.RadarChartSeries>().Count());
@@ -210,7 +210,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeChartType.Line, snapshot.Data.Series[1].RenderKind);
             Assert.Equal(OfficeChartAxisGroup.Secondary, snapshot.Data.Series[1].AxisGroup);
             Assert.False(snapshot.Data.Series[1].ShowInLegend);
-            C.PlotArea plotArea = slide.SlidePart.ChartParts.Single().ChartSpace!
+            C.PlotArea plotArea = PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts))
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
             Assert.Single(plotArea.Elements<C.BarChart>());
             Assert.Single(plotArea.Elements<C.LineChart>());
@@ -236,7 +236,7 @@ namespace OfficeIMO.Tests {
 
             chart.UpdateData(updated);
 
-            C.PlotArea plotArea = slide.SlidePart.ChartParts.Single().ChartSpace!
+            C.PlotArea plotArea = PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts))
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
             C.CategoryAxis categoryAxis = Assert.Single(plotArea.Elements<C.CategoryAxis>());
             C.ValueAxis valueAxis = Assert.Single(plotArea.Elements<C.ValueAxis>());
@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests {
 
             chart.UpdateData(updated);
 
-            C.Chart nativeChart = slide.SlidePart.ChartParts.Single().ChartSpace!
+            C.Chart nativeChart = PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts))
                 .GetFirstChild<C.Chart>()!;
             Assert.Null(nativeChart.GetFirstChild<C.Legend>());
             Assert.Empty(presentation.ValidateDocument());
@@ -287,7 +287,7 @@ namespace OfficeIMO.Tests {
 
             chart.UpdateData(updated);
 
-            C.LineChart lineChart = Assert.Single(slide.SlidePart.ChartParts.Single().ChartSpace!
+            C.LineChart lineChart = Assert.Single(PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts))
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!.Elements<C.LineChart>());
             Assert.True(lineChart.GetFirstChild<C.DataLabels>()!
                 .GetFirstChild<C.ShowValue>()!.Val!.Value);
@@ -317,7 +317,7 @@ namespace OfficeIMO.Tests {
 
             chart.UpdateData(updated);
 
-            C.PlotArea plotArea = slide.SlidePart.ChartParts.Single().ChartSpace!
+            C.PlotArea plotArea = PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts))
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
             Assert.Equal(C.BarDirectionValues.Bar,
                 Assert.Single(plotArea.Elements<C.BarChart>()).BarDirection!.Val!.Value);
@@ -342,23 +342,23 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.Line, initial)
                 .SetCategoryAxisTitle("Month");
-            ChartPart chartPart = slide.SlidePart.ChartParts.Single();
-            C.PlotArea plotArea = chartPart.ChartSpace!.GetFirstChild<C.Chart>()!
-                .GetFirstChild<C.PlotArea>()!;
-            C.DateAxis importedDateAxis = ReplaceWithDateAxis(plotArea,
-                Assert.Single(plotArea.Elements<C.CategoryAxis>()));
-            importedDateAxis.NumberingFormat = new C.NumberingFormat {
-                FormatCode = "mmm-yy",
-                SourceLinked = false
-            };
-            importedDateAxis.AddChild(new C.BaseTimeUnit { Val = C.TimeUnitValues.Days }, true);
-            importedDateAxis.AddChild(new C.MajorUnit { Val = 2D }, true);
-            importedDateAxis.AddChild(new C.MajorTimeUnit { Val = C.TimeUnitValues.Months }, true);
-            chartPart.ChartSpace.Save();
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.PlotArea plotArea = space.GetFirstChild<C.Chart>()!
+                    .GetFirstChild<C.PlotArea>()!;
+                C.DateAxis importedDateAxis = ReplaceWithDateAxis(plotArea,
+                    Assert.Single(plotArea.Elements<C.CategoryAxis>()));
+                importedDateAxis.NumberingFormat = new C.NumberingFormat {
+                    FormatCode = "mmm-yy",
+                    SourceLinked = false
+                };
+                importedDateAxis.AddChild(new C.BaseTimeUnit { Val = C.TimeUnitValues.Days }, true);
+                importedDateAxis.AddChild(new C.MajorUnit { Val = 2D }, true);
+                importedDateAxis.AddChild(new C.MajorTimeUnit { Val = C.TimeUnitValues.Months }, true);
+            });
 
             chart.UpdateData(updated);
 
-            plotArea = chartPart.ChartSpace!.GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
+            C.PlotArea plotArea = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
             Assert.Empty(plotArea.Elements<C.CategoryAxis>());
             C.DateAxis dateAxis = Assert.Single(plotArea.Elements<C.DateAxis>());
             Assert.Equal("Month", string.Concat(dateAxis.Descendants<A.Text>().Select(text => text.Text)));
@@ -384,18 +384,19 @@ namespace OfficeIMO.Tests {
                 new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.Scatter, initial);
-            ChartPart chartPart = slide.SlidePart.ChartParts.Single();
-            C.PlotArea plotArea = chartPart.ChartSpace!.GetFirstChild<C.Chart>()!
-                .GetFirstChild<C.PlotArea>()!;
-            C.ScatterChart firstLayer = Assert.Single(plotArea.Elements<C.ScatterChart>());
-            var secondLayer = (C.ScatterChart)firstLayer.CloneNode(true);
-            firstLayer.Elements<C.ScatterChartSeries>().Last().Remove();
-            secondLayer.Elements<C.ScatterChartSeries>().First().Remove();
-            plotArea.InsertAfter(secondLayer, firstLayer);
-            chartPart.ChartSpace.Save();
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.PlotArea plotArea = space.GetFirstChild<C.Chart>()!
+                    .GetFirstChild<C.PlotArea>()!;
+                C.ScatterChart firstLayer = Assert.Single(plotArea.Elements<C.ScatterChart>());
+                var secondLayer = (C.ScatterChart)firstLayer.CloneNode(true);
+                firstLayer.Elements<C.ScatterChartSeries>().Last().Remove();
+                secondLayer.Elements<C.ScatterChartSeries>().First().Remove();
+                plotArea.InsertAfter(secondLayer, firstLayer);
+            });
 
             chart.UpdateData(updated);
 
+            var plotArea = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<C.Chart>()!.PlotArea!;
             C.ScatterChart[] layers = plotArea.Elements<C.ScatterChart>().ToArray();
             Assert.Equal(2, layers.Length);
             Assert.Equal(0U, Assert.Single(layers[0].Elements<C.ScatterChartSeries>()).Index!.Val!.Value);
@@ -415,15 +416,16 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered,
                 CreateData(OfficeChartType.ColumnClustered));
-            C.PlotArea plotArea = slide.SlidePart.ChartParts.Single().ChartSpace!
-                .GetFirstChild<C.Chart>()!.GetFirstChild<C.PlotArea>()!;
-            plotArea.ReplaceChild(new C.BubbleChart(), Assert.Single(plotArea.Elements<C.BarChart>()));
-            string originalPlotArea = plotArea.OuterXml;
+            PowerPointPackageFixture.EditChartSpace(chart, space => {
+                C.PlotArea plotArea = space.GetFirstChild<C.Chart>()!.PlotArea!;
+                plotArea.ReplaceChild(new C.BubbleChart(), Assert.Single(plotArea.Elements<C.BarChart>()));
+            });
+            string originalPlotArea = PowerPointPackageFixture.ReadChartSpace(chart).OuterXml;
 
             Assert.Throws<NotSupportedException>(() => chart.UpdateData(
                 CreateData(OfficeChartType.ColumnClustered)));
 
-            Assert.Equal(originalPlotArea, plotArea.OuterXml);
+            Assert.Equal(originalPlotArea, PowerPointPackageFixture.ReadChartSpace(chart).OuterXml);
         }
 
         [Fact]
@@ -440,22 +442,22 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(output)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     slide.AddChart(OfficeChartType.ColumnClustered, data);
-                    ChartPart chartPart = slide.SlidePart.ChartParts.Single();
-                    C.PlotArea plotArea = chartPart.ChartSpace!.GetFirstChild<C.Chart>()!
-                        .GetFirstChild<C.PlotArea>()!;
-                    foreach (C.BarChart barChart in plotArea.Elements<C.BarChart>()) {
-                        barChart.BarDirection!.Val = C.BarDirectionValues.Bar;
-                    }
-                    C.BarChart secondaryChart = plotArea.Elements<C.BarChart>().Last();
-                    uint[] secondaryAxisIds = secondaryChart.Elements<C.AxisId>()
-                        .Select(axis => axis.Val!.Value).ToArray();
-                    plotArea.Elements<C.CategoryAxis>().Single(axis =>
-                        axis.AxisId?.Val?.Value == secondaryAxisIds[0]).AxisPosition!.Val =
-                        C.AxisPositionValues.Right;
-                    plotArea.Elements<C.ValueAxis>().Single(axis =>
-                        axis.AxisId?.Val?.Value == secondaryAxisIds[1]).AxisPosition!.Val =
-                        C.AxisPositionValues.Top;
-                    chartPart.ChartSpace.Save();
+                    PowerPointPackageFixture.EditChartSpace(Assert.Single(slide.Charts), space => {
+                        C.PlotArea plotArea = space.GetFirstChild<C.Chart>()!
+                            .GetFirstChild<C.PlotArea>()!;
+                        foreach (C.BarChart barChart in plotArea.Elements<C.BarChart>()) {
+                            barChart.BarDirection!.Val = C.BarDirectionValues.Bar;
+                        }
+                        C.BarChart secondaryChart = plotArea.Elements<C.BarChart>().Last();
+                        uint[] secondaryAxisIds = secondaryChart.Elements<C.AxisId>()
+                            .Select(axis => axis.Val!.Value).ToArray();
+                        plotArea.Elements<C.CategoryAxis>().Single(axis =>
+                            axis.AxisId?.Val?.Value == secondaryAxisIds[0]).AxisPosition!.Val =
+                            C.AxisPositionValues.Right;
+                        plotArea.Elements<C.ValueAxis>().Single(axis =>
+                            axis.AxisId?.Val?.Value == secondaryAxisIds[1]).AxisPosition!.Val =
+                            C.AxisPositionValues.Top;
+                    });
                     presentation.Save();
                 }
 

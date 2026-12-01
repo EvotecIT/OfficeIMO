@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using Xunit;
@@ -134,27 +136,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(22, 163, 74), image!.GetPixel(99, 38));
         }
 
-        private static void AddImageExportTableStyle(PowerPointSlide slide, string styleId) {
-            PresentationPart? presentationPart = slide.SlidePart
-                .GetParentParts()
-                .OfType<PresentationPart>()
-                .FirstOrDefault();
-            Assert.NotNull(presentationPart);
-            PowerPointUtils.CreateTableStylesPart(presentationPart!);
-            A.TableStyleList styleList = presentationPart!.TableStylesPart!.TableStyleList!;
-            styleList.RemoveAllChildren<A.TableStyleEntry>();
-            styleList.Append(CreateImageExportTableStyle(styleId));
-        }
+        private static void AddImageExportTableStyle(PowerPointSlide slide, string styleId) =>
+            ReplaceImageExportTableStyle(slide, CreateImageExportTableStyle(styleId).OuterXml);
 
         private static void AddImageExportMergedBorderTableStyle(PowerPointSlide slide, string styleId) {
-            PresentationPart? presentationPart = slide.SlidePart
-                .GetParentParts()
-                .OfType<PresentationPart>()
-                .FirstOrDefault();
-            Assert.NotNull(presentationPart);
-            PowerPointUtils.CreateTableStylesPart(presentationPart!);
-            A.TableStyleList styleList = presentationPart!.TableStylesPart!.TableStyleList!;
-            styleList.RemoveAllChildren<A.TableStyleEntry>();
             string xml =
                 $@"<a:tblStyle xmlns:a=""http://schemas.openxmlformats.org/drawingml/2006/main"" styleId=""{styleId}"" styleName=""Image Export Merged Border Style"">
   <a:wholeTbl>
@@ -170,7 +155,17 @@ namespace OfficeIMO.Tests {
     </a:tcStyle>
   </a:wholeTbl>
 </a:tblStyle>";
-            styleList.Append(new A.TableStyleEntry(xml));
+            ReplaceImageExportTableStyle(slide, xml);
+        }
+
+        private static void ReplaceImageExportTableStyle(PowerPointSlide slide, string xml) {
+            var part = slide.OwnerDocument!.EnsureTableStylesPart();
+            OfficeXmlNode list = part.Root;
+            byte[] markup = Encoding.UTF8.GetBytes(xml);
+            OfficeXmlTree style = OfficeXmlTree.Parse(markup, markup.Length, list.Tree!.Namespaces);
+            list.RemoveChildren(OfficeXmlNamespaces.DrawingML, "tblStyle");
+            list.Append(new OfficeXmlNode(style, style.Root));
+            part.MarkEdited();
         }
 
         private static A.TableStyleEntry CreateImageExportTableStyle(string styleId) {

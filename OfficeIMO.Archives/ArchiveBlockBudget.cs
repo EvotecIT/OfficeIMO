@@ -5,9 +5,13 @@ internal sealed class ArchiveBlockBudget {
     private readonly ArchiveLimits _limits;
     private readonly long _previousWork;
     private readonly bool _expansionReserved;
+    private long _sevenZipKeyRounds, _sevenZipKeyBytes;
+    private int _sevenZipKeys;
+    private Dictionary<(int Power, string Salt), byte[]>? _sevenZipKeyCache;
     internal long Work { get; private set; }
     internal long Expanded { get; private set; }
     internal long MaximumWindow => _limits.Window;
+    internal string? SevenZipPassword => _limits.SevenZipPassword;
 
     internal ArchiveBlockBudget(ArchiveLimits limits, long previousWork = 0, bool expansionReserved = false) {
         _limits = limits;
@@ -27,5 +31,31 @@ internal sealed class ArchiveBlockBudget {
             _limits.Operation.Decode(sharedExpanded, work);
         Work = next;
         Expanded = nextExpanded;
+    }
+
+    internal void ChargeSevenZipKey(int rounds, long bytes) {
+        const long maximumRounds = 1 << 22, maximumBytes = 128L * 1024 * 1024;
+        const int maximumKeys = 64;
+        ArchiveLimits.Check(_sevenZipKeys + 1, maximumKeys, "MaxSevenZipAesKeyDerivations");
+        long nextRounds = _sevenZipKeyRounds, nextBytes = _sevenZipKeyBytes;
+        ArchiveLimits.Add(ref nextRounds, rounds, maximumRounds, "MaxSevenZipAesKdfRounds");
+        ArchiveLimits.Add(ref nextBytes, bytes, maximumBytes, "MaxSevenZipAesKdfBytes");
+        Charge(0, rounds + bytes);
+        _sevenZipKeyRounds = nextRounds;
+        _sevenZipKeyBytes = nextBytes;
+        _sevenZipKeys++;
+    }
+
+    internal byte[]? FindSevenZipKey((int Power, string Salt) key) =>
+        _sevenZipKeyCache != null && _sevenZipKeyCache.TryGetValue(key, out byte[]? value) ? value : null;
+
+    internal void RememberSevenZipKey((int Power, string Salt) key, byte[] value) =>
+        (_sevenZipKeyCache ??= new()).Add(key, value);
+
+    internal void ClearSevenZipKeys() {
+        if (_sevenZipKeyCache == null) return;
+        foreach (byte[] key in _sevenZipKeyCache.Values) Array.Clear(key, 0, key.Length);
+        _sevenZipKeyCache.Clear();
+        _sevenZipKeyCache = null;
     }
 }

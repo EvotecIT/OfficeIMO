@@ -1983,8 +1983,8 @@
       "synopsis": "Exports a live notebook or a selected saved structured output, returning the conversion report.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/ExportOfficeNotebookCommand.cs",
-      "sourceLine": 32,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/ExportOfficeNotebookCommand.cs#L32"
+      "sourceLine": 46,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/ExportOfficeNotebookCommand.cs#L46"
     },
     {
       "name": "Export-OfficePdfLayoutOverlay",
@@ -2118,8 +2118,8 @@
       "synopsis": "Lists archive members or runs the available integrity checks on their payloads.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L17"
+      "sourceLine": 19,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L19"
     },
     {
       "name": "Get-OfficeConfluenceAttachment",
@@ -2909,8 +2909,8 @@
       "synopsis": "Runs selected PowerShell notebook cells in one persistent session and records their outputs.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/InvokeOfficeNotebookCommand.cs",
-      "sourceLine": 41,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/InvokeOfficeNotebookCommand.cs#L41"
+      "sourceLine": 44,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/InvokeOfficeNotebookCommand.cs#L44"
     },
     {
       "name": "Invoke-OfficeProjectSchedule",
@@ -3901,8 +3901,8 @@
       "synopsis": "Opens a Jupyter notebook or imports a saved notebook source into the editable model.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/OpenOfficeNotebookCommand.cs",
-      "sourceLine": 21,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/OpenOfficeNotebookCommand.cs#L21"
+      "sourceLine": 23,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/OpenOfficeNotebookCommand.cs#L23"
     },
     {
       "name": "Open-OfficeOneNote",
@@ -4270,8 +4270,8 @@
       "synopsis": "Atomically saves a live notebook as .ipynb and leaves it open for further editing.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/SaveOfficeNotebookCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/SaveOfficeNotebookCommand.cs#L14"
+      "sourceLine": 17,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/SaveOfficeNotebookCommand.cs#L17"
     },
     {
       "name": "Save-OfficeOpenDocument",
@@ -4663,8 +4663,8 @@
       "synopsis": "Updates cell text or a saved code-cell execution count without running code.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs#L14"
+      "sourceLine": 13,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs#L13"
     },
     {
       "name": "Set-OfficeOpenDocumentCell",
@@ -5078,8 +5078,8 @@
       "synopsis": "Tests whether TOML files or text load, without changing them.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Toml/TestOfficeTomlCommand.cs",
-      "sourceLine": 21,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Toml/TestOfficeTomlCommand.cs#L21"
+      "sourceLine": 27,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Toml/TestOfficeTomlCommand.cs#L27"
     },
     {
       "name": "Test-OfficeYaml",
@@ -5087,8 +5087,8 @@
       "synopsis": "Tests whether YAML files or text load, without changing them.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Yaml/TestOfficeYamlCommand.cs",
-      "sourceLine": 21,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/TestOfficeYamlCommand.cs#L21"
+      "sourceLine": 27,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/TestOfficeYamlCommand.cs#L27"
     },
     {
       "name": "Unprotect-OfficeDocument",
@@ -5159,8 +5159,8 @@
       "synopsis": "Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live TOML document.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Toml/UpdateOfficeTomlCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Toml/UpdateOfficeTomlCommand.cs#L28"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Toml/UpdateOfficeTomlCommand.cs#L30"
     },
     {
       "name": "Update-OfficeWordField",
@@ -5195,8 +5195,8 @@
       "synopsis": "Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live YAML document.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Yaml/UpdateOfficeYamlCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/UpdateOfficeYamlCommand.cs#L28"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/UpdateOfficeYamlCommand.cs#L30"
     }
   ]
 }

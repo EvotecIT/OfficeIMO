@@ -18,15 +18,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 : masterPart.IsSlideLayout ? "title master layout"
                 : "slide master";
             unsupportedReason = null;
-            EnsureShapeWrappersCanBind(presentation);
             PowerPointPartRef ownerPart = PowerPointPartRef.Package(presentation, masterPart.Name);
             OfficeXmlNode tree = ownerPart.Root.Path(Pml, "cSld", "spTree");
             if (tree.IsNone) return Array.Empty<PowerPointShape>();
             var shapes = new List<PowerPointShape>(tree.Children().Count);
             foreach (OfficeXmlNode element in tree.Children()) {
                 if (IsGroupProperties(element)) continue;
-                PowerPointShape? shape = WrapShapeForWrite(presentation,
-                    ownerPart, element);
+                PowerPointShape? shape = WrapShapeForWrite(ownerPart, element);
                 if (shape == null) {
                     unsupportedReason ??=
                         $"The {ownerName} contains '{element.LocalName}' content that is not yet encoded by the native binary writer.";

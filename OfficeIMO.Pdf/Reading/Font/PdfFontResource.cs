@@ -36,7 +36,9 @@ internal sealed partial class PdfFontResource {
         PredefinedCMap?.Value.HasCompleteCodes(bytes, offset, count) ?? (count & 1) == 0;
     public IReadOnlyDictionary<int, string>? Differences { get; }
     private readonly byte[]? _embeddedTrueTypeFont;
-    public byte[]? EmbeddedTrueTypeFont => _embeddedTrueTypeFont ?? RetainedDrawingResource?._embeddedTrueTypeFont;
+    public byte[]? EmbeddedTrueTypeFont => ResolvedOnRead is PdfFontResource resolved ? resolved.EmbeddedTrueTypeFont : RawEmbeddedTrueTypeFont;
+    /// <summary>The embedded program known so far, without building a drawing program that resolves on read.</summary>
+    internal byte[]? RawEmbeddedTrueTypeFont => _embeddedTrueTypeFont ?? RetainedDrawingResource?._embeddedTrueTypeFont;
     // The family identity hashes the embedded program. A font that receives a drawing program is replaced by a
     // copy with its own identity, so each resource hashes its program only when the family is first read.
     private static readonly string DrawingFontFamilyNotCreated = new string('?', 1);
@@ -52,7 +54,9 @@ internal sealed partial class PdfFontResource {
             return family;
         }
     }
-    public string? DrawingFontFamily => OwnDrawingFontFamily ?? RetainedDrawingResource?.OwnDrawingFontFamily;
+    public string? DrawingFontFamily => ResolvedOnRead is PdfFontResource resolved
+        ? resolved.DrawingFontFamily
+        : OwnDrawingFontFamily ?? RetainedDrawingResource?.OwnDrawingFontFamily;
     public int? FontWeight { get; }
     public int? FontDescriptorFlags { get; }
     internal bool IsSymbolicSubstitute { get; }
@@ -105,9 +109,11 @@ internal sealed partial class PdfFontResource {
         CidWidths = new CidWidthSlot();
     }
 
+    // Copies read the source's fields as they are, so naming an alias or deferring drawing work never builds
+    // a drawing program or hashes a family that resolves on read.
     private PdfFontResource(string resourceName, PdfFontResource source, PdfDrawingFontProgram? drawingProgram = null) {
         byte[]? embeddedTrueTypeFont = drawingProgram?.Program;
-        _drawingProgram = drawingProgram ?? source.DrawingProgram;
+        _drawingProgram = drawingProgram ?? source.RawDrawingProgram;
         _deferredDrawing = drawingProgram == null ? source._deferredDrawing : null;
         _builtinEncoding = source._builtinEncoding;
         ResourceName = resourceName;
@@ -123,9 +129,17 @@ internal sealed partial class PdfFontResource {
         CidTextFallback = source.CidTextFallback;
         HasIdentityToUnicode = source.HasIdentityToUnicode;
         Differences = source.Differences;
-        _embeddedTrueTypeFont = embeddedTrueTypeFont ?? source.EmbeddedTrueTypeFont;
+        _embeddedTrueTypeFont = embeddedTrueTypeFont ?? source.RawEmbeddedTrueTypeFont;
         if (embeddedTrueTypeFont == null) {
-            _drawingFontFamily = source.DrawingFontFamily;
+            string? sourceFamily = Volatile.Read(ref source._drawingFontFamily);
+            if (ReferenceEquals(sourceFamily, DrawingFontFamilyNotCreated)) {
+                // The same inputs produce the same family, so the copy hashes them only if it is read.
+                _drawingFontFamily = DrawingFontFamilyNotCreated;
+                _drawingFontFamilyProgramData = source._drawingFontFamilyProgramData;
+                _drawingFontFamilyProgram = source._drawingFontFamilyProgram;
+            } else {
+                _drawingFontFamily = sourceFamily ?? source.RetainedDrawingResource?.OwnDrawingFontFamily;
+            }
         } else {
             _drawingFontFamily = DrawingFontFamilyNotCreated;
             _drawingFontFamilyProgramData = embeddedTrueTypeFont;
@@ -156,7 +170,9 @@ internal sealed partial class PdfFontResource {
 
     /// <summary>Synthesized drawing program and mappings when the embedded program needed a Unicode cmap.</summary>
     private readonly PdfDrawingFontProgram? _drawingProgram;
-    internal PdfDrawingFontProgram? DrawingProgram => _drawingProgram ?? RetainedDrawingResource?._drawingProgram;
+    internal PdfDrawingFontProgram? DrawingProgram => ResolvedOnRead is PdfFontResource resolved ? resolved.DrawingProgram : RawDrawingProgram;
+    /// <summary>The drawing program known so far, without building one that resolves on read.</summary>
+    internal PdfDrawingFontProgram? RawDrawingProgram => _drawingProgram ?? RetainedDrawingResource?._drawingProgram;
 
     /// <summary>Returns this resource with a drawing-ready embedded TrueType program.</summary>
     internal PdfFontResource WithDrawingProgram(PdfDrawingFontProgram drawingProgram) =>

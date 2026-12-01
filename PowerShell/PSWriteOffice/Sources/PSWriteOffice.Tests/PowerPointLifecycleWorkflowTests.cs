@@ -95,7 +95,7 @@ public sealed class PowerPointLifecycleWorkflowTests : IDisposable {
             shell.Commands.Clear();
             Assert.Empty(shell.AddCommand("Close-OfficePowerPoint").AddParameter("Document", document).Invoke());
             Assert.False(shell.HadErrors, Errors(shell));
-            Assert.Throws<ObjectDisposedException>(() => document.OpenXmlDocument);
+            Assert.Throws<ObjectDisposedException>(() => document.Slides);
 
             shell.Commands.Clear();
             using var opened = Assert.IsType<PowerPointDocument>(Assert.Single(shell.AddCommand("Open-OfficePowerPoint")

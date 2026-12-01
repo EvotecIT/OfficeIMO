@@ -22,6 +22,9 @@
     <ProjectReference Include="..\OfficeIMO.Opml\OfficeIMO.Opml.csproj"/>
   </ItemGroup>
   <ItemGroup>
+    <None Update="Fixtures/ArgoticSubscriptions.opml" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="System.Text"/>
     <Using Include="System.Xml.Linq"/>
     <Using Include="OfficeIMO.Opml"/>

@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
@@ -22,7 +25,7 @@ namespace OfficeIMO.Tests {
                 AddCustomShow(source, 42, "Executive path", third, first);
                 PowerPointAutoShape actionShape = actionSlide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                GetDrawingProperties(actionShape).Append(new A.HyperlinkOnClick {
+                AppendDrawingAction(actionShape, new A.HyperlinkOnClick {
                     Id = string.Empty,
                     Action = "ppaction://customshow?id=42&return=true",
                     HighlightClick = true,
@@ -68,15 +71,12 @@ namespace OfficeIMO.Tests {
 
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
-            P.CustomShow projectedShow = Assert.Single(projected.OpenXmlDocument
-                .PresentationPart!.Presentation!.CustomShowList!
-                .Elements<P.CustomShow>());
-            Assert.Equal("Executive path", projectedShow.Name?.Value);
-            AssertCustomShowSlides(projected, projectedShow,
-                projected.Slides[2], projected.Slides[0]);
-            A.HyperlinkOnClick projectedAction = projected.Slides[1].SlidePart
-                .Slide!.Descendants<A.HyperlinkOnClick>().Single();
-            Assert.Equal("ppaction://customshow?id=" + projectedShow.Id!.Value
+            PowerPointCustomShow projectedShow = Assert.Single(projected.CustomShows);
+            Assert.Equal("Executive path", projectedShow.Name);
+            Assert.Equal(new[] { projected.Slides[2], projected.Slides[0] }, projectedShow.Slides);
+            A.HyperlinkOnClick projectedAction = PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[1])
+                .Descendants<A.HyperlinkOnClick>().Single();
+            Assert.Equal("ppaction://customshow?id=" + projectedShow.Id
                 + "&return=true", projectedAction.Action?.Value);
             Assert.True(projectedAction.HighlightClick?.Value);
             Assert.True(projectedAction.EndSound?.Value);
@@ -99,11 +99,10 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 AddCustomShow(imported, 99, "Short path", imported.Slides[1]);
-                GetDrawingProperties(Assert.Single(imported.Slides[0].Shapes))
-                    .Append(new A.HyperlinkOnClick {
-                        Id = string.Empty,
-                        Action = "ppaction://customshow?id=99"
-                    });
+                AppendDrawingAction(Assert.Single(imported.Slides[0].Shapes), new A.HyperlinkOnClick {
+                    Id = string.Empty,
+                    Action = "ppaction://customshow?id=99"
+                });
                 LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
@@ -122,30 +121,19 @@ namespace OfficeIMO.Tests {
             byte[] editedBytes;
             using (var input = new MemoryStream(addedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                P.CustomShow show = imported.OpenXmlDocument.PresentationPart!
-                    .Presentation!.CustomShowList!.Elements<P.CustomShow>().Single();
-                show.Name = "Full path";
-                show.SlideList!.RemoveAllChildren<P.SlideListEntry>();
-                PresentationPart presentationPart = imported.OpenXmlDocument
-                    .PresentationPart;
-                show.SlideList.Append(
-                    new P.SlideListEntry {
-                        Id = presentationPart.GetIdOfPart(
-                            imported.Slides[0].SlidePart)
-                    },
-                    new P.SlideListEntry {
-                        Id = presentationPart.GetIdOfPart(
-                            imported.Slides[1].SlidePart)
-                    });
-                A.HyperlinkOnClick action = imported.Slides[0].SlidePart.Slide!
-                    .Descendants<A.HyperlinkOnClick>().Single();
-                action.Action = "ppaction://customshow?id=" + show.Id!.Value
-                    + "&return=true";
-                Assert.Equal(string.Empty, action.Id?.Value);
-                Assert.True(string.IsNullOrEmpty(action.Tooltip?.Value));
-                Assert.Single(imported.OpenXmlDocument.PresentationPart!
-                    .Presentation!.CustomShowList!.Elements<P.CustomShow>(),
-                    candidate => candidate.Id?.Value == show.Id.Value);
+                PowerPointCustomShow show = Assert.Single(imported.CustomShows);
+                imported.RenameCustomShow(show, "Full path");
+                imported.SetCustomShowSlides(show, imported.Slides);
+                PowerPointSlide slide = imported.Slides[0];
+                var action = GetDrawingProperties(Assert.Single(slide.Shapes)).Child(OfficeXmlNamespaces.DrawingML, "hlinkClick");
+                action.SetAttribute("action", "ppaction://customshow?id=" + show.Id + "&return=true");
+                slide.PartRef.MarkEdited();
+                Assert.Equal(string.Empty, action.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+                Assert.True(string.IsNullOrEmpty(action.Attribute("tooltip")));
+                PowerPointPackageFixture.Inspect(imported, savedPackage =>
+                    Assert.Single(savedPackage.PresentationPart!
+                        .Presentation!.CustomShowList!.Elements<P.CustomShow>(),
+                        candidate => candidate.Id?.Value == show.Id));
                 LegacyPptWritePreflightReport report = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
@@ -168,10 +156,9 @@ namespace OfficeIMO.Tests {
             byte[] removedBytes;
             using (var input = new MemoryStream(editedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                imported.OpenXmlDocument.PresentationPart!.Presentation!
-                    .CustomShowList = null;
-                GetDrawingProperties(Assert.Single(imported.Slides[0].Shapes))
-                    .RemoveAllChildren<A.HyperlinkOnClick>();
+                imported.PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "custShowLst").Remove();
+                imported.PresentationPartRef.MarkEdited();
+                RemoveDrawingAction(Assert.Single(imported.Slides[0].Shapes));
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -191,14 +178,13 @@ namespace OfficeIMO.Tests {
             AddCustomShow(source, 1, "Duplicate", slide);
             P.CustomShow duplicate = new(new P.SlideList(
                 new P.SlideListEntry {
-                    Id = source.OpenXmlDocument.PresentationPart!
-                        .GetIdOfPart(slide.SlidePart)
+                    Id = SlideRelationship(source, slide)
                 })) {
                 Id = 2,
                 Name = "Duplicate"
             };
-            source.OpenXmlDocument.PresentationPart!.Presentation!
-                .CustomShowList!.Append(duplicate);
+            Assert.Single(source.CustomShows).Node.Parent.Append(PowerPointPackageFixture.ReadNode(duplicate));
+            source.PresentationPartRef.MarkEdited();
 
             LegacyPptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
@@ -214,13 +200,11 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = source.AddSlide(
                 PowerPointSlideLayoutType.Blank);
             AddCustomShow(source, 1, "Duplicated list", slide);
-            P.CustomShow show = source.OpenXmlDocument.PresentationPart!
-                .Presentation!.CustomShowList!.Elements<P.CustomShow>()
-                .Single();
-            show.Append(new P.SlideList(new P.SlideListEntry {
-                Id = source.OpenXmlDocument.PresentationPart
-                    .GetIdOfPart(slide.SlidePart)
-            }));
+            PowerPointCustomShow show = Assert.Single(source.CustomShows);
+            show.Node.Append(PowerPointPackageFixture.ReadNode(new P.SlideList(new P.SlideListEntry {
+                Id = SlideRelationship(source, slide)
+            })));
+            source.PresentationPartRef.MarkEdited();
 
             LegacyPptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
@@ -246,12 +230,8 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 PowerPointSlide appended = imported.AddSlide(PowerPointSlideLayoutType.Blank);
                 appended.AddTextBox("Appended");
-                P.CustomShow show = imported.OpenXmlDocument.PresentationPart!
-                    .Presentation!.CustomShowList!.Elements<P.CustomShow>().Single();
-                show.SlideList!.Append(new P.SlideListEntry {
-                    Id = imported.OpenXmlDocument.PresentationPart
-                        .GetIdOfPart(appended.SlidePart)
-                });
+                PowerPointCustomShow show = Assert.Single(imported.CustomShows);
+                imported.SetCustomShowSlides(show, new[] { imported.Slides[0], appended });
                 LegacyPptWritePreflightReport report = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(report.CanWrite);
@@ -297,29 +277,16 @@ namespace OfficeIMO.Tests {
 
         private static void AddCustomShow(PowerPointDocument presentation,
             uint id, string name, params PowerPointSlide[] slides) {
-            PresentationPart presentationPart = presentation.OpenXmlDocument
-                .PresentationPart!;
+            PowerPointPartRef main = presentation.PresentationPartRef;
             var slideList = new P.SlideList(slides.Select(slide =>
-                new P.SlideListEntry {
-                    Id = presentationPart.GetIdOfPart(slide.SlidePart)
-                }));
+                new P.SlideListEntry { Id = SlideRelationship(presentation, slide) }));
             var show = new P.CustomShow(slideList) { Id = id, Name = name };
-            presentationPart.Presentation!.CustomShowList ??= new P.CustomShowList();
-            presentationPart.Presentation.CustomShowList.Append(show);
+            main.Root.GetOrAddChild(OfficeXmlNamespaces.PresentationML, "custShowLst", PPresentationView.Order)
+                .Append(PowerPointPackageFixture.ReadNode(show));
+            main.MarkEdited();
         }
 
-        private static void AssertCustomShowSlides(
-            PowerPointDocument presentation, P.CustomShow show,
-            params PowerPointSlide[] expected) {
-            PresentationPart presentationPart = presentation.OpenXmlDocument
-                .PresentationPart!;
-            SlidePart[] actual = show.SlideList!.Elements<P.SlideListEntry>()
-                .Select(entry => {
-                    Assert.True(presentationPart.TryGetPartById(entry.Id!.Value!,
-                        out OpenXmlPart? part));
-                    return Assert.IsType<SlidePart>(part);
-                }).ToArray();
-            Assert.Equal(expected.Select(slide => slide.SlidePart), actual);
-        }
+        private static string SlideRelationship(PowerPointDocument document, PowerPointSlide slide) =>
+            document.PresentationPartRef.RelationshipIdOf(slide.PartRef, PowerPointPartRef.SlideRelationshipType)!;
     }
 }

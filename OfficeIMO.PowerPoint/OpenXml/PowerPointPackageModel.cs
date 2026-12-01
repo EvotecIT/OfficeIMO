@@ -33,6 +33,8 @@ internal sealed class PowerPointPackageModel : IDisposable {
     private static readonly Lazy<byte[]> Theme = new(() => LoadResource("OfficeIMO.PowerPoint.Resources.theme1.xml"));
     private static readonly Lazy<byte[]> TableStyles = new(() => LoadResource("OfficeIMO.PowerPoint.Resources.tableStyles.xml"));
 
+    internal static byte[] DefaultThemeBytes => Theme.Value;
+
     private readonly OfficeOpcEditablePackage _package;
     private readonly string _presentationPart;
     private readonly OfficeXmlTree _presentation;

@@ -2,7 +2,9 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using System.Buffers;
 using System.Text;
 using System.Xml;
@@ -14,7 +16,7 @@ using P = DocumentFormat.OpenXml.Presentation;
 namespace OfficeIMO.Tests {
     public sealed class PowerPointMutationLifecycleTests {
         [Fact]
-        public void RemovingShapeKeepsSharedLinkAndDetachedTextThroughLateSdkBinding() {
+        public void RemovingShapeKeepsSharedLinkAndDetachedTextAfterSaving() {
             using var source = PowerPointDocument.Create();
             PowerPointSlide initial = source.AddSlide();
             string expected = new('Q', 32781);
@@ -36,8 +38,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Same(retained, Assert.Single(slide.Shapes));
             Assert.Equal(target, retained.Hyperlink);
-            Assert.False(document.IsSdkLoaded);
-            _ = document.OpenXmlDocument;
+            _ = document.ToBytes();
             var borrowed = new List<byte[]>();
             try {
                 // Reuse cleared buffers from the bucket that held the loaded slide's XML.
@@ -58,7 +59,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void RemovingTableShapeKeepsAnAlreadyHeldCellThroughLateSdkBinding() {
+        public void RemovingTableShapeKeepsAnAlreadyHeldCellAfterSaving() {
             using var presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTable table = slide.AddTable(1, 1);
@@ -66,14 +67,13 @@ namespace OfficeIMO.Tests {
             cell.Text = "Detached cell";
 
             slide.RemoveShape(table);
-            Assert.False(presentation.IsSdkLoaded);
-            _ = presentation.OpenXmlDocument;
+            _ = presentation.ToBytes();
             Assert.Equal("Detached cell", cell.Text);
             Assert.Empty(slide.Shapes);
         }
 
         [Fact]
-        public void RemovedLinkedOleShapeKeepsItsSdkMetadata() {
+        public void RemovedLinkedOleShapeKeepsItsMetadata() {
             using var source = PowerPointDocument.Create();
             source.AddSlide().AddLinkedOleObject(new Uri("https://example.test/ole.xlsx"), "Excel.Sheet.12");
             using var document = PowerPointDocument.Load(new MemoryStream(source.ToBytes()));
@@ -148,7 +148,6 @@ namespace OfficeIMO.Tests {
             restoredSlide.RemoveShape(restoredSlide.TextBoxes.First());
             Assert.Equal(retained.Id, Assert.Single(restoredSlide.ClassicAnimations).ShapeId);
             using var output = new MemoryStream(restored.ToBytes());
-            Assert.False(restored.IsSdkLoaded);
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(output);
             string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(part);
             Assert.Equal("https://example.test/extension-target",
@@ -156,43 +155,61 @@ namespace OfficeIMO.Tests {
                     .Single(edge => (string?)edge.Attribute("Id") == relationshipId).Attribute("Target")!.Value);
         }
 
-        [Fact]
-        public void RemovingOnlyCustomShowSlideRemovesShowAndActions() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RemovingOnlyCustomShowSlideRemovesShowAndActions(bool soundSharedWithRemovedSlide) {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide source = presentation.AddSlide();
             PowerPointAutoShape actionShape = source.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             PowerPointSlide target = presentation.AddSlide();
-            PresentationPart presentationPart = presentation
-                .OpenXmlDocument.PresentationPart!;
-            const uint customShowId = 17U;
-            presentationPart.Presentation!.CustomShowList =
-                new CustomShowList(new CustomShow(
-                    new SlideList(new SlideListEntry {
-                        Id = presentationPart.GetIdOfPart(target.SlidePart)
-                    })) {
-                    Id = customShowId,
-                    Name = "Removed show"
-                });
-            NonVisualDrawingProperties properties = ((Shape)actionShape.Element)
-                .NonVisualShapeProperties!.NonVisualDrawingProperties!;
-            using (var sound = new MemoryStream(CreateWave(),
-                       writable: false)) {
+            using (var sound = new MemoryStream(CreateWave(), writable: false)) {
                 actionShape.SetClickSound(sound, "Removed show sound");
             }
-            A.HyperlinkOnClick action = properties
-                .GetFirstChild<A.HyperlinkOnClick>()!;
-            action.Action = "PPAction://CustomShow?id=17&return=true";
+            if (soundSharedWithRemovedSlide) {
+                const string audioType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+                string audioPart = source.PartRef.RelatedPart(audioType).Name;
+                presentation.EditablePackage!.AddRelationship(target.PartRef.Name, audioType, audioPart, id: "rIdSharedSoundFixture");
+                presentation.InvalidatePackageRelationships();
+            }
+            PowerPointCustomShow show = presentation.AddCustomShow("Removed show", new[] { target });
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode action = actionShape.XmlElement.Child(p, "nvSpPr").Child(p, "cNvPr").Child(a, "hlinkClick");
+            action.SetAttribute("action", "PPAction://CustomShow?id=" + show.Id + "&return=true");
+            source.PartRef.MarkEdited();
 
             presentation.RemoveSlide(1);
 
-            Assert.Null(presentationPart.Presentation.CustomShowList);
-            Assert.Empty(source.SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>());
-            Assert.Empty(source.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            Assert.Empty(presentation.CustomShows);
+            using var package = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
+            SlidePart slidePart = Assert.Single(package.PresentationPart!.SlideParts);
+            Assert.Empty(slidePart.Slide!.Descendants<A.HyperlinkOnClick>());
+            Assert.Empty(slidePart.DataPartReferenceRelationships);
+            Assert.Empty(package.DataParts);
             Assert.Empty(presentation.ValidateDocument());
+        }
+
+        [Fact]
+        public void SlideRemovalPrunesAnInboundLinkSoundSharedWithTheRemovedSlide() {
+            using var presentation = PowerPointDocument.Create();
+            PowerPointSlide source = presentation.AddSlide();
+            PowerPointSlide target = presentation.AddSlide();
+            PowerPointTextBox linked = source.AddTextBox("Go to the removed slide");
+            linked.SetHyperlink(target);
+            using var sound = new MemoryStream(CreateWave(), writable: false);
+            linked.SetClickSound(sound, "Link sound");
+            const string type = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+            string audio = source.PartRef.RelatedPart(type).Name;
+            OfficeOpcEditablePackage package = presentation.EditablePackage!;
+            package.AddRelationship(target.PartRef.Name, type, audio, id: "rIdSharedSoundFixture");
+            presentation.InvalidatePackageRelationships();
+
+            presentation.RemoveSlide(1);
+
+            Assert.False(package.PartExists(audio));
+            Assert.Null(linked.GetClickSoundBytes());
         }
 
         [Fact]
@@ -211,18 +228,15 @@ namespace OfficeIMO.Tests {
             PowerPointSlide duplicate = presentation.DuplicateSlide(0);
 
             Assert.Equal(3, presentation.Slides.Count);
-            Assert.Equal(3, presentation.OpenXmlDocument.PresentationPart!
-                .SlideParts.Count());
-            A.HyperlinkOnClick duplicateLink = duplicate.SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>().Single();
-            Assert.True(duplicate.SlidePart.TryGetPartById(
-                duplicateLink.Id!.Value!, out OpenXmlPart? duplicateTarget));
-            Assert.Same(second.SlidePart, duplicateTarget);
-            A.HyperlinkOnClick secondLink = second.SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>().Single();
-            Assert.True(second.SlidePart.TryGetPartById(
-                secondLink.Id!.Value!, out OpenXmlPart? secondTarget));
-            Assert.Same(first.SlidePart, secondTarget);
+            using var package = PowerPointPackageFixture.Open(presentation);
+            Assert.Equal(3, package.PresentationPart!.SlideParts.Count());
+            SlidePart firstPart = PowerPointPackageFixture.FindSlidePart(package, first);
+            SlidePart secondPart = PowerPointPackageFixture.FindSlidePart(package, second);
+            SlidePart duplicatePart = PowerPointPackageFixture.FindSlidePart(package, duplicate);
+            A.HyperlinkOnClick duplicateLink = duplicatePart.Slide.Descendants<A.HyperlinkOnClick>().Single();
+            Assert.Same(secondPart, duplicatePart.GetPartById(duplicateLink.Id!.Value!));
+            A.HyperlinkOnClick secondLink = secondPart.Slide.Descendants<A.HyperlinkOnClick>().Single();
+            Assert.Same(firstPart, secondPart.GetPartById(secondLink.Id!.Value!));
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -256,16 +270,13 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(offset + 2, destination.Slides.Count);
             PowerPointSlide importedSecond = destination.Slides[offset + 1];
-            A.HyperlinkOnClick firstLink = importedFirst.SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>().Single();
-            A.HyperlinkOnClick secondLink = importedSecond.SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>().Single();
-            Assert.True(importedFirst.SlidePart.TryGetPartById(
-                firstLink.Id!.Value!, out OpenXmlPart? firstTarget));
-            Assert.Same(importedSecond.SlidePart, firstTarget);
-            Assert.True(importedSecond.SlidePart.TryGetPartById(
-                secondLink.Id!.Value!, out OpenXmlPart? secondTarget));
-            Assert.Same(importedFirst.SlidePart, secondTarget);
+            using var package = PowerPointPackageFixture.Open(destination);
+            SlidePart firstPart = PowerPointPackageFixture.FindSlidePart(package, importedFirst);
+            SlidePart secondPart = PowerPointPackageFixture.FindSlidePart(package, importedSecond);
+            A.HyperlinkOnClick firstLink = firstPart.Slide.Descendants<A.HyperlinkOnClick>().Single();
+            A.HyperlinkOnClick secondLink = secondPart.Slide.Descendants<A.HyperlinkOnClick>().Single();
+            Assert.Same(secondPart, firstPart.GetPartById(firstLink.Id!.Value!));
+            Assert.Same(firstPart, secondPart.GetPartById(secondLink.Id!.Value!));
             Assert.Empty(destination.ValidateDocument());
             using var reopened = PowerPointDocument.Load(new MemoryStream(destination.ToBytes()));
             Assert.Empty(reopened.ValidateDocument());
@@ -302,8 +313,10 @@ namespace OfficeIMO.Tests {
             Assert.Empty(exported.ValidateDocument());
         }
 
-        [Fact]
-        public void RemovingSlideCleansLayoutAndSoundedInboundLinks() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RemovingSlideCleansLayoutAndSoundedInboundLinks(bool opaqueActions) {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide source = presentation.AddSlide(
@@ -316,54 +329,155 @@ namespace OfficeIMO.Tests {
                        writable: false)) {
                 run.SetClickSound(sound, "Removed target sound");
             }
-            SlideLayoutPart layoutPart = source.SlidePart.SlideLayoutPart!;
             const string LayoutRelationshipId = "rIdSlideTarget";
-            layoutPart.AddPart(target.SlidePart, LayoutRelationshipId);
-            NonVisualDrawingProperties layoutProperties = layoutPart
-                .SlideLayout!.Descendants<NonVisualDrawingProperties>()
-                .First();
-            layoutProperties.Append(new A.HyperlinkOnClick {
-                Id = LayoutRelationshipId
+            string slideName = source.PartRef.Name;
+            string targetName = target.PartRef.Name;
+            string layoutName = string.Empty;
+            byte[] fixture = PowerPointPackageFixture.Edit(presentation, package => {
+                SlideLayoutPart layoutPart = PowerPointPackageFixture.FindSlidePart(package, source).SlideLayoutPart!;
+                SlidePart targetPart = PowerPointPackageFixture.FindSlidePart(package, target);
+                layoutName = layoutPart.Uri.OriginalString;
+                layoutPart.AddPart(targetPart, LayoutRelationshipId);
+                ShapeTree layoutShapes = layoutPart.SlideLayout!.CommonSlideData!.ShapeTree!;
+                NonVisualDrawingProperties layoutProperties = opaqueActions
+                    ? layoutShapes.Elements<Shape>().First().NonVisualShapeProperties!.NonVisualDrawingProperties!
+                    : layoutShapes.GetFirstChild<NonVisualGroupShapeProperties>()!.GetFirstChild<NonVisualDrawingProperties>()!;
+                layoutProperties.Append(new A.HyperlinkOnClick { Id = LayoutRelationshipId });
             });
+            if (opaqueActions) fixture = AddOpaqueInboundActions(fixture, layoutName);
 
-            presentation.RemoveSlide(1);
+            using var edited = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
+            edited.RemoveSlide(1);
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(edited.ToBytes(), writable: false));
+            Assert.False(package.PartExists(targetName));
+            Assert.DoesNotContain(package.PartNames, part => package.GetContentType(part)?.StartsWith("audio/", StringComparison.Ordinal) == true);
+            OfficeXmlTree slide = package.GetXml(slideName);
+            const int a = OfficeXmlNamespaces.DrawingML, p = OfficeXmlNamespaces.PresentationML;
+            const int r = OfficeXmlNamespaces.Relationships, mc = OfficeXmlNamespaces.MarkupCompatibility;
+            Assert.Empty(new OfficeXmlNode(slide, slide.Root).Descendants(a, "hlinkClick"));
+            OfficeXmlTree layout = package.GetXml(layoutName);
+            var root = new OfficeXmlNode(layout, layout.Root);
+            Assert.Empty(root.ContentDescendants(a, "hlinkClick"));
+            if (opaqueActions) {
+                OfficeXmlNode extension = root.Child(p, "extLst").Child(p, "ext");
+                Assert.Equal(LayoutRelationshipId, extension.Child(a, "hlinkClick").Attribute(r, "id"));
+                OfficeXmlNode choice = root.Child(p, "cSld").Child(p, "spTree").Child(mc, "AlternateContent").Child(mc, "Choice");
+                Assert.Equal(LayoutRelationshipId, Assert.Single(choice.Descendants(a, "hlinkClick")).Attribute(r, "id"));
+                Assert.Empty(choice.Parent.Child(mc, "Fallback").Descendants(a, "hlinkClick"));
+            }
+            OfficeXmlTree relationships = package.GetRelationships(layoutName);
+            Assert.DoesNotContain(new OfficeXmlNode(relationships, relationships.Root).Children(
+                OfficeXmlNamespaces.PackageRelationships, "Relationship").ToList(), edge => edge.Attribute("Id") == LayoutRelationshipId);
+            if (!opaqueActions) Assert.Empty(edited.ValidateDocument());
 
-            Assert.Empty(source.SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>());
-            Assert.Empty(layoutPart.SlideLayout
-                .Descendants<A.HyperlinkOnClick>());
-            Assert.DoesNotContain(layoutPart.Parts, pair =>
-                pair.RelationshipId == LayoutRelationshipId);
-            Assert.Empty(source.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
-            Assert.Empty(presentation.ValidateDocument());
+            static byte[] AddOpaqueInboundActions(byte[] bytes, string name) {
+                using var input = OfficeOpcEditablePackage.Open(new MemoryStream(bytes, writable: false));
+                OfficeXmlTree tree = input.GetXml(name);
+                var layoutRoot = new OfficeXmlNode(tree, tree.Root);
+                OfficeXmlNode shapeTree = layoutRoot.Child(p, "cSld").Child(p, "spTree");
+                OfficeXmlNode action = Assert.Single(shapeTree.Descendants(a, "hlinkClick"));
+                OfficeXmlNode shape = action.Parent.Parent.Parent;
+                OfficeXmlNode alternate = shapeTree.CreateElement(mc, "AlternateContent");
+                OfficeXmlNode choice = alternate.Append(alternate.CreateElement(mc, "Choice"));
+                choice.SetAttribute(OfficeXmlNamespaces.Xmlns, "future", "urn:fixture:unsupported");
+                choice.SetAttribute("Requires", "future");
+                choice.Append(shape.Clone());
+                alternate.Append(alternate.CreateElement(mc, "Fallback")).Append(shape.Clone());
+                shapeTree.InsertBefore(alternate, shape);
+                shape.Remove();
+                OfficeXmlNode extensions = layoutRoot.Child(p, "extLst");
+                if (extensions.IsNone) extensions = layoutRoot.Append(layoutRoot.CreateElement(p, "extLst"));
+                OfficeXmlNode extension = extensions.Append(extensions.CreateElement(p, "ext"));
+                extension.SetAttribute("uri", "urn:fixture:opaque-action");
+                extension.Append(action.Clone());
+                using var result = new MemoryStream();
+                input.Save(result);
+                return result.ToArray();
+            }
         }
 
         [Fact]
         public void DuplicatedNotesBacklinkTargetsDuplicateSlide() {
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create();
+            using var presentation = PowerPointDocument.Create();
             PowerPointSlide source = presentation.AddSlide();
             source.Notes.Text = "Duplicated notes";
-            source.SlidePart.NotesSlidePart!.AddPart(source.SlidePart);
-            NotesSlidePart sourceNotesPart = source.SlidePart.NotesSlidePart;
-            string backlinkId = sourceNotesPart.GetIdOfPart(
-                source.SlidePart);
-            sourceNotesPart.NotesSlide!
-                .Descendants<NonVisualDrawingProperties>().First()
-                .Name = backlinkId;
+            PowerPointPartRef sourceNotes = source.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int rel = OfficeXmlNamespaces.PackageRelationships;
+            string oldId = sourceNotes.RelationshipIdOf(source.PartRef, PowerPointPartRef.SlideRelationshipType)!;
+            OfficeXmlTree relationshipTree = presentation.EditablePackage!.GetRelationships(sourceNotes.Name);
+            var relationships = new OfficeXmlNode(relationshipTree, relationshipTree.Root);
+            OfficeXmlNode backlink = Assert.Single(relationships.Children(rel, "Relationship").ToList(),
+                edge => edge.Attribute("Id") == oldId);
+            const string backlinkId = "rIdCustomBacklink";
+            backlink.SetAttribute("Id", backlinkId);
+            sourceNotes.Root.Child(p, "cSld").Child(p, "spTree").Child(p, "nvGrpSpPr").Child(p, "cNvPr")
+                .SetAttribute("name", backlinkId);
+            sourceNotes.MarkEdited();
 
             PowerPointSlide duplicate = presentation.DuplicateSlide(0);
 
-            Assert.Same(source.SlidePart, source.SlidePart.NotesSlidePart!
-                .SlidePart);
-            Assert.Same(duplicate.SlidePart,
-                duplicate.SlidePart.NotesSlidePart!.SlidePart);
+            PowerPointPartRef duplicateNotes = duplicate.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+            Assert.Equal(backlinkId, sourceNotes.RelationshipIdOf(source.PartRef, PowerPointPartRef.SlideRelationshipType));
+            Assert.Equal(backlinkId, duplicateNotes.RelationshipIdOf(duplicate.PartRef, PowerPointPartRef.SlideRelationshipType));
             presentation.RemoveSlide(0);
-            Assert.Same(duplicate.SlidePart,
-                duplicate.SlidePart.NotesSlidePart!.SlidePart);
-            Assert.Equal("Duplicated notes", duplicate.Notes.Text);
-            Assert.Empty(presentation.ValidateDocument());
+
+            using var oracle = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
+            SlidePart slide = Assert.Single(oracle.PresentationPart!.SlideParts);
+            Assert.Same(slide, slide.NotesSlidePart!.SlidePart);
+            Assert.Contains("Duplicated notes", slide.NotesSlidePart.NotesSlide!.InnerText);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(oracle));
+        }
+
+        [Fact]
+        public void DuplicateSlideKeepsSharedSoundAndItsOwnComments() {
+            using var presentation = PowerPointDocument.Create();
+            PowerPointSlide original = presentation.AddSlide();
+            byte[] wave = CreateWave();
+            using (var sound = new MemoryStream(wave, writable: false)) {
+                original.SetTransitionSound(sound, "Review signal", loop: true);
+            }
+            var author = new PowerPointCommentAuthor("Reviewer", "R");
+            presentation.AddClassicComment(original, author, "Classic review");
+            presentation.AddModernComment(original, author, "Modern review");
+
+            PowerPointSlide duplicate = presentation.DuplicateSlide(0);
+            presentation.RemoveSlide(0);
+            byte[] saved = presentation.ToBytes();
+
+            Assert.Same(duplicate, Assert.Single(presentation.Slides));
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            PowerPointSlide copy = Assert.Single(reopened.Slides);
+            Assert.Equal(wave, copy.GetTransitionSoundBytes());
+            Assert.Equal("Review signal", copy.TransitionSoundName);
+            Assert.True(copy.TransitionSoundLoops);
+            Assert.Equal("Classic review", Assert.Single(reopened.GetClassicComments(copy)).Text);
+            Assert.Equal("Modern review", Assert.Single(reopened.GetModernComments(copy)).Text);
+        }
+
+        [Fact]
+        public void DuplicateSlideCopiesASharedChartWorkbookOnce() {
+            using var presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointChart first = slide.AddChart();
+            PowerPointChart second = slide.AddChart();
+            const string type = PowerPointChartPart.PackageRelationshipType;
+            string original = first.ChartPartRef.RelatedPart(type).Name;
+            OfficeXmlTree rels = presentation.EditablePackage!.GetRelationships(second.ChartPartRef.Name);
+            var root = new OfficeXmlNode(rels, rels.Root);
+            OfficeXmlNode secondWorkbook = Assert.Single(root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship").ToList(),
+                edge => edge.Attribute("Type") == type);
+            secondWorkbook.SetAttribute("Target", original);
+            second.ChartPartRef.MarkEdited();
+
+            presentation.DuplicateSlide(0);
+            byte[] saved = presentation.ToBytes();
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            PowerPointPartRef[] workbooks = reopened.Slides[1].Charts.Select(chart => chart.ChartPartRef.RelatedPart(type)).ToArray();
+            Assert.Equal(2, workbooks.Length);
+            Assert.Equal(workbooks[0].Name, workbooks[1].Name);
+            Assert.NotEqual(original, workbooks[0].Name);
         }
 
         [Fact]
@@ -385,10 +499,11 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(slide.Shapes);
             Assert.Empty(slide.ClassicAnimations);
-            Assert.Null(slide.SlidePart.Slide!.Timing);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            using var package = PowerPointPackageFixture.Open(presentation);
+            SlidePart slidePart = package.PresentationPart!.SlideParts.Single();
+            Assert.Null(slidePart.Slide.Timing);
+            Assert.Empty(slidePart.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>());
+            Assert.Empty(package.DataParts);
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -406,8 +521,9 @@ namespace OfficeIMO.Tests {
 
             shape.Remove();
 
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            using var saved = PowerPointPackageFixture.Open(presentation);
+            Assert.Empty(saved.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);
+            Assert.Empty(saved.DataParts);
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -416,18 +532,20 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            SlideLayoutPart layout = slide.SlidePart.SlideLayoutPart!;
-            string layoutRelationshipId = slide.SlidePart.GetIdOfPart(layout);
+            using var authored = PowerPointPackageFixture.Open(presentation);
+            SlidePart originalPart = authored.PresentationPart!.SlideParts.Single();
+            string layoutRelationshipId = originalPart.GetIdOfPart(originalPart.SlideLayoutPart!);
+            Uri layoutUri = originalPart.SlideLayoutPart!.Uri;
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             shape.Name = layoutRelationshipId;
 
             shape.Remove();
 
-            Assert.Same(layout, slide.SlidePart.SlideLayoutPart);
-            Assert.Contains(slide.SlidePart.Parts, pair =>
-                pair.RelationshipId == layoutRelationshipId
-                && ReferenceEquals(pair.OpenXmlPart, layout));
+            using var saved = PowerPointPackageFixture.Open(presentation);
+            SlidePart savedPart = saved.PresentationPart!.SlideParts.Single();
+            Assert.Equal(layoutUri, savedPart.SlideLayoutPart!.Uri);
+            Assert.Same(savedPart.SlideLayoutPart, savedPart.GetPartById(layoutRelationshipId));
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -458,7 +576,7 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual(first.MediaReferenceId,
                 second.MediaReferenceId);
             Assert.Equal(originalName, first.Name);
-            Assert.Equal(2, presentation.OpenXmlDocument.DataParts.Count());
+            Assert.Equal(2, PowerPointPackageFixture.DataPartCount(presentation));
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -471,34 +589,39 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             using var input = new MemoryStream(original, writable: false);
-            PowerPointMedia media = slide.AddAudio(input, "audio/wav",
-                ".wav");
-            MediaDataPart sharedPart = Assert.IsType<MediaDataPart>(slide
-                .SlidePart.DataPartReferenceRelationships.Single(
-                    relationship => relationship.Id ==
-                        media.MediaReferenceId).DataPart);
-            SlideMasterPart master = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!;
-            AudioReferenceRelationship masterRelationship = master
-                .AddAudioReferenceRelationship(sharedPart,
-                    "rIdMasterMedia");
-            master.SlideMaster!.CommonSlideData!.ShapeTree!.Append(
-                CreateSoundedShape(202U, "Master media consumer",
-                    masterRelationship.Id, "Shared master media"));
-            master.SlideMaster.Save();
+            PowerPointMedia frame = slide.AddAudio(input, "audio/wav", ".wav");
+            string mediaId = frame.MediaReferenceId!;
+            using var fixture = new MemoryStream();
+            PowerPointPackageFixture.WriteBytes(fixture, presentation.ToBytes());
+            fixture.Position = 0;
+            const string MasterRelationshipId = "rIdMasterMedia";
+            using (var package = PresentationDocument.Open(fixture, true)) {
+                SlidePart source = Assert.Single(package.PresentationPart!.SlideParts);
+                MediaDataPart shared = Assert.IsType<MediaDataPart>(source.DataPartReferenceRelationships.Single(
+                    relationship => relationship.Id == mediaId).DataPart);
+                SlideMasterPart master = source.SlideLayoutPart!.SlideMasterPart!;
+                master.AddAudioReferenceRelationship(shared, MasterRelationshipId);
+                master.SlideMaster!.CommonSlideData!.ShapeTree!.Append(CreateSoundedShape(
+                    202U, "Master media consumer", MasterRelationshipId, "Shared master media"));
+            }
 
-            using var updated = new MemoryStream(replacement,
-                writable: false);
+            fixture.Position = 0;
+            using var loaded = PowerPointDocument.Load(fixture);
+            PowerPointMedia media = Assert.Single(loaded.Slides[0].Media);
+            using var updated = new MemoryStream(replacement, writable: false);
             media.UpdateData(updated);
 
             Assert.Equal(replacement, media.GetData());
-            using Stream masterData = masterRelationship.DataPart.GetStream(
-                FileMode.Open, FileAccess.Read);
+            byte[] saved = loaded.ToBytes();
+            using var result = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlideMasterPart checkedMaster = Assert.Single(result.PresentationPart!.SlideMasterParts);
+            using Stream masterData = checkedMaster.DataPartReferenceRelationships.Single(
+                relationship => relationship.Id == MasterRelationshipId).DataPart.GetStream(FileMode.Open, FileAccess.Read);
             using var copied = new MemoryStream();
             masterData.CopyTo(copied);
             Assert.Equal(original, copied.ToArray());
-            Assert.Equal(2, presentation.OpenXmlDocument.DataParts.Count());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Equal(2, result.DataParts.Count());
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(result));
         }
 
         [Fact]
@@ -507,35 +630,36 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source =
                 PowerPointDocument.Create();
             PowerPointSlide sourceSlide = source.AddSlide();
-            SlideLayoutPart sourceLayout = sourceSlide.SlidePart
-                .SlideLayoutPart!;
-            sourceLayout.SlideLayout!.CommonSlideData!.Name =
-                "Sounded import layout";
-            SlideMasterPart sourceMaster = sourceLayout.SlideMasterPart!;
-            MediaDataPart media = source.OpenXmlDocument
-                .CreateMediaDataPart("audio/wav", ".wav");
-            using (var input = new MemoryStream(wave, writable: false)) {
-                media.FeedData(input);
-            }
-            AudioReferenceRelationship masterRelationship = sourceMaster
-                .AddAudioReferenceRelationship(media, "rIdMasterSound");
-            AudioReferenceRelationship layoutRelationship = sourceLayout
-                .AddAudioReferenceRelationship(media, "rIdLayoutSound");
-            sourceMaster.SlideMaster!.CommonSlideData!.ShapeTree!.Append(
-                CreateSoundedShape(200U, "Master sound",
-                    masterRelationship.Id, "Shared master sound"));
-            sourceLayout.SlideLayout.CommonSlideData!.ShapeTree!.Append(
-                CreateSoundedShape(201U, "Layout sound",
-                    layoutRelationship.Id, "Shared layout sound"));
-            sourceMaster.SlideMaster.Save();
-            sourceLayout.SlideLayout.Save();
+            byte[] fixture = PowerPointPackageFixture.Edit(source, package => {
+                SlideLayoutPart sourceLayout = PowerPointPackageFixture.FindSlidePart(package, sourceSlide).SlideLayoutPart!;
+                sourceLayout.SlideLayout!.CommonSlideData!.Name =
+                    "Sounded import layout";
+                SlideMasterPart sourceMaster = sourceLayout.SlideMasterPart!;
+                MediaDataPart media = package.CreateMediaDataPart("audio/wav", ".wav");
+                using (var input = new MemoryStream(wave, writable: false)) {
+                    media.FeedData(input);
+                }
+                AudioReferenceRelationship masterRelationship = sourceMaster
+                    .AddAudioReferenceRelationship(media, "rIdMasterSound");
+                AudioReferenceRelationship layoutRelationship = sourceLayout
+                    .AddAudioReferenceRelationship(media, "rIdLayoutSound");
+                sourceMaster.SlideMaster!.CommonSlideData!.ShapeTree!.Append(
+                    CreateSoundedShape(200U, "Master sound",
+                        masterRelationship.Id, "Shared master sound"));
+                sourceLayout.SlideLayout.CommonSlideData!.ShapeTree!.Append(
+                    CreateSoundedShape(201U, "Layout sound",
+                        layoutRelationship.Id, "Shared layout sound"));
+                sourceMaster.SlideMaster.Save();
+                sourceLayout.SlideLayout.Save();
+            });
             using PowerPointDocument target =
                 PowerPointDocument.Create();
 
-            PowerPointSlide imported = target.ImportSlide(source, 0);
+            using var inputSource = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
+            target.ImportSlide(inputSource, 0);
+            using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes(), writable: false), false);
 
-            SlideLayoutPart importedLayout = imported.SlidePart
-                .SlideLayoutPart!;
+            SlideLayoutPart importedLayout = Assert.Single(saved.PresentationPart!.SlideParts).SlideLayoutPart!;
             SlideMasterPart importedMaster = importedLayout
                 .SlideMasterPart!;
             AudioReferenceRelationship importedMasterRelationship =
@@ -552,7 +676,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(importedLayoutRelationship.Id, importedLayout
                 .SlideLayout!.Descendants<A.HyperlinkSound>().Single()
                 .Embed!.Value);
-            Assert.Single(target.OpenXmlDocument.DataParts);
+            Assert.Single(saved.DataParts);
             using Stream importedData = importedMasterRelationship.DataPart
                 .GetStream(FileMode.Open, FileAccess.Read);
             using var copied = new MemoryStream();
@@ -570,23 +694,20 @@ namespace OfficeIMO.Tests {
                 .Paragraphs.Single().Runs.Single();
             PowerPointSlide brokenTarget = source.AddSlide();
             link.SetHyperlink(brokenTarget);
-            brokenTarget.SlidePart.DeletePart(
-                brokenTarget.SlidePart.SlideLayoutPart!);
-            using PowerPointDocument target =
-                PowerPointDocument.Create();
-            int originalPartCount = target.OpenXmlDocument
-                .PresentationPart!.Parts.Count();
-            string originalPresentationXml = target.OpenXmlDocument
-                .PresentationPart.Presentation!.OuterXml;
+            byte[] authored = PowerPointPackageFixture.Edit(source, package => {
+                SlidePart broken = PowerPointPackageFixture.FindSlidePart(package, brokenTarget);
+                broken.DeletePart(broken.SlideLayoutPart!);
+            });
+            using var targetSeed = PowerPointDocument.Create();
+            using var target = PowerPointDocument.Load(new MemoryStream(targetSeed.ToBytes(), writable: false));
+            byte[] original = target.ToBytes();
+            using var input = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
 
             Assert.Throws<InvalidOperationException>(() =>
-                target.ImportSlide(source, 0));
+                target.ImportSlide(input, 0));
 
             Assert.Empty(target.Slides);
-            Assert.Equal(originalPartCount, target.OpenXmlDocument
-                .PresentationPart.Parts.Count());
-            Assert.Equal(originalPresentationXml, target.OpenXmlDocument
-                .PresentationPart.Presentation!.OuterXml);
+            PowerPointUnchangedSaveTests.AssertSamePackage(original, original, target.ToBytes(), keptAsLoaded: false);
             Assert.Empty(target.ValidateDocument());
         }
 
@@ -618,13 +739,13 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             using var audio = new MemoryStream(CreateWave(), writable: false);
             slide.AddAudio(audio, "audio/wav", ".wav");
-            string originalTiming = slide.SlidePart.Slide!.Timing!.OuterXml;
+            string originalTiming = ReadTiming(slide).OuterXml;
 
             slide.ClearClassicAnimations();
 
-            Assert.Equal(originalTiming,
-                slide.SlidePart.Slide.Timing!.OuterXml);
-            Assert.Single(slide.SlidePart.Slide.Timing.Descendants<Audio>());
+            Timing remaining = ReadTiming(slide);
+            Assert.Equal(originalTiming, remaining.OuterXml);
+            Assert.Single(remaining.Descendants<Audio>());
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -664,7 +785,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PowerPointClassicAnimationBuildType.ByLevel2Paragraph, animation.BuildType);
             Assert.Equal(400, animation.DelayMilliseconds);
             Assert.True(animation.Automatic && animation.Reverse && animation.AnimateBackground);
-            Assert.False(reloaded.IsSdkLoaded);
         }
 
         [Theory]
@@ -674,21 +794,21 @@ namespace OfficeIMO.Tests {
             using var source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide();
             slide.AddClassicAnimation(slide.AddTextBox("Classic animation"), PowerPointClassicAnimationEffect.Fade);
-            Slide root = slide.SlidePart.Slide!;
-            root.SlideExtensionList!.Remove();
-            BuildParagraph build = Assert.Single(root.Timing!.Descendants<BuildParagraph>());
-            if (addComment) build.Parent!.Append(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--producer notes-->"));
-            else build.SetAttribute(new OpenXmlAttribute(string.Empty, "build", string.Empty, "unknown-build"));
+            byte[] fixture = PowerPointPackageFixture.Edit(source, package => {
+                Slide root = package.PresentationPart!.SlideParts.Single().Slide;
+                root.SlideExtensionList!.Remove();
+                BuildParagraph build = Assert.Single(root.Timing!.Descendants<BuildParagraph>());
+                if (addComment) build.Parent!.Append(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--producer notes-->"));
+                else build.SetAttribute(new OpenXmlAttribute(string.Empty, "build", string.Empty, "unknown-build"));
+            });
 
-            using var input = new MemoryStream(source.ToBytes());
+            using var input = new MemoryStream(fixture);
             using var restored = PowerPointDocument.Load(input);
             PowerPointSlide restoredSlide = Assert.Single(restored.Slides);
             if (addComment) {
                 Assert.Empty(restoredSlide.ClassicAnimations);
-                Assert.True(restored.IsSdkLoaded);
             } else {
                 Assert.Throws<FormatException>(() => _ = restoredSlide.ClassicAnimations);
-                Assert.False(restored.IsSdkLoaded);
             }
         }
 
@@ -707,25 +827,25 @@ namespace OfficeIMO.Tests {
             slide.ClearClassicAnimations();
 
             Assert.Empty(slide.ClassicAnimations);
-            Assert.Empty(slide.SlidePart.Slide!.Timing!
-                .Descendants<AnimateEffect>());
-            Assert.Single(slide.SlidePart.Slide.Timing
-                .Descendants<Audio>());
+            Timing timing = ReadTiming(slide);
+            Assert.Empty(timing.Descendants<AnimateEffect>());
+            Assert.Single(timing.Descendants<Audio>());
             Assert.Empty(presentation.ValidateDocument());
         }
 
         [Fact]
-        public void ClearingClassicAnimationsKeepsOtherTypedActionsAttachedThroughSdkInterop() {
+        public void ClearingClassicAnimationsKeepsOtherOwnedActionsAttached() {
             using var presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddClassicAnimation(slide.AddTextBox("Classic animation"), PowerPointClassicAnimationEffect.Fade);
-            Timing timing = slide.SlidePart.Slide!.Timing!;
-            CommonTimeNode root = timing.Descendants<CommonTimeNode>().First();
-            AnimateColor otherAction = root.AppendChild(new AnimateColor());
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode timing = slide.PartRef.Root.Child(p, "timing");
+            OfficeXmlNode root = timing.Descendants(p, "cTn").First();
+            OfficeXmlNode otherAction = root.Append(root.CreateElement(p, "animClr"));
 
             slide.ClearClassicAnimations();
 
-            Assert.Same(otherAction, Assert.Single(slide.SlidePart.Slide.Timing!.Descendants<AnimateColor>()));
+            Assert.Equal(otherAction, Assert.Single(slide.PartRef.Root.Child(p, "timing").Descendants(p, "animClr")));
             Assert.Empty(slide.ClassicAnimations);
         }
 
@@ -742,7 +862,6 @@ namespace OfficeIMO.Tests {
             using var audio = new MemoryStream(wave, writable: false);
             slide.SetClassicAnimationSound(shape, audio, "Narration", stopExistingSounds: true);
             using var bytes = new MemoryStream(presentation.ToBytes());
-            Assert.False(presentation.IsSdkLoaded);
 
             using var restored = PowerPointDocument.Load(bytes);
             PowerPointSlide restoredSlide = Assert.Single(restored.Slides);
@@ -754,7 +873,6 @@ namespace OfficeIMO.Tests {
             restoredSlide.ClearClassicAnimations();
             Assert.Empty(restoredSlide.ClassicAnimations);
             using var cleared = new MemoryStream(restored.ToBytes());
-            Assert.False(restored.IsSdkLoaded);
             using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(cleared);
             Assert.DoesNotContain(package.PartNames, name => name.StartsWith("/media/", StringComparison.Ordinal));
         }
@@ -769,19 +887,21 @@ namespace OfficeIMO.Tests {
             slide.AddClassicAnimation(shape, PowerPointClassicAnimationEffect.Fade);
             using var audio = new MemoryStream(CreateWave(), writable: false);
             slide.AddAudio(audio, "audio/wav", ".wav");
-            Timing timing = slide.SlidePart.Slide!.Timing!;
-            Audio retained = Assert.Single(timing.Descendants<Audio>());
-            if (exhaustWithUnrelatedMedia) retained.CommonMediaNode!.CommonTimeNode!.Id = uint.MaxValue - 1;
-            else Assert.Single(timing.Descendants<AnimateEffect>()).CommonBehavior!.CommonTimeNode!.Id = uint.MaxValue;
-            string before = slide.SlidePart.Slide.OuterXml;
+            EditTiming(slide, timing => {
+                Audio retained = Assert.Single(timing.Descendants<Audio>());
+                if (exhaustWithUnrelatedMedia) retained.CommonMediaNode!.CommonTimeNode!.Id = uint.MaxValue - 1;
+                else Assert.Single(timing.Descendants<AnimateEffect>()).CommonBehavior!.CommonTimeNode!.Id = uint.MaxValue;
+            });
+            byte[] before = slide.PartRef.Root.OuterXml();
+            string retainedAudio = Assert.Single(ReadTiming(slide).Descendants<Audio>()).OuterXml;
 
             if (exhaustWithUnrelatedMedia) {
                 Assert.Throws<InvalidOperationException>(() => slide.SetClassicAnimationStopsSound(shape, true));
-                Assert.Equal(before, slide.SlidePart.Slide.OuterXml);
+                Assert.Equal(before, slide.PartRef.Root.OuterXml());
             } else {
                 slide.SetClassicAnimationStopsSound(shape, true);
                 Assert.True(Assert.Single(slide.ClassicAnimations).StopsSound);
-                Assert.Same(retained, Assert.Single(timing.Descendants<Audio>()));
+                Assert.Equal(retainedAudio, Assert.Single(ReadTiming(slide).Descendants<Audio>()).OuterXml);
             }
         }
 
@@ -800,18 +920,16 @@ namespace OfficeIMO.Tests {
                 PowerPointClassicAnimationEffect.Wipe);
             using var audio = new MemoryStream(CreateWave(), writable: false);
             slide.AddAudio(audio, "audio/wav", ".wav");
-            string mediaTiming = Assert.Single(slide.SlidePart.Slide!
-                .Timing!.Descendants<Audio>()).OuterXml;
+            string mediaTiming = Assert.Single(ReadTiming(slide).Descendants<Audio>()).OuterXml;
 
             Assert.True(slide.RemoveClassicAnimation(first));
 
             PowerPointClassicAnimation remaining = Assert.Single(
                 slide.ClassicAnimations);
             Assert.Equal(second.Id, remaining.ShapeId);
-            Assert.Single(slide.SlidePart.Slide.Timing!
-                .Descendants<AnimateEffect>());
-            Assert.Equal(mediaTiming, Assert.Single(slide.SlidePart.Slide
-                .Timing.Descendants<Audio>()).OuterXml);
+            Timing timing = ReadTiming(slide);
+            Assert.Single(timing.Descendants<AnimateEffect>());
+            Assert.Equal(mediaTiming, Assert.Single(timing.Descendants<Audio>()).OuterXml);
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -824,44 +942,45 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             slide.AddClassicAnimation(shape,
                 PowerPointClassicAnimationEffect.Fade);
-            Timing timing = slide.SlidePart.Slide!.Timing!;
-            AnimateEffect classicEffect = Assert.Single(
-                timing.Descendants<AnimateEffect>());
-            AnimateEffect advancedEffect = (AnimateEffect)
-                classicEffect.CloneNode(true);
-            foreach (CommonTimeNode timeNode in advancedEffect
-                         .Descendants<CommonTimeNode>()) {
-                if (timeNode.Id?.Value is uint id) timeNode.Id = id + 100U;
-            }
-            advancedEffect.CommonBehavior!.CommonTimeNode!.Duration = "777";
-            var visibility = new SetBehavior(
-                new CommonBehavior(
-                    new CommonTimeNode {
-                        Id = 250U,
-                        Duration = "1",
-                        Fill = TimeNodeFillValues.Hold
-                    },
-                    new TargetElement(new ShapeTarget {
-                        ShapeId = shape.Id!.Value.ToString(
-                            System.Globalization.CultureInfo.InvariantCulture)
-                    }),
-                    new AttributeNameList(new AttributeName(
-                        "style.visibility"))),
-                new ToVariantValue(new StringVariantValue {
-                    Val = "visible"
-                }));
-            classicEffect.Parent!.InsertBefore(visibility, classicEffect);
-            classicEffect.Parent.InsertBefore(
-                (SetBehavior)visibility.CloneNode(true), classicEffect);
-            classicEffect.Parent!.Append(advancedEffect);
+            EditTiming(slide, timing => {
+                AnimateEffect classicEffect = Assert.Single(
+                    timing.Descendants<AnimateEffect>());
+                AnimateEffect advancedEffect = (AnimateEffect)
+                    classicEffect.CloneNode(true);
+                foreach (CommonTimeNode timeNode in advancedEffect
+                             .Descendants<CommonTimeNode>()) {
+                    if (timeNode.Id?.Value is uint id) timeNode.Id = id + 100U;
+                }
+                advancedEffect.CommonBehavior!.CommonTimeNode!.Duration = "777";
+                var visibility = new SetBehavior(
+                    new CommonBehavior(
+                        new CommonTimeNode {
+                            Id = 250U,
+                            Duration = "1",
+                            Fill = TimeNodeFillValues.Hold
+                        },
+                        new TargetElement(new ShapeTarget {
+                            ShapeId = shape.Id!.Value.ToString(
+                                System.Globalization.CultureInfo.InvariantCulture)
+                        }),
+                        new AttributeNameList(new AttributeName(
+                            "style.visibility"))),
+                    new ToVariantValue(new StringVariantValue {
+                        Val = "visible"
+                    }));
+                classicEffect.Parent!.InsertBefore(visibility, classicEffect);
+                classicEffect.Parent.InsertBefore(
+                    (SetBehavior)visibility.CloneNode(true), classicEffect);
+                classicEffect.Parent!.Append(advancedEffect);
+            });
 
             Assert.True(slide.RemoveClassicAnimation(shape));
 
-            AnimateEffect remaining = Assert.Single(timing
-                .Descendants<AnimateEffect>());
+            Timing savedTiming = ReadTiming(slide);
+            AnimateEffect remaining = Assert.Single(savedTiming.Descendants<AnimateEffect>());
             Assert.Equal("777", remaining.CommonBehavior!
                 .CommonTimeNode!.Duration!.Value);
-            Assert.Empty(timing.Descendants<SetBehavior>());
+            Assert.Empty(savedTiming.Descendants<SetBehavior>());
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -880,29 +999,34 @@ namespace OfficeIMO.Tests {
             }
             run.SetClickStopsSound(true);
             run.SetHyperlink("https://example.test/old");
-            Assert.Single(source.SlidePart.HyperlinkRelationships);
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
+            using var external = PowerPointPackageFixture.Open(presentation);
+            Assert.Single(PowerPointPackageFixture.FindSlidePart(external, source).HyperlinkRelationships);
+            Assert.Single(external.DataParts);
             Assert.Equal("Old link sound", run.ClickSoundName);
             Assert.Equal(soundBytes, run.GetClickSoundBytes());
 
             run.SetHyperlink(target);
 
-            Assert.Empty(source.SlidePart.HyperlinkRelationships);
-            Assert.Single(source.SlidePart.DataPartReferenceRelationships);
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
+            using var internalLink = PowerPointPackageFixture.Open(presentation);
+            SlidePart linkedPart = PowerPointPackageFixture.FindSlidePart(internalLink, source);
+            Assert.Empty(linkedPart.HyperlinkRelationships);
+            Assert.Single(linkedPart.DataPartReferenceRelationships);
+            Assert.Single(internalLink.DataParts);
             Assert.Equal("Old link sound", run.ClickSoundName);
             Assert.Equal(soundBytes, run.GetClickSoundBytes());
-            Assert.True(run.Run.RunProperties!
+            Assert.True(run.ReadFixtureRunProperties()!
                 .GetFirstChild<A.HyperlinkOnClick>()!.EndSound!.Value);
-            Assert.Contains(source.SlidePart.Parts, pair => ReferenceEquals(
-                pair.OpenXmlPart, target.SlidePart));
+            SlidePart targetPart = PowerPointPackageFixture.FindSlidePart(internalLink, target);
+            Assert.Contains(linkedPart.Parts, pair => ReferenceEquals(pair.OpenXmlPart, targetPart));
 
             run.ClearHyperlink();
 
-            Assert.DoesNotContain(source.SlidePart.Parts, pair =>
-                ReferenceEquals(pair.OpenXmlPart, target.SlidePart));
-            Assert.Empty(source.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            using var cleared = PowerPointPackageFixture.Open(presentation);
+            SlidePart clearedPart = PowerPointPackageFixture.FindSlidePart(cleared, source);
+            SlidePart clearedTarget = PowerPointPackageFixture.FindSlidePart(cleared, target);
+            Assert.DoesNotContain(clearedPart.Parts, pair => ReferenceEquals(pair.OpenXmlPart, clearedTarget));
+            Assert.Empty(clearedPart.DataPartReferenceRelationships);
+            Assert.Empty(cleared.DataParts);
             Assert.Equal(2, presentation.Slides.Count);
             Assert.Empty(presentation.ValidateDocument());
         }
@@ -915,14 +1039,15 @@ namespace OfficeIMO.Tests {
             PowerPointTextRun run = slide.AddTextBox("Link")
                 .Paragraphs.Single().Runs.Single();
             run.SetHyperlink("https://example.test/remove");
-            string relationshipId = Assert.Single(slide.SlidePart
-                .HyperlinkRelationships).Id;
+            using var linked = PowerPointPackageFixture.Open(presentation);
+            string relationshipId = Assert.Single(linked.PresentationPart!.SlideParts.Single().HyperlinkRelationships).Id;
             slide.AddRectangle(OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000))
                 .Name = relationshipId;
 
             run.ClearHyperlink();
 
-            Assert.Empty(slide.SlidePart.HyperlinkRelationships);
+            using var cleared = PowerPointPackageFixture.Open(presentation);
+            Assert.Empty(cleared.PresentationPart!.SlideParts.Single().HyperlinkRelationships);
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -937,15 +1062,16 @@ namespace OfficeIMO.Tests {
                        writable: false)) {
                 sounded.SetClickSound(sound, "Remove sound");
             }
-            string relationshipId = Assert.Single(slide.SlidePart
-                .DataPartReferenceRelationships).Id;
+            using var linked = PowerPointPackageFixture.Open(presentation);
+            string relationshipId = Assert.Single(linked.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships).Id;
             slide.AddRectangle(OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(700000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000))
                 .Name = relationshipId;
 
             sounded.ClearClickSound();
 
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            using var saved = PowerPointPackageFixture.Open(presentation);
+            Assert.Empty(saved.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);
+            Assert.Empty(saved.DataParts);
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -963,18 +1089,23 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<IOException>(() => slide.SetTransitionSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            AssertNoAudioParts();
             Assert.Throws<IOException>(() => shape.SetClickSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            AssertNoAudioParts();
             Assert.Throws<IOException>(() => run.SetClickSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            AssertNoAudioParts();
             Assert.Throws<IOException>(() => slide.SetClassicAnimationSound(
                 shape, new ThrowingReadStream(CreateWave(), 8), "Broken"));
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
+            AssertNoAudioParts();
+
+            void AssertNoAudioParts() {
+                using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+                Assert.Empty(saved.DataParts);
+                Assert.Empty(Assert.Single(saved.PresentationPart!.SlideParts).DataPartReferenceRelationships
+                    .OfType<AudioReferenceRelationship>());
+            }
         }
 
         [Fact]
@@ -989,8 +1120,9 @@ namespace OfficeIMO.Tests {
             Assert.Throws<InvalidOperationException>(() =>
                 slide.SetClassicAnimationSound(shape, sound, "No animation"));
 
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            using var saved = PowerPointPackageFixture.Open(presentation);
+            Assert.Empty(saved.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);
+            Assert.Empty(saved.DataParts);
         }
 
         [Fact]
@@ -1008,8 +1140,20 @@ namespace OfficeIMO.Tests {
                     new byte[] { 1, 2, 3 }).ToArray(), 9)));
 
             Assert.Equal(original, media.GetData());
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
+            Assert.Equal(1, PowerPointPackageFixture.DataPartCount(presentation));
             Assert.Empty(presentation.ValidateDocument());
+        }
+
+        private static Timing ReadTiming(PowerPointSlide slide) =>
+            new(System.Text.Encoding.UTF8.GetString(slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "timing").OuterXml()));
+
+        private static void EditTiming(PowerPointSlide slide, Action<Timing> edit) {
+            Timing timing = ReadTiming(slide);
+            edit(timing);
+            OfficeXmlNode current = slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "timing");
+            current.Parent.InsertBefore(PowerPointPackageFixture.ReadNode(timing), current);
+            current.Remove();
+            slide.PartRef.MarkEdited();
         }
 
         private static Shape CreateSoundedShape(uint id, string name,

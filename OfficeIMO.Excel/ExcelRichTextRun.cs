@@ -1,7 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -119,42 +117,18 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
-        /// <summary>Projects native run properties without losing explicit disabled values.</summary>
-        internal static ExcelRichTextRun FromOpenXml(string text, RunProperties? properties, string? resolvedFontColor = null) {
-            var result = new ExcelRichTextRun(text) {
-                Color = ExcelColor.FromSpreadsheetColor(properties?.GetFirstChild<Color>(), resolvedFontColor),
-                FontFamily = properties?.GetFirstChild<RunFont>()?.Val?.Value,
-                FontSize = properties?.GetFirstChild<FontSize>()?.Val?.Value is double points ? OfficeLength.Points(points) : (OfficeLength?)null,
-                VerticalTextAlignment = GetVerticalTextAlignment(properties),
-                Outline = ExcelOpenXmlFontProperty.IsEnabled(properties?.GetFirstChild<Outline>()),
-                Shadow = ExcelOpenXmlFontProperty.IsEnabled(properties?.GetFirstChild<Shadow>()),
-                Condense = ExcelOpenXmlFontProperty.IsEnabled(properties?.GetFirstChild<Condense>()),
-                Extend = ExcelOpenXmlFontProperty.IsEnabled(properties?.GetFirstChild<Extend>()),
-                FontFamilyClassification = GetFontFamily(properties),
-                FontCharacterSet = GetFontCharacterSet(properties)
-            };
+        internal static ExcelRichTextRun FromOpenXml(string text, object? properties, string? resolvedFontColor = null) =>
+            FromMarkup(text, OfficeXmlNode.FromSdk(properties), resolvedFontColor);
 
-            DocumentFormat.OpenXml.Spreadsheet.Bold? bold = properties?.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Bold>();
-            if (bold != null) result.Bold = ExcelOpenXmlFontProperty.IsEnabled(bold);
-            DocumentFormat.OpenXml.Spreadsheet.Italic? italic = properties?.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Italic>();
-            if (italic != null) result.Italic = ExcelOpenXmlFontProperty.IsEnabled(italic);
-            DocumentFormat.OpenXml.Spreadsheet.Underline? underline = properties?.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Underline>();
-            if (underline != null) {
-                result.Underline = ExcelOpenXmlFontProperty.IsUnderlineEnabled(underline);
-                result.UnderlineStyle = GetUnderlineStyle(properties);
-            }
-            Strike? strike = properties?.GetFirstChild<Strike>();
-            if (strike != null) result.Strikethrough = ExcelOpenXmlFontProperty.IsEnabled(strike);
-            return result;
-        }
-
-        internal static ExcelRichTextRun FromMarkup(string text, OfficeXmlNode properties) {
+        internal static ExcelRichTextRun FromMarkup(string text, OfficeXmlNode properties, string? resolvedFontColor = null) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode Property(string name) => properties.Child(spreadsheet, name);
             string? Value(string name) => Property(name).Attribute("val");
             bool Enabled(OfficeXmlNode property) => property.Exists && property.BooleanAttribute("val") != false;
+            OfficeXmlNode color = Property("color");
             var result = new ExcelRichTextRun(text) {
-                Color = ExcelColor.FromSpreadsheetColor(Property("color")),
+                Color = ExcelColor.FromSpreadsheetColor(color.UInt32Attribute("theme"), color.DoubleAttribute("tint"),
+                    color.Attribute("rgb"), resolvedFontColor),
                 FontFamily = Value("rFont"),
                 FontSize = Property("sz").DoubleAttribute("val") is double points ? OfficeLength.Points(points) : null,
                 Outline = Enabled(Property("outline")),
@@ -164,7 +138,8 @@ namespace OfficeIMO.Excel {
                 FontFamilyClassification = TryGetByte(Value("family"), out byte family) ? family : null,
                 FontCharacterSet = TryGetByte(Value("charset"), out byte characterSet) ? characterSet : null
             };
-            if (Enum.TryParse(Value("vertAlign"), ignoreCase: true, out ExcelVerticalTextAlignment vertical)) {
+            if (Value("vertAlign") is string alignment
+                && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(alignment, out ExcelVerticalTextAlignment vertical)) {
                 result.VerticalTextAlignment = vertical;
             }
             if (Property("b").Exists) result.Bold = Enabled(Property("b"));
@@ -203,84 +178,15 @@ namespace OfficeIMO.Excel {
             return result;
         }
 
-        internal static void AppendFontMetadata(RunProperties properties, ExcelRichTextRun run) {
-            if (run.VerticalTextAlignment.HasValue) {
-                properties.Append(new VerticalTextAlignment { Val = run.VerticalTextAlignment.Value.ToOpenXml() });
-            }
-
-            if (run.Outline) {
-                properties.Append(new Outline());
-            }
-
-            if (run.Shadow) {
-                properties.Append(new Shadow());
-            }
-
-            if (run.Condense) {
-                properties.Append(new Condense());
-            }
-
-            if (run.Extend) {
-                properties.Append(new Extend());
-            }
-
-            if (run.FontFamilyClassification.HasValue) {
-                properties.Append(new DocumentFormat.OpenXml.Spreadsheet.FontFamily { Val = run.FontFamilyClassification.Value });
-            }
-
-            if (run.FontCharacterSet.HasValue) {
-                var charset = new OpenXmlUnknownElement(string.Empty, "charset", "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
-                charset.SetAttribute(new OpenXmlAttribute("val", string.Empty, run.FontCharacterSet.Value.ToString(CultureInfo.InvariantCulture)));
-                properties.Append(charset);
-            }
-        }
-
-        internal static byte? GetFontFamily(RunProperties? properties) {
-            return TryGetByte(properties?.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.FontFamily>()?.Val?.Value, out byte family)
-                ? family
-                : null;
-        }
-
-        internal static byte? GetFontCharacterSet(RunProperties? properties) {
-            OpenXmlElement? charset = properties?.ChildElements.FirstOrDefault(child =>
-                string.Equals(child.LocalName, "charset", StringComparison.Ordinal)
-                && string.Equals(child.NamespaceUri, "http://schemas.openxmlformats.org/spreadsheetml/2006/main", StringComparison.Ordinal));
-            return TryGetByte(charset?.GetAttribute("val", string.Empty).Value, out byte characterSet)
-                ? characterSet
-                : null;
-        }
-
-        internal static ExcelVerticalTextAlignment? GetVerticalTextAlignment(RunProperties? properties) {
-            return properties?.GetFirstChild<VerticalTextAlignment>()?.Val?.Value.ToOfficeEnum();
-        }
-
-        internal static ExcelUnderlineStyle? GetUnderlineStyle(RunProperties? properties) {
-            Underline? underline = properties?.GetFirstChild<Underline>();
-            if (underline == null) {
-                return null;
-            }
-
-            return underline.Val?.Value.ToOfficeEnum() ?? ExcelUnderlineStyle.Single;
-        }
-
-        private static bool TryGetByte(uint? value, out byte result) {
-            if (value.HasValue && value.Value <= byte.MaxValue) {
-                result = checked((byte)value.Value);
-                return true;
-            }
-
-            result = 0;
-            return false;
-        }
-
-        private static bool TryGetByte(int? value, out byte result) {
-            if (value.HasValue && value.Value >= 0 && value.Value <= byte.MaxValue) {
-                result = checked((byte)value.Value);
-                return true;
-            }
-
-            result = 0;
-            return false;
+        internal static void AppendFontMetadata(OfficeXmlNode properties, ExcelRichTextRun run) {
+            OfficeXmlNode Append(string name) => properties.Append(properties.CreateElement(OfficeXmlNamespaces.SpreadsheetML, name));
+            if (run.VerticalTextAlignment is { } alignment) Append("vertAlign").SetAttribute("val", alignment.ToOpenXmlToken());
+            if (run.Outline) Append("outline");
+            if (run.Shadow) Append("shadow");
+            if (run.Condense) Append("condense");
+            if (run.Extend) Append("extend");
+            if (run.FontFamilyClassification is byte family) Append("family").SetUInt32Attribute("val", family);
+            if (run.FontCharacterSet is byte charset) Append("charset").SetUInt32Attribute("val", charset);
         }
 
         private static bool TryGetByte(string? value, out byte result) {

@@ -19,29 +19,40 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                 $run.SetMouseOverSound([System.IO.MemoryStream]::new([byte[]](5,6,7,8)), 'rejected-hover')
                 throw 'reject notes'
             }
+            function Test-HasAudioParts {
+                $stream = [System.IO.MemoryStream]::new($deck.ToBytes())
+                $zip = [System.IO.Compression.ZipArchive]::new($stream, [System.IO.Compression.ZipArchiveMode]::Read)
+                try {
+                    return @($zip.Entries | Where-Object { $_.FullName -like 'media/*' -or $_.FullName -like 'ppt/media/*' }).Count -ne 0
+                } finally {
+                    $zip.Dispose()
+                    $stream.Dispose()
+                }
+            }
             $script:leaked = $false
             if ($wholeSlide) {
                 foreach ($attempt in 1..3) {
                     try { PowerPointSlide -Document $deck -Title 'Rejected' -ErrorAction Stop { & $rejectedContent } } catch { }
-                    $script:leaked = $script:leaked -or @($deck.OpenXmlDocument.DataParts).Count -ne 0
+                    $script:leaked = $script:leaked -or (Test-HasAudioParts)
                 }
                 PowerPointSlide -Document $deck -Title 'Accepted' { PowerPointParagraph 'Kept' }
             } else {
                 PowerPointSlide -Document $deck -Title 'Accepted' {
                     foreach ($attempt in 1..3) {
                         try { PowerPointColumn -ErrorAction Stop { & $rejectedContent } } catch { }
-                        $script:leaked = $script:leaked -or @($deck.OpenXmlDocument.DataParts).Count -ne 0
+                        $script:leaked = $script:leaked -or (Test-HasAudioParts)
                     }
                     PowerPointParagraph 'Kept'
                 }
             }
             """);
         Assert.False(Get<bool>(runspace, "leaked"), "Rejected notes must release their audio before another operation starts.");
-        Assert.Empty(deck.OpenXmlDocument.DataParts);
         Assert.Single(deck.Slides);
-        Assert.Null(deck.OpenXmlDocument.PresentationPart!.SlideParts.Single().NotesSlidePart);
-        using var saved = PowerPointDocument.Load(Save(deck, "rejected-first-notes.pptx"));
-        Assert.Empty(saved.OpenXmlDocument.DataParts);
+        string path = Save(deck, "rejected-first-notes.pptx");
+        using var package = PresentationDocument.Open(path, false);
+        Assert.Empty(package.DataParts);
+        Assert.Null(package.PresentationPart!.SlideParts.Single().NotesSlidePart);
+        using var saved = PowerPointDocument.Load(path);
         Assert.Empty(saved.ValidateDocument());
     }
 

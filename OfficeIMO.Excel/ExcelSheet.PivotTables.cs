@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -204,8 +204,9 @@ namespace OfficeIMO.Excel {
                     fieldOptionMap);
                 ValidatePivotFieldScanBudget(r1 + 1, r2, sourceSharedItemRequirements, generatedGroupingFields.Count);
 
-                var workbookPart = WorkbookPartRoot;
-                var workbook = workbookPart.Workbook ??= new Workbook();
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+                OfficeXmlNode root = workbook.Root;
                 sourceSheet._pivotStylesCache = null;
                 bool canUseDeferredPivotValues = deferredPivotSource != null
                     && groupingMap.Count == 0
@@ -231,12 +232,12 @@ namespace OfficeIMO.Excel {
                     if (numericLabels != null) allFieldValueMap[pair.Key] = numericLabels.TextValues;
                 }
                 ExpandGeneratedGroupingFieldOptions(fieldOptionMap, generatedFieldsBySource, allFields, allFieldValueMap);
-                uint cacheId = NextPivotCacheId(workbookPart);
+                uint cacheId = NextPivotCacheId(root);
                 ReportPivotTiming("AddPivotTable.PrepareCacheMetadata");
 
                 int sourceRecordCount = Math.Max(0, r2 - r1);
                 bool effectiveSavePivotCacheRecords = options?.SaveSourceData == true;
-                var cacheDefPart = workbookPart.AddNewPart<PivotTableCacheDefinitionPart>();
+                var cacheDefPart = workbook.AddNewPart(ExcelPartKind.PivotCacheDefinition);
                 var cacheDef = new PivotXml.PivotCacheDefinition {
                     CacheSource = new PivotXml.CacheSource {
                         Type = PivotXml.SourceValues.Worksheet,
@@ -288,14 +289,14 @@ namespace OfficeIMO.Excel {
                         DatabaseField = false
                     };
                     if (!string.IsNullOrWhiteSpace(calculatedField.Caption)) cacheField.Caption = calculatedField.Caption;
-                    uint? numberFormatId = ResolveNumberFormatId(workbookPart, calculatedField.NumberFormatId, calculatedField.NumberFormat);
+                    uint? numberFormatId = ResolveNumberFormatId(WorkbookPartRoot, calculatedField.NumberFormatId, calculatedField.NumberFormat);
                     if (numberFormatId.HasValue) cacheField.NumberFormatId = numberFormatId.Value;
                     cacheDef.CacheFields.Append(cacheField);
                 }
                 ReportPivotTiming("AddPivotTable.BuildCacheFields");
 
                 ReportPivotTiming("AddPivotTable.SaveCacheDefinition");
-                var cacheRecordsPart = cacheDefPart.AddNewPart<PivotTableCacheRecordsPart>();
+                var cacheRecordsPart = cacheDefPart.AddNewPart(ExcelPartKind.PivotCacheRecords);
                 cacheDef.Id = cacheDefPart.GetIdOfPart(cacheRecordsPart);
                 cacheDefPart.WritePivotXml(cacheDef);
                 if (!effectiveSavePivotCacheRecords) {
@@ -328,17 +329,18 @@ namespace OfficeIMO.Excel {
                 }
                 ReportPivotTiming("AddPivotTable.BuildAndSaveCacheRecords");
 
-                var pivotCaches = workbook.PivotCaches ?? workbook.AppendChild(new PivotCaches());
-                pivotCaches.Append(new PivotCache {
-                    CacheId = cacheId,
-                    Id = workbookPart.GetIdOfPart(cacheDefPart)
-                });
-                // Count attribute is optional; OpenXml SDK does not expose a setter for PivotCaches.Count in all targets.
+                OfficeXmlNode pivotCaches = root.Child(spreadsheet, "pivotCaches");
+                if (pivotCaches.IsNone) pivotCaches = root.Append(root.CreateElement(spreadsheet, "pivotCaches"));
+                OfficeXmlNode cacheEntry = pivotCaches.Append(pivotCaches.CreateElement(spreadsheet, "pivotCache"));
+                cacheEntry.SetUInt32Attribute("cacheId", cacheId);
+                cacheEntry.SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(cacheDefPart));
 
-                string pivotName = EnsureUniquePivotTableName(name, _worksheetPart.PivotTableParts);
-
-                var pivotPart = _worksheetPart.AddNewPart<PivotTablePart>();
-                pivotPart.AddPart(cacheDefPart);
+                ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+                string pivotName = EnsureUniquePivotTableName(name, worksheet.PartsOfKind(ExcelPartKind.Pivot)
+                    .Select(part => part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name)
+                    .Where(existing => !string.IsNullOrWhiteSpace(existing)).Select(existing => existing!));
+                ExcelPartRef pivotPart = worksheet.AddNewPart(ExcelPartKind.Pivot);
+                pivotPart.AddRelatedPart(cacheDefPart);
 
                 var pivotFields = new PivotXml.PivotFields { Count = (uint)allFields.Count };
                 PivotXml.CacheField[] cacheFieldsForItems = cacheDef.CacheFields!.Elements<PivotXml.CacheField>().ToArray();
@@ -354,7 +356,7 @@ namespace OfficeIMO.Excel {
                     if (columnFieldIndices.Contains(i)) pivotField.Axis = PivotXml.PivotTableAxisValues.AxisColumn;
                     if (dataFieldIndices.Contains(i)) pivotField.DataField = true;
                     IReadOnlyList<string> values = options != null ? allFieldValueMap[i] : Array.Empty<string>();
-                    ApplyPivotFieldOptions(pivotField, options, workbookPart, values);
+                    ApplyPivotFieldOptions(pivotField, options, WorkbookPartRoot, values);
                     EnsurePivotAxisItems(pivotField, cacheFieldsForItems[i]);
                     pivotFields.Append(pivotField);
                 }
@@ -403,7 +405,7 @@ namespace OfficeIMO.Excel {
                         Field = (uint)idx,
                         Subtotal = df.Function.ToOpenXmlToken()
                     };
-                    uint? numberFormatId = ResolveNumberFormatId(workbookPart, df.NumberFormatId, df.NumberFormat);
+                    uint? numberFormatId = ResolveNumberFormatId(WorkbookPartRoot, df.NumberFormatId, df.NumberFormat);
                     if (numberFormatId.HasValue) dataField.NumberFormatId = numberFormatId.Value;
                     if (df.ShowDataAs.HasValue) dataField.ShowDataAs = df.ShowDataAs.Value.ToOpenXmlToken();
                     if (df.BaseField.HasValue) dataField.BaseField = df.BaseField.Value;
@@ -488,9 +490,10 @@ namespace OfficeIMO.Excel {
                 if (options?.EnableDrill.HasValue == true) pivotDefinition.EnableDrill = options.EnableDrill.Value;
 
                 pivotPart.WritePivotXml(pivotDefinition);
-                string pivotRelationship = _worksheetPart.GetIdOfPart(pivotPart);
+                string pivotRelationship = worksheet.GetIdOfPart(pivotPart)!;
                 created = new ExcelPivotTable(this,
-                    () => ((PivotTablePart)_worksheetPart.GetPartById(pivotRelationship)).ReadPivotTableDefinitionXml()!.Name!,
+                    () => ExcelPartRef.WorksheetForMetadata(this).GetPartById(pivotRelationship)
+                        .ReadPivotXml<PivotXml.PivotTableDefinition>()!.Name!,
                     sourceRange, destinationCell);
                 ReportPivotTiming("AddPivotTable.BuildAndSavePivotDefinition");
             });
@@ -514,15 +517,13 @@ namespace OfficeIMO.Excel {
             return $"{start}:{end}";
         }
 
-        private static uint NextPivotCacheId(WorkbookPart workbookPart) {
-            var workbook = workbookPart.Workbook ?? throw new InvalidOperationException("Workbook is missing.");
-            var pivotCaches = workbook.PivotCaches;
-            if (pivotCaches == null) return 1;
-            uint max = 0;
-            foreach (var cache in pivotCaches.Elements<PivotCache>()) {
-                if (cache.CacheId != null && cache.CacheId.Value > max) max = cache.CacheId.Value;
+        private static uint NextPivotCacheId(OfficeXmlNode workbook) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            uint maximum = 0;
+            foreach (OfficeXmlNode cache in workbook.Child(spreadsheet, "pivotCaches").Children(spreadsheet, "pivotCache")) {
+                maximum = Math.Max(maximum, cache.UInt32Attribute("cacheId") ?? 0U);
             }
-            return max + 1;
+            return maximum + 1U;
         }
     }
 }

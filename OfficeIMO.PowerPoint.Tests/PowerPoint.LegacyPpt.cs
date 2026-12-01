@@ -1,3 +1,4 @@
+using System.Text;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
@@ -24,6 +25,17 @@ namespace OfficeIMO.Tests {
             "Documents", "LegacyPptCorpus", "PictureEffectsPowerPoint.ppt");
 
         [Fact]
+        public void LegacyProjectionReaderReadsShapesThroughTheOwnedPackage() {
+            using var original = PowerPointDocument.Create();
+            original.AddSlide().AddTextBox("Projection text");
+
+            using var projection = PowerPointDocument.OpenLegacyPptProjectionReader(original.ToBytes());
+
+            Assert.Equal("Projection text", Assert.Single(projection.Slides[0].TextBoxes).Text);
+            Assert.Equal(DocumentAccessMode.ReadOnly, projection.AccessMode);
+        }
+
+        [Fact]
         public void LoadResult_ProjectsCapturedProjectionExceptionAsTypedFailure() {
             LegacyPptDocument legacy = LegacyPptDocument.Load(FixturePath);
             using var failed = new LegacyPptLoadResult(
@@ -43,13 +55,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LoadLegacyPpt_LeavesTheImportedPresentationInItsPackage() {
-            using PowerPointDocument presentation = PowerPointDocument.LoadLegacyPpt(FixturePath);
-
-            Assert.False(presentation.IsSdkLoaded);
-        }
-
-        [Fact]
         public void SchemaDescendants_SkipExtensionMetadataLikeTypedSdkLookups() {
             // A blip in the picture and another inside extension metadata of the same picture.
             var picture = new P.Picture(new DocumentFormat.OpenXml.OpenXmlUnknownElement("p", "nvPicPr",
@@ -57,7 +62,7 @@ namespace OfficeIMO.Tests {
                 new P.BlipFill(new A.Blip { Embed = "rId1" }),
                 new P.ShapeProperties(new A.ExtensionList(new A.Extension(
                     new A.Blip { Embed = "rId2" }) { Uri = "{00000000-0000-0000-0000-000000000000}" })));
-            OfficeIMO.OpenXml.Internal.OfficeXmlNode node = OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(picture);
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode node = PowerPointPackageFixture.ReadNode(picture);
 
             OfficeIMO.OpenXml.Internal.OfficeXmlNode blip = Assert.Single(node.SchemaDescendants(LegacyPptXml.A, "blip"));
             Assert.Equal("rId1", blip.Attribute(LegacyPptXml.R, "embed"));
@@ -344,7 +349,8 @@ namespace OfficeIMO.Tests {
             LegacyPptShape sourcePicture = Assert.Single(legacy.Slides[0].Shapes,
                 shape => shape.Kind == LegacyPptShapeKind.Picture);
             AssertLegacyPictureBounds(sourcePicture, picture);
-            Assert.Single(slide.SlidePart.ImageParts);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Single(savedPart.ImageParts));
             Assert.Empty(presentation.ValidateDocument());
 
             using MemoryStream pptx = new System.IO.MemoryStream(presentation.ToBytes());
@@ -400,7 +406,7 @@ namespace OfficeIMO.Tests {
             P.Picture[] pictures = Assert.Single(presentation.Slides).Images
                 .OrderBy(picture => picture.Top)
                 .ThenBy(picture => picture.Left)
-                .Select(picture => Assert.IsType<P.Picture>(picture.Element))
+                .Select(picture => new P.Picture(Encoding.UTF8.GetString(picture.XmlElement.OuterXml())))
                 .ToArray();
 
             Assert.Equal(24948, pictures[0].BlipFill!.Blip!
@@ -468,7 +474,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0.24992D, pictures[0].CropTopRatio, 5);
             Assert.Equal(0.06245D, pictures[0].CropRightRatio, 5);
             Assert.Equal(0.12495D, pictures[0].CropBottomRatio, 5);
-            P.Picture negative = Assert.IsType<P.Picture>(pictures[1].Element);
+            P.Picture negative = new P.Picture(Encoding.UTF8.GetString(pictures[1].XmlElement.OuterXml()));
             Assert.Equal(-12500, negative.BlipFill!.SourceRectangle!.Left!.Value);
             Assert.Equal(-6247, negative.BlipFill.SourceRectangle.Top!.Value);
             Assert.Empty(presentation.ValidateDocument());
@@ -722,16 +728,19 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, presentation.LegacyPptProjectionMap.Slides[0].Shapes.Count);
             Assert.Equal(legacy.Slides[0].MasterId,
                 presentation.LegacyPptProjectionMap.Slides[0].MasterId);
+            using var package = PowerPointPackageFixture.Open(presentation);
             Assert.Equal(legacy.Masters.Count(master => master.IsMainMaster),
-                presentation.OpenXmlDocument.PresentationPart!.SlideMasterParts.Count());
+                package.PresentationPart!.SlideMasterParts.Count());
             Assert.Empty(presentation.ValidateDocument());
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             Assert.Equal("FFFFFF", presentation.GetThemeColor(PowerPointThemeColor.Light1));
             Assert.Equal("000000", presentation.GetThemeColor(PowerPointThemeColor.Dark1));
             Assert.Equal("3333CC", presentation.GetThemeColor(PowerPointThemeColor.Accent1));
-            Assert.Null(slide.SlidePart.ThemeOverridePart);
-            Assert.Equal(P.SlideLayoutValues.Title,
-                slide.SlidePart.SlideLayoutPart!.SlideLayout!.Type!.Value);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Null(savedPart.ThemeOverridePart));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Equal(P.SlideLayoutValues.Title,
+                    savedPart.SlideLayoutPart!.SlideLayout!.Type!.Value));
             PowerPointLayoutPlaceholderInfo[] layoutPlaceholders = slide.GetLayoutPlaceholders()
                 .OrderBy(placeholder => placeholder.PlaceholderIndex)
                 .ToArray();
@@ -743,8 +752,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlideBackground background = slide.GetBackground();
             Assert.Equal(PowerPointSlideBackgroundKind.SolidColor, background.Kind);
             Assert.Equal("FFFFFF", background.Color);
-            var masterShapes = slide.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!
-                .CommonSlideData!.ShapeTree!.Elements<DocumentFormat.OpenXml.Presentation.Shape>().ToArray();
+            var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
+            var masterShapes = new P.SlideMaster(Encoding.UTF8.GetString(master.Root.OuterXml()))
+                .CommonSlideData!.ShapeTree!.Elements<P.Shape>().ToArray();
             Assert.Contains(masterShapes, shape => shape.TextBody?.InnerText == "Click to edit the title text format");
             Assert.Equal(3, slide.TextBoxes.Count());
             Assert.Contains(slide.TextBoxes, textBox => textBox.Text == "OfficeIMO PowerPoint Basics");
@@ -752,9 +762,7 @@ namespace OfficeIMO.Tests {
                 textBox => textBox.Text == "OfficeIMO PowerPoint Basics");
             Assert.Equal(0U, projectedTitle.ShapePlaceholderIndex);
             Assert.Equal(PowerPointPlaceholderSize.Full, projectedTitle.ShapePlaceholderSize);
-            DocumentFormat.OpenXml.Presentation.Shape titleShape = slide.SlidePart.Slide!.CommonSlideData!
-                .ShapeTree!.Elements<DocumentFormat.OpenXml.Presentation.Shape>()
-                .Single(shape => shape.TextBody?.InnerText == "OfficeIMO PowerPoint Basics");
+            P.Shape titleShape = PowerPointPackageFixture.ReadShapeMarkup(projectedTitle);
             Assert.NotNull(titleShape.ShapeProperties!.GetFirstChild<A.NoFill>());
             Assert.NotNull(titleShape.ShapeProperties.GetFirstChild<A.Outline>()?.GetFirstChild<A.NoFill>());
             slide.AddTextBox("Edited after binary import");
@@ -788,7 +796,9 @@ namespace OfficeIMO.Tests {
                 new A.Transform2D(),
                 new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle });
 
-            PowerPointDocument.ApplyLegacyShapeStyle(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(properties), source);
+            var node = PowerPointPackageFixture.ReadNode(properties);
+            PowerPointDocument.ApplyLegacyShapeStyle(node, source);
+            properties = new P.ShapeProperties(Encoding.UTF8.GetString(node.OuterXml()));
 
             A.RgbColorModelHex fill = properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!;
             Assert.Equal("112233", fill.Val!.Value);
@@ -1052,8 +1062,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide added = presentation.AddSlide(masterIndex: 1, layoutIndex: 0);
             added.AddTextBox("Uses second binary master",global::OfficeIMO.OfficeLength.Emus(200000),global::OfficeIMO.OfficeLength.Emus(200000),global::OfficeIMO.OfficeLength.Emus(4000000),global::OfficeIMO.OfficeLength.Emus(700000));
 
-            Assert.Equal($"Binary Main Master {selectedMaster.MasterId:X8}",
-                added.SlidePart.SlideLayoutPart!.SlideLayout!.CommonSlideData!.Name!.Value);
+            PowerPointPackageFixture.InspectSlide(added, savedPart =>
+                Assert.Equal($"Binary Main Master {selectedMaster.MasterId:X8}",
+                    savedPart.SlideLayoutPart!.SlideLayout!.CommonSlideData!.Name!.Value));
             Assert.True(presentation.LegacyPptProjectionMap!.TryGetMasterId(added,
                 out uint projectedMasterId));
             Assert.Equal(selectedMaster.MasterId, projectedMasterId);

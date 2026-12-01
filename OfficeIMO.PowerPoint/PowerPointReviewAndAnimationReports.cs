@@ -1,11 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
-using A = DocumentFormat.OpenXml.Drawing;
-using P188 = DocumentFormat.OpenXml.Office2021.PowerPoint.Comment;
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Comment technology represented by a review item.</summary>
@@ -221,13 +220,16 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointReviewReport InspectReviewComments(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
+            IReadOnlyList<PowerPointSlide> slides = ReadInspectionSlides();
+            PowerPointPartRef presentation = ReadInspectionPresentationPart();
             var comments = new List<PowerPointReviewComment>();
-            Dictionary<uint, string> classicAuthors = GetClassicAuthors();
-            Dictionary<string, string> modernAuthors = GetModernAuthors();
-            for (int index = 0; index < LoadedSlides.Count; index++) {
+            Dictionary<uint, string> classicAuthors = GetClassicAuthors(presentation);
+            Dictionary<string, string> modernAuthors = GetModernAuthors(presentation);
+            for (int index = 0; index < slides.Count; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                AddClassicComments(LoadedSlides[index], index + 1, classicAuthors, comments, cancellationToken);
-                AddModernComments(LoadedSlides[index], index + 1, modernAuthors, comments, cancellationToken);
+                PowerPointPartRef slide = slides[index].PartRef;
+                AddClassicComments(slide, index + 1, classicAuthors, comments, cancellationToken);
+                AddModernComments(slide, index + 1, modernAuthors, comments, cancellationToken);
             }
             return new PowerPointReviewReport(comments);
         }
@@ -240,17 +242,19 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(options);
             options.Validate();
+            IReadOnlyList<PowerPointSlide> slides = ReadInspectionSlides();
             var nodes = new List<PowerPointAnimationNode>();
             int visitedElements = 0;
-            for (int index = 0; index < LoadedSlides.Count; index++) {
+            for (int index = 0; index < slides.Count; index++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                PowerPointSlide slide = LoadedSlides[index];
-                Timing? timing = slide.SlidePart.Slide?.Timing;
-                if (timing == null) continue;
+                PowerPointSlide slide = slides[index];
+                OfficeXmlNode root = ReadInspectionRoot(slide.PartRef);
+                OfficeXmlNode timing = root.Child(OfficeXmlNamespaces.PresentationML, "timing");
+                if (timing.IsNone && root.Child(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent").IsNone) continue;
                 var slideItems = new List<AnimationInspectionItem>();
-                InspectAnimationTree(timing, options, ref visitedElements, nodes.Count, slideItems);
+                InspectAnimationTree(timing.Exists ? timing : root, timing.Exists, options, ref visitedElements, nodes.Count, slideItems);
                 uint?[] shapeIds = slideItems
-                    .Select(item => ParseUInt(GetAttribute(item.Target, "spid")))
+                    .Select(item => item.Target.UInt32Attribute("spid"))
                     .ToArray();
                 Dictionary<uint, string?> shapeNames = ResolveAnimationShapeNames(slide, shapeIds);
                 for (int itemIndex = 0; itemIndex < slideItems.Count; itemIndex++) {
@@ -259,11 +263,11 @@ namespace OfficeIMO.PowerPoint {
                     string? shapeName = shapeId.HasValue && shapeNames.TryGetValue(shapeId.Value, out string? resolvedName)
                         ? resolvedName
                         : null;
-                    nodes.Add(new PowerPointAnimationNode(index + 1, MapAnimationKind(item.Element.LocalName),
-                        item.Element.LocalName, GetAttribute(item.Common, "id"), shapeId, shapeName,
-                        GetAttribute(item.Condition, "evt"), GetAttribute(item.Condition, "delay"),
-                        GetAttribute(item.Common, "dur"), GetAttribute(item.Common, "presetClass"),
-                        GetAttribute(item.Common, "presetID"), GetAttribute(item.Common, "presetSubtype")));
+                    nodes.Add(new PowerPointAnimationNode(index + 1, MapAnimationKind(item.ElementName),
+                        item.ElementName, ReadAnimationAttribute(item.Common, "id"), shapeId, shapeName,
+                        ReadAnimationAttribute(item.Condition, "evt"), ReadAnimationAttribute(item.Condition, "delay"),
+                        ReadAnimationAttribute(item.Common, "dur"), ReadAnimationAttribute(item.Common, "presetClass"),
+                        ReadAnimationAttribute(item.Common, "presetID"), ReadAnimationAttribute(item.Common, "presetSubtype")));
                 }
             }
             return new PowerPointAnimationReport(nodes);
@@ -278,7 +282,7 @@ namespace OfficeIMO.PowerPoint {
             if (unresolvedShapeIds.Count == 0) return shapeNames;
 
             foreach (PowerPointShape shape in slide
-                         .EnumerateShapesDeep(slide.Shapes.Concat(slide.GetInheritedShapesForExport()))) {
+                         .EnumerateShapesDeep(slide.Shapes.Concat(slide.GetInheritedShapesForExport()), false, 10000, 128)) {
                 if (!shape.Id.HasValue || !unresolvedShapeIds.Remove(shape.Id.Value)) continue;
                 shapeNames.Add(shape.Id.Value, shape.Name);
                 if (unresolvedShapeIds.Count == 0) break;
@@ -286,147 +290,210 @@ namespace OfficeIMO.PowerPoint {
             return shapeNames;
         }
 
-        private static void InspectAnimationTree(Timing timing, PowerPointAnimationInspectionOptions options,
-            ref int visitedElements, int existingAnimationCount, IList<AnimationInspectionItem> destination) {
-            var stack = new Stack<(OpenXmlElement Element, int Depth, AnimationInspectionItem? Owner)>();
-            int scheduledElements = visitedElements;
-            for (int childIndex = timing.ChildElements.Count - 1; childIndex >= 0; childIndex--) {
-                if (scheduledElements >= options.MaxXmlElements) {
-                    throw new InvalidDataException("Animation inspection exceeded MaxXmlElements.");
-                }
-                stack.Push((timing.ChildElements[childIndex], 1, null));
-                scheduledElements++;
+        private IReadOnlyList<PowerPointSlide> ReadInspectionSlides() =>
+            GetPackageSlides()
+                ?? throw new InvalidDataException("The presentation slide list could not be read.");
+
+        private PowerPointPartRef ReadInspectionPresentationPart() {
+            if (ReadablePackage is { } package &&
+                FirstRelated(package, null, OfficeOpcPackage.OfficeDocumentRelationshipType, out _) is { } part) {
+                return PowerPointPartRef.Package(this, part);
             }
+            throw new InvalidDataException("The presentation part could not be read.");
+        }
+
+        private static OfficeXmlNode ReadInspectionRoot(PowerPointPartRef part) {
+            if (part.IsNone) return default;
+            if (part.Document?.GetPackageXml(part.Name) is { } tree) return new OfficeXmlNode(tree, tree.Root);
+            throw new InvalidDataException("The presentation part could not be read: " + part.Name);
+        }
+
+        private static void InspectAnimationTree(OfficeXmlNode start, bool startInTiming, PowerPointAnimationInspectionOptions options,
+            ref int visitedElements, int existingAnimationCount, IList<AnimationInspectionItem> destination) {
+            const int presentation = OfficeXmlNamespaces.PresentationML;
+            var stack = new Stack<AnimationInspectionFrame>();
+            int scheduledElements = visitedElements;
+            ScheduleAnimationChildren(start, 1, null, startInTiming, options, stack, ref scheduledElements);
             while (stack.Count > 0) {
-                (OpenXmlElement element, int depth, AnimationInspectionItem? owner) = stack.Pop();
+                (OfficeXmlNode element, int depth, AnimationInspectionItem? owner, bool inTiming) = stack.Pop();
                 if ((visitedElements++ & 0xFF) == 0) options.CancellationToken.ThrowIfCancellationRequested();
-                if (visitedElements > options.MaxXmlElements) throw new InvalidDataException("Animation inspection exceeded MaxXmlElements.");
                 if (depth > options.MaxXmlDepth) throw new InvalidDataException("Animation inspection exceeded MaxXmlDepth.");
 
                 AnimationInspectionItem? childOwner = owner;
-                if (IsAnimationElement(element)) {
+                if (inTiming && element.NamespaceId == presentation && MapAnimationKind(element.LocalName) != PowerPointAnimationKind.Other) {
                     if (existingAnimationCount + destination.Count >= options.MaxAnimationNodes) {
                         throw new InvalidDataException("Animation inspection exceeded MaxAnimationNodes.");
                     }
-                    childOwner = new AnimationInspectionItem(element);
+                    childOwner = new AnimationInspectionItem(element.LocalName);
                     destination.Add(childOwner);
                 } else if (owner != null) {
-                    if (element.LocalName == "cTn" && owner.Common == null) owner.Common = element;
-                    else if (element.LocalName == "spTgt" && owner.Target == null) owner.Target = element;
-                    else if (element.LocalName == "cond" && owner.Condition == null) owner.Condition = element;
+                    if (owner.Common.IsNone && element.Is(presentation, "cTn")) owner.Common = element;
+                    else if (owner.Target.IsNone && element.Is(presentation, "spTgt")) owner.Target = element;
+                    else if (owner.Condition.IsNone && element.Is(presentation, "cond")) owner.Condition = element;
                 }
 
-                for (int childIndex = element.ChildElements.Count - 1; childIndex >= 0; childIndex--) {
-                    if (scheduledElements >= options.MaxXmlElements) {
-                        throw new InvalidDataException("Animation inspection exceeded MaxXmlElements.");
-                    }
-                    if ((scheduledElements & 0xFF) == 0) options.CancellationToken.ThrowIfCancellationRequested();
-                    stack.Push((element.ChildElements[childIndex], depth + 1, childOwner));
-                    scheduledElements++;
-                }
+                ScheduleAnimationChildren(element, depth + 1, childOwner, inTiming || element.Is(presentation, "timing"),
+                    options, stack, ref scheduledElements);
             }
         }
 
-        private sealed class AnimationInspectionItem {
-            internal AnimationInspectionItem(OpenXmlElement element) { Element = element; }
-            internal OpenXmlElement Element { get; }
-            internal OpenXmlElement? Common { get; set; }
-            internal OpenXmlElement? Target { get; set; }
-            internal OpenXmlElement? Condition { get; set; }
+        private static void ScheduleAnimationChildren(OfficeXmlNode parent, int depth, AnimationInspectionItem? owner,
+            bool inTiming, PowerPointAnimationInspectionOptions options, Stack<AnimationInspectionFrame> stack, ref int scheduled) {
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            if (parent.Is(mc, "AlternateContent")) {
+                OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(parent, OfficeOpenXmlFileFormatVersion.Microsoft365);
+                if (branch.Exists) ScheduleAnimationElement(branch, depth, owner, inTiming, options, stack, ref scheduled);
+                return;
+            }
+            for (OfficeXmlNode child = parent.LastChild; child.Exists; child = child.PreviousSibling) {
+                if ((scheduled & 0xFF) == 0) options.CancellationToken.ThrowIfCancellationRequested();
+                if (child.LocalName == "extLst" || !inTiming && !child.Is(OfficeXmlNamespaces.PresentationML, "timing") &&
+                    !child.Is(mc, "AlternateContent")) continue;
+                ScheduleAnimationElement(child, depth, owner, inTiming, options, stack, ref scheduled);
+            }
         }
 
-        private Dictionary<uint, string> GetClassicAuthors() {
+        private static void ScheduleAnimationElement(OfficeXmlNode element, int depth, AnimationInspectionItem? owner,
+            bool inTiming, PowerPointAnimationInspectionOptions options, Stack<AnimationInspectionFrame> stack, ref int scheduled) {
+            if (scheduled >= options.MaxXmlElements)
+                throw new InvalidDataException("Animation inspection exceeded MaxXmlElements.");
+            stack.Push(new AnimationInspectionFrame(element, depth, owner, inTiming));
+            scheduled++;
+        }
+
+        private readonly record struct AnimationInspectionFrame(
+            OfficeXmlNode Element, int Depth, AnimationInspectionItem? Owner, bool InTiming);
+
+        private sealed class AnimationInspectionItem(string elementName) {
+            internal string ElementName { get; } = elementName;
+            internal OfficeXmlNode Common { get; set; }
+            internal OfficeXmlNode Target { get; set; }
+            internal OfficeXmlNode Condition { get; set; }
+        }
+
+        private const string ModernReviewNamespace = "http://schemas.microsoft.com/office/powerpoint/2018/8/main";
+        private const string ModernReviewAuthorsRelationship = "http://schemas.microsoft.com/office/2018/10/relationships/authors";
+        internal const string ModernReviewCommentsRelationship = "http://schemas.microsoft.com/office/2018/10/relationships/comments";
+
+        private static Dictionary<uint, string> GetClassicAuthors(PowerPointPartRef presentation) {
+            const int p = OfficeXmlNamespaces.PresentationML;
             var result = new Dictionary<uint, string>();
-            CommentAuthorList? list = SdkPresentationPart.CommentAuthorsPart?.CommentAuthorList;
-            if (list == null) return result;
-            foreach (CommentAuthor author in list.Elements<CommentAuthor>()) {
-                if (author.Id?.Value != null) result[author.Id.Value] = author.Name?.Value ?? string.Empty;
+            OfficeXmlNode list = ReadInspectionRoot(presentation.RelatedPart(ClassicAuthorsRelationship));
+            if (!list.Is(p, "cmAuthorLst")) return result;
+            foreach (OfficeXmlNode author in list.Children(p, "cmAuthor")) {
+                if (author.UInt32Attribute("id") is uint id) result[id] = author.Attribute("name") ?? string.Empty;
             }
             return result;
         }
 
-        private Dictionary<string, string> GetModernAuthors() {
+        private static Dictionary<string, string> GetModernAuthors(PowerPointPartRef presentation) {
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (PowerPointAuthorsPart part in SdkPresentationPart.Parts.Select(pair => pair.OpenXmlPart)
-                         .OfType<PowerPointAuthorsPart>()) {
-                P188.AuthorList? list = part.AuthorList;
-                if (list == null) continue;
-                foreach (P188.Author author in list.Elements<P188.Author>()) {
-                    string? id = author.Id?.Value;
-                    if (!string.IsNullOrWhiteSpace(id)) result[id!] = author.Name?.Value ?? string.Empty;
+            foreach (PowerPointPartRef part in presentation.RelatedParts(ModernReviewAuthorsRelationship)) {
+                OfficeXmlNode list = ReadInspectionRoot(part);
+                if (!list.Is(ModernReviewNamespace, "authorLst")) continue;
+                foreach (OfficeXmlNode author in list.Children()) {
+                    if (!author.Is(ModernReviewNamespace, "author")) continue;
+                    string? id = author.Attribute("id");
+                    if (!string.IsNullOrWhiteSpace(id)) result[id!] = author.Attribute("name") ?? string.Empty;
                 }
             }
             return result;
         }
 
-        private static void AddClassicComments(PowerPointSlide slide, int slideNumber,
+        private static void AddClassicComments(PowerPointPartRef slide, int slideNumber,
             IDictionary<uint, string> authors, IList<PowerPointReviewComment> destination, CancellationToken cancellationToken) {
-            CommentList? list = slide.SlidePart.SlideCommentsPart?.CommentList;
-            if (list == null) return;
-            foreach (Comment comment in list.Elements<Comment>()) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode list = ReadInspectionRoot(slide.RelatedPart(ClassicCommentsRelationship));
+            if (!list.Is(p, "cmLst")) return;
+            foreach (OfficeXmlNode comment in list.Children(p, "cm")) {
                 cancellationToken.ThrowIfCancellationRequested();
-                uint? authorId = comment.AuthorId?.Value;
+                uint? authorId = comment.UInt32Attribute("authorId");
+                OfficeXmlNode position = comment.Child(p, "pos");
+                OfficeXmlNode text = comment.Child(p, "text");
                 destination.Add(new PowerPointReviewComment(PowerPointCommentKind.Classic, slideNumber,
-                    (comment.Index?.Value ?? 0U).ToString(CultureInfo.InvariantCulture), null,
+                    (comment.UInt32Attribute("idx") ?? 0U).ToString(CultureInfo.InvariantCulture), null,
                     authorId?.ToString(CultureInfo.InvariantCulture),
                     authorId.HasValue && authors.TryGetValue(authorId.Value, out string? author) ? author : null,
-                    comment.Text?.Text ?? comment.InnerText ?? string.Empty, comment.DateTime?.Value,
-                    null, null, comment.Position?.X?.Value, comment.Position?.Y?.Value));
+                    text.IsNone ? comment.InnerText : text.InnerText, ReadReviewDate(comment, "dt"),
+                    null, null, position.Int64Attribute("x"), position.Int64Attribute("y")));
             }
         }
 
-        private static void AddModernComments(PowerPointSlide slide, int slideNumber,
+        private static void AddModernComments(PowerPointPartRef slide, int slideNumber,
             IDictionary<string, string> authors, IList<PowerPointReviewComment> destination, CancellationToken cancellationToken) {
-            foreach (PowerPointCommentPart part in slide.SlidePart.Parts.Select(pair => pair.OpenXmlPart)
-                         .OfType<PowerPointCommentPart>()) {
-                P188.CommentList? list = part.CommentList;
-                if (list == null) continue;
-                foreach (P188.Comment comment in list.Elements<P188.Comment>()) {
+            foreach (PowerPointPartRef part in slide.RelatedParts(ModernReviewCommentsRelationship)) {
+                OfficeXmlNode list = ReadInspectionRoot(part);
+                if (!list.Is(ModernReviewNamespace, "cmLst")) continue;
+                foreach (OfficeXmlNode comment in list.Children()) {
+                    if (!comment.Is(ModernReviewNamespace, "cm")) continue;
                     cancellationToken.ThrowIfCancellationRequested();
-                    string id = comment.Id?.Value ?? "modern-" + slideNumber + "-" + destination.Count;
-                    string? authorId = comment.AuthorId?.Value;
+                    string id = comment.Attribute("id") ?? "modern-" + slideNumber + "-" + destination.Count;
                     destination.Add(CreateModernComment(PowerPointCommentKind.Modern, slideNumber, id, null,
-                        authorId, authors, comment,
-                        GetAttribute(comment, "status") ?? comment.Status?.InnerText,
-                        comment.Created?.Value));
-                    P188.CommentReplyList? replies = comment.GetFirstChild<P188.CommentReplyList>();
-                    if (replies == null) continue;
-                    foreach (P188.CommentReply reply in replies.Elements<P188.CommentReply>()) {
+                        authors, comment, cancellationToken));
+                    foreach (OfficeXmlNode reply in comment.Child(ModernReviewNamespace, "replyLst").Children()) {
+                        if (!reply.Is(ModernReviewNamespace, "reply")) continue;
                         cancellationToken.ThrowIfCancellationRequested();
-                        string replyId = reply.Id?.Value ?? "modern-reply-" + slideNumber + "-" + destination.Count;
-                        string? replyAuthor = reply.AuthorId?.Value;
-                        destination.Add(CreateModernComment(PowerPointCommentKind.ModernReply, slideNumber,
-                            replyId, id, replyAuthor, authors, reply,
-                            GetAttribute(reply, "status") ?? reply.Status?.InnerText,
-                            reply.Created?.Value));
+                        string replyId = reply.Attribute("id") ?? "modern-reply-" + slideNumber + "-" + destination.Count;
+                        destination.Add(CreateModernComment(PowerPointCommentKind.ModernReply, slideNumber, replyId, id,
+                            authors, reply, cancellationToken));
                     }
                 }
             }
         }
 
         private static PowerPointReviewComment CreateModernComment(PowerPointCommentKind kind, int slideNumber,
-            string id, string? parentId, string? authorId, IDictionary<string, string> authors,
-            OpenXmlElement element, string? status, DateTime? created) {
-            string text = string.Concat(element.Descendants<A.Text>()
-                .Where(item => item.Ancestors<P188.CommentReply>()
-                    .All(reply => ReferenceEquals(reply, element)))
-                .Select(item => item.Text));
-            uint? shapeId = element.Descendants().SelectMany(item => item.GetAttributes())
-                .Where(attribute => attribute.LocalName == "spid" || attribute.LocalName == "shapeId")
-                .Select(attribute => ParseUInt(attribute.Value)).FirstOrDefault(value => value.HasValue);
+            string id, string? parentId, IDictionary<string, string> authors, OfficeXmlNode element,
+            CancellationToken cancellationToken) {
+            string? authorId = element.Attribute("authorId");
+            string? status = element.Attribute("status");
+            if (string.IsNullOrWhiteSpace(status)) {
+                OfficeXmlNode statusElement = element.Child(ModernReviewNamespace, "status");
+                status = statusElement.Exists ? statusElement.InnerText : null;
+            }
+
+            var text = new StringBuilder();
+            uint? shapeId = null;
+            int visited = 0;
+            OfficeXmlNode node = element.FirstChild;
+            OfficeXmlNode reply = default;
+            while (node.Exists) {
+                if ((visited++ & 0xFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+                bool extension = node.LocalName == "extLst";
+                if (!extension) {
+                    if (reply.IsNone && node.Is(ModernReviewNamespace, "reply")) reply = node;
+                    if (reply.IsNone && node.Is(OfficeXmlNamespaces.DrawingML, "t")) text.Append(node.InnerText);
+                    if (!shapeId.HasValue) {
+                        foreach (OfficeXmlAttribute attribute in node.Attributes()) {
+                            if (attribute.LocalName is "spid" or "shapeId" &&
+                                uint.TryParse(attribute.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint parsed)) {
+                                shapeId = parsed;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (!extension && node.FirstChild is { Exists: true } firstChild) {
+                    node = firstChild;
+                    continue;
+                }
+                while (node.Exists && node != element) {
+                    if (node == reply) reply = default;
+                    if (node.NextSibling is { Exists: true } sibling) {
+                        node = sibling;
+                        break;
+                    }
+                    node = node.Parent;
+                }
+                if (node == element) break;
+            }
             return new PowerPointReviewComment(kind, slideNumber, id, parentId, authorId,
                 authorId != null && authors.TryGetValue(authorId, out string? author) ? author : null,
-                text, created, status, shapeId, null, null);
+                text.ToString(), ReadReviewDate(element, "created"), status, shapeId, null, null);
         }
 
-        private static bool IsAnimationElement(OpenXmlElement element) {
-            switch (element.LocalName) {
-                case "seq": case "par": case "anim": case "animClr": case "animEffect":
-                case "animMotion": case "animRot": case "animScale": case "set": case "cmd":
-                case "audio": case "video": return true;
-                default: return false;
-            }
-        }
+        private static DateTime? ReadReviewDate(OfficeXmlNode node, string attribute) =>
+            node.Attribute(attribute) is { } value ? XmlConvert.ToDateTime(value, XmlDateTimeSerializationMode.RoundtripKind) : null;
 
         private static PowerPointAnimationKind MapAnimationKind(string localName) {
             switch (localName) {
@@ -445,14 +512,9 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static string? GetAttribute(OpenXmlElement? element, string name) {
-            if (element == null) return null;
-            OpenXmlAttribute attribute = element.GetAttributes()
-                .FirstOrDefault(item => string.Equals(item.LocalName, name, StringComparison.OrdinalIgnoreCase));
-            return string.IsNullOrWhiteSpace(attribute.Value) ? null : attribute.Value;
+        private static string? ReadAnimationAttribute(OfficeXmlNode element, string name) {
+            string? value = element.Attribute(name);
+            return string.IsNullOrWhiteSpace(value) ? null : value;
         }
-
-        private static uint? ParseUInt(string? value) => uint.TryParse(value,
-            NumberStyles.Integer, CultureInfo.InvariantCulture, out uint parsed) ? parsed : (uint?)null;
     }
 }

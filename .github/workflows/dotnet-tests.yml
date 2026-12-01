@@ -876,12 +876,12 @@ jobs:
         shell: pwsh
         run: ./Build/Test-GoogleWorkspacePackages.ps1
 
-  onenote-package-consumers:
+  document-package-consumers:
     needs: changes
-    name: 'OfficeIMO.OneNote packed consumers'
-    if: fromJSON(needs.changes.outputs.suites)['onenote-package-consumers']
+    name: 'OneNote, Notebook and OPML packed consumers'
+    if: fromJSON(needs.changes.outputs.suites)['document-package-consumers']
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -895,126 +895,7 @@ jobs:
 
       - name: Pack and test clean package consumers
         shell: pwsh
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/officeimo-onenote-package-cache
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          $feed = Join-Path $env:RUNNER_TEMP 'officeimo-onenote-feed'
-          $configDirectory = Join-Path $env:RUNNER_TEMP 'officeimo-onenote-nuget'
-          $configPath = Join-Path $configDirectory 'nuget.config'
-          $ciPackageVersion = "0.0.0-ci.$env:GITHUB_RUN_ID.$env:GITHUB_RUN_ATTEMPT"
-          New-Item -ItemType Directory -Force -Path $feed | Out-Null
-          $projects = @(
-            'OfficeIMO.Core/OfficeIMO.Core.csproj',
-            'OfficeIMO.Yaml/OfficeIMO.Yaml.csproj',
-            'OfficeIMO.Toml/OfficeIMO.Toml.csproj',
-            'OfficeIMO.Markdown/OfficeIMO.Markdown.csproj',
-            'OfficeIMO.Html.Core/OfficeIMO.Html.Core.csproj',
-            'OfficeIMO.Html.AngleSharp/OfficeIMO.Html.AngleSharp.csproj',
-            'OfficeIMO.Html/OfficeIMO.Html.csproj',
-            'OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj',
-            'OfficeIMO.OneNote/OfficeIMO.OneNote.csproj',
-            'OfficeIMO.OneNote.Markdown/OfficeIMO.OneNote.Markdown.csproj',
-            'OfficeIMO.OneNote.Html/OfficeIMO.OneNote.Html.csproj',
-            'OfficeIMO.Pdf/OfficeIMO.Pdf.csproj',
-            'OfficeIMO.Markdown.Pdf/OfficeIMO.Markdown.Pdf.csproj',
-            'OfficeIMO.OneNote.Pdf/OfficeIMO.OneNote.Pdf.csproj',
-            'OfficeIMO.Reader.OneNote/OfficeIMO.Reader.OneNote.csproj'
-          )
-          foreach ($project in $projects) {
-            dotnet restore $project --no-http-cache
-            dotnet pack $project --configuration $env:BUILD_CONFIGURATION --no-restore --output $feed --property:PackageVersion=$ciPackageVersion
-          }
-          function Get-PackedPackageVersion([string] $id) {
-            $escapedId = [Regex]::Escape($id)
-            $packages = @(Get-ChildItem -LiteralPath $feed -Filter "$id.*.nupkg" |
-              Where-Object { $_.BaseName -match "^$escapedId\.[0-9]" })
-            if ($packages.Count -ne 1) {
-              throw "Expected exactly one packed $id package, found $($packages.Count)."
-            }
-            return $packages[0].BaseName.Substring($id.Length + 1)
-          }
-          $packageIds = @(
-            'OfficeIMO.Core',
-            'OfficeIMO.Yaml',
-            'OfficeIMO.Toml',
-            'OfficeIMO.Markdown',
-            'OfficeIMO.Html.Core',
-            'OfficeIMO.Html.AngleSharp',
-            'OfficeIMO.Html',
-            'OfficeIMO.Reader.Core',
-            'OfficeIMO.OneNote',
-            'OfficeIMO.OneNote.Markdown',
-            'OfficeIMO.OneNote.Html',
-            'OfficeIMO.Pdf',
-            'OfficeIMO.Markdown.Pdf',
-            'OfficeIMO.OneNote.Pdf',
-            'OfficeIMO.Reader.OneNote'
-          )
-          $packageVersions = @{}
-          foreach ($packageId in $packageIds) {
-            $packageVersions[$packageId] = Get-PackedPackageVersion $packageId
-          }
-          $oneNoteVersion = $packageVersions['OfficeIMO.OneNote']
-          foreach ($packageId in $packageIds) {
-            if ($packageVersions[$packageId] -ne $oneNoteVersion) {
-              throw "$packageId packed as $($packageVersions[$packageId]); expected $oneNoteVersion."
-            }
-          }
-          $consumerPackages = Join-Path $env:RUNNER_TEMP ('officeimo-onenote-consumer-cache-' + [Guid]::NewGuid().ToString('N'))
-          $smokeProperties = @(
-            '--property:EnableOfficeIMOOneNotePackageSmoke=true',
-            "--property:OfficeIMOOneNotePackageVersion=$oneNoteVersion",
-            "--property:RestorePackagesPath=$consumerPackages"
-          )
-          dotnet new nugetconfig --output $configDirectory --force
-          dotnet nuget add source "$feed" --name OfficeIMOLocal --configfile "$configPath"
-          [xml] $nugetConfig = Get-Content -LiteralPath $configPath
-          $sourceMapping = $nugetConfig.CreateElement('packageSourceMapping')
-          $nugetOrgSource = @($nugetConfig.configuration.packageSources.add |
-            Where-Object { $_.value -eq 'https://api.nuget.org/v3/index.json' })
-          if ($nugetOrgSource.Count -ne 1) {
-            throw "Expected exactly one nuget.org source in $configPath."
-          }
-          $nugetOrgMapping = $nugetConfig.CreateElement('packageSource')
-          $nugetOrgMapping.SetAttribute('key', $nugetOrgSource[0].key)
-          $publicPattern = $nugetConfig.CreateElement('package')
-          $publicPattern.SetAttribute('pattern', '*')
-          [void] $nugetOrgMapping.AppendChild($publicPattern)
-          [void] $sourceMapping.AppendChild($nugetOrgMapping)
-          $localMapping = $nugetConfig.CreateElement('packageSource')
-          $localMapping.SetAttribute('key', 'OfficeIMOLocal')
-          foreach ($packageId in $packageIds) {
-            $localPattern = $nugetConfig.CreateElement('package')
-            $localPattern.SetAttribute('pattern', $packageId)
-            [void] $localMapping.AppendChild($localPattern)
-          }
-          [void] $sourceMapping.AppendChild($localMapping)
-          [void] $nugetConfig.configuration.AppendChild($sourceMapping)
-          $nugetConfig.Save($configPath)
-          dotnet restore Build/PackageSmoke/OfficeIMO.OneNote/OfficeIMO.OneNote.PackageSmoke.csproj @smokeProperties --configfile "$configPath" --no-http-cache
-          if (Test-Path (Join-Path $consumerPackages 'officeimo.security')) {
-            throw 'The ordinary OfficeIMO.OneNote package consumer restored optional OfficeIMO.Security.'
-          }
-          $expectedFeed = (Resolve-Path $feed).Path.TrimEnd('\', '/')
-          foreach ($packageId in $packageIds) {
-            $packageVersion = $packageVersions[$packageId]
-            $metadataPath = Join-Path $consumerPackages "$($packageId.ToLowerInvariant())/$packageVersion/.nupkg.metadata"
-            $metadata = Get-Content $metadataPath -Raw | ConvertFrom-Json
-            $packageSource = [string] $metadata.source
-            $resolvedSource = if ($packageSource -match '^https?://') {
-              $packageSource.TrimEnd('/')
-            } else {
-              (Resolve-Path -LiteralPath $packageSource).Path.TrimEnd('\', '/')
-            }
-            if (-not $resolvedSource.Equals($expectedFeed, [StringComparison]::OrdinalIgnoreCase)) {
-              throw "$packageId restored from '$resolvedSource' instead of the local package feed '$expectedFeed'."
-            }
-          }
-          dotnet run --project Build/PackageSmoke/OfficeIMO.OneNote/OfficeIMO.OneNote.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net472 --no-restore @smokeProperties
-          dotnet run --project Build/PackageSmoke/OfficeIMO.OneNote/OfficeIMO.OneNote.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net8.0 --no-restore @smokeProperties
-          dotnet run --project Build/PackageSmoke/OfficeIMO.OneNote/OfficeIMO.OneNote.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore @smokeProperties
+        run: ./Build/Test-DocumentPackageConsumers.ps1 -WorkPath $env:RUNNER_TEMP -PackageVersion "0.0.0-ci.$env:GITHUB_RUN_ID.$env:GITHUB_RUN_ATTEMPT" -Configuration $env:BUILD_CONFIGURATION
 
   opendocument-schema:
     needs: changes
@@ -2197,6 +2078,7 @@ jobs:
       - name: Run AOT/Trim analyzers (net8.0)
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           # Studio, the AI projects and the CLI tool target net10 only. Preserve
           # the existing net8 analyzer lane for every compatible solution project.
           $projects = dotnet sln OfficeIMO.slnx list | Where-Object {
@@ -2208,12 +2090,14 @@ jobs:
           $analyzerSolution = Join-Path $env:RUNNER_TEMP 'OfficeIMO.Aot.slnx'
           dotnet new sln --name OfficeIMO.Aot --output $env:RUNNER_TEMP --format slnx
           dotnet sln $analyzerSolution add @($projects)
-          dotnet restore $analyzerSolution -p:TargetFramework=net8.0
-          dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
+          $framework = '-p:OfficeIMOBuildTargetFramework=net8.0'
+          dotnet restore $analyzerSolution $framework
+          dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
 
       - name: Run AOT/Trim analyzers (net10.0)
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           # The preceding net8 restore replaces shared project.assets.json files.
           # Restore the complete graph, then use the filtered solution to avoid
           # concurrent Avalonia generation through Studio and Studio.Tests.
@@ -2222,9 +2106,9 @@ jobs:
           # The PSWriteOffice module projects target net8.0 (and net472) only.
           dotnet sln $analyzerSolution remove PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj PowerShell/PSWriteOffice/Sources/PSWriteOffice.Tests/PSWriteOffice.Tests.csproj
           dotnet sln $analyzerSolution add OfficeIMO.Studio.Core/OfficeIMO.Studio.Core.csproj OfficeIMO.Studio.Core.Tests/OfficeIMO.Studio.Core.Tests.csproj OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj OfficeIMO.AI/OfficeIMO.AI.csproj OfficeIMO.AI.IntelligenceX/OfficeIMO.AI.IntelligenceX.csproj OfficeIMO.AI.Tests/OfficeIMO.AI.Tests.csproj Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj OfficeIMO.Tool/OfficeIMO.Tool.csproj OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj
-          dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet build OfficeIMO.Studio/OfficeIMO.Studio.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
+          $framework = '-p:OfficeIMOBuildTargetFramework=net10.0'
+          dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
+          dotnet build OfficeIMO.Studio/OfficeIMO.Studio.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
 
   aot-linux-scenarios:
     needs: changes
@@ -2483,7 +2367,7 @@ jobs:
     name: PR validation
     if: always()
     runs-on: ubuntu-latest
-    needs: ["coverage", "changes", "archives-contracts", "chm-contracts", "legacy-imports", "browser-exports", "workflow-contracts", "document-ai-contracts", "studio-contracts", "studio-release-restore", "invoice-standards", "third-party-notices", "build-matrix", "html-package-consumers", "typography-package-consumers", "pdf-testing-package-consumers", "email-package-consumers", "google-workspace-package-consumers", "onenote-package-consumers", "opendocument-schema", "binary-powerpoint-libreoffice", "office-corpus-libreoffice", "test-windows", "word-vba-office-sip", "test-ubuntu-matrix", "officeimo-tool-package-gate", "excel-image-visual-gate", "office-interoperability-gate", "test-ubuntu", "test-macos-matrix", "test-macos", "aot-managed-analyzers", "aot-linux-scenarios", "aot-trim-analyzers", "aot-windows-scenarios", "aot-windows", "dbf-contracts", "odbc-contracts"]
+    needs: ["coverage", "changes", "archives-contracts", "chm-contracts", "legacy-imports", "browser-exports", "workflow-contracts", "document-ai-contracts", "studio-contracts", "studio-release-restore", "invoice-standards", "third-party-notices", "build-matrix", "html-package-consumers", "typography-package-consumers", "pdf-testing-package-consumers", "email-package-consumers", "google-workspace-package-consumers", "document-package-consumers", "opendocument-schema", "binary-powerpoint-libreoffice", "office-corpus-libreoffice", "test-windows", "word-vba-office-sip", "test-ubuntu-matrix", "officeimo-tool-package-gate", "excel-image-visual-gate", "office-interoperability-gate", "test-ubuntu", "test-macos-matrix", "test-macos", "aot-managed-analyzers", "aot-linux-scenarios", "aot-trim-analyzers", "aot-windows-scenarios", "aot-windows", "dbf-contracts", "odbc-contracts"]
     steps:
       - name: Require selection and every selected contract
         env:

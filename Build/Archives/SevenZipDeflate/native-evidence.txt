@@ -1,0 +1,4 @@
+native-solid-deflate.7z: descriptor 03 04 01 08, PackPos 0, packed 443, folder output 22574, substreams [8936, 13638], substream CRCs ['f0acd415', '09589c07'], raw first BTYPE 2, NextHeaderSize 86, zlib exact, 7zz 0 Everything is Ok
+native-solid-deflate64.7z: descriptor 03 04 01 09, PackPos 0, packed 495, folder output 22574, substreams [8936, 13638], substream CRCs ['f0acd415', '09589c07'], raw first BTYPE 2, NextHeaderSize 86, zlib exact, 7zz 0 Everything is Ok; Info-ZIP exact bytes
+native-far-deflate64.7z: descriptor 03 04 01 09, PackPos 0, packed 49334, folder output 57344, substreams [8192, 49152], substream CRCs ['64808a84', '3df0d1b4'], raw first BTYPE 0, NextHeaderSize 118, zlib Error -3 while decompressing data: too many length or distance symbols, 7zz 0 Everything is Ok; Info-ZIP exact bytes
+7zz selected only a.bin with wrong sibling b.bin CRC: exit 0.

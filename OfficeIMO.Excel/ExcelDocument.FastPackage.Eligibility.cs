@@ -1,173 +1,133 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using System.Diagnostics;
-using System.Globalization;
-using System.IO.Compression;
-using System.Xml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
 
-        private static bool CanWriteSimplePackage(SpreadsheetDocument document, WorkbookPart workbookPart, out string? skipReason) {
-            var expectedPackageParts = new HashSet<OpenXmlPart> { workbookPart };
-            if (document.CoreFilePropertiesPart != null) {
-                expectedPackageParts.Add(document.CoreFilePropertiesPart);
-            }
-            if (document.ExtendedFilePropertiesPart != null) {
-                expectedPackageParts.Add(document.ExtendedFilePropertiesPart);
-            }
-            if (document.CustomFilePropertiesPart != null) {
-                expectedPackageParts.Add(document.CustomFilePropertiesPart);
-            }
+        private static readonly HashSet<string> SimpleWorksheetElements = new(StringComparer.Ordinal) {
+            "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData", "sheetCalcPr",
+            "sheetProtection", "protectedRanges", "scenarios", "autoFilter", "sortState", "mergeCells",
+            "phoneticPr", "hyperlinks", "conditionalFormatting", "dataValidations", "printOptions",
+            "pageMargins", "pageSetup", "headerFooter", "rowBreaks", "colBreaks", "cellWatches", "ignoredErrors", "tableParts"
+        };
 
-            if (!HasOnlyExpectedChildParts(document, expectedPackageParts, "Package", out skipReason)
-                || HasUnsupportedReferenceRelationships(document, allowHyperlinks: false, "Package", out skipReason)) {
-                return false;
-            }
+        private static bool CanWriteSimplePackage(IEnumerable<ExcelPartRef> actualParts, ExcelPartRef workbook,
+            IEnumerable<ExcelPartRef> propertyParts, bool hasHyperlinks, bool hasExternalRelationships,
+            bool hasDataPartReferences, out string? skipReason) {
+            var properties = propertyParts.Where(part => part.Exists).ToArray();
+            if (!HasOnlyExpectedChildParts(actualParts, properties.Append(workbook), "Package", out skipReason)
+                || HasUnsupportedReferenceRelationships(hasHyperlinks, hasExternalRelationships, hasDataPartReferences,
+                    allowHyperlinks: false, "Package", out skipReason)) return false;
 
-            foreach (OpenXmlPart propertiesPart in expectedPackageParts.Where(static part => part is not WorkbookPart)) {
-                if (!HasOnlyExpectedChildParts(propertiesPart, Array.Empty<OpenXmlPart>(), "Package part '" + propertiesPart.Uri + "'", out skipReason)
-                    || HasUnsupportedReferenceRelationships(propertiesPart, allowHyperlinks: false, "Package part '" + propertiesPart.Uri + "'", out skipReason)) {
-                    return false;
-                }
+            foreach (ExcelPartRef propertiesPart in properties) {
+                string scope = "Package part '" + propertiesPart.Name + "'";
+                if (!HasOnlyExpectedChildParts(propertiesPart.Parts.Select(pair => pair.Part), Array.Empty<ExcelPartRef>(), scope, out skipReason)
+                    || HasUnsupportedReferenceRelationships(propertiesPart, allowHyperlinks: false, scope, out skipReason)) return false;
             }
-
             return true;
         }
 
-        private static bool CanWriteSimpleWorksheet(WorksheetPart worksheetPart, Worksheet worksheet, ExcelWorksheetGrid grid, out string? skipReason, bool allowDrawings = false, bool allowPivotTables = false) {
+        private static bool CanWriteSimpleWorksheet(ExcelPartRef worksheetPart, OfficeXmlNode worksheet, ExcelWorksheetGrid grid,
+            out string? skipReason, bool allowDrawings = false, bool allowPivotTables = false) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             skipReason = null;
 
-            var expectedWorksheetParts = new HashSet<OpenXmlPart>(worksheetPart.TableDefinitionParts);
-            if (allowDrawings && worksheetPart.DrawingsPart != null) {
-                expectedWorksheetParts.Add(worksheetPart.DrawingsPart);
-            }
-            if (allowPivotTables) {
-                foreach (PivotTablePart pivotTablePart in worksheetPart.PivotTableParts) {
-                    expectedWorksheetParts.Add(pivotTablePart);
-                }
-            }
+            ExcelPartRef[] tableDefinitionParts = worksheetPart.PartsOfKind(ExcelPartKind.Table).ToArray();
+            var expectedWorksheetParts = new HashSet<ExcelPartRef>(tableDefinitionParts);
+            ExcelPartRef drawings = worksheetPart.Drawings;
+            if (allowDrawings && drawings.Exists) expectedWorksheetParts.Add(drawings);
+            IEnumerable<ExcelPartRef> pivots = worksheetPart.PartsOfKind(ExcelPartKind.Pivot);
+            if (allowPivotTables) expectedWorksheetParts.UnionWith(pivots);
 
-            if (!HasOnlyExpectedChildParts(worksheetPart, expectedWorksheetParts, "Worksheet", out skipReason)
-                || HasUnsupportedReferenceRelationships(worksheetPart, allowHyperlinks: true, "Worksheet", out skipReason)) {
-                return false;
-            }
-
-            if (worksheetPart.WorksheetCommentsPart != null) {
+            if (!HasOnlyExpectedChildParts(worksheetPart.Parts.Select(pair => pair.Part), expectedWorksheetParts, "Worksheet", out skipReason)
+                || HasUnsupportedReferenceRelationships(worksheetPart, allowHyperlinks: true, "Worksheet", out skipReason)) return false;
+            if (worksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists) {
                 skipReason = "Worksheet contains comments.";
                 return false;
             }
-
-            if (!allowDrawings && worksheetPart.DrawingsPart != null) {
+            if (!allowDrawings && drawings.Exists) {
                 skipReason = "Worksheet contains drawings.";
                 return false;
             }
-
-            if (!allowPivotTables && worksheetPart.PivotTableParts.Any()) {
+            if (!allowPivotTables && pivots.Any()) {
                 skipReason = "Worksheet contains pivot tables.";
                 return false;
             }
-
-            if (worksheetPart.ExternalRelationships.Any()) {
+            if (worksheetPart.HasExternalRelationships) {
                 skipReason = "Worksheet contains external relationships.";
                 return false;
             }
+            if (HasMiscellaneousPartChildren(worksheet)) {
+                skipReason = "Worksheet contains miscellaneous XML outside the simple writer surface.";
+                return false;
+            }
 
-            foreach (var child in worksheet.ChildElements) {
-                if (child is not SheetProperties
-                    && child is not SheetDimension
-                    && child is not SheetViews
-                    && child is not SheetFormatProperties
-                    && child is not Columns
-                    && child is not SheetData
-                    && child is not SheetCalculationProperties
-                    && child is not SheetProtection
-                    && child is not DocumentFormat.OpenXml.Spreadsheet.ProtectedRanges
-                    && child is not Scenarios
-                    && child is not AutoFilter
-                    && child is not SortState
-                    && child is not MergeCells
-                    && child is not PhoneticProperties
-                    && child is not Hyperlinks
-                    && child is not DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting
-                    && child is not DataValidations
-                    && child is not PrintOptions
-                    && child is not PageMargins
-                    && child is not PageSetup
-                    && child is not HeaderFooter
-                    && child is not RowBreaks
-                    && child is not ColumnBreaks
-                    && child is not CellWatches
-                    && child is not DocumentFormat.OpenXml.Spreadsheet.IgnoredErrors
-                    && (!allowDrawings || child is not DocumentFormat.OpenXml.Spreadsheet.Drawing)
-                    && child is not TableParts) {
+            var attributes = new List<OfficeXmlAttribute>();
+            OfficeXmlNode dimension = worksheet.Child(spreadsheet, "dimension");
+            OfficeXmlNode columns = worksheet.Child(spreadsheet, "cols");
+            if (worksheet.HasAttributes || grid.Root.HasAttributes || columns.HasAttributes
+                || HasUnsupportedFastSaveAttributes(dimension, attributes, DimensionAttributes)) {
+                skipReason = "Worksheet contains attributes outside the simple writer surface.";
+                return false;
+            }
+            foreach (OfficeXmlNode column in columns.Children(spreadsheet, "col")) {
+                if (HasUnsupportedFastSaveAttributes(column, attributes, ColumnAttributes)) {
+                    skipReason = "Worksheet contains column formatting outside the simple writer surface.";
+                    return false;
+                }
+            }
+
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (child.NamespaceId != spreadsheet || IsMaterializedUnknownElement(child)
+                    || !SimpleWorksheetElements.Contains(child.LocalName) && !(allowDrawings && child.LocalName == "drawing")) {
                     skipReason = "Worksheet contains unsupported element '" + child.LocalName + "'.";
                     return false;
                 }
-
-                if (child is not SheetData
-                    && child.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>().Any()) {
+                if (child.LocalName != "sheetData" && HasMaterializedUnknownDescendants(child)) {
                     skipReason = "Worksheet contains unknown Open XML elements.";
                     return false;
                 }
             }
 
-            var tableParts = worksheet.GetFirstChild<TableParts>();
-            bool hasTableDefinitionParts = worksheetPart.TableDefinitionParts.Any();
-            if (tableParts != null || hasTableDefinitionParts) {
-                if (tableParts != null && worksheet.Elements<TableParts>().Skip(1).Any()) {
+            OfficeXmlNode tableParts = worksheet.Child(spreadsheet, "tableParts");
+            if (tableParts.Exists || tableDefinitionParts.Length > 0) {
+                if (tableParts.NextSiblingNamed(spreadsheet, "tableParts").Exists) {
                     skipReason = "Worksheet contains multiple tableParts elements.";
                     return false;
                 }
 
-                var tableDefinitionParts = worksheetPart.TableDefinitionParts.ToList();
-                var relationshipIds = new HashSet<string>(tableDefinitionParts.Select(worksheetPart.GetIdOfPart), StringComparer.Ordinal);
-                var worksheetTablePartIds = tableParts == null
-                    ? new List<string>()
-                    : tableParts.Elements<TablePart>()
-                        .Select(part => part.Id?.Value)
-                        .Where(id => !string.IsNullOrEmpty(id))
-                        .Select(id => id!)
-                        .ToList();
-
-                if (worksheetTablePartIds.Count != tableDefinitionParts.Count
+                var relationshipIds = new HashSet<string?>(tableDefinitionParts.Select(worksheetPart.GetIdOfPart), StringComparer.Ordinal);
+                string[] worksheetTablePartIds = tableParts.Children(spreadsheet, "tablePart").ToList()
+                    .Select(part => part.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                    .Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).ToArray();
+                if (worksheetTablePartIds.Length != tableDefinitionParts.Length
                     || worksheetTablePartIds.Any(id => !relationshipIds.Contains(id))) {
                     skipReason = "Worksheet table relationships do not match tableParts entries.";
                     return false;
                 }
 
-                foreach (var tableDefinitionPart in tableDefinitionParts) {
-                    var table = tableDefinitionPart.Table;
-                    if (table == null
-                        || table.Reference == null
-                        || table.TableColumns == null
-                        || table.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>().Any()) {
+                foreach (ExcelPartRef tablePart in tableDefinitionParts) {
+                    OfficeXmlNode table = tablePart.Root;
+                    if (table.IsNone || table.Attribute("ref") == null || table.Child(spreadsheet, "tableColumns").IsNone
+                        || HasMaterializedUnknownDescendants(table)) {
                         skipReason = "Worksheet contains unsupported table metadata.";
                         return false;
                     }
-
-                    if (!HasOnlyExpectedChildParts(tableDefinitionPart, Array.Empty<OpenXmlPart>(), "Worksheet table part '" + tableDefinitionPart.Uri + "'", out skipReason)
-                        || HasUnsupportedReferenceRelationships(tableDefinitionPart, allowHyperlinks: false, "Worksheet table part '" + tableDefinitionPart.Uri + "'", out skipReason)) {
-                        return false;
-                    }
+                    string scope = "Worksheet table part '" + tablePart.Name + "'";
+                    if (!HasOnlyExpectedChildParts(tablePart.Parts.Select(pair => pair.Part), Array.Empty<ExcelPartRef>(), scope, out skipReason)
+                        || HasUnsupportedReferenceRelationships(tablePart, allowHyperlinks: false, scope, out skipReason)) return false;
                 }
             }
 
-            var hyperlinks = worksheet.GetFirstChild<Hyperlinks>();
-            bool hasHyperlinkRelationships = worksheetPart.HyperlinkRelationships.Any();
-            if (hyperlinks != null || hasHyperlinkRelationships) {
-                var hyperlinkRelationships = worksheetPart.HyperlinkRelationships.ToList();
-                var hyperlinkIds = new HashSet<string>(hyperlinkRelationships.Select(relationship => relationship.Id), StringComparer.Ordinal);
-                if (hyperlinks != null) {
-                    foreach (var hyperlink in hyperlinks.Elements<Hyperlink>()) {
-                        string? relationshipId = hyperlink.Id?.Value;
-                        if (!string.IsNullOrEmpty(relationshipId) && !hyperlinkIds.Contains(relationshipId!)) {
-                            skipReason = "Worksheet hyperlink relationships do not match hyperlink entries.";
-                            return false;
-                        }
+            OfficeXmlNode hyperlinks = worksheet.Child(spreadsheet, "hyperlinks");
+            if (hyperlinks.Exists) {
+                var hyperlinkIds = new HashSet<string>(worksheetPart.Hyperlinks().Select(relationship => relationship.Id), StringComparer.Ordinal);
+                foreach (OfficeXmlNode hyperlink in hyperlinks.Children(spreadsheet, "hyperlink")) {
+                    string? id = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                    if (!string.IsNullOrEmpty(id) && !hyperlinkIds.Contains(id!)) {
+                        skipReason = "Worksheet hyperlink relationships do not match hyperlink entries.";
+                        return false;
                     }
                 }
             }
@@ -178,7 +138,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (ExcelGridRow row in grid.Rows) {
-                if (!IsSimpleRow(row)) {
+                if (row.CustomFormat == true || row.StyleIndex != null || HasUnsupportedFastSaveAttributes(row.Markup, attributes, RowAttributes)) {
                     skipReason = "Worksheet contains row formatting outside the simple writer surface.";
                     return false;
                 }
@@ -196,6 +156,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 foreach (ExcelGridCell cell in row.MarkupCells) {
+                    if (HasUnsupportedFastSaveAttributes(cell.Markup, attributes, CellAttributes)) {
+                        skipReason = "Worksheet contains cell attributes outside the simple writer surface.";
+                        return false;
+                    }
                     foreach (OfficeXmlNode child in cell.Markup.Children()) {
                         if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
                             || child.LocalName is not ("f" or "v" or "is")
@@ -221,14 +185,14 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool HasOnlyExpectedChildParts(
-            OpenXmlPartContainer container,
-            IEnumerable<OpenXmlPart> expectedParts,
+            IEnumerable<ExcelPartRef> parts,
+            IEnumerable<ExcelPartRef> expectedParts,
             string scope,
             out string? skipReason) {
-            var expected = new HashSet<OpenXmlPart>(expectedParts);
-            foreach (IdPartPair child in container.Parts) {
-                if (!expected.Remove(child.OpenXmlPart)) {
-                    skipReason = scope + " contains an unsupported part '" + child.OpenXmlPart.Uri + "'.";
+            var expected = new HashSet<ExcelPartRef>(expectedParts);
+            foreach (ExcelPartRef child in parts) {
+                if (!expected.Remove(child)) {
+                    skipReason = scope + " contains an unsupported part '" + child.Name + "'.";
                     return false;
                 }
             }
@@ -242,22 +206,25 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        private static bool HasUnsupportedReferenceRelationships(ExcelPartRef part, bool allowHyperlinks,
+            string scope, out string? skipReason) => HasUnsupportedReferenceRelationships(part.Hyperlinks().Any(),
+                part.HasExternalRelationships, part.HasDataPartReferences, allowHyperlinks, scope, out skipReason);
+
         private static bool HasUnsupportedReferenceRelationships(
-            OpenXmlPartContainer container,
-            bool allowHyperlinks,
+            bool hasHyperlinks, bool hasExternalRelationships, bool hasDataPartReferences, bool allowHyperlinks,
             string scope,
             out string? skipReason) {
-            if (!allowHyperlinks && container.HyperlinkRelationships.Any()) {
+            if (!allowHyperlinks && hasHyperlinks) {
                 skipReason = scope + " contains hyperlink relationships outside the simple package writer surface.";
                 return true;
             }
 
-            if (container.ExternalRelationships.Any()) {
+            if (hasExternalRelationships) {
                 skipReason = scope + " contains external relationships outside the simple package writer surface.";
                 return true;
             }
 
-            if (container.DataPartReferenceRelationships.Any()) {
+            if (hasDataPartReferences) {
                 skipReason = scope + " contains data-part relationships outside the simple package writer surface.";
                 return true;
             }
@@ -266,19 +233,22 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool IsSimpleRow(ExcelGridRow row) {
-            foreach (var attribute in row.Markup.Attributes()) {
-                if (!string.Equals(attribute.LocalName, "r", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "hidden", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "ht", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "customHeight", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "outlineLevel", StringComparison.Ordinal)
-                    && !string.Equals(attribute.LocalName, "collapsed", StringComparison.Ordinal)) {
-                    return false;
-                }
-            }
+        private static readonly HashSet<string> DimensionAttributes = new(StringComparer.Ordinal) { "ref" };
+        private static readonly HashSet<string> RowAttributes = new(StringComparer.Ordinal) {
+            "r", "hidden", "ht", "customHeight", "outlineLevel", "collapsed"
+        };
+        private static readonly HashSet<string> ColumnAttributes = new(StringComparer.Ordinal) {
+            "min", "max", "width", "bestFit", "customWidth", "hidden", "style", "outlineLevel", "collapsed", "phonetic"
+        };
+        private static readonly HashSet<string> CellAttributes = new(StringComparer.Ordinal) { "r", "s", "t" };
 
-            return row.CustomFormat != true && row.StyleIndex == null;
+        private static bool HasUnsupportedFastSaveAttributes(OfficeXmlNode node, List<OfficeXmlAttribute> attributes, ISet<string> allowed) {
+            attributes.Clear();
+            node.CollectAttributes(attributes);
+            foreach (OfficeXmlAttribute attribute in attributes) {
+                if (attribute.NamespaceUri.Length != 0 || !allowed.Contains(attribute.LocalName)) return true;
+            }
+            return false;
         }
     }
 }

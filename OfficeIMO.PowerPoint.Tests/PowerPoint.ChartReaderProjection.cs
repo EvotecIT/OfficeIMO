@@ -12,10 +12,12 @@ public sealed class PowerPointChartReaderProjectionTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("First", new[] { 1d }), new OfficeSeries("Second", new[] { 2d }) }));
-        C.Chart native = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!.GetFirstChild<C.Chart>()!;
-        native.Descendants<C.LineChartSeries>().First().Index!.Val = 5;
-        C.Legend legend = native.GetFirstChild<C.Legend>()!;
-        legend.AddChild(new C.LegendEntry(new C.Index { Val = 0 }, new C.Delete { Val = true }), true);
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Chart native = space.GetFirstChild<C.Chart>()!;
+            native.Descendants<C.LineChartSeries>().First().Index!.Val = 5;
+            C.Legend legend = native.GetFirstChild<C.Legend>()!;
+            legend.AddChild(new C.LegendEntry(new C.Index { Val = 0 }, new C.Delete { Val = true }), true);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.False(snapshot.Data.Series[0].ShowInLegend);
         Assert.True(snapshot.Data.Series[1].ShowInLegend);
@@ -28,10 +30,12 @@ public sealed class PowerPointChartReaderProjectionTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 1d, 2d }, null, null, null, showMarkers: true) }));
-        C.Marker marker = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!
-            .Descendants<C.Marker>().First();
-        marker.GetFirstChild<C.Size>()?.Remove();
-        Assert.NotNull(marker.Symbol);
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Marker marker = space
+                .Descendants<C.Marker>().First();
+            marker.GetFirstChild<C.Size>()?.Remove();
+            Assert.NotNull(marker.Symbol);
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(5, snapshot.Data.Series.Single().MarkerSize?.ToPoints());
     }
@@ -43,13 +47,15 @@ public sealed class PowerPointChartReaderProjectionTests {
             new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
                 new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
-        C.PlotArea plot = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!
-            .GetFirstChild<C.Chart>()!.PlotArea!;
-        C.CategoryAxis original = plot.GetFirstChild<C.CategoryAxis>()!;
-        C.CategoryAxis second = (C.CategoryAxis)original.CloneNode(true);
-        second.AxisId!.Val = 700001;
-        plot.GetFirstChild<C.LineChart>()!.GetFirstChild<C.AxisId>()!.Val = 700001;
-        plot.Append(second);
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.PlotArea plot = space
+                .GetFirstChild<C.Chart>()!.PlotArea!;
+            C.CategoryAxis original = plot.GetFirstChild<C.CategoryAxis>()!;
+            C.CategoryAxis second = (C.CategoryAxis)original.CloneNode(true);
+            second.AxisId!.Val = 700001;
+            plot.GetFirstChild<C.LineChart>()!.GetFirstChild<C.AxisId>()!.Val = 700001;
+            plot.Append(second);
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -61,8 +67,10 @@ public sealed class PowerPointChartReaderProjectionTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(kind, new OfficeChartData(new[] { "1", "2" }, new[] {
             new OfficeSeries("Values", new[] { 1d, 2d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) }));
-        var marker = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!.Descendants<C.Marker>().Single();
-        marker.Symbol!.Val = C.MarkerStyleValues.Picture;
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            var marker = space.Descendants<C.Marker>().Single();
+            marker.Symbol!.Val = C.MarkerStyleValues.Picture;
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -72,9 +80,11 @@ public sealed class PowerPointChartReaderProjectionTests {
     public void Snapshot_InheritsRadarMarkerVisibility(bool markers) {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.Radar, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) }));
-        var layer = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!.Descendants<C.RadarChart>().Single();
-        layer.RadarStyle!.Val = markers ? C.RadarStyleValues.Marker : C.RadarStyleValues.Standard;
-        layer.Elements<C.RadarChartSeries>().Single().GetFirstChild<C.Marker>()!.Remove();
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            var layer = space.Descendants<C.RadarChart>().Single();
+            layer.RadarStyle!.Val = markers ? C.RadarStyleValues.Marker : C.RadarStyleValues.Standard;
+            layer.Elements<C.RadarChartSeries>().Single().GetFirstChild<C.Marker>()!.Remove();
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(markers, snapshot.Data.Series.Single().ShowMarkers);
     }
@@ -83,15 +93,17 @@ public sealed class PowerPointChartReaderProjectionTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Long", new[] { 1d }), new OfficeSeries("Short", new[] { 2d }) }));
-        var plot = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var original = plot.GetFirstChild<C.LineChart>()!;
-        original.Elements<C.LineChartSeries>().First().GetFirstChild<C.Values>()!.Descendants<C.PointCount>().Single().Val = 25000;
-        for (uint layerIndex = 1; layerIndex < 3; layerIndex++) {
-            var copy = (C.LineChart)original.CloneNode(true);
-            uint position = layerIndex * 2;
-            foreach (var series in copy.Elements<C.LineChartSeries>()) { series.Index!.Val = position; series.Order!.Val = position++; }
-            plot.InsertBefore(copy, original);
-        }
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var original = plot.GetFirstChild<C.LineChart>()!;
+            original.Elements<C.LineChartSeries>().First().GetFirstChild<C.Values>()!.Descendants<C.PointCount>().Single().Val = 25000;
+            for (uint layerIndex = 1; layerIndex < 3; layerIndex++) {
+                var copy = (C.LineChart)original.CloneNode(true);
+                uint position = layerIndex * 2;
+                foreach (var series in copy.Elements<C.LineChartSeries>()) { series.Index!.Val = position; series.Order!.Val = position++; }
+                plot.InsertBefore(copy, original);
+            }
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -103,11 +115,13 @@ public sealed class PowerPointChartReaderProjectionTests {
         var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
             new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
-        var series = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        if (differentLength) {
-            series.GetFirstChild<C.Values>()!.Descendants<C.PointCount>().Single().Val = 3;
-            series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.PointCount>().Single().Val = 3;
-        } else series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>().Last().NumericValue!.Text = "Different";
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            var series = space.Descendants<C.LineChartSeries>().Single();
+            if (differentLength) {
+                series.GetFirstChild<C.Values>()!.Descendants<C.PointCount>().Single().Val = 3;
+                series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.PointCount>().Single().Val = 3;
+            } else series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>().Last().NumericValue!.Text = "Different";
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -123,12 +137,13 @@ public sealed class PowerPointChartReaderProjectionTests {
                 new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true,
                     renderKind: OfficeChartType.Line)
             }));
-        C.ChartSpace native = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!;
-        if (firstLayerMissing)
-            native.Descendants<C.BarChartSeries>().Single().GetFirstChild<C.CategoryAxisData>()!.Remove();
-        else
-            native.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.CategoryAxisData>()!.Remove();
-
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.ChartSpace native = space;
+            if (firstLayerMissing)
+                native.Descendants<C.BarChartSeries>().Single().GetFirstChild<C.CategoryAxisData>()!.Remove();
+            else
+                native.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.CategoryAxisData>()!.Remove();
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(new[] { "North", "South" }, snapshot.Data.Categories);
         Assert.Equal(2, snapshot.Data.Series.Count);
@@ -139,11 +154,13 @@ public sealed class PowerPointChartReaderProjectionTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
             new OfficeSeries("Short", new[] { 1d, 2d, 3d }), new OfficeSeries("Long", new[] { 4d, 5d, 6d }) }));
-        var series = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().ToArray();
-        series[0].GetFirstChild<C.CategoryAxisData>()!.Remove();
-        var cache = series[0].GetFirstChild<C.Values>()!.Descendants<C.NumberingCache>().Single();
-        cache.PointCount!.Val = 1;
-        foreach (var point in cache.Elements<C.NumericPoint>().Skip(1).ToArray()) point.Remove();
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            var series = space.Descendants<C.LineChartSeries>().ToArray();
+            series[0].GetFirstChild<C.CategoryAxisData>()!.Remove();
+            var cache = series[0].GetFirstChild<C.Values>()!.Descendants<C.NumberingCache>().Single();
+            cache.PointCount!.Val = 1;
+            foreach (var point in cache.Elements<C.NumericPoint>().Skip(1).ToArray()) point.Remove();
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(new[] { "A", "B", "C" }, snapshot.Data.Categories);
         Assert.Equal(new[] { 1d, double.NaN, double.NaN }, snapshot.Data.Series[0].Values);
@@ -157,9 +174,11 @@ public sealed class PowerPointChartReaderProjectionTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Line", new[] { 1d, 2d }, null, OfficeColor.Parse("#224466"), null, markersVisible) }));
-        var series = document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        series.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.Remove();
-        series.GetFirstChild<C.Marker>()!.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "00FF00";
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            var series = space.Descendants<C.LineChartSeries>().Single();
+            series.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.Remove();
+            series.GetFirstChild<C.Marker>()!.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "00FF00";
+        });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         var appearance = snapshot.Data.Series.Single();
         Assert.Equal(markersVisible, appearance.ShowMarkers);
@@ -173,7 +192,9 @@ public sealed class PowerPointChartReaderProjectionTests {
         var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
             new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
-        foreach (var cache in document.Slides.Single().SlidePart.ChartParts.Single().ChartSpace!.Descendants<C.NumberingCache>()) cache.PointCount!.Val = 60000;
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            foreach (var cache in space.Descendants<C.NumberingCache>()) cache.PointCount!.Val = 60000;
+        });
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 }

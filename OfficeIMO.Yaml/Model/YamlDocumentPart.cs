@@ -172,11 +172,14 @@ public sealed class YamlDocumentPart {
     /// <exception cref="InvalidOperationException">The value nests deeper than 512 levels.</exception>
     public OfficeIMO.Json.JsonData ToJsonData() => YamlJsonData.Convert(Root);
 
-    /// <summary>Validates this document's root against a JSON Schema; findings carry the JSON Pointer, line and column of each failing value.</summary>
+    /// <summary>
+    /// Validates this document's root against a JSON Schema. Findings identify failing values by pointer, line and
+    /// column. Schema validation reads timestamps, custom-tagged scalars and malformed tagged scalars as strings.
+    /// Projection failures such as non-string mapping keys prevent evaluation.
+    /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="schema"/> is null.</exception>
-    /// <exception cref="InvalidOperationException">The value nests deeper than 512 levels.</exception>
     public OfficeIMO.Json.JsonSchemaValidationResult Validate(OfficeIMO.Json.JsonSchema schema) {
         if (schema is null) throw new ArgumentNullException(nameof(schema));
-        return schema.Validate(ToJsonData());
+        return YamlJsonData.Validate(Root, schema);
     }
 }

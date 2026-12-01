@@ -12,7 +12,7 @@ public partial class PowerPoint {
         var points = new List<C.NumericPoint>();
         Func<C.NumericPoint, uint?> getIndex = point => point.Index?.Value;
         Assert.Throws<InvalidDataException>(() => OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartCacheReader.GetCachedPointLength(
-            OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cache), points, getIndex, PowerPointUtils.MaximumSharedChartPoints));
+            PowerPointPackageFixture.ReadNode(cache), points, getIndex, PowerPointUtils.MaximumSharedChartPoints));
     }
 
     [Fact]
@@ -23,6 +23,6 @@ public partial class PowerPoint {
         };
         Func<C.NumericPoint, uint?> getIndex = point => point.Index?.Value;
         Assert.Throws<InvalidDataException>(() => OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartCacheReader.GetCachedPointLength(
-            OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cache), points, getIndex, PowerPointUtils.MaximumSharedChartPoints));
+            PowerPointPackageFixture.ReadNode(cache), points, getIndex, PowerPointUtils.MaximumSharedChartPoints));
     }
 }

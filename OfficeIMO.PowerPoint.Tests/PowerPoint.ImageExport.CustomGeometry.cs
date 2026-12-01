@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Drawing;
@@ -176,7 +178,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape shape = presentation.AddSlide().AddCustomGeometry(
                     polygon, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
                 Assert.Equal(75, shape.OutlineTransparency);
-                A.Alpha alpha = shape.Element.Descendants<A.Outline>().Single()
+                A.Alpha alpha = PowerPointPackageFixture.ReadShapeMarkup(shape).Descendants<A.Outline>().Single()
                     .Descendants<A.Alpha>().Single();
                 Assert.InRange(alpha.Val!.Value, 25097, 25099);
                 presentation.Save();
@@ -223,7 +225,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(stream);
             PowerPointAutoShape authored = Assert.IsType<PowerPointAutoShape>(
                 Assert.Single(reopened.Slides[0].Shapes));
-            A.Outline outline = authored.Element.Descendants<A.Outline>()
+            A.Outline outline = PowerPointPackageFixture.ReadShapeMarkup(authored).Descendants<A.Outline>()
                 .Single();
             Assert.Equal(A.PresetLineDashValues.DashDot,
                 outline.GetFirstChild<A.PresetDash>()!.Val!.Value);
@@ -253,7 +255,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape shape = presentation.AddSlide().AddCustomGeometry(
                     polygon, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
                 Assert.Equal(75, shape.FillTransparency);
-                A.Alpha alpha = shape.Element.Descendants<A.SolidFill>().First()
+                A.Alpha alpha = PowerPointPackageFixture.ReadShapeMarkup(shape).Descendants<A.SolidFill>().First()
                     .Descendants<A.Alpha>().Single();
                 Assert.InRange(alpha.Val!.Value, 25097, 25099);
                 presentation.Save();
@@ -273,22 +275,23 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape shape = presentation.AddSlide().AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
             shape.OutlineColor = OfficeColor.Parse("112233");
-            A.SolidFill solid = shape.Element.Descendants<A.Outline>().Single()
-                .GetFirstChild<A.SolidFill>()!;
-            solid.RemoveAllChildren();
-            var scheme = new A.SchemeColor { Val = A.SchemeColorValues.Accent1 };
-            solid.Append(scheme);
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode solid = shape.XmlElement.Child(p, "spPr").Child(a, "ln").Child(a, "solidFill");
+            solid.Child(a, "srgbClr").Remove();
+            OfficeXmlNode scheme = solid.Append(solid.CreateElement(a, "schemeClr"));
+            scheme.SetAttribute("val", "accent1");
+            shape.OwnerPartRef.MarkEdited();
 
             shape.SetOutlineOpacity(0.4D);
 
-            Assert.Same(scheme, Assert.Single(solid.ChildElements));
-            Assert.Equal(40000, scheme.GetFirstChild<A.Alpha>()!.Val!.Value);
+            Assert.Equal(scheme, solid.FirstChild);
+            Assert.Equal(40000, scheme.Child(a, "alpha").Int32Attribute("val"));
             Assert.Equal(60, shape.OutlineTransparency);
-            Assert.Null(solid.RgbColorModelHex);
+            Assert.True(solid.Child(a, "srgbClr").IsNone);
 
             shape.SetOutlineOpacity(null);
-            Assert.Same(scheme, Assert.Single(solid.ChildElements));
-            Assert.Null(scheme.GetFirstChild<A.Alpha>());
+            Assert.Equal(scheme, solid.FirstChild);
+            Assert.True(scheme.Child(a, "alpha").IsNone);
         }
 
         [Fact]
@@ -300,10 +303,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-            Shape openXmlShape = Assert.IsType<Shape>(shape.Element);
-            A.Outline themeOutline = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.ThemePart!.Theme.ThemeElements!
-                .FormatScheme!.LineStyleList!.Elements<A.Outline>().First();
+            Shape openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
+            A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+            A.Outline themeOutline = format.LineStyleList!.Elements<A.Outline>().First();
             themeOutline.Width = 38100;
             themeOutline.CapType = A.LineCapValues.Round;
             themeOutline.RemoveAllChildren<A.PresetDash>();
@@ -330,13 +332,16 @@ namespace OfficeIMO.Tests {
                     Val = A.SchemeColorValues.Dark1
                 }) { Index = A.FontCollectionIndexValues.Minor });
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, openXmlShape);
+            PowerPointPackageFixture.WriteFormatScheme(slide, format);
             shape.OutlineTransparency = 40;
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
 
             A.Outline outline = openXmlShape.ShapeProperties!
                 .GetFirstChild<A.Outline>()!;
             Assert.Null(outline.GetFirstChild<A.SolidFill>());
-            Assert.Same(scheme, openXmlShape.ShapeStyle.LineReference!
-                .GetFirstChild<A.SchemeColor>());
+            scheme = openXmlShape.ShapeStyle!.LineReference!.GetFirstChild<A.SchemeColor>()!;
+            Assert.Equal(A.SchemeColorValues.Accent2, scheme.Val!.Value);
             Assert.Equal(60000, scheme.GetFirstChild<A.Alpha>()!.Val!.Value);
             Assert.Equal(40, shape.OutlineTransparency);
             OfficeImageExportResult svg = slide.ToImage(
@@ -354,22 +359,23 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape shape = presentation.AddSlide().AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
             shape.FillColor = OfficeColor.Parse("112233");
-            A.SolidFill solid = shape.Element.Descendants<ShapeProperties>().Single()
-                .GetFirstChild<A.SolidFill>()!;
-            solid.RemoveAllChildren();
-            var scheme = new A.SchemeColor { Val = A.SchemeColorValues.Accent2 };
-            solid.Append(scheme);
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode solid = shape.XmlElement.Child(p, "spPr").Child(a, "solidFill");
+            solid.Child(a, "srgbClr").Remove();
+            OfficeXmlNode scheme = solid.Append(solid.CreateElement(a, "schemeClr"));
+            scheme.SetAttribute("val", "accent2");
+            shape.OwnerPartRef.MarkEdited();
 
             shape.FillTransparency = 60;
 
-            Assert.Same(scheme, Assert.Single(solid.ChildElements));
-            Assert.Equal(40000, scheme.GetFirstChild<A.Alpha>()!.Val!.Value);
+            Assert.Equal(scheme, solid.FirstChild);
+            Assert.Equal(40000, scheme.Child(a, "alpha").Int32Attribute("val"));
             Assert.Equal(60, shape.FillTransparency);
-            Assert.Null(solid.RgbColorModelHex);
+            Assert.True(solid.Child(a, "srgbClr").IsNone);
 
             shape.FillTransparency = null;
-            Assert.Same(scheme, Assert.Single(solid.ChildElements));
-            Assert.Null(scheme.GetFirstChild<A.Alpha>());
+            Assert.Equal(scheme, solid.FirstChild);
+            Assert.True(scheme.Child(a, "alpha").IsNone);
         }
 
         [Fact]
@@ -381,7 +387,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-            Shape openXmlShape = Assert.IsType<Shape>(shape.Element);
+            Shape openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             openXmlShape.ShapeProperties!.RemoveAllChildren<A.SolidFill>();
             var scheme = new A.SchemeColor {
                 Val = A.SchemeColorValues.Accent2
@@ -398,12 +404,14 @@ namespace OfficeIMO.Tests {
                     Val = A.SchemeColorValues.Dark1
                 }) { Index = A.FontCollectionIndexValues.Minor });
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, openXmlShape);
             shape.FillTransparency = 40;
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
 
             Assert.Null(openXmlShape.ShapeProperties!
                 .GetFirstChild<A.SolidFill>());
-            Assert.Same(scheme, openXmlShape.ShapeStyle.FillReference!
-                .GetFirstChild<A.SchemeColor>());
+            scheme = openXmlShape.ShapeStyle!.FillReference!.GetFirstChild<A.SchemeColor>()!;
+            Assert.Equal(A.SchemeColorValues.Accent2, scheme.Val!.Value);
             Assert.Equal(60000, scheme.GetFirstChild<A.Alpha>()!.Val!.Value);
             Assert.Equal(40, shape.FillTransparency);
         }
@@ -415,11 +423,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-            Shape openXmlShape = Assert.IsType<Shape>(shape.Element);
+            Shape openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             openXmlShape.ShapeProperties!.RemoveAllChildren<A.SolidFill>();
-            A.FillStyleList fillStyles = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.ThemePart!.Theme!.ThemeElements!
-                .FormatScheme!.FillStyleList!;
+            A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+            A.FillStyleList fillStyles = format.FillStyleList!;
             fillStyles.ReplaceChild(new A.SolidFill(
                     new A.RgbColorModelHex { Val = "654321" }),
                 fillStyles.ChildElements[0]);
@@ -438,7 +445,10 @@ namespace OfficeIMO.Tests {
                     Val = A.SchemeColorValues.Dark1
                 }) { Index = A.FontCollectionIndexValues.Minor });
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, openXmlShape);
+            PowerPointPackageFixture.WriteFormatScheme(slide, format);
             shape.FillTransparency = 40;
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
 
             A.SolidFill local = openXmlShape.ShapeProperties!
                 .GetFirstChild<A.SolidFill>()!;
@@ -446,7 +456,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<A.RgbColorModelHex>()!;
             Assert.Equal("654321", localColor.Val!.Value);
             Assert.Equal(60000, localColor.GetFirstChild<A.Alpha>()!.Val!.Value);
-            Assert.Null(referenceColor.GetFirstChild<A.Alpha>());
+            Assert.Null(openXmlShape.ShapeStyle!.FillReference!.GetFirstChild<A.SchemeColor>()!.GetFirstChild<A.Alpha>());
             Assert.Equal(40, shape.FillTransparency);
         }
 
@@ -459,11 +469,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-            Shape openXmlShape = Assert.IsType<Shape>(shape.Element);
+            Shape openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             openXmlShape.ShapeProperties!.RemoveAllChildren<A.SolidFill>();
-            A.FillStyleList fillStyles = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.ThemePart!.Theme!.ThemeElements!
-                .FormatScheme!.FillStyleList!;
+            A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+            A.FillStyleList fillStyles = format.FillStyleList!;
             fillStyles.ReplaceChild(new A.SolidFill(
                     new A.SchemeColor(new A.Alpha { Val = 50000 }) {
                         Val = A.SchemeColorValues.PhColor
@@ -484,11 +493,15 @@ namespace OfficeIMO.Tests {
                     Val = A.SchemeColorValues.Dark1
                 }) { Index = A.FontCollectionIndexValues.Minor });
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, openXmlShape);
+            PowerPointPackageFixture.WriteFormatScheme(slide, format);
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             string propertiesBefore = openXmlShape.ShapeProperties.OuterXml;
             string styleBefore = openXmlShape.ShapeStyle.OuterXml;
 
             Assert.Throws<NotSupportedException>(() =>
                 shape.FillTransparency = 40);
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
 
             Assert.Equal(propertiesBefore,
                 openXmlShape.ShapeProperties.OuterXml);
@@ -500,11 +513,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-            Shape openXmlShape = Assert.IsType<Shape>(shape.Element);
+            Shape openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             openXmlShape.ShapeProperties!.RemoveAllChildren<A.SolidFill>();
-            A.FillStyleList fillStyles = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.ThemePart!.Theme!.ThemeElements!
-                .FormatScheme!.FillStyleList!;
+            A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+            A.FillStyleList fillStyles = format.FillStyleList!;
             fillStyles.ReplaceChild(new A.BlipFill(new A.Blip()),
                 fillStyles.ChildElements[0]);
             openXmlShape.ShapeStyle = new ShapeStyle(
@@ -520,11 +532,15 @@ namespace OfficeIMO.Tests {
                 new A.FontReference(new A.SchemeColor {
                     Val = A.SchemeColorValues.Dark1
                 }) { Index = A.FontCollectionIndexValues.Minor });
+            PowerPointPackageFixture.WriteShapeMarkup(shape, openXmlShape);
+            PowerPointPackageFixture.WriteFormatScheme(slide, format);
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             string propertiesBefore = openXmlShape.ShapeProperties.OuterXml;
             string styleBefore = openXmlShape.ShapeStyle.OuterXml;
 
             Assert.Throws<NotSupportedException>(() =>
                 shape.FillTransparency = 40);
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
 
             Assert.Equal(propertiesBefore, openXmlShape.ShapeProperties.OuterXml);
             Assert.Equal(styleBefore, openXmlShape.ShapeStyle.OuterXml);
@@ -537,11 +553,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-            Shape openXmlShape = Assert.IsType<Shape>(shape.Element);
+            Shape openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             openXmlShape.ShapeProperties!.RemoveAllChildren<A.Outline>();
-            A.LineStyleList lineStyles = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.ThemePart!.Theme!.ThemeElements!
-                .FormatScheme!.LineStyleList!;
+            A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+            A.LineStyleList lineStyles = format.LineStyleList!;
             A.Outline fixedThemeLine = new A.Outline(
                 new A.SolidFill(
                     new A.RgbColorModelHex { Val = "654321" }),
@@ -565,7 +580,10 @@ namespace OfficeIMO.Tests {
                     Val = A.SchemeColorValues.Dark1
                 }) { Index = A.FontCollectionIndexValues.Minor });
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, openXmlShape);
+            PowerPointPackageFixture.WriteFormatScheme(slide, format);
             shape.OutlineTransparency = 40;
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
 
             A.Outline local = openXmlShape.ShapeProperties!
                 .GetFirstChild<A.Outline>()!;
@@ -577,7 +595,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(38100, local.Width!.Value);
             Assert.Equal(A.PresetLineDashValues.Dash,
                 local.GetFirstChild<A.PresetDash>()!.Val!.Value);
-            Assert.Null(referenceColor.GetFirstChild<A.Alpha>());
+            Assert.Null(openXmlShape.ShapeStyle!.LineReference!.GetFirstChild<A.SchemeColor>()!.GetFirstChild<A.Alpha>());
             Assert.Equal(40, shape.OutlineTransparency);
             Assert.Empty(presentation.ValidateDocument());
         }
@@ -589,11 +607,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-            Shape openXmlShape = Assert.IsType<Shape>(shape.Element);
+            Shape openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             openXmlShape.ShapeProperties!.RemoveAllChildren<A.Outline>();
-            A.LineStyleList lineStyles = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.ThemePart!.Theme!.ThemeElements!
-                .FormatScheme!.LineStyleList!;
+            A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+            A.LineStyleList lineStyles = format.LineStyleList!;
             lineStyles.ReplaceChild(new A.Outline(
                     new A.SolidFill(new A.SchemeColor(
                         new A.AlphaModulation { Val = 50000 }) {
@@ -613,11 +630,15 @@ namespace OfficeIMO.Tests {
                 new A.FontReference(new A.SchemeColor {
                     Val = A.SchemeColorValues.Dark1
                 }) { Index = A.FontCollectionIndexValues.Minor });
+            PowerPointPackageFixture.WriteShapeMarkup(shape, openXmlShape);
+            PowerPointPackageFixture.WriteFormatScheme(slide, format);
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             string propertiesBefore = openXmlShape.ShapeProperties.OuterXml;
             string styleBefore = openXmlShape.ShapeStyle.OuterXml;
 
             Assert.Throws<NotSupportedException>(() =>
                 shape.OutlineTransparency = 40);
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
 
             Assert.Equal(propertiesBefore,
                 openXmlShape.ShapeProperties.OuterXml);
@@ -631,7 +652,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
-            Shape openXmlShape = Assert.IsType<Shape>(shape.Element);
+            Shape openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             openXmlShape.ShapeProperties!.RemoveAllChildren<A.SolidFill>();
             openXmlShape.ShapeProperties.RemoveAllChildren<A.Outline>();
             var mixedGradient = new A.GradientFill(
@@ -643,16 +664,14 @@ namespace OfficeIMO.Tests {
                         Val = "654321"
                     }) { Position = 100000 }),
                 new A.LinearGradientFill { Angle = 0, Scaled = true });
-            A.FormatScheme scheme = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!.ThemePart!.Theme!.ThemeElements!
-                .FormatScheme!;
-            scheme.FillStyleList!.ReplaceChild(mixedGradient.CloneNode(true),
-                scheme.FillStyleList.ChildElements[0]);
+            A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
+            format.FillStyleList!.ReplaceChild(mixedGradient.CloneNode(true),
+                format.FillStyleList.ChildElements[0]);
             var mixedOutline = new A.Outline(mixedGradient.CloneNode(true)) {
                 Width = 38100
             };
-            scheme.LineStyleList!.ReplaceChild(mixedOutline,
-                scheme.LineStyleList.ChildElements[0]);
+            format.LineStyleList!.ReplaceChild(mixedOutline,
+                format.LineStyleList.ChildElements[0]);
             openXmlShape.ShapeStyle = new ShapeStyle(
                 new A.LineReference(new A.SchemeColor {
                     Val = A.SchemeColorValues.Accent1
@@ -667,8 +686,11 @@ namespace OfficeIMO.Tests {
                     Val = A.SchemeColorValues.Dark1
                 }) { Index = A.FontCollectionIndexValues.Minor });
 
+            PowerPointPackageFixture.WriteShapeMarkup(shape, openXmlShape);
+            PowerPointPackageFixture.WriteFormatScheme(slide, format);
             shape.FillTransparency = 40;
             shape.OutlineTransparency = 40;
+            openXmlShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
 
             A.GradientFill localFill = openXmlShape.ShapeProperties
                 .GetFirstChild<A.GradientFill>()!;

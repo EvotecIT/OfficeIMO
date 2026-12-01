@@ -579,9 +579,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                 OfficeLength.Points(widenedWidth), OfficeLength.Points(bounds.Height));
             textBox.SetTextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
-            if (textBox.TextBody?.BodyProperties is DocumentFormat.OpenXml.Drawing.BodyProperties bodyProperties) {
-                bodyProperties.Wrap = DocumentFormat.OpenXml.Drawing.TextWrappingValues.None;
-            }
+            textBox.DisableTextWrapping();
             textBox.FillColor = OfficeColor.White;
             textBox.FillTransparency = 100;
             textBox.OutlineColor = OfficeColor.White;

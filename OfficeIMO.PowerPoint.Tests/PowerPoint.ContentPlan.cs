@@ -1,3 +1,5 @@
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -298,9 +300,10 @@ namespace OfficeIMO.Tests {
             document.Compose(new PowerPointDeckPlan().AddContent("One\vTwo",
                 new PowerPointLayoutBlock[] { new PowerPointLayoutText("left\vright") }), design);
 
-            var breaks = document.Slides.Single().SlidePart.Slide!.Descendants<DocumentFormat.OpenXml.Drawing.Break>();
-            Assert.Equal(2, breaks.Count());
-            Assert.DoesNotContain('\v', document.Slides.Single().SlidePart.Slide!.OuterXml);
+            const int drawing = OfficeXmlNamespaces.DrawingML;
+            var slideMarkup = Assert.Single(document.Slides).PartRef.Root;
+            Assert.Equal(2, slideMarkup.Descendants(drawing, "br").Count);
+            Assert.DoesNotContain('\v', Encoding.UTF8.GetString(slideMarkup.OuterXml()));
 
             var invalid = new PowerPointDeckPlan().AddContent("Valid title",
                 new PowerPointLayoutBlock[] { new PowerPointLayoutText("bad\u0001text") });
@@ -311,7 +314,7 @@ namespace OfficeIMO.Tests {
             var table = new PowerPointDeckPlan().AddContent("Table", new PowerPointLayoutBlock[] {
                 new PowerPointLayoutTable(new[] { "Heading" }, new[] { new[] { "left\vright" } }) });
             document.Compose(table, design);
-            Assert.Single(document.Slides.Last().SlidePart.Slide!.Descendants<DocumentFormat.OpenXml.Drawing.Break>());
+            Assert.Single(document.Slides.Last().PartRef.Root.Descendants(drawing, "br"));
 
             var invalidTable = new PowerPointDeckPlan().AddContent("Table", new PowerPointLayoutBlock[] {
                 new PowerPointLayoutTable(new[] { "Heading" }, new[] { new[] { "bad\u0001cell" } }) });

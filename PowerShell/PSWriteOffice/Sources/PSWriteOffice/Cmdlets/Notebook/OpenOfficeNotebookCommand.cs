@@ -16,6 +16,8 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// <example><summary>Import a Jupytext script with a matching saved-output companion.</summary><code>
 /// Open-OfficeNotebook -LiteralPath ./lab.py -Format JupytextPercent -CompanionPath ./lab.ipynb -FailOnLoss
 /// </code></example>
+/// <inputType type="System.String">A path string binds to Path and accepts FileSystem wildcards.</inputType>
+/// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
 [Cmdlet(VerbsCommon.Open, "OfficeNotebook", DefaultParameterSetName = "Path")]
 [OutputType(typeof(NotebookDocument))]
 public sealed class OpenOfficeNotebookCommand : AsyncPSCmdlet {
@@ -45,7 +47,7 @@ public sealed class OpenOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter, ValidateNotNullOrEmpty]
     public string? ScriptLanguage { get; set; }
 
-    /// <summary>Native resource limits or a hashtable of limit properties, applied to input and companion files.</summary>
+    /// <summary>Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(NotebookLoadOptions)), ValidateNotNull]
     public NotebookLoadOptions? LoadOptions { get; set; }
 

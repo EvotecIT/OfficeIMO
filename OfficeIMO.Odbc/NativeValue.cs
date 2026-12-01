@@ -4,6 +4,8 @@ using System.Globalization;
 namespace OfficeIMO.Odbc {
 
     internal static unsafe class NativeValue {
+        private const int MaximumCachedColumnBytes = 1024 * 1024;
+
         internal static short SqlType(DbDataReader reader, int ordinal) {
             Type managed = reader.GetFieldType(ordinal);
             if (managed == typeof(short)) return 5;
@@ -44,11 +46,14 @@ namespace OfficeIMO.Odbc {
             if (statement.Reader is not { } reader || !statement.OnRow) return statement.Fail("24000", "Fetch a row before reading column data.");
             if (column == 0 || column > reader.FieldCount) return statement.Fail("07009", "Invalid column ordinal.");
             if (capacity < 0) return statement.Fail("HY090", "Negative buffer length.");
-            if (advance && statement.DataColumn != column) {
-                statement.DataColumn = column;
-                statement.DataOffset = 0;
-            }
+            if (advance && statement.DataColumn != column) statement.ResetDataRead(column);
             if (advance && statement.DataOffset == -1) return 100;
+            if (advance && statement.Connection.ColumnTransfer is { } cached && ReferenceEquals(cached.Statement, statement)) {
+                if (cached.RequestedType == targetType) return WriteChunk(statement, cached, buffer, capacity, indicator, true);
+                statement.ClearColumnTransfer();
+            }
+
+            short requestedType = targetType;
             object value = reader.GetValue(column - 1);
             if (value is DBNull) {
                 if (indicator == 0) return statement.Fail("22002", "A null value requires an indicator buffer.");
@@ -59,39 +64,22 @@ namespace OfficeIMO.Odbc {
             if (targetType == 99) targetType = SqlType(reader, column - 1) switch { 8 => 8, 4 => 4, 5 => 5, -5 => -25, -7 => -7, 93 => 93, -3 => -2, _ => -8 };
             try {
                 if (targetType is 1 or -8 or -2) {
+                    bool binary = targetType == -2;
                     bool wide = targetType == -8;
-                    if (targetType == -2 && value is not byte[])
+                    if (binary && value is not byte[])
                         return statement.Fail("07006", "Binary output requires a binary SQL value.");
-                    string text = targetType == -2 ? "" : Text(value);
-                    byte[] bytes = targetType == -2 ? (byte[])value : NativeText.Bytes(text, wide);
-                    int offset = advance ? statement.DataOffset : 0;
-                    if (offset >= bytes.Length && offset > 0) return 100;
-                    int remaining = bytes.Length - offset;
-                    if (indicator != 0) *(nint*)indicator = remaining;
-                    if (buffer == 0 || capacity == 0) {
-                        if (remaining == 0) return 0;
-                        statement.Diagnostics.Add(new("01004", "Column data was truncated; no value bytes were copied."));
-                        return 1;
-                    }
-                    int terminator = targetType == -2 ? 0 : wide ? 2 : 1;
-                    if (capacity < terminator) return statement.Fail("HY090", "Buffer cannot hold a string terminator.");
-                    int copied = (int)Math.Min(remaining, Math.Min(int.MaxValue, capacity - terminator));
-                    if (wide) copied -= copied % 2;
-                    if (targetType != -2 && value is byte[]) copied -= copied % (wide ? 4 : 2);
-                    if (targetType != -2 && value is not string && SqlType(reader, column - 1) is 8 or -5 or 4 or 5 or -7) {
+                    string text = binary ? "" : Text(value);
+                    byte[] bytes = binary ? (byte[])value : NativeText.Bytes(text, wide);
+                    int terminator = binary ? 0 : wide ? 2 : 1;
+                    int alignment = binary ? 1 : value is byte[] ? terminator * 2 : terminator;
+                    int minimumFirstBytes = 0;
+                    if (!binary && value is not string && SqlType(reader, column - 1) is 8 or -5 or 4 or 5 or -7) {
                         int point = text.IndexOf('.');
                         int whole = text.Contains('E') || point < 0 ? text.Length : point;
-                        if (offset == 0 && copied < whole * (wide ? 2 : 1))
-                            return statement.Fail("22003", "Character buffer cannot preserve the whole numeric value.");
+                        minimumFirstBytes = whole * terminator;
                     }
-                    bytes.AsSpan(offset, copied).CopyTo(new Span<byte>((void*)buffer, copied));
-                    if (terminator != 0) new Span<byte>((byte*)buffer + copied, terminator).Clear();
-                    if (advance) statement.DataOffset = copied == remaining ? -1 : offset + copied;
-                    if (copied < remaining) {
-                        statement.Diagnostics.Add(new("01004", "Column data was truncated; call SQLGetData again for the remainder."));
-                        return 1;
-                    }
-                    return 0;
+                    var transfer = new ColumnTransfer(statement, requestedType, bytes, terminator, alignment, minimumFirstBytes);
+                    return WriteChunk(statement, transfer, buffer, capacity, indicator, advance);
                 }
                 if (buffer == 0) return statement.Fail("HY009", "A numeric or temporal result requires a value buffer.");
                 bool fractional = false;
@@ -146,9 +134,46 @@ namespace OfficeIMO.Odbc {
                     return 1;
                 }
                 return 0;
-            } catch (OverflowException) { return statement.Fail("22003", "Numeric value is out of range."); }
+            } catch (System.Text.EncoderFallbackException) { return statement.Fail("22018", NativeText.AnsiConversionMessage); }
+            catch (OverflowException) { return statement.Fail("22003", "Numeric value is out of range."); }
             catch (FormatException) { return statement.Fail("22018", "Value cannot be converted to the requested type."); }
             catch (InvalidCastException) { return statement.Fail("22018", "Value cannot be converted to the requested type."); }
+        }
+
+        private static short WriteChunk(StatementHandle statement, ColumnTransfer transfer, nint buffer, nint capacity,
+            nint indicator, bool advance) {
+            int offset = advance ? statement.DataOffset : 0;
+            if (offset >= transfer.Bytes.Length && offset > 0) return 100;
+            int remaining = transfer.Bytes.Length - offset;
+            if (indicator != 0) *(nint*)indicator = remaining;
+            if (buffer == 0 || capacity == 0) {
+                if (remaining == 0) return 0;
+                CachePartialTransfer(statement, transfer, advance);
+                statement.Diagnostics.Add(new("01004", "Column data was truncated; no value bytes were copied."));
+                return 1;
+            }
+            if (capacity < transfer.Terminator) return statement.Fail("HY090", "Buffer cannot hold a string terminator.");
+            int copied = (int)Math.Min(remaining, Math.Min(int.MaxValue, capacity - transfer.Terminator));
+            copied -= copied % transfer.Alignment;
+            if (offset == 0 && copied < transfer.MinimumFirstBytes) {
+                return statement.Fail("22003", "Character buffer cannot preserve the whole numeric value.");
+            }
+
+            transfer.Bytes.AsSpan(offset, copied).CopyTo(new Span<byte>((void*)buffer, copied));
+            if (transfer.Terminator != 0) new Span<byte>((byte*)buffer + copied, transfer.Terminator).Clear();
+            if (advance) {
+                statement.DataOffset = copied == remaining ? -1 : offset + copied;
+                if (copied == remaining) statement.ClearColumnTransfer();
+            }
+            if (copied == remaining) return 0;
+            CachePartialTransfer(statement, transfer, advance);
+            statement.Diagnostics.Add(new("01004", "Column data was truncated; call SQLGetData again for the remainder."));
+            return 1;
+        }
+
+        private static void CachePartialTransfer(StatementHandle statement, ColumnTransfer transfer, bool advance) {
+            // Cache one partial value per connection, including when several statements have open cursors.
+            if (advance && transfer.Bytes.Length <= MaximumCachedColumnBytes) statement.Connection.ColumnTransfer = transfer;
         }
 
         private static object Truncate(object value, out bool fractional) {

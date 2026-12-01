@@ -1,3 +1,5 @@
+using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
@@ -14,26 +16,16 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTextBox("Package preflight");
-            PresentationPart presentationPart = presentation.OpenXmlDocument
-                .PresentationPart!;
-
-            CustomXmlPart customXml = presentationPart.AddCustomXmlPart(
-                CustomXmlPartType.CustomXml);
-            Feed(customXml, "<root><value>42</value></root>");
-
-            ExtendedPart unknown = presentationPart.AddExtendedPart(
-                "urn:officeimo:test:relationship",
-                "application/vnd.officeimo.test+xml", "xml");
-            Feed(unknown, "<test />");
-
-            EmbeddedObjectPart embedded = slide.SlidePart
-                .AddEmbeddedObjectPart(
-                    "application/vnd.openxmlformats-officedocument.oleObject");
-            Feed(embedded, new byte[] { 1, 2, 3, 4 });
-
-            presentationPart.AddExternalRelationship(
-                "urn:officeimo:test:external",
-                new Uri("https://example.invalid/data"));
+            PowerPointPartRef main = presentation.PresentationPartRef;
+            AddFixtureCustomXml(presentation, "<root><value>42</value></root>");
+            AddFixtureXml(main, "/ppt/test/unknown.xml", "urn:officeimo:test:relationship",
+                "application/vnd.officeimo.test+xml", "<test />");
+            presentation.EditablePackage!.CreateBinaryPart("/ppt/embeddings/opaque.bin",
+                "application/vnd.openxmlformats-officedocument.oleObject", new byte[] { 1, 2, 3, 4 });
+            presentation.EditablePackage.AddRelationship(slide.PartRef.Name,
+                OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "oleObject", "/ppt/embeddings/opaque.bin");
+            presentation.EditablePackage.AddRelationship(main.Name, "urn:officeimo:test:external",
+                "https://example.invalid/data", external: true);
 
             LegacyPptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
@@ -63,10 +55,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            CustomXmlPart customXml = imported.OpenXmlDocument
-                .PresentationPart!.AddCustomXmlPart(
-                    CustomXmlPartType.CustomXml);
-            Feed(customXml, "<imported />");
+            AddFixtureCustomXml(imported, "<imported />");
 
             LegacyPptWritePreflightReport report =
                 imported.AnalyzeLegacyPptWrite();
@@ -82,23 +71,15 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.AddSlide().AddTextBox("Extended part preflight");
-            PresentationPart presentationPart = presentation.OpenXmlDocument
-                .PresentationPart!;
-
-            ExtendedPart activeX = presentationPart.AddExtendedPart(
-                "http://schemas.microsoft.com/office/2006/relationships/activeXControl",
-                "application/vnd.ms-office.activeX+xml", "xml");
-            Feed(activeX, "<ax:ocx xmlns:ax=\"urn:active-x\" />");
-
-            ExtendedPart webExtension = presentationPart.AddExtendedPart(
-                "http://schemas.microsoft.com/office/2011/relationships/webextension",
-                "application/vnd.ms-office.webextension+xml", "xml");
-            Feed(webExtension, "<we:webextension xmlns:we=\"urn:web-extension\" />");
-
-            ExtendedPart vba = presentationPart.AddExtendedPart(
-                "http://schemas.microsoft.com/office/2006/relationships/vbaProject",
-                "application/vnd.ms-office.vbaProject", "bin");
-            Feed(vba, new byte[] { 5, 6, 7, 8 });
+            PowerPointPartRef main = presentation.PresentationPartRef;
+            AddFixtureXml(main, "/ppt/test/activex.xml", "http://schemas.microsoft.com/office/2006/relationships/activeXControl",
+                "application/vnd.ms-office.activeX+xml", "<ax:ocx xmlns:ax='urn:active-x' />");
+            AddFixtureXml(main, "/ppt/test/web.xml", "http://schemas.microsoft.com/office/2011/relationships/webextension",
+                "application/vnd.ms-office.webextension+xml", "<we:webextension xmlns:we='urn:web-extension' />");
+            presentation.EditablePackage!.CreateBinaryPart("/ppt/test/opaque-vba.bin",
+                "application/vnd.ms-office.vbaProject", new byte[] { 5, 6, 7, 8 });
+            presentation.EditablePackage.AddRelationship(main.Name,
+                "urn:officeimo:test:opaque-vba", "/ppt/test/opaque-vba.bin");
 
             LegacyPptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
@@ -122,13 +103,13 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             presentation.AddSlide().AddTextBox("Typed package preflight");
 
-            RibbonExtensibilityPart ribbon = presentation.OpenXmlDocument
-                .AddRibbonExtensibilityPart();
-            Feed(ribbon,
-                "<customUI xmlns=\"http://schemas.microsoft.com/office/2006/01/customui\" />");
-            presentation.OpenXmlDocument.AddExternalRelationship(
-                "urn:officeimo:test:package-external",
-                new Uri("https://example.invalid/package-data"));
+            const string ribbonPath = "/customUI/customUI.xml";
+            presentation.EditablePackage!.CreateBinaryPart(ribbonPath, "application/xml",
+                Encoding.UTF8.GetBytes("<customUI xmlns='http://schemas.microsoft.com/office/2006/01/customui' />"));
+            presentation.EditablePackage.AddRelationship(null,
+                "http://schemas.microsoft.com/office/2006/relationships/ui/extensibility", ribbonPath);
+            presentation.EditablePackage.AddRelationship(null, "urn:officeimo:test:package-external",
+                "https://example.invalid/package-data", external: true);
 
             LegacyPptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
@@ -217,9 +198,8 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(1000));
                 PowerPointGroupShape group = slide.GroupShapes(
                     new PowerPointShape[] { first, second });
-                group.GroupShape.Descendants<
-                        P.NonVisualDrawingProperties>().Last().Id =
-                    uint.MaxValue - 1U;
+                group.XmlElement.ContentDescendants(OfficeXmlNamespaces.PresentationML, "cNvPr").Last()
+                    .SetUInt32Attribute("id", uint.MaxValue - 1U);
                 bytes = presentation.ToBytes();
             }
 
@@ -227,14 +207,18 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument loaded =
                 PowerPointDocument.Load(input);
             PowerPointSlide loadedSlide = Assert.Single(loaded.Slides);
-            int partCount = loadedSlide.SlidePart.Parts.Count();
+            int partCount;
+            using (var saved = PowerPointPackageFixture.Open(loaded)) {
+                partCount = PowerPointPackageFixture.FindSlidePart(saved, loadedSlide).Parts.Count();
+            }
             using var storage = new MemoryStream(
                 CreateOleTestStorage("ID reservation"), writable: false);
 
             Assert.Throws<InvalidOperationException>(() => loadedSlide
                 .AddOleObject(storage, "Package"));
 
-            Assert.Equal(partCount, loadedSlide.SlidePart.Parts.Count());
+            PowerPointPackageFixture.InspectSlide(loadedSlide, savedPart =>
+                Assert.Equal(partCount, savedPart.Parts.Count()));
             PowerPointAutoShape finalShape = loadedSlide.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(7000), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(1000));
             Assert.Equal(uint.MaxValue, finalShape.Id);
@@ -242,14 +226,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void NativeWriter_ReportsOpenXmlSignatureBeforeMutationPolicyRuns() {
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create();
-            presentation.AddSlide().AddTextBox("Signed package preflight");
-            DigitalSignatureOriginPart origin = presentation.OpenXmlDocument
-                .AddDigitalSignatureOriginPart();
-            XmlSignaturePart signature = origin.AddNewPart<XmlSignaturePart>();
-            Feed(signature,
-                "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\" />");
+            using var input = new MemoryStream();
+            using (PowerPointDocument source = PowerPointDocument.Create()) {
+                source.AddSlide().AddTextBox("Signed package preflight");
+                source.Save(input);
+            }
+            input.Position = 0;
+            using (PresentationDocument fixture = PresentationDocument.Open(input, isEditable: true)) {
+                DigitalSignatureOriginPart origin = fixture.AddDigitalSignatureOriginPart();
+                XmlSignaturePart signature = origin.AddNewPart<XmlSignaturePart>();
+                Feed(signature, "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\" />");
+            }
+            input.Position = 0;
+            using var presentation = PowerPointDocument.Load(input);
 
             LegacyPptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();

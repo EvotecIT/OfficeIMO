@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
 
             box.FontSize = OfficeIMO.OfficeLength.Points(19);
 
-            A.Paragraph paragraph = Assert.Single(box.Paragraphs).Paragraph;
+            A.Paragraph paragraph = Assert.Single(box.Paragraphs).ReadFixtureParagraph();
             Assert.All(paragraph.Elements<A.Run>(), run => Assert.Equal(1900, run.RunProperties?.FontSize?.Value));
             Assert.Equal(1900, Assert.Single(paragraph.Elements<A.Break>()).RunProperties?.FontSize?.Value);
         }
@@ -138,7 +138,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(line.Bold);
                 Assert.Equal(OfficeColor.Parse("445566"), line.Color);
             });
-            A.Break lineBreak = Assert.Single(paragraph.Paragraph.Elements<A.Break>());
+            A.Break lineBreak = Assert.Single(paragraph.ReadFixtureParagraph().Elements<A.Break>());
             Assert.True(lineBreak.RunProperties?.Bold?.Value);
         }
 
@@ -164,9 +164,9 @@ namespace OfficeIMO.Tests {
 
             paragraph.AddText("One\nTwo").SetHyperlink("https://example.com/", "tip");
 
-            Assert.All(paragraph.Paragraph.Elements<A.Run>().Skip(1), run =>
+            Assert.All(paragraph.ReadFixtureParagraph().Elements<A.Run>().Skip(1), run =>
                 Assert.NotNull(run.RunProperties?.GetFirstChild<A.HyperlinkOnClick>()));
-            Assert.Empty(paragraph.Paragraph.Elements<A.Break>().SelectMany(item => item.Descendants<A.HyperlinkType>()));
+            Assert.Empty(paragraph.ReadFixtureParagraph().Elements<A.Break>().SelectMany(item => item.Descendants<A.HyperlinkType>()));
         }
 
         [Theory]
@@ -186,8 +186,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expected, slide.Notes.Text);
             Assert.Equal(2, box.Paragraphs.Count);
             Assert.Equal(2, slide.Notes.Paragraphs.Count);
-            Assert.Single(box.Paragraphs[0].Paragraph.Elements<A.Break>());
-            Assert.Single(slide.Notes.Paragraphs[0].Paragraph.Elements<A.Break>());
+            Assert.Single(box.Paragraphs[0].ReadFixtureParagraph().Elements<A.Break>());
+            Assert.Single(slide.Notes.Paragraphs[0].ReadFixtureParagraph().Elements<A.Break>());
         }
 
         [Fact]
@@ -197,8 +197,8 @@ namespace OfficeIMO.Tests {
             PowerPointTableCell cell = Cell(slide);
             cell.Text = "Only";
 
-            A.Paragraph cellParagraph = cell.Paragraphs[0].Paragraph;
-            A.Paragraph boxParagraph = slide.AddTextBox("Only").Paragraphs[0].Paragraph;
+            A.Paragraph cellParagraph = cell.Paragraphs[0].ReadFixtureParagraph();
+            A.Paragraph boxParagraph = slide.AddTextBox("Only").Paragraphs[0].ReadFixtureParagraph();
             Assert.Equal("Only", Assert.Single(cellParagraph.Elements<A.Run>()).Text?.Text);
             Assert.Equal("Only", Assert.Single(boxParagraph.Elements<A.Run>()).Text?.Text);
             Assert.Empty(cellParagraph.Elements<A.Break>());

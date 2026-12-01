@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
@@ -14,26 +11,8 @@ public partial class ExcelSheet {
     internal void CellBorder(int row, int column, ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color = null) {
         if ((borders & ~ExcelCellBorders.All) != 0) throw new ArgumentOutOfRangeException(nameof(borders));
         if (borders == ExcelCellBorders.None) return;
-        BorderStyleValues value = style.ToOpenXml();
-        Color? nativeColor = color.HasValue ? ExcelColor.ToSpreadsheetColor(color.Value, _excelDocument.ColorTheme) : null;
-        string borderKey = ((int)borders).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + style + "|" + nativeColor?.OuterXml;
-        if (TryDeferCellStyle(row, column, ExcelStyleOperation.Border(borders, style,
-                color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null, color))) return;
-        WriteCellStyle(row, column, cell => {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "border", borderKey, () => {
-                var baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex ?? 0U);
-                uint borderId = GetOrCreateBorderVariant(stylesheet, GetOptionalValue(baseFormat.BorderId), border => {
-                    if (borders.HasFlag(ExcelCellBorders.Left)) border.LeftBorder = CreateBorderSide<LeftBorder>(value, nativeColor);
-                    if (borders.HasFlag(ExcelCellBorders.Top)) border.TopBorder = CreateBorderSide<TopBorder>(value, nativeColor);
-                    if (borders.HasFlag(ExcelCellBorders.Right)) border.RightBorder = CreateBorderSide<RightBorder>(value, nativeColor);
-                    if (borders.HasFlag(ExcelCellBorders.Bottom)) border.BottomBorder = CreateBorderSide<BottomBorder>(value, nativeColor);
-                });
-                ApplyCellFormatOverride(stylesheet, cell, format => { format.BorderId = borderId; format.ApplyBorder = true; });
-            });
-        });
+        ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
+        ExcelStyleOperation operation = ExcelStyleOperation.Border(borders, style, nativeColor, color);
+        if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
     }
 }

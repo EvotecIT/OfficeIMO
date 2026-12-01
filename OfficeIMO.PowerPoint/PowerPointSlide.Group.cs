@@ -19,7 +19,7 @@ namespace OfficeIMO.PowerPoint {
                 .OrderBy(shape => EnsureShapeOnSlide(shape))
                 .ToList();
 
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode parent = ordered[0].XmlElement.Parent;
             if (parent.IsNone) {
                 throw new InvalidOperationException("Shape is not attached to a slide.");
@@ -36,9 +36,6 @@ namespace OfficeIMO.PowerPoint {
             const int presentation = OfficeXmlNamespaces.PresentationML;
             const int drawing = OfficeXmlNamespaces.DrawingML;
             uint groupId = AllocateShapeId();
-            // An existing slide may have needed the SDK when resolving its drawing IDs.
-            parent = ordered[0].XmlElement.Parent;
-            part = part.Current;
             OfficeXmlNode group = parent.CreateElement(presentation, "grpSp");
             OfficeXmlNode nonVisual = group.Append(group.CreateElement(presentation, "nvGrpSpPr"));
             OfficeXmlNode properties = nonVisual.Append(nonVisual.CreateElement(presentation, "cNvPr"));
@@ -53,18 +50,22 @@ namespace OfficeIMO.PowerPoint {
             WriteGroupPoint(transform, "ext", "cx", bounds.Width, "cy", bounds.Height);
             WriteGroupPoint(transform, "chOff", "x", bounds.Left, "y", bounds.Top);
             WriteGroupPoint(transform, "chExt", "cx", bounds.Width, "cy", bounds.Height);
-            group = parent.InsertBefore(group, ordered[0].XmlElement);
+            OfficeXmlNode first = ordered[0].XmlElement;
+            if (group.Tree is { } tree) {
+                tree.InsertAfterAdjacentMarkup(parent.Node, group.Node, first.Node);
+            } else {
+                group = parent.InsertBefore(group, first);
+            }
 
             foreach (PowerPointShape shape in ordered) {
                 OfficeXmlNode element = shape.XmlElement;
-                element.Remove();
+                if (element.Tree is { } source) source.RemoveKeepingAdjacentMarkup(element.Node);
+                else element.Remove();
                 group.Append(element);
             }
 
             int insertIndex = ShapeList.IndexOf(ordered[0]);
             foreach (PowerPointShape shape in ordered) {
-                // The caller may still hold a child after it leaves the slide's top-level list.
-                if (shape.IsPackageBacked) OwnerDocument?.RegisterPackageBinding(shape);
                 ShapeList.Remove(shape);
             }
 
@@ -89,29 +90,37 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode group = groupShape.XmlElement;
             OfficeXmlNode parent = group.Parent;
             if (parent.IsNone) {
                 throw new InvalidOperationException("Group is not attached to a slide.");
             }
 
-            const int presentation = OfficeXmlNamespaces.PresentationML;
             var results = new List<PowerPointShape>();
-            foreach (OfficeXmlNode child in group.ChildNodes()) {
-                if (child.Is(presentation, "nvGrpSpPr") || child.Is(presentation, "grpSpPr")) continue;
-                child.Remove();
-                OfficeXmlNode moved = parent.InsertBefore(child, group);
-                if (WrapSlideShape(moved, part) is { } shape) results.Add(shape);
+            if (group.Tree is { } tree) {
+                List<int> promoted = tree.PromoteChildren(group.Node, child => !IsGroupProperty(new OfficeXmlNode(tree, child)));
+                foreach (int child in promoted) {
+                    if (WrapSlideShape(new OfficeXmlNode(tree, child), part) is { } shape) results.Add(shape);
+                }
+            } else {
+                foreach (OfficeXmlNode child in group.ChildNodes()) {
+                    if (IsGroupProperty(child)) continue;
+                    child.Remove();
+                    OfficeXmlNode moved = parent.InsertBefore(child, group);
+                    if (WrapSlideShape(moved, part) is { } shape) results.Add(shape);
+                }
+                group.Remove();
             }
-
-            group.Remove();
             part.MarkEdited();
 
             ShapeList.RemoveAt(index);
             ShapeList.InsertRange(index, results);
             return results;
         }
+        private static bool IsGroupProperty(OfficeXmlNode child) =>
+            child.Is(OfficeXmlNamespaces.PresentationML, "nvGrpSpPr") || child.Is(OfficeXmlNamespaces.PresentationML, "grpSpPr");
+
         private static void WriteGroupPoint(OfficeXmlNode transform, string name,
             string horizontalAttribute, OfficeLength horizontal, string verticalAttribute, OfficeLength vertical) {
             OfficeXmlNode point = transform.Append(transform.CreateElement(OfficeXmlNamespaces.DrawingML, name));

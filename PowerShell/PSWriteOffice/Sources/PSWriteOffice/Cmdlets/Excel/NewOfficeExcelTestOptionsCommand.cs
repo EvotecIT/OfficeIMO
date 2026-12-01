@@ -29,7 +29,7 @@ public sealed class NewOfficeExcelTestOptionsCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Default")]
     public ExcelPreflightCapability[]? Capability { get; set; }
 
-    /// <summary>Skips native Open XML schema validation while retaining other workbook checks.</summary>
+    /// <summary>Skips native workbook package and worksheet structure checks while retaining other workbook checks.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter NoOpenXmlValidation { get; set; }
 

@@ -1,4 +1,8 @@
+using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Buffers.Binary;
+using System.Text;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -14,13 +18,20 @@ namespace OfficeIMO.Tests {
     public partial class PowerPointLegacyPptMasterTests {
         // Reads a master's shapes as the binary writer does: through a view of the package captured now.
         internal static IReadOnlyList<PowerPointShape> ReadMasterShapesThroughView(
-            OpenXmlPart part, out string? reason) {
-            PowerPointDocument document = OfficeIMO.PowerPoint.OpenXml.PowerPointPartRef
-                .FromSdk(part).Document!;
+            PowerPointPartRef part, out string? reason) {
+            PowerPointDocument document = part.Document!;
             using LegacyPptPackageView view = LegacyPptPackageView.Capture(document);
-            return LegacyPptWriter.ReadMasterShapesForWrite(document,
-                view.Part(part.Uri.ToString()), out reason);
+            return LegacyPptWriter.ReadMasterShapesForWrite(document, view.Part(part.Name), out reason);
         }
+
+        internal static PowerPointPartRef MainMaster(PowerPointDocument document, int index = 0) =>
+            document.PresentationPartRef.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType).ElementAt(index);
+
+        private static PowerPointPartRef NotesMaster(PowerPointDocument document) =>
+            document.PresentationPartRef.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster");
+
+        private static PowerPointPartRef HandoutMaster(PowerPointDocument document) =>
+            document.PresentationPartRef.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "handoutMaster");
 
         [Fact]
         public void ImportedMainMasterShapeMove_AppendsPreservingIncrementalRecord() {
@@ -34,16 +45,14 @@ namespace OfficeIMO.Tests {
 
             using PowerPointDocument imported = PowerPointDocument.Load(
                 FixturePath);
-            SlideMasterPart masterPart = imported.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.ElementAt(masterIndex);
+            PowerPointPartRef masterPart = MainMaster(imported, masterIndex);
             IReadOnlyList<PowerPointShape> projectedShapes = ReadMasterShapesThroughView(masterPart, out string? reason);
             Assert.Null(reason);
             Assert.Equal(originalMaster.Shapes.Count, projectedShapes.Count);
             PowerPointShape projectedShape = projectedShapes[0];
             long expectedLeft = projectedShape.Left.ToEmus() + 15875L;
             projectedShape.Left= OfficeIMO.OfficeLength.Emus(expectedLeft);
-            masterPart.SlideMaster!.CommonSlideData!.Background =
-                CreateSolidBackground("0F1E2D");
+            SetFixtureBackground(masterPart, CreateSolidBackground("0F1E2D"));
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -69,13 +78,11 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(saved.Package.CopyOriginalBytes());
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(stream);
-            SlideMasterPart reopenedMaster = reopened.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.ElementAt(masterIndex);
+            PowerPointPartRef reopenedMaster = MainMaster(reopened, masterIndex);
             PowerPointShape reopenedShape = ReadMasterShapesThroughView(reopenedMaster, out _)[0];
             Assert.Equal(expectedLeft, reopenedShape.Left.ToEmus());
-            Assert.Equal("0F1E2D", reopenedMaster.SlideMaster!
-                .CommonSlideData!.Background!.BackgroundProperties!
-                .GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
+            Assert.Equal("0F1E2D", ReadMasterBackground(reopenedMaster)
+                .BackgroundProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
             Assert.Empty(reopened.ValidateDocument());
         }
 
@@ -88,31 +95,28 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            SlideMasterPart masterPart = imported.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
+            PowerPointPartRef masterPart = MainMaster(imported);
             PowerPointTextBox textBox = Assert.IsType<PowerPointTextBox>(
                 Assert.Single(ReadMasterShapesThroughView(
                     masterPart, out _)));
             textBox.Text = "Edited label";
-            P.Shape textShape = Assert.IsType<P.Shape>(textBox.Element);
-            A.Run editedRun = Assert.Single(textShape.TextBody!
-                .Descendants<A.Run>());
-            editedRun.RunProperties = new A.RunProperties(
+            PowerPointParagraph paragraph = Assert.Single(textBox.Paragraphs);
+            Assert.Single(paragraph.Runs).SetFixtureRunProperties(new A.RunProperties(
                 new A.LatinFont { Typeface = "OfficeIMO Master" }) {
                 Bold = true,
                 FontSize = 2800
-            };
-            textShape.TextBody.Elements<A.Paragraph>().Single()
-                .ParagraphProperties = new A.ParagraphProperties {
+            });
+            paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties {
                 Alignment = A.TextAlignmentTypeValues.Center
-            };
+            });
             textBox.SetTextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8));
             textBox.TextVerticalAlignment =
                 PowerPointTextVerticalAlignment.Bottom;
             textBox.TextDirection = PowerPointTextDirection.Vertical;
             textBox.TextAutoFit = PowerPointTextAutoFit.None;
-            textShape.TextBody.BodyProperties!.Wrap =
-                A.TextWrappingValues.None;
+            textBox.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody")
+                .Child(OfficeXmlNamespaces.DrawingML, "bodyPr").SetAttribute("wrap", "none");
+            masterPart.MarkEdited();
             textBox.PlaceholderType = PowerPointPlaceholderType.Title;
             textBox.PlaceholderIndex = 3;
             textBox.PlaceholderSize = PowerPointPlaceholderSize.Half;
@@ -159,8 +163,7 @@ namespace OfficeIMO.Tests {
             using var reopenedInput = new MemoryStream(savedBytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
-            SlideMasterPart reopenedMaster = reopened.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
+            PowerPointPartRef reopenedMaster = MainMaster(reopened);
             PowerPointTextBox reopenedText = Assert.IsType<PowerPointTextBox>(
                 Assert.Single(ReadMasterShapesThroughView(
                     reopenedMaster, out _)));
@@ -180,8 +183,7 @@ namespace OfficeIMO.Tests {
                 reopenedText.TextDirection);
             Assert.Equal(PowerPointTextAutoFit.None,
                 reopenedText.TextAutoFit);
-            P.Shape reopenedShape = Assert.IsType<P.Shape>(
-                reopenedText.Element);
+            var reopenedShape = new P.Shape(Encoding.UTF8.GetString(reopenedText.XmlElement.OuterXml()));
             Assert.Equal(A.TextWrappingValues.None,
                 reopenedShape.TextBody!.BodyProperties!.Wrap!.Value);
             A.Run reopenedRun = Assert.Single(reopenedShape.TextBody!
@@ -219,8 +221,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(removedInput);
             PowerPointTextBox removedText = Assert.IsType<PowerPointTextBox>(
                 Assert.Single(ReadMasterShapesThroughView(
-                    removedProjection.OpenXmlDocument.PresentationPart!
-                        .SlideMasterParts.Single(), out _)));
+                    MainMaster(removedProjection), out _)));
             Assert.False(removedText.IsPlaceholder);
             Assert.Empty(removedProjection.ValidateDocument());
         }
@@ -231,11 +232,10 @@ namespace OfficeIMO.Tests {
                 FixturePath);
             using PowerPointDocument imported = PowerPointDocument.Load(
                 FixturePath);
-            P.Shape shape = imported.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.SelectMany(master => master.SlideMaster!
-                    .CommonSlideData!.ShapeTree!.Descendants<P.Shape>())
-                .First();
-            shape.ShapeProperties!.Transform2D!.Rotation = 60000;
+            PowerPointShape shape = imported.PresentationPartRef
+                .RelatedParts(PowerPointPartRef.SlideMasterRelationshipType)
+                .SelectMany(master => ReadMasterShapesThroughView(master, out _)).First();
+            shape.Rotation = 1D;
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -266,16 +266,12 @@ namespace OfficeIMO.Tests {
             Assert.NotEmpty(originalMaster.Shapes);
             using PowerPointDocument imported = PowerPointDocument.Load(
                 FixturePath);
-            NotesMasterPart notesPart = imported.OpenXmlDocument.PresentationPart!
-                .NotesMasterPart!;
+            PowerPointPartRef notesPart = NotesMaster(imported);
             PowerPointShape shape = ReadMasterShapesThroughView(
                 notesPart, out _)[0];
             long expectedLeft = shape.Left.ToEmus() + 15875L;
             shape.Left= OfficeIMO.OfficeLength.Emus(expectedLeft);
-            A.Accent6Color accent6 = notesPart.ThemePart!.Theme!
-                .ThemeElements!.ColorScheme!.GetFirstChild<A.Accent6Color>()!;
-            accent6.RemoveAllChildren();
-            accent6.Append(new A.RgbColorModelHex { Val = "2468AC" });
+            SetFixtureMasterAccent(notesPart, "accent6", "2468AC");
 
             Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
             byte[] savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -296,13 +292,13 @@ namespace OfficeIMO.Tests {
             using var reopenedInput = new MemoryStream(savedBytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
-            PowerPointShape reopenedShape = ReadMasterShapesThroughView(reopened.OpenXmlDocument
-                    .PresentationPart!.NotesMasterPart!, out _)[0];
+            PowerPointShape reopenedShape = ReadMasterShapesThroughView(NotesMaster(reopened), out _)[0];
             Assert.Equal(expectedLeft, reopenedShape.Left.ToEmus());
-            Assert.Equal("2468AC", reopened.OpenXmlDocument.PresentationPart!
-                .NotesMasterPart!.ThemePart!.Theme!.ThemeElements!
-                .ColorScheme!.GetFirstChild<A.Accent6Color>()!
-                .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
+            PowerPointPackageFixture.Inspect(reopened, savedPackage =>
+                Assert.Equal("2468AC", savedPackage.PresentationPart!
+                    .NotesMasterPart!.ThemePart!.Theme!.ThemeElements!
+                    .ColorScheme!.GetFirstChild<A.Accent6Color>()!
+                    .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value));
             Assert.Empty(reopened.ValidateDocument());
         }
 
@@ -311,14 +307,16 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
-                HandoutMasterPart handoutPart = CreateHandoutMaster(created);
-                handoutPart.HandoutMaster!.CommonSlideData!.ShapeTree!.Append(
-                    CreateNotesMasterShape(2U, "Handout marker",
-                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(300000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(500000)),
-                        placeholder: null, text: null,
-                        shapeType: A.ShapeTypeValues.Ellipse));
                 created.AddSlide(PowerPointSlideLayoutType.Blank);
-                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+                using var authored = PowerPointPackageFixture.LoadEdited(created, package => {
+                    HandoutMasterPart handoutPart = CreateHandoutMaster(package);
+                    handoutPart.HandoutMaster!.CommonSlideData!.ShapeTree!.Append(
+                        CreateNotesMasterShape(2U, "Handout marker",
+                            new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(300000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(500000)),
+                            placeholder: null, text: null,
+                            shapeType: A.ShapeTypeValues.Ellipse));
+                });
+                sourceBytes = authored.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(sourceBytes);
             LegacyPptSpecialMaster originalMaster = Assert.IsType<
@@ -327,16 +325,11 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            HandoutMasterPart handoutMasterPart = imported.OpenXmlDocument
-                .PresentationPart!.HandoutMasterPart!;
+            PowerPointPartRef handoutMasterPart = HandoutMaster(imported);
             PowerPointShape shape = Assert.Single(ReadMasterShapesThroughView(handoutMasterPart, out _));
             shape.Left+= OfficeIMO.OfficeLength.Emus(15875L);
-            A.Accent5Color accent5 = handoutMasterPart.ThemePart!.Theme!
-                .ThemeElements!.ColorScheme!.GetFirstChild<A.Accent5Color>()!;
-            accent5.RemoveAllChildren();
-            accent5.Append(new A.RgbColorModelHex { Val = "13579B" });
-            handoutMasterPart.HandoutMaster!.CommonSlideData!.Background =
-                CreateSolidBackground("ABCDEF");
+            SetFixtureMasterAccent(handoutMasterPart, "accent5", "13579B");
+            SetFixtureBackground(handoutMasterPart, CreateSolidBackground("ABCDEF"));
 
             Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
             byte[] savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -357,14 +350,11 @@ namespace OfficeIMO.Tests {
             using var reopenedInput = new MemoryStream(savedBytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
-            HandoutMasterPart reopenedPart = reopened.OpenXmlDocument
-                .PresentationPart!.HandoutMasterPart!;
+            PowerPointPartRef reopenedPart = HandoutMaster(reopened);
             Assert.Equal(shape.Left.ToEmus(), Assert.Single(ReadMasterShapesThroughView(reopenedPart, out _)).Left.ToEmus());
-            Assert.Equal("13579B", reopenedPart.ThemePart!.Theme!
-                .ThemeElements!.ColorScheme!.GetFirstChild<A.Accent5Color>()!
-                .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
-            Assert.Equal("ABCDEF", reopenedPart.HandoutMaster!
-                .CommonSlideData!.Background!.BackgroundProperties!
+            Assert.Equal("13579B", MasterAccent(reopenedPart, "accent5")
+                .Child(OfficeXmlNamespaces.DrawingML, "srgbClr").Attribute("val"));
+            Assert.Equal("ABCDEF", ReadMasterBackground(reopenedPart).BackgroundProperties!
                 .GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
             Assert.Empty(reopened.ValidateDocument());
         }
@@ -386,29 +376,23 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             string titleName =
                 $"Binary Title Master {originalTitleMaster.MasterId:X8}";
-            SlideLayoutPart titlePart = imported.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.SelectMany(master => master.SlideLayoutParts)
-                .Single(layout => string.Equals(layout.SlideLayout?
-                    .CommonSlideData?.Name?.Value, titleName,
-                    StringComparison.Ordinal));
-            Assert.False(titlePart.SlideLayout!.ShowMasterShapes!.Value);
-            Assert.DoesNotContain(titlePart.SlideLayout.CommonSlideData!
-                .GetAttributes(), attribute =>
-                    attribute.LocalName == "showMasterSp");
+            PowerPointPartRef titlePart = FindLayout(imported, titleName);
+            Assert.Equal("0", titlePart.Root.Attribute("showMasterSp"));
+            Assert.Null(titlePart.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Attribute("showMasterSp"));
             Assert.Empty(imported.ValidateDocument());
-            titlePart.SlideLayout.ShowMasterShapes = true;
+            titlePart.Root.SetAttribute("showMasterSp", "1");
+            titlePart.MarkEdited();
             PowerPointShape shape = Assert.Single(ReadMasterShapesThroughView(titlePart, out string? shapeReason));
             Assert.Null(shapeReason);
             long expectedLeft = shape.Left.ToEmus() + 15875L;
             shape.Left= OfficeIMO.OfficeLength.Emus(expectedLeft);
-            A.ThemeOverride theme = Assert.IsType<A.ThemeOverride>(
-                titlePart.ThemeOverridePart?.ThemeOverride);
-            A.Accent5Color accent5 = Assert.IsType<A.Accent5Color>(
-                theme.ColorScheme?.GetFirstChild<A.Accent5Color>());
-            accent5.RemoveAllChildren();
-            accent5.Append(new A.RgbColorModelHex { Val = "5A6B7C" });
-            SetPictureBackground(titlePart,
-                titlePart.SlideLayout!.CommonSlideData!, imageBytes);
+            PowerPointPartRef theme = titlePart.RelatedPart(PowerPointPartRef.ThemeOverrideRelationshipType);
+            OfficeXmlNode accent = theme.Root.Child(OfficeXmlNamespaces.DrawingML, "clrScheme")
+                .Child(OfficeXmlNamespaces.DrawingML, "accent5");
+            Assert.True(accent.Exists);
+            SetFixtureAccent(accent, "5A6B7C");
+            theme.MarkEdited();
+            SetFixturePictureBackground(titlePart, imageBytes);
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -446,26 +430,18 @@ namespace OfficeIMO.Tests {
             using var reopenedInput = new MemoryStream(savedBytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
-            SlideLayoutPart reopenedTitlePart = reopened.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts
-                .SelectMany(master => master.SlideLayoutParts)
-                .Single(layout => string.Equals(layout.SlideLayout?
-                    .CommonSlideData?.Name?.Value, titleName,
-                    StringComparison.Ordinal));
-            Assert.True(reopenedTitlePart.SlideLayout!.ShowMasterShapes?.Value
-                != false);
+            PowerPointPartRef reopenedTitlePart = FindLayout(reopened, titleName);
+            Assert.True(reopenedTitlePart.Root.Attribute("showMasterSp") is null or "1" or "true");
             Assert.Equal(expectedLeft, Assert.Single(ReadMasterShapesThroughView(reopenedTitlePart, out _)).Left.ToEmus());
-            Assert.Equal("5A6B7C", reopenedTitlePart.ThemeOverridePart!
-                .ThemeOverride!.ColorScheme!.GetFirstChild<A.Accent5Color>()!
-                .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
-            Assert.NotNull(reopenedTitlePart.SlideLayout!.CommonSlideData!
-                .Background!.BackgroundProperties!
-                .GetFirstChild<A.BlipFill>());
+            const int drawing = OfficeXmlNamespaces.DrawingML;
+            Assert.Equal("5A6B7C", reopenedTitlePart.RelatedPart(PowerPointPartRef.ThemeOverrideRelationshipType)
+                .Root.Child(drawing, "clrScheme").Child(drawing, "accent5").Child(drawing, "srgbClr").Attribute("val"));
+            Assert.NotNull(ReadMasterBackground(reopenedTitlePart).BackgroundProperties!.GetFirstChild<A.BlipFill>());
             PowerPointSlide reopenedTitleSlide = Assert.Single(reopened.Slides,
-                slide => ReferenceEquals(slide.SlidePart.SlideLayoutPart,
-                    reopenedTitlePart));
-            Assert.Null(reopenedTitleSlide.SlidePart.Slide!.CommonSlideData!
-                .Background);
+                slide => slide.PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType).Equals(reopenedTitlePart));
+            PowerPointPackageFixture.InspectSlide(reopenedTitleSlide, savedPart =>
+                Assert.Null(savedPart.Slide!.CommonSlideData!
+                    .Background));
             Assert.Equal(imageBytes,
                 reopenedTitleSlide.GetBackground().ImageBytes);
             Assert.Empty(reopened.ValidateDocument());
@@ -484,15 +460,9 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
             string titleName = $"Binary Title Master {titleMaster.MasterId:X8}";
-            SlideLayoutPart titlePart = imported.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.SelectMany(master => master.SlideLayoutParts)
-                .Single(layout => string.Equals(layout.SlideLayout?
-                    .CommonSlideData?.Name?.Value, titleName,
-                    StringComparison.Ordinal));
-            PowerPointSlide titleSlide = Assert.Single(imported.Slides,
-                slide => ReferenceEquals(slide.SlidePart.SlideLayoutPart,
-                    titlePart));
-            Assert.Null(titleSlide.SlidePart.Slide!.CommonSlideData!.Background);
+            PowerPointSlide titleSlide = Assert.Single(imported.Slides, slide => slide.SlideLayoutName == titleName);
+            const int p = OfficeXmlNamespaces.PresentationML;
+            Assert.True(titleSlide.PartRef.Root.Child(p, "cSld").Child(p, "bg").IsNone);
             using (var image = new MemoryStream(imageBytes, writable: false)) {
                 titleSlide.SetBackgroundImage(image,
                     OfficeIMO.Drawing.OfficeImageFormat.Png);
@@ -526,11 +496,11 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
             PowerPointSlide reopenedTitleSlide = Assert.Single(reopened.Slides,
-                slide => slide.SlidePart.SlideLayoutPart?.SlideLayout?
-                    .CommonSlideData?.Name?.Value == titleName);
-            Assert.NotNull(reopenedTitleSlide.SlidePart.Slide!
-                .CommonSlideData!.Background!.BackgroundProperties!
-                .GetFirstChild<A.BlipFill>());
+                slide => slide.SlideLayoutName == titleName);
+            PowerPointPackageFixture.InspectSlide(reopenedTitleSlide, savedPart =>
+                Assert.NotNull(savedPart.Slide!
+                    .CommonSlideData!.Background!.BackgroundProperties!
+                    .GetFirstChild<A.BlipFill>()));
             Assert.Equal(imageBytes,
                 reopenedTitleSlide.GetBackground().ImageBytes);
             Assert.Empty(reopened.ValidateDocument());
@@ -540,35 +510,36 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.ClearThemeTextDefaults();
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            P.ShapeTree tree = masterPart.SlideMaster!.CommonSlideData!
-                .ShapeTree!;
-            // This fixture supplies the complete master shape set.
-            tree.RemoveAllChildren<P.Shape>();
-            tree.Append(new P.Shape(
-                new P.NonVisualShapeProperties(
-                    new P.NonVisualDrawingProperties {
-                        Id = 2U,
-                        Name = "Editable master label"
-                    },
-                    new P.NonVisualShapeDrawingProperties(),
-                    new P.ApplicationNonVisualDrawingProperties()),
-                new P.ShapeProperties(
-                    new A.Transform2D(
-                        new A.Offset { X = 400000, Y = 500000 },
-                        new A.Extents { Cx = 3000000, Cy = 600000 }),
-                    new A.PresetGeometry(new A.AdjustValueList()) {
-                        Preset = A.ShapeTypeValues.Rectangle
-                    }),
-                new P.TextBody(
-                    new A.BodyProperties(),
-                    new A.ListStyle(),
-                    new A.Paragraph(
-                        new A.Run(new A.Text("Master label")),
-                        new A.EndParagraphRunProperties()))));
             presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-            return presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            using var authored = PowerPointPackageFixture.LoadEdited(presentation, package => {
+                SlideMasterPart masterPart = package.PresentationPart!.SlideMasterParts.Single();
+                P.ShapeTree tree = masterPart.SlideMaster!.CommonSlideData!
+                    .ShapeTree!;
+                // This fixture supplies the complete master shape set.
+                tree.RemoveAllChildren<P.Shape>();
+                tree.Append(new P.Shape(
+                    new P.NonVisualShapeProperties(
+                        new P.NonVisualDrawingProperties {
+                            Id = 2U,
+                            Name = "Editable master label"
+                        },
+                        new P.NonVisualShapeDrawingProperties(),
+                        new P.ApplicationNonVisualDrawingProperties()),
+                    new P.ShapeProperties(
+                        new A.Transform2D(
+                            new A.Offset { X = 400000, Y = 500000 },
+                            new A.Extents { Cx = 3000000, Cy = 600000 }),
+                        new A.PresetGeometry(new A.AdjustValueList()) {
+                            Preset = A.ShapeTypeValues.Rectangle
+                        }),
+                    new P.TextBody(
+                        new A.BodyProperties(),
+                        new A.ListStyle(),
+                        new A.Paragraph(
+                            new A.Run(new A.Text("Master label")),
+                            new A.EndParagraphRunProperties()))));
+            });
+            return authored.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
         }
 
         private static byte[] CreateBinaryWithEditableTitleMaster() {
@@ -580,34 +551,35 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             source.ClearThemeTextDefaults();
             source.SetThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
-            SlideMasterPart sourceMaster = source.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            sourceMaster.ThemePart!.Theme!.Save();
-            SlideLayoutPart sourceLayout = sourceMaster.SlideLayoutParts.First();
-            sourceLayout.SlideLayout!.CommonSlideData!.Name =
-                "Imported editable title-master layout";
-            sourceLayout.SlideLayout.Save();
-            // This fixture supplies the complete master shape set.
-            sourceMaster.SlideMaster!.CommonSlideData!.ShapeTree!.RemoveAllChildren<P.Shape>();
-            sourceMaster.SlideMaster!.CommonSlideData!.ShapeTree!.Append(
-                new P.Shape(
-                    new P.NonVisualShapeProperties(
-                        new P.NonVisualDrawingProperties {
-                            Id = 2U,
-                            Name = "Editable title-master marker"
-                        },
-                        new P.NonVisualShapeDrawingProperties(),
-                        new P.ApplicationNonVisualDrawingProperties()),
-                    new P.ShapeProperties(
-                        new A.Transform2D(
-                            new A.Offset { X = 400000, Y = 500000 },
-                            new A.Extents { Cx = 1000000, Cy = 700000 }),
-                        new A.PresetGeometry(new A.AdjustValueList()) {
-                            Preset = A.ShapeTypeValues.Ellipse
-                        })));
-            sourceMaster.SlideMaster.Save();
             source.AddSlide();
-            target.ImportSlide(source, 0);
+            using var input = PowerPointPackageFixture.LoadEdited(source, package => {
+                SlideMasterPart sourceMaster = package.PresentationPart!.SlideMasterParts.Single();
+                sourceMaster.ThemePart!.Theme!.Save();
+                SlideLayoutPart sourceLayout = sourceMaster.SlideLayoutParts.First();
+                sourceLayout.SlideLayout!.CommonSlideData!.Name =
+                    "Imported editable title-master layout";
+                sourceLayout.SlideLayout.Save();
+                // This fixture supplies the complete master shape set.
+                sourceMaster.SlideMaster!.CommonSlideData!.ShapeTree!.RemoveAllChildren<P.Shape>();
+                sourceMaster.SlideMaster!.CommonSlideData!.ShapeTree!.Append(
+                    new P.Shape(
+                        new P.NonVisualShapeProperties(
+                            new P.NonVisualDrawingProperties {
+                                Id = 2U,
+                                Name = "Editable title-master marker"
+                            },
+                            new P.NonVisualShapeDrawingProperties(),
+                            new P.ApplicationNonVisualDrawingProperties()),
+                        new P.ShapeProperties(
+                            new A.Transform2D(
+                                new A.Offset { X = 400000, Y = 500000 },
+                                new A.Extents { Cx = 1000000, Cy = 700000 }),
+                            new A.PresetGeometry(new A.AdjustValueList()) {
+                                Preset = A.ShapeTypeValues.Ellipse
+                            })));
+                sourceMaster.SlideMaster.Save();
+            });
+            target.ImportSlide(input, 0);
 
             LegacyPptDocument generated = LegacyPptDocument.Load(
                 target.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -640,6 +612,32 @@ namespace OfficeIMO.Tests {
                 new Dictionary<string, byte[]> {
                     ["PowerPoint Document"] = documentStream
                 });
+        }
+
+        private static PowerPointPartRef FindLayout(PowerPointDocument document, string name) =>
+            document.PresentationPartRef.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType)
+                .SelectMany(master => master.RelatedParts(PowerPointPartRef.SlideLayoutRelationshipType))
+                .Single(layout => layout.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Attribute("name") == name);
+
+        private static P.Background ReadMasterBackground(PowerPointPartRef master) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            return new P.Background(Encoding.UTF8.GetString(master.Root.Child(p, "cSld").Child(p, "bg").OuterXml()));
+        }
+
+        private static OfficeXmlNode MasterAccent(PowerPointPartRef master, string accent) {
+            const int a = OfficeXmlNamespaces.DrawingML;
+            return master.RelatedPart(PowerPointPartRef.ThemeRelationshipType).Root.Child(a, "themeElements")
+                .Child(a, "clrScheme").Child(a, accent);
+        }
+
+        private static void SetFixtureMasterAccent(PowerPointPartRef master, string accent, string color) {
+            SetFixtureAccent(MasterAccent(master, accent), color);
+            master.RelatedPart(PowerPointPartRef.ThemeRelationshipType).MarkEdited();
+        }
+
+        private static void SetFixtureAccent(OfficeXmlNode accent, string color) {
+            while (accent.FirstChild.Exists) accent.FirstChild.Remove();
+            accent.Append(PowerPointPackageFixture.ReadNode(new A.RgbColorModelHex { Val = color }));
         }
 
         private static P.Background CreateSolidBackground(string color) => new(
