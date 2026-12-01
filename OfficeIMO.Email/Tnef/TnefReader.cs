@@ -51,8 +51,12 @@ internal static class TnefReader {
                     case TnefConstants.Body: body = DecodeString(attribute.Data, codePage, state, location); break;
                     case TnefConstants.MessageClass: messageClass = DecodeString(attribute.Data, codePage, state, location); break;
                     case TnefConstants.MessageId: messageId = DecodeString(attribute.Data, codePage, state, location); break;
-                    case TnefConstants.DateSent: date = DecodeDate(attribute.Data, state.Diagnostics, location); break;
-                    case TnefConstants.DateReceived: received = DecodeDate(attribute.Data, state.Diagnostics, location); break;
+                    case TnefConstants.DateSent:
+                        date = DecodeDate(attribute.Data, state.Diagnostics, string.Concat(location, "/attDateSent"));
+                        break;
+                    case TnefConstants.DateReceived:
+                        received = DecodeDate(attribute.Data, state.Diagnostics, string.Concat(location, "/attDateRecd"));
+                        break;
                     case TnefConstants.MessageProperties:
                         AddProperties(document.MapiProperties,
                             TnefMapiCodec.ReadProperties(attribute.Data, codePage, state, string.Concat(location, "/mapi")));
@@ -189,7 +193,13 @@ internal static class TnefReader {
                 if (attribute.Data.Length >= 12) {
                     ushort type = MsgBinary.ReadUInt16(attribute.Data, 0);
                     attachment.MapiAttachMethod = type == 2 ? 6 : 1;
-                    attachment.IsInline = MsgBinary.ReadInt32(attribute.Data, 2) >= 0;
+                    attachment.RenderingPosition = MsgBinary.ReadInt32(attribute.Data, 2);
+                    attachment.IsInline = attachment.RenderingPosition >= 0;
+                } else {
+                    state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_ATTACHMENT_RENDITION_INCOMPLETE",
+                        "The incomplete TNEF attachment rendition could not be decoded.",
+                        EmailDiagnosticSeverity.Warning, string.Concat(location, "/attAttachRendData"),
+                        OfficeConversionLossKind.Omission));
                 }
                 break;
             case TnefConstants.AttachTitle:
@@ -340,15 +350,19 @@ internal static class TnefReader {
     }
 
     private static DateTimeOffset? DecodeDate(byte[] bytes, IList<EmailDiagnostic> diagnostics, string location) {
-        if (bytes.Length < 14) return null;
-        try {
-            return new DateTimeOffset(MsgBinary.ReadUInt16(bytes, 0), MsgBinary.ReadUInt16(bytes, 2),
-                MsgBinary.ReadUInt16(bytes, 4), MsgBinary.ReadUInt16(bytes, 6), MsgBinary.ReadUInt16(bytes, 8),
-                MsgBinary.ReadUInt16(bytes, 10), TimeSpan.Zero);
-        } catch (ArgumentOutOfRangeException ex) {
-            diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_DATE_INVALID", ex.Message, EmailDiagnosticSeverity.Warning, location));
-            return null;
+        string problem = "The TNEF date record is shorter than 14 bytes.";
+        if (bytes.Length >= 14) {
+            try {
+                return new DateTimeOffset(MsgBinary.ReadUInt16(bytes, 0), MsgBinary.ReadUInt16(bytes, 2),
+                    MsgBinary.ReadUInt16(bytes, 4), MsgBinary.ReadUInt16(bytes, 6), MsgBinary.ReadUInt16(bytes, 8),
+                    MsgBinary.ReadUInt16(bytes, 10), TimeSpan.Zero);
+            } catch (ArgumentOutOfRangeException ex) {
+                problem = ex.Message;
+            }
         }
+        diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_DATE_INVALID", problem,
+            EmailDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Omission));
+        return null;
     }
 
     private static ushort CalculateChecksum(byte[] bytes) {

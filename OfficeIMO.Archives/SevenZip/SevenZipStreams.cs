@@ -9,8 +9,10 @@ internal sealed class SevenZipFolder {
     private const int Delta = 3;
     internal const int Lzma = 0x030101;
     internal const int Lzma2 = 0x21;
+    internal const int BZip2 = 0x040202;
     private const int Aes = 0x06f10701;
     private const long MaximumFolderBytes = 256L * 1024 * 1024;
+    private const string DeclaredFolderLength = "SevenZipBZip2DeclaredLength";
 
     internal SevenZipFolder(int method, byte[] properties, int? deltaDistance, long offset, long packedSize, uint? packedCrc) {
         Method = method;
@@ -29,13 +31,14 @@ internal sealed class SevenZipFolder {
     private uint? PackedCrc { get; }
     internal long Size { get; set; }
     internal uint? Crc { get; set; }
-    internal bool HasFolderChecksum => Crc.HasValue || PackedCrc.HasValue;
+    internal bool HasFolderChecksum => Method == BZip2 || Crc.HasValue || PackedCrc.HasValue;
     internal SevenZipExtent[] Extents { get; set; } = Array.Empty<SevenZipExtent>();
 
     internal ArchiveCompression Compression => Method switch {
         Copy => ArchiveCompression.Store,
         Lzma => ArchiveCompression.Lzma,
         Lzma2 => ArchiveCompression.Lzma2,
+        BZip2 => ArchiveCompression.BZip2,
         _ => ArchiveCompression.Unknown
     };
 
@@ -47,6 +50,8 @@ internal sealed class SevenZipFolder {
                 throw SevenZipInput.Invalid("The 7z LZMA coder has an invalid packed size or properties.");
             case Lzma2 when PackedSize == 0 || Properties.Length != 1 || Properties[0] > 40:
                 throw SevenZipInput.Invalid("The 7z LZMA2 coder has an invalid packed size or dictionary property.");
+            case BZip2 when PackedSize < 14 || Properties.Length != 0:
+                throw SevenZipInput.Invalid("The 7z BZip2 coder needs one complete member and empty properties.");
         }
     }
 
@@ -79,6 +84,10 @@ internal sealed class SevenZipFolder {
                 break;
             case Lzma2:
                 LzmaFolderDecoder.DecodeLzma2(packed, Properties, output, budget, token);
+                break;
+            case BZip2:
+                using (var destination = new MemoryStream(output, writable: true))
+                    DecodeBZip2(packed, destination.Write, budget, token);
                 break;
         }
         if (DeltaDistance is int distance) {
@@ -118,6 +127,8 @@ internal sealed class SevenZipFolder {
                 SevenZipInput.Fill(packed, buffer, 0, count, token);
                 sink.Write(buffer, 0, count);
             }
+        } else if (Method == BZip2) {
+            DecodeBZip2(packed, sink.Write, budget, token);
         } else {
             uint declaredDictionary = Method == Lzma
                 ? SevenZipInput.UInt32At(Properties, 1)
@@ -131,6 +142,16 @@ internal sealed class SevenZipFolder {
         if (packed.Position != packed.Length)
             throw SevenZipInput.Invalid("The 7z packed stream does not end at its declared boundary.");
         sink.Complete();
+    }
+
+    private void DecodeBZip2(Stream packed, Action<byte[], int, int> emit, ArchiveBlockBudget budget, CancellationToken token) {
+        try {
+            long length = BZip2Decoder.Decode(packed, emit, Size, DeclaredFolderLength, budget, token,
+                allowConcatenated: false, chargeExpansion: false);
+            if (length != Size) throw SevenZipInput.Invalid("The 7z BZip2 output is shorter than its declared folder size.");
+        } catch (OfficeInspectionResourceLimitException failure) when (failure.LimitName == DeclaredFolderLength) {
+            throw new InvalidDataException("The 7z BZip2 output exceeds its declared folder size.", failure);
+        }
     }
 
     internal static (int Method, byte[] Properties, int? DeltaDistance) ReadCoder(SevenZipInput input) {

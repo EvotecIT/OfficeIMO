@@ -91,7 +91,7 @@ Word, Excel and PowerPoint share one shape: `{Format}Document.Create`, `Load` an
 ## Formats
 
 <!-- officeimo-format-map:start -->
-96 formats and 349 conversion routes. Every route runs from .NET; 79 run from the `officeimo` CLI, 79 in Studio, 92 from PSWriteOffice and 14 in the browser tools on officeimo.com.
+96 formats and 349 conversion routes. Every route runs from .NET; 81 run from the `officeimo` CLI, 81 in Studio, 92 from PSWriteOffice and 14 in the browser tools on officeimo.com.
 
 | Family | Formats | Routes from |
 | --- | --- | ---: |

@@ -1,3 +1,5 @@
+using OfficeIMO.Archives.Compression;
+
 namespace OfficeIMO.Archives {
 
     public sealed partial class ArchiveInspection {
@@ -50,6 +52,10 @@ namespace OfficeIMO.Archives {
                             if (!outcomes.ContainsKey(entry.Ordinal))
                                 outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, "ARCHIVE_INTEGRITY", error.Message));
                         }
+                    } catch (BZip2RandomizedBlockException error) {
+                        foreach (var entry in group)
+                            outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported,
+                                BZip2RandomizedBlockException.DiagnosticCode, error.Message));
                     } catch (ArchivePasswordException error) {
                         foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, ZipArchiveContent.PasswordRequired, error.Message));
                     }

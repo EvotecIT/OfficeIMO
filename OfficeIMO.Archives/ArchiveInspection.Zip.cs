@@ -23,6 +23,7 @@ namespace OfficeIMO.Archives {
                 var compression = method switch {
                     0 => ArchiveCompression.Store,
                     8 => ArchiveCompression.Deflate,
+                    ZipEncryption.BZip2 => ArchiveCompression.BZip2,
                     ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
                     _ => ArchiveCompression.Unknown
                 };

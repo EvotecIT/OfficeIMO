@@ -34,7 +34,9 @@ internal static partial class PdfDocumentSemanticEnricher {
                 .ToList();
             var entries = new List<PdfContentsEntrySource>();
             var claimed = new HashSet<PdfUnderstandingLine>();
-            if (taggedRoles is not null) AddTaggedContentsEntries(pageNumber, readPage, lines, taggedRoles, entries, claimed, budget);
+            if (taggedRoles is not null && taggedRoles.HasContentsOnPage(pageNumber)) {
+                AddTaggedContentsEntries(pageNumber, readPage, lines, taggedRoles, entries, claimed, budget);
+            }
             knownTitles ??= CollectKnownTitles(document, elements, budget);
             if (pageIndex > 0 && pageNumbers[pageIndex - 1] != pageNumber - 1) continuation = null;
             AddPatternContentsEntries(document, readPage, pageNumber, lines, taggedRoles, knownTitles, entries, claimed, ref continuation, budget);
@@ -606,6 +608,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                 page.Add(key, content);
             }
         }
+
+        internal bool HasContentsOnPage(int pageNumber) => _contentsByPage.ContainsKey(pageNumber);
 
         internal TaggedContentsContent? GetContentsContent(int pageNumber, PdfReadPage readPage, MarkedContentKey key) {
             if (!_contentsByPage.TryGetValue(pageNumber, out Dictionary<MarkedContentKey, TaggedContentsContent?>? page)) return null;

@@ -23,7 +23,9 @@ public enum ArchiveCompression {
     /// <summary>ZIP Zstandard compression (method 93).</summary>
     Zstandard,
     /// <summary>RAR5 member compression using the supported managed decoder profile.</summary>
-    Rar5
+    Rar5,
+    /// <summary>bzip2 compression, including ZIP method 12 and 7z BZip2.</summary>
+    BZip2
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>

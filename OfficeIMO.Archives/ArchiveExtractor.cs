@@ -8,7 +8,8 @@ namespace OfficeIMO.Archives;
 /// <summary>Extracts one managed archive container into a fresh directory without executing its contents.</summary>
 public static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
-    /// <summary>Verifies and extracts selected files from a ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip or LZ4 stream.
+    /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar,
+    /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4 or bzip2 stream.
     /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
     /// The destination must be absent or empty. A completed staging directory is published by a same-volume move.</summary>
@@ -75,12 +76,14 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.TarZstandard:
                 case ArchiveFormat.TarXz:
                 case ArchiveFormat.TarLzip:
-                case ArchiveFormat.TarLz4: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.TarLz4:
+                case ArchiveFormat.TarBZip2: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.GZip:
                 case ArchiveFormat.Zstandard:
                 case ArchiveFormat.Xz:
                 case ArchiveFormat.Lzip:
-                case ArchiveFormat.Lz4: ExtractCompressedFile(codec, content!, sourceName, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.Lz4:
+                case ArchiveFormat.BZip2: ExtractCompressedFile(codec, content!, sourceName, staging, limits, files, ref total, cancellationToken); break;
                 default: throw new NotSupportedException("Unsupported archive format.");
             }
             return total;

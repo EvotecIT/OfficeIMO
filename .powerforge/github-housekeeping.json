@@ -4,10 +4,10 @@
   "tokenEnvName": "GITHUB_TOKEN",
   "artifacts": {
     "enabled": true,
-    "exactIncludeNames": ["officeimo-markup-vsix"],
-    "keepLatestPerName": 10,
-    "maxAgeDays": 7,
-    "maxDelete": 200
+    "includeNames": ["*"],
+    "keepLatestPerName": 3,
+    "maxAgeDays": 3,
+    "maxDelete": 800
   },
   "caches": {
     "enabled": true,

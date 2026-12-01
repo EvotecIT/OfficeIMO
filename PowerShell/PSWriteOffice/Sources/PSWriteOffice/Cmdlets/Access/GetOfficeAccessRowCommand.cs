@@ -1,7 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO;
 using OfficeIMO.Access;
-using PSWriteOffice.Services;
 
 namespace PSWriteOffice.Cmdlets.Access;
 
@@ -28,17 +26,19 @@ public sealed class GetOfficeAccessRowCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        using var reader = Document.Tables[Table].OpenDataReader();
+        AccessTable table = Document.Tables[Table];
+        using var reader = table.OpenDataReader();
         long count = 0;
-        while (reader.Read()) {
-            if (count++ == MaxRows) {
-                WriteWarning("The selected row limit was reached; the output is partial.");
-                break;
-            }
+        while (count < MaxRows && reader.Read()) {
             var row = new PSObject();
             for (int index = 0; index < reader.FieldCount; index++)
                 row.Properties.Add(new PSNoteProperty(reader.GetName(index), reader.IsDBNull(index) ? null : reader.GetValue(index)));
             WriteObject(row);
+            count++;
         }
+
+        // A declared remainder avoids traversing another row when the reader has the same limit.
+        if (count == MaxRows && (table.RowCount > count || reader.Read()))
+            WriteWarning("The selected row limit was reached; the output is partial.");
     }
 }

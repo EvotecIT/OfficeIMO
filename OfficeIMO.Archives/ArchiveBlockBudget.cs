@@ -7,6 +7,7 @@ internal sealed class ArchiveBlockBudget {
     private readonly bool _expansionReserved;
     internal long Work { get; private set; }
     internal long Expanded { get; private set; }
+    internal long MaximumWindow => _limits.Window;
 
     internal ArchiveBlockBudget(ArchiveLimits limits, long previousWork = 0, bool expansionReserved = false) {
         _limits = limits;

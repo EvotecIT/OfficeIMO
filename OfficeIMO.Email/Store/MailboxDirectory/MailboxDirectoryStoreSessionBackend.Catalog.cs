@@ -126,8 +126,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             } catch (Exception exception) when (!(exception is EmailStoreLimitExceededException) &&
                 (exception is IOException || exception is UnauthorizedAccessException)) {
                 if (!recordDiagnostics) throw new InvalidDataException("The mailbox-directory catalog is no longer readable.", exception);
-                AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_DIRECTORY_ENUMERATION_FAILED", exception.Message,
-                    EmailStoreDiagnosticSeverity.Warning, ToRelativePath(current.Path)));
+                AddDiagnostic(EmailStoreDiagnostic.CatalogOmission(
+                    "EMAIL_STORE_DIRECTORY_ENUMERATION_FAILED", exception.Message, ToRelativePath(current.Path)));
             }
         }
         return candidates;

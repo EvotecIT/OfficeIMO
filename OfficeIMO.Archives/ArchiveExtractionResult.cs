@@ -6,7 +6,7 @@ public enum ArchiveFormat {
     Cab,
     /// <summary>A Windows Installer database with embedded cabinets.</summary>
     Msi,
-    /// <summary>A single-disk ZIP archive with stored, Deflate, or unencrypted Zstandard members.</summary>
+    /// <summary>A single-disk ZIP archive with stored, Deflate, or unencrypted bzip2 or Zstandard members.</summary>
     Zip,
     /// <summary>A POSIX ustar, pax, GNU or v7 TAR archive.</summary>
     Tar,
@@ -38,6 +38,10 @@ public enum ArchiveFormat {
     Ar,
     /// <summary>A portable ASCII cpio archive using newc, crc or odc headers.</summary>
     Cpio,
+    /// <summary>A TAR archive compressed with bzip2 (.tar.bz2, .tbz2).</summary>
+    TarBZip2,
+    /// <summary>A single file compressed with bzip2 (.bz2) whose content is not a TAR archive.</summary>
+    BZip2,
     /// <summary>A legacy RAR container identified by the RAR 4 marker.</summary>
     RarLegacy
 }
