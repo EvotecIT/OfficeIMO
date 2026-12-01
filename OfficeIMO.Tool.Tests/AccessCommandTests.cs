@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Xml.Linq;
 using OfficeIMO.Access;
+using OfficeIMO.Tool.Commands.Access;
 using Xunit;
 
 namespace OfficeIMO.Tool.Tests;
@@ -90,6 +91,17 @@ public sealed class AccessCommandTests {
         Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, refused.ExitCode);
         Assert.Empty(refused.Output);
         Assert.Equal(published, File.ReadAllBytes(output));
+    }
+
+    [Theory]
+    [InlineData("1", 1L, 1_000_000L)]
+    [InlineData("1000001", 1_000_001L, 1_000_001L)]
+    public void AttachmentExportKeepsNativeScanAllowanceForExplicitParentRowLimit(string limit, long parentLimit, long nativeLimit) {
+        AccessArguments arguments = AccessArguments.Parse(["export-attachments", "inventory.accdb", "--table", "Structured",
+            "--column", "Files", "--output", "attachments", "--max-rows", limit]);
+
+        Assert.Equal(parentLimit, arguments.MaximumRows);
+        Assert.Equal(nativeLimit, AccessCommand.CreateLoadOptions(arguments).MaxRows);
     }
 
     [Fact]

@@ -82,7 +82,10 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
         }
     }
 
-    private static Task<AccessDocument> LoadAsync(string path, AccessArguments arguments, CancellationToken token) {
+    private static Task<AccessDocument> LoadAsync(string path, AccessArguments arguments, CancellationToken token) =>
+        AccessDocument.LoadAsync(path, CreateLoadOptions(arguments), token);
+
+    internal static AccessLoadOptions CreateLoadOptions(AccessArguments arguments) {
         bool export = arguments.Operation is AccessOperation.ExportTable or AccessOperation.ExportAttachments;
         var options = new AccessLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly,
@@ -93,9 +96,11 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
             options.MaxInputBytes = bytes;
             options.MaxPages = Math.Max(1, (int)(bytes / MinimumAccessPageBytes));
         }
-        if (arguments.Operation != AccessOperation.ExportAttachments && arguments.MaximumRows is long rows)
-            options.MaxRows = rows;
-        return AccessDocument.LoadAsync(path, options, token);
+        if (arguments.MaximumRows is long rows) {
+            // Attachment export enforces the parent limit separately from the native backing scan.
+            options.MaxRows = arguments.Operation == AccessOperation.ExportAttachments ? Math.Max(options.MaxRows, rows) : rows;
+        }
+        return options;
     }
 
     private static AccessAttachmentExportReport ExportAttachments(AccessDocument document, AccessArguments arguments,

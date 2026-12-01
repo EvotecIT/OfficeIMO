@@ -95,6 +95,7 @@ namespace OfficeIMO.Access {
             if (table.LinkedTable is AccessLinkedTableInfo link) {
                 Add(properties, "sourceSha256", DigestText(link.Source));
                 Add(properties, "externalTableSha256", DigestText(link.ForeignTableName));
+                Add(properties, "connectionSha256", DigestText(link.Connection));
             } else {
                 Add(properties, "rowCount", table.RowCount);
             }

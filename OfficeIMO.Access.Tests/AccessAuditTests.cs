@@ -1,3 +1,4 @@
+using System.Text;
 using OfficeIMO.Access;
 
 namespace OfficeIMO.Access.Tests {
@@ -39,6 +40,27 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("NotDecoded", report.BeforeCoverage.VbaStatus);
             Assert.Equal("NotDecoded", report.AfterCoverage.VbaStatus);
             Assert.Empty(report.ObjectChanges);
+        }
+
+        [Fact]
+        public void LinkedTableComparisonDetectsConnectionOptionChangesWithoutTrackingPasswords() {
+            using var before = LinkedTableWithConnection(";PWD=one;Mode=0");
+            using var rotatedPassword = LinkedTableWithConnection(";PWD=two;Mode=0");
+            using var changedOption = LinkedTableWithConnection(";PWD=one;Mode=1");
+
+            AccessAuditObjectChange change = Assert.Single(AccessAudit.Compare(before, changedOption).ObjectChanges);
+            Assert.Equal("table", change.Kind);
+            Assert.Equal("CredentialLink", change.Name);
+            Assert.Equal("modified", change.Change);
+            Assert.Equal(new[] { "connectionSha256" }, change.Properties);
+            Assert.Empty(AccessAudit.Compare(before, rotatedPassword).ObjectChanges);
+
+            AccessAuditObject link = Assert.Single(AccessAudit.Inspect(before).Objects,
+                item => item.Kind == "table" && item.Name == "CredentialLink");
+            AccessAuditProperty fingerprint = Assert.Single(link.Properties, property => property.Name == "connectionSha256");
+            Assert.Matches("^[0-9a-f]{64}$", fingerprint.Value!);
+            Assert.DoesNotContain(link.Properties, property => property.Value?.IndexOf("mode=0", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                property.Value?.IndexOf("pwd=", StringComparison.OrdinalIgnoreCase) >= 0 || property.Value?.Contains("[redacted]") == true);
         }
 
         [Fact]
@@ -85,6 +107,19 @@ namespace OfficeIMO.Access.Tests {
 
         private static string Fixture(string directory, string file) =>
             Path.Combine(AppContext.BaseDirectory, "Fixtures", directory, file);
+
+        private static AccessDocument LinkedTableWithConnection(string connection) {
+            byte[] bytes = File.ReadAllBytes(Fixture("Generations", "access2002-2003.mdb"));
+            // The DAO fixture's compressed native Unicode payload stores these ASCII bytes directly.
+            byte[] stored = Encoding.ASCII.GetBytes(";PWD=Fixture123");
+            byte[] replacement = Encoding.ASCII.GetBytes(connection);
+            Assert.Equal(stored.Length, replacement.Length);
+            int offset = Enumerable.Range(0, bytes.Length - stored.Length + 1).Single(index =>
+                bytes[index] == stored[0] && stored.SequenceEqual(new ArraySegment<byte>(bytes, index, stored.Length)));
+            Buffer.BlockCopy(replacement, 0, bytes, offset, replacement.Length);
+            using var input = new MemoryStream(bytes, writable: false);
+            return AccessDocument.Load(input);
+        }
 
         private static AccessDocument Rows(params (int Key, string? Text)[] values) {
             using var modeled = AccessDocument.Create(new AccessCreateOptions {
