@@ -7,6 +7,8 @@ internal static class ExcelPackageReferenceNormalizer {
     private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
     private const string ExcelExtension = "http://schemas.microsoft.com/office/excel/2006/main";
     private const string Excel2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+    private const string Excel2013 = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
+    private const string WebExtensions = "{F7C9EE02-42E1-4005-9D12-6889AFFD525C}";
     private const string Chart2013 = "http://schemas.microsoft.com/office/drawing/2012/chart";
     private const string DataLabelTextExtension = "{CE6537A1-D6FC-4F65-9D91-7224C49458BB}";
     private const string FilteringExtension = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
@@ -39,7 +41,7 @@ internal static class ExcelPackageReferenceNormalizer {
         if (!IsFormula(node) || node.FirstChild.Exists) return false;
         string text = node.InnerText;
         string normalized = ExcelDocument.ReplaceSheetNameReferences(text, names,
-            normalizeMappedNames: normalizeChartNames && node.Is(OfficeXmlNamespaces.Chart, "f"));
+            normalizeMappedNames: normalizeChartNames && (node.Is(OfficeXmlNamespaces.Chart, "f") || node.Is(Chart2013, "sqref")));
         if (normalized == text) return false;
         node.SetInnerText(normalized);
         return true;
@@ -59,27 +61,86 @@ internal static class ExcelPackageReferenceNormalizer {
             };
         }
         if (node.Is(OfficeXmlNamespaces.Chart, "f"))
-            return parent.IsNone || parent.NamespaceId == OfficeXmlNamespaces.Chart
-                && parent.LocalName is "numRef" or "strRef" or "multiLvlStrRef"
-                && IsKnownChartFormulaLocation(parent);
-        return node.Is(ExcelExtension, "f") && (parent.IsNone || parent.NamespaceUri == ExcelExtension
-            || parent.NamespaceUri == Excel2010 && (parent.LocalName is "formula1" or "formula2" or "cfRule" or "sparkline"
-                || parent.LocalName == "cfvo" && IsKnownConditionalThreshold(parent.Parent)));
+            return parent.IsNone || IsChartReference(parent) && IsKnownChartFormulaLocation(parent);
+        if (node.Is(Chart2013, "sqref") && parent.NamespaceUri == Chart2013
+            && parent.LocalName is "fullRef" or "levelRef" or "formulaRef") {
+            OfficeXmlNode reference = GetExtensionOwner(parent, OfficeXmlNamespaces.Chart, FilteringExtension);
+            return IsChartReference(reference) && IsKnownChartFormulaLocation(reference);
+        }
+
+        if (!node.Is(ExcelExtension, "f")) return false;
+        if (parent.NamespaceUri == Excel2010) return IsWorksheet2010Formula(parent);
+        if (parent.Is(Excel2013, "webExtension")) {
+            OfficeXmlNode extensions = parent.Parent;
+            return IsWorksheetExtensionGroup(extensions, Excel2013, "webExtensions", WebExtensions);
+        }
+        return parent.IsNone;
     }
 
-    private static bool IsKnownConditionalThreshold(OfficeXmlNode parent) =>
-        parent.NamespaceUri == Excel2010 && parent.LocalName is "dataBar" or "colorScale" or "iconSet"
-        && parent.Parent.Is(Excel2010, "cfRule");
+    private static bool IsWorksheet2010Formula(OfficeXmlNode parent) {
+        if (parent.LocalName is "sparkline" or "sparklineGroup") {
+            OfficeXmlNode group = parent;
+            if (parent.LocalName == "sparkline") {
+                if (!parent.Parent.Is(Excel2010, "sparklines")) return false;
+                group = parent.Parent.Parent;
+                if (!group.Is(Excel2010, "sparklineGroup")) return false;
+            }
+            return IsWorksheetExtensionGroup(group.Parent, Excel2010, "sparklineGroups", ExcelSheet.SparklineExtensionUri);
+        }
 
-    private static bool IsKnownChartFormulaLocation(OfficeXmlNode node) {
-        OfficeXmlNode ancestor = node.Parent;
-        if (node.Is(OfficeXmlNamespaces.Chart, "strRef") && ancestor.Is(Chart2013, "tx")) {
-            OfficeXmlNode owner = GetChartExtensionOwner(ancestor);
-            if (owner.Exists) ancestor = owner;
+        if (parent.LocalName is "formula1" or "formula2") {
+            OfficeXmlNode validation = parent.Parent;
+            return validation.Is(Excel2010, "dataValidation") && IsWorksheetExtensionGroup(
+                validation.Parent, Excel2010, "dataValidations", ExcelSheet.Validation2010Extension);
+        }
+
+        OfficeXmlNode rule = parent;
+        if (parent.LocalName == "cfvo") {
+            OfficeXmlNode format = parent.Parent;
+            if (format.NamespaceUri != Excel2010 || format.LocalName is not ("dataBar" or "colorScale" or "iconSet"))
+                return false;
+            rule = format.Parent;
+        }
+
+        return rule.Is(Excel2010, "cfRule") && rule.Parent.Is(Excel2010, "conditionalFormatting")
+            && IsWorksheetExtensionGroup(rule.Parent.Parent, Excel2010, "conditionalFormattings",
+                ExcelSheet.Office2010ConditionalFormattingExtensionUri);
+    }
+
+    private static bool IsWorksheetExtensionGroup(OfficeXmlNode group, string ns, string name, string uri) {
+        if (!group.Is(ns, name)) return false;
+        OfficeXmlNode list = GetExtensionList(group, Spreadsheet, uri);
+        // The legacy XLS fingerprint copies the worksheet extension list separately from the cell grid.
+        return list.Exists && (list.Parent.IsNone || list.Parent.Is(Spreadsheet, "worksheet"));
+    }
+
+    private static bool IsChartReference(OfficeXmlNode node) =>
+        node.NamespaceId == OfficeXmlNamespaces.Chart && node.LocalName is "numRef" or "strRef" or "multiLvlStrRef";
+
+    private static bool IsKnownChartFormulaLocation(OfficeXmlNode reference) {
+        const int chart = OfficeXmlNamespaces.Chart;
+        OfficeXmlNode ancestor = reference.Parent;
+        if (reference.Is(chart, "strRef") && ancestor.Is(Chart2013, "tx")) {
+            OfficeXmlNode title = ancestor.Parent;
+            if (title.Is(Chart2013, "filteredSeriesTitle")) {
+                ancestor = GetExtensionOwner(title, chart, FilteringExtension);
+                if (!IsChartSeries(ancestor)) return false;
+            } else {
+                ancestor = GetExtensionOwner(ancestor, chart, DataLabelTextExtension);
+                if (!ancestor.Is(chart, "dLbls")) return false;
+            }
+        } else if (ancestor.Is(Chart2013, "cat") && ancestor.Parent.Is(Chart2013, "filteredCategoryTitle")) {
+            ancestor = GetExtensionOwner(ancestor.Parent, chart, FilteringExtension);
+            if (!IsChartSeries(ancestor)) return false;
         }
 
         for (; ancestor.Exists; ancestor = ancestor.Parent) {
-            if (ancestor.NamespaceId == OfficeXmlNamespaces.Chart && ancestor.LocalName is not ("extLst" or "ext")) continue;
+            if (ancestor.NamespaceId == chart && ancestor.LocalName is not ("extLst" or "ext")) continue;
+            if (ancestor.Is(Chart2013, "ser")) {
+                ancestor = GetFilteredSeriesChart(ancestor.Parent);
+                if (ancestor.IsNone) return false;
+                continue;
+            }
             if (ancestor.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) {
                 if (ancestor.LocalName is "Choice" or "Fallback"
                     && ancestor.Parent.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) continue;
@@ -90,20 +151,39 @@ internal static class ExcelPackageReferenceNormalizer {
         return true;
     }
 
-    private static OfficeXmlNode GetChartExtensionOwner(OfficeXmlNode text) {
-        const int chart = OfficeXmlNamespaces.Chart;
-        OfficeXmlNode parent = text.Parent;
-        bool filteredTitle = parent.Is(Chart2013, "filteredSeriesTitle");
-        OfficeXmlNode extension = filteredTitle ? parent.Parent : parent;
-        OfficeXmlNode list = extension.Parent;
-        if (!extension.Is(chart, "ext") || !list.Is(chart, "extLst")) return default;
+    private static bool IsChartSeries(OfficeXmlNode node) =>
+        node.Is(OfficeXmlNamespaces.Chart, "ser") || node.Is(Chart2013, "ser");
 
-        OfficeXmlNode owner = list.Parent;
-        string? uri = extension.Attribute("uri");
-        bool known = filteredTitle
-            ? owner.Is(chart, "ser") && string.Equals(uri, FilteringExtension, StringComparison.OrdinalIgnoreCase)
-            : owner.Is(chart, "dLbls") && string.Equals(uri, DataLabelTextExtension, StringComparison.OrdinalIgnoreCase);
-        return known ? owner : default;
+    private static OfficeXmlNode GetFilteredSeriesChart(OfficeXmlNode filter) {
+        const int chart = OfficeXmlNamespaces.Chart;
+        if (filter.NamespaceUri != Chart2013) return default;
+        OfficeXmlNode owner = GetExtensionOwner(filter, chart, FilteringExtension);
+        if (owner.NamespaceId != chart) return default;
+
+        // Each filtered payload is defined for particular chart groups, including the 3-D variants.
+        bool matches = filter.LocalName switch {
+            "filteredAreaSeries" => owner.LocalName is "areaChart" or "area3DChart",
+            "filteredBarSeries" => owner.LocalName is "barChart" or "bar3DChart",
+            "filteredBubbleSeries" => owner.LocalName == "bubbleChart",
+            "filteredLineSeries" => owner.LocalName is "lineChart" or "line3DChart" or "stockChart",
+            "filteredPieSeries" => owner.LocalName is "pieChart" or "pie3DChart",
+            "filteredRadarSeries" => owner.LocalName == "radarChart",
+            "filteredScatterSeries" => owner.LocalName == "scatterChart",
+            "filteredSurfaceSeries" => owner.LocalName is "surfaceChart" or "surface3DChart",
+            _ => false
+        };
+        return matches ? owner : default;
+    }
+
+    private static OfficeXmlNode GetExtensionOwner(OfficeXmlNode payload, int ns, string uri) =>
+        GetExtensionList(payload, ns, uri).Parent;
+
+    private static OfficeXmlNode GetExtensionList(OfficeXmlNode payload, int ns, string uri) {
+        OfficeXmlNode extension = payload.Parent;
+        OfficeXmlNode list = extension.Parent;
+        return extension.Is(ns, "ext") && list.Is(ns, "extLst")
+            && string.Equals(extension.Attribute("uri"), uri, StringComparison.OrdinalIgnoreCase)
+            ? list : default;
     }
 
     private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) {
