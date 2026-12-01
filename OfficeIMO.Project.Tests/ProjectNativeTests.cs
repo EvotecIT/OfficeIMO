@@ -4,6 +4,24 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeTests {
     internal static string Fixture(string name, string folder = "Project2024") => Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, name);
+
+    [Fact]
+    public void SharedScheduleReportPreservesNativeWarningAndErrorSeverity() {
+        using var document = ProjectDocument.Load(Fixture("delivery.mpp"));
+
+        var dates = document.CalculateSchedule();
+        Assert.False(dates.Report.HasErrors);
+        var projection = Assert.Single(dates.Report.Diagnostics, finding => finding.Code == "PROJECT_NATIVE_SCHEDULE_PROJECTION");
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, projection.Severity);
+        Assert.Equal(OfficeConversionLossKind.None, projection.LossKind);
+
+        var assignments = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
+        Assert.True(assignments.Report.HasErrors);
+        var unsupported = Assert.Single(assignments.Report.Diagnostics, finding => finding.Code == "PROJECT_NATIVE_ASSIGNMENT_PROFILE");
+        Assert.Equal(OfficeDiagnosticSeverity.Error, unsupported.Severity);
+        Assert.Equal(OfficeConversionLossKind.Failure, unsupported.LossKind);
+    }
+
     [Theory]
     [InlineData("empty")]
     [InlineData("delivery")]

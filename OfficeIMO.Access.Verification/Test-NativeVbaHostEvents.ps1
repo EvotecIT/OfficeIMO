@@ -1,5 +1,6 @@
 param([Parameter(Mandatory)][string]$OutputRoot)
 $ErrorActionPreference='Stop';$application=$null;$opened=$false;$results=@()
+. (Join-Path $PSScriptRoot 'Assert-NativeVbaSource.ps1')
 try {
     $application=New-Object -ComObject Access.Application;$application.Visible=$false;$application.AutomationSecurity=3
     if([int]$application.AutomationSecurity -ne 3){throw 'Macro disabling was not accepted'}
@@ -14,7 +15,7 @@ try {
             if($file -eq 'first-code-behind.accdb') {
                 if(-not $form.HasModule -or $form.Module.Type -ne 1){throw 'Native first class binding missing'}
                 $source=[string]$form.Module.Lines(1,$form.Module.CountOfLines)
-                if($source.Replace("`r`n","`n").TrimEnd("`n") -ne [IO.File]::ReadAllText($path+'.form.expected.txt')){throw 'Native first class source differs from the writer output'}
+                Assert-NativeVbaSource -Actual $source -Expected ([IO.File]::ReadAllText($path+'.form.expected.txt')) -Message 'Native first class source differs from the writer output.'
                 $application.DoCmd.RunCommand(126)
             } elseif($form.HasModule){throw 'Designer-only edit created native code-behind'}
             $application.DoCmd.Close(2,'EventForm',2);[Runtime.InteropServices.Marshal]::FinalReleaseComObject($form)|Out-Null

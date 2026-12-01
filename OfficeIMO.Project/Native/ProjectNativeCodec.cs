@@ -32,6 +32,8 @@ internal static partial class ProjectNativeCodec {
         try {
             document.NativeSource = new ProjectNativeSource(bytes, new ProjectNativeInfo(header.TryGetValue(0x35400010, out var producer) ? producer.Unicode() : null, file));
             ReadSettings(document, properties);
+            if (profile == ProjectNativeProfile.Mpp14)
+                document.NativeSource.SchedulingProfileIssue = ProjectNativeSchedulingProfile.CheckProperties(properties);
             ReadMetadata(document, file, token);
             ReadCustomAliases(document, file, profile, token);
             var nativeBudget = new ProjectNativeReadBudget(options.MaxNativeValues);
@@ -48,6 +50,7 @@ internal static partial class ProjectNativeCodec {
             document.FinishRead(options);
             document.NativeSource.Snapshot = ProjectModelSnapshot.Capture(document, token);
             document.NativeSource.ModelRevision = document.Revision;
+            document.NativeSource.SchedulingProfileInspected = profile == ProjectNativeProfile.Mpp14;
             return document;
         } catch { document.DisposeFailedRead(); throw; }
     }
