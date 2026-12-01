@@ -131,7 +131,7 @@ public sealed class ThunderbirdSummaryReaderTests {
         string text = Header +
             "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
             "{1:^80 {(k^83:c)} [1(^81=First)] [2(^81=Second)] [3(^81=Third)] }\n" +
-            "@$${1{@{1:^80 3!0 [1(^81=First edited)]!5}@$$}1}@\n";
+            "@$${1{@{1:^80 3!\n  0 [1(^81=First edited)]!5}@$$}1}@\n";
 
         ThunderbirdSummary summary = Read(text);
 

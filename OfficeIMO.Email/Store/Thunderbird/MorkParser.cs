@@ -243,6 +243,7 @@ internal sealed class MorkParser {
     private void ApplyRowPosition(MorkTable table, MorkKey row) {
         SkipWhitespaceAndComments();
         if (!TryConsume((byte)'!')) return;
+        SkipWhitespaceAndComments();
         string position = ReadHexId();
         table.Move(row, ulong.Parse(position, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture));
     }

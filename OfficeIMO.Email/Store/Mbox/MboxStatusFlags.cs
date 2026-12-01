@@ -37,15 +37,24 @@ internal static class MboxStatusFlags {
             document.Properties.ContainsKey(FlaggedProperty) ||
             document.Properties.ContainsKey(DeletedProperty);
         if (!known) return;
+        // Flags other than A, F and D (such as T for a draft) have no shared property; keep them as they were.
+        var other = new StringBuilder();
         for (int index = document.Headers.Count - 1; index >= 0; index--) {
             if (string.Equals(document.Headers[index].Name, HeaderName, StringComparison.OrdinalIgnoreCase)) {
+                foreach (char flag in document.Headers[index].Value ?? string.Empty) {
+                    if (flag != 'A' && flag != 'F' && flag != 'D' && !char.IsWhiteSpace(flag) &&
+                        other.ToString().IndexOf(flag) < 0) {
+                        other.Insert(0, flag);
+                    }
+                }
                 document.Headers.RemoveAt(index);
             }
         }
-        var value = new StringBuilder(3);
+        var value = new StringBuilder(3 + other.Length);
         if (answered) value.Append('A');
         if (flagged) value.Append('F');
         if (deleted) value.Append('D');
+        value.Append(other);
         if (value.Length > 0) document.Headers.Add(new EmailHeader(HeaderName, value.ToString()));
     }
 

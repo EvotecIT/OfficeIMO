@@ -224,7 +224,7 @@ public sealed class EmailStoreMailboxConversionTests {
             string source = Path.Combine(root, "source.mbox");
             File.WriteAllText(source,
                 "From a@example.com Mon Jan  5 09:30:00 2026\n" +
-                "Subject: Twice\nStatus: RO\nX-Status: A\nX-Status: F\n\nBody\n", new UTF8Encoding(false));
+                "Subject: Twice\nStatus: RO\nX-Status: AT\nX-Status: F\n\nBody\n", new UTF8Encoding(false));
             string destination = Path.Combine(root, "out");
 
             EmailStoreMailboxConversionReport report =
@@ -232,7 +232,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
             AssertCommitted(report);
             string[] lines = File.ReadAllLines(Assert.Single(report.Folders, folder => folder.SucceededCount == 1).DestinationPath);
-            Assert.Equal(new[] { "X-Status: AF" }, lines.Where(line => line.StartsWith("X-Status:", StringComparison.OrdinalIgnoreCase)));
+            Assert.Equal(new[] { "X-Status: AFT" }, lines.Where(line => line.StartsWith("X-Status:", StringComparison.OrdinalIgnoreCase)));
         } finally {
             Directory.Delete(root, recursive: true);
         }
