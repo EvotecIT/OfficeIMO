@@ -41,16 +41,14 @@ public sealed class PageGraphSafetyTests {
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         AddConflictReferences(graph, conflict, current.Id!);
 
-        OneNotePage loaded = Assert.Single(OneNoteSection.Load(
+        OneNoteSection loadedSection = OneNoteSection.Load(
             new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)),
-            new OneNoteLoadOptions { PreserveUnknownData = false }).Pages);
+            new OneNoteLoadOptions { PreserveUnknownData = false });
 
+        OneNotePage loaded = Assert.Single(loadedSection.Pages);
         Assert.Empty(Assert.Single(loaded.ConflictPages).ConflictPages);
         OneNotePage reopened = Assert.Single(OneNoteSection.Load(
-            new MemoryStream((new OneNoteSection {
-                Name = "Rewritten",
-                Pages = { loaded }
-            }).ToBytes())).Pages);
+            new MemoryStream(loadedSection.ToBytes())).Pages);
         Assert.Empty(Assert.Single(reopened.ConflictPages).ConflictPages);
     }
 
@@ -61,18 +59,70 @@ public sealed class PageGraphSafetyTests {
         current.VersionHistory.Add(new OneNotePage { Title = "Earlier", IsVersionHistoryPage = true });
         section.Pages.Add(current);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
-        DuplicateVersionContextReference(graph);
+        ReplaceProxyVersionContexts(graph, context => new[] { context, context });
 
-        OneNotePage loaded = Assert.Single(OneNoteSection.Load(
+        OneNoteSection loadedSection = OneNoteSection.Load(
             new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)),
-            new OneNoteLoadOptions { PreserveUnknownData = false }).Pages);
+            new OneNoteLoadOptions { PreserveUnknownData = false });
 
+        OneNotePage loaded = Assert.Single(loadedSection.Pages);
         Assert.Equal("Earlier", Assert.Single(loaded.VersionHistory).Title);
-        var rewrittenSection = new OneNoteSection { Name = "Rewritten history" };
-        rewrittenSection.Pages.Add(loaded);
         OneNotePage reopened = Assert.Single(OneNoteSection.Load(
-            new MemoryStream(rewrittenSection.ToBytes())).Pages);
+            new MemoryStream(loadedSection.ToBytes())).Pages);
         Assert.Equal("Earlier", Assert.Single(reopened.VersionHistory).Title);
+    }
+
+    [Theory]
+    [InlineData("conflict page")]
+    [InlineData("history container")]
+    [InlineData("history container reference")]
+    [InlineData("history proxy reference")]
+    [InlineData("version context reference")]
+    [InlineData("version context with history role")]
+    [InlineData("version page")]
+    public void MissingRelatedContentKeepsCurrentPageButBlocksNativeSave(string missing) {
+        var source = new OneNoteSection { Name = "Related pages" };
+        var current = new OneNotePage { Title = "Current" };
+        if (missing != "conflict page") {
+            current.VersionHistory.Add(new OneNotePage { Title = "Earlier", IsVersionHistoryPage = true });
+        }
+        source.Pages.Add(current);
+        OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(source);
+        var absentContext = new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17);
+        switch (missing) {
+            case "conflict page":
+                AddConflictReferences(graph, current, AddNonPageObjectSpace(graph).Id);
+                break;
+            case "history container":
+                ReplaceVersionHistoryContexts(graph, current, absentContext);
+                break;
+            case "history container reference":
+                ReplaceVersionHistoryContexts(graph, current);
+                break;
+            case "history proxy reference":
+                AdvertiseVersionPages(graph, current);
+                RemoveHistoryProxyReferences(graph);
+                break;
+            case "version context reference":
+                ReplaceProxyVersionContexts(graph, _ => Array.Empty<OneNoteExtendedGuid>());
+                break;
+            case "version context with history role":
+                OneNoteExtendedGuid historyContext = HistoryContainer(graph).ContextId!;
+                ReplaceProxyVersionContexts(graph, _ => new[] { historyContext });
+                break;
+            case "version page":
+                ReplaceProxyVersionContexts(graph, _ => new[] { absentContext });
+                break;
+        }
+        using var native = new MemoryStream(OneNoteRevisionStoreWriter.Write(graph));
+
+        using OneNoteSection loaded = OneNoteSection.Load(native);
+
+        Assert.Equal("Current", Assert.Single(loaded.Pages).Title);
+        Assert.False(loaded.IsContentComplete);
+        Assert.Contains(loaded.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_SECTION_PAGE_OMITTED" &&
+            diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
+        Assert.Equal("ONENOTE_WRITE_INCOMPLETE_SECTION", Assert.Throws<OneNoteFormatException>(() => loaded.ToBytes()).Code);
     }
 
     [Fact]
@@ -174,9 +224,9 @@ public sealed class PageGraphSafetyTests {
         return space;
     }
 
-    private static void DuplicateVersionContextReference(OneNoteWriteGraph graph) {
-        OneNoteWriteObjectSpace historySpace = graph.ObjectSpaces.Single(space =>
-            space.Objects.Any(item => item.Jcid == OneNoteSchema.JcidVersionProxy));
+    private static void ReplaceProxyVersionContexts(
+        OneNoteWriteGraph graph, Func<OneNoteExtendedGuid, OneNoteExtendedGuid[]> replacement) {
+        OneNoteWriteObjectSpace historySpace = HistoryContainer(graph);
         int proxyIndex = historySpace.Objects.ToList().FindIndex(item => item.Jcid == OneNoteSchema.JcidVersionProxy);
         OneNoteWriteObject proxy = historySpace.Objects[proxyIndex];
         OneNoteWriteProperty context = proxy.Properties.Single(property =>
@@ -186,13 +236,34 @@ public sealed class PageGraphSafetyTests {
             .Select(property => ReferenceEquals(property, context)
                 ? new OneNoteWriteProperty(
                     context.RawId,
-                    references: new[] { contextId, contextId },
+                    references: replacement(contextId),
                     referenceKind: OneNoteWriteReferenceKind.Context,
                     preserveRawId: true)
                 : property)
             .ToArray();
         historySpace.Objects[proxyIndex] = new OneNoteWriteObject(proxy.Id, proxy.Jcid, properties);
     }
+
+    private static void RemoveHistoryProxyReferences(OneNoteWriteGraph graph) {
+        OneNoteWriteObjectSpace historySpace = HistoryContainer(graph);
+        int historyIndex = historySpace.Objects.ToList().FindIndex(item => item.Jcid == OneNoteSchema.JcidVersionHistoryContent);
+        OneNoteWriteObject history = historySpace.Objects[historyIndex];
+        historySpace.Objects[historyIndex] = new OneNoteWriteObject(history.Id, history.Jcid, history.Properties
+            .Where(property => (property.RawId & 0x03FFFFFFU) != (OneNoteSchema.ElementChildNodes & 0x03FFFFFFU))
+            .ToArray());
+    }
+
+    private static void AdvertiseVersionPages(OneNoteWriteGraph graph, OneNotePage page) {
+        const uint hasVersionPagesProperty = 0x08003462;
+        OneNoteWriteObjectSpace space = graph.ObjectSpaces.Single(item => item.Id.Equals(page.Id) && item.ContextId == null);
+        int index = space.Objects.ToList().FindIndex(item => item.Id.Equals(space.Roots[2]));
+        OneNoteWriteObject metadata = space.Objects[index];
+        space.Objects[index] = new OneNoteWriteObject(metadata.Id, metadata.Jcid, metadata.Properties
+            .Concat(new[] { new OneNoteWriteProperty(hasVersionPagesProperty, boolean: true) }));
+    }
+
+    private static OneNoteWriteObjectSpace HistoryContainer(OneNoteWriteGraph graph) => graph.ObjectSpaces.Single(space =>
+        space.Objects.Any(item => item.Jcid == OneNoteSchema.JcidVersionHistoryContent));
 
     private static void ReplaceVersionHistoryContexts(
         OneNoteWriteGraph graph,

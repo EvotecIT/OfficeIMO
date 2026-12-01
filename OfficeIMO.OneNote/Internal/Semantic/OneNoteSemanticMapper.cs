@@ -128,20 +128,20 @@ internal static partial class OneNoteSemanticMapper {
         foreach (OneNoteExtendedGuid pageSeriesId in GetReferences(sectionRoot, ElementChildNodes)) {
             OneNoteRevisionStoreObject? pageSeries = sectionSpace.GetObject(pageSeriesId);
             if (pageSeries?.Jcid.Value != JcidPageSeriesNode) {
-                section.IsContentComplete = false;
+                pageMapping.MarkUnavailable();
                 continue;
             }
             foreach (OneNoteExtendedGuid objectSpaceId in GetReferences(pageSeries, ChildGraphSpaceElementNodes)) {
                 OneNotePage? page = MapPage(materializer, objectSpaceId, options, pageMapping);
                 if (page != null) section.Pages.Add(page);
-                else if (pageMapping.IsUnavailable(OneNoteObjectSpaceMaterializer.GetSpaceKey(objectSpaceId, null))) section.IsContentComplete = false;
                 propertySetScope?.ReleaseTracked();
             }
         }
+        section.IsContentComplete = !pageMapping.HasUnavailableContent;
         if (!section.IsContentComplete) {
             section.Diagnostics.Add(new OneNoteDiagnostic {
                 Code = "ONENOTE_SECTION_PAGE_OMITTED",
-                Message = "The section contains current pages or page series that could not be read.",
+                Message = "The section contains page series, current pages, conflicts, or version history that could not be read.",
                 Severity = OneNoteDiagnosticSeverity.Warning,
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });
@@ -176,7 +176,7 @@ internal static partial class OneNoteSemanticMapper {
             if (space == null || manifest?.Jcid.Value != JcidPageManifestNode ||
                 GetReferences(manifest, ContentChildNodes).Select(space.GetObject)
                     .FirstOrDefault(item => item?.Jcid.Value == JcidPageNode) is not { } pageNode) {
-                pageMapping.MarkUnavailable(pageKey);
+                pageMapping.MarkUnavailable();
                 return null;
             }
             OneNoteRevisionStoreObject? metadata = space.GetRoot(2);
@@ -244,7 +244,7 @@ internal static partial class OneNoteSemanticMapper {
                 }
             }
             PreserveUnknownObjects(page.UnknownObjects, space);
-            if (!isVersionHistoryPage) MapVersionHistory(page, materializer, objectSpaceId, manifest, options, pageMapping);
+            if (!isVersionHistoryPage) MapVersionHistory(page, materializer, objectSpaceId, manifest, metadata, options, pageMapping);
             return page;
         } finally {
             pageMapping.Exit(pageKey);

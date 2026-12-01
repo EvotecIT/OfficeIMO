@@ -11,20 +11,37 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteObjectSpaceMaterializer materializer,
         OneNoteExtendedGuid objectSpaceId,
         OneNoteRevisionStoreObject manifest,
+        OneNoteRevisionStoreObject? metadata,
         OneNoteLoadOptions options,
         PageMappingState pageMapping) {
-        foreach (OneNoteExtendedGuid historyContextId in GetReferences(manifest, VersionHistoryGraphSpaceContextNodes)) {
+        OneNotePropertyValue? historyReference = FindProperty(manifest.PropertySet, VersionHistoryGraphSpaceContextNodes);
+        if (historyReference == null) return;
+        if (historyReference.ReferencedIds.Count == 0) pageMapping.MarkUnavailable();
+        foreach (OneNoteExtendedGuid historyContextId in historyReference.ReferencedIds) {
             string historyKey = OneNoteObjectSpaceMaterializer.GetSpaceKey(objectSpaceId, historyContextId);
-            if (!pageMapping.TryVisit(historyKey)) continue;
+            if (!pageMapping.TryVisitHistoryContainer(historyKey)) continue;
             OneNoteMaterializedObjectSpace? historySpace = materializer.TryGetSpace(objectSpaceId, historyContextId);
             OneNoteRevisionStoreObject? historyRoot = historySpace?.GetRoot(1);
-            if (historySpace == null || historyRoot?.Jcid.Value != JcidVersionHistoryContent) continue;
+            if (historySpace == null || historyRoot?.Jcid.Value != JcidVersionHistoryContent) {
+                pageMapping.MarkUnavailable();
+                continue;
+            }
 
-            foreach (OneNoteExtendedGuid proxyId in GetReferences(historyRoot, ElementChildNodes)) {
+            IReadOnlyList<OneNoteExtendedGuid> proxyIds = GetReferences(historyRoot, ElementChildNodes);
+            // Desktop and OneDrive OneNote also emit an empty container for unversioned pages.
+            if (proxyIds.Count == 0 && ReadBoolean(metadata, OneNoteSchema.HasVersionPages) == true) {
+                pageMapping.MarkUnavailable();
+            }
+            foreach (OneNoteExtendedGuid proxyId in proxyIds) {
                 OneNoteRevisionStoreObject? proxy = historySpace.GetObject(proxyId);
-                if (proxy?.Jcid.Value != JcidVersionProxy) continue;
+                if (proxy?.Jcid.Value != JcidVersionProxy) {
+                    pageMapping.MarkUnavailable();
+                    continue;
+                }
 
-                foreach (OneNoteExtendedGuid versionContextId in GetReferences(proxy, VersionHistoryGraphSpaceContextNodes)) {
+                IReadOnlyList<OneNoteExtendedGuid> versionContextIds = GetReferences(proxy, VersionHistoryGraphSpaceContextNodes);
+                if (versionContextIds.Count == 0) pageMapping.MarkUnavailable();
+                foreach (OneNoteExtendedGuid versionContextId in versionContextIds) {
                     OneNotePage? version = MapPage(materializer, objectSpaceId, versionContextId, true, options, pageMapping);
                     if (version == null) continue;
 
