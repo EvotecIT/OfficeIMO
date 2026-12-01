@@ -58,6 +58,11 @@ public static class HtmlPdfAccessibilityValidator {
         HtmlPdfAccessibilityValidationResult artifactResult = Validate(pdfBytes);
         var issues = new List<HtmlPdfAccessibilityIssue>(artifactResult.Issues);
         var document = sourceDocument.CreateNativeDocumentForConversion(HtmlCssMediaContext.Print);
+        // Tagged PDF output always declares a language, falling back to a default; the source must declare its own.
+        if (string.IsNullOrWhiteSpace(document.DocumentElement?.GetAttribute("lang")) &&
+            !issues.Any(static issue => issue.Code == "HtmlPdfAccessibilityLanguageMissing")) {
+            AddError(issues, "HtmlPdfAccessibilityLanguageMissing", "The source document does not declare a language on its html element.");
+        }
         var styles = HtmlComputedStyleEngine.Compute(document, HtmlCssMediaContext.Print);
         AddMissingImageNames(issues, HtmlAccessibilitySourceInspection.CountImagesMissingNames(document, styles));
         return new HtmlPdfAccessibilityValidationResult(issues.AsReadOnly());
