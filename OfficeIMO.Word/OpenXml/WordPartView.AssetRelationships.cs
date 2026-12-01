@@ -99,14 +99,16 @@ internal sealed partial class WordPartView {
 
     private static bool IsEmptyRelationshipsPart(OfficeOpcEditablePackage package, string partName) {
         using var content = new MemoryStream(package.ReadPartBytes(partName), writable: false);
-        var root = System.Xml.Linq.XElement.Load(content, System.Xml.Linq.LoadOptions.PreserveWhitespace);
+        var document = System.Xml.Linq.XDocument.Load(content, System.Xml.Linq.LoadOptions.PreserveWhitespace);
+        var root = document.Root!;
         return root.Attributes().All(attribute => attribute.IsNamespaceDeclaration) &&
-            !root.Nodes().Any(node => node is not System.Xml.Linq.XText text || !string.IsNullOrWhiteSpace(text.Value));
+            document.Nodes().Where(node => node != root).Concat(root.Nodes())
+                .All(node => node is System.Xml.Linq.XText text && string.IsNullOrWhiteSpace(text.Value));
     }
 
     private static void RemoveUnreferencedParts(OfficeOpcEditablePackage package, List<string> targets) {
         if (targets.Count == 0) return;
-        var candidates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var candidates = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         var pending = new Queue<string>(targets);
         while (pending.Count > 0) {
             string part = pending.Dequeue();
@@ -120,7 +122,7 @@ internal sealed partial class WordPartView {
         // shared across stories or an existing opaque package has relationships outside the document.
         var candidateRelationships = new HashSet<string>(candidates.Values
             .Select(path => OfficeOpcPackage.GetPartIdentity(OfficeOpcPartNames.GetRelationshipsPartName(path))),
-            StringComparer.OrdinalIgnoreCase);
+            OfficeAsciiIgnoreCaseComparer.Instance);
         foreach (string path in package.PartNames) {
             if (path.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) &&
                 !candidateRelationships.Contains(OfficeOpcPackage.GetPartIdentity(path))) EnqueueTargets(path);

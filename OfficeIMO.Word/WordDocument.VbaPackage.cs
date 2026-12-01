@@ -43,12 +43,12 @@ public partial class WordDocument {
             return;
         }
 
-        EnsureOwnedVbaWritable();
         if (options.MaximumRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options.MaximumRecoveryBytes));
         WordPartView? project = GetVbaPart(out _);
         bool changed = data == null || project == null || !VbaBytesEqual(project, data);
         bool addVbaData = ensureVbaData && project?.FirstPart(VbaDataRelationship) == null;
         if (!changed && !addVbaData) return;
+        EnsureOwnedVbaWritable();
         OfficeOpcEditablePackage package = model.Package;
         string[] signatureIds = project == null || !changed ? Array.Empty<string>() : VbaSignatureRelationships(project).ToArray();
         if (signatureIds.Length > 0 && !options.AllowSignatureRemoval)
@@ -142,8 +142,7 @@ public partial class WordDocument {
 
     private static void CheckVbaRecoveryBudget(WordPartView root, long remaining) {
         foreach (WordPartView part in WordPackageView.EnumerateParts(new[] { root }, 1024)) {
-            if (part.Relationships.Any(link => !link.IsExternal && (link.Type.EndsWith("/audio", StringComparison.Ordinal) ||
-                link.Type.EndsWith("/video", StringComparison.Ordinal) || link.Type.EndsWith("/media", StringComparison.Ordinal))))
+            if (part.Relationships.Any(link => !link.IsExternal && WordPartView.IsDataPartReference(link.Type)))
                 throw new InvalidDataException("VBA recovery does not support media data-part reference relationships.");
             long length = part.Package.OwnedPackage.TryGetBinaryLength(part.PartName, out long known) ? known : ReadVbaPart(part, Math.Max(1L, remaining)).LongLength;
             remaining -= length;

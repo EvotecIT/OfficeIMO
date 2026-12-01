@@ -276,9 +276,10 @@ internal sealed partial class WordPartView {
         return false;
     }
 
-    private static bool IsDataPartReference(string type) =>
-        type.EndsWith("/audio", StringComparison.Ordinal) || type.EndsWith("/video", StringComparison.Ordinal)
-        || type.EndsWith("/media", StringComparison.Ordinal);
+    internal static bool IsDataPartReference(string type) => type is
+        OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio" or
+        OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "video" or
+        "http://schemas.microsoft.com/office/2007/relationships/media";
 
     private bool IsPartRelationship(WordPartRelationship relationship) =>
         !relationship.IsExternal && relationship.Target != null
