@@ -40,8 +40,11 @@ def tool_env():
 
 
 def run(argv, *, cwd=None, data=None, check=False):
-    return subprocess.run(argv, cwd=cwd, input=data, capture_output=True, timeout=30,
-                          check=check, env=tool_env())
+    result = subprocess.run(argv, cwd=cwd, input=data, capture_output=True, timeout=30,
+                            check=check, env=tool_env())
+    if result.returncode < 0:
+        raise RuntimeError(f"{Path(argv[0]).name} terminated by signal {-result.returncode}")
+    return result
 
 
 def packed(codes, width, *, align=False, fill=0):

@@ -6,8 +6,9 @@ and 148 archive/plaintext hashes. The managed suite retains a [curated subset](.
 Only native tools and public documentation were used to determine the
 wire behavior.
 
-Run the replay from a WSL-visible directory, with its output on a drive
-visible to Windows bsdtar. Use Python 3.12.3 and the pinned binaries.
+Use Python 3.12.3 and the pinned binaries. Keep the tools and output in
+a scratch directory on a drive visible to Windows bsdtar. Run the
+replay itself from `Build/Archives/UnixCompress` in the checkout.
 The replay verifies all six executable or library digests before
 creating its output directory.
 
@@ -19,6 +20,9 @@ its SHA-256, and extract it in the scratch directory. This does not
 install the package.
 
 ```bash
+scratch=/mnt/d/Archives-unix-compress-replay
+mkdir -p "$scratch" &&
+cd "$scratch" &&
 apt-get download ncompress=5.0-1 &&
 printf '%s  %s\n' 8e638763214a1a3cb9bb0ccbfeef1f9f2a09e6179b629dc18621cad3320265eb ncompress_5.0-1_amd64.deb |
     sha256sum --strict -c - &&
@@ -27,7 +31,8 @@ dpkg-deb -x ncompress_5.0-1_amd64.deb tools
 
 Use the official `7z2606-linux-x64.tar.xz` release with SHA-256
 `2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e`.
-Extract `7zz` to `tools/7zip/`. [7-Zip downloads](https://www.7-zip.org/download.html)
+Extract `7zz` to `tools/7zip/` in the same scratch directory.
+[7-Zip downloads](https://www.7-zip.org/download.html)
 
 | Tool | Edition | SHA-256 |
 | --- | --- | --- |
@@ -55,11 +60,18 @@ controls. Windows bsdtar provides the direct TAR wrapper check.
 
 ## Reproduce the evidence
 
+From the checkout root, use the same absolute scratch path as above.
+
 ```bash
-python3 -B replay.py --ncompress tools/usr/bin/compress --seven-zip tools/7zip/7zz --output reviewed-replay &&
-cmp evidence/SHA256SUMS reviewed-replay/SHA256SUMS &&
-cmp evidence/observations.json reviewed-replay/observations.json &&
-(cd reviewed-replay && sha256sum --strict --check --quiet SHA256SUMS)
+scratch=/mnt/d/Archives-unix-compress-replay
+out="$scratch/reviewed-replay"
+
+cd Build/Archives/UnixCompress &&
+python3 -B replay.py --ncompress "$scratch/tools/usr/bin/compress" \
+    --seven-zip "$scratch/tools/7zip/7zz" --output "$out" &&
+cmp evidence/SHA256SUMS "$out/SHA256SUMS" &&
+cmp evidence/observations.json "$out/observations.json" &&
+(cd "$out" && sha256sum --strict --check --quiet SHA256SUMS)
 ```
 
 All other tool paths have defaults for the observed WSL environment.
