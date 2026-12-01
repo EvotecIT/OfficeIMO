@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4 and bzip2 as standalone files or TAR wrappers. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip, LZ4 and bzip2 as standalone files or TAR wrappers. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, xz, LZ4 and bzip2 files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz4 and .tar.bz2. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -232,10 +232,14 @@ using (var target = File.Create("message.txt"))
 
 `ZstandardArchive` decodes RFC 8878 frames in managed code on every target framework. It reads concatenated frames as one stream, passes over skippable frames, and verifies declared content sizes and XXH64 content checksums. Dictionaries written by `zstd --train` and raw-content dictionaries are supported, and `ZstandardDictionary.LoadRaw` keeps content that starts with the dictionary magic number as raw content; a frame that names a different dictionary ID is rejected. Windows are limited by `MaxWindowBytes` (64 MiB by default, enough for zstd levels up to 19; `--ultra` levels 20 to 22 need up to 128 MiB) and each frame starts with a buffer for its dictionary and two blocks; history grows towards the window only as output is produced. Single-segment frames have no window descriptor, so their declared content size is their window and is held to the same limit, as zstd does; so is the content of a supplied dictionary. Output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. Malformed input raises `ArchiveCorruptionException` with the byte offset and the structure expected there. Output is written block by block, so a failure can leave partial output in the destination.
 
-## Decompress xz and lzip
+## Work with xz and lzip
 
 ```csharp
 using OfficeIMO.Archives;
+
+using (var source = File.OpenRead("report.txt"))
+using (var target = File.Create("report.txt.xz"))
+    XzArchive.Compress(source, target);
 
 using (var source = File.OpenRead("logs.xz"))
 using (var target = File.Create("logs"))
@@ -247,6 +251,8 @@ using (var target = File.Create("notes"))
 ```
 
 `XzArchive` reads concatenated xz streams with stream padding, blocks with LZMA2 and one or more delta filters, and verifies CRC-32, CRC-64 or SHA-256 block checks, declared block sizes, the index and the stream footer. Branch/call/jump filters raise `NotSupportedException`. `LzipArchive` reads concatenated lzip members and verifies each member's CRC-32, data size and member size; data after the last member is rejected. Both stream through a sliding dictionary, so memory follows the dictionary size rather than the output size: history grows to at most about twice the dictionary, which keeps the cost of sliding it near one copy of the output. Dictionaries are limited by `MaxWindowBytes` (64 MiB by default, which fits `xz -9` and `lzip -9`) and output by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` is charged for every decoded byte and for each block or member, so input made of many empty blocks is bounded too. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
+
+`XzArchive.Compress` and `CreateWriter` write a deterministic xz stream with a CRC-32 Block Check and a 64 KiB LZMA2 dictionary. Nonempty input uses one Block. The writer compresses independent 64 KiB chunks and stores a chunk if compression would make it larger. Empty input produces a valid zero-Block stream. Both APIs support nonseekable destinations. Dispose the stream from `CreateWriter` to append its Index and Footer.
 
 ## Read ZIP content in memory
 
@@ -337,7 +343,9 @@ SevenZipArchiveWriter.Create("docs.7z", entries,
 The 7z writer records directories, empty files, UTF-16 names, UTC times
 and CRC-32 for nonempty members. Copy is the default. The opt-in LZMA2 mode
 uses one independent stream per nonempty file and stores chunks when
-compression would make them larger. Use `TarCompression.Lz4` for .tar.lz4.
+compression would make them larger. Use `TarCompression.Lz4` for .tar.lz4
+and `TarCompression.Xz` for .tar.xz. An empty .tar.xz still contains the
+TAR end records and record padding inside one xz Block.
 The Zstandard and LZ4 writers emit bounded, checksummed frames.
 
 ## Read and extract RAR5 archives

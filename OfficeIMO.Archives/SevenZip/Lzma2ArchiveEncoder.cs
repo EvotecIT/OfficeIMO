@@ -20,7 +20,8 @@ internal sealed class Lzma2ArchiveEncoder : IDisposable {
     private readonly int[] _matchAt = new int[ChunkBytes];
     private readonly MemoryStream _encoded = new(ChunkBytes);
 
-    internal void WriteChunk(Stream destination, byte[] input, int count, CancellationToken token) {
+    /// <summary>Writes a complete LZMA2 chunk and returns its packed size, including the chunk header.</summary>
+    internal int WriteChunk(Stream destination, byte[] input, int count, CancellationToken token) {
         _encoded.SetLength(0);
         Array.Clear(_matchAt, 0, _matchAt.Length);
         ResetModels();
@@ -29,7 +30,7 @@ internal sealed class Lzma2ArchiveEncoder : IDisposable {
             destination.WriteByte(1); // Uncompressed with a dictionary reset.
             WriteSize(destination, count);
             destination.Write(input, 0, count);
-            return;
+            return count + 3;
         }
 
         destination.WriteByte(0xe0); // Compressed with dictionary, model and property reset.
@@ -37,6 +38,7 @@ internal sealed class Lzma2ArchiveEncoder : IDisposable {
         WriteSize(destination, (int)_encoded.Length);
         destination.WriteByte(ModelProperties);
         _encoded.WriteTo(destination);
+        return (int)_encoded.Length + 6;
     }
 
     private void Encode(byte[] input, int count, CancellationToken token) {
