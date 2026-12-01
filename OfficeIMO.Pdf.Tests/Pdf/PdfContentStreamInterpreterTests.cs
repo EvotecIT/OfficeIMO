@@ -62,9 +62,12 @@ public sealed class PdfContentStreamInterpreterTests {
         Assert.Equal(expected, Read(PdfContentSource.FromBytes(bytes), borrowed: true));
     }
 
-    [Fact]
-    public void SharedGeometryKeepsWrappedOperatorOffsetsAndLeavesTextToTheFullVisitor() {
-        const string content = "q [(A) -10 (B)] TJ [(C) 20 (D)] TJ 12 34 m [(first) 1] d [(second) 2] d Q\n";
+    [Theory]
+    [InlineData("\n", true)]
+    [InlineData("", true)]
+    [InlineData(" % trailing comment", false)]
+    public void SharedGeometryKeepsWrappedOperatorOffsetsAndLeavesTextToTheFullVisitor(string suffix, bool replaysWrapped) {
+        string content = "q [(A) -10 (B)] TJ [(C) 20 (D)] TJ 12 34 m [(first) 1] d [(second) 2] d Q" + suffix;
         const string prefix = "q 1 0 0 1 33 47 cm ";
         const int maxOperations = 10;
         PdfContentSource source = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(content));
@@ -72,13 +75,13 @@ public sealed class PdfContentStreamInterpreterTests {
         var limits = new PdfContentOperationReplay.Limits(maxOperations, PdfReadLimits.DefaultMaxContentOperands,
             PdfReadLimits.DefaultMaxContentNestingDepth, PdfReadLimits.DefaultMaxGraphicsStateDepth);
         IReadOnlyList<(string Name, int Offset, string Text)> first = Read(source.WithOperationReplay(replay));
-        Assert.NotNull(replay.GetProgram(limits, wrapped: true));
+        Assert.Equal(replaysWrapped, replay.GetProgram(limits, wrapped: true) is not null);
         Assert.Equal(new[] { "AB", "CD" }, first.Where(item => item.Name == "TJ").Select(item => item.Text));
         Assert.Equal(new[] { "first", "second" }, first.Where(item => item.Name == "d").Select(item => item.Text));
         Assert.Equal(first, Read(source.WithOperationReplay(replay)));
 
         PdfContentSource wrapped = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(prefix + content + " Q"));
-        Assert.Equal(Read(wrapped).Where(operation => operation.Name != "TJ"),
+        Assert.Equal(Read(wrapped).Where(operation => !replaysWrapped || operation.Name != "TJ"),
             Read(wrapped.WithOperationReplay(replay, prefix), replayGeometry: true));
 
         static IReadOnlyList<(string Name, int Offset, string Text)> Read(PdfContentSource source, bool replayGeometry = false) {

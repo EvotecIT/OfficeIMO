@@ -2702,25 +2702,42 @@ public sealed partial class PdfReadPage {
     }
 
     private List<PageContentStreamEntry> GetContentStreamObjects() {
-        var result = new List<PageContentStreamEntry>();
+        var streams = new List<PageContentStreamEntry>();
+        CollectContentStreamObjects(streams, objectNumbers: null, consumeWork: null);
+        return streams;
+    }
+
+    /// <summary>Collects root content stream object numbers without reading their decoded bytes.</summary>
+    internal HashSet<int> GetPageContentStreamObjectNumbers(Action<long> consumeWork) {
+        var objectNumbers = new HashSet<int>();
+        CollectContentStreamObjects(streams: null, objectNumbers, consumeWork);
+        return objectNumbers;
+    }
+
+    private void CollectContentStreamObjects(
+        List<PageContentStreamEntry>? streams,
+        HashSet<int>? objectNumbers,
+        Action<long>? consumeWork) {
+        consumeWork?.Invoke(1);
         var contents = PageDictionary.Items.TryGetValue("Contents", out var obj) ? obj : null;
         if (TryResolvePageContentStream(contents, out PageContentStreamEntry stream)) {
-            result.Add(stream);
-            return result;
+            Add(stream);
+            return;
         }
 
-        var contentArray = ResolveArray(contents);
-        if (contentArray is null) {
-            return result;
+        PdfArray? contentArray = ResolveArray(contents);
+        if (contentArray is null) return;
+        foreach (PdfObject item in contentArray.Items) {
+            consumeWork?.Invoke(1);
+            if (TryResolvePageContentStream(item, out stream)) Add(stream);
         }
 
-        foreach (var item in contentArray.Items) {
-            if (TryResolvePageContentStream(item, out stream)) {
-                result.Add(stream);
+        void Add(PageContentStreamEntry entry) {
+            streams?.Add(entry);
+            if (objectNumbers is not null && entry.ObjectNumber is int objectNumber) {
+                objectNumbers.Add(objectNumber);
             }
         }
-
-        return result;
     }
 
     private bool TryResolvePageContentStream(PdfObject? item, out PageContentStreamEntry entry) {
