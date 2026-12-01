@@ -49,6 +49,21 @@ public class PdfParagraphAutoDirectionTests {
         Assert.InRange(right - continuation.Max(static letter => letter.EndBaseLine.X), -Tolerance, Tolerance);
     }
 
+    [Fact]
+    public void FootnoteContinuedOnTheNextPageKeepsItsRightToLeftStart() {
+        string text = Hebrew + string.Concat(Enumerable.Repeat(" AAAA", 3000));
+        PdfCreateOptions options = CreateOptions();
+        PdfDocument document = PdfDocument.Create(options);
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph(text));
+        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Normal("A").WithFootnoteReference(note) }));
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        Assert.True(pdf.NumberOfPages > 1);
+        double right = options.PageWidth.ToPoints() - options.MarginRight.ToPoints();
+        Letter[] continuation = pdf.GetPage(pdf.NumberOfPages).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        Assert.InRange(right - continuation.Max(static letter => letter.EndBaseLine.X), -Tolerance, Tolerance);
+    }
+
     private static PdfCreateOptions CreateOptions() {
         var options = new PdfCreateOptions()
             .UseFontFamily(new PdfEmbeddedFontFamily("Auto Direction",

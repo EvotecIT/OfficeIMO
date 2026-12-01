@@ -161,10 +161,11 @@ internal static partial class PdfWriter {
 
     // Sections whose font bytes and shaping context match share one emitted font object, and its ToUnicode
     // map merges their usage, so a glyph is unmapped only when no program in that group gives it text.
+    // TrueType bytes are shared across faces; an OpenType CFF face keeps its own object per face or slot.
     // The writer calls this once before serialization and again after header, footer and watermark text is built.
     internal static (string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)[] CollectUnmappedGlyphs(
         System.Collections.Generic.IEnumerable<PdfGeneratedFontComplianceEvidence> fontUsages) {
-        var groups = new System.Collections.Generic.List<(byte[] Data, PdfCreateOptions Options, System.Collections.Generic.List<object> Programs)>();
+        var groups = new System.Collections.Generic.List<(byte[] Data, object? Resource, PdfCreateOptions Options, System.Collections.Generic.List<object> Programs)>();
         foreach (PdfGeneratedFontComplianceEvidence usage in fontUsages) {
             PdfTrueTypeFontProgram? trueType = null;
             PdfOpenTypeCffFontProgram? cff = null;
@@ -183,16 +184,18 @@ internal static partial class PdfWriter {
             object? program = (object?)trueType ?? cff;
             if (program == null) continue;
             byte[] data = trueType?.FontDataForInspection ?? cff!.FontDataForInspection;
-            int groupIndex = groups.FindIndex(group => ReferenceEquals(group.Data, data) && SharesShapingContext(group.Options, usage.Options));
+            object? resource = trueType != null ? null : usage.NamedFont is PdfNamedFontFace cffFace ? cffFace.FaceKey : usage.StandardFont;
+            int groupIndex = groups.FindIndex(group => ReferenceEquals(group.Data, data) && Equals(group.Resource, resource) &&
+                SharesShapingContext(group.Options, usage.Options));
             if (groupIndex < 0) {
-                groups.Add((data, usage.Options, new System.Collections.Generic.List<object> { program }));
+                groups.Add((data, resource, usage.Options, new System.Collections.Generic.List<object> { program }));
             } else if (!groups[groupIndex].Programs.Exists(existing => ReferenceEquals(existing, program))) {
                 groups[groupIndex].Programs.Add(program);
             }
         }
 
         var unmapped = new System.Collections.Generic.List<(string FontName, System.Collections.Generic.IReadOnlyList<int> GlyphIds)>();
-        foreach ((_, _, System.Collections.Generic.List<object> programs) in groups) {
+        foreach ((_, _, _, System.Collections.Generic.List<object> programs) in groups) {
             var glyphIds = new System.Collections.Generic.SortedSet<int>();
             foreach (object program in programs) {
                 System.Collections.Generic.IReadOnlyList<int> candidates = program is PdfTrueTypeFontProgram trueType

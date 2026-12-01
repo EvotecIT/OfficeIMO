@@ -134,20 +134,43 @@ internal sealed partial class PdfReadDocument {
     /// Expanded names (<c>{namespace}local</c>) of the properties every <c>rdf:Description</c> declares, as child
     /// elements or shorthand attributes; null when the packet is missing or not well formed.
     /// </summary>
-    internal static HashSet<string>? GetXmpPropertyNames(string? rawXml) {
+    // Maps each property under rdf:Description, by expanded name, to a canonical form of its value:
+    // prefixes, attribute order and whitespace between elements do not change it.
+    internal static Dictionary<string, string>? GetXmpProperties(string? rawXml) {
         XDocument? document = TryParseXml(rawXml, CancellationToken.None);
         if (document is null) return null;
         XName description = XName.Get("Description", RdfNamespaceUri);
-        var names = new HashSet<string>(StringComparer.Ordinal);
+        var properties = new Dictionary<string, string>(StringComparer.Ordinal);
+        void Add(string name, string value) =>
+            properties[name] = properties.TryGetValue(name, out string? existing) ? existing + "\u0001" + value : value;
         foreach (XElement element in document.Descendants(description)) {
-            foreach (XElement property in element.Elements()) names.Add(property.Name.ToString());
+            foreach (XElement property in element.Elements()) Add(property.Name.ToString(), CanonicalXmpValue(property));
             foreach (XAttribute attribute in element.Attributes()) {
                 if (attribute.IsNamespaceDeclaration || attribute.Name.NamespaceName.Length == 0 ||
                     attribute.Name.NamespaceName == RdfNamespaceUri) continue;
-                names.Add(attribute.Name.ToString());
+                Add(attribute.Name.ToString(), attribute.Value);
             }
         }
-        return names;
+        return properties;
+    }
+
+    private static string CanonicalXmpValue(XElement element) {
+        var builder = new StringBuilder();
+        void Append(XElement current) {
+            builder.Append('<').Append(current.Name.ToString());
+            foreach (XAttribute attribute in current.Attributes().Where(static attribute => !attribute.IsNamespaceDeclaration)
+                .OrderBy(static attribute => attribute.Name.ToString(), StringComparer.Ordinal)) {
+                builder.Append(' ').Append(attribute.Name.ToString()).Append('=').Append(attribute.Value);
+            }
+            builder.Append('>');
+            foreach (XNode node in current.Nodes()) {
+                if (node is XElement child) Append(child);
+                else if (node is XText text && !string.IsNullOrWhiteSpace(text.Value)) builder.Append(text.Value.Trim());
+            }
+            builder.Append("</>");
+        }
+        Append(element);
+        return builder.ToString();
     }
 
     private static XDocument? TryParseXml(string? rawXml, CancellationToken cancellationToken) {

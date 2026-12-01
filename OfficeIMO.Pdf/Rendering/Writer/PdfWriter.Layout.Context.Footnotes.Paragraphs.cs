@@ -11,6 +11,8 @@ internal static partial class PdfWriter {
                 frame.FirstLineWidth, frame.FirstLineX - frame.X, GetParagraphTabStopWidth(style), currentOpts,
                 style?.TabStops.ToArray(), lineSpacing: style?.LineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.UseWordJustificationSpacing == true && paragraph.Align == OfficeAlignment.Justify ? style.JustificationMode : null, cancellationToken: cancellationToken);
             var captured = new RichParagraphBlock(paragraph.Runs, paragraph, style);
+            // Resolved for the whole paragraph so a fragment continued on the next page keeps its direction.
+            int?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines);
             for (int index = 0; index < wrapped.Lines.Count; index++) {
                 if (units.Count >= MaximumTextLayoutLines) throw new InvalidDataException("Footnote flow exceeded the 100,000-fragment limit.");
                 double advance = Math.Max(wrapped.LineHeights[index], GetRichLineFrameFitHeight(wrapped.Lines[index], wrapped.LineHeights[index]));
@@ -22,7 +24,7 @@ internal static partial class PdfWriter {
                     After = index == wrapped.Lines.Count - 1 ? GetParagraphSpacingAfter(style, leading) : 0D,
                     Size = size, Leading = leading, X = index == 0 ? frame.FirstLineX : frame.X,
                     Width = index == 0 ? frame.FirstLineWidth : frame.Width,
-                    ParagraphLine = index, ParagraphLines = wrapped.Lines.Count,
+                    ParagraphLine = index, ParagraphLines = wrapped.Lines.Count, ParagraphBidiLevels = bidiLevels,
                     MinimumOrphanLines = style == null ? 1 : Math.Max(1, ResolveMinimumOrphanLines(style)),
                     MinimumWidowLines = style == null ? 1 : Math.Max(1, ResolveMinimumWidowLines(style)),
                     KeepParagraphTogether = style?.KeepTogether == true, Panels = panels
@@ -59,7 +61,8 @@ internal static partial class PdfWriter {
                 firstLineWidthOverride: firstLineFrame ? first.Width : null,
                 structureType: structureType, markedContentId: markedContentId, structurePage: currentPage,
                 hasFollowingParagraphLines: last.ParagraphLine + 1 < last.ParagraphLines, paragraphSpacingAfter: last.After,
-                paragraphSpacingBefore: first.Before, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                paragraphSpacingBefore: first.Before, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
+                paragraphBidiLevels: first.ParagraphBidiLevels == null ? (IReadOnlyList<int?>?)null : new ArraySegment<int?>(first.ParagraphBidiLevels, first.ParagraphLine, count));
             pageDirty = true;
             top -= advance + last.After;
         }

@@ -83,6 +83,56 @@ public class PdfRewritePreservationTests {
     }
 
     [Fact]
+    public void Assess_ReportsAChangedXmpPropertyAlongsideAnAllowedTitleChange() {
+        byte[] source = BuildXmpPdf("Original title", "Copyright Evotec", "First", "Second");
+        byte[] rewritten = BuildXmpPdf("New title", "", "First", "Second");
+
+        PdfRewritePreservationReport report = PdfRewritePreservation.Assess(source, rewritten,
+            new PdfRewritePreservationOptions().AllowMetadataChanges("Title"));
+
+        PdfRewritePreservationIssue issue = Assert.Single(report.Issues);
+        Assert.Equal("XmpMetadata.Properties", issue.Feature);
+        Assert.Equal("{http://purl.org/dc/elements/1.1/}rights", issue.Expected);
+    }
+
+    [Fact]
+    public void Assess_AllowsAnAuthorChangeThatKeepsOnlyTheFirstCreator() {
+        byte[] source = BuildXmpPdf("Title", "Copyright Evotec", "First", "Second");
+        byte[] rewritten = BuildXmpPdf("Title", "Copyright Evotec", "First");
+
+        PdfRewritePreservationReport report = PdfRewritePreservation.Assess(source, rewritten,
+            new PdfRewritePreservationOptions().AllowMetadataChanges("Author"));
+
+        Assert.True(report.IsPreserved, report.Summary);
+    }
+
+    private static byte[] BuildXmpPdf(string title, string rights, params string[] creators) {
+        string xmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+            "<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">" +
+            "<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">" + title + "</rdf:li></rdf:Alt></dc:title>" +
+            "<dc:creator><rdf:Seq>" + string.Concat(creators.Select(static creator => "<rdf:li>" + creator + "</rdf:li>")) + "</rdf:Seq></dc:creator>" +
+            "<dc:rights><rdf:Alt><rdf:li xml:lang=\"x-default\">" + rights + "</rdf:li></rdf:Alt></dc:rights>" +
+            "</rdf:Description></rdf:RDF></x:xmpmeta>";
+        string[] objects = {
+            "<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+            "<< /Type /Metadata /Subtype /XML /Length " + System.Text.Encoding.UTF8.GetByteCount(xmp) + " >>\nstream\n" + xmp + "\nendstream"
+        };
+        var pdf = new System.Text.StringBuilder("%PDF-1.7\n");
+        var offsets = new int[objects.Length];
+        for (int index = 0; index < objects.Length; index++) {
+            offsets[index] = pdf.Length;
+            pdf.Append(index + 1).Append(" 0 obj\n").Append(objects[index]).Append("\nendobj\n");
+        }
+        int xref = pdf.Length;
+        pdf.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
+        foreach (int offset in offsets) pdf.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n \n");
+        pdf.Append("trailer << /Root 1 0 R /Size ").Append(objects.Length + 1).Append(" >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
+        return System.Text.Encoding.ASCII.GetBytes(pdf.ToString());
+    }
+
+    [Fact]
     public void Assess_ReportsAttachmentMetadataContentDrift() {
         byte[] source = PdfRewritePreservationTestSupport.BuildPreservationProofPdf();
         byte[] rewritten = ReplaceFirstAscii(source, "text#2Fplain", "text#2Fwrong");

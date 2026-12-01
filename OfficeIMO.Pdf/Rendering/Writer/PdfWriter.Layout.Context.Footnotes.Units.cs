@@ -17,6 +17,7 @@ internal static partial class PdfWriter {
             public double FrameWidth { get; init; }
             public int ParagraphLine { get; init; }
             public int ParagraphLines { get; init; }
+            public int?[]? ParagraphBidiLevels { get; init; }
             public int MinimumOrphanLines { get; init; } = 1;
             public int MinimumWidowLines { get; init; } = 1;
             public bool KeepParagraphTogether { get; init; }

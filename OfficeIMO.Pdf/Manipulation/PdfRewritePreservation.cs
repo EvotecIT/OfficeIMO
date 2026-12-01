@@ -272,9 +272,11 @@ internal static partial class PdfRewritePreservation {
         CompareString(issues, "XmpMetadata.Subtype", original.Subtype, rewritten.Subtype);
         CompareString(issues, "XmpMetadata.Filter", original.Filter, rewritten.Filter);
         // An allowed field that really changed rewrites the packet, so its size can change; every property
-        // outside the allowed fields must still be there. Otherwise the packet must keep its exact size.
-        if (HasChangedAllowedXmpField(original, rewritten, options)) {
-            CompareXmpProperties(issues, original, rewritten, options);
+        // outside the allowed fields must keep its value. Otherwise the packet must keep its exact size.
+        System.Collections.Generic.Dictionary<string, string>? originalProperties = PdfReadDocument.GetXmpProperties(original.RawXml);
+        System.Collections.Generic.Dictionary<string, string>? rewrittenProperties = PdfReadDocument.GetXmpProperties(rewritten.RawXml);
+        if (HasChangedAllowedXmpField(original, rewritten, originalProperties, rewrittenProperties, options)) {
+            CompareXmpProperties(issues, originalProperties, rewrittenProperties, options);
         } else {
             CompareCounts(issues, "XmpMetadata.StreamSizeBytes", original.StreamSizeBytes, rewritten.StreamSizeBytes, true);
             CompareCounts(issues, "XmpMetadata.DecodedSizeBytes", original.DecodedSizeBytes, rewritten.DecodedSizeBytes, true);
@@ -296,23 +298,41 @@ internal static partial class PdfRewritePreservation {
         CompareString(issues, "XmpMetadata.ElectronicInvoiceConformanceLevel", original.ElectronicInvoiceConformanceLevel, rewritten.ElectronicInvoiceConformanceLevel);
     }
 
-    private static bool HasChangedAllowedXmpField(PdfXmpMetadataInfo original, PdfXmpMetadataInfo rewritten, PdfRewritePreservationOptions options) {
+    private static bool HasChangedAllowedXmpField(PdfXmpMetadataInfo original, PdfXmpMetadataInfo rewritten,
+        System.Collections.Generic.Dictionary<string, string>? originalProperties, System.Collections.Generic.Dictionary<string, string>? rewrittenProperties,
+        PdfRewritePreservationOptions options) {
         bool Changed(string allowedField, string? before, string? after) =>
             options.AllowedMetadataChanges.Contains(allowedField) && !string.Equals(before, after, StringComparison.Ordinal);
-        return Changed("Title", original.Title, rewritten.Title) ||
+        if (Changed("Title", original.Title, rewritten.Title) ||
             Changed("Author", original.Creator, rewritten.Creator) ||
             Changed("Subject", original.Description, rewritten.Description) ||
             Changed("Keywords", original.Keywords, rewritten.Keywords) ||
-            options.AllowedMetadataChanges.Contains("Keywords") && !original.Subjects.SequenceEqual(rewritten.Subjects, StringComparer.Ordinal);
+            options.AllowedMetadataChanges.Contains("Keywords") && !original.Subjects.SequenceEqual(rewritten.Subjects, StringComparer.Ordinal)) {
+            return true;
+        }
+        if (originalProperties is null || rewrittenProperties is null) return false;
+        // The summary fields read only the first item, so a later item of an allowed sequence (a second creator) is compared here.
+        foreach (string property in originalProperties.Keys.Concat(rewrittenProperties.Keys).Distinct(StringComparer.Ordinal)) {
+            if (!IsAllowedXmpProperty(property, options)) continue;
+            originalProperties.TryGetValue(property, out string? before);
+            rewrittenProperties.TryGetValue(property, out string? after);
+            if (!string.Equals(before, after, StringComparison.Ordinal)) return true;
+        }
+        return false;
     }
 
-    private static void CompareXmpProperties(List<PdfRewritePreservationIssue> issues, PdfXmpMetadataInfo original, PdfXmpMetadataInfo rewritten, PdfRewritePreservationOptions options) {
-        System.Collections.Generic.HashSet<string>? before = PdfReadDocument.GetXmpPropertyNames(original.RawXml);
+    private static void CompareXmpProperties(List<PdfRewritePreservationIssue> issues,
+        System.Collections.Generic.Dictionary<string, string>? before, System.Collections.Generic.Dictionary<string, string>? after,
+        PdfRewritePreservationOptions options) {
         if (before is null) return;
-        System.Collections.Generic.HashSet<string> after = PdfReadDocument.GetXmpPropertyNames(rewritten.RawXml) ?? new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-        foreach (string property in before.OrderBy(static name => name, StringComparer.Ordinal)) {
-            if (after.Contains(property) || IsAllowedXmpProperty(property, options)) continue;
-            issues.Add(CreateIssue("XmpMetadata.Properties", property, "(missing)"));
+        after ??= new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string property in before.Keys.OrderBy(static name => name, StringComparer.Ordinal)) {
+            if (IsAllowedXmpProperty(property, options)) continue;
+            if (!after.TryGetValue(property, out string? value)) {
+                issues.Add(CreateIssue("XmpMetadata.Properties", property, "(missing)"));
+            } else if (!string.Equals(before[property], value, StringComparison.Ordinal)) {
+                issues.Add(CreateIssue("XmpMetadata.Properties", property, property + " (changed)"));
+            }
         }
     }
 
