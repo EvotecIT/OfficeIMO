@@ -375,21 +375,8 @@ namespace OfficeIMO.Excel {
         private static uint? ResolveNumberFormatId(WorkbookPart workbookPart, uint? numberFormatId, string? numberFormat) {
             if (numberFormatId.HasValue) return numberFormatId.Value;
             if (string.IsNullOrWhiteSpace(numberFormat)) return null;
-            return GetOrCreateNumberFormatId(workbookPart, numberFormat!.Trim());
-        }
-
-        private static uint GetOrCreateNumberFormatId(WorkbookPart workbookPart, string numberFormat) {
-            WorkbookStylesPart? stylesPart = workbookPart.WorkbookStylesPart;
-            if (stylesPart == null) {
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-            }
-
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            uint formatId = GetOrCreateNumberFormatId(stylesheet, numberFormat);
-            SaveStylesheet(stylesPart);
-            return formatId;
+            string code = numberFormat!.Trim();
+            return ExcelDocument.DeclarePivotNumberFormat(workbookPart, code);
         }
     }
 }

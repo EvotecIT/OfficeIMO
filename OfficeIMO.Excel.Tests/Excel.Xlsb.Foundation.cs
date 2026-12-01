@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = Assert.Single(document.Sheets);
             Assert.Equal("StylesDates", sheet.Name);
 
-            Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Assert.Equal(3U, stylesheet.Fonts!.Count!.Value);
             Assert.Equal(4U, stylesheet.Fills!.Count!.Value);
             Assert.Equal(3U, stylesheet.Borders!.Count!.Value);
@@ -639,7 +639,7 @@ namespace OfficeIMO.Tests {
                 ExcelWorksheetScan.Cells(reloaded.Sheets[0].GetOrCreateSheetData()),
                 cell => cell.Reference == "A1");
             uint styleIndex = Assert.IsType<uint>(styledCell.StyleIndex);
-            Stylesheet stylesheet = Assert.IsType<Stylesheet>(reloaded.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet);
+            Stylesheet stylesheet = Assert.IsType<Stylesheet>(reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet);
             CellFormat hyperlinkFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt(checked((int)styleIndex));
             DocumentFormat.OpenXml.Spreadsheet.Font hyperlinkFont = stylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>()
                 .ElementAt(checked((int)(hyperlinkFormat.FontId?.Value ?? 0U)));
@@ -1308,7 +1308,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("solid", heading.FillPatternType);
             Assert.Equal(date, AssertCellValue(reloadedSheet, 2, 1).DateTimeValue);
             Assert.Equal("0.0000", reloadedSheet.Cell(3, 1).GetStyle().NumberFormatCode);
-            Assert.Contains(reloaded.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.NumberingFormats!
+            Assert.Contains(reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!
                 .Elements<NumberingFormat>(), format => format.FormatCode?.Value == "0.0000");
         }
 
@@ -1321,7 +1321,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Styles");
             sheet.Cell(1, 1).SetValue("Value");
             sheet.Cell(1, 1).SetBold();
-            Stylesheet stylesheet = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             stylesheet.TableStyles ??= new TableStyles { Count = 0U };
             string oversized = new string('s', 100_000);
             if (target == "cell") {

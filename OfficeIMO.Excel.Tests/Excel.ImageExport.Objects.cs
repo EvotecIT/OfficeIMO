@@ -518,7 +518,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("AbsoluteShape");
                 // Keep the seven-pixel grid explicit; this test checks absolute-anchor translation.
-                var gridFont = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<X.Font>().First();
+                var gridFont = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<X.Font>().First();
                 gridFont.GetFirstChild<X.FontName>()!.Val = "OfficeIMO Missing Grid Font 28b06c8d";
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
                 sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));

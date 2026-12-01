@@ -27,6 +27,7 @@ internal sealed partial class OfficeXmlTree {
 
     private Node[] _nodes;
     private int _nodeCount;
+    private int? _elementNamespaceName;
     // Source byte ranges of the nodes a parse produced; nodes created later have none.
     private Span[] _spans = Array.Empty<Span>();
     private int _sourceNodeCount;
@@ -582,13 +583,24 @@ internal sealed partial class OfficeXmlTree {
 
     // ---- Structure -------------------------------------------------------------------------------------------
 
+    /// <summary>Keeps the root's namespace spelling for new elements in the same logical namespace.</summary>
+    internal void UseRootNamespaceForNewElements() => _elementNamespaceName = _nodes[Root].Name;
+
     /// <summary>Creates a detached element; insert it with <see cref="Append"/> or <see cref="InsertBefore"/>.</summary>
-    /// <remarks>Its prefix is chosen when it is written: the innermost prefix in scope for its namespace, else the
-    /// namespace's usual prefix, declared on the element.</remarks>
+    /// <remarks>Uses the root's prefix for a matching namespace when opted in. Otherwise the writer selects an in-scope
+    /// prefix or declares the namespace's usual prefix.</remarks>
     internal int CreateElement(int namespaceId, string localName) {
+        if (_elementNamespaceName is int rootName) {
+            OfficeXmlName root = Namespaces.GetName(rootName);
+            if (root.NamespaceId == namespaceId) return CreateElement(namespaceId, root.UriId, localName, root.Prefix);
+        }
+        return CreateElement(namespaceId, OfficeXmlNamespaces.TransitionalUriId(namespaceId), localName, prefix: null);
+    }
+
+    private int CreateElement(int namespaceId, int uriId, string localName, string? prefix) {
         int node = NewNode(OfficeXmlTreeNodeKind.Element);
         ref Node record = ref _nodes[node];
-        record.Name = Namespaces.GetNameId(localName, null, namespaceId, OfficeXmlNamespaces.TransitionalUriId(namespaceId));
+        record.Name = Namespaces.GetNameId(localName, prefix, namespaceId, uriId);
         record.Flags = StartTagChanged | ContentChanged | SubtreeChanged;
         return node;
     }

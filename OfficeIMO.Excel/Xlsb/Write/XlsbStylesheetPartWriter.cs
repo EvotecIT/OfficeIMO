@@ -81,10 +81,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteCollection(output, BrtBeginCellXfs, BrtEndCellXfs, cellFormats,
                 (stream, format) => WriteCellFormat(stream, format, isStyleFormat: false));
             WriteCellStyles(output, Child(stylesheet, "cellStyles"), styleFormats.Count);
-            OfficeXmlNode differentialFormatsMarkup = Child(stylesheet, "dxfs");
-            if (differentialFormatsMarkup.Exists && ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(differentialFormatsMarkup))
-                throw new NotSupportedException("Native XLSB generation cannot encode opaque differential format collection content.");
-            List<OfficeXmlNode> differentialFormats = Children(differentialFormatsMarkup, "dxf");
+            List<OfficeXmlNode> differentialFormats = DifferentialFormats(stylesheet).ToList();
             WriteCollection(output, BrtBeginDxfs, BrtEndDxfs, differentialFormats, (stream, format) => {
                 XlsbGeneratedRecord record = Styles.XlsbDifferentialFormatCodec.CreateRecord(format);
                 XlsbRecordWriter.Write(stream, record.Type, record.Payload);
@@ -94,19 +91,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return output.ToArray();
         }
 
-        private static OfficeXmlNode Child(OfficeXmlNode parent, string name) => parent.Child(Spreadsheet, name);
+        private static OfficeXmlNode Child(OfficeXmlNode parent, string name) => ExcelStylesheet.StyleCollection(parent, name);
 
-        private static List<OfficeXmlNode> Children(OfficeXmlNode parent, string name) => parent.Children(Spreadsheet, name).ToList();
+        private static List<OfficeXmlNode> Children(OfficeXmlNode parent, string name) => ExcelStylesheet.StyleChildren(parent, name).ToList();
+
+        /// <summary>The selected differential-format indexes shared by style encoding and worksheet rule validation.</summary>
+        internal static IEnumerable<OfficeXmlNode> DifferentialFormats(OfficeXmlNode stylesheet) =>
+            ExcelStylesheet.StyleChildren(Child(stylesheet, "dxfs"), "dxf");
 
         private static void ValidateUnsupportedCollections(OfficeXmlNode stylesheet) {
             OfficeXmlNode differentialFormats = Child(stylesheet, "dxfs");
             if (!differentialFormats.IsNone
-                && (differentialFormats.Children().Count != differentialFormats.Children(Spreadsheet, "dxf").Count
-                    || XlsbWorkbookMarkup.UnsupportedAttribute(differentialFormats, new[] { "count" }) != null)) {
+                && (XlsbWorkbookMarkup.UnsupportedAttribute(differentialFormats, new[] { "count" }) != null
+                    || ExcelStylesheet.EffectiveStyleChildren(differentialFormats, ValidateDifferentialFormatContainer)
+                        .Any(child => !child.Is(Spreadsheet, "dxf")))) {
                 throw new NotSupportedException("Native XLSB generation does not encode extensions on the differential formatting collection.");
             }
             bool hasStyleExtension = false;
-            foreach (OfficeXmlNode child in stylesheet.Children()) {
+            foreach (OfficeXmlNode child in ExcelStylesheet.EffectiveStyleChildren(stylesheet)) {
                 if (child.LocalName == "extLst") {
                     hasStyleExtension = true;
                     break;
@@ -118,6 +120,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             if (Child(stylesheet, "tableStyles").FirstChild.Exists) {
                 throw new NotSupportedException("Native XLSB generation does not yet encode custom table or pivot styles.");
+            }
+        }
+
+        private static void ValidateDifferentialFormatContainer(OfficeXmlNode container) {
+            if (ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(container)) {
+                throw new NotSupportedException("Native XLSB generation cannot encode opaque differential format collection content.");
             }
         }
 

@@ -77,6 +77,9 @@ namespace OfficeIMO.Excel {
                         DirectDataSetWorkbookWriter.WriteExtendedWorksheet(archive, directWritePlan, directSheetModel, part.Path, tableRelationshipId, ct,
                             allowBackgroundCompression: execution?.AllowsBackgroundProcessing == true);
                         ReportTiming("Save.ExtendedPackage.WriteDirectWorksheet");
+                    } else if (part.Stylesheet is { } stylesheet) {
+                        WriteRawPartEntry(archive, part.Path, stylesheet.Write());
+                        ReportTiming("Save.ExtendedPackage.WriteStylesheet");
                     } else if (part.PivotRoot is { } pivotRoot) {
                         using Stream pivotStream = archive.OpenEntry(part.Path, CompressionLevel.Fastest);
                         pivotRoot.Write(pivotStream);
@@ -138,7 +141,7 @@ namespace OfficeIMO.Excel {
 
             internal static OfficeXmlNode GetWorkbookStylesheet(ExtendedWorkbookPackageModel model) {
                 foreach (var part in model.Parts) {
-                    if (part.Part is WorkbookStylesPart stylesPart) return ReadStylesheetMarkup(stylesPart);
+                    if (part.Stylesheet is { } stylesheet) return stylesheet.Root;
                 }
 
                 return default;

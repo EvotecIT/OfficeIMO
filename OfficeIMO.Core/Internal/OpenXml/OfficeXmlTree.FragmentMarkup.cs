@@ -4,6 +4,16 @@ internal sealed partial class OfficeXmlTree {
     private Dictionary<int, byte[]>? _fragmentLeadingMarkup;
     private Dictionary<int, byte[]>? _fragmentTrailingMarkup;
 
+    /// <summary>Creates a standalone fragment with the same namespace table and element namespace preference.</summary>
+    internal OfficeXmlTree CreateFragment(int namespaceId, string localName, int capacity) {
+        OfficeXmlTree fragment = NewFragment(capacity);
+        fragment.Root = fragment.CreateElement(namespaceId, localName);
+        return fragment;
+    }
+
+    private OfficeXmlTree NewFragment(int capacity) =>
+        new(Namespaces, capacity, capacity) { _elementNamespaceName = _elementNamespaceName };
+
     /// <summary>Copies a parsed fragment into a tree that shares its namespaces, including its comments and instructions.</summary>
     internal int ImportFragment(OfficeXmlTree source, int element) {
         if (!ReferenceEquals(source.Namespaces, Namespaces)) throw new ArgumentException("The trees must share their namespace table.", nameof(source));
@@ -13,11 +23,61 @@ internal sealed partial class OfficeXmlTree {
         return copy;
     }
 
+    /// <summary>Copies an element into a standalone tree with its comments, instructions and inherited compatibility prefixes.</summary>
+    internal OfficeXmlTree CopyFragment(int element) {
+        OfficeXmlTree fragment = NewFragment(32);
+        fragment.Root = fragment.ImportFragment(this, element);
+        return fragment;
+    }
+
     /// <summary>Writes a standalone element with its comments, instructions and inherited compatibility prefixes.</summary>
     internal byte[] WriteFragment(int element) {
-        OfficeXmlTree fragment = new(Namespaces, 32, 32);
-        fragment.Root = fragment.ImportFragment(this, element);
+        OfficeXmlTree fragment = CopyFragment(element);
         return fragment.WriteElement(fragment.Root);
+    }
+
+    /// <summary>Changes the URI spelling of a namespace in a fragment, keeping prefixes and markup.</summary>
+    internal void RemapNamespaceUri(int sourceUri, int targetUri) {
+        string uri = Namespaces.GetUriById(targetUri);
+        for (int node = 0; node < _nodeCount; node++) {
+            ref Node element = ref _nodes[node];
+            if (element.Kind != OfficeXmlTreeNodeKind.Element) continue;
+
+            int mappedName = RemapName(element.Name);
+            bool changed = mappedName != element.Name;
+            element.Name = mappedName;
+            int end = element.AttrFirst + element.AttrCount;
+            for (int index = element.AttrFirst; index < end; index++) {
+                ref Attr attribute = ref _attrs[index];
+                if (attribute.DeclaredUri == sourceUri) {
+                    attribute.DeclaredUri = targetUri;
+                    attribute.Value = uri;
+                    attribute.Changed = true;
+                    changed = true;
+                }
+
+                mappedName = RemapName(attribute.Name);
+                changed |= mappedName != attribute.Name;
+                attribute.Name = mappedName;
+            }
+
+            if (CarriedBindingsOf(node) is { } bindings) {
+                for (int index = 0; index < bindings.Count; index++) {
+                    CarriedBinding binding = bindings[index];
+                    if (binding.UriId != sourceUri) continue;
+                    bindings[index] = new CarriedBinding(binding.Prefix, binding.NamespaceId, targetUri);
+                    changed = true;
+                }
+            }
+            if (changed) MarkChanged(node, StartTagChanged);
+        }
+
+        int RemapName(int id) {
+            OfficeXmlName name = Namespaces.GetName(id);
+            return name.UriId == sourceUri
+                ? Namespaces.GetNameId(name.LocalName, name.Prefix, name.NamespaceId, targetUri)
+                : id;
+        }
     }
 
     /// <summary>Removes a node while retaining the markup outside it at the same position within its parent.</summary>

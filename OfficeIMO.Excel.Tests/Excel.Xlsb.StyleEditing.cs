@@ -18,7 +18,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         using var encrypted = new MemoryStream();
         if (encryptedSource) source.SaveEncrypted(encrypted, "test-password", ExcelFileFormat.Xlsb);
         using var document = encryptedSource ? ExcelDocument.LoadEncrypted(encrypted, "test-password") : ExcelDocument.Load(new MemoryStream(original));
-        var styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        var styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         uint font = checked((uint)styles.Fonts!.ChildElements.Count);
         styles.Fonts.Append(new Font(new Bold(), new Color { Rgb = "FF123456" }));
         uint fill = checked((uint)styles.Fills!.ChildElements.Count);
@@ -38,7 +38,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         Assert.True(snapshot.Bold);
         Assert.Equal("0.00000", snapshot.NumberFormatCode);
         Assert.Equal("solid", snapshot.FillPatternType);
-        var loadedStyles = reloaded.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        var loadedStyles = reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         Assert.Equal(BorderStyleValues.Double, loadedStyles.Borders!.Elements<Border>().ElementAt((int)border).LeftBorder!.Style!.Value);
         using var before = new ZipArchive(new MemoryStream(original), ZipArchiveMode.Read);
         using var after = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
@@ -58,7 +58,7 @@ public sealed class ExcelXlsbStyleEditingTests {
     public void Native_locale_number_format_records_survive_appended_styles(bool encrypted) {
         using var seed = ExcelDocument.Create();
         var sheet = seed.AddSheet("Data"); sheet.Cell(1, 1).SetValue(12.5D); sheet.Cell(1, 1).SetItalic();
-        var styles = seed.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        var styles = seed.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         styles.NumberingFormats ??= new NumberingFormats();
         styles.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 5, FormatCode = "\"PLN\" #,##0.00" });
         styles.NumberingFormats.Count = (uint)styles.NumberingFormats.ChildElements.Count;
@@ -70,7 +70,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         else document.Save(output, ExcelFileFormat.Xlsb);
         using var copy = encrypted ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
         Assert.True(copy.Sheets[0].Cell(1, 1).GetStyle().Bold);
-        var retained = Assert.Single(copy.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.NumberingFormats!.Elements<NumberingFormat>());
+        var retained = Assert.Single(copy.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!.Elements<NumberingFormat>());
         Assert.Equal(5U, retained.NumberFormatId!.Value);
         Assert.Equal("\"PLN\" #,##0.00", retained.FormatCode!.Value);
     }
@@ -80,7 +80,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         using var source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Cell(1, 1).SetValue(1);
-        var styles = source.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        var styles = source.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         Font font = Assert.Single(styles.Fonts!.Elements<Font>());
         font.Condense = new Condense();
         font.Outline = new Outline();
@@ -88,7 +88,7 @@ public sealed class ExcelXlsbStyleEditingTests {
 
         using var reopened = ExcelDocument.Load(new MemoryStream(native));
         Assert.True(reopened.IsSdkDeferred);
-        var projected = reopened.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        var projected = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         var flags = Assert.Single(projected.Fonts!.Elements<Font>()).ChildElements
             .Where(child => child is Condense or Outline).Select(child => child.LocalName);
         Assert.Equal(new[] { "condense", "outline" }, flags);
