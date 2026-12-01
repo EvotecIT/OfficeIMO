@@ -47,8 +47,7 @@ namespace OfficeIMO.Word {
         }
 
         private IEnumerable<OfficeXmlNode> GraphicContent(OfficeXmlNode run) {
-            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
-            foreach (OfficeXmlNode child in children) {
+            foreach (OfficeXmlNode child in ReadGraphicSourceChildren(run)) {
                 if (child.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(child)) continue;
                 if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;
                 foreach (OfficeXmlNode nested in WordStoryContent.Descendants(child)) yield return nested;
@@ -140,7 +139,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode run = InlineRunNode;
             if (run.IsNone) return default;
             OfficeXmlNode drawing = DirectGraphicContent(run).FirstOrDefault(child => child.IsW("drawing"));
-            OfficeXmlNode data = drawing.DescendantElements(WordXml.A, "graphicData").FirstOrDefault();
+            OfficeXmlNode data = WordSmartArt.GraphicDataNode(drawing);
             return data.Attribute("uri") == WordSmartArt.DiagramGraphicDataUri ? drawing : default;
         }
 
@@ -215,8 +214,7 @@ namespace OfficeIMO.Word {
             WordFieldInventory.EnumerateFieldContent(drawing).Where(node => node.Is(WordXml.Wps, "txbx"));
 
         private IEnumerable<OfficeXmlNode> DirectGraphicContent(OfficeXmlNode run) {
-            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
-            foreach (OfficeXmlNode child in children) {
+            foreach (OfficeXmlNode child in ReadGraphicSourceChildren(run)) {
                 if (child.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(child)) continue;
                 if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;
                 else {
@@ -227,6 +225,9 @@ namespace OfficeIMO.Word {
                 }
             }
         }
+
+        private IEnumerable<OfficeXmlNode> ReadGraphicSourceChildren(OfficeXmlNode run) =>
+            VisibleRunSourceChildren?.Select(_document.ReadRetainedNode) ?? run.Elements();
 
         /// <summary>
         /// Returns a <see cref="WordShape"/> instance when the paragraph contains shapes.

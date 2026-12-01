@@ -127,14 +127,14 @@ namespace OfficeIMO.Word {
         /// If more texts are provided than nodes, extras are ignored. If fewer texts are provided, remaining nodes are left unchanged.
         /// </summary>
         /// <param name="texts">The ordered replacement strings to apply to each node in turn.</param>
-        public void ReplaceTexts(IEnumerable<string> texts) {
+        public void ReplaceTexts(IEnumerable<string> texts) => ReplaceTextsCore(texts, ReplaceParagraphText);
+
+        private void ReplaceTextsCore(IEnumerable<string> texts, Action<XElement, XNamespace, string> replace) {
+            // The enumerable can read or mutate the document before yielding its text.
+            string[] pending = texts.Take(NodeCount).ToArray();
             var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
-            int i = 0;
-            foreach (var t in texts) {
-                if (i >= paras.Count) break;
-                ReplaceParagraphText(paras[i], ns.a, t);
-                i++;
-            }
+            for (int i = 0; i < Math.Min(pending.Length, paras.Count); i++)
+                replace(paras[i], ns.a, pending[i]);
             SaveDiagramData(dataPart, xdoc);
         }
 
@@ -158,14 +158,9 @@ namespace OfficeIMO.Word {
         public void ReplaceTexts(IEnumerable<string> texts, bool bold, bool italic, bool underline, OfficeColor? color = null, OfficeLength? fontSize = null) {
 #pragma warning restore RS0026
             int? nativeFontSize = GetSmartArtFontSize(fontSize);
-            var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
-            int i = 0;
-            foreach (var t in texts) {
-                if (i >= paras.Count) break;
-                ReplaceParagraphText(paras[i], ns.a, t, bold, italic, underline, color?.ToRgbHex(), nativeFontSize);
-                i++;
-            }
-            SaveDiagramData(dataPart, xdoc);
+            string? rgb = color?.ToRgbHex();
+            ReplaceTextsCore(texts, (paragraph, drawingNamespace, text) =>
+                ReplaceParagraphText(paragraph, drawingNamespace, text, bold, italic, underline, rgb, nativeFontSize));
         }
 
         /// <summary>
@@ -627,12 +622,13 @@ namespace OfficeIMO.Word {
         /// markup in extension lists or alternate content is never taken for the diagram's relationships.
         /// </summary>
         private OfficeXmlNode RelationshipIdsNode() {
-            OfficeXmlNode drawing = DrawingNode;
+            return GraphicDataNode(DrawingNode).Child(Dgm, "relIds");
+        }
+
+        internal static OfficeXmlNode GraphicDataNode(OfficeXmlNode drawing) {
             OfficeXmlNode frame = drawing.Child(Wp, "inline");
             if (frame.IsNone) frame = drawing.Child(Wp, "anchor");
-            OfficeXmlNode graphic = frame.IsNone ? default : frame.Child(A, "graphic");
-            OfficeXmlNode data = graphic.IsNone ? default : graphic.Child(A, "graphicData");
-            return data.IsNone ? default : data.Child(Dgm, "relIds");
+            return frame.Child(A, "graphic").Child(A, "graphicData");
         }
 
         private void SaveDiagramData(WordPartView dataPart, XDocument xdoc) {
