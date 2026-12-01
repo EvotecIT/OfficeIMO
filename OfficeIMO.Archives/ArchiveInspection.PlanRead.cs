@@ -38,6 +38,7 @@ namespace OfficeIMO.Archives {
                     entries[index] = entry;
                     selected = checked(selected + entry.Length);
                     if (Format == ArchiveFormat.Zip) {
+                        _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);
                         work = checked(work + ZipArchiveContent.Work(_zipRecords![ordinal]));

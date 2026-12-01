@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip and LZ4 as standalone files or TAR wrappers. It creates deterministic ZIP, Copy-method 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard and LZ4 files, including .tar.gz, .tar.zst and .tar.lz4. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio and TAR. It reads gzip, Zstandard, xz, lzip and LZ4 as standalone files or TAR wrappers. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard and LZ4 files, including .tar.gz, .tar.zst and .tar.lz4. It also writes WinZip AES-256 ZIP members and updates ZIP archives while preserving retained compressed payloads. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -291,6 +291,13 @@ foreach (var member in verification.Members)
 `Verify` reports `Verified`, `Unsupported`, `Invalid`, `PasswordRequired` or `PasswordRejected` for each selected ordinal, with a diagnostic code and an offset when the decoder reports one. Verification decodes each selected CAB, MSI or 7z folder and each required RAR5 solid prefix once, using a discard sink. A RAR5 failure marks the failed member and dependent selections invalid. Earlier verified members retain their outcome. Cancellation and quota exhaustion throw instead of returning an incomplete report.
 
 `ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes)` verifies the entire selection before returning any result. It decodes the same shared groups once and keeps selected bytes in one private file capped by both `maxSelectedBytes` and `MaxTemporaryBytes` (256 MiB by default). The returned batch owns the file and its bounded, read-only member streams. Dispose the batch after use. The streams remain usable after the inspection is disposed. `GetPortablePaths()` validates and maps authored names to portable relative paths by ordinal before filesystem publication.
+
+For ZIP intake that applies expansion limits to selected members, set
+`ArchiveInspectionOptions.DeferZipExpansionLimitsUntilRead`. Inventory still
+checks the input and entry-count limits. Reads continue to enforce per-entry
+and cumulative expansion. RAR5 inventory exposes `Rar5SolidGroupOrdinal`
+for members that share decoder state. Use `PlanRead` to include required
+predecessors and the actual source cost of a file-copy reference.
 
 `inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. RAR5 also verifies required solid predecessors and declared split-part checksums. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy (default 256 MiB; zero permits only empty members). The declared member size is checked before staging or read charges. This limit excludes input snapshots, in-memory reads and filesystem extraction. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
 

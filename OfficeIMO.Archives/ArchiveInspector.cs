@@ -130,6 +130,7 @@ public static partial class ArchiveInspector {
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
         ArgumentOutOfRangeException.ThrowIfNegative(requested.MaxTemporaryBytes, nameof(requested.MaxTemporaryBytes));
         limits.TemporaryBytes = requested.MaxTemporaryBytes;
+        limits.DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead;
         return limits;
     }
 

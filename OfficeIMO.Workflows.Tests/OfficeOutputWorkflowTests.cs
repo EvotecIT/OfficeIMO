@@ -1119,23 +1119,47 @@ public sealed class OfficeOutputWorkflowTests {
     }
 
     [Fact]
-    public async Task ZipContainedPathNormalizationRemainsSupported() {
+    public async Task ZipContainedPathsKeepAuthoredOrderAndIgnoreUnselectedPayloads() {
         using var scope = new TestDirectory();
-        string source = CreatePdf(scope.Path, "source.pdf", "Contained payload");
+        string first = CreatePdf(scope.Path, "first.pdf", "First document");
+        string second = CreatePdf(scope.Path, "second.pdf", "Second document");
+        long firstBytes = new FileInfo(first).Length, secondBytes = new FileInfo(second).Length;
         string archivePath = Path.Combine(scope.Path, "contained.zip");
         using (ZipArchive archive = ZipFile.Open(archivePath, ZipArchiveMode.Create)) {
-            AddArchiveFile(archive, source, "folder/../contained.pdf");
+            AddArchiveFile(archive, second, "z/../a.pdf");
+            AddArchiveFile(archive, first, "b.pdf");
+            using Stream ignored = archive.CreateEntry("assets.rar").Open();
+            ignored.Write(new byte[checked((int)(firstBytes + secondBytes + 1))]);
         }
         string output = Path.Combine(scope.Path, "assembled.pdf");
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [archivePath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            ConflictPolicy = OfficePublicationPolicy.Fail,
+            Options = new PdfAssemblyOptions {
+                MaximumArchiveEntryBytes = Math.Max(firstBytes, secondBytes),
+                MaximumArchiveBytes = firstBytes + secondBytes
+            }
         });
 
         Assert.True(result.Succeeded, result.Summary);
-        Assert.Equal("Contained payload", PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Single().ExtractText().Trim());
+        Assert.Equal(new[] { "First document", "Second document" },
+            PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Select(page => page.ExtractText().Trim()));
+    }
+
+    [Fact]
+    public async Task Rar5DocumentBundleUsesVerifiedSourceOfFileReference() {
+        using var scope = new TestDirectory();
+        string archive = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ArchiveBundles", "verified-documents.rar");
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [archive], OutputPath = output
+        });
+
+        Assert.True(result.Succeeded, result.Summary);
+        Assert.Equal(new[] { "A verified RAR5 document", "A verified RAR5 document" },
+            PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Select(page => page.ExtractText().Trim()));
     }
 
     [Theory]

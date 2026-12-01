@@ -10,6 +10,10 @@ public sealed class ArchiveInspectionOptions {
     /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
+    /// <summary>Apply ZIP expansion limits to selected reads. By default the inventory also checks all declared
+    /// member sizes against <see cref="MaxEntryBytes"/> and their sum against <see cref="MaxExpandedBytes"/>.
+    /// Input size and entry count limits apply at inventory time in either mode.</summary>
+    public bool DeferZipExpansionLimitsUntilRead { get; set; }
 
     /// <summary>Maximum decoder history for RAR5, Zstandard, xz, lzip and LZ4. Defaults to 64 MiB.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.

@@ -429,14 +429,17 @@ public sealed partial class OfficeWorkflowRunner {
             var extractedFiles = new List<string>();
             var archiveSources = new List<AssemblySource>();
             var archiveDependencyOnlyEntries = new List<(string Path, string DisplayName)>();
-            var selection = new List<(int Ordinal, string Path, AssemblySourceKind? Kind, OfficeWorkflowRoute? Route)>();
+            var selection = new List<(int Ordinal, string Path, string DisplayName, AssemblySourceKind? Kind, OfficeWorkflowRoute? Route)>();
+            bool zip = archive.Format == ArchiveFormat.Zip;
+            bool rar = archive.Format == ArchiveFormat.Rar5;
             foreach (ArchiveInspectionEntry entry in archive.Entries
-                         .OrderBy(item => portablePaths[item.Ordinal], StringComparer.OrdinalIgnoreCase)
-                         .ThenBy(item => portablePaths[item.Ordinal], StringComparer.Ordinal)) {
+                         .OrderBy(item => zip ? item.RawName : portablePaths[item.Ordinal], StringComparer.OrdinalIgnoreCase)
+                         .ThenBy(item => zip ? item.RawName : portablePaths[item.Ordinal], StringComparer.Ordinal)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (entry.IsDirectory) continue;
                 string path = portablePaths[entry.Ordinal]!;
-                if (IsAssemblyArchive(path)) throw new InvalidDataException("Nested archive bundles are not expanded.");
+                if (zip ? path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) : IsAssemblyArchive(path))
+                    throw new InvalidDataException("Nested archive bundles are not expanded.");
                 string name = Path.GetFileName(path);
                 bool isAssemblySource = TryClassifyAssemblySource(name, out AssemblySourceKind kind, out OfficeWorkflowRoute? route);
                 bool isPotentialHtmlDependency = OfficeHtmlResourceResolver.IsSupportedDependency(name);
@@ -446,19 +449,27 @@ public sealed partial class OfficeWorkflowRunner {
                 if (!isAssemblySource && !isPotentialHtmlDependency) continue;
                 if (entry.Kind != ArchiveEntryKind.File)
                     throw new InvalidDataException("An assembly archive entry is a link or other special member: " + path);
+                if (entry.Length > request.Options.MaximumArchiveEntryBytes)
+                    throw new InvalidDataException("An archive entry exceeds the configured uncompressed-size limit.");
                 if (entry.FolderCompressedBytes is long packedFolder) CheckRatio(entry.FolderExpandedBytes!.Value, packedFolder);
-                else if (entry.CompressedLength is long packedMember) CheckRatio(entry.Length, packedMember);
+                else if (!rar && entry.CompressedLength is long packedMember) CheckRatio(entry.Length, packedMember);
                 archiveBytes = checked(archiveBytes + entry.Length);
                 if (archiveBytes > archiveLimit) {
                     throw new InvalidDataException("Expanded archive content exceeds the configured aggregate input limit.");
                 }
-                selection.Add((entry.Ordinal, path, isAssemblySource ? kind : null, route));
+                selection.Add((entry.Ordinal, path, zip ? entry.RawName : path, isAssemblySource ? kind : null, route));
+            }
+            if (rar) {
+                foreach (var group in selection.GroupBy(item => archive.Entries[item.Ordinal].Rar5SolidGroupOrdinal ?? item.Ordinal)) {
+                    ArchiveReadPlan plan = archive.PlanRead(group.Select(item => item.Ordinal).ToArray(), cancellationToken);
+                    CheckRatio(plan.DecodedBytes, plan.CompressedPayloadBytes);
+                }
             }
             using ArchiveReadBatch verified = archive.ReadMembersToTemporaryStorage(selection.Select(item => item.Ordinal).ToArray(),
                 archiveLimit, cancellationToken);
             for (int selectedIndex = 0; selectedIndex < selection.Count; selectedIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                var (_, path, kind, route) = selection[selectedIndex];
+                var (_, path, displayName, kind, route) = selection[selectedIndex];
                 string destination = Path.Combine(destinationRoot, path.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 using (FileStream target = new(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
@@ -466,9 +477,9 @@ public sealed partial class OfficeWorkflowRunner {
                 }
                 extractedFiles.Add(destination);
                 if (kind.HasValue) {
-                    archiveSources.Add(CaptureSource(destination, origin, path, kind.Value, route, physicalDestinationRoot));
+                    archiveSources.Add(CaptureSource(destination, origin, displayName, kind.Value, route, physicalDestinationRoot));
                 } else {
-                    archiveDependencyOnlyEntries.Add((destination, path));
+                    archiveDependencyOnlyEntries.Add((destination, displayName));
                 }
             }
             HtmlDependencyDiscovery dependencyDiscovery = FindReferencedHtmlDependencies(
@@ -506,6 +517,7 @@ public sealed partial class OfficeWorkflowRunner {
                 try {
                     return ArchiveInspector.Open(archiveStream, new ArchiveInspectionOptions {
                         MaxInputBytes = request.Limits.MaximumInputBytes, MaxEntryCount = preflightLimit,
+                        ZipLegacyCodePage = 65001, DeferZipExpansionLimitsUntilRead = true,
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);

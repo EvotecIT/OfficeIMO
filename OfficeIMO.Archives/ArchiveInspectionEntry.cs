@@ -42,9 +42,10 @@ public sealed class ArchiveInspectionEntry {
         ArchiveCompression compression, ushort? rawCompression, int? folderOrdinal,
         long? folderCompressedBytes, long? folderExpandedBytes, int? folderFrameCount, int? folderChecksumFrameCount,
         ArchiveInspectionDiagnostic? diagnostic, bool isDirectory = false, long? compressedLength = null, DateTimeOffset? lastWriteTime = null,
-        ArchiveEntryKind kind = ArchiveEntryKind.File, string? linkTarget = null, int? unixMode = null) {
+        ArchiveEntryKind kind = ArchiveEntryKind.File, string? linkTarget = null, int? unixMode = null, int? rar5SolidGroupOrdinal = null) {
         Kind = isDirectory ? ArchiveEntryKind.Directory : kind;
         LinkTarget = linkTarget; UnixMode = unixMode;
+        Rar5SolidGroupOrdinal = rar5SolidGroupOrdinal;
         CompressedLength = compressedLength; LastWriteTime = lastWriteTime;
         Ordinal = ordinal; RawName = rawName; RawFileName = rawFileName; AuthoredPath = authoredPath;
         Length = length; CabinetName = cabinetName; CabinetOrdinal = cabinetOrdinal; Sequence = sequence;
@@ -86,6 +87,9 @@ public sealed class ArchiveInspectionEntry {
     public ushort? RawCompression { get; }
     /// <summary>Zero-based folder ordinal in the source cabinet.</summary>
     public int? FolderOrdinal { get; }
+    /// <summary>Source ordinal of the shared RAR5 solid group's first member, including for the first member itself.
+    /// Null for independent members and other formats.</summary>
+    public int? Rar5SolidGroupOrdinal { get; }
     /// <summary>Aggregate compressed CFDATA payload bytes for the shared folder, not a per-file compressed size.</summary>
     public long? FolderCompressedBytes { get; }
     /// <summary>Aggregate declared expansion of the shared folder, including gaps and other members.</summary>

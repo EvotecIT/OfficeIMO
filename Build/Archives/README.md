@@ -141,6 +141,12 @@ includes GNU tar 1.35 ustar, pax and incremental archives and Windows inbox
 `tar.exe` ustar. Run `new_tar_producer_fixtures.py` with `gnu` on Linux under
 `LC_ALL=C.UTF-8`, or with `windows` on Windows. The corpus checks exact names,
 payloads, fractional and base-256 timestamps and GNU incremental directories.
+The opt-in ZIP, TAR and gzip writer round trips also passed with GNU tar on
+Linux and Windows inbox tar.exe, using Info-ZIP, gzip and CPython in both runs.
+
+The 7-Zip interoperability test checks both the Copy and LZMA2 writers.
+It verifies every archive and compares the extracted bytes, UTF-16 member
+names, empty files and directories.
 
 Windows Installer's read-only database APIs matched all 36 authored properties
 and six selected summary fields in the 7-Zip 26.04 x64 MSI (SHA-256

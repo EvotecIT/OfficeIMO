@@ -42,7 +42,8 @@ public sealed partial class ArchiveInspection {
             entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, compression,
                 (ushort)member.CompressionMethod, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
-                lastWriteTime: member.LastWriteTime, kind: member.Kind, linkTarget: member.Redirection?.Target));
+                lastWriteTime: member.LastWriteTime, kind: member.Kind, linkTarget: member.Redirection?.Target,
+                rar5SolidGroupOrdinal: archive.SharedSolidGroup(member.Ordinal)));
         }
         return entries.AsReadOnly();
     }
@@ -60,9 +61,6 @@ public sealed partial class ArchiveInspection {
         if (entry.IsDirectory) return;
         CopyRar5Selection(new[] { entry.Ordinal }, sink, token);
     }
-
-    /// <summary>Groups Reader selections only when RAR5 members share decoder state.</summary>
-    internal int? Rar5SolidGroup(int ordinal) => _rar5?.SharedSolidGroup(ordinal);
 
     private void CopyRar5Selection(IReadOnlyList<int> ordinals, Stream sink, CancellationToken token, Action<int>? verified = null) {
         Rar5Archive archive = _rar5!;

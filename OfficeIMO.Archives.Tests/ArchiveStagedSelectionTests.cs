@@ -55,6 +55,32 @@ public sealed class ArchiveStagedSelectionTests {
     }
 
     [Fact]
+    public void ZipReadOnlyExpansionBoundsAdmitInventoryButStillLimitEverySelectedRead() {
+        using var source = new MemoryStream();
+        ZipArchiveWriter.Create(source, new[] {
+            ArchiveWriteEntry.File("keep.txt", new byte[] { 1, 2 }),
+            ArchiveWriteEntry.File("ignore.bin", new byte[8])
+        }, new ZipArchiveWriterOptions { Compression = ZipCompressionMethod.Stored });
+        var limits = new ArchiveInspectionOptions { MaxEntryBytes = 3, MaxExpandedBytes = 4 };
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, limits));
+        limits.DeferZipExpansionLimitsUntilRead = true;
+        using var inspection = ArchiveInspector.Open(source, limits);
+        Assert.Equal(2, inspection.Entries.Count);
+        int[] oversized = { 1 };
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.PlanRead(oversized));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(oversized, 8));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembersToTemporaryStorage(oversized, 8));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(1));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(1, Stream.Null));
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(oversized));
+        Assert.Equal(0, inspection.ReadBytes);
+        using var selected = inspection.ReadMembersToTemporaryStorage(new[] { 0 }, 2);
+        Assert.Equal(1, selected.Members[0].Content.ReadByte());
+        Assert.Equal(2, selected.Members[0].Content.ReadByte());
+        Assert.Equal(-1, selected.Members[0].Content.ReadByte());
+    }
+
+    [Fact]
     public void DiskBackedCabinetSelectionRejectsAnOversizedSpoolBeforeAnyDecoding() {
         byte[] source = ArchiveFixtures.StoredCab(("one", Encoding.UTF8.GetBytes("abc")), ("two", Encoding.UTF8.GetBytes("defg")));
         int[] ordinals = { 1, 0 };

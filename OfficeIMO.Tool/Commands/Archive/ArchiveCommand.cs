@@ -44,7 +44,8 @@ internal static class ArchiveCommand {
             : ArchiveInspector.OpenRar5Volumes(request.Paths, cancellationToken: token);
         ArchiveVerificationResult? verification = request.Action == "verify"
             ? inspection.Verify(request.Ordinals.Count == 0
-                ? inspection.Entries.Where(entry => !entry.IsDirectory).Select(entry => entry.Ordinal).ToArray()
+                ? inspection.Entries.Where(entry => inspection.Format == ArchiveFormat.Zip || !entry.IsDirectory)
+                    .Select(entry => entry.Ordinal).ToArray()
                 : request.Ordinals, token) : null;
         using var json = new Utf8JsonWriter(output);
         json.WriteStartObject();
