@@ -33,7 +33,7 @@ internal sealed partial class BZip2Decoder {
     /// and receives bytes before all checksums are known, so a caller that publishes output must stage it.</summary>
     internal static long Decode(Stream source, Action<byte[], int, int> emit, long maximumOutput, string limitName,
         ArchiveBlockBudget budget, CancellationToken token, bool allowConcatenated, bool chargeExpansion = true) {
-        ArgumentOutOfRangeException.ThrowIfNegative(maximumOutput);
+        if (maximumOutput < 0) throw new ArgumentOutOfRangeException(nameof(maximumOutput));
         return new BZip2Decoder(source, emit, maximumOutput, limitName, budget, token, chargeExpansion)
             .DecodeMembers(allowConcatenated);
     }

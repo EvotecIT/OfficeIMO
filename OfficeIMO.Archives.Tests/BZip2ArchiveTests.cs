@@ -47,7 +47,17 @@ public sealed class BZip2ArchiveTests {
     [Fact]
     public void ValidLegacyRandomizationReportsAnUnsupportedProfile() {
         using var source = File.OpenRead(Fixture("legacy-randomized.bz2"));
-        Assert.Throws<NotSupportedException>(() => BZip2Archive.Decompress(source, Stream.Null));
+        Assert.ThrowsAny<NotSupportedException>(() => BZip2Archive.Decompress(source, Stream.Null));
+    }
+
+    [Theory]
+    [InlineData("legacy-randomized-bzip2.zip")]
+    [InlineData("legacy-randomized-bzip2.7z")]
+    public void LegacyRandomizationIsReportedAsAnUnsupportedMember(string file) {
+        using var archive = ArchiveInspector.Open(Fixture(file));
+        ArchiveMemberVerification result = Assert.Single(archive.Verify().Members);
+        Assert.Equal(ArchiveVerificationStatus.Unsupported, result.Status);
+        Assert.Equal("BZIP2_RANDOMIZED", result.Code);
     }
 
     [Fact]
@@ -74,6 +84,7 @@ public sealed class BZip2ArchiveTests {
     [InlineData("python-bzip2-descriptor.zip", ArchiveFormat.Zip, "payload.bin")]
     [InlineData("python-bzip2-zip64-descriptor.zip", ArchiveFormat.Zip, "payload.bin")]
     [InlineData("reference-bzip2.7z", ArchiveFormat.SevenZip, "payload.bin")]
+    [InlineData("crc-free-bzip2.7z", ArchiveFormat.SevenZip, "payload.bin")]
     public void ArchiveRoutesVerifyAndPublishNativeProducerPayloads(string file, ArchiveFormat format, string name) {
         string path = Fixture(file);
         byte[] expected = File.ReadAllBytes(Fixture("payload.bin"));
@@ -83,7 +94,9 @@ public sealed class BZip2ArchiveTests {
         ArchiveInspectionEntry entry = Assert.Single(archive.Entries);
         Assert.Equal(name, entry.RawName);
         if (format is ArchiveFormat.Zip or ArchiveFormat.SevenZip) Assert.Equal(ArchiveCompression.BZip2, entry.Compression);
-        Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(archive.Verify().Members).Status);
+        ArchiveMemberVerification verification = Assert.Single(archive.Verify().Members);
+        Assert.Equal(ArchiveVerificationStatus.Verified, verification.Status);
+        Assert.True(verification.IntegrityChecks.HasFlag(ArchiveIntegrityChecks.Checksum));
         using var copy = new MemoryStream();
         archive.CopyTo(entry.Ordinal, copy);
         Assert.Equal(expected, copy.ToArray());

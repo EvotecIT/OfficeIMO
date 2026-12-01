@@ -20,7 +20,7 @@ internal sealed partial class BZip2Decoder {
         uint expectedCrc = _input.Read(32, "the block checksum");
         long randomizationOffset = _input.Offset;
         if (_input.Read(1, "the block randomization flag") != 0)
-            throw new NotSupportedException($"Legacy randomized bzip2 blocks are unsupported (byte {randomizationOffset}).");
+            throw new BZip2RandomizedBlockException(randomizationOffset);
 
         long originOffset = _input.Offset;
         int origin = (int)_input.Read(24, "the block transform origin");

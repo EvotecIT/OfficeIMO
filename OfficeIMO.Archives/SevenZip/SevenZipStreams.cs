@@ -31,7 +31,7 @@ internal sealed class SevenZipFolder {
     private uint? PackedCrc { get; }
     internal long Size { get; set; }
     internal uint? Crc { get; set; }
-    internal bool HasFolderChecksum => Crc.HasValue || PackedCrc.HasValue;
+    internal bool HasFolderChecksum => Method == BZip2 || Crc.HasValue || PackedCrc.HasValue;
     internal SevenZipExtent[] Extents { get; set; } = Array.Empty<SevenZipExtent>();
 
     internal ArchiveCompression Compression => Method switch {

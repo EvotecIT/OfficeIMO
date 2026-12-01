@@ -15,6 +15,7 @@ python ./verify-fixtures.py --bzip2 "$gitTools/bzip2.exe" --gnu-tar "$gitTools/t
 $env:PATH = "$gitTools;" + $env:PATH
 python ./verify-envelopes.py --gnu-tar "$gitTools/tar.exe" --seven-zip $sevenZip
 python ./verify-zip-descriptors.py
+python ./verify-special-profiles.py --seven-zip $sevenZip
 ```
 
 Reference versions were Git for Windows bzip2 1.0.8, GNU tar 1.35, CPython 3.13.17, 7-Zip (z) 25.01 x64 and Windows bsdtar 3.8.9 with libarchive 3.8.9 and libbzip2 1.0.8. GNU tar's bzip2 lane used the bundled bzip2 executable. CPython's bz2 and zipfile exercise separate interfaces over bzip2 ancestry. 7-Zip supplies the independent ZIP/7z oracle. Extraction used memory/stdout, and all filesystem writes were scratch-local.
@@ -41,3 +42,8 @@ The ZIP64 variant forces ZIP64 member size fields and the wider data descriptor
 for the small sample. CPython and 7-Zip decoded both archives, and the archive
 tests compare the complete extracted member with the independent source bytes.
 The descriptor fixture hashes are listed with the retained [test corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentBZip2/SHA256SUMS).
+
+The special-profile replay extracts a 7z folder without packed, folder or
+substream CRC fields. It still carries the intrinsic bzip2 CRCs. The same
+replay confirms that 7-Zip can decode the legacy randomized member from both
+ZIP and 7z, for which OfficeIMO returns a structured unsupported result.

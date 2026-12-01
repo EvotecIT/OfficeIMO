@@ -51,18 +51,25 @@ internal sealed class BZip2WriteStream : Stream {
     public override void Write(byte[] buffer, int offset, int count) {
         EnsureWritable();
         ArgumentNullException.ThrowIfNull(buffer);
-        ArgumentOutOfRangeException.ThrowIfNegative(offset);
-        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        if (offset < 0) throw new ArgumentOutOfRangeException(nameof(offset));
+        if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
         if (count > buffer.Length - offset) throw new ArgumentException("The offset and count exceed the source buffer.");
-        WriteInput(buffer.AsSpan(offset, count));
-    }
 
-#if NET8_0_OR_GREATER
-    public override void Write(ReadOnlySpan<byte> buffer) {
-        EnsureWritable();
-        WriteInput(buffer);
+        try {
+            _token.ThrowIfCancellationRequested();
+            while (count != 0) {
+                int take = Math.Min(count, _input.Length - _buffered);
+                Buffer.BlockCopy(buffer, offset, _input, _buffered, take);
+                _buffered += take;
+                offset += take;
+                count -= take;
+                if (_buffered == _input.Length) WriteBlock();
+            }
+        } catch {
+            Abort();
+            throw;
+        }
     }
-#endif
 
     /// <summary>Completes the member exactly once, including its combined CRC and final byte padding.</summary>
     internal void Finish() {
@@ -96,22 +103,6 @@ internal sealed class BZip2WriteStream : Stream {
             }
         }
         base.Dispose(disposing);
-    }
-
-    private void WriteInput(ReadOnlySpan<byte> buffer) {
-        try {
-            _token.ThrowIfCancellationRequested();
-            while (!buffer.IsEmpty) {
-                int take = Math.Min(buffer.Length, _input.Length - _buffered);
-                buffer.Slice(0, take).CopyTo(_input.AsSpan(_buffered));
-                _buffered += take;
-                buffer = buffer.Slice(take);
-                if (_buffered == _input.Length) WriteBlock();
-            }
-        } catch {
-            Abort();
-            throw;
-        }
     }
 
     private void WriteBlock() {
