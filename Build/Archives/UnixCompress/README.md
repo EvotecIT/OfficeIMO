@@ -38,6 +38,14 @@ Extract `7zz` to `tools/7zip/`. [7-Zip downloads](https://www.7-zip.org/download
 | GNU tar | 1.35 | `3ee2c3c0b4dd9aacebfd2f0fbae44bad36348203acff78a44888dd58c05f811c` |
 | Windows bsdtar | libarchive 3.8.9 | `a3ac62fd4cdf619a7c53f71ca3fe5fb42f72020975670ff29afe3603f6416a8e` |
 
+The Windows oracle is the Microsoft-signed `%SystemRoot%\System32\tar.exe`
+from x64 Windows 11 26H2 build 26300.9974 (KB5132061). Its component
+product version is `10.0.26100.9711`. Copy the executable from that
+serviced Windows installation or a matching image to a WSL-visible path
+and pass it with `--windows-bsdtar` when the default system file differs.
+The digest above is authoritative for the replay.
+[Microsoft update KB5132061](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132061-windows-11-24h2-25h2-26h2-security-update)
+
 The gzip and ncompress tools have historical lineage. Exact 7-Zip
 validation provides a separate reader family for the LZW rules.
 Libarchive's raw reader independently qualifies the native block
@@ -63,6 +71,12 @@ Use `--help` for path overrides. The output path must be new.
   plaintext. Their oracle outcomes identify any mismatch.
 - `observations.json` maps every case to source, encoded and plaintext
   hashes, exit status, output length and output hash for each reader.
+  For subprocesses, `exit` records the process exit code. For the
+  in-process libarchive reader, it records the API status, with header
+  EOF normalized to `0` and `-100` reserved for failure to select the
+  compress filter after a successful open. `matchesExpected` compares the
+  emitted bytes independently of status and is `null` when no plaintext
+  is supplied. Inspect both fields to assess a reader's result.
   In that file, `wireTrace` records absolute file bit positions in
   tuples of event, old width, bit position before padding, aligned
   bit position, and consumed code count. The trace inspects wire
