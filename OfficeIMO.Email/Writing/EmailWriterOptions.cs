@@ -42,7 +42,7 @@ public sealed class EmailWriterOptions {
         SignatureMutationPolicy = signatureMutationPolicy;
     }
 
-    /// <summary>Whether an unchanged preserved source should be emitted instead of regenerating the artifact.</summary>
+    /// <summary>Whether to reuse the preserved source for unchanged artifacts and eligible EML subject-only edits.</summary>
     public bool UsePreservedRawSource { get; }
 
     /// <summary>Whether Bcc recipients are written into the message header.</summary>

@@ -22,7 +22,9 @@ namespace OfficeIMO.Excel {
                     (mode == ExcelWorksheetValidationMode.Always
                         || mode == ExcelWorksheetValidationMode.DebugOnly
                         || (mode == ExcelWorksheetValidationMode.DiagnosticsOnly && policy.AreDiagnosticsRequested))) {
-                    ExcelDocument.ValidateWorksheetSchema(sheet);
+                    string? outOfOrder = ExcelSheet.FindOutOfOrderWorksheetElement(sheet.WorksheetMetadataRoot);
+                    if (outOfOrder != null)
+                        throw new InvalidOperationException($"Worksheet '{sheetName}' contains an out-of-order '{outOfOrder}' element.");
                 }
 #endif
             } catch (InvalidOperationException) {

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using DocumentFormat.OpenXml;
@@ -160,7 +162,7 @@ namespace OfficeIMO.Excel {
                 bool local = name.LocalSheetId?.Value is uint localIndex && localIndex == (uint)editedSheetIndex;
                 name.Text = RewriteMutationFormula(name.Text, editedSheet.Name, local, transform);
             }
-            RewriteMutationWebPublishItems(workbook, editedSheet.Name, transform);
+            RewriteMutationWebPublishItems(OfficeXmlNode.FromSdk(workbook), editedSheet.Name, transform);
             workbook.Save();
             foreach (Sheet sheetElement in sheets) {
                 if (sheetElement.Id?.Value is not string relationshipId || WorkbookPartRoot.GetPartById(relationshipId) is not WorksheetPart worksheetPart) continue;
@@ -169,15 +171,16 @@ namespace OfficeIMO.Excel {
                 ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
                 RewriteMutationFormulaLeaves(owner.WorksheetRoot, editedSheet.Name, ownerIsEdited, transform, plainFormulaShift, grid);
                 RewriteMutationHyperlinks(worksheetPart.Worksheet, editedSheet.Name, ownerIsEdited, transform);
+                OfficeXmlNode worksheetMetadata = owner.WorksheetMetadataRoot;
                 RewriteMutationDataConsolidationReferences(
-                    worksheetPart.Worksheet,
+                    worksheetMetadata,
                     editedSheet.Name,
                     transform);
                 if (ownerIsEdited) {
                     RewriteMutationAddressAttributes(owner.WorksheetRoot, transform, grid);
-                    RewriteMutationCellWatchesAndSmartTags(worksheetPart.Worksheet, transform);
-                    RewriteMutationViewReferences(worksheetPart.Worksheet, transform);
-                    RewriteMutationScenarioInputs(worksheetPart.Worksheet, transform);
+                    RewriteMutationCellWatchesAndSmartTags(worksheetMetadata, transform);
+                    RewriteMutationViewReferences(worksheetMetadata, transform);
+                    RewriteMutationScenarioInputs(worksheetMetadata, transform);
                     RewriteMutationSparklineLocations(editedSheet, worksheetPart.Worksheet, transform);
                     WorksheetCommentsPart? commentsPart = worksheetPart.WorksheetCommentsPart;
                     if (commentsPart?.Comments != null) {
@@ -200,10 +203,10 @@ namespace OfficeIMO.Excel {
                     if (ownerIsEdited) RewriteMutationAddressAttributes(tablePart.Table, transform);
                     tablePart.Table?.Save();
                 }
-                foreach (QueryTablePart queryPart in ExcelPackageQueryTableParts.Enumerate(worksheetPart)) {
-                    if (!ownerIsEdited) continue;
-                    RewriteMutationAddressAttributes(queryPart.QueryTable, transform);
-                    queryPart.QueryTable?.Save();
+                if (ownerIsEdited) {
+                    foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.FromSdk(worksheetPart))) {
+                        RewriteQueryTableMutationReferences(queryPart, transform);
+                    }
                 }
                 RewriteMutationDrawingReferences(
                     worksheetPart.DrawingsPart,
@@ -227,16 +230,16 @@ namespace OfficeIMO.Excel {
                     unqualifiedTargetsEdited: false,
                     transform);
             }
-            foreach (PivotTableCacheDefinitionPart cachePart in WorkbookPartRoot.PivotTableCacheDefinitionParts) {
+            foreach (ExcelPartRef cachePart in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.PivotCacheDefinition)) {
                 bool cacheSourceChanged = false;
-                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
+                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.ContentDescendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
                     if (!string.Equals(source.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
                         || !ExcelReference.TryParse(source.Reference, out ExcelReference? parsed)) continue;
                     ExcelReference? rewritten = transform(parsed!);
                     source.Reference = rewritten?.ToString() ?? "#REF!";
                     cacheSourceChanged = true;
                 }
-                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.ContentDescendants<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
                     if (!string.Equals(rangeSet.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
                         || !string.IsNullOrWhiteSpace(rangeSet.Id)
                         || !ExcelReference.TryParse(rangeSet.Reference, out ExcelReference? parsed)) continue;
@@ -483,6 +486,31 @@ namespace OfficeIMO.Excel {
                         container.ChildElements.Count.ToString(CultureInfo.InvariantCulture)));
                 }
             }
+        }
+
+        private static void RewriteQueryTableMutationReferences(ExcelPartRef part, Func<ExcelReference, ExcelReference?> transform) {
+            OfficeXmlNode root = part.Root;
+            if (root.IsNone) return;
+            bool changed = false;
+            foreach (OfficeXmlNode element in ExcelPackageQueryTableParts.Descendants(root).Prepend(root).ToList()) {
+                if (element.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
+                    && element.NamespaceUri != "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main") continue;
+                foreach (string attribute in new[] { "ref", "sqref" }) {
+                    if (element.Attribute(attribute) is not string original) continue;
+                    string rewritten = RewriteReferenceList(original, transform);
+                    if (rewritten == original) continue;
+                    if (rewritten.Length == 0) {
+                        if (element == root)
+                            throw new InvalidOperationException($"Structural edit would remove the required '{attribute}' reference from package root '{root.LocalName}'.");
+                        element.Remove();
+                        changed = true;
+                        break;
+                    }
+                    element.SetAttribute(attribute, rewritten);
+                    changed = true;
+                }
+            }
+            if (changed) part.SaveRoot();
         }
 
         private static string RewriteReferenceList(string value, Func<ExcelReference, ExcelReference?> transform) {

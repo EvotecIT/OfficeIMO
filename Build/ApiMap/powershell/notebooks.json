@@ -879,6 +879,11 @@
               "mandatory": false
             },
             {
+              "name": "PreserveMalformedSource",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
               "name": "NoClobber",
               "type": "switch",
               "mandatory": false

@@ -127,6 +127,7 @@ internal sealed class TomlEmitter {
     }
 
     public void WriteDateTime(TomlDateTime value) {
+        if (!value.IsInitialized) throw new TomlException(TomlErrorCodes.UnrepresentableValue, TomlDateTime.UninitializedMessage, default);
         BeforeValue();
         TomlFormatter.AppendDateTime(_text, value, 'T');
     }

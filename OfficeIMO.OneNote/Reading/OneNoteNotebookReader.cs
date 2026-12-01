@@ -2,14 +2,25 @@ namespace OfficeIMO.OneNote;
 
 /// <summary>Reads a local OneNote notebook hierarchy from <c>.onetoc2</c> files and sibling sections.</summary>
 public static class OneNoteNotebookReader {
+    internal const string ConventionalTocName = "Open Notebook.onetoc2";
+
     private static readonly StringComparer FileSystemPathComparer = Path.DirectorySeparatorChar == '\\'
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 
-    /// <summary>Reads a notebook from a local <c>.onetoc2</c> file.</summary>
+    /// <summary>Reads a notebook from a local <c>.onetoc2</c> file or a directory containing a root TOC.</summary>
     public static OneNoteNotebook Read(string tableOfContentsPath, OneNoteNotebookReaderOptions? options = null) {
         ArgumentNullException.ThrowIfNull(tableOfContentsPath);
         string fullPath = Path.GetFullPath(tableOfContentsPath);
+        if (Directory.Exists(fullPath)) {
+            string? rootToc = FindToc(fullPath, out bool ambiguousToc);
+            if (ambiguousToc) {
+                throw new OneNoteFormatException("ONENOTE_ROOT_TOC_AMBIGUOUS",
+                    "The notebook folder contains multiple possible root tables of contents. Specify the .onetoc2 file to open.");
+            }
+            fullPath = rootToc ??
+                throw new FileNotFoundException("The notebook directory contains no readable OneNote table-of-contents file.", fullPath);
+        }
         if (!File.Exists(fullPath)) throw new FileNotFoundException("OneNote table-of-contents file does not exist.", fullPath);
         var effective = options ?? new OneNoteNotebookReaderOptions();
         ValidateOptions(effective);
@@ -48,14 +59,13 @@ public static class OneNoteNotebookReader {
             Name = string.IsNullOrWhiteSpace(name) || string.Equals(name, "Open Notebook", StringComparison.OrdinalIgnoreCase) ? "OneNote notebook" : name,
             SourcePath = sourceName
         };
-        ApplyRootTocMetadata(notebook, store, toc);
+        CheckTocEntryLimit(toc, effective.MaxNotebookEntries);
+        ApplyTocMetadata(notebook, null, store, toc, sourceName);
 
         uint tableOfContentsOrder = 0;
         foreach (OneNoteTocEntry entry in toc.Entries.OrderBy(item => item.Order).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)) {
-            if (notebook.Sections.Count + notebook.SectionGroups.Count >= effective.MaxNotebookEntries) {
-                throw new OneNoteFormatException("ONENOTE_TOC_ENTRY_LIMIT", "The notebook TOC entry limit was exceeded.");
-            }
             if (!IsSafeStandaloneEntryName(entry.Name)) {
+                notebook.MarkContentIncomplete(entriesOmitted: true);
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
                     Code = "ONENOTE_TOC_PATH",
                     Message = "A TOC entry contains an unsafe child path: " + entry.Name,
@@ -65,13 +75,15 @@ public static class OneNoteNotebookReader {
                 });
                 continue;
             }
+            notebook.MarkContentIncomplete();
             if (entry.IsSection) {
                 notebook.Sections.Add(new OneNoteSection {
                     Id = entry.Id,
                     Name = Path.GetFileNameWithoutExtension(entry.Name),
                     ColorArgb = entry.ColorArgb,
                     SourcePath = entry.Name,
-                    TableOfContentsOrder = tableOfContentsOrder++
+                    TableOfContentsOrder = tableOfContentsOrder++,
+                    IsContentComplete = false
                 });
             } else if (effective.IncludeRecycleBin || !string.Equals(entry.Name, "OneNote_RecycleBin", StringComparison.OrdinalIgnoreCase)) {
                 notebook.SectionGroups.Add(new OneNoteSectionGroup {
@@ -79,8 +91,11 @@ public static class OneNoteNotebookReader {
                     Name = entry.Name,
                     RelativePath = entry.Name,
                     IsRecycleBin = string.Equals(entry.Name, "OneNote_RecycleBin", StringComparison.OrdinalIgnoreCase),
-                    TableOfContentsOrder = tableOfContentsOrder++
+                    TableOfContentsOrder = tableOfContentsOrder++,
+                    IsContentComplete = false
                 });
+            } else {
+                notebook.MarkContentIncomplete(entriesOmitted: true);
             }
         }
         if (effective.LoadSectionContent && (notebook.Sections.Count > 0 || notebook.SectionGroups.Count > 0)) {
@@ -95,17 +110,41 @@ public static class OneNoteNotebookReader {
         return notebook;
     }
 
-    /// <summary>Applies identity and preserved metadata from a root table of contents to its notebook.</summary>
-    internal static void ApplyRootTocMetadata(
+    internal static void CheckTocEntryLimit(OneNoteTocData toc, int remainingEntries) {
+        if (toc.ReferencedEntryCount > remainingEntries) {
+            throw new OneNoteFormatException("ONENOTE_TOC_ENTRY_LIMIT", "The notebook TOC entry limit was exceeded.");
+        }
+    }
+
+    /// <summary>Applies TOC metadata and records any unusable references before the notebook can be saved.</summary>
+    internal static void ApplyTocMetadata(
         OneNoteNotebook notebook,
+        OneNoteSectionGroup? group,
         OneNoteRevisionStore store,
-        OneNoteTocData toc) {
-        notebook.Id = store.Header.FileId;
-        notebook.ColorArgb = toc.ColorArgb;
-        notebook.HistoryEnabled = toc.HistoryEnabled;
-        notebook.TableOfContentsRootObjectId = toc.RootObjectId;
-        notebook.TableOfContentsStorageFormat = toc.StorageFormat;
-        foreach (OneNoteOpaqueObject item in toc.PreservedObjects) notebook.UnknownObjects.Add(item);
+        OneNoteTocData toc,
+        string sourcePath) {
+        if (group == null) {
+            notebook.Id = store.Header.FileId;
+            notebook.ColorArgb = toc.ColorArgb;
+            notebook.HistoryEnabled = toc.HistoryEnabled;
+            notebook.TableOfContentsRootObjectId = toc.RootObjectId;
+            notebook.TableOfContentsStorageFormat = toc.StorageFormat;
+            foreach (OneNoteOpaqueObject item in toc.PreservedObjects) notebook.UnknownObjects.Add(item);
+        } else {
+            group.TableOfContentsRootObjectId = toc.RootObjectId;
+            group.TableOfContentsStorageFormat = toc.StorageFormat;
+            foreach (OneNoteOpaqueObject item in toc.PreservedObjects) group.UnknownObjects.Add(item);
+        }
+
+        if (toc.OmittedEntryCount == 0) return;
+        notebook.MarkContentIncomplete(group, entriesOmitted: true);
+        notebook.Diagnostics.Add(new OneNoteDiagnostic {
+            Code = "ONENOTE_TOC_ENTRY_OMITTED",
+            Message = "The table of contents contains entries with an unavailable object or filename.",
+            Severity = OneNoteDiagnosticSeverity.Warning,
+            SourcePath = sourcePath,
+            LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
+        });
     }
 
     private static void ReadToc(
@@ -116,6 +155,7 @@ public static class OneNoteNotebookReader {
         int depth) {
         string fullPath = Path.GetFullPath(tocPath);
         if (!state.VisitedTocs.Add(fullPath)) {
+            notebook.MarkContentIncomplete(group);
             notebook.Diagnostics.Add(new OneNoteDiagnostic {
                 Code = "ONENOTE_TOC_CYCLE",
                 Message = "A section-group table of contents was already visited: " + fullPath,
@@ -133,23 +173,16 @@ public static class OneNoteNotebookReader {
             throw new OneNoteFormatException("ONENOTE_TOC_KIND", "The requested notebook index is not a .onetoc2 revision store.");
         }
         OneNoteTocData toc = OneNoteTocMapper.Map(store);
-        if (group == null) {
-            ApplyRootTocMetadata(notebook, store, toc);
-        } else {
-            group.TableOfContentsRootObjectId = toc.RootObjectId;
-            group.TableOfContentsStorageFormat = toc.StorageFormat;
-            foreach (OneNoteOpaqueObject item in toc.PreservedObjects) group.UnknownObjects.Add(item);
-        }
+        CheckTocEntryLimit(toc, state.Options.MaxNotebookEntries - state.EntryCount);
+        state.EntryCount += toc.ReferencedEntryCount;
+        ApplyTocMetadata(notebook, group, store, toc, fullPath);
 
         string directory = Path.GetDirectoryName(fullPath) ?? state.RootDirectory;
         uint tableOfContentsOrder = 0;
         foreach (OneNoteTocEntry entry in toc.Entries.OrderBy(item => item.Order).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)) {
-            state.EntryCount++;
-            if (state.EntryCount > state.Options.MaxNotebookEntries) {
-                throw new OneNoteFormatException("ONENOTE_TOC_ENTRY_LIMIT", "The notebook TOC entry limit was exceeded.");
-            }
             string? childPath = ResolveChildPath(directory, entry.Name);
             if (childPath == null) {
+                notebook.MarkContentIncomplete(group, entriesOmitted: true);
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
                     Code = "ONENOTE_TOC_PATH",
                     Message = "A TOC entry contains an unsafe child path: " + entry.Name,
@@ -162,13 +195,17 @@ public static class OneNoteNotebookReader {
 
             if (entry.IsSection) {
                 OneNoteSection section = LoadSection(entry, childPath, state, notebook);
+                if (!section.IsContentComplete) notebook.MarkContentIncomplete(group);
                 section.TableOfContentsOrder = tableOfContentsOrder++;
                 if (group == null) notebook.Sections.Add(section); else group.Sections.Add(section);
                 continue;
             }
 
             bool recycleBin = string.Equals(entry.Name, "OneNote_RecycleBin", StringComparison.OrdinalIgnoreCase);
-            if (recycleBin && !state.Options.IncludeRecycleBin) continue;
+            if (recycleBin && !state.Options.IncludeRecycleBin) {
+                notebook.MarkContentIncomplete(group, entriesOmitted: true);
+                continue;
+            }
             var childGroup = new OneNoteSectionGroup {
                 Id = entry.Id,
                 Name = entry.Name,
@@ -177,12 +214,18 @@ public static class OneNoteNotebookReader {
                 TableOfContentsOrder = tableOfContentsOrder++
             };
             if (group == null) notebook.SectionGroups.Add(childGroup); else group.SectionGroups.Add(childGroup);
-            if (!state.Options.RecurseSectionGroups || !Directory.Exists(childPath)) continue;
-            string? childToc = FindChildToc(childPath);
+            bool ambiguousToc = false;
+            string? childToc = state.Options.RecurseSectionGroups && Directory.Exists(childPath)
+                ? FindToc(childPath, out ambiguousToc)
+                : null;
             if (childToc == null) {
+                notebook.MarkContentIncomplete(group);
+                childGroup.IsContentComplete = false;
+                if (!state.Options.RecurseSectionGroups) continue;
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
-                    Code = "ONENOTE_TOC_GROUP_MISSING",
-                    Message = "A section group has no .onetoc2 file: " + childPath,
+                    Code = ambiguousToc ? "ONENOTE_TOC_GROUP_AMBIGUOUS" : "ONENOTE_TOC_GROUP_MISSING",
+                    Message = (ambiguousToc ? "A section group has multiple possible .onetoc2 files: " :
+                        "A section group has no .onetoc2 file: ") + childPath,
                     Severity = OneNoteDiagnosticSeverity.Warning,
                     SourcePath = childPath,
                     LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
@@ -190,16 +233,16 @@ public static class OneNoteNotebookReader {
                 continue;
             }
             ReadToc(childToc, notebook, childGroup, state, depth + 1);
+            if (!childGroup.IsContentComplete) notebook.MarkContentIncomplete(group);
         }
     }
 
     private static OneNoteSection LoadSection(OneNoteTocEntry entry, string path, ReadState state, OneNoteNotebook notebook) {
-        OneNoteSection section;
+        OneNoteSection? section = null;
         if (state.Options.LoadSectionContent && File.Exists(path)) {
             try {
                 section = OneNoteSectionReader.Read(path, state.Options.OneNoteOptions);
             } catch (Exception exception) when (state.Options.ContinueOnSectionError && IsRecoverableSectionError(exception)) {
-                section = OneNoteSection.Create();
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
                     Code = exception is OneNoteFormatException format ? format.Code : "ONENOTE_SECTION_READ",
                     Message = "A notebook section could not be read: " + exception.Message,
@@ -209,7 +252,6 @@ public static class OneNoteNotebookReader {
                 });
             }
         } else {
-            section = new OneNoteSection { SourcePath = path };
             if (state.Options.LoadSectionContent) {
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
                     Code = "ONENOTE_TOC_SECTION_MISSING",
@@ -220,6 +262,7 @@ public static class OneNoteNotebookReader {
                 });
             }
         }
+        section ??= new OneNoteSection { IsContentComplete = false };
         section.Id = entry.Id;
         if (string.IsNullOrWhiteSpace(section.Name)) section.Name = Path.GetFileNameWithoutExtension(entry.Name);
         section.ColorArgb = entry.ColorArgb ?? section.ColorArgb;
@@ -252,13 +295,22 @@ public static class OneNoteNotebookReader {
                name != "..";
     }
 
-    private static string? FindChildToc(string directory) {
-        string conventional = Path.Combine(directory, "Open Notebook.onetoc2");
-        if (File.Exists(conventional) && IsSafeFileSystemEntry(conventional)) return conventional;
-        return Directory.EnumerateFiles(directory, "*.onetoc2", SearchOption.TopDirectoryOnly)
-            .Where(IsSafeFileSystemEntry)
-            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault();
+    private static string? FindToc(string directory, out bool ambiguous) {
+        string conventional = Path.Combine(directory, ConventionalTocName);
+        if (File.Exists(conventional) && IsSafeFileSystemEntry(conventional)) {
+            ambiguous = false;
+            return conventional;
+        }
+        IEnumerable<string> candidates = Directory.EnumerateFiles(directory)
+            .Where(path => path.EndsWith(".onetoc2", StringComparison.OrdinalIgnoreCase) && IsSafeFileSystemEntry(path));
+        return SelectToc(candidates, conventional, out ambiguous);
+    }
+
+    internal static string? SelectToc(IEnumerable<string> candidates, string conventional, out bool ambiguous) {
+        bool IsConventional(string path) => string.Equals(path, conventional, StringComparison.OrdinalIgnoreCase);
+        string[] preferred = candidates.OrderBy(path => !IsConventional(path)).Take(2).ToArray();
+        ambiguous = preferred.Length == 2 && (!IsConventional(preferred[0]) || IsConventional(preferred[1]));
+        return ambiguous ? null : preferred.FirstOrDefault();
     }
 
     /// <summary>

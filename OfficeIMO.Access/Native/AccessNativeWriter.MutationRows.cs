@@ -96,19 +96,25 @@ namespace OfficeIMO.Access {
         }
 
         private static Column[] MutationColumns(AccessNativeTable table) {
-            if (table.MaxColumns != table.Columns.Count || table.MaxVariableColumns != table.Columns.Count(c => c.Variable))
+            ValidateDenseRowCoordinates(table);
+            return table.Columns.Select(source => new Column(source.Name, source.Type, source.Size, source.Variable) {
+                Precision = source.Precision, Scale = source.Scale
+            }).ToArray();
+        }
+
+        private static int ValidateDenseRowCoordinates(AccessNativeTable table) {
+            if (table.MaxColumns != table.Columns.Count || table.MaxVariableColumns != table.Columns.Count(column => column.Variable))
                 throw new NotSupportedException("Native row editing does not qualify dropped or sparse field coordinates.");
-            int fixedOffset = 0, variable = 0;
-            var columns = new List<Column>();
+            int fixedOffset = 0;
+            int variable = 0;
             for (int i = 0; i < table.Columns.Count; i++) {
-                AccessNativeColumn source = table.Columns[i];
-                if (source.Number != i || source.Calculated || source.Variable && source.VariableIndex != variable++
-                    || !source.Variable && source.Type != 1 && source.FixedOffset != fixedOffset)
+                AccessNativeColumn column = table.Columns[i];
+                if (column.Number != i || column.Calculated || (column.Variable && column.VariableIndex != variable++) ||
+                    (!column.Variable && column.Type != 1 && column.FixedOffset != fixedOffset))
                     throw new NotSupportedException("The native row schema has unqualified field coordinates.");
-                if (!source.Variable && source.Type != 1) fixedOffset += source.Size;
-                columns.Add(new Column(source.Name, source.Type, source.Size, source.Variable) { Precision = source.Precision, Scale = source.Scale });
+                if (!column.Variable && column.Type != 1) fixedOffset = checked(fixedOffset + column.Size);
             }
-            return columns.ToArray();
+            return fixedOffset;
         }
     }
 }

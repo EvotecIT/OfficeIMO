@@ -2872,6 +2872,166 @@
       ]
     },
     {
+      "id": "access",
+      "title": "Access",
+      "summary": "Inspect native Access databases, export selected tables or attachments, and compare database contents.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#access-databases",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo access <command> [options]"
+      ],
+      "subcommands": [
+        {
+          "name": "inspect",
+          "names": [
+            "inspect"
+          ],
+          "summary": "Inventory a native Access database as JSON.",
+          "usage": [
+            "officeimo access inspect <input> [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
+        {
+          "name": "export-table",
+          "names": [
+            "export-table"
+          ],
+          "summary": "Export one scalar table to CSV or XLSX.",
+          "usage": [
+            "officeimo access export-table <input> --table <name> --output <path.csv|path.xlsx> [--max-rows <count>] [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--table",
+              "value": "<name>"
+            },
+            {
+              "name": "--output",
+              "value": "<path.csv|path.xlsx>"
+            },
+            {
+              "name": "--max-rows",
+              "value": "<count>"
+            },
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
+        {
+          "name": "export-attachments",
+          "names": [
+            "export-attachments"
+          ],
+          "summary": "Extract one attachment column to a new directory.",
+          "usage": [
+            "officeimo access export-attachments <input> --table <name> --column <name> --output <directory> [--max-rows <count>] [--max-attachment-bytes <bytes>] [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--table",
+              "value": "<name>"
+            },
+            {
+              "name": "--column",
+              "value": "<name>"
+            },
+            {
+              "name": "--output",
+              "value": "<directory>"
+            },
+            {
+              "name": "--max-rows",
+              "value": "<count>"
+            },
+            {
+              "name": "--max-attachment-bytes",
+              "value": "<bytes>"
+            },
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
+        {
+          "name": "compare",
+          "names": [
+            "compare"
+          ],
+          "summary": "Compare two native Access databases, with an optional table-level row comparison.",
+          "usage": [
+            "officeimo access compare <baseline> <candidate> [--table <name>] [--max-rows <count>] [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--table",
+              "value": "<name>"
+            },
+            {
+              "name": "--max-rows",
+              "value": "<count>"
+            },
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--table",
+          "value": "<name>",
+          "description": "Select one local table for export or a primary-key row comparison."
+        },
+        {
+          "name": "--column",
+          "value": "<name>",
+          "description": "Select one attachment column for export."
+        },
+        {
+          "name": "--output",
+          "value": "<path.csv|path.xlsx>",
+          "description": "Create a new CSV, XLSX or attachment directory."
+        },
+        {
+          "name": "--max-rows",
+          "value": "<count>",
+          "description": "Limit each selected table scan."
+        },
+        {
+          "name": "--max-attachment-bytes",
+          "value": "<bytes>",
+          "description": "Limit total decoded attachment bytes."
+        },
+        {
+          "name": "--max-input-bytes",
+          "value": "<bytes>",
+          "description": "Limit bytes per input database."
+        }
+      ],
+      "inputFormats": [
+        "accdb",
+        "mdb"
+      ],
+      "outputFormats": [
+        "csv",
+        "xlsx"
+      ],
+      "resultFormats": [
+        "json"
+      ]
+    },
+    {
       "id": "workflow",
       "title": "Workflow",
       "summary": "Batch conversion with checkpoints, saved jobs, page images, assembly, comparison, print plans and printing.",
@@ -4718,6 +4878,104 @@
         "json",
         "sarif",
         "text"
+      ]
+    },
+    {
+      "id": "config",
+      "title": "Configuration",
+      "summary": "Validate YAML and TOML against JSON Schema and preview or apply JSON patches.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#validate-and-patch-yaml-and-toml",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo config <command> [options]"
+      ],
+      "subcommands": [
+        {
+          "name": "validate",
+          "names": [
+            "validate"
+          ],
+          "summary": "Validate a TOML file or every document in a YAML stream.",
+          "usage": [
+            "officeimo config validate <file> --schema <schema.json> [--format text|json]"
+          ],
+          "options": [
+            {
+              "name": "--schema",
+              "value": "<schema.json>"
+            },
+            {
+              "name": "--format",
+              "value": "text|json"
+            }
+          ]
+        },
+        {
+          "name": "patch",
+          "names": [
+            "patch"
+          ],
+          "summary": "Preview a JSON Patch or JSON Merge Patch as a unified diff.",
+          "usage": [
+            "officeimo config patch <file> --patch <patch.json> [--merge] [--schema <schema.json>] [--write]"
+          ],
+          "options": [
+            {
+              "name": "--patch",
+              "value": "<patch.json>"
+            },
+            {
+              "name": "--merge",
+              "value": null
+            },
+            {
+              "name": "--schema",
+              "value": "<schema.json>"
+            },
+            {
+              "name": "--write",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--schema",
+          "value": "<schema.json>",
+          "description": "Read a local JSON Schema and validate every document."
+        },
+        {
+          "name": "--patch",
+          "value": "<patch.json>",
+          "description": "Read a JSON Patch from a local file."
+        },
+        {
+          "name": "--merge",
+          "value": null,
+          "description": "Apply the patch using JSON Merge Patch semantics."
+        },
+        {
+          "name": "--write",
+          "value": null,
+          "description": "Save the patched file after validation succeeds."
+        },
+        {
+          "name": "--format",
+          "value": "text|json",
+          "description": "Validation report format: text or json."
+        }
+      ],
+      "inputFormats": [
+        "toml",
+        "yaml",
+        "yml"
+      ],
+      "outputFormats": [],
+      "resultFormats": [
+        "text",
+        "json"
       ]
     },
     {

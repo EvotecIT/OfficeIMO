@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using System.IO.Compression;
 using System.Text;
+using System.Xml.Linq;
 using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
@@ -107,11 +108,18 @@ public sealed class ExcelXlsbDrawingTests {
 
     [Fact]
     public void Editing_and_renaming_a_loaded_xlsb_keeps_its_drawing_parts() {
+        const string chartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        const string opaqueFormula = "Values!$A$1";
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteSales(sheet);
             sheet.AddImage(8, 1, Png(), new ExcelImageOptions { ContentType = "image/png" });
             sheet.AddChart(OfficeChartType.Column, "A1:C4", new ExcelChartOptions { Row = 6, Column = 4 });
+            var payload = new C.Formula(opaqueFormula);
+            var extension = new C.ChartSpaceExtension { Uri = "urn:officeimo:test:rename-payload" };
+            extension.Append(payload, new C.NumberReference(new C.Formula(opaqueFormula)));
+            ChartPart part = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single();
+            part.ChartSpace!.AddChild(new C.ChartSpaceExtensionList(extension), true);
         });
         byte[] source = SaveAsXlsb(xlsx);
 
@@ -130,12 +138,38 @@ public sealed class ExcelXlsbDrawingTests {
         string media = Assert.Single(EntryNames(source), name => name.StartsWith("xl/media/", StringComparison.Ordinal));
         Assert.Equal(ReadEntry(source, drawing), ReadEntry(edited, drawing));
         Assert.Equal(ReadEntry(source, media), ReadEntry(edited, media));
+        string chart = Assert.Single(EntryNames(edited), name => name.EndsWith("/charts/chart1.xml", StringComparison.Ordinal));
+        var chartXml = XDocument.Parse(Encoding.UTF8.GetString(ReadEntry(edited, chart)));
+        XNamespace c = chartNamespace;
+        XElement extensionMarkup = chartXml.Root!.Element(c + "extLst")!;
+        Assert.Equal(2, extensionMarkup.Descendants(c + "f").Count());
+        Assert.All(extensionMarkup.Descendants(c + "f"), formula => Assert.Equal(opaqueFormula, formula.Value));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         ExcelSheet values = reloaded["Values"];
         Assert.Single(values.Images);
         Assert.Equal(OfficeChartType.Column, Assert.Single(values.Charts).ChartType);
         Assert.Contains("'Values'!$B$2:$B$4", SeriesFormulas(values));
         Assert.Equal(15D, values.Cell(2, 2).GetValue<double>());
+    }
+
+    [Fact]
+    public void Renaming_a_worksheet_preserves_unrelated_Excel_authored_chartsheets() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus",
+            "excel-lifecycle-readback.xlsb");
+        byte[] source = File.ReadAllBytes(path);
+        using var document = ExcelDocument.Load(new MemoryStream(source));
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Name = "Renamed worksheet";
+        sheet.Cell(12, 1).SetValue("Pending");
+
+        byte[] edited = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        var drawingParts = EntryNames(source)
+            .Where(name => name.StartsWith("xl/charts/chart", StringComparison.Ordinal)
+                || name.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(8, drawingParts.Length);
+        foreach (string part in drawingParts) Assert.Equal(ReadEntry(source, part), ReadEntry(edited, part));
+        using var reopened = ExcelDocument.Load(new MemoryStream(edited));
+        Assert.Equal("Pending", reopened["Renamed worksheet"].Cell(12, 1).GetValue<string>());
     }
 
     [Fact]

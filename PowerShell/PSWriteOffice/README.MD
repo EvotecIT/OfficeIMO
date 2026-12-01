@@ -177,6 +177,27 @@ New-OfficeMarkdown -Path .\Report.md -Force {
 Convert-OfficeDocument -Path .\Report.md -To Word
 ```
 
+## YAML and TOML
+
+Check every document in a Kubernetes manifest against a local JSON Schema. Use `-Detailed` to see findings with source positions and document numbers.
+
+```powershell
+Test-OfficeYaml -Path ./deployment.yaml -JsonSchemaPath ./deployment.schema.json -Detailed
+```
+
+Preview a patch and get a unified diff without changing the open document or the file.
+
+```powershell
+$document = Open-OfficeToml -Path ./pyproject.toml
+try {
+    Update-OfficeToml -Document $document -MergePatch @{ project = @{ version = '1.5.0' } } -Preview
+} finally {
+    Close-OfficeToml -Document $document
+}
+```
+
+`Test-OfficeToml` also accepts `-JsonSchemaPath`. `Update-OfficeYaml` previews JSON Patch and merge patch in the same way.
+
 ## Notebooks
 
 Use `Convert-OfficeDocument` for file-to-file conversion and `Open-OfficeNotebook`

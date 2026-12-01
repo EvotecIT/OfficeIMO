@@ -242,16 +242,22 @@ namespace OfficeIMO.Core.Internal {
         }
 
         private static bool TryReadMatch(DeflateBitReader reader, HuffmanTable distances, int symbol,
-            out int length, out int distance) {
+            out int length, out int distance, bool deflate64 = false) {
             length = distance = 0;
             int lengthIndex = symbol - 257;
-            if ((uint)lengthIndex >= (uint)LengthBases.Length ||
-                !reader.TryReadBits(LengthExtraBits[lengthIndex], out int lengthExtra) ||
-                !distances.TryDecode(reader, out int distanceSymbol) ||
-                (uint)distanceSymbol >= (uint)DistanceBases.Length ||
-                !reader.TryReadBits(DistanceExtraBits[distanceSymbol], out int distanceExtra)) return false;
-            length = LengthBases[lengthIndex] + lengthExtra;
-            distance = DistanceBases[distanceSymbol] + distanceExtra;
+            if ((uint)lengthIndex >= (uint)LengthBases.Length) return false;
+            bool extendedLength = deflate64 && symbol == 285;
+            if (!reader.TryReadBits(extendedLength ? 16 : LengthExtraBits[lengthIndex], out int lengthExtra) ||
+                !distances.TryDecode(reader, out int distanceSymbol)) return false;
+            length = (extendedLength ? 3 : LengthBases[lengthIndex]) + lengthExtra;
+            if ((uint)distanceSymbol < (uint)DistanceBases.Length) {
+                if (!reader.TryReadBits(DistanceExtraBits[distanceSymbol], out int distanceExtra)) return false;
+                distance = DistanceBases[distanceSymbol] + distanceExtra;
+                return true;
+            }
+            if (!deflate64 || distanceSymbol is not (30 or 31) || !reader.TryReadBits(14, out int extendedDistance))
+                return false;
+            distance = (distanceSymbol == 30 ? 32769 : 49153) + extendedDistance;
             return true;
         }
 

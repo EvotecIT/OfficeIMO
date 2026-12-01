@@ -30,7 +30,7 @@ internal sealed partial class SevenZipArchive {
         if (folderCount > input.Remaining / 3) throw SevenZipInput.Invalid("The 7z folder table is truncated.");
         var folders = new SevenZipFolder[folderCount];
         long offset = SignatureSize + relativeOffset;
-        var coders = new (int Method, byte[] Properties, int? DeltaDistance)[folderCount];
+        var coders = new (int Method, byte[] Properties, int? DeltaDistance, SevenZipBranchFilter? BranchFilter)[folderCount];
         for (int i = 0; i < folders.Length; i++) {
             token.ThrowIfCancellationRequested();
             coders[i] = SevenZipFolder.ReadCoder(input);
@@ -42,9 +42,10 @@ internal sealed partial class SevenZipArchive {
             if (sizes[i] > payloadEnd - offset) throw SevenZipInput.Invalid("A 7z packed stream overlaps its header or extends beyond it.");
             var coder = coders[i];
             long size = input.Size();
-            if (coder.DeltaDistance.HasValue && input.Size() != size)
-                throw SevenZipInput.Invalid("A 7z Delta filter cannot change the size of its input.");
-            folders[i] = new SevenZipFolder(coder.Method, coder.Properties, coder.DeltaDistance, offset, sizes[i], packedCrcs?[i]) { Size = size };
+            if ((coder.DeltaDistance.HasValue || coder.BranchFilter.HasValue) && input.Size() != size)
+                throw SevenZipInput.Invalid("A 7z filter cannot change the size of its input.");
+            folders[i] = new SevenZipFolder(coder.Method, coder.Properties, coder.DeltaDistance, coder.BranchFilter,
+                offset, sizes[i], packedCrcs?[i]) { Size = size };
             folders[i].ValidateLayout();
             offset += sizes[i];
         }

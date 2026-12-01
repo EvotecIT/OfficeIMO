@@ -9,7 +9,8 @@ internal enum StreamCodec {
     Zstandard,
     Xz,
     Lzip,
-    Lz4
+    Lz4,
+    BZip2
 }
 
 /// <summary>Detects and decompresses the single-stream codecs that wrap TAR archives and single files.</summary>
@@ -17,6 +18,8 @@ internal static class StreamCodecs {
     /// <summary>Identifies a codec from its magic bytes; eight bytes are enough for every codec.</summary>
     internal static StreamCodec Detect(byte[] bytes, int length) {
         if (GZipContent.HasSignature(bytes, length)) return StreamCodec.GZip;
+        if (length >= 4 && bytes[0] == (byte)'B' && bytes[1] == (byte)'Z' && bytes[2] == (byte)'h'
+            && bytes[3] >= (byte)'1' && bytes[3] <= (byte)'9') return StreamCodec.BZip2;
         if (length >= 4 && bytes[1] == 0xB5 && bytes[2] == 0x2F && bytes[3] == 0xFD && bytes[0] == 0x28) return StreamCodec.Zstandard;
         if (length >= 4) {
             uint magic = ArchiveLittleEndian.Read32(bytes, 0);
@@ -75,6 +78,7 @@ internal static class StreamCodecs {
         StreamCodec.Xz => ArchiveFormat.TarXz,
         StreamCodec.Lzip => ArchiveFormat.TarLzip,
         StreamCodec.Lz4 => ArchiveFormat.TarLz4,
+        StreamCodec.BZip2 => ArchiveFormat.TarBZip2,
         _ => ArchiveFormat.Tar
     };
 
@@ -85,6 +89,7 @@ internal static class StreamCodecs {
         StreamCodec.Xz => ArchiveFormat.Xz,
         StreamCodec.Lzip => ArchiveFormat.Lzip,
         StreamCodec.Lz4 => ArchiveFormat.Lz4,
+        StreamCodec.BZip2 => ArchiveFormat.BZip2,
         _ => throw new ArgumentOutOfRangeException(nameof(codec))
     };
 
@@ -95,6 +100,7 @@ internal static class StreamCodecs {
         ArchiveFormat.TarXz or ArchiveFormat.Xz => StreamCodec.Xz,
         ArchiveFormat.TarLzip or ArchiveFormat.Lzip => StreamCodec.Lzip,
         ArchiveFormat.TarLz4 or ArchiveFormat.Lz4 => StreamCodec.Lz4,
+        ArchiveFormat.TarBZip2 or ArchiveFormat.BZip2 => StreamCodec.BZip2,
         _ => StreamCodec.None
     };
 
@@ -105,6 +111,7 @@ internal static class StreamCodecs {
         StreamCodec.Xz => ".xz",
         StreamCodec.Lzip => ".lz",
         StreamCodec.Lz4 => ".lz4",
+        StreamCodec.BZip2 => ".bz2",
         _ => string.Empty
     };
 
@@ -139,6 +146,9 @@ internal static class StreamCodecs {
             case StreamCodec.Lz4:
                 checksummed = Lz4FrameDecoder.Decode(source, destination,
                     new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token)).Checksummed;
+                break;
+            case StreamCodec.BZip2:
+                BZip2Decoder.Decode(source, destination.Write, maximumOutput, limitName, budget, token, allowConcatenated: true);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(codec));

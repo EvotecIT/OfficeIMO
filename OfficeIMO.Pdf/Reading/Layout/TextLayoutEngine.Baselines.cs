@@ -23,13 +23,14 @@ internal static partial class TextLayoutEngine {
         foreach (IReadOnlyList<PdfTextSpan> orientation in GroupByRotation(spans)) {
             cancellationCheck?.Invoke();
             var coordinates = new PdfTextBaselineCoordinates(orientation[0].RotationDegrees, useLogicalLayoutBaseline: true);
-            List<PdfTextSpan> ordered = OrderByBaselineThenAlong(orientation, coordinates);
+            IReadOnlyList<PdfTextSpan> ordered = OrderByBaselineThenAlong(orientation, coordinates);
             var groups = new List<BaselineSpanGroup>();
             var current = new List<PdfTextSpan>();
             double currentNormal = coordinates.Normal(ordered[0]);
             double currentFont = ordered[0].FontSize;
-            foreach (PdfTextSpan span in ordered) {
+            for (int index = 0; index < ordered.Count; index++) {
                 cancellationCheck?.Invoke();
+                PdfTextSpan span = ordered[index];
                 double normal = coordinates.Normal(span);
                 if (current.Count == 0) { current.Add(span); currentNormal = normal; continue; }
                 double tolerance = Math.Max(0.5D, Math.Min(options.LineMergeMaxPoints,
@@ -58,9 +59,11 @@ internal static partial class TextLayoutEngine {
     // which needs no grouping copy.
     private static IEnumerable<IReadOnlyList<PdfTextSpan>> GroupByRotation(IReadOnlyList<PdfTextSpan> spans) {
         if (spans.Count == 0) return Array.Empty<IReadOnlyList<PdfTextSpan>>();
+        double firstRotation = spans[0].RotationDegrees;
         double first = RotationKey(spans[0]);
         for (int index = 1; index < spans.Count; index++) {
-            if (!RotationKey(spans[index]).Equals(first)) {
+            PdfTextSpan span = spans[index];
+            if (!span.RotationDegrees.Equals(firstRotation) && !RotationKey(span).Equals(first)) {
                 return spans.GroupBy(RotationKey).Select(static group => (IReadOnlyList<PdfTextSpan>)group.ToList());
             }
         }
@@ -69,25 +72,34 @@ internal static partial class TextLayoutEngine {
 
     // Stable order by descending baseline normal, then ascending position along it, as
     // OrderByDescending(Normal).ThenBy(Along) would produce, with each key computed once.
-    private static List<PdfTextSpan> OrderByBaselineThenAlong(IReadOnlyList<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
+    private static IReadOnlyList<PdfTextSpan> OrderByBaselineThenAlong(IReadOnlyList<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
         int count = spans.Count;
-        if (count == 1) return new List<PdfTextSpan>(1) { spans[0] };
+        if (count == 1) return spans;
         var normals = new double[count];
         var alongs = new double[count];
-        var order = new int[count];
+        bool needsSort = false;
         for (int index = 0; index < count; index++) {
             normals[index] = coordinates.Normal(spans[index]);
             alongs[index] = coordinates.Along(spans[index]);
-            order[index] = index;
+            if (!needsSort && index > 0) {
+                needsSort = ComparePosition(normals[index - 1], alongs[index - 1], normals[index], alongs[index]) > 0;
+            }
         }
+        if (!needsSort) return spans;
+
+        var order = new int[count];
+        for (int index = 0; index < count; index++) order[index] = index;
         Array.Sort(order, (left, right) => {
-            int comparison = normals[right].CompareTo(normals[left]);
-            if (comparison != 0) return comparison;
-            comparison = alongs[left].CompareTo(alongs[right]);
+            int comparison = ComparePosition(normals[left], alongs[left], normals[right], alongs[right]);
             return comparison != 0 ? comparison : left.CompareTo(right);
         });
         var ordered = new List<PdfTextSpan>(count);
         for (int index = 0; index < count; index++) ordered.Add(spans[order[index]]);
         return ordered;
+    }
+
+    private static int ComparePosition(double leftNormal, double leftAlong, double rightNormal, double rightAlong) {
+        int normal = rightNormal.CompareTo(leftNormal);
+        return normal == 0 ? leftAlong.CompareTo(rightAlong) : normal;
     }
 }

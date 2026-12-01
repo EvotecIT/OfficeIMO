@@ -42,6 +42,10 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics => _fidelityDiagnostics;
 
+    internal EmailStorePstWriteReport WithDestination(string destinationPath) =>
+        new EmailStorePstWriteReport(destinationPath, FolderCount, ItemCount, BytesWritten,
+            NativeDiagnostics, DiagnosticsTruncated);
+
     /// <summary>True when the write approximated, omitted, or failed to preserve source content.</summary>
     public override bool HasLoss => _fidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);

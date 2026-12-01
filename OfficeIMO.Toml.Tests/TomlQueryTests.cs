@@ -75,6 +75,25 @@ public class TomlQueryTests {
     }
 
     [Theory]
+    [InlineData("ids[?(@ == 9007199254740993)]", "ids[1]")]
+    [InlineData("ids[?(@ > 9.007199254740992e15 && @ < 9223372036854775808)]", "ids[1],ids[2]")]
+    [InlineData("sample[?(@.left < @.right)].left", "sample[0].left")]
+    [InlineData("floats[?(@ == 0.1)]", "floats[0]")]
+    [InlineData("floats[?(@ < 0.1)]", "floats[2]")]
+    [InlineData("floats[?(@ > 1e500)]", "floats[3]")]
+    public void NumericFiltersCompareWithoutRoundingIntegers(string query, string paths) {
+        using TomlDocument document = TomlDocument.Parse("""
+            ids = [9007199254740992, 9007199254740993, 9223372036854775807]
+            floats = [0.1, 0.10000000000000002, -inf, inf, nan]
+            [[sample]]
+            left = 9007199254740992
+            right = 9007199254740993
+            """);
+
+        Assert.Equal(paths.Split(','), document.Query(query).Select(match => match.Path));
+    }
+
+    [Theory]
     [InlineData("package[")]
     [InlineData("package..")]
     [InlineData("package[?(@.name ==)]")]

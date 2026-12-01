@@ -29,6 +29,7 @@ public sealed partial class PdfLogicalPage {
         IReadOnlyList<PdfUnderstandingTableCandidate>? projectedTableCandidates = analysis is null
             ? null
             : GetProjectedTableCandidates(analysis, retainedLines!, retainedRuns!, cancellationToken);
+        HashSet<PdfTextSpan>? projectedTableSourceRuns = null;
         var structured = analysis is null
             ? page.ExtractStructured(options)
             : CreateStructuredProjection(
@@ -38,6 +39,7 @@ public sealed partial class PdfLogicalPage {
                 analysis,
                 options,
                 includeImages,
+                out projectedTableSourceRuns,
                 cancellationToken);
         var elements = new List<IPdfLogicalElement>();
         var textBlocks = new List<PdfLogicalTextBlock>();
@@ -56,7 +58,8 @@ public sealed partial class PdfLogicalPage {
             : null;
         LogicalTableSourceIndex tableSourceIndex = LogicalTableSourceIndex.Create(
             analysis is null ? structured.TablesDetailed : null,
-            projectedTableCandidates);
+            projectedTableCandidates,
+            projectedTableSourceRuns);
 
         // Contents entries are projected as list items, never as paragraph text.
         HashSet<PdfTextSpan>? contentsRuns = pageAnalysis.ContentsEntries.Count == 0
@@ -93,7 +96,8 @@ public sealed partial class PdfLogicalPage {
                 line.SourceKind,
                 line.Confidence,
                 visualBounds: line.VisualBounds,
-                isTableContent: tableSourceIndex.Contains(line));
+                isTableContent: tableSourceIndex.Contains(line),
+                adoptSpanSnapshot: analysis is not null);
             textBlocks.Add(block);
             if (semantic is not null) semanticByTextBlock.Add(block, semantic);
             elements.Add(block);

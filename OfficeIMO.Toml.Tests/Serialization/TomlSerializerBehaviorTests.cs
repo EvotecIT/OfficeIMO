@@ -78,6 +78,20 @@ public class TomlSerializerBehaviorTests {
     }
 
     [Fact]
+    public void DateTimeSerializationReportsUnrepresentableValues() {
+        TomlException read = Assert.Throws<TomlException>(() =>
+            TomlSerializer.Deserialize("Instant = 2000-01-01T00:00:00+15:00", TestTomlContext.Default.Scalars));
+        Assert.Equal(TomlErrorCodes.TypeMismatch, read.Code);
+        Assert.Equal(1, read.Line);
+        Assert.Contains("Instant", read.Message);
+
+        TomlException write = Assert.Throws<TomlException>(() =>
+            TomlSerializer.Serialize(new Scalars { Raw = default }, TestTomlContext.Default.Scalars));
+        Assert.Equal(TomlErrorCodes.UnrepresentableValue, write.Code);
+        Assert.Contains("TomlDateTime", write.Message);
+    }
+
+    [Fact]
     public void SpecialAndExactNumbersRoundTrip() {
         var scalars = new Scalars { Double = double.NaN, Single = float.PositiveInfinity, Decimal = 0.1m };
         string toml = TomlSerializer.Serialize(scalars, TestTomlContext.Default.Scalars);

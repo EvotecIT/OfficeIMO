@@ -2818,6 +2818,38 @@ _Residents navigate floodwater after the overnight storm._
     }
 
     [Fact]
+    public void HtmlToMarkdown_PictureInGitHubProfile_WritesPlainImageWithoutSizeAttributes() {
+        string html = LoadHtmlFixture("publisher-art-direction-picture-article.html");
+
+        MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown(new HtmlMarkdownExportOptions {
+            BaseUri = new Uri("https://example.com/world/live/storm-update.html")
+        });
+
+        const string expected = """
+# Storm Update
+
+![Flooded street at dawn](https://example.com/news/2026/media/storm-wide.webp "Open full photo")
+_Residents navigate floodwater after the overnight storm._
+""";
+
+        Assert.Equal(NormalizeMarkdown(expected), NormalizeMarkdown(document.ToMarkdown(MarkdownSaveOptions.CreateGitHubFlavoredMarkdownProfile())));
+    }
+
+    [Fact]
+    public void HtmlToMarkdown_HtmlWhenSizedImageMode_KeepsSizedImagesAsRawHtml() {
+        MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(
+            "<p><img src=\"sized.png\" alt=\"Sized\" width=\"320\" height=\"200\"></p><p><img src=\"plain.png\" alt=\"Plain\"></p>").ToMarkdown();
+
+        var options = MarkdownSaveOptions.CreateGitHubFlavoredMarkdownProfile();
+        options.ImageRenderingMode = MarkdownImageRenderingMode.HtmlWhenSized;
+        string markdown = document.ToMarkdown(options);
+
+        Assert.Contains("<img src=\"sized.png\" alt=\"Sized\" width=\"320\" height=\"200\" />", markdown, StringComparison.Ordinal);
+        Assert.Contains("![Plain](plain.png)", markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("{width=", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void HtmlToMarkdown_LoadsPublisherFixtureWithCdnLazyPictureSources() {
         string html = LoadHtmlFixture("publisher-cdn-lazy-picture-article.html");
 

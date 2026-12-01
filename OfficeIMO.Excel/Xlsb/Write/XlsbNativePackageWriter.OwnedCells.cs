@@ -26,7 +26,7 @@ internal static partial class XlsbNativePackageWriter {
         foreach (XlsbSheet sheet in source.Sheets) {
             if (!worksheetEdits.TryGetValue(sheet.Name, out var edits)) continue;
             matchedSheets++;
-            if (sheet.IsChartSheet || sheet.Tables.Count != 0 || sheet.Comments != null
+            if (sheet.IsChartSheet || EditsTouchTable(sheet, edits)
                 || sheet.Cells.Any(cell => cell.FormulaBytes != null) || sheet.FormulaGroups.Count != 0) return false;
 
             if (!TryOverlayCells(sheet, edits, out IReadOnlyList<XlsbWriteCell> cells)) return false;
@@ -47,6 +47,18 @@ internal static partial class XlsbNativePackageWriter {
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase), maximumBytes);
         }
         return true;
+    }
+
+    private static bool EditsTouchTable(XlsbSheet sheet,
+        IReadOnlyDictionary<(int Row, int Column), ExcelDeferredCellEdit> edits) {
+        foreach (XlsbTable table in sheet.Tables.Values) {
+            var range = table.Range;
+            foreach (var address in edits.Keys) {
+                if (address.Row >= range.FirstRow && address.Row <= range.LastRow
+                    && address.Column >= range.FirstColumn && address.Column <= range.LastColumn) return true;
+            }
+        }
+        return false;
     }
 
     private static bool TryOverlayCells(XlsbSheet sheet,

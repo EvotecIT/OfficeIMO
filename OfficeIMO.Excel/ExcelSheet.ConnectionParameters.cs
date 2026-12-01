@@ -1,84 +1,98 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Text;
 using System.Xml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using System.Xml.Linq;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private const int ConnectionMarkup = OfficeXmlNamespaces.SpreadsheetML;
         private const string WorkbookConnectionRelationshipType =
             "http://schemas.openxmlformats.org/officeDocument/2006/relationships/connections";
         private const string WorkbookConnectionContentType =
             "application/vnd.openxmlformats-officedocument.spreadsheetml.connections+xml";
 
         private sealed class WorkbookConnectionRoot {
-            internal WorkbookConnectionRoot(OpenXmlPart part, Connections connections) {
-                Part = part;
-                Connections = connections;
+            private readonly ExcelPartRef _part;
+            private readonly OfficeXmlNode _connections;
+
+            internal WorkbookConnectionRoot(ExcelPartRef part, OfficeXmlNode connections) {
+                _part = part;
+                _connections = connections;
             }
 
-            internal OpenXmlPart Part { get; }
-            internal Connections Connections { get; }
+            internal IEnumerable<OfficeXmlNode> Connections {
+                get {
+                    foreach (OfficeXmlNode connection in _connections.Children(ConnectionMarkup, "connection")) yield return connection;
+                }
+            }
 
             internal void Save() {
-                if (Part is ConnectionsPart nativePart) {
-                    nativePart.Connections?.Save();
+                if (_part.Kind == ExcelPartKind.Connections) {
+                    _part.SaveRoot();
                     return;
                 }
 
-                string xml = Connections.OuterXml;
+                string xml = Encoding.UTF8.GetString(_connections.OuterXmlPreservingMarkup());
                 if (xml.Length > ExcelDocument.MaximumWorkbookConnectionMetadataCharacters) {
                     throw new InvalidDataException(
                         $"Workbook connection metadata exceeds {ExcelDocument.MaximumWorkbookConnectionMetadataCharacters} characters.");
                 }
-                using var payload = new MemoryStream(Encoding.UTF8.GetBytes(xml), writable: false);
-                Part.FeedData(payload);
+                _part.FeedMetadata(xml);
             }
         }
 
         private IReadOnlyList<WorkbookConnectionRoot> LoadWorkbookConnectionRoots(
             MutationPlanScanBudget? budget = null) {
             var result = new List<WorkbookConnectionRoot>();
-            foreach (IdPartPair pair in WorkbookPartRoot.Parts) {
-                OpenXmlPart part = pair.OpenXmlPart;
-                bool isNative = part is ConnectionsPart;
-                if (!isNative
-                    && (part is not ExtendedPart
-                    || (!string.Equals(part.RelationshipType, WorkbookConnectionRelationshipType, StringComparison.Ordinal)
-                        && !string.Equals(part.ContentType, WorkbookConnectionContentType, StringComparison.OrdinalIgnoreCase)))) {
-                    continue;
-                }
+            foreach (var (_, part) in ExcelPartRef.Workbook(_excelDocument).Parts) {
+                bool native = part.Kind == ExcelPartKind.Connections;
+                if (!native && (part.Kind != ExcelPartKind.Extended
+                    || !string.Equals(part.RelationshipType, WorkbookConnectionRelationshipType, StringComparison.Ordinal)
+                    && !string.Equals(part.ContentType, WorkbookConnectionContentType, StringComparison.OrdinalIgnoreCase))) continue;
 
-                if (part is ConnectionsPart loadedNative && loadedNative.IsRootElementLoaded) {
-                    string loadedXml = ExcelDocument.ReadOpenXmlPartText(part);
-                    if (loadedNative.Connections != null) {
-                        result.Add(new WorkbookConnectionRoot(part, loadedNative.Connections));
-                    }
-                    budget?.ConsumeXmlBytes(loadedXml.Length);
-                    continue;
-                }
-
-                string xml = ReadWorkbookConnectionXml(part, budget);
-                if (string.IsNullOrWhiteSpace(xml)) continue;
                 try {
-                    var connections = new Connections(xml);
-                    if (part is ConnectionsPart nativePart) {
-                        nativePart.Connections = connections;
+                    string xml;
+                    if (native && part.IsRootLoaded) {
+                        xml = ExcelDocument.ReadConnectionPartText(part);
+                        budget?.ConsumeXmlBytes(xml.Length);
+                    } else {
+                        xml = ReadWorkbookConnectionXml(part, budget);
                     }
+                    if (string.IsNullOrWhiteSpace(xml)) continue;
+
+                    OfficeXmlNode connections;
+                    if (native) {
+                        connections = part.Root;
+                    } else {
+                        string utf8Markup = XDocument.Parse(xml, LoadOptions.PreserveWhitespace).ToString(SaveOptions.DisableFormatting);
+                        byte[] bytes = Encoding.UTF8.GetBytes(utf8Markup);
+                        OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());
+                        connections = new OfficeXmlNode(tree, tree.Root);
+                    }
+                    if (!connections.Is(ConnectionMarkup, "connections")) {
+                        throw new InvalidDataException("Workbook connection metadata is not valid SpreadsheetML connections XML.");
+                    }
+
                     result.Add(new WorkbookConnectionRoot(part, connections));
-                } catch (Exception exception) when (
-                    exception is ArgumentException
-                    || exception is InvalidDataException
-                    || exception is XmlException) {
+                } catch (Exception exception) when (exception is ArgumentException or XmlException) {
                     throw new InvalidDataException("Workbook connection metadata is not valid SpreadsheetML connections XML.", exception);
                 }
             }
             return result;
         }
 
+        private static IEnumerable<OfficeXmlNode> EnumerateConnectionParameters(OfficeXmlNode connection) {
+            foreach (OfficeXmlNode collection in connection.Children(ConnectionMarkup, "parameters")) {
+                foreach (OfficeXmlNode parameter in collection.Children(ConnectionMarkup, "parameter")) yield return parameter;
+            }
+        }
+
         private static string ReadWorkbookConnectionXml(
-            OpenXmlPart part,
+            ExcelPartRef part,
             MutationPlanScanBudget? budget) {
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+            using Stream stream = part.OpenRead();
             using var reader = new StreamReader(
                 stream,
                 Encoding.UTF8,

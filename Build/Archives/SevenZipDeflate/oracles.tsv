@@ -1,0 +1,51 @@
+fixture	zlib-raw	7zz-test	declared-folder	zlib-decoded	packed-bytes	packed-hex-prefix	infozip-method9
+fixed-a	exact	0 Everything is Ok	1	1	3	730400	n/a
+fixed-nonzero-final-pad	exact	0 Everything is Ok	1	1	3	7304fc	n/a
+fixed-trailing-zero	trailing 1	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: There are some data after the end of the payload data : #0	1	1	4	73040000	n/a
+fixed-trailing-junk	trailing 2	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: There are some data after the end of the payload data : #0	1	1	5	730400dead	n/a
+fixed-concatenated	trailing 3	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: There are some data after the end of the payload data : #0	1	1	6	730400730400	n/a
+fixed-truncated-final	truncated	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : #0	1	1	2	7304	n/a
+fixed-empty	exact	0 Everything is Ok	0	0	2	03fc	n/a
+fixed-empty-with-trailing-zero	trailing 1	0 Everything is Ok	0	0	3	030000	n/a
+fixed-empty-declaration-nonempty-payload	exact	0 Everything is Ok	0	1	3	730400	n/a
+fixed-declared-zero-with-output	exact	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: CRC Failed : payload.bin	0	1	3	730400	n/a
+fixed-size-small	exact	2 Sub items Errors: 2; Sub items Errors: 2; ERROR: CRC Failed : payload.bin; ERROR: Data Error : #0	1	2	4	73740200	n/a
+fixed-size-small-matching-prefix-crc	exact	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : #0	1	2	4	73740200	n/a
+fixed-size-large	exact	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	2	1	3	730400	n/a
+fixed-no-digests	exact	0 Everything is Ok	1	1	3	730400	n/a
+fixed-bad-pack-crc	exact	0 Everything is Ok	1	1	3	730400	n/a
+fixed-bad-folder-crc	exact	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: CRC Failed : payload.bin	1	1	3	730400	n/a
+fixed-explicit-empty-properties	exact	0 Everything is Ok	1	1	3	730400	n/a
+fixed-nonempty-properties	exact	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Unsupported Method : payload.bin	1	1	3	730400	n/a
+fixed-explicit-one-to-one	exact	0 Everything is Ok	1	1	3	730400	n/a
+deflate64-common-fixed-a	exact	0 Everything is Ok	1	1	3	730400	exit 0; exact bytes
+fixed-zlib-wrapper	Error -3 while decompressing data: invalid stored block lengths	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	1	0	9	789c73040000420042	n/a
+reserved-block-type	Error -3 while decompressing data: invalid block type	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	1	0	1	07	n/a
+stored-nonzero-alignment	exact	0 Everything is Ok	2	2	7	f90200fdff4142	n/a
+stored-bad-nlen	Error -3 while decompressing data: invalid stored block lengths	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	2	0	7	010200fcff4142	n/a
+stored-truncated	truncated	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	2	1	6	f90200fdff41	n/a
+stored-missing-final-block	truncated	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : #0	2	2	7	000200fdff4142	n/a
+fixed-cross-block-solid	exact	0 Everything is Ok	10	10	5	72040c0e00	n/a
+fixed-cross-block-bad-substream	exact	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: CRC Failed : b.bin	10	10	5	72040c0e00	n/a
+fixed-distance-before-history	Error -3 while decompressing data: invalid distance too far back	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	1	0	3	030200	n/a
+fixed-reserved-length-286	Error -3 while decompressing data: invalid literal/length code	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	1	0	3	1b0300	n/a
+dynamic-one-literal-no-distances	exact	0 Everything is Ok	1	1	13	05c081080000000020b6fda5ce	n/a
+dynamic-single-distance-code	exact	0 Everything is Ok	1	1	13	05c081080000000020b6fda55e	n/a
+dynamic-hdist-32-unused	Error -3 while decompressing data: too many length or distance symbols	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	1	0	21	05df81080000000020b6fda5aeaaaaaaaaaaaaaa12	n/a
+dynamic-missing-eob	Error -3 while decompressing data: invalid code -- missing end-of-block	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : #0	1	0	13	05c081080000000020b6fda50a	n/a
+dynamic-oversubscribed-code-lengths	Error -3 while decompressing data: invalid code lengths set	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	1	0	9	05c081040000000010	n/a
+dynamic-repeat-before-first	Error -3 while decompressing data: invalid bit length repeat	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	1	0	10	05c08300000000000000	n/a
+dynamic-repeat-overrun	Error -3 while decompressing data: invalid bit length repeat	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	1	0	11	05c0810800000000207f7f	n/a
+deflate-distance-32768	exact	0 Everything is Ok	32771	32771	32778	000080ff7fdf3f619804a92fdb4057192dc43dd748ea778a	n/a
+deflate64-distance-32769	Error -3 while decompressing data: invalid distance code	0 Everything is Ok	65539	0	65551	00ffff0000df3f619804a92fdb4057192dc43dd748ea778a	exit 0; exact bytes
+deflate64-distance-49152	Error -3 while decompressing data: invalid distance code	0 Everything is Ok	65539	0	65551	00ffff0000df3f619804a92fdb4057192dc43dd748ea778a	exit 0; exact bytes
+deflate-reject-distance-code-30	Error -3 while decompressing data: invalid distance code	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	65539	0	65551	00ffff0000df3f619804a92fdb4057192dc43dd748ea778a	n/a
+deflate64-distance-49153	Error -3 while decompressing data: invalid distance code	0 Everything is Ok	65539	0	65551	00ffff0000df3f619804a92fdb4057192dc43dd748ea778a	exit 0; exact bytes
+deflate64-distance-65536	Error -3 while decompressing data: invalid distance code	0 Everything is Ok	65539	0	65551	00ffff0000df3f619804a92fdb4057192dc43dd748ea778a	exit 0; exact bytes
+deflate-reject-distance-code-31	Error -3 while decompressing data: invalid distance code	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	65539	0	65551	00ffff0000df3f619804a92fdb4057192dc43dd748ea778a	n/a
+deflate64-dynamic-distance-65536	Error -3 while decompressing data: too many length or distance symbols	0 Everything is Ok	65539	0	65561	00ffff0000df3f619804a92fdb4057192dc43dd748ea778a	exit 0; exact bytes
+deflate64-length-3	trailing 2	0 Everything is Ok	4	259	6	8b1a05000000	exit 0; exact bytes
+deflate-length-285-is-not-deflate64	trailing 2	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: There are some data after the end of the payload data : #0	4	259	6	8b1a05000000	n/a
+deflate64-length-65538	Error -3 while decompressing data: invalid distance code	0 Everything is Ok	65539	0	6	8b1afdff0700	exit 0; exact bytes
+deflate-length-258	exact	0 Everything is Ok	259	259	4	8b1a0500	n/a
+deflate64-reject-ordinary-length-285	exact	2 Sub items Errors: 1; Sub items Errors: 1; ERROR: Data Error : payload.bin	259	259	4	8b1a0500	exit 2; mismatch or error

@@ -48,6 +48,8 @@ public sealed class OpmlSaveOptions {
 public sealed class OpmlValidationOptions {
     /// <summary>Maximum detailed diagnostics retained for each diagnostic code before one summary is emitted. Defaults to 100.</summary>
     public int MaxDetailedDiagnosticsPerCode { get; set; } = 100;
+    /// <summary>Checks that standard web addresses are absolute HTTP(S) URLs and outline flags are true or false. Defaults to false.</summary>
+    public bool ValidateWebAddressesAndFlags { get; set; }
 
     internal void Validate() {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxDetailedDiagnosticsPerCode, 1);
@@ -58,7 +60,7 @@ public sealed class OpmlValidationOptions {
 public sealed class OpmlConversionOptions {
     /// <summary>Maximum shared-model structure depth produced or accepted by conversion. Defaults to 128 and cannot exceed 256.</summary>
     public int MaxStructureDepth { get; set; } = 128;
-    /// <summary>Maximum shared-model structure nodes produced or accepted by conversion. Defaults to 100,000.</summary>
+    /// <summary>Maximum outline nodes produced or accepted by conversion, including outlines from flat blocks and links. Defaults to 100,000.</summary>
     public int MaxStructureNodes { get; set; } = 100_000;
     /// <summary>Maximum detailed diagnostics retained for each diagnostic code before one summary is emitted. Defaults to 100.</summary>
     public int MaxDetailedDiagnosticsPerCode { get; set; } = 100;

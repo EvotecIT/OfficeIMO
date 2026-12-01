@@ -106,6 +106,7 @@ internal static partial class PdfSyntax {
                 parseTimer,
                 limits,
                 out Dictionary<int, PdfDictionary> preparsedDictionaries,
+                out (int Start, int End)[] dictionaryBounds,
                 cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -184,7 +185,12 @@ internal static partial class PdfSyntax {
             // Extract dictionary (balanced << >>) within object bounds
             int dictStart = firstBodyCharacter;
             if (dictStart >= 0) {
-                int dictEnd = FindDictEnd(text, dictStart, end, cancellationToken);
+                (int scannedStart, int scannedEnd) = dictionaryBounds[i];
+                // Reuse the discovery scan when its whole dictionary fits in the resolved object.
+                // An incomplete or repaired object still needs the boundary-bounded scan.
+                int dictEnd = scannedStart == dictStart && scannedEnd > dictStart && scannedEnd <= end
+                    ? scannedEnd
+                    : FindDictEnd(text, dictStart, end, cancellationToken);
                 if (dictEnd > dictStart) {
                     int dictionaryCharacters = dictEnd - (dictStart + 2);
                     if (dictionaryCharacters > limits.MaxObjectCharacters) {

@@ -24,7 +24,10 @@ internal sealed partial class ProjectScheduler {
         if (_document.AllTasks.Any(task => task.IsRecurring == true))
             _diagnostics.Add(new ProjectDiagnostic("PROJECT_EXPANDED_RECURRENCE", ProjectDiagnosticSeverity.Warning,
                 "Calculation schedules the stored recurring occurrences independently. It does not infer or regenerate a recurrence rule from the series marker.", "/Project"));
-        if (_document.NativeSource is ProjectNativeSource native) {
+        if (IsWeeklyNativePreview) {
+            _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_LAG_PREVIEW_COSTS", ProjectDiagnosticSeverity.Warning,
+                "The lag preview calculates dates, float, and assignment work. Native rates and costs remain in the source.", "/Project"));
+        } else if (_document.NativeSource is ProjectNativeSource native) {
             if (_options.CalculateAssignments)
                 Error("PROJECT_NATIVE_ASSIGNMENT_PROFILE", "Independent assignment calculation requires typed timephased and rate inputs; opaque native assignment profiles cannot be calculated.");
             if (_options.RequireQualifiedNativeInput)
