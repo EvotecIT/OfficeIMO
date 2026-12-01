@@ -398,7 +398,6 @@ public sealed partial class PdfLogicalPage {
         PdfStructuredPage structured,
         IReadOnlyList<PdfUnderstandingLine> sourceLines,
         CancellationToken cancellationToken) {
-        structured.Lines.Clear();
         structured.LinesDetailed.Clear();
         var spans = new List<PdfTextSpan>();
         var seenSpans = new HashSet<PdfTextSpan>();
@@ -414,8 +413,6 @@ public sealed partial class PdfLogicalPage {
                     if (seenSpans.Add(sourceRuns[runIndex])) spans.Add(sourceRuns[runIndex]);
                 }
             }
-            string text = sourceLine.Text.Trim();
-            if (text.Length > 0) structured.Lines.Add(text);
             structured.LinesDetailed.Add(new PdfStructuredLine {
                 Y = sourceLine.BaselineY,
                 XStart = sourceLine.XStart,

@@ -185,18 +185,31 @@ internal static partial class PdfAdvancedUnderstandingStages {
         (Math.Cos(radians) * WordAnchorX(word)) + (Math.Sin(radians) * word.BaselineY);
 
     private static double GetProjectedAlongStart(PdfUnderstandingWord word, double radians) {
-        if (TryGetProjectedAdvance(word, out _)) {
-            double startX = Math.Cos(radians) >= 0D ? word.XStart : word.XEnd;
-            return (Math.Cos(radians) * startX) + (Math.Sin(radians) * word.BaselineY);
-        }
+        if (TryGetProjectedAdvance(word, out _)) return GetMeasuredAlongStart(word, radians);
         double projectedHalfExtent = GetFallbackProjectedHalfExtent(word, radians);
         return ProjectAlong(word, radians) - projectedHalfExtent;
     }
 
     private static double GetProjectedAlongEnd(PdfUnderstandingWord word, double radians) {
-        if (TryGetProjectedAdvance(word, out double advance)) return GetProjectedAlongStart(word, radians) + advance;
+        if (TryGetProjectedAdvance(word, out double advance)) return GetMeasuredAlongStart(word, radians) + advance;
         double projectedHalfExtent = GetFallbackProjectedHalfExtent(word, radians);
         return ProjectAlong(word, radians) + projectedHalfExtent;
+    }
+
+    private static double GetMeasuredAlongStart(PdfUnderstandingWord word, double radians) {
+        double cosine = Math.Cos(radians);
+        double startX = cosine >= 0D ? word.XStart : word.XEnd;
+        return (cosine * startX) + (Math.Sin(radians) * word.BaselineY);
+    }
+
+    private static (double Start, double End) GetProjectedAlongBounds(PdfUnderstandingWord word, double radians) {
+        if (TryGetProjectedAdvance(word, out double advance)) {
+            double start = GetMeasuredAlongStart(word, radians);
+            return (start, start + advance);
+        }
+        double halfExtent = GetFallbackProjectedHalfExtent(word, radians);
+        double center = ProjectAlong(word, radians);
+        return (center - halfExtent, center + halfExtent);
     }
 
     private static bool TryGetProjectedAdvance(PdfUnderstandingWord word, out double advance) {
@@ -246,8 +259,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
         public IReadOnlyList<PdfUnderstandingWord> GroupWords(PdfUnderstandingPageContext context, IReadOnlyList<PdfTextSpan> runs) {
             var result = new List<PdfUnderstandingWord>();
             // Projection evidence depends only on the advance source and baseline angle, so words on the
-            // same kind of run share one immutable evidence item instead of formatting it per word.
-            PdfInferenceEvidence? projectionEvidence = null;
+            // same kind of run can share the immutable collection as well as the evidence it holds.
+            IReadOnlyList<PdfInferenceEvidence>? projectionEvidence = null;
             bool projectionEvidenceResolved = false;
             double projectionEvidenceRotation = 0D;
             for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
@@ -258,9 +271,17 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 double radians = run.RotationDegrees * Math.PI / 180D;
                 double alongX = Math.Cos(radians);
                 double alongY = Math.Sin(radians);
-                bool hasResolvedCharacterAdvances = PdfTextAdvanceProjection.TryGetResolvedBoundaries(run, out double[] characterBoundaries);
-                if (!hasResolvedCharacterAdvances) {
-                    characterBoundaries = BuildUniformScalarBoundaries(text, run.Advance, run.FontSize);
+                double[]? characterBoundaries = null;
+                double singleCharacterBoundary = 0D;
+                bool hasResolvedCharacterAdvances;
+                if (text.Length == 1) {
+                    hasResolvedCharacterAdvances = PdfTextAdvanceProjection.TryGetSingleCharacterBoundary(run, out singleCharacterBoundary);
+                    if (!hasResolvedCharacterAdvances)
+                        singleCharacterBoundary = 0D + GetUniformScalarAdvance(1, run.Advance, run.FontSize);
+                } else {
+                    hasResolvedCharacterAdvances = PdfTextAdvanceProjection.TryGetResolvedBoundaries(run, out characterBoundaries);
+                    if (!hasResolvedCharacterAdvances)
+                        characterBoundaries = BuildUniformScalarBoundaries(text, run.Advance, run.FontSize);
                 }
                 int cursor = 0;
                 while (cursor < text.Length) {
@@ -278,8 +299,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     if (result.Count >= context.MaxWordsPerPage) {
                         throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, context.MaxWordsPerPage, result.Count + 1L);
                     }
-                    double startDistance = characterBoundaries![start];
-                    double endDistance = characterBoundaries[cursor];
+                    double startDistance = characterBoundaries is null ? 0D : characterBoundaries[start];
+                    double endDistance = characterBoundaries is null ? singleCharacterBoundary : characterBoundaries[cursor];
                     double startX = run.X + alongX * startDistance;
                     double startY = run.Y + alongY * startDistance;
                     double endX = run.X + alongX * endDistance;
@@ -298,7 +319,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                         NormalizeAngle(run.RotationDegrees),
                         new[] { run },
                         confidence,
-                        new[] { GetProjectionEvidence(hasResolvedCharacterAdvances, run.RotationDegrees) },
+                        GetProjectionEvidence(hasResolvedCharacterAdvances, run.RotationDegrees),
                         Math.Max(0D, endDistance - startDistance),
                         visualBounds: run.HasActualText && run.TextRenderingMode == 3
                             ? GetSelectionBounds(context, startX, startY, endDistance - startDistance, run.FontSize, run.RotationDegrees)
@@ -308,19 +329,19 @@ internal static partial class PdfAdvancedUnderstandingStages {
             }
             return result.Count == 0 ? Array.Empty<PdfUnderstandingWord>() : result.AsReadOnly();
 
-            PdfInferenceEvidence GetProjectionEvidence(bool resolved, double rotationDegrees) {
+            IReadOnlyList<PdfInferenceEvidence> GetProjectionEvidence(bool resolved, double rotationDegrees) {
                 if (projectionEvidence is not null && projectionEvidenceResolved == resolved &&
                     BitConverter.DoubleToInt64Bits(projectionEvidenceRotation) == BitConverter.DoubleToInt64Bits(rotationDegrees)) {
                     return projectionEvidence;
                 }
                 projectionEvidenceResolved = resolved;
                 projectionEvidenceRotation = rotationDegrees;
-                return projectionEvidence = new PdfInferenceEvidence(
+                return projectionEvidence = PdfInference.SingleEvidence(new PdfInferenceEvidence(
                     resolved ? "word-character-advance-projection" : "word-baseline-projection",
                     resolved
                         ? "Word geometry was projected from decoded per-character advances along a " + rotationDegrees.ToString("0.###", CultureInfo.InvariantCulture) + " degree baseline."
                         : "Word geometry was projected uniformly along a " + rotationDegrees.ToString("0.###", CultureInfo.InvariantCulture) + " degree baseline because per-character advances were unavailable.",
-                    resolved ? 0.95D : (Math.Abs(rotationDegrees) <= 0.5D ? 0.8D : 0.6D));
+                    resolved ? 0.95D : (Math.Abs(rotationDegrees) <= 0.5D ? 0.8D : 0.6D)));
             }
         }
 
@@ -367,11 +388,14 @@ internal static partial class PdfAdvancedUnderstandingStages {
             return true;
         }
 
+        private static double GetUniformScalarAdvance(int scalarCount, double advance, double fontSize) =>
+            advance > 0D ? advance / scalarCount : fontSize * 0.55D;
+
         private static double[] BuildUniformScalarBoundaries(string text, double advance, double fontSize) {
             var boundaries = new double[text.Length + 1];
             int scalarCount = PdfUnicodeScalarAnalysis.CountScalars(text);
             if (scalarCount == 0) return boundaries;
-            double scalarAdvance = advance > 0D ? advance / scalarCount : fontSize * 0.55D;
+            double scalarAdvance = GetUniformScalarAdvance(scalarCount, advance, fontSize);
             double distance = 0D;
             for (int index = 0; index < text.Length;) {
                 boundaries[index] = distance;
