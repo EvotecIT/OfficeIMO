@@ -232,7 +232,7 @@ Accept wildcard characters: True
 ```
 
 ### -PowerShellPath
-Literal path to the PowerShell executable for a separate process. Implies -Isolation Process. The default uses the installed executable for this host when available.
+Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.
 
 ```yaml
 Type: String

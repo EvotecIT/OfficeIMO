@@ -143,8 +143,8 @@
         "ExcelPivotTable"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelPivotTableCommand.cs",
-      "sourceLine": 42,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelPivotTableCommand.cs#L42"
+      "sourceLine": 41,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelPivotTableCommand.cs#L41"
     },
     {
       "name": "Add-OfficeExcelReportCallout",
@@ -286,8 +286,8 @@
         "ExcelSparkline"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSparklineCommand.cs",
-      "sourceLine": 33,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSparklineCommand.cs#L33"
+      "sourceLine": 32,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/AddOfficeExcelSparklineCommand.cs#L32"
     },
     {
       "name": "Add-OfficeExcelSubtotal",
@@ -938,8 +938,8 @@
         "PowerPointList"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/AddOfficePowerPointListCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/AddOfficePowerPointListCommand.cs#L15"
+      "sourceLine": 16,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/AddOfficePowerPointListCommand.cs#L16"
     },
     {
       "name": "Add-OfficePowerPointListItem",
@@ -1266,8 +1266,8 @@
         "WordChart"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordChartCommand.cs",
-      "sourceLine": 46,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordChartCommand.cs#L46"
+      "sourceLine": 45,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordChartCommand.cs#L45"
     },
     {
       "name": "Add-OfficeWordCheckBox",
@@ -1453,8 +1453,8 @@
         "WordPageNumber"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordPageNumberCommand.cs",
-      "sourceLine": 18,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordPageNumberCommand.cs#L18"
+      "sourceLine": 17,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordPageNumberCommand.cs#L17"
     },
     {
       "name": "Add-OfficeWordParagraph",
@@ -1519,8 +1519,8 @@
         "WordTable"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordTableCommand.cs",
-      "sourceLine": 31,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordTableCommand.cs#L31"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordTableCommand.cs#L30"
     },
     {
       "name": "Add-OfficeWordTableCell",
@@ -1572,8 +1572,8 @@
         "WordTabStop"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordTabStopCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordTabStopCommand.cs#L19"
+      "sourceLine": 18,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/AddOfficeWordTabStopCommand.cs#L18"
     },
     {
       "name": "Add-OfficeWordText",
@@ -1924,6 +1924,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/EditOfficeExcelRowCommand.cs#L49"
     },
     {
+      "name": "Expand-OfficeArchive",
+      "kind": "Cmdlet",
+      "synopsis": "Extracts verified archive members to a new directory.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs",
+      "sourceLine": 15,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ExpandOfficeArchiveCommand.cs#L15"
+    },
+    {
       "name": "Export-OfficeCsv",
       "kind": "Cmdlet",
       "synopsis": "Exports objects or a CSV document to a CSV file.",
@@ -2102,6 +2111,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Access/GetOfficeAccessTableCommand.cs",
       "sourceLine": 15,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/GetOfficeAccessTableCommand.cs#L15"
+    },
+    {
+      "name": "Get-OfficeArchive",
+      "kind": "Cmdlet",
+      "synopsis": "Lists authored archive members or verifies their complete payloads.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs",
+      "sourceLine": 17,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/GetOfficeArchiveCommand.cs#L17"
     },
     {
       "name": "Get-OfficeConfluenceAttachment",
@@ -2891,8 +2909,8 @@
       "synopsis": "Runs selected PowerShell notebook cells in one persistent session and records their outputs.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/InvokeOfficeNotebookCommand.cs",
-      "sourceLine": 35,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/InvokeOfficeNotebookCommand.cs#L35"
+      "sourceLine": 41,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/InvokeOfficeNotebookCommand.cs#L41"
     },
     {
       "name": "Invoke-OfficeProjectSchedule",
@@ -4645,8 +4663,8 @@
       "synopsis": "Updates cell text or a saved code-cell execution count without running code.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs",
-      "sourceLine": 12,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs#L12"
+      "sourceLine": 13,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Notebook/SetOfficeNotebookCellCommand.cs#L13"
     },
     {
       "name": "Set-OfficeOpenDocumentCell",
@@ -4925,8 +4943,8 @@
         "WordPageSetup"
       ],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordPageSetupCommand.cs",
-      "sourceLine": 21,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordPageSetupCommand.cs#L21"
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordPageSetupCommand.cs#L20"
     },
     {
       "name": "Set-OfficeWordParagraph",

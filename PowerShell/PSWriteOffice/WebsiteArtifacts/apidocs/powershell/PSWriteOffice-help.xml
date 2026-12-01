@@ -20332,7 +20332,7 @@
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Kind</maml:name>
           <maml:description>
-            <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw.</maml:para>
+            <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw. The command rejects the Unknown enum value.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">NotebookCellKind</command:parameterValue>
           <command:parameterValueGroup>
@@ -20401,7 +20401,7 @@
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Kind</maml:name>
         <maml:description>
-          <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw.</maml:para>
+          <maml:para>Kind of cell to append. Choose Markdown, Code, or Raw. The command rejects the Unknown enum value.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">NotebookCellKind</command:parameterValue>
         <command:parameterValueGroup>
@@ -75979,6 +75979,152 @@ the returned worksheet's Document with Close-OfficeExcel when finished.</maml:pa
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Expand-OfficeArchive</command:name>
+      <command:verb>Expand</command:verb>
+      <command:noun>OfficeArchive</command:noun>
+      <maml:description>
+        <maml:para>Extracts verified archive members to a new directory.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The archive engine verifies the selected content before publishing the directory. Use WhatIf to preview
+the requested publication. Select members by their portable relative names. The result's Files collection lists the files that were published.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Expand-OfficeArchive</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AdditionalVolume</maml:name>
+          <maml:description>
+            <maml:para>Additional RAR5 volume paths in archive order.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Destination</maml:name>
+          <maml:description>
+            <maml:para>New output directory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Entry</maml:name>
+          <maml:description>
+            <maml:para>One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped. Omit to extract all supported members.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the archive or the first volume of a RAR5 set.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AdditionalVolume</maml:name>
+        <maml:description>
+          <maml:para>Additional RAR5 volume paths in archive order.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Destination</maml:name>
+        <maml:description>
+          <maml:para>New output directory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Entry</maml:name>
+        <maml:description>
+          <maml:para>One or more normalized portable file paths. Matching is exact and case-sensitive. Names with no match are skipped. Omit to extract all supported members.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path to the archive or the first volume of a RAR5 set.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Archives.ArchiveExtractionResult</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Extract two named ZIP members to a new folder.</maml:title>
+        <dev:code>Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'one.txt','notes/two.txt'</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Export-OfficeCsv</command:name>
       <command:verb>Export</command:verb>
       <command:noun>OfficeCsv</command:noun>
@@ -90472,6 +90618,183 @@ and Set-OfficeYamlNode instead.</maml:para>
       <command:example>
         <maml:title>Lists native table definitions and schema without executing their content.</maml:title>
         <dev:code>$database | Get-OfficeAccessTable | Select-Object Name, RowCount, Columns</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Get-OfficeArchive</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeArchive</command:noun>
+      <maml:description>
+        <maml:para>Lists authored archive members or verifies their complete payloads.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Inventory preserves source order and does not extract files. With Verify, the result records the actual integrity
+checks and any unsupported or unreadable members. Supply additional RAR5 volumes in their original order.</maml:para>
+      <maml:para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Get-OfficeArchive</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AdditionalVolume</maml:name>
+          <maml:description>
+            <maml:para>Additional RAR5 volume paths in archive order.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite inspection limits and optional ZIP password.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveInspectionOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveInspectionOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Ordinal</maml:name>
+          <maml:description>
+            <maml:para>Distinct source ordinals from zero through the inventory count minus one, in requested order. Requires -Verify. Omit to verify every member. A repeated or out-of-range ordinal rejects the entire selection.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Verify</maml:name>
+          <maml:description>
+            <maml:para>Read and verify member payloads. Use -Ordinal to limit the selection.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AdditionalVolume</maml:name>
+        <maml:description>
+          <maml:para>Additional RAR5 volume paths in archive order.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path to the archive or the first volume of a RAR5 set. Binds from the pipeline by property name, including FullName and PSPath.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite inspection limits and optional ZIP password.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveInspectionOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveInspectionOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Ordinal</maml:name>
+        <maml:description>
+          <maml:para>Distinct source ordinals from zero through the inventory count minus one, in requested order. Requires -Verify. Omit to verify every member. A repeated or out-of-range ordinal rejects the entire selection.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Verify</maml:name>
+        <maml:description>
+          <maml:para>Read and verify member payloads. Use -Ordinal to limit the selection.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Archives.ArchiveInspectionEntry</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Archives.ArchiveMemberVerification</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Inspect a ZIP and verify one source ordinal.</maml:title>
+        <dev:code>Get-OfficeArchive -LiteralPath ./documents.zip
+            Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -121726,7 +122049,7 @@ non-terminating error with the engine's code, line and column, and the next file
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Run notebooks whose code you trust. The child PowerShell process runs under your account. The returned report contains the updated live notebook. Close the notebook when you finish using it.</maml:para>
+      <maml:para>Run notebooks whose code you trust. Cells run under your account in a new runspace of the current PowerShell process, so they share its environment variables, process current directory and loaded assemblies but not its variables or functions. Use -Isolation Process or -PowerShellPath to run them in a separate PowerShell process instead. The returned report contains the updated live notebook. Close the notebook when you finish using it.</maml:para>
       <maml:para>Use -WhatIf to preview execution and any requested save. Use -Confirm to ask before running the notebook.</maml:para>
     </maml:description>
     <command:syntax>
@@ -121781,6 +122104,22 @@ non-terminating error with the engine's code, line and column, and the next file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Isolation</maml:name>
+          <maml:description>
+            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Process</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Runspace</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PowerShellNotebookIsolation</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
             <maml:para>Refuse to replace an existing output file.</maml:para>
@@ -121819,7 +122158,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PowerShellPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to a PowerShell executable. The default uses the installed executable for this host when available.</maml:para>
+            <maml:para>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -121855,7 +122194,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>WorkingDirectory</maml:name>
           <maml:description>
-            <maml:para>Initial working directory. The default uses the notebook's directory when available.</maml:para>
+            <maml:para>Initial working directory. The default uses the notebook's directory when available. With -Isolation Runspace it sets only the PowerShell location; .NET calls with relative paths still resolve from the process current directory, so use absolute paths or -Isolation Process for those.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -121915,6 +122254,22 @@ non-terminating error with the engine's code, line and column, and the next file
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Isolation</maml:name>
+          <maml:description>
+            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Process</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Runspace</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PowerShellNotebookIsolation</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="FullName,PSPath">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
@@ -121954,7 +122309,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PowerShellPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to a PowerShell executable. The default uses the installed executable for this host when available.</maml:para>
+            <maml:para>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -121990,7 +122345,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>WorkingDirectory</maml:name>
           <maml:description>
-            <maml:para>Initial working directory. The default uses the notebook's directory when available.</maml:para>
+            <maml:para>Initial working directory. The default uses the notebook's directory when available. With -Isolation Runspace it sets only the PowerShell location; .NET calls with relative paths still resolve from the process current directory, so use absolute paths or -Isolation Process for those.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -122063,6 +122418,22 @@ non-terminating error with the engine's code, line and column, and the next file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Isolation</maml:name>
+          <maml:description>
+            <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Process</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Runspace</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PowerShellNotebookIsolation</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
             <maml:para>Refuse to replace an existing output file.</maml:para>
@@ -122089,7 +122460,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PowerShellPath</maml:name>
           <maml:description>
-            <maml:para>Literal path to a PowerShell executable. The default uses the installed executable for this host when available.</maml:para>
+            <maml:para>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -122125,7 +122496,7 @@ non-terminating error with the engine's code, line and column, and the next file
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>WorkingDirectory</maml:name>
           <maml:description>
-            <maml:para>Initial working directory. The default uses the notebook's directory when available.</maml:para>
+            <maml:para>Initial working directory. The default uses the notebook's directory when available. With -Isolation Runspace it sets only the PowerShell location; .NET calls with relative paths still resolve from the process current directory, so use absolute paths or -Isolation Process for those.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -122197,6 +122568,22 @@ non-terminating error with the engine's code, line and column, and the next file
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Isolation</maml:name>
+        <maml:description>
+          <maml:para>Where cells run. Runspace, the default, uses a new runspace in this PowerShell process. Process starts a separate PowerShell, which a timeout or Ctrl+C ends with any programs it started. Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Process</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Runspace</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>PowerShellNotebookIsolation</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="FullName,PSPath">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
@@ -122248,7 +122635,7 @@ non-terminating error with the engine's code, line and column, and the next file
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PowerShellPath</maml:name>
         <maml:description>
-          <maml:para>Literal path to a PowerShell executable. The default uses the installed executable for this host when available.</maml:para>
+          <maml:para>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -122284,7 +122671,7 @@ non-terminating error with the engine's code, line and column, and the next file
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>WorkingDirectory</maml:name>
         <maml:description>
-          <maml:para>Initial working directory. The default uses the notebook's directory when available.</maml:para>
+          <maml:para>Initial working directory. The default uses the notebook's directory when available. With -Isolation Runspace it sets only the PowerShell location; .NET calls with relative paths still resolve from the process current directory, so use absolute paths or -Isolation Process for those.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -122352,6 +122739,16 @@ if ($null -ne $report) {
       <command:example>
         <maml:title>Run two selected cells in a live notebook.</maml:title>
         <dev:code>$notebook | Invoke-OfficeNotebook -CellIndex 0, 2 -TimeoutSeconds 15</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Run the cells in Windows PowerShell as a separate process.</maml:title>
+        <dev:code>$report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -PowerShellPath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+if ($null -ne $report) {
+    $report.Notebook | Close-OfficeNotebook
+}</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -193157,7 +193554,7 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Updates cell text or a saved code-cell execution count without running code.</maml:para>
+      <maml:para>Supply -Source, -ExecutionCount, or both. Use -ExecutionCount $null to clear the saved count.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
