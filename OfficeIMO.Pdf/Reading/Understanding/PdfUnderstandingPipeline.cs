@@ -291,38 +291,42 @@ internal sealed partial class PdfUnderstandingPipeline {
     }
 
     private PdfUnderstandingPageResult RunPage(PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>
-        RunDecodedPage(context, DecodePage(context, cancellationToken), cancellationToken);
+        RunPageCore(context, PageReadPhase.Full, cancellationToken)!;
 
-    private IReadOnlyList<PdfTextSpan> DecodePage(PdfUnderstandingPageContext context, CancellationToken cancellationToken) {
-        IReadOnlyList<PdfTextSpan> runs = NotNull(_glyphDecoding.Decode(context), nameof(IPdfGlyphDecodingStage));
-        cancellationToken.ThrowIfCancellationRequested();
-        EnsureCount((long)runs.Count + (context.InspectionTextRecovery?.OmittedRunCount ?? 0), _limits.MaxRunsPerPage);
-        EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage);
-        runs = TextLayoutEngine.FilterIgnoredPageBands(
-            runs,
-            context.Page,
-            _layout,
-            context.ConsumeWork,
-            context.ThrowIfCancellationRequested);
-        EnsureCount(runs.Count, _limits.MaxRunsPerPage);
-        EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage);
-        runs = FilterUndecodableRuns(context, runs);
-        if (!_restrictLogicalProjectionToReadingOrder &&
-            ReferenceEquals(_semanticClassification, PdfAdvancedUnderstandingStages.SemanticClassification) &&
-            ReferenceEquals(_imageRegionDetection, PdfAdvancedUnderstandingStages.ImageRegionDetection)) {
-            PdfUnderstandingReadingFrame? frame = PdfUnderstandingReadingFrame.TryCreate(context, runs);
-            if (frame is not null) {
-                runs = frame.ProjectRuns(runs);
-                context.SetReadingFrame(frame);
+    private enum PageReadPhase { Full, Decode, Layout }
+
+    private PdfUnderstandingPageResult? RunPageCore(PdfUnderstandingPageContext context,
+        PageReadPhase phase, CancellationToken cancellationToken) {
+        IReadOnlyList<PdfTextSpan> runs;
+        if (phase == PageReadPhase.Layout) {
+            runs = context.DecodedRuns;
+        } else {
+            runs = NotNull(_glyphDecoding.Decode(context), nameof(IPdfGlyphDecodingStage));
+            cancellationToken.ThrowIfCancellationRequested();
+            EnsureCount((long)runs.Count + (context.InspectionTextRecovery?.OmittedRunCount ?? 0), _limits.MaxRunsPerPage);
+            EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage);
+            runs = TextLayoutEngine.FilterIgnoredPageBands(
+                runs,
+                context.Page,
+                _layout,
+                context.ConsumeWork,
+                context.ThrowIfCancellationRequested);
+            EnsureCount(runs.Count, _limits.MaxRunsPerPage);
+            EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage);
+            runs = FilterUndecodableRuns(context, runs);
+            if (!_restrictLogicalProjectionToReadingOrder &&
+                ReferenceEquals(_semanticClassification, PdfAdvancedUnderstandingStages.SemanticClassification) &&
+                ReferenceEquals(_imageRegionDetection, PdfAdvancedUnderstandingStages.ImageRegionDetection)) {
+                PdfUnderstandingReadingFrame? frame = PdfUnderstandingReadingFrame.TryCreate(context, runs);
+                if (frame is not null) {
+                    runs = frame.ProjectRuns(runs);
+                    context.SetReadingFrame(frame);
+                }
             }
+            context.DecodedRuns = runs;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (phase == PageReadPhase.Decode) return null;
         }
-        context.DecodedRuns = runs;
-        cancellationToken.ThrowIfCancellationRequested();
-        return runs;
-    }
-
-    private PdfUnderstandingPageResult RunDecodedPage(PdfUnderstandingPageContext context,
-        IReadOnlyList<PdfTextSpan> runs, CancellationToken cancellationToken) {
         var trace = new List<PdfUnderstandingStageTrace>(8);
         trace.Add(new PdfUnderstandingStageTrace("glyph-decoding", _glyphDecoding.GetType(), 0, runs.Count));
         IReadOnlyList<PdfUnderstandingWord> words = NotNull(_wordGrouping.GroupWords(context, runs), nameof(IPdfWordGroupingStage));

@@ -62,19 +62,20 @@ internal sealed partial class PdfUnderstandingPipeline {
                 using (page.ReuseDecodedContent()) {
                     context = CreateContext(page, pageNumber, cancellationToken);
                     context.SkipPaintedBorders = true;
-                    runs = DecodePage(context, cancellationToken);
+                    _ = RunPageCore(context, PageReadPhase.Decode, cancellationToken);
+                    runs = context.DecodedRuns;
                     if (context.ReadingFrame is not null || !CanPrepareLayout(runs)) {
                         FinishPendingLayout();
-                        pages.Add(RunDecodedPage(context, runs, cancellationToken));
+                        pages.Add(RunPageCore(context, PageReadPhase.Layout, cancellationToken)!);
                         continue;
                     }
                 }
                 // Release the decoded-content scope before leaving layout on a worker.
                 FinishPendingLayout();
-                if (PendingPageLayout.TryQueue(() => RunDecodedPage(context, runs, cancellationToken)) is { } queued) {
+                if (PendingPageLayout.TryQueue(() => RunPageCore(context, PageReadPhase.Layout, cancellationToken)!) is { } queued) {
                     pendingLayout = queued;
                 } else {
-                    pages.Add(RunDecodedPage(context, runs, cancellationToken));
+                    pages.Add(RunPageCore(context, PageReadPhase.Layout, cancellationToken)!);
                 }
             } catch {
                 // An earlier page may have failed before this page failed during decoding.
