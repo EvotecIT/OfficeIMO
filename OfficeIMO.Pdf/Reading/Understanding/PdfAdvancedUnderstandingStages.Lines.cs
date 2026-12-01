@@ -3,10 +3,8 @@ using System.Globalization;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfAdvancedUnderstandingStages {
-    private sealed class AdvancedLineGroupingStage : IPdfLineGroupingStage {
+    private sealed partial class AdvancedLineGroupingStage : IPdfLineGroupingStage {
         public IReadOnlyList<PdfUnderstandingLine> GroupLines(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingWord> words) {
-            var groups = new List<BaselineGroup>();
-            var spatialIndex = new BaselineIndex();
             var angledWords = new (double Angle, PdfUnderstandingWord Word)[words.Count];
             for (int index = 0; index < angledWords.Length; index++) angledWords[index] = (NormalizeAngle(words[index].RotationDegrees), words[index]);
             (double Angle, PdfUnderstandingWord Word)[] sortedWords = CopyAndSort(
@@ -18,27 +16,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     int baseline = right.Word.BaselineY.CompareTo(left.Word.BaselineY);
                     return baseline != 0 ? baseline : left.Word.XStart.CompareTo(right.Word.XStart);
                 });
-            foreach ((double angle, PdfUnderstandingWord word) in sortedWords) {
-                context.ConsumeWork();
-                double radians = angle * Math.PI / 180D;
-                bool selectionAnchor = IsSelectionAnchor(word);
-                double normal = GetGroupingNormal(word, radians);
-                double tolerance = Math.Max(0.75D, Math.Min(context.LayoutOptions.LineMergeMax.ToPoints(), word.FontSize * context.LayoutOptions.LineMergeToleranceEm));
-                if (selectionAnchor) tolerance = Math.Max(tolerance,
-                    Math.Min(context.LayoutOptions.LineMergeMax.ToPoints() * 2D, word.FontSize * 0.2D));
-                BaselineGroup? group = FindIndexedGroup(context, spatialIndex, angle, normal, tolerance, selectionAnchor);
-                (int Angle, int Normal) previousKey = default;
-                if (group is null) {
-                    group = new BaselineGroup(angle, normal);
-                    groups.Add(group);
-                    AddToIndex(spatialIndex, group);
-                } else {
-                    previousKey = IndexKey(group.Angle, group.Normal);
-                }
-                group.Words.Add(word);
-                group.Normal = ((group.Normal * (group.Words.Count - 1)) + normal) / group.Words.Count;
-                if (group.Words.Count > 1) MoveInIndex(spatialIndex, group, previousKey);
-            }
+            List<BaselineGroup> groups = TryGroupIsolatedHorizontalBaselines(context, sortedWords)
+                ?? GroupIndexedBaselines(context, sortedWords);
 
             var gutterAnchors = CollectGutterAnchors(context, groups);
             var lines = new List<PdfUnderstandingLine>(groups.Count);
@@ -57,8 +36,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 var runs = new List<List<PdfUnderstandingWord>> { new List<PdfUnderstandingWord>() };
                 double previousAlongEnd = double.NegativeInfinity;
                 for (int i = 0; i < ordered.Length; i++) {
-                    double alongStart = GetProjectedAlongStart(ordered[i], radians);
-                    double alongEnd = GetProjectedAlongEnd(ordered[i], radians);
+                    (double alongStart, double alongEnd) = GetProjectedAlongBounds(ordered[i], radians);
                     double splitGap = Math.Max(context.LayoutOptions.MinGutterWidth.ToPoints(), ordered[i].FontSize * (Math.Abs(group.Angle) > 2D ? 6D : 5D));
                     double gap = alongStart - previousAlongEnd;
                     bool repeatedGutter = gap >= GetOrdinaryGutterWidth(context, ordered[i]) &&
@@ -113,6 +91,35 @@ internal static partial class PdfAdvancedUnderstandingStages {
             return sortedLines.Length == 0 ? Array.Empty<PdfUnderstandingLine>() : Array.AsReadOnly(sortedLines);
         }
 
+        private static List<BaselineGroup> GroupIndexedBaselines(
+            PdfUnderstandingPageContext context,
+            (double Angle, PdfUnderstandingWord Word)[] sortedWords) {
+            var groups = new List<BaselineGroup>();
+            var spatialIndex = new BaselineIndex();
+            foreach ((double angle, PdfUnderstandingWord word) in sortedWords) {
+                context.ConsumeWork();
+                double radians = angle * Math.PI / 180D;
+                bool selectionAnchor = IsSelectionAnchor(word);
+                double normal = GetGroupingNormal(word, radians, selectionAnchor);
+                double tolerance = Math.Max(0.75D, Math.Min(context.LayoutOptions.LineMergeMax.ToPoints(), word.FontSize * context.LayoutOptions.LineMergeToleranceEm));
+                if (selectionAnchor) tolerance = Math.Max(tolerance,
+                    Math.Min(context.LayoutOptions.LineMergeMax.ToPoints() * 2D, word.FontSize * 0.2D));
+                BaselineGroup? group = FindIndexedGroup(context, spatialIndex, angle, normal, tolerance, selectionAnchor);
+                (int Angle, int Normal) previousKey = default;
+                if (group is null) {
+                    group = new BaselineGroup(angle, normal);
+                    groups.Add(group);
+                    AddToIndex(spatialIndex, group);
+                } else {
+                    previousKey = IndexKey(group.Angle, group.Normal);
+                }
+                group.Words.Add(word);
+                group.Normal = ((group.Normal * (group.Words.Count - 1)) + normal) / group.Words.Count;
+                if (group.Words.Count > 1) MoveInIndex(spatialIndex, group, previousKey);
+            }
+            return groups;
+        }
+
         private static PdfUnderstandingWord[] OrderLogicalWords(PdfUnderstandingPageContext context,
             List<PdfUnderstandingWord> visualWords, PdfReadingDirection direction) {
             if (context.LayoutOptions.ReadingDirection == PdfReadingDirection.LeftToRight) return visualWords.ToArray();
@@ -134,12 +141,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
             return ordered;
         }
 
-        private static double GetGroupingNormal(PdfUnderstandingWord word, double radians) {
+        private static double GetGroupingNormal(PdfUnderstandingWord word, double radians, bool selectionAnchor) {
             double normal = (-Math.Sin(radians) * WordAnchorX(word)) + (Math.Cos(radians) * word.BaselineY);
             // Invisible ActualText anchors describe selection boxes, whose lower edges depend on
             // the recognized glyphs. Their centers are a better line-alignment signal. Keep the
             // original baseline and bounds on the word so extraction never changes selection geometry.
-            if (IsSelectionAnchor(word))
+            if (selectionAnchor)
                 normal += word.FontSize * 0.5D;
             return normal;
         }
@@ -161,7 +168,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 double previousEnd = double.NegativeInfinity;
                 for (int index = 0; index < ordered.Length; index++) {
                     context.ConsumeWork();
-                    double start = GetProjectedAlongStart(ordered[index], radians);
+                    (double start, double end) = GetProjectedAlongBounds(ordered[index], radians);
                     double gap = start - previousEnd;
                     if (index > 0 && TryGutterKey(group, start, out var key)) {
                         if (gap >= GetOrdinaryGutterWidth(context, ordered[index])) Observe(anchors.Standard, group, key);
@@ -171,7 +178,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                             Observe(anchors.Prose, group, key);
                         }
                     }
-                    previousEnd = Math.Max(previousEnd, GetProjectedAlongEnd(ordered[index], radians));
+                    previousEnd = Math.Max(previousEnd, end);
                 }
             }
             return anchors;
@@ -283,6 +290,14 @@ internal static partial class PdfAdvancedUnderstandingStages {
             return ordered;
         }
 
+        private const double BaselineNormalBucketHeight = 0.75D;
+        private const int BaselineSearchAngleRadius = 2;
+
+        private static int GetNormalBucketRadius(double tolerance) =>
+            (int)Math.Ceiling(tolerance / BaselineNormalBucketHeight) + 1;
+
+        private static double GetNormalBucket(double normal) => Math.Floor(normal / BaselineNormalBucketHeight);
+
         // Baseline groups bucketed by angle (two-degree buckets) and normal (0.75 pt buckets).
         // Each angle bucket remembers the range of normal buckets it has ever held, so lookups
         // skip angles with no groups and normals outside that range.
@@ -300,9 +315,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
             double normal,
             double tolerance, bool selectionAnchor) {
             (int angleBucket, int normalBucket) = IndexKey(angle, normal);
-            int normalRadius = (int)Math.Ceiling(tolerance / 0.75D) + 1;
+            int normalRadius = GetNormalBucketRadius(tolerance);
             int first = normalBucket - normalRadius, last = normalBucket + normalRadius;
-            for (int angleOffset = -2; angleOffset <= 2; angleOffset++) {
+            for (int angleOffset = -BaselineSearchAngleRadius; angleOffset <= BaselineSearchAngleRadius; angleOffset++) {
                 int candidateAngle = (angleBucket + angleOffset + 180) % 180;
                 // Every probed bucket costs one work unit, including the ones skipped here as empty.
                 int low = index.Occupied[candidateAngle] ? Math.Max(first, index.MinNormal[candidateAngle]) : last + 1;
@@ -360,7 +375,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         private static (int Angle, int Normal) IndexKey(double angle, double normal) {
             int angleBucket = ((int)Math.Floor((NormalizeAngle(angle) + 180D) / 2D)) % 180;
             if (angleBucket < 0) angleBucket += 180;
-            return (angleBucket, (int)Math.Floor(normal / 0.75D));
+            return (angleBucket, (int)GetNormalBucket(normal));
         }
     }
 

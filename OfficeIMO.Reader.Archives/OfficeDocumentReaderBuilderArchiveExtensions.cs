@@ -13,7 +13,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
 
     /// <summary>
     /// Adds archive ingestion to an isolated reader builder: ZIP, 7z, RAR5, Microsoft Cabinet, ar, cpio, TAR plain or compressed with gzip,
-    /// Zstandard, xz, lzip or LZ4, single compressed files and, when <see cref="ReaderArchiveOptions.ReadInstallerPackages"/> is
+    /// Zstandard, xz, lzip, LZ4 or bzip2, single compressed files and, when <see cref="ReaderArchiveOptions.ReadInstallerPackages"/> is
     /// set, Windows Installer packages. Nested archives of these kinds are read through the same limits.
     /// </summary>
     public static OfficeDocumentReaderBuilder AddArchiveHandler(
@@ -82,7 +82,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
     }
 
     private static string[] Extensions(ReaderArchiveOptions? options) {
-        var extensions = new List<string> { ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4", ".a", ".ar", ".deb", ".cpio" };
+        var extensions = new List<string> { ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4", ".bz2", ".tbz", ".tbz2", ".a", ".ar", ".deb", ".cpio" };
         if (options?.ReadInstallerPackages == true) extensions.Add(".msi");
         return extensions.ToArray();
     }

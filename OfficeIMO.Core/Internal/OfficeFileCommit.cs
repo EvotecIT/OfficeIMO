@@ -336,13 +336,16 @@ namespace OfficeIMO.Core.Internal {
                 if (destinationMatchesExpected(backupPath) &&
                     (installedFileMatchesExpected == null || installedFileMatchesExpected(fullTargetPath))) {
                     beforeCommitFinalized?.Invoke(fullTargetPath);
+                    // The callback may have committed a companion file. Cleanup failures after it
+                    // returns cannot roll back the file that the companion now describes.
+                    targetContainsTemporary = false;
+                    preserveBackupPath = true;
                     try {
                         if (File.Exists(backupPath)) File.Delete(backupPath);
+                        preserveBackupPath = false;
                     } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
-                        preserveBackupPath = true;
                         backupCleanupFailed?.Invoke(backupPath, exception);
                     }
-                    targetContainsTemporary = false;
                     return true;
                 }
 
