@@ -94,6 +94,7 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<PageBreakHandlePosition> CapturePageBreakHandlePositions() {
             if (_pageBreakHandles == null) return Array.Empty<PageBreakHandlePosition>();
             OfficeXmlNode worksheet = ViewWorksheetRoot;
+            BindMaterializedPageBreakHandles(worksheet);
             var positions = new List<PageBreakHandlePosition>();
             for (int index = _pageBreakHandles.Count - 1; index >= 0; index--) {
                 var (row, reference) = _pageBreakHandles[index];
