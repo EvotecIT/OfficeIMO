@@ -25,7 +25,7 @@ namespace OfficeIMO.PowerPoint {
         internal string PartName => _part.Name;
 
         /// <summary>The master's or layout's part as it is held now.</summary>
-        internal PowerPointPartRef PartRef => _part.Current;
+        internal PowerPointPartRef PartRef => _part;
 
         /// <summary>The part's root element (<c>p:sldMaster</c> or <c>p:sldLayout</c>).</summary>
         internal OfficeXmlNode Root => PartRef.Root;
@@ -34,7 +34,17 @@ namespace OfficeIMO.PowerPoint {
         internal OfficeXmlNode EditableRoot {
             get {
                 OfficeXmlNode root = Root;
-                return root.IsNone ? Document.EnsureSdkSurfaceRoot(this) : root;
+                if (root.Exists) return root;
+                if (Document.EditablePackage is not { } package)
+                    throw new InvalidOperationException("The presentation cannot be edited.");
+                if (!package.TryGetBinaryLength(PartName, out long length) || length != 0)
+                    throw new InvalidDataException("The slide master or layout has no root element.");
+                string localName = this is PowerPointSlideLayout ? "sldLayout" : "sldMaster";
+                OfficeXmlTree empty = OfficeXmlTree.Create(package.Namespaces, P, localName);
+                byte[] markup = empty.WriteElement(empty.Root);
+                package.ReplacePart(PartName, markup, markup.Length);
+                MarkEdited();
+                return Root;
             }
         }
 
@@ -76,48 +86,20 @@ namespace OfficeIMO.PowerPoint {
                 ThrowIfRemoved();
                 OfficeXmlNode tree = ShapeTree;
                 var shapes = new List<PowerPointShape>();
-                if (tree.Tree == null) {
-                    return Document.CreateSdkSurfaceShapes(this);
-                }
                 foreach (OfficeXmlNode element in tree.Children()) {
-                    if (CreatePackageShape(_part, element) is { } shape) shapes.Add(shape);
+                    if (PowerPointSlide.WrapPartShape(element, _part) is { } shape) shapes.Add(shape);
                 }
-
                 return shapes;
-            }
-        }
-
-        // A shape wrapper for an element of the part's package tree, as the SDK model lists a master's or layout's shapes:
-        // diagrams and embedded objects only belong to slides.
-        internal static PowerPointShape? CreatePackageShape(PowerPointPartRef part, OfficeXmlNode element) {
-            if (element.NamespaceId != P) return null;
-            OfficeXmlTree tree = element.Tree!;
-            int node = element.Node;
-            switch (element.LocalName) {
-                case "sp":
-                    return element.Child(P, "txBody").IsNone ? new PowerPointAutoShape(part, tree, node) : new PowerPointTextBox(part, tree, node);
-                case "cxnSp":
-                    return new PowerPointConnectionShape(part, tree, node);
-                case "pic":
-                    return new PowerPointImage(part, tree, node);
-                case "grpSp":
-                    return new PowerPointGroupShape(part, tree, node);
-                case "graphicFrame":
-                    OfficeXmlNode data = element.Child(D, "graphic").Child(D, "graphicData");
-                    if (data.Child(D, "tbl").Exists) return new PowerPointTable(part, tree, node);
-                    return data.Child(OfficeXmlNamespaces.Chart, "chart").Exists ? new PowerPointChart(part, tree, node) : null;
-                default:
-                    return null;
             }
         }
 
         /// <summary>The wrapper for a shape element of this surface.</summary>
         internal PowerPointShape WrapShape(OfficeXmlNode element) =>
-            element.Tree != null ? CreatePackageShape(_part, element)! : Document.CreateSdkSurfaceShape(this, element);
+            PowerPointSlide.WrapPartShape(element, _part)
+            ?? throw new InvalidOperationException("The added element is not a shape.");
 
         /// <summary>A text box wrapper for a placeholder shape, with or without a text body, of this surface.</summary>
-        internal PowerPointTextBox WrapTextBox(OfficeXmlNode element) =>
-            element.Tree != null ? new PowerPointTextBox(_part, element.Tree, element.Node) : Document.CreateSdkSurfaceTextBox(this, element);
+        internal PowerPointTextBox WrapTextBox(OfficeXmlNode element) => new PowerPointTextBox(_part, element);
 
         /// <summary>Placeholders defined on this master or layout.</summary>
         public IReadOnlyList<PowerPointTextBox> Placeholders =>
@@ -156,7 +138,7 @@ namespace OfficeIMO.PowerPoint {
             body.Append(body.CreateElement(D, "bodyPr"));
             body.Append(body.CreateElement(D, "lstStyle"));
             body.Append(CreatePlaceholderParagraph(body, placeholderType));
-            shape = tree.Append(shape);
+            shape = tree.InsertBefore(shape, PowerPointSlide.FindTerminalExtension(tree, P));
             MarkEdited();
             return (PowerPointTextBox)WrapShape(shape);
         }
@@ -171,7 +153,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode properties = shape.Append(shape.CreateElement(P, "spPr"));
             properties.Append(CreateTransform(properties, left, top, width, height));
             properties.Append(CreatePresetGeometry(properties, preset));
-            shape = tree.Append(shape);
+            shape = tree.InsertBefore(shape, PowerPointSlide.FindTerminalExtension(tree, P));
             MarkEdited();
             return (PowerPointAutoShape)WrapShape(shape);
         }
@@ -193,7 +175,7 @@ namespace OfficeIMO.PowerPoint {
             body.Append(body.CreateElement(D, "lstStyle"));
             OfficeXmlNode paragraph = body.Append(body.CreateElement(D, "p"));
             PowerPointTextContent.InsertInlineContent(paragraph, text, default, default);
-            shape = tree.Append(shape);
+            shape = tree.InsertBefore(shape, PowerPointSlide.FindTerminalExtension(tree, P));
             MarkEdited();
             return (PowerPointTextBox)WrapShape(shape);
         }
@@ -226,7 +208,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode properties = picture.Append(picture.CreateElement(P, "spPr"));
             properties.Append(CreateTransform(properties, left, top, width, height));
             properties.Append(CreatePresetGeometry(properties, "rect"));
-            picture = tree.Append(picture);
+            picture = tree.InsertBefore(picture, PowerPointSlide.FindTerminalExtension(tree, P));
             MarkEdited();
             var result = (PowerPointImage)WrapShape(picture);
             if (pixelWidth > 0 && pixelHeight > 0) result.ContainInFrame(pixelWidth, pixelHeight);
@@ -355,11 +337,11 @@ namespace OfficeIMO.PowerPoint {
             byte[] data = buffer.ToArray();
             if (!PowerPointImageSize.TryRead(data, out pixelWidth, out pixelHeight)) pixelWidth = pixelHeight = 0;
             PowerPointPartRef part = PartRef;
-            if (!part.IsSdk && Document.TryAddPackageImagePart(part.Name, data, PowerPointImageContentTypes.For(format),
-                    PowerPointPartFactory.GetImageExtension(format), out string relationshipId, out _, out _)) {
+            if (Document.TryAddPackageImagePart(part.Name, data, PowerPointImageContentTypes.For(format),
+                    PowerPointImageContentTypes.GetExtension(format), out string relationshipId, out _, out _)) {
                 return relationshipId;
             }
-            return Document.AddSdkSurfaceImage(this, data, format);
+            throw new InvalidOperationException("The owning part is not attached to an editable presentation.");
         }
 
         private void DeleteImageIfUnused(string? relationshipId) {
@@ -387,7 +369,7 @@ namespace OfficeIMO.PowerPoint {
         private uint NextShapeId() {
             uint max = 1U;
             bool any = false;
-            foreach (OfficeXmlNode drawing in ShapeTree.Descendants(P, "cNvPr")) {
+            foreach (OfficeXmlNode drawing in ShapeTree.ContentDescendants(P, "cNvPr")) {
                 uint id = drawing.UInt32Attribute("id") ?? 0U;
                 max = any ? Math.Max(max, id) : id;
                 any = true;
@@ -397,7 +379,7 @@ namespace OfficeIMO.PowerPoint {
 
         private string UniqueName(string baseName) {
             var names = new HashSet<string>(StringComparer.Ordinal);
-            foreach (OfficeXmlNode drawing in ShapeTree.Descendants(P, "cNvPr")) names.Add(drawing.Attribute("name") ?? string.Empty);
+            foreach (OfficeXmlNode drawing in ShapeTree.ContentDescendants(P, "cNvPr")) names.Add(drawing.Attribute("name") ?? string.Empty);
             int index = 1;
             string name;
             do {
@@ -408,7 +390,7 @@ namespace OfficeIMO.PowerPoint {
 
         private uint NextPlaceholderIndex() {
             uint max = 0U;
-            foreach (OfficeXmlNode placeholder in ShapeTree.Descendants(P, "ph")) max = Math.Max(max, placeholder.UInt32Attribute("idx") ?? 0U);
+            foreach (OfficeXmlNode placeholder in ShapeTree.ContentDescendants(P, "ph")) max = Math.Max(max, placeholder.UInt32Attribute("idx") ?? 0U);
             return max + 1U;
         }
 

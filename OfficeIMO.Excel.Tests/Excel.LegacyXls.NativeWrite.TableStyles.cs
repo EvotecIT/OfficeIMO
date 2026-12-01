@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Default table style names");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    WorkbookStylesPart stylesPart = document.WorkbookPartRoot.WorkbookStylesPart
+                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
                         ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
                     Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                     TableStyles tableStyles = stylesheet.TableStyles ??= new TableStyles();
@@ -63,10 +63,11 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_ReportsInvalidTableStyleCountsDuringPreflight(string count) {
             using var document = ExcelDocument.Create();
             document.AddSheet("Data").Cell(1, 1).SetValue("Default table styles");
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
-            (styles.TableStyles ??= new TableStyles()).SetAttribute(new OpenXmlAttribute("count", string.Empty, count));
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            styles.TableStyles!.SetAttribute(new OpenXmlAttribute("count", string.Empty, count));
 
-            NotSupportedException error = Assert.Throws<NotSupportedException>(() => LegacyXlsWriter.WriteWorkbook(document));
+            NotSupportedException error = Assert.Throws<NotSupportedException>(() =>
+                LegacyXlsWriter.WriteWorkbook(document));
             Assert.Contains("custom table style counts", error.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -80,7 +81,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("TableStyles");
                     sheet.Cell(1, 1).SetValue("Custom workbook table style");
 
-                    WorkbookStylesPart stylesPart = document.WorkbookPartRoot.WorkbookStylesPart
+                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
                         ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
                     Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                     stylesheet.DifferentialFormats = new DifferentialFormats(

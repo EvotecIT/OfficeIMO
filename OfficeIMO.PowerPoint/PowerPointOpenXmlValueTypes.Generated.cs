@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace OfficeIMO.PowerPoint;
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.GroupingValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointChartGrouping {
     /// <summary>Represents the Open XML value <c>percentStacked</c>.</summary>
     PercentStacked,
@@ -14,7 +14,7 @@ public enum PowerPointChartGrouping {
     Stacked,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.LineEndLengthValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointLineEndLength {
     /// <summary>Represents the Open XML value <c>sm</c>.</summary>
     Small,
@@ -24,7 +24,7 @@ public enum PowerPointLineEndLength {
     Large,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.LineEndWidthValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointLineEndWidth {
     /// <summary>Represents the Open XML value <c>sm</c>.</summary>
     Small,
@@ -34,7 +34,7 @@ public enum PowerPointLineEndWidth {
     Large,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.PresetLineDashValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointLineDashStyle {
     /// <summary>Represents the Open XML value <c>solid</c>.</summary>
     Solid,
@@ -60,7 +60,7 @@ public enum PowerPointLineDashStyle {
     SystemDashDotDot,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.RectangleAlignmentValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointRectangleAlignment {
     /// <summary>Represents the Open XML value <c>tl</c>.</summary>
     TopLeft,
@@ -82,7 +82,7 @@ public enum PowerPointRectangleAlignment {
     BottomRight,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.TextAlignmentTypeValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointTextAlignment {
     /// <summary>Represents the Open XML value <c>l</c>.</summary>
     Left,
@@ -100,7 +100,7 @@ public enum PowerPointTextAlignment {
     ThaiDistributed,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.TextAnchoringTypeValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointTextVerticalAlignment {
     /// <summary>Represents the Open XML value <c>t</c>.</summary>
     Top,
@@ -110,7 +110,7 @@ public enum PowerPointTextVerticalAlignment {
     Bottom,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.TextAutoNumberSchemeValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointNumberingScheme {
     /// <summary>Represents the Open XML value <c>alphaLcParenBoth</c>.</summary>
     AlphaLowerCharacterParenBoth,
@@ -196,7 +196,7 @@ public enum PowerPointNumberingScheme {
     HindiAlpha1Period,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.TextUnderlineValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointUnderlineStyle {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -236,7 +236,7 @@ public enum PowerPointUnderlineStyle {
     WavyDouble,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.TextVerticalValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointTextDirection {
     /// <summary>Represents the Open XML value <c>horz</c>.</summary>
     Horizontal,
@@ -254,7 +254,7 @@ public enum PowerPointTextDirection {
     WordArtLeftToRight,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Presentation.CommandValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointAnimationCommand {
     /// <summary>Represents the Open XML value <c>evt</c>.</summary>
     Event,
@@ -264,7 +264,7 @@ public enum PowerPointAnimationCommand {
     Verb,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Presentation.DirectionValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointPlaceholderDirection {
     /// <summary>Represents the Open XML value <c>horz</c>.</summary>
     Horizontal,
@@ -272,7 +272,7 @@ public enum PowerPointPlaceholderDirection {
     Vertical,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Presentation.OleObjectFollowColorSchemeValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointOleFollowColorScheme {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -282,7 +282,7 @@ public enum PowerPointOleFollowColorScheme {
     TextAndBackground,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Presentation.PlaceholderSizeValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointPlaceholderSize {
     /// <summary>Represents the Open XML value <c>full</c>.</summary>
     Full,
@@ -292,7 +292,7 @@ public enum PowerPointPlaceholderSize {
     Quarter,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Presentation.PlaceholderValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointPlaceholderType {
     /// <summary>Represents the Open XML value <c>title</c>.</summary>
     Title,
@@ -328,7 +328,7 @@ public enum PowerPointPlaceholderType {
     Picture,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Presentation.SlideSizeValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointSlideSizeType {
     /// <summary>Represents the Open XML value <c>screen4x3</c>.</summary>
     Screen4x3,
@@ -371,18 +371,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "stacked",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.GroupingValues ToOpenXml(this PowerPointChartGrouping value) =>
-        new(GetToken(value, PowerPointChartGroupingTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.GroupingValues? ToOpenXml(this PowerPointChartGrouping? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointChartGrouping ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.GroupingValues value) =>
-        (PowerPointChartGrouping)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointChartGroupingTokens, nameof(PowerPointChartGrouping));
-
-    internal static PowerPointChartGrouping? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.GroupingValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointChartGrouping value) {
         int index = Array.IndexOf(PowerPointChartGroupingTokens, token);
         value = index < 0 ? default : (PowerPointChartGrouping)index;
@@ -397,18 +385,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "lg",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.LineEndLengthValues ToOpenXml(this PowerPointLineEndLength value) =>
-        new(GetToken(value, PowerPointLineEndLengthTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.LineEndLengthValues? ToOpenXml(this PowerPointLineEndLength? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointLineEndLength ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.LineEndLengthValues value) =>
-        (PowerPointLineEndLength)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointLineEndLengthTokens, nameof(PowerPointLineEndLength));
-
-    internal static PowerPointLineEndLength? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.LineEndLengthValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointLineEndLength value) {
         int index = Array.IndexOf(PowerPointLineEndLengthTokens, token);
         value = index < 0 ? default : (PowerPointLineEndLength)index;
@@ -422,18 +398,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "med",
         "lg",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.LineEndWidthValues ToOpenXml(this PowerPointLineEndWidth value) =>
-        new(GetToken(value, PowerPointLineEndWidthTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.LineEndWidthValues? ToOpenXml(this PowerPointLineEndWidth? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointLineEndWidth ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.LineEndWidthValues value) =>
-        (PowerPointLineEndWidth)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointLineEndWidthTokens, nameof(PowerPointLineEndWidth));
-
-    internal static PowerPointLineEndWidth? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.LineEndWidthValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out PowerPointLineEndWidth value) {
         int index = Array.IndexOf(PowerPointLineEndWidthTokens, token);
@@ -457,18 +421,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "sysDashDotDot",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.PresetLineDashValues ToOpenXml(this PowerPointLineDashStyle value) =>
-        new(GetToken(value, PowerPointLineDashStyleTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.PresetLineDashValues? ToOpenXml(this PowerPointLineDashStyle? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointLineDashStyle ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.PresetLineDashValues value) =>
-        (PowerPointLineDashStyle)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointLineDashStyleTokens, nameof(PowerPointLineDashStyle));
-
-    internal static PowerPointLineDashStyle? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.PresetLineDashValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointLineDashStyle value) {
         int index = Array.IndexOf(PowerPointLineDashStyleTokens, token);
         value = index < 0 ? default : (PowerPointLineDashStyle)index;
@@ -489,18 +441,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "br",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.RectangleAlignmentValues ToOpenXml(this PowerPointRectangleAlignment value) =>
-        new(GetToken(value, PowerPointRectangleAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.RectangleAlignmentValues? ToOpenXml(this PowerPointRectangleAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointRectangleAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.RectangleAlignmentValues value) =>
-        (PowerPointRectangleAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointRectangleAlignmentTokens, nameof(PowerPointRectangleAlignment));
-
-    internal static PowerPointRectangleAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.RectangleAlignmentValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointRectangleAlignment value) {
         int index = Array.IndexOf(PowerPointRectangleAlignmentTokens, token);
         value = index < 0 ? default : (PowerPointRectangleAlignment)index;
@@ -519,18 +459,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "thaiDist",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.TextAlignmentTypeValues ToOpenXml(this PowerPointTextAlignment value) =>
-        new(GetToken(value, PowerPointTextAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.TextAlignmentTypeValues? ToOpenXml(this PowerPointTextAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointTextAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextAlignmentTypeValues value) =>
-        (PowerPointTextAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointTextAlignmentTokens, nameof(PowerPointTextAlignment));
-
-    internal static PowerPointTextAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextAlignmentTypeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointTextAlignment value) {
         int index = Array.IndexOf(PowerPointTextAlignmentTokens, token);
         value = index < 0 ? default : (PowerPointTextAlignment)index;
@@ -544,18 +472,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "ctr",
         "b",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.TextAnchoringTypeValues ToOpenXml(this PowerPointTextVerticalAlignment value) =>
-        new(GetToken(value, PowerPointTextVerticalAlignmentTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.TextAnchoringTypeValues? ToOpenXml(this PowerPointTextVerticalAlignment? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointTextVerticalAlignment ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextAnchoringTypeValues value) =>
-        (PowerPointTextVerticalAlignment)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointTextVerticalAlignmentTokens, nameof(PowerPointTextVerticalAlignment));
-
-    internal static PowerPointTextVerticalAlignment? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextAnchoringTypeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out PowerPointTextVerticalAlignment value) {
         int index = Array.IndexOf(PowerPointTextVerticalAlignmentTokens, token);
@@ -609,18 +525,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "hindiAlpha1Period",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.TextAutoNumberSchemeValues ToOpenXml(this PowerPointNumberingScheme value) =>
-        new(GetToken(value, PowerPointNumberingSchemeTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.TextAutoNumberSchemeValues? ToOpenXml(this PowerPointNumberingScheme? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointNumberingScheme ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextAutoNumberSchemeValues value) =>
-        (PowerPointNumberingScheme)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointNumberingSchemeTokens, nameof(PowerPointNumberingScheme));
-
-    internal static PowerPointNumberingScheme? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextAutoNumberSchemeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointNumberingScheme value) {
         int index = Array.IndexOf(PowerPointNumberingSchemeTokens, token);
         value = index < 0 ? default : (PowerPointNumberingScheme)index;
@@ -650,18 +554,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "wavyDbl",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.TextUnderlineValues ToOpenXml(this PowerPointUnderlineStyle value) =>
-        new(GetToken(value, PowerPointUnderlineStyleTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.TextUnderlineValues? ToOpenXml(this PowerPointUnderlineStyle? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointUnderlineStyle ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextUnderlineValues value) =>
-        (PowerPointUnderlineStyle)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointUnderlineStyleTokens, nameof(PowerPointUnderlineStyle));
-
-    internal static PowerPointUnderlineStyle? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextUnderlineValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointUnderlineStyle value) {
         int index = Array.IndexOf(PowerPointUnderlineStyleTokens, token);
         value = index < 0 ? default : (PowerPointUnderlineStyle)index;
@@ -680,18 +572,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "wordArtVertRtl",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.TextVerticalValues ToOpenXml(this PowerPointTextDirection value) =>
-        new(GetToken(value, PowerPointTextDirectionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.TextVerticalValues? ToOpenXml(this PowerPointTextDirection? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointTextDirection ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextVerticalValues value) =>
-        (PowerPointTextDirection)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointTextDirectionTokens, nameof(PowerPointTextDirection));
-
-    internal static PowerPointTextDirection? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.TextVerticalValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointTextDirection value) {
         int index = Array.IndexOf(PowerPointTextDirectionTokens, token);
         value = index < 0 ? default : (PowerPointTextDirection)index;
@@ -706,18 +586,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "verb",
     };
 
-    internal static DocumentFormat.OpenXml.Presentation.CommandValues ToOpenXml(this PowerPointAnimationCommand value) =>
-        new(GetToken(value, PowerPointAnimationCommandTokens));
-
-    internal static DocumentFormat.OpenXml.Presentation.CommandValues? ToOpenXml(this PowerPointAnimationCommand? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointAnimationCommand ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.CommandValues value) =>
-        (PowerPointAnimationCommand)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointAnimationCommandTokens, nameof(PowerPointAnimationCommand));
-
-    internal static PowerPointAnimationCommand? ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.CommandValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointAnimationCommand value) {
         int index = Array.IndexOf(PowerPointAnimationCommandTokens, token);
         value = index < 0 ? default : (PowerPointAnimationCommand)index;
@@ -730,18 +598,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "horz",
         "vert",
     };
-
-    internal static DocumentFormat.OpenXml.Presentation.DirectionValues ToOpenXml(this PowerPointPlaceholderDirection value) =>
-        new(GetToken(value, PowerPointPlaceholderDirectionTokens));
-
-    internal static DocumentFormat.OpenXml.Presentation.DirectionValues? ToOpenXml(this PowerPointPlaceholderDirection? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointPlaceholderDirection ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.DirectionValues value) =>
-        (PowerPointPlaceholderDirection)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointPlaceholderDirectionTokens, nameof(PowerPointPlaceholderDirection));
-
-    internal static PowerPointPlaceholderDirection? ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.DirectionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out PowerPointPlaceholderDirection value) {
         int index = Array.IndexOf(PowerPointPlaceholderDirectionTokens, token);
@@ -757,18 +613,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "textAndBackground",
     };
 
-    internal static DocumentFormat.OpenXml.Presentation.OleObjectFollowColorSchemeValues ToOpenXml(this PowerPointOleFollowColorScheme value) =>
-        new(GetToken(value, PowerPointOleFollowColorSchemeTokens));
-
-    internal static DocumentFormat.OpenXml.Presentation.OleObjectFollowColorSchemeValues? ToOpenXml(this PowerPointOleFollowColorScheme? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointOleFollowColorScheme ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.OleObjectFollowColorSchemeValues value) =>
-        (PowerPointOleFollowColorScheme)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointOleFollowColorSchemeTokens, nameof(PowerPointOleFollowColorScheme));
-
-    internal static PowerPointOleFollowColorScheme? ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.OleObjectFollowColorSchemeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointOleFollowColorScheme value) {
         int index = Array.IndexOf(PowerPointOleFollowColorSchemeTokens, token);
         value = index < 0 ? default : (PowerPointOleFollowColorScheme)index;
@@ -782,18 +626,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "half",
         "quarter",
     };
-
-    internal static DocumentFormat.OpenXml.Presentation.PlaceholderSizeValues ToOpenXml(this PowerPointPlaceholderSize value) =>
-        new(GetToken(value, PowerPointPlaceholderSizeTokens));
-
-    internal static DocumentFormat.OpenXml.Presentation.PlaceholderSizeValues? ToOpenXml(this PowerPointPlaceholderSize? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointPlaceholderSize ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.PlaceholderSizeValues value) =>
-        (PowerPointPlaceholderSize)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointPlaceholderSizeTokens, nameof(PowerPointPlaceholderSize));
-
-    internal static PowerPointPlaceholderSize? ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.PlaceholderSizeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out PowerPointPlaceholderSize value) {
         int index = Array.IndexOf(PowerPointPlaceholderSizeTokens, token);
@@ -822,18 +654,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "pic",
     };
 
-    internal static DocumentFormat.OpenXml.Presentation.PlaceholderValues ToOpenXml(this PowerPointPlaceholderType value) =>
-        new(GetToken(value, PowerPointPlaceholderTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Presentation.PlaceholderValues? ToOpenXml(this PowerPointPlaceholderType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointPlaceholderType ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.PlaceholderValues value) =>
-        (PowerPointPlaceholderType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointPlaceholderTypeTokens, nameof(PowerPointPlaceholderType));
-
-    internal static PowerPointPlaceholderType? ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.PlaceholderValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointPlaceholderType value) {
         int index = Array.IndexOf(PowerPointPlaceholderTypeTokens, token);
         value = index < 0 ? default : (PowerPointPlaceholderType)index;
@@ -861,18 +681,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "screen16x10",
     };
 
-    internal static DocumentFormat.OpenXml.Presentation.SlideSizeValues ToOpenXml(this PowerPointSlideSizeType value) =>
-        new(GetToken(value, PowerPointSlideSizeTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Presentation.SlideSizeValues? ToOpenXml(this PowerPointSlideSizeType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static PowerPointSlideSizeType ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.SlideSizeValues value) =>
-        (PowerPointSlideSizeType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, PowerPointSlideSizeTypeTokens, nameof(PowerPointSlideSizeType));
-
-    internal static PowerPointSlideSizeType? ToOfficeEnum(this DocumentFormat.OpenXml.Presentation.SlideSizeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out PowerPointSlideSizeType value) {
         int index = Array.IndexOf(PowerPointSlideSizeTypeTokens, token);
         value = index < 0 ? default : (PowerPointSlideSizeType)index;
@@ -893,18 +701,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "trillions",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues ToOpenXml(this OfficeChartDisplayUnit value) =>
-        new(GetToken(value, OfficeChartDisplayUnitTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues? ToOpenXml(this OfficeChartDisplayUnit? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartDisplayUnit ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues value) =>
-        (OfficeChartDisplayUnit)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartDisplayUnitTokens, nameof(OfficeChartDisplayUnit));
-
-    internal static OfficeChartDisplayUnit? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartDisplayUnit value) {
         int index = Array.IndexOf(OfficeChartDisplayUnitTokens, token);
         value = index < 0 ? default : (OfficeChartDisplayUnit)index;
@@ -917,18 +713,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "between",
         "midCat",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues ToOpenXml(this OfficeChartAxisCrossBetween value) =>
-        new(GetToken(value, OfficeChartAxisCrossBetweenTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues? ToOpenXml(this OfficeChartAxisCrossBetween? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartAxisCrossBetween ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues value) =>
-        (OfficeChartAxisCrossBetween)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartAxisCrossBetweenTokens, nameof(OfficeChartAxisCrossBetween));
-
-    internal static OfficeChartAxisCrossBetween? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartAxisCrossBetween value) {
         int index = Array.IndexOf(OfficeChartAxisCrossBetweenTokens, token);
@@ -943,18 +727,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "max",
         "min",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.CrossesValues ToOpenXml(this OfficeChartAxisCrossingPosition value) =>
-        new(GetToken(value, OfficeChartAxisCrossingPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.CrossesValues? ToOpenXml(this OfficeChartAxisCrossingPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartAxisCrossingPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.CrossesValues value) =>
-        (OfficeChartAxisCrossingPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartAxisCrossingPositionTokens, nameof(OfficeChartAxisCrossingPosition));
-
-    internal static OfficeChartAxisCrossingPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.CrossesValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartAxisCrossingPosition value) {
         int index = Array.IndexOf(OfficeChartAxisCrossingPositionTokens, token);
@@ -976,18 +748,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "t",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues ToOpenXml(this OfficeChartDataLabelPosition value) =>
-        new(GetToken(value, OfficeChartDataLabelPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues? ToOpenXml(this OfficeChartDataLabelPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartDataLabelPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues value) =>
-        (OfficeChartDataLabelPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartDataLabelPositionTokens, nameof(OfficeChartDataLabelPosition));
-
-    internal static OfficeChartDataLabelPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartDataLabelPosition value) {
         int index = Array.IndexOf(OfficeChartDataLabelPositionTokens, token);
         value = index < 0 ? default : (OfficeChartDataLabelPosition)index;
@@ -1003,18 +763,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "r",
         "t",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues ToOpenXml(this OfficeChartLegendPosition value) =>
-        new(GetToken(value, OfficeChartLegendPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues? ToOpenXml(this OfficeChartLegendPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartLegendPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues value) =>
-        (OfficeChartLegendPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartLegendPositionTokens, nameof(OfficeChartLegendPosition));
-
-    internal static OfficeChartLegendPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartLegendPosition value) {
         int index = Array.IndexOf(OfficeChartLegendPositionTokens, token);
@@ -1039,18 +787,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "x",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues ToOpenXml(this OfficeChartMarkerShape value) =>
-        new(GetToken(value, OfficeChartMarkerShapeTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues? ToOpenXml(this OfficeChartMarkerShape? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartMarkerShape ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues value) =>
-        (OfficeChartMarkerShape)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartMarkerShapeTokens, nameof(OfficeChartMarkerShape));
-
-    internal static OfficeChartMarkerShape? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartMarkerShape value) {
         int index = Array.IndexOf(OfficeChartMarkerShapeTokens, token);
         value = index < 0 ? default : (OfficeChartMarkerShape)index;
@@ -1065,18 +801,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "nextTo",
         "none",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues ToOpenXml(this OfficeChartAxisTickLabelPosition value) =>
-        new(GetToken(value, OfficeChartAxisTickLabelPositionTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues? ToOpenXml(this OfficeChartAxisTickLabelPosition? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartAxisTickLabelPosition ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues value) =>
-        (OfficeChartAxisTickLabelPosition)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartAxisTickLabelPositionTokens, nameof(OfficeChartAxisTickLabelPosition));
-
-    internal static OfficeChartAxisTickLabelPosition? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartAxisTickLabelPosition value) {
         int index = Array.IndexOf(OfficeChartAxisTickLabelPositionTokens, token);
@@ -1095,18 +819,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "power",
     };
 
-    internal static DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues ToOpenXml(this OfficeChartTrendlineType value) =>
-        new(GetToken(value, OfficeChartTrendlineTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues? ToOpenXml(this OfficeChartTrendlineType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeChartTrendlineType ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues value) =>
-        (OfficeChartTrendlineType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeChartTrendlineTypeTokens, nameof(OfficeChartTrendlineType));
-
-    internal static OfficeChartTrendlineType? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
-
     internal static bool TryParseOpenXmlValue(string token, out OfficeChartTrendlineType value) {
         int index = Array.IndexOf(OfficeChartTrendlineTypeTokens, token);
         value = index < 0 ? default : (OfficeChartTrendlineType)index;
@@ -1123,18 +835,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "oval",
         "arrow",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.LineEndValues ToOpenXml(this OfficeLineMarkerKind value) =>
-        new(GetToken(value, OfficeLineMarkerKindTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.LineEndValues? ToOpenXml(this OfficeLineMarkerKind? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficeLineMarkerKind ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.LineEndValues value) =>
-        (OfficeLineMarkerKind)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficeLineMarkerKindTokens, nameof(OfficeLineMarkerKind));
-
-    internal static OfficeLineMarkerKind? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.LineEndValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficeLineMarkerKind value) {
         int index = Array.IndexOf(OfficeLineMarkerKindTokens, token);
@@ -1333,18 +1033,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         "chartStar",
         "chartPlus",
     };
-
-    internal static DocumentFormat.OpenXml.Drawing.ShapeTypeValues ToOpenXml(this OfficePresetShapeType value) =>
-        new(GetToken(value, OfficePresetShapeTypeTokens));
-
-    internal static DocumentFormat.OpenXml.Drawing.ShapeTypeValues? ToOpenXml(this OfficePresetShapeType? value) =>
-        value.HasValue ? value.Value.ToOpenXml() : null;
-
-    internal static OfficePresetShapeType ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.ShapeTypeValues value) =>
-        (OfficePresetShapeType)FindToken(((DocumentFormat.OpenXml.IEnumValue)value).Value, OfficePresetShapeTypeTokens, nameof(OfficePresetShapeType));
-
-    internal static OfficePresetShapeType? ToOfficeEnum(this DocumentFormat.OpenXml.Drawing.ShapeTypeValues? value) =>
-        value.HasValue ? value.Value.ToOfficeEnum() : null;
 
     internal static bool TryParseOpenXmlValue(string token, out OfficePresetShapeType value) {
         int index = Array.IndexOf(OfficePresetShapeTypeTokens, token);

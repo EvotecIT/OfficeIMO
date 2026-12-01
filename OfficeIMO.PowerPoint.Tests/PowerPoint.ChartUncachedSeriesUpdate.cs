@@ -15,9 +15,11 @@ public sealed class PowerPointChartUncachedSeriesUpdateTests {
         double[]? x = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null;
         PowerPointChart chart = presentation.AddSlide().AddChart(kind,
             new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Original", new[] { 1d, 2d }, x) }));
-        SeriesText text = presentation.Slides[0].SlidePart.ChartParts.Single().ChartSpace!
+        var markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        SeriesText text = markup
             .Descendants<SeriesText>().Single();
         text.GetFirstChild<StringReference>()!.StringCache!.Remove();
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
 
         chart.UpdateData(new OfficeChartData(new[] { "A", "B" },

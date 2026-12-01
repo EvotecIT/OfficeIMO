@@ -20,13 +20,18 @@ $ErrorActionPreference = 'Stop'
 $inputFile = [IO.Path]::GetFullPath($InputPath)
 $outputDirectory = [IO.Path]::GetFullPath($OutputPath)
 if (Test-Path -LiteralPath $outputDirectory) { throw 'Choose a new output directory.' }
+if (Get-Process WINPROJ -ErrorAction SilentlyContinue) { throw 'Close Microsoft Project before running the native oracle.' }
+$inputHash = (Get-FileHash -LiteralPath $inputFile -Algorithm SHA256).Hash.ToLowerInvariant()
 [void][IO.Directory]::CreateDirectory($outputDirectory)
 $missing = [Type]::Missing
 $app = New-Object -ComObject MSProject.Application
+$ownsApplication = $false
 try {
+    if ([int]$app.Projects.Count -ne 0) { throw 'Project automation returned an instance with an open document.' }
+    $ownsApplication = $true
+    $app.AutomationSecurity = 3
     $app.Visible = $false
     $app.DisplayAlerts = [bool]$ApplicationAlerts
-    $app.AutomationSecurity = 3
     if (!$app.FileOpenEx($inputFile, $true, 0)) { throw 'Microsoft Project did not open the input.' }
     function Read-ProjectModel($project) {
     $tasks = @($project.Tasks | Where-Object { $null -ne $_ } | ForEach-Object {
@@ -36,11 +41,15 @@ try {
             outlineLevel = $task.OutlineLevel; summary = $task.Summary
             durationMinutes = $task.Duration; workMinutes = $task.Work; cost = $task.Cost
             actualDurationMinutes = $task.ActualDuration; remainingDurationMinutes = $task.RemainingDuration
-            critical = $task.Critical; totalSlackMinutes = $task.TotalSlack
+            critical = $task.Critical; totalSlackMinutes = $task.TotalSlack; freeSlackMinutes = $task.FreeSlack
+            actualWorkMinutes = $task.ActualWork; remainingWorkMinutes = $task.RemainingWork
             percentComplete = $task.PercentComplete; percentWorkComplete = $task.PercentWorkComplete
             constraintType = [int]$task.ConstraintType; taskType = [int]$task.Type; priority = $task.Priority
             wbs = [string]$task.WBS
             start = [string]$task.Start; finish = [string]$task.Finish
+            earlyStart = [string]$task.EarlyStart; earlyFinish = [string]$task.EarlyFinish
+            lateStart = [string]$task.LateStart; lateFinish = [string]$task.LateFinish
+            baselineStart = [string]$task.BaselineStart; baselineFinish = [string]$task.BaselineFinish; baselineWorkMinutes = $task.BaselineWork
             predecessors = [string]$task.Predecessors; notes = [string]$task.Notes
             text1 = [string]$task.Text1; baselineCost = $task.BaselineCost
             outlineCode1 = [string]$task.OutlineCode1
@@ -58,7 +67,14 @@ try {
         }) }
     })
     $assignments = @($project.Tasks | Where-Object { $null -ne $_ } | ForEach-Object { $_.Assignments } | Where-Object { $null -ne $_ } | ForEach-Object {
-        [ordered]@{ uid = $_.UniqueID; taskUid = $_.TaskUniqueID; resourceUid = $_.ResourceUniqueID; units = $_.Units; cost = $_.Cost; workMinutes = $_.Work }
+        [ordered]@{
+            uid = $_.UniqueID; taskUid = $_.TaskUniqueID; resourceUid = $_.ResourceUniqueID
+            units = $_.Units; cost = $_.Cost; workMinutes = $_.Work
+            start = [string]$_.Start; finish = [string]$_.Finish
+            actualWorkMinutes = $_.ActualWork; remainingWorkMinutes = $_.RemainingWork
+            baselineStart = [string]$_.BaselineStart; baselineFinish = [string]$_.BaselineFinish
+            baselineWorkMinutes = $_.BaselineWork; baselineCost = $_.BaselineCost
+        }
     })
         return [ordered]@{ tasks = $tasks; resources = $resources; calendars = $calendars; assignments = $assignments }
     }
@@ -66,23 +82,27 @@ try {
     $nativeRoundTripResult = $null
     if ($NativeRoundTrip) {
         $nativePath = Join-Path $outputDirectory 'application-save.mpp'
-        [void]$app.FileSaveAs($nativePath, 0)
-        [void]$app.FileCloseEx(0)
+        if (!$app.FileSaveAs($nativePath, 0, $missing, $missing, $missing, $missing, $missing, $missing, $missing, 'MSProject.mpp')) { throw 'Microsoft Project did not save its native round trip.' }
+        if (!$app.FileCloseEx(0)) { throw 'Microsoft Project did not close its native save.' }
+        $nativeHash = (Get-FileHash -LiteralPath $nativePath -Algorithm SHA256).Hash.ToLowerInvariant()
         if (!$app.FileOpenEx($nativePath, $true, 0)) { throw 'Microsoft Project did not reopen its native save.' }
         $reopened = Read-ProjectModel $app.ActiveProject
         $same = (ConvertTo-Json -InputObject $observed -Depth 8 -Compress) -ceq (ConvertTo-Json -InputObject $reopened -Depth 8 -Compress)
         $nativeRoundTripResult = [ordered]@{
-            sha256 = (Get-FileHash -LiteralPath $nativePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            sha256 = $nativeHash
             sameObservedSemantics = $same
             reopened = $reopened
         }
     }
     $reexport = Join-Path $outputDirectory 'reexport.xml'
-    [void]$app.FileSaveAs($reexport, 0, $missing, $missing, $missing, $missing, $missing, $missing, $missing, 'MSProject.xml')
+    if (!$app.FileSaveAs($reexport, 0, $missing, $missing, $missing, $missing, $missing, $missing, $missing, 'MSProject.xml')) {
+        throw 'Microsoft Project did not export the XML readback.'
+    }
     $result = [ordered]@{
         producer = 'Microsoft Project'; version = $app.Version; applicationAlertsEnabled = [bool]$ApplicationAlerts
+        edition = [int]$app.Edition; comBuild = [string]$app.Build
         build = (Get-Item (Join-Path $app.Path 'WINPROJ.EXE')).VersionInfo.FileVersion
-        inputSha256 = (Get-FileHash -LiteralPath $inputFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        inputSha256 = $inputHash
         tasks = $observed.tasks; resources = $observed.resources; calendars = $observed.calendars; assignments = $observed.assignments
         nativeRoundTrip = $nativeRoundTripResult
         reexportSha256 = (Get-FileHash -LiteralPath $reexport -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -105,9 +125,14 @@ try {
             }
         }
     }
-    $result | ConvertTo-Json -Depth 6
-    [void]$app.FileCloseEx(0)
 } finally {
-    [void]$app.Quit(0)
-    [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($app)
+    try {
+        if ($ownsApplication) { [void]$app.Quit(0) }
+    } finally {
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($app)
+    }
 }
+if ((Get-FileHash -LiteralPath $inputFile -Algorithm SHA256).Hash.ToLowerInvariant() -cne $inputHash) {
+    throw 'The input changed during read-only verification.'
+}
+$result | ConvertTo-Json -Depth 6

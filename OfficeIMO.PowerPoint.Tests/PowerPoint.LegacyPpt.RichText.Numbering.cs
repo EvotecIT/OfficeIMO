@@ -1,3 +1,7 @@
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -18,8 +22,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = presentation.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(320),global::OfficeIMO.OfficeLength.Points(180));
-                P.Shape shape = Assert.IsType<P.Shape>(textBox.Element);
-                shape.TextBody = new P.TextBody(new A.BodyProperties(),
+                PowerPointPackageFixture.SetTextBody(textBox, new P.TextBody(new A.BodyProperties(),
                     new A.ListStyle(),
                     CreateNumberedParagraph("Fourth", 0,
                         A.TextAutoNumberSchemeValues.ArabicPeriod, 4),
@@ -29,7 +32,7 @@ namespace OfficeIMO.Tests {
                             .AlphaLowerCharacterParenR, 3),
                     CreateNumberedParagraph("Roman", 0,
                         A.TextAutoNumberSchemeValues
-                            .RomanUpperCharacterPeriod, 9));
+                            .RomanUpperCharacterPeriod, 9)));
 
                 LegacyPptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
@@ -71,8 +74,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened = PowerPointDocument
                 .Load(stream);
-            A.Paragraph[] paragraphs = Assert.IsType<P.Shape>(Assert.Single(
-                    reopened.Slides[0].TextBoxes).Element).TextBody!
+            A.Paragraph[] paragraphs = PowerPointPackageFixture.ReadShapeMarkup(Assert.Single(reopened.Slides[0].TextBoxes)).TextBody!
                 .Elements<A.Paragraph>().ToArray();
             Assert.Equal(4, paragraphs.Length);
             Assert.Equal(A.TextAutoNumberSchemeValues.ArabicPeriod,
@@ -104,9 +106,8 @@ namespace OfficeIMO.Tests {
                         .AlphaLowerCharacterParenR, 1);
                 second.ParagraphProperties!
                     .GetFirstChild<A.AutoNumberedBullet>()!.StartAt = null;
-                Assert.IsType<P.Shape>(textBox.Element).TextBody =
-                    new P.TextBody(new A.BodyProperties(), new A.ListStyle(),
-                        first, second);
+                PowerPointPackageFixture.SetTextBody(textBox, new P.TextBody(new A.BodyProperties(), new A.ListStyle(),
+                        first, second));
 
                 bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -137,10 +138,9 @@ namespace OfficeIMO.Tests {
             byte[] bytes;
             using (PowerPointDocument presentation =
                        PowerPointDocument.Create()) {
-                SlideMasterPart masterPart = presentation.OpenXmlDocument
-                    .PresentationPart!.SlideMasterParts.Single();
-                P.BodyStyle bodyStyle = masterPart.SlideMaster!.TextStyles!
-                    .BodyStyle!;
+                presentation.AddSlide(PowerPointSlideLayoutType.Blank);
+                PowerPointPartRef masterPart = GetFixtureMaster(presentation);
+                P.BodyStyle bodyStyle = ReadBodyStyle(masterPart);
                 // Author the complete level set used by this numbering fixture.
                 bodyStyle.RemoveAllChildren();
                 bodyStyle.Append(
@@ -155,8 +155,8 @@ namespace OfficeIMO.Tests {
                                 .AlphaLowerCharacterParenR,
                             StartAt = 3
                         }));
-                presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
+                WriteBodyStyle(masterPart, bodyStyle);
                 LegacyPptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -180,9 +180,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(input);
-            A.TextParagraphPropertiesType[] levels = reopened.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single().SlideMaster!
-                .TextStyles!.BodyStyle!.ChildElements
+            A.TextParagraphPropertiesType[] levels = ReadBodyStyle(GetFixtureMaster(reopened)).ChildElements
                 .Cast<A.TextParagraphPropertiesType>().ToArray();
             Assert.Equal(7, levels[0]
                 .GetFirstChild<A.AutoNumberedBullet>()!.StartAt!.Value);
@@ -197,9 +195,9 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument source =
                        PowerPointDocument.Create()) {
-                P.BodyStyle bodyStyle = source.OpenXmlDocument
-                    .PresentationPart!.SlideMasterParts.Single().SlideMaster!
-                    .TextStyles!.BodyStyle!;
+                source.AddSlide(PowerPointSlideLayoutType.Blank);
+                PowerPointPartRef masterPart = GetFixtureMaster(source);
+                P.BodyStyle bodyStyle = ReadBodyStyle(masterPart);
                 // Author the complete level set used by this numbering fixture.
                 bodyStyle.RemoveAllChildren();
                 bodyStyle.Append(
@@ -213,7 +211,7 @@ namespace OfficeIMO.Tests {
                             Type = A.TextAutoNumberSchemeValues.ArabicPeriod,
                             StartAt = 3
                         }));
-                source.AddSlide(PowerPointSlideLayoutType.Blank);
+                WriteBodyStyle(masterPart, bodyStyle);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -224,10 +222,9 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                        PowerPointDocument.Load(input)) {
-                A.TextParagraphPropertiesType[] levels = imported
-                    .OpenXmlDocument.PresentationPart!.SlideMasterParts
-                    .Single().SlideMaster!.TextStyles!.BodyStyle!
-                    .ChildElements.Cast<A.TextParagraphPropertiesType>()
+                PowerPointPartRef masterPart = GetFixtureMaster(imported);
+                P.BodyStyle bodyStyle = ReadBodyStyle(masterPart);
+                A.TextParagraphPropertiesType[] levels = bodyStyle.ChildElements.Cast<A.TextParagraphPropertiesType>()
                     .ToArray();
                 A.AutoNumberedBullet first = levels[0]
                     .GetFirstChild<A.AutoNumberedBullet>()!;
@@ -236,6 +233,7 @@ namespace OfficeIMO.Tests {
                 first.StartAt = 5;
                 levels[1].RemoveAllChildren<A.AutoNumberedBullet>();
                 levels[1].Append(new A.NoBullet());
+                WriteBodyStyle(masterPart, bodyStyle);
 
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
@@ -268,22 +266,18 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
-                SlideMasterPart masterPart = source.OpenXmlDocument
-                    .PresentationPart!.SlideMasterParts.Single();
-                ImagePart imagePart = masterPart.AddImagePart(
-                    DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
-                using (var imageStream = new MemoryStream(sourceImage,
-                           writable: false)) {
-                    imagePart.FeedData(imageStream);
-                }
+                source.AddSlide(PowerPointSlideLayoutType.Blank);
+                PowerPointPartRef masterPart = GetFixtureMaster(source);
+                string imageId = PowerPointPackageFixture.AddFixtureImage(masterPart, sourceImage);
                 // This fixture supplies a single picture-bullet level.
-                masterPart.SlideMaster!.TextStyles!.BodyStyle!.RemoveAllChildren();
-                masterPart.SlideMaster.TextStyles.BodyStyle.Append(
+                P.BodyStyle bodyStyle = ReadBodyStyle(masterPart);
+                bodyStyle.RemoveAllChildren();
+                bodyStyle.Append(
                     new A.Level1ParagraphProperties(
                         new A.PictureBullet(new A.Blip {
-                            Embed = masterPart.GetIdOfPart(imagePart)
+                            Embed = imageId
                         })));
-                source.AddSlide(PowerPointSlideLayoutType.Blank);
+                WriteBodyStyle(masterPart, bodyStyle);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -303,25 +297,20 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                SlideMasterPart masterPart = imported.OpenXmlDocument
-                    .PresentationPart!.SlideMasterParts.Single();
-                P.BodyStyle body = masterPart.SlideMaster!.TextStyles!
-                    .BodyStyle!;
+                PowerPointPartRef masterPart = GetFixtureMaster(imported);
+                P.BodyStyle body = ReadBodyStyle(masterPart);
                 A.PictureBullet first = Assert.Single(body
                     .Descendants<A.PictureBullet>());
                 string relationshipId = first.GetFirstChild<A.Blip>()!
                     .Embed!.Value!;
-                ImagePart imagePart = Assert.IsType<ImagePart>(
-                    masterPart.GetPartById(relationshipId));
-                using (var imageStream = new MemoryStream(changedImage,
-                           writable: false)) {
-                    imagePart.FeedData(imageStream);
-                }
+                Assert.True(masterPart.TryGetRelationship(relationshipId, out var image));
+                image.TargetPart.ReplaceBytes(changedImage);
                 body.Append(new A.Level2ParagraphProperties(
                     new A.PictureBullet(new A.Blip {
                         Embed = relationshipId
                     })));
 
+                WriteBodyStyle(masterPart, body);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -350,13 +339,13 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                A.TextParagraphPropertiesType first = imported
-                    .OpenXmlDocument.PresentationPart!.SlideMasterParts
-                    .Single().SlideMaster!.TextStyles!.BodyStyle!
-                    .ChildElements.Cast<A.TextParagraphPropertiesType>()
+                PowerPointPartRef masterPart = GetFixtureMaster(imported);
+                P.BodyStyle bodyStyle = ReadBodyStyle(masterPart);
+                A.TextParagraphPropertiesType first = bodyStyle.ChildElements.Cast<A.TextParagraphPropertiesType>()
                     .First();
                 first.RemoveAllChildren<A.PictureBullet>();
                 first.Append(new A.NoBullet());
+                WriteBodyStyle(masterPart, bodyStyle);
 
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -395,8 +384,8 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported = PowerPointDocument
                        .Load(input)) {
-                P.Shape shape = Assert.IsType<P.Shape>(Assert.Single(
-                    imported.Slides[0].TextBoxes).Element);
+                PowerPointTextBox textBox = Assert.Single(imported.Slides[0].TextBoxes);
+                P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
                 A.Paragraph paragraph = Assert.Single(shape.TextBody!
                     .Elements<A.Paragraph>());
                 paragraph.ParagraphProperties = new A.ParagraphProperties(
@@ -404,6 +393,7 @@ namespace OfficeIMO.Tests {
                         Type = A.TextAutoNumberSchemeValues.ArabicParenBoth,
                         StartAt = 7
                     });
+                PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -434,12 +424,11 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = source.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(320),global::OfficeIMO.OfficeLength.Points(120));
-                Assert.IsType<P.Shape>(textBox.Element).TextBody =
-                    new P.TextBody(new A.BodyProperties(), new A.ListStyle(),
+                PowerPointPackageFixture.SetTextBody(textBox, new P.TextBody(new A.BodyProperties(), new A.ListStyle(),
                         CreateNumberedParagraph("Change", 0,
                             A.TextAutoNumberSchemeValues.ArabicPeriod, 2),
                         CreateNumberedParagraph("Remove", 0,
-                            A.TextAutoNumberSchemeValues.ArabicPeriod, 3));
+                            A.TextAutoNumberSchemeValues.ArabicPeriod, 3)));
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -450,8 +439,9 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported = PowerPointDocument
                        .Load(input)) {
-                A.Paragraph[] paragraphs = Assert.IsType<P.Shape>(
-                        Assert.Single(imported.Slides[0].TextBoxes).Element)
+                PowerPointTextBox textBox = Assert.Single(imported.Slides[0].TextBoxes);
+                P.Shape native = PowerPointPackageFixture.ReadShapeMarkup(textBox);
+                A.Paragraph[] paragraphs = native
                     .TextBody!.Elements<A.Paragraph>().ToArray();
                 A.AutoNumberedBullet first = paragraphs[0]
                     .ParagraphProperties!
@@ -464,6 +454,7 @@ namespace OfficeIMO.Tests {
                 paragraphs[1].ParagraphProperties!
                     .Append(new A.NoBullet());
 
+                PowerPointPackageFixture.WriteShapeMarkup(textBox, native);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -496,10 +487,9 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = source.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(320),global::OfficeIMO.OfficeLength.Points(120));
-                Assert.IsType<P.Shape>(textBox.Element).TextBody =
-                    new P.TextBody(new A.BodyProperties(), new A.ListStyle(),
+                PowerPointPackageFixture.SetTextBody(textBox, new P.TextBody(new A.BodyProperties(), new A.ListStyle(),
                         CreateNumberedParagraph("Remove all", 0,
-                            A.TextAutoNumberSchemeValues.ArabicPeriod, 1));
+                            A.TextAutoNumberSchemeValues.ArabicPeriod, 1)));
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -512,12 +502,14 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported = PowerPointDocument
                        .Load(input)) {
-                A.ParagraphProperties properties = Assert.IsType<P.Shape>(
-                        Assert.Single(imported.Slides[0].TextBoxes).Element)
+                PowerPointTextBox textBox = Assert.Single(imported.Slides[0].TextBoxes);
+                P.Shape native = PowerPointPackageFixture.ReadShapeMarkup(textBox);
+                A.ParagraphProperties properties = native
                     .TextBody!.Elements<A.Paragraph>().Single()
                     .ParagraphProperties!;
                 properties.RemoveAllChildren<A.AutoNumberedBullet>();
                 properties.Append(new A.NoBullet());
+                PowerPointPackageFixture.WriteShapeMarkup(textBox, native);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -556,6 +548,24 @@ namespace OfficeIMO.Tests {
                     Level = level
                 },
                 new A.Run(new A.Text(text)));
+
+
+        private static PowerPointPartRef GetFixtureMaster(PowerPointDocument document) =>
+            Assert.Single(document.PresentationPartRef.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType));
+
+        private static P.BodyStyle ReadBodyStyle(PowerPointPartRef master) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            return new P.BodyStyle(Encoding.UTF8.GetString(master.Root.Child(p, "txStyles").Child(p, "bodyStyle").OuterXml()));
+        }
+
+        private static void WriteBodyStyle(PowerPointPartRef master, P.BodyStyle markup) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode styles = master.Root.Child(p, "txStyles");
+            OfficeXmlNode previous = styles.Child(p, "bodyStyle");
+            styles.InsertBefore(PowerPointPackageFixture.ReadNode(markup), previous);
+            previous.Remove();
+            master.MarkEdited();
+        }
 
     }
 }

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
 using System.Xml.Linq;
@@ -5,6 +7,8 @@ using System.Xml.Linq;
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
 public static partial class PowerPointOpenDocumentConversionExtensions {
+    private const string ExtendedPropertiesRelationship = PresentationRelationship + "extended-properties";
+    private const string CustomPropertiesRelationship = PresentationRelationship + "custom-properties";
     private static readonly Lazy<IReadOnlyDictionary<string, string>> DefaultPowerPointExtendedMetadata = new(() => {
         using PowerPointDocument baseline = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());
@@ -12,13 +16,12 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
     });
 
     private static IReadOnlyDictionary<string, string> ReadExtendedMetadata(PowerPointDocument presentation) =>
-        presentation.OpenXmlDocument.ExtendedFilePropertiesPart?.Properties?.ChildElements
+        presentation.RootRelatedPart(ExtendedPropertiesRelationship).Root.Children().ToList()
             .Where(element => element.LocalName is not (
                 "Company" or "Manager" or "Slides" or "Notes" or "HiddenSlides" or
                 "Words" or "Paragraphs" or "Characters" or "CharactersWithSpaces" or
                 "Lines" or "Pages" or "Bytes" or "HeadingPairs" or "TitlesOfParts"))
-            .ToDictionary(element => element.LocalName, element => element.InnerText, StringComparer.Ordinal)
-        ?? new Dictionary<string, string>(StringComparer.Ordinal);
+            .ToDictionary(element => element.LocalName, element => element.InnerText, StringComparer.Ordinal);
 
     private static void CopyPowerPointMetadata(PowerPointDocument source,
         OdpPresentation target, OdfConversionReport report) {
@@ -28,7 +31,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         target.Properties.Description = properties.Description;
         target.Properties.Creator = properties.Creator;
         target.Properties.LastModifiedBy = properties.LastModifiedBy;
-        target.Properties.Language = source.OpenXmlDocument.PackageProperties.Language;
+        target.Properties.Language = source.ReadBuiltinProperty(OfficeXmlNamespaces.DublinCore, "language");
         if (properties.Created.HasValue)
             target.Properties.CreationDate = AsUtc(properties.Created.Value);
         if (properties.Modified.HasValue)
@@ -37,14 +40,13 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         int unsupported = CountNonempty(properties.Keywords, properties.Category,
             properties.Revision, properties.Version);
         if (properties.LastPrinted.HasValue) unsupported++;
-        unsupported += CountNonempty(source.OpenXmlDocument.PackageProperties.ContentStatus,
-            source.OpenXmlDocument.PackageProperties.ContentType,
-            source.OpenXmlDocument.PackageProperties.Identifier);
-        unsupported += source.OpenXmlDocument.CustomFilePropertiesPart?.Properties?
-            .ChildElements.Count ?? 0;
-        var applicationProperties = source.OpenXmlDocument.ExtendedFilePropertiesPart?.Properties;
-        unsupported += CountNonempty(applicationProperties?.Company?.Text,
-            applicationProperties?.Manager?.Text);
+        unsupported += CountNonempty(source.ReadBuiltinProperty(OfficeXmlNamespaces.CoreProperties, "contentStatus"),
+            source.ReadBuiltinProperty(OfficeXmlNamespaces.CoreProperties, "contentType"),
+            source.ReadBuiltinProperty(OfficeXmlNamespaces.DublinCore, "identifier"));
+        unsupported += source.RootRelatedPart(CustomPropertiesRelationship).Root.Children().Count;
+        OfficeXmlNode applicationProperties = source.RootRelatedPart(ExtendedPropertiesRelationship).Root;
+        unsupported += CountNonempty(applicationProperties.ChildText(OfficeXmlNamespaces.ExtendedProperties, "Company"),
+            applicationProperties.ChildText(OfficeXmlNamespaces.ExtendedProperties, "Manager"));
         foreach (KeyValuePair<string, string> property in ReadExtendedMetadata(source)) {
             if (!string.IsNullOrWhiteSpace(property.Value) &&
                 (!DefaultPowerPointExtendedMetadata.Value.TryGetValue(property.Key, out string? baseline) ||
@@ -61,7 +63,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         target.Properties.Description = source.Properties.Description;
         target.Properties.Creator = source.Properties.Creator;
         target.Properties.LastModifiedBy = source.Properties.LastModifiedBy;
-        target.OpenXmlDocument.PackageProperties.Language = source.Properties.Language;
+        target.WriteBuiltinProperty(OfficeXmlNamespaces.DublinCore, "language", source.Properties.Language);
         target.Properties.Created = source.Properties.CreationDate?.UtcDateTime;
         target.Properties.Modified = source.Properties.ModifiedDate?.UtcDateTime;
 

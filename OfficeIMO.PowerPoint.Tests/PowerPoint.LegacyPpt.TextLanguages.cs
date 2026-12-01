@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = presentation.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(360),global::OfficeIMO.OfficeLength.Points(120));
-                P.Shape shape = Assert.IsType<P.Shape>(textBox.Element);
+                P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
                 shape.TextBody = new P.TextBody(
                     new A.BodyProperties(),
                     new A.ListStyle(),
@@ -62,6 +62,7 @@ namespace OfficeIMO.Tests {
                         new A.EndParagraphRunProperties {
                             NoProof = true
                         }));
+                PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
                 LegacyPptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
@@ -108,8 +109,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened = PowerPointDocument
                 .Load(stream);
-            P.Shape projected = Assert.IsType<P.Shape>(Assert.Single(
-                reopened.Slides[0].TextBoxes).Element);
+            P.Shape projected = PowerPointPackageFixture.ReadShapeMarkup(Assert.Single(
+                reopened.Slides[0].TextBoxes));
             A.Paragraph[] paragraphs = projected.TextBody!
                 .Elements<A.Paragraph>().ToArray();
             A.Run[] firstRuns = paragraphs[0].Elements<A.Run>().ToArray();
@@ -140,7 +141,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = presentation.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox("A",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
-                P.Shape shape = Assert.IsType<P.Shape>(textBox.Element);
+                P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
                 shape.TextBody = new P.TextBody(
                     new A.BodyProperties(),
                     new A.ListStyle(),
@@ -155,6 +156,7 @@ namespace OfficeIMO.Tests {
                         new A.EndParagraphRunProperties {
                             Language = "pl-PL"
                         }));
+                PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
                 LegacyPptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
@@ -182,8 +184,8 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened = PowerPointDocument
                 .Load(input);
-            A.Paragraph[] paragraphs = Assert.IsType<P.Shape>(Assert.Single(
-                    reopened.Slides[0].TextBoxes).Element).TextBody!
+            A.Paragraph[] paragraphs = PowerPointPackageFixture.ReadShapeMarkup(Assert.Single(
+                    reopened.Slides[0].TextBoxes)).TextBody!
                 .Elements<A.Paragraph>().ToArray();
             Assert.Equal(2, paragraphs.Length);
             Assert.Equal("pl-PL", paragraphs[1]
@@ -256,8 +258,7 @@ namespace OfficeIMO.Tests {
                 reopened.Slides[0].TextBoxes);
             Assert.Equal("pl-PL", Assert.Single(reopenedText.Paragraphs[0]
                 .Runs).Language);
-            P.Shape reopenedShape = Assert.IsType<P.Shape>(
-                reopenedText.Element);
+            P.Shape reopenedShape = PowerPointPackageFixture.ReadShapeMarkup(reopenedText);
             Assert.Equal("en-US", reopenedShape.TextBody!
                 .Elements<A.Paragraph>().Single()
                 .GetFirstChild<A.EndParagraphRunProperties>()!
@@ -311,12 +312,13 @@ namespace OfficeIMO.Tests {
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox("Preserve grammar",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
                 textBox.SetLanguage("en-US");
-                P.Shape shape = Assert.IsType<P.Shape>(textBox.Element);
+                P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
                 shape.TextBody!.Descendants<A.RunProperties>().Single()
                     .SpellingError = true;
                 shape.TextBody.Elements<A.Paragraph>().Single()
                     .GetFirstChild<A.EndParagraphRunProperties>()!
                     .SpellingError = true;
+                PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
                 generatedBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 

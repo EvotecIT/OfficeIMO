@@ -182,6 +182,18 @@ bootstrapper. Development imports prefer Debug, then Release;
 The build synchronizes the compiled module's project version with the manifest
 and derives command exports and help from the binary and XML comments.
 
+Run the packed OneNote, Notebook, and OPML consumers with PowerShell 7.4 or later.
+
+```powershell
+pwsh -File ./Build/Test-DocumentPackageConsumers.ps1 -WorkPath <scratch-directory>
+```
+
+The script packs the candidate libraries into a local feed, restores consumers
+without project references into a fresh NuGet cache, and runs them on .NET 8 and
+.NET 10, plus a .NET Framework 4.7.2-targeted consumer on Windows. The source mapping binds the
+tested OfficeIMO package graph to the candidate feed. Use the printed evidence
+directory to inspect the packages and restore results, then remove it.
+
 Before publishing, build [Verify.OfficeIMO](https://github.com/VerifyTests/Verify.OfficeIMO)
 against the candidate packages. It references most OfficeIMO packages and is a
 public consumer of their API, so a break there means a break for other

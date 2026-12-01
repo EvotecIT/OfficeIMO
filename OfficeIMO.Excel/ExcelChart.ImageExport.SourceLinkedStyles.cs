@@ -9,7 +9,7 @@ public sealed partial class ExcelChart {
     private const int Sml = OfficeXmlNamespaces.SpreadsheetML;
 
     private string?[]? ReadBoundedSourceLinkedStyles() {
-        OfficeXmlNode stylesheet = ExcelPartRef.Workbook(_document).WorkbookStyles.Root;
+        OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_document));
         if (stylesheet.IsNone) return new[] { "General" };
         int remaining = 100_000;
         var custom = new Dictionary<uint, string>();

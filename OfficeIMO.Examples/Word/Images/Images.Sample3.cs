@@ -1,5 +1,4 @@
 using System.Text;
-using DocumentFormat.OpenXml.Drawing;
 using OfficeIMO.Examples.Utils;
 using OfficeIMO.Word;
 

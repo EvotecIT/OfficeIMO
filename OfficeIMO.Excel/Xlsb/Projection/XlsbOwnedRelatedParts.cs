@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             _package = package;
             _workbook = workbook;
             _reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-                "/xl/theme/theme2.xml", "/xl/sharedStrings.xml", "/docProps/core.xml", "/docProps/app.xml"
+                "/xl/theme/theme2.xml", "/xl/sharedStrings.xml", "/docProps/core.xml", "/docProps/app.xml", "/docProps/custom.xml"
             };
             foreach (string name in relativeSheetParts) _reserved.Add("/xl/" + name);
             _cancellationToken = cancellationToken;

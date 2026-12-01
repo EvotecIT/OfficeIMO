@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using OfficeIMO.Json;
+using OfficeIMO.Query;
 using OfficeIMO.Toml;
 using OfficeIMO.Yaml;
 
@@ -28,16 +30,18 @@ Options:
 
 Paths in the output select the same node with YamlDocument.Select or TomlDocument.Select.
 Collections print as compact JSON. Positions are one-based; 0 means the node has no source position.
+JSON input uses strict syntax. YAML results that cannot be represented faithfully in JSON produce an input error.
 """;
 
     internal static IEnumerable<string> SupportedExtensions() => ["yaml", "yml", "json", "toml"];
 
     private enum InputFormat {
         Yaml,
+        Json,
         Toml
     }
 
-    private sealed record Match(string Path, int Line, int Column, string Kind, Action<Utf8JsonWriter> WriteValue, string? Text);
+    private sealed record Match(string Path, int Line, int Column, string Kind, JsonData? Value, string? Text);
 
     internal static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken cancellationToken = default) {
         string? file = null, query = null, format = "text", inputFormat = null;
@@ -66,7 +70,8 @@ Collections print as compact JSON. Positions are one-based; 0 means the node has
         InputFormat kind;
         string detected = (inputFormat ?? Path.GetExtension(file).TrimStart('.')).ToLowerInvariant();
         switch (detected) {
-            case "yaml": case "yml": case "json": kind = InputFormat.Yaml; break;
+            case "yaml": case "yml": kind = InputFormat.Yaml; break;
+            case "json": kind = InputFormat.Json; break;
             case "toml": kind = InputFormat.Toml; break;
             default:
                 return await UsageErrorAsync(error, inputFormat is null
@@ -81,19 +86,22 @@ Collections print as compact JSON. Positions are one-based; 0 means the node has
         List<Match> matches;
         try {
             cancellationToken.ThrowIfCancellationRequested();
-            matches = kind == InputFormat.Yaml
-                ? YamlDocument.Load(file, cancellationToken: cancellationToken).Query(query).Select(FromYaml).ToList()
-                : TomlDocument.Load(file).Query(query).Select(FromToml).ToList();
+            bool jsonOutput = format == "json";
+            matches = kind switch {
+                InputFormat.Yaml => ReadYamlMatches(file, query, jsonOutput, cancellationToken),
+                InputFormat.Json => await ReadJsonMatchesAsync(file, query, cancellationToken).ConfigureAwait(false),
+                _ => ReadTomlMatches(file, query, jsonOutput, cancellationToken)
+            };
         } catch (OperationCanceledException) {
             return (int)OfficeImoToolExitCode.Cancelled;
+        } catch (Exception exception) when (exception is FormatException or DecoderFallbackException or YamlException or TomlException or IOException or UnauthorizedAccessException) {
+            await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
+            return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (ArgumentException exception) {
             // A malformed query: the message names the position; the parameter suffix means nothing on a command line.
             string message = exception.ParamName is null ? exception.Message : exception.Message.Replace(" (Parameter '" + exception.ParamName + "')", string.Empty);
             await error.WriteLineAsync(message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Usage;
-        } catch (Exception exception) when (exception is YamlException or TomlException or IOException or UnauthorizedAccessException) {
-            await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
-            return (int)OfficeImoToolExitCode.UnsupportedInput;
         }
 
         if (format == "json") {
@@ -101,10 +109,31 @@ Collections print as compact JSON. Positions are one-based; 0 means the node has
         } else {
             foreach (Match match in matches) {
                 await output.WriteLineAsync(match.Path + "\t" + match.Line.ToString(CultureInfo.InvariantCulture) + ":" +
-                    match.Column.ToString(CultureInfo.InvariantCulture) + "\t" + (match.Text is null ? Compact(match.WriteValue) : Escape(match.Text))).ConfigureAwait(false);
+                    match.Column.ToString(CultureInfo.InvariantCulture) + "\t" + (match.Text is null ? Compact(match.Value!) : Escape(match.Text))).ConfigureAwait(false);
             }
         }
         return (int)OfficeImoToolExitCode.Success;
+    }
+
+    private static List<Match> ReadYamlMatches(string file, string query, bool jsonOutput, CancellationToken cancellationToken) {
+        using var document = YamlDocument.Load(file, cancellationToken: cancellationToken);
+        return document.Query(query).Select(match => FromYaml(match, jsonOutput)).ToList();
+    }
+
+    private static async Task<List<Match>> ReadJsonMatchesAsync(string file, string query, CancellationToken cancellationToken) {
+        // Reject malformed UTF-8 and keep the optional byte-order mark out of source columns.
+        using var source = new StreamReader(file, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
+            detectEncodingFromByteOrderMarks: false);
+        string text = await source.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+        JsonData root = JsonData.Parse(text);
+        cancellationToken.ThrowIfCancellationRequested();
+        return JsonQueryAdapter.Query(root, query).Select(FromJson).ToList();
+    }
+
+    private static List<Match> ReadTomlMatches(string file, string query, bool jsonOutput, CancellationToken cancellationToken) {
+        using var document = TomlDocument.Load(file);
+        cancellationToken.ThrowIfCancellationRequested();
+        return document.Query(query).Select(match => FromToml(match, jsonOutput)).ToList();
     }
 
     private static async Task<int> UsageErrorAsync(TextWriter error, string message) {
@@ -124,7 +153,7 @@ Collections print as compact JSON. Positions are one-based; 0 means the node has
                 writer.WriteNumber("column", match.Column);
                 writer.WriteString("kind", match.Kind);
                 writer.WritePropertyName("value");
-                match.WriteValue(writer);
+                WriteJsonData(writer, match.Value!);
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
@@ -132,16 +161,16 @@ Collections print as compact JSON. Positions are one-based; 0 means the node has
         return Encoding.UTF8.GetString(buffer.ToArray());
     }
 
-    private static string Compact(Action<Utf8JsonWriter> write) {
+    private static string Compact(JsonData value) {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer)) write(writer);
+        using (var writer = new Utf8JsonWriter(buffer)) WriteJsonData(writer, value);
         return Encoding.UTF8.GetString(buffer.ToArray());
     }
 
     /// <summary>Keeps one match per line: backslashes, tabs and line breaks are escaped.</summary>
     private static string Escape(string text) => text.Replace("\\", "\\\\").Replace("\t", "\\t").Replace("\r", "\\r").Replace("\n", "\\n");
 
-    private static Match FromYaml(YamlQueryMatch match) {
+    private static Match FromYaml(YamlQueryMatch match, bool jsonOutput) {
         YamlNode node = match.Node;
         YamlNode value = node is YamlAlias alias ? alias.Target : node;
         string kind = value switch {
@@ -150,8 +179,20 @@ Collections print as compact JSON. Positions are one-based; 0 means the node has
             YamlScalar scalar => ScalarKind(scalar),
             _ => "scalar"
         };
-        string? text = value is YamlScalar s && kind != "null" ? s.AsString() : null;
-        return new Match(match.Path, node.Start.Line, node.Start.Column, kind, writer => WriteYaml(writer, value, 0), text);
+        string? text = value is YamlScalar textScalar && !textScalar.IsNull ? textScalar.AsString() : null;
+        if (!JsonText.IsWellFormedUtf16(match.Path)) {
+            throw new FormatException(FormattableString.Invariant(
+                $"Cannot write the YAML query result at {node.Start.Line}:{node.Start.Column}. Its path contains an unpaired surrogate."));
+        }
+        if (!jsonOutput && text is not null && !JsonText.IsWellFormedUtf16(text)) {
+            throw new FormatException(FormattableString.Invariant(
+                $"Cannot write the YAML query result at {node.Start.Line}:{node.Start.Column}. Its value contains an unpaired surrogate."));
+        }
+        JsonData? data = null;
+        if ((jsonOutput || text is null) && !node.TryProjectJson(out data, out JsonSchemaFinding? finding)) {
+            throw new FormatException("Cannot represent YAML query result '" + match.Path + "' as JSON: " + finding);
+        }
+        return new Match(match.Path, node.Start.Line, node.Start.Column, kind, data, text);
     }
 
     private static string ScalarKind(YamlScalar scalar) => scalar.Kind switch {
@@ -161,37 +202,7 @@ Collections print as compact JSON. Positions are one-based; 0 means the node has
         _ => "string"
     };
 
-    private static void WriteYaml(Utf8JsonWriter writer, YamlNode node, int depth) {
-        if (node is YamlAlias alias) node = alias.Target;
-        if (depth > 64) throw new InvalidOperationException("The value nests more than 64 levels deep through aliases.");
-        switch (node) {
-            case YamlMapping mapping:
-                writer.WriteStartObject();
-                foreach (YamlMappingEntry entry in mapping) {
-                    YamlNode key = entry.Key is YamlAlias keyAlias ? keyAlias.Target : entry.Key;
-                    writer.WritePropertyName(key is YamlScalar scalarKey ? scalarKey.AsString() : key.ToString());
-                    WriteYaml(writer, entry.Value, depth + 1);
-                }
-                writer.WriteEndObject();
-                break;
-            case YamlSequence sequence:
-                writer.WriteStartArray();
-                foreach (YamlNode item in sequence) WriteYaml(writer, item, depth + 1);
-                writer.WriteEndArray();
-                break;
-            case YamlScalar scalar:
-                switch (scalar.Kind) {
-                    case YamlScalarKind.Null: writer.WriteNullValue(); break;
-                    case YamlScalarKind.Boolean when scalar.TryGetValue(out bool boolean): writer.WriteBooleanValue(boolean); break;
-                    case YamlScalarKind.Integer when scalar.TryGetValue(out long integer): writer.WriteNumberValue(integer); break;
-                    case YamlScalarKind.Integer or YamlScalarKind.Float when scalar.TryGetValue(out double number) && IsFinite(number): writer.WriteNumberValue(number); break;
-                    default: writer.WriteStringValue(scalar.AsString()); break;
-                }
-                break;
-        }
-    }
-
-    private static Match FromToml(TomlQueryMatch match) {
+    private static Match FromToml(TomlQueryMatch match, bool jsonOutput) {
         TomlNode node = match.Node;
         string kind = node.Kind switch {
             TomlNodeKind.Table => "mapping",
@@ -202,40 +213,59 @@ Collections print as compact JSON. Positions are one-based; 0 means the node has
         };
         string? text = node is TomlValue value ? System.Convert.ToString(value.Value, CultureInfo.InvariantCulture) : null;
         if (node is TomlValue { Value: bool flag }) text = flag ? "true" : "false";
-        return new Match(match.Path, node.Start.Line, node.Start.Column, kind, writer => WriteToml(writer, node), text);
+        return new Match(match.Path, node.Start.Line, node.Start.Column, kind, jsonOutput || text is null ? node.ToJsonData() : null, text);
     }
 
-    private static void WriteToml(Utf8JsonWriter writer, TomlNode node) {
-        switch (node) {
-            case TomlTable table:
+    private static Match FromJson(QueryMatch<JsonData> match) {
+        JsonData value = match.Node;
+        string kind = value.Kind switch {
+            JsonDataKind.Object => "mapping",
+            JsonDataKind.Array => "sequence",
+            JsonDataKind.Number => "number",
+            JsonDataKind.Boolean => "boolean",
+            JsonDataKind.Null => "null",
+            _ => "string"
+        };
+        string? text = value.Kind switch {
+            JsonDataKind.String => value.GetString(),
+            JsonDataKind.Number => NumberText(value),
+            JsonDataKind.Boolean => value.GetBoolean() ? "true" : "false",
+            _ => null
+        };
+        return new Match(match.Path, value.Line, value.Column, kind, value, text);
+    }
+
+    private static void WriteJsonData(Utf8JsonWriter writer, JsonData value) {
+        switch (value.Kind) {
+            case JsonDataKind.Object:
                 writer.WriteStartObject();
-                foreach (KeyValuePair<string, TomlNode> entry in table) {
-                    writer.WritePropertyName(entry.Key);
-                    WriteToml(writer, entry.Value);
+                foreach (KeyValuePair<string, JsonData> property in value.Properties) {
+                    writer.WritePropertyName(property.Key);
+                    WriteJsonData(writer, property.Value);
                 }
                 writer.WriteEndObject();
                 break;
-            case TomlArray array:
+            case JsonDataKind.Array:
                 writer.WriteStartArray();
-                foreach (TomlNode item in array) WriteToml(writer, item);
+                foreach (JsonData item in value.Items) WriteJsonData(writer, item);
                 writer.WriteEndArray();
                 break;
-            case TomlTableArray tables:
-                writer.WriteStartArray();
-                foreach (TomlTable item in tables) WriteToml(writer, item);
-                writer.WriteEndArray();
+            case JsonDataKind.String:
+                writer.WriteStringValue(value.GetString());
                 break;
-            case TomlValue value:
-                switch (value.Value) {
-                    case string text: writer.WriteStringValue(text); break;
-                    case long integer: writer.WriteNumberValue(integer); break;
-                    case double number when IsFinite(number): writer.WriteNumberValue(number); break;
-                    case bool boolean: writer.WriteBooleanValue(boolean); break;
-                    default: writer.WriteStringValue(System.Convert.ToString(value.Value, CultureInfo.InvariantCulture)); break;
-                }
+            case JsonDataKind.Boolean:
+                writer.WriteBooleanValue(value.GetBoolean());
+                break;
+            case JsonDataKind.Number:
+                writer.WriteRawValue(NumberText(value));
+                break;
+            case JsonDataKind.Null:
+                writer.WriteNullValue();
                 break;
         }
     }
 
-    private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+    // Write the exact decimal value, including magnitudes outside the CLR numeric types.
+    private static string NumberText(JsonData value) =>
+        value.HasExact && value.Exact.Mantissa.IsZero && double.IsNegative(value.GetDouble()) ? "-0" : value.ToString();
 }

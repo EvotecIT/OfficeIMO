@@ -6,13 +6,12 @@ using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using Xunit;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
 /// <summary>
 /// Chart reads look for chart content outside extension markup, as the SDK did when it read extensions as unknown
-/// elements, refuse an oversized chart style part whichever host holds it, and chart edits that hit markup they can't
+/// elements, refuse an oversized chart style part, and chart edits that hit markup they can't
 /// read change nothing.
 /// </summary>
 public sealed class PowerPointChartXmlLookupTests {
@@ -27,27 +26,24 @@ public sealed class PowerPointChartXmlLookupTests {
         + "</c:plotArea>";
 
     [Fact]
-    public void ChartLookupsLeaveOutExtensionMarkupOnTheTreeAndOnSdkElements() {
+    public void ChartLookupsLeaveOutExtensionAndCompatibilityMarkup() {
         byte[] bytes = Encoding.UTF8.GetBytes(PlotArea);
         OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());
-        foreach (OfficeXmlNode plot in new[] { new OfficeXmlNode(tree, tree.Root), OfficeXmlNode.FromSdk(new C.PlotArea(PlotArea)) }) {
-            OfficeXmlNode category = Assert.Single(plot.ContentDescendants(OfficeXmlNamespaces.Chart, "cat"));
-            Assert.Equal("Sheet1!$A$2", category.InnerText);
-            Assert.Equal(category, plot.FirstDescendant(OfficeXmlNamespaces.Chart, "cat"));
-            Assert.Single(plot.DescendantsWhere(element => element.Is(OfficeXmlNamespaces.Chart, "f")));
-            Assert.DoesNotContain(plot.AllDescendants(), element => element.LocalName is "extLst" or "AlternateContent");
+        var plot = new OfficeXmlNode(tree, tree.Root);
+        OfficeXmlNode category = Assert.Single(plot.ContentDescendants(OfficeXmlNamespaces.Chart, "cat"));
+        Assert.Equal("Sheet1!$A$2", category.InnerText);
+        Assert.Equal(category, plot.FirstDescendant(OfficeXmlNamespaces.Chart, "cat"));
+        Assert.Single(plot.DescendantsWhere(element => element.Is(OfficeXmlNamespaces.Chart, "f")));
+        Assert.DoesNotContain(plot.AllDescendants(), element => element.LocalName is "extLst" or "AlternateContent");
 
-            // A read that means to look inside extensions still can.
-            Assert.Equal(4, plot.DescendantsWhere(element => element.Is(OfficeXmlNamespaces.Chart, "cat"), includeExtensionMarkup: true).Count);
-            Assert.Single(plot.DescendantsWhere(element => element.Is(OfficeXmlNamespaces.Chart, "cat"), includeExtensionMarkup: true, limit: 1));
-        }
+        // A read that means to look inside extensions still can.
+        Assert.Equal(4, plot.DescendantsWhere(element => element.Is(OfficeXmlNamespaces.Chart, "cat"), includeExtensionMarkup: true).Count);
+        Assert.Single(plot.DescendantsWhere(element => element.Is(OfficeXmlNamespaces.Chart, "cat"), includeExtensionMarkup: true, limit: 1));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void OversizedChartStyleIsRefused(bool sdk) {
-        PowerPointChart control = Chart(LabelledDeck(), sdk, out PowerPointDocument controlDeck);
+    [Fact]
+    public void OversizedChartStyleIsRefused() {
+        PowerPointChart control = Chart(LabelledDeck(), out PowerPointDocument controlDeck);
         using (controlDeck) Assert.True(control.TryGetOfficeSnapshot(out _));
 
         byte[] oversized = LabelledDeck();
@@ -66,7 +62,7 @@ public sealed class PowerPointChartXmlLookupTests {
             oversized = stream.ToArray();
         }
 
-        PowerPointChart chart = Chart(oversized, sdk, out PowerPointDocument presentation);
+        PowerPointChart chart = Chart(oversized, out PowerPointDocument presentation);
         using (presentation) Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
@@ -74,7 +70,7 @@ public sealed class PowerPointChartXmlLookupTests {
     public void CachePointsInsideExtensionMarkupAreNotData() {
         byte[] deck = RewriteChart(LabelledDeck(), xml => ReplaceFirst(xml, "</c:strCache>",
             "<c:extLst><c:ext uri=\"{00000000-0000-0000-0000-000000000001}\"><c:pt idx=\"5\"><c:v>Z</c:v></c:pt></c:ext></c:extLst></c:strCache>"));
-        PowerPointChart chart = Chart(deck, sdk: false, out PowerPointDocument presentation);
+        PowerPointChart chart = Chart(deck, out PowerPointDocument presentation);
         using (presentation) {
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
             Assert.Equal(new[] { "A", "B" }, snapshot.Data.Categories);
@@ -93,42 +89,36 @@ public sealed class PowerPointChartXmlLookupTests {
         Assert.Equal(OfficeColor.FromRgb(0xFF, 0x00, 0x00), OfficeOpenXmlThemeColorResolver.ResolveColor(new OfficeXmlNode(tree, tree.Root), default));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AnUnreadableSeriesIndexLeavesEverySeriesUnchanged(bool sdk) {
+    [Fact]
+    public void AnUnreadableSeriesIndexLeavesEverySeriesUnchanged() {
         byte[] deck = RewriteChart(TwoSeriesDeck(), xml => ReplaceFirst(xml, "<c:idx val=\"0\"/>", "<c:idx val=\"bad\"/>"));
-        PowerPointChart chart = Chart(deck, sdk, out PowerPointDocument presentation);
+        PowerPointChart chart = Chart(deck, out PowerPointDocument presentation);
         using (presentation) {
             Assert.Throws<FormatException>(() => chart.SetSeriesFillColor(0, OfficeColor.FromRgb(0x12, 0x34, 0x56)));
             Assert.DoesNotContain("123456", ChartXml(presentation.ToBytes()), StringComparison.Ordinal);
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AnUnreadableKeptAxisBoundRejectsAPartialScaleEdit(bool sdk) {
+    [Fact]
+    public void AnUnreadableKeptAxisBoundRejectsAPartialScaleEdit() {
         byte[] scaled;
         using (var source = PowerPointDocument.Load(new MemoryStream(LabelledDeck()))) {
             source.Slides[0].Shapes.OfType<PowerPointChart>().Single().SetValueAxisScale(minimum: 0, maximum: 10);
             scaled = source.ToBytes();
         }
         byte[] deck = RewriteChart(scaled, xml => ReplaceFirst(xml, "<c:max val=\"10\"/>", "<c:max val=\"bad\"/>"));
-        PowerPointChart chart = Chart(deck, sdk, out PowerPointDocument presentation);
+        PowerPointChart chart = Chart(deck, out PowerPointDocument presentation);
         using (presentation) Assert.Throws<FormatException>(() => chart.SetValueAxisScale(minimum: 1));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AFailedTrendlineEditKeepsTheCurrentTrendline(bool sdk) {
+    [Fact]
+    public void AFailedTrendlineEditKeepsTheCurrentTrendline() {
         byte[] trended;
         using (var source = PowerPointDocument.Load(new MemoryStream(LabelledDeck()))) {
             source.Slides[0].Shapes.OfType<PowerPointChart>().Single().SetSeriesTrendline(0, OfficeChartTrendlineType.Linear);
             trended = source.ToBytes();
         }
-        PowerPointChart chart = Chart(trended, sdk, out PowerPointDocument presentation);
+        PowerPointChart chart = Chart(trended, out PowerPointDocument presentation);
         using (presentation) {
             Assert.Throws<OverflowException>(() => chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Exponential,
                 lineColor: OfficeColor.FromRgb(0x12, 0x34, 0x56), lineWidth: OfficeLength.Points(200_000)));
@@ -176,9 +166,8 @@ public sealed class PowerPointChartXmlLookupTests {
         return stream.ToArray();
     }
 
-    private static PowerPointChart Chart(byte[] deck, bool sdk, out PowerPointDocument presentation) {
+    private static PowerPointChart Chart(byte[] deck, out PowerPointDocument presentation) {
         presentation = PowerPointDocument.Load(new MemoryStream(deck, writable: false));
-        if (sdk) _ = presentation.OpenXmlDocument;
         return presentation.Slides.Single().Shapes.OfType<PowerPointChart>().Single();
     }
 

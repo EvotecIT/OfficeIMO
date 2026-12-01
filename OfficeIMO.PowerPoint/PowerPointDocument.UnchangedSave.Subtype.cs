@@ -5,13 +5,18 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        private static bool CanSaveCurrentSubtype(OfficeOpcEditablePackage package, string? renamedPart, bool requireTransitionalTypes = false) {
-            // The SDK clone writes only its relationship graph. Keep the same behavior for opaque or orphaned ZIP parts.
+        private static bool CanSaveCurrentSubtype(OfficeOpcEditablePackage package, string? renamedPart, bool requireTransitionalTypes = false) =>
+            TryFindUnreferencedSubtypeParts(package, renamedPart, out List<string>? unreferenced, requireTransitionalTypes) && unreferenced == null;
+
+        private static bool TryFindUnreferencedSubtypeParts(OfficeOpcEditablePackage package, string? renamedPart,
+            out List<string>? unreferenced, bool requireTransitionalTypes, bool rejectMalformed = false) {
+            unreferenced = null;
+            // Saving another subtype copies the reachable graph, including opaque parts reached by an internal relationship.
             var reachable = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance) { OfficeOpcEditablePackage.ContentTypesPartName };
             try {
                 IReadOnlyList<OfficeOpcRelationship>? Relationships(string? owner) {
                     IReadOnlyList<OfficeOpcRelationship>? edges = ReadEditablePackageRelationships(package, owner, strictXml: true,
-                        requireTransitionalTypes: requireTransitionalTypes);
+                        requireTransitionalTypes: requireTransitionalTypes, rejectMalformed: rejectMalformed);
                     if (edges is { Count: > 0 }) {
                         string part = OfficeOpcPartNames.GetRelationshipsPartName(owner);
                         if (renamedPart != null && edges.Any(edge => !edge.IsExternal && edge.TargetPartName is { } target &&
@@ -22,11 +27,15 @@ namespace OfficeIMO.PowerPoint {
                     return edges;
                 }
 
-                return TryVisitPackageGraph(Relationships, package.GetPartName, package.GetContentType, default,
-                    edge => reachable.Add(PartIdentity(edge.Part)), validateForSave: true)
-                    && package.PartNames.All(name => reachable.Contains(PartIdentity(name)));
-            } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or IOException
-                or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException) {
+                if (!TryVisitPackageGraph(Relationships, package.GetPartName, package.GetContentType, default,
+                    edge => reachable.Add(PartIdentity(edge.Part)), validateForSave: true, allowUnknownPartTypes: true,
+                    rejectInvalidTargets: rejectMalformed)) return false;
+                foreach (string name in package.PartNames) {
+                    if (!reachable.Contains(PartIdentity(name))) (unreferenced ??= new List<string>()).Add(name);
+                }
+                return true;
+            } catch (Exception exception) when (!rejectMalformed && exception is (InvalidDataException or System.Xml.XmlException or IOException
+                or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException)) {
                 return false;
             }
         }
@@ -53,8 +62,8 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
-        // The SDK has fixed content types for these parts. Files with other part kinds use the existing clone path.
-        internal static bool MatchesSubtypeSavePart(string relationship, string type) {
+        // Known relationship types must have their fixed content type. Other parts can be copied opaquely.
+        internal static bool MatchesSubtypeSavePart(string relationship, string type, bool allowUnknown = false) {
             const string r = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
             const string ppt = "application/vnd.openxmlformats-officedocument.presentationml.";
             const string drawing = "application/vnd.openxmlformats-officedocument.drawingml.";
@@ -72,11 +81,16 @@ namespace OfficeIMO.PowerPoint {
                 case r + "tableStyles": return type == PowerPointPackageModel.TableStylesContentType;
                 case r + "commentAuthors": return type == ppt + "commentAuthors+xml";
                 case r + "comments": return type == ppt + "comments+xml";
+                case ModernReviewAuthorsRelationship: return type == ModernAuthorsContentType;
+                case ModernReviewCommentsRelationship: return type == ModernCommentContentType;
                 case r + "tags": return type == ppt + "tags+xml";
                 case r + "theme": return type == PowerPointPackageModel.ThemeContentType;
                 case r + "themeOverride": return type == "application/vnd.openxmlformats-officedocument.themeOverride+xml";
+                case VmlDrawingRelationshipType: return type == VmlDrawingContentType;
                 case OfficeOpcPackage.CorePropertiesRelationshipType: return type == PowerPointPackageModel.CorePropertiesContentType;
                 case ExtendedPropertiesRelationshipType: return type == PowerPointPackageModel.ExtendedPropertiesContentType;
+                case DigitalSignatureOriginRelationshipType: return type == SignatureOriginContentType;
+                case SignatureRelationshipType: return type == SignatureContentType;
                 case r + "custom-properties": return type == "application/vnd.openxmlformats-officedocument.custom-properties+xml";
                 case r + "image":
                 case "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail":
@@ -103,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
                     return type == "application/vnd.ms-office.vbaProjectSignatureAgile";
                 case msOffice + "2020/07/relationships/vbaProjectSignatureV3":
                     return type == "application/vnd.ms-office.vbaProjectSignatureV3";
-                default: return false;
+                default: return allowUnknown;
             }
         }
     }

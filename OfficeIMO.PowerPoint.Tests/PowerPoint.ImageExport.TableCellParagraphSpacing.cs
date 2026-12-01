@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Text;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Drawing;
@@ -133,16 +134,16 @@ namespace OfficeIMO.Tests {
             cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(1);
 
             PowerPointAutoShape anchor = slide.AddRectangle(OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10));
-            slide.GroupShapes(new PowerPointShape[] { table, anchor }, "Scaled table group");
-            GroupShape group = slide.SlidePart.Slide.CommonSlideData!.ShapeTree!
-                .Elements<GroupShape>()
-                .Single();
-            A.TransformGroup transform = group.GroupShapeProperties!.TransformGroup!;
-            transform.Extents!.Cx = global::OfficeIMO.OfficeLength.Points(200).ToEmus();
-            transform.Extents.Cy = global::OfficeIMO.OfficeLength.Points(60).ToEmus();
-            transform.ChildExtents!.Cx = global::OfficeIMO.OfficeLength.Points(100).ToEmus();
-            transform.ChildExtents.Cy = global::OfficeIMO.OfficeLength.Points(30).ToEmus();
-            slide.SlidePart.Slide.Save();
+            var group = slide.GroupShapes(new PowerPointShape[] { table, anchor }, "Scaled table group");
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            var transform = group.XmlElement.Child(p, "grpSpPr").Child(a, "xfrm");
+            var extents = transform.Child(a, "ext");
+            var childExtents = transform.Child(a, "chExt");
+            extents.SetInt64Attribute("cx", global::OfficeIMO.OfficeLength.Points(200).ToEmus());
+            extents.SetInt64Attribute("cy", global::OfficeIMO.OfficeLength.Points(60).ToEmus());
+            childExtents.SetInt64Attribute("cx", global::OfficeIMO.OfficeLength.Points(100).ToEmus());
+            childExtents.SetInt64Attribute("cy", global::OfficeIMO.OfficeLength.Points(30).ToEmus());
+            slide.PartRef.MarkEdited();
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
             OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);

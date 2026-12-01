@@ -1,0 +1,232 @@
+{
+  "workflow": "Same-generation MPP14 weekly update",
+  "fixtureSet": "OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate",
+  "fixtureGenerator": "Build/Project/New-ProjectWeeklyUpdateFixtures.ps1",
+  "applicationOracle": "Build/Project/Test-ProjectInteroperability.ps1",
+  "producer": {
+    "name": "Microsoft Project Professional",
+    "version": "16.0",
+    "build": "16.0.20625.20142",
+    "locale": "pl-PL"
+  },
+  "evidence": [
+    {
+      "shape": "flat",
+      "inputFixture": "flat-before.mpp",
+      "inputFixtureSha256": "c5f63cca23ee5f37b45b2e596a0340f59c3692521795bb3a7e2d1ad65fb41729",
+      "expectedAfterXml": "flat-after.xml",
+      "officeImoOutputSha256": "01d342efba79d4897bb7bae7db14364bf5e9fe2055e22c37a3d9140de76151d9",
+      "projectResaveSha256": "c0e796867e64a4419349ed7f4d03b7a70e7c1905fa1954ce7f0ec619752bce59",
+      "projectXmlReexportSha256": "f3750ecaacd8ae31cfe80178abd783b81a232381c37c778f32593002ad69cd39",
+      "nativeOpenWithAlerts": true,
+      "saveAndReopenPreservedObservedSemantics": true,
+      "openedSemanticsMatchIndependentAfterPlan": true,
+      "lag": {
+        "fromUid": 1,
+        "toUid": 2,
+        "type": 1,
+        "lagMinutes": 480,
+        "lagUnit": 7
+      },
+      "tasks": [
+        {
+          "uid": 1,
+          "start": "2026-10-05T08:00:00",
+          "finish": "2026-10-09T17:00:00",
+          "earlyStart": "2026-10-05T08:00:00",
+          "earlyFinish": "2026-10-09T17:00:00",
+          "lateStart": "2026-10-05T08:00:00",
+          "lateFinish": "2026-10-09T17:00:00",
+          "workMinutes": 1920,
+          "actualWorkMinutes": 0,
+          "freeSlackMinutes": 0,
+          "totalSlackMinutes": 0,
+          "baselineStart": "2026-10-05T08:00:00",
+          "baselineFinish": "2026-10-09T17:00:00",
+          "splitParts": [
+            {
+              "start": "2026-10-05T08:00:00",
+              "finish": "2026-10-09T17:00:00"
+            }
+          ]
+        },
+        {
+          "uid": 2,
+          "start": "2026-10-12T17:00:00",
+          "finish": "2026-10-12T17:00:00",
+          "earlyStart": "2026-10-12T17:00:00",
+          "earlyFinish": "2026-10-12T17:00:00",
+          "lateStart": "2026-10-12T17:00:00",
+          "lateFinish": "2026-10-12T17:00:00",
+          "workMinutes": 0,
+          "actualWorkMinutes": 0,
+          "freeSlackMinutes": 0,
+          "totalSlackMinutes": 0,
+          "baselineStart": "2026-10-09T17:00:00",
+          "baselineFinish": "2026-10-09T17:00:00",
+          "splitParts": []
+        }
+      ],
+      "assignment": {
+        "uid": 2097154,
+        "taskUid": 1,
+        "resourceUid": 1,
+        "start": "2026-10-05T08:00:00",
+        "finish": "2026-10-09T17:00:00",
+        "units": 1,
+        "workMinutes": 1920,
+        "actualWorkMinutes": 0,
+        "remainingWorkMinutes": 1920,
+        "baselineStart": "2026-10-05T08:00:00",
+        "baselineFinish": "2026-10-09T17:00:00",
+        "baselineWorkMinutes": 1920,
+        "baselineCost": 3200,
+        "contour": 0
+      },
+      "xmlAssignmentUid": "2",
+      "assignmentWorkIntervals": [
+        {
+          "start": "2026-10-05T08:00:00",
+          "finish": "2026-10-06T08:00:00",
+          "work": "PT8H0M0S"
+        },
+        {
+          "start": "2026-10-06T08:00:00",
+          "finish": "2026-10-07T08:00:00",
+          "work": "PT8H0M0S"
+        },
+        {
+          "start": "2026-10-07T08:00:00",
+          "finish": "2026-10-08T08:00:00",
+          "work": "PT8H0M0S"
+        },
+        {
+          "start": "2026-10-08T08:00:00",
+          "finish": "2026-10-09T08:00:00",
+          "work": "PT0H0M0S"
+        },
+        {
+          "start": "2026-10-09T08:00:00",
+          "finish": "2026-10-09T17:00:00",
+          "work": "PT8H0M0S"
+        }
+      ]
+    },
+    {
+      "shape": "split",
+      "inputFixture": "split-before.mpp",
+      "inputFixtureSha256": "7270621f6057b1e1331ce5c4cb728101f0972a10443f083067073c695926fb7e",
+      "expectedAfterXml": "split-after.xml",
+      "officeImoOutputSha256": "710766732230a8904b4f9acdc7cc18215549a11bfcbfc57ac23603a577ab284c",
+      "projectResaveSha256": "3c69a4bd0aa307434836c28a241859f69ced391f35ac4b630a960aee83e4ebed",
+      "projectXmlReexportSha256": "10212252c0706eb352e904bc51130442ad2838b71a030c02c1e6a6f6d23a4851",
+      "nativeOpenWithAlerts": true,
+      "saveAndReopenPreservedObservedSemantics": true,
+      "openedSemanticsMatchIndependentAfterPlan": true,
+      "lag": {
+        "fromUid": 1,
+        "toUid": 2,
+        "type": 1,
+        "lagMinutes": 480,
+        "lagUnit": 7
+      },
+      "tasks": [
+        {
+          "uid": 1,
+          "start": "2026-10-05T08:00:00",
+          "finish": "2026-10-12T17:00:00",
+          "earlyStart": "2026-10-05T08:00:00",
+          "earlyFinish": "2026-10-12T17:00:00",
+          "lateStart": "2026-10-05T08:00:00",
+          "lateFinish": "2026-10-12T17:00:00",
+          "workMinutes": 1920,
+          "actualWorkMinutes": 0,
+          "freeSlackMinutes": 0,
+          "totalSlackMinutes": 0,
+          "baselineStart": "2026-10-05T08:00:00",
+          "baselineFinish": "2026-10-12T17:00:00",
+          "splitParts": [
+            {
+              "start": "2026-10-05T08:00:00",
+              "finish": "2026-10-05T17:00:00"
+            },
+            {
+              "start": "2026-10-07T08:00:00",
+              "finish": "2026-10-12T17:00:00"
+            }
+          ]
+        },
+        {
+          "uid": 2,
+          "start": "2026-10-13T17:00:00",
+          "finish": "2026-10-13T17:00:00",
+          "earlyStart": "2026-10-13T17:00:00",
+          "earlyFinish": "2026-10-13T17:00:00",
+          "lateStart": "2026-10-13T17:00:00",
+          "lateFinish": "2026-10-13T17:00:00",
+          "workMinutes": 0,
+          "actualWorkMinutes": 0,
+          "freeSlackMinutes": 0,
+          "totalSlackMinutes": 0,
+          "baselineStart": "2026-10-12T17:00:00",
+          "baselineFinish": "2026-10-12T17:00:00",
+          "splitParts": []
+        }
+      ],
+      "assignment": {
+        "uid": 2097154,
+        "taskUid": 1,
+        "resourceUid": 1,
+        "start": "2026-10-05T08:00:00",
+        "finish": "2026-10-12T17:00:00",
+        "units": 1,
+        "workMinutes": 1920,
+        "actualWorkMinutes": 0,
+        "remainingWorkMinutes": 1920,
+        "baselineStart": "2026-10-05T08:00:00",
+        "baselineFinish": "2026-10-12T17:00:00",
+        "baselineWorkMinutes": 1920,
+        "baselineCost": 3200,
+        "contour": 8
+      },
+      "xmlAssignmentUid": "2",
+      "assignmentWorkIntervals": [
+        {
+          "start": "2026-10-05T08:00:00",
+          "finish": "2026-10-06T08:00:00",
+          "work": "PT8H0M0S"
+        },
+        {
+          "start": "2026-10-06T08:00:00",
+          "finish": "2026-10-07T08:00:00",
+          "work": "PT0H0M0S"
+        },
+        {
+          "start": "2026-10-07T08:00:00",
+          "finish": "2026-10-08T08:00:00",
+          "work": "PT8H0M0S"
+        },
+        {
+          "start": "2026-10-08T08:00:00",
+          "finish": "2026-10-09T08:00:00",
+          "work": "PT0H0M0S"
+        },
+        {
+          "start": "2026-10-09T08:00:00",
+          "finish": "2026-10-10T08:00:00",
+          "work": "PT8H0M0S"
+        },
+        {
+          "start": "2026-10-10T08:00:00",
+          "finish": "2026-10-12T08:00:00",
+          "work": "PT0H0M0S"
+        },
+        {
+          "start": "2026-10-12T08:00:00",
+          "finish": "2026-10-12T17:00:00",
+          "work": "PT8H0M0S"
+        }
+      ]
+    }
+  ]
+}

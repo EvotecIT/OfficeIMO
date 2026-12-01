@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Collections.Concurrent;
@@ -141,12 +140,12 @@ namespace OfficeIMO.Excel {
         }
 
         internal void MarkFormulaAuthored(
-            WorksheetPart worksheetPart,
+            Uri worksheetUri,
             string cellReference,
             bool retainedCachedValue = false) {
             long inputVersion = Interlocked.Read(ref _formulaInputMutationVersion);
             long dependencyVersion = Interlocked.Increment(ref _formulaAuthoredMutationVersion);
-            _formulaAuthoredVersions[(worksheetPart.Uri, cellReference)] = new FormulaAuthoredVersions(inputVersion, dependencyVersion);
+            _formulaAuthoredVersions[(worksheetUri, cellReference)] = new FormulaAuthoredVersions(inputVersion, dependencyVersion);
             if (retainedCachedValue) MarkFormulaInputMutation();
         }
 

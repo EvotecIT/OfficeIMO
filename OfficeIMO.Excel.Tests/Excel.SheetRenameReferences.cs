@@ -3,10 +3,68 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using TableColumn = DocumentFormat.OpenXml.Spreadsheet.TableColumn;
 using OfficeFormula = DocumentFormat.OpenXml.Office.Excel.Formula;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
+using C15 = DocumentFormat.OpenXml.Office2013.Drawing.Chart;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Theory]
+        [InlineData(ExcelFileFormat.Xlsx)]
+        [InlineData(ExcelFileFormat.Xlsb)]
+        public void RenameWorksheetPersistsChartLabelReferenceAndLeavesOpaqueExtensionMarkup(ExcelFileFormat format) {
+            var options = new ExcelSaveOptions { Format = format };
+            byte[] baseline;
+            using (var document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(1, 1).SetValue("Category");
+                sheet.Cell(1, 2).SetValue("Amount");
+                sheet.Cell(2, 1).SetValue("Label");
+                sheet.Cell(2, 2).SetValue(10);
+                sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { Row = 4, Column = 1 });
+                var chart = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts);
+                var group = Assert.Single(chart.ChartSpace.Descendants<C.BarChart>());
+                const string labelUri = "{CE6537A1-D6FC-4F65-9D91-7224C49458BB}";
+                const string filterUri = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
+                var labels = new C.DLblsExtensionList(
+                    new C.DLblsExtension(new C15.ChartText(new C.StringReference(new C.Formula("Data!$A$2")))) { Uri = labelUri },
+                    new C.DLblsExtension("<c:ext xmlns:c='http://schemas.openxmlformats.org/drawingml/2006/chart' "
+                        + "xmlns:v='urn:officeimo:opaque-chart' uri='urn:officeimo:opaque-chart'>"
+                        + "<v:reference><c:strRef><c:f>Data!$A$2</c:f></c:strRef>"
+                        + "<c:strRef><c:f>Inputs!$A$2</c:f></c:strRef></v:reference></c:ext>"));
+                group.AddChild(new C.DataLabels(labels), true);
+                Assert.Single(group.Elements<C.BarChartSeries>()).AddChild(new C.BarSerExtensionList(
+                    new C.BarSerExtension(new C15.FilteredSeriesTitle(
+                        new C15.ChartText(new C.StringReference(new C.Formula("Data!$B$2"))))) { Uri = filterUri }), true);
+                baseline = document.ToBytes(options);
+            }
+
+            byte[] saved;
+            using (var document = ExcelDocument.Load(new MemoryStream(baseline))) {
+                document["Data"].Name = "Inputs";
+                document["Inputs"].Cell(7, 1).SetValue("Pending");
+                saved = document.ToBytes(options);
+            }
+
+            using var reopened = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal("Pending", reopened["Inputs"].Cell(7, 1).GetValue<string>());
+            using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(saved));
+            var chartEntry = Assert.Single(archive.Entries, entry => entry.FullName.EndsWith("/charts/chart1.xml", StringComparison.Ordinal));
+            using Stream stream = chartEntry.Open();
+            XDocument xml = XDocument.Load(stream);
+            XNamespace c = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+            XNamespace c15 = "http://schemas.microsoft.com/office/drawing/2012/chart";
+            Assert.Equal("'Inputs'!$A$2", xml.Descendants(c + "dLbls").Single().Descendants(c15 + "tx")
+                .Single().Descendants(c + "f").Single().Value);
+            Assert.Equal("'Inputs'!$B$2", xml.Descendants(c15 + "filteredSeriesTitle")
+                .Single().Descendants(c + "f").Single().Value);
+            Assert.Equal(new[] { "Data!$A$2", "Inputs!$A$2" }, xml.Descendants(XName.Get("reference", "urn:officeimo:opaque-chart"))
+                .Single().Descendants(c + "f").Select(formula => formula.Value));
+            Assert.Contains(xml.Descendants(c + "ser").SelectMany(series => series.Elements(c + "val")).SelectMany(values => values.Descendants(c + "f")),
+                formula => formula.Value.Contains("'Inputs'!", StringComparison.Ordinal));
+        }
+
         [Fact]
         public void Test_RenameWorksheet_UpdatesFormulasDefinedNamesAndInternalHyperlinks() {
             string filePath = Path.Combine(_directoryWithFiles, "RenameWorksheet.References.xlsx");

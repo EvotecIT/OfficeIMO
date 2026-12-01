@@ -21,10 +21,10 @@ public partial class PowerPointImageExportTests {
 
         PowerPointTextBox title = slide.AddTextBox("Canonical slide",global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(260),global::OfficeIMO.OfficeLength.Points(32));
         title.FontSize = global::OfficeIMO.OfficeLength.Points(18);
-        A.Run run = title.Element.Descendants<A.Run>().First();
-        A.RunProperties properties = run.RunProperties ??= new A.RunProperties();
-        properties.RemoveAllChildren<A.SolidFill>();
-        properties.InsertAt(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent2 }), 0);
+        title.Paragraphs[0].Runs[0].EditFixtureRunProperties(properties => {
+            properties.RemoveAllChildren<A.SolidFill>();
+            properties.InsertAt(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent2 }), 0);
+        });
         title.Paragraphs[0].AddText(" bold").SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(18));
 
         PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(64),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(64));

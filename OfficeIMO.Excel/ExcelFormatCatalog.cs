@@ -1,5 +1,4 @@
 using OfficeIMO.Drawing;
-using DocumentFormat.OpenXml;
 
 namespace OfficeIMO.Excel;
 
@@ -64,11 +63,11 @@ internal static class ExcelFormatCatalog {
         };
     }
 
-    internal static OfficeFormatDescriptor GetDescriptor(SpreadsheetDocumentType documentType) => documentType switch {
-        SpreadsheetDocumentType.MacroEnabledWorkbook => Formats[6],
-        SpreadsheetDocumentType.Template => Formats[7],
-        SpreadsheetDocumentType.MacroEnabledTemplate => Formats[8],
-        SpreadsheetDocumentType.AddIn => Formats[9],
+    internal static OfficeFormatDescriptor GetDescriptor(ExcelDocumentType documentType) => documentType switch {
+        ExcelDocumentType.MacroEnabledWorkbook => Formats[6],
+        ExcelDocumentType.Template => Formats[7],
+        ExcelDocumentType.MacroEnabledTemplate => Formats[8],
+        ExcelDocumentType.AddIn => Formats[9],
         _ => Formats[5]
     };
 

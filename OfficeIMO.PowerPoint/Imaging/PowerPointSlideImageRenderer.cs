@@ -10,19 +10,15 @@ namespace OfficeIMO.PowerPoint {
         private const int D = OfficeXmlNamespaces.DrawingML;
         private const int Pml = OfficeXmlNamespaces.PresentationML;
 
-        // While a slide renders, its theme scope is resolved once instead of for every shape. Outside a render, and
-        // once the SDK opens part way through one, it is resolved again, so later edits are always seen.
+        // Resolve the theme once per render. Separate renders see later edits.
         [ThreadStatic] private static PowerPointSlide? _renderingSlide;
         [ThreadStatic] private static bool _renderingScopeResolved;
-        [ThreadStatic] private static bool _renderingScopeSdk;
         [ThreadStatic] private static PowerPointThemeScope _renderingScope;
 
         private static PowerPointThemeScope ThemeScope(PowerPointSlide slide) {
             if (!ReferenceEquals(slide, _renderingSlide)) return PowerPointThemeScope.For(slide.PartRef);
-            bool sdk = slide.OwnerDocument?.IsSdkLoaded == true;
-            if (!_renderingScopeResolved || _renderingScopeSdk != sdk) {
+            if (!_renderingScopeResolved) {
                 _renderingScope = PowerPointThemeScope.For(slide.PartRef);
-                _renderingScopeSdk = sdk;
                 _renderingScopeResolved = true;
             }
             return _renderingScope;

@@ -44,13 +44,13 @@ Accept wildcard characters: False
 ```
 
 ### -Kind
-Kind of cell to append. Choose Markdown, Code, or Raw. The command rejects the Unknown enum value.
+Kind of cell to append. The cmdlet accepts only Markdown, Code, and Raw. Unknown identifies unsupported kinds read from a notebook.
 
 ```yaml
 Type: NotebookCellKind
 Parameter Sets: __AllParameterSets
 Aliases: None
-Possible values: Unknown, Markdown, Code, Raw
+Possible values: Markdown, Code, Raw
 
 Required: True
 Position: 0

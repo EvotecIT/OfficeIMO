@@ -37,13 +37,13 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetBold();
-            string originalStyles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.OuterXml;
+            string originalStyles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.OuterXml;
 
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
                 sheet.DefineNamedStyle("Bad\u0001Style", 1, 1));
 
             Assert.Equal("name", exception.ParamName);
-            Assert.Equal(originalStyles, document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.OuterXml);
+            Assert.Equal(originalStyles, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.OuterXml);
             Assert.DoesNotContain(document.GetNamedStyles(), style => style.Name.Contains("Bad", StringComparison.Ordinal));
         }
 

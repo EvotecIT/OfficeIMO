@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
@@ -38,18 +37,12 @@ namespace OfficeIMO.Excel {
             cell.StyleIndex ??= GetMissingTabularCellStyleIndex();
         }
 
-        private uint GetMissingTabularCellStyleIndex() {
-            WorkbookPart workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            if (stylesheet.CellFormats == null || !stylesheet.CellFormats.Elements<CellFormat>().Any()) {
-                // The explicit native presence marker is also a style reference
-                // in XLSX, so its default cell format must exist before saving.
-                EnsureDefaultStylePrimitives(stylesheet);
-                SaveStylesheet(stylesPart);
-            }
-            return 0U;
-        }
+        private uint GetMissingTabularCellStyleIndex() =>
+            _excelDocument.EditCellStyles(styles => {
+                // The explicit presence marker must reference a real default cell format.
+                if (styles.CellFormat(0).IsNone) styles.EnsureStylePrimitives();
+                return 0U;
+            });
 
         /// <summary>
         /// Removes stale formula and inline text metadata while retaining an

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using PptCore = OfficeIMO.PowerPoint;
@@ -6,7 +7,7 @@ namespace OfficeIMO.PowerPoint.Html;
 
 public static partial class PowerPointHtmlConverterExtensions {
     private static void AppendTable(StringBuilder body, PptCore.PowerPointTable table, bool includeShapeMetadata = false, IList<HtmlDiagnostic>? diagnostics = null) {
-        DocumentFormat.OpenXml.Drawing.TableStyleEntry? tableStyle = PptCore.PowerPointSlideImageRenderer.ResolveTableStyle(table);
+        OfficeXmlNode tableStyle = PptCore.PowerPointSlideImageRenderer.ResolveTableStyleElement(table);
         var borderLosses = diagnostics == null ? null : new List<(string Message, int Count)>();
         body.Append("<table class=\"officeimo-table\"");
         if (includeShapeMetadata) {
@@ -44,15 +45,12 @@ public static partial class PowerPointHtmlConverterExtensions {
                 AppendSourceTableCellStyle(body, table, cell, rowIndex, columnIndex, tableStyle, borderLosses);
                 body.Append('>');
                 if (includeShapeMetadata) {
-                    IReadOnlyList<DocumentFormat.OpenXml.Drawing.TableCellTextStyle> tableTextStyles =
-                        PptCore.PowerPointSlideImageRenderer.ResolveTableCellTextStylesForExport(
+                    IReadOnlyList<OfficeXmlNode> tableTextStyles =
+                        PptCore.PowerPointSlideImageRenderer.ResolveTableCellTextStyleElements(
                             table, rowIndex, columnIndex, tableStyle);
                     if (RequiresSemanticTableCellContent(cell, tableTextStyles)) {
-                        DocumentFormat.OpenXml.Drawing.TextBody? textBody = cell.Cell.TextBody;
-                        DocumentFormat.OpenXml.OpenXmlCompositeElement? masterTextStyle = cell.SlidePart?.SlideLayoutPart?.SlideMasterPart?
-                            .SlideMaster?.TextStyles?.OtherStyle;
                         AppendSemanticParagraphContent(
-                            body, cell.Paragraphs, textBody?.ListStyle, masterTextStyle, tableTextStyles);
+                            body, cell.Paragraphs, cell.TextListStyleElement, cell.TextMasterStyleElement, tableTextStyles);
                     } else {
                         body.Append(OfficeHtmlText.Escape(NormalizeText(cell.Text)));
                     }
@@ -79,7 +77,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     private static void AppendSourceTableCellStyle(StringBuilder body, PptCore.PowerPointTable table,
-        PptCore.PowerPointTableCell cell, int row, int column, DocumentFormat.OpenXml.Drawing.TableStyleEntry? tableStyle,
+        PptCore.PowerPointTableCell cell, int row, int column, OfficeXmlNode tableStyle,
         List<(string Message, int Count)>? borderLosses) {
         var css = new StringBuilder();
         AppendCss(css, "background-color", PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, row, column, tableStyle).ToCssColor());

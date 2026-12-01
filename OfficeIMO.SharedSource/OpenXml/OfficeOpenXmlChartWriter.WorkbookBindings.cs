@@ -1,5 +1,7 @@
 using System.Globalization;
+#if !OFFICEIMO_OWNED_CHARTS
 using DocumentFormat.OpenXml.Packaging;
+#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
@@ -128,8 +130,10 @@ namespace OfficeIMO.OpenXml.Internal {
             return series.Is(NsC, "ser") && series.Parent.Parent.Is(NsC, "plotArea");
         }
 
+#if !OFFICEIMO_OWNED_CHARTS
         // SDK callers
         internal static Action PrepareSharedWorkbookBindings(ChartPart part, IReadOnlyList<int> replacementPointCounts) =>
             PrepareSharedWorkbookBindings(new OfficeSdkChartPart(part), replacementPointCounts);
+#endif
     }
 }

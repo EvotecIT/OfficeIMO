@@ -4,6 +4,16 @@ internal sealed partial class OfficeXmlTree {
     private Dictionary<int, byte[]>? _fragmentLeadingMarkup;
     private Dictionary<int, byte[]>? _fragmentTrailingMarkup;
 
+    /// <summary>Creates a standalone fragment with the same namespace table and element namespace preference.</summary>
+    internal OfficeXmlTree CreateFragment(int namespaceId, string localName, int capacity) {
+        OfficeXmlTree fragment = NewFragment(capacity);
+        fragment.Root = fragment.CreateElement(namespaceId, localName);
+        return fragment;
+    }
+
+    private OfficeXmlTree NewFragment(int capacity) =>
+        new(Namespaces, capacity, capacity) { _elementNamespaceName = _elementNamespaceName };
+
     /// <summary>Copies a parsed fragment into a tree that shares its namespaces, including its comments and instructions.</summary>
     internal int ImportFragment(OfficeXmlTree source, int element) {
         if (!ReferenceEquals(source.Namespaces, Namespaces)) throw new ArgumentException("The trees must share their namespace table.", nameof(source));
@@ -13,11 +23,159 @@ internal sealed partial class OfficeXmlTree {
         return copy;
     }
 
+    /// <summary>Copies an element into a standalone tree with its comments, instructions and inherited compatibility prefixes.</summary>
+    internal OfficeXmlTree CopyFragment(int element) {
+        OfficeXmlTree fragment = NewFragment(32);
+        fragment.Root = fragment.ImportFragment(this, element);
+        return fragment;
+    }
+
     /// <summary>Writes a standalone element with its comments, instructions and inherited compatibility prefixes.</summary>
     internal byte[] WriteFragment(int element) {
-        OfficeXmlTree fragment = new(Namespaces, 32, 32);
-        fragment.Root = fragment.ImportFragment(this, element);
+        OfficeXmlTree fragment = CopyFragment(element);
         return fragment.WriteElement(fragment.Root);
+    }
+
+    /// <summary>Changes the URI spelling of a namespace in a fragment, keeping prefixes and markup.</summary>
+    internal void RemapNamespaceUri(int sourceUri, int targetUri) {
+        string uri = Namespaces.GetUriById(targetUri);
+        for (int node = 0; node < _nodeCount; node++) {
+            ref Node element = ref _nodes[node];
+            if (element.Kind != OfficeXmlTreeNodeKind.Element) continue;
+
+            int mappedName = RemapName(element.Name);
+            bool changed = mappedName != element.Name;
+            element.Name = mappedName;
+            int end = element.AttrFirst + element.AttrCount;
+            for (int index = element.AttrFirst; index < end; index++) {
+                ref Attr attribute = ref _attrs[index];
+                if (attribute.DeclaredUri == sourceUri) {
+                    attribute.DeclaredUri = targetUri;
+                    attribute.Value = uri;
+                    attribute.Changed = true;
+                    changed = true;
+                }
+
+                mappedName = RemapName(attribute.Name);
+                changed |= mappedName != attribute.Name;
+                attribute.Name = mappedName;
+            }
+
+            if (CarriedBindingsOf(node) is { } bindings) {
+                for (int index = 0; index < bindings.Count; index++) {
+                    CarriedBinding binding = bindings[index];
+                    if (binding.UriId != sourceUri) continue;
+                    bindings[index] = new CarriedBinding(binding.Prefix, binding.NamespaceId, targetUri);
+                    changed = true;
+                }
+            }
+            if (changed) MarkChanged(node, StartTagChanged);
+        }
+
+        int RemapName(int id) {
+            OfficeXmlName name = Namespaces.GetName(id);
+            return name.UriId == sourceUri
+                ? Namespaces.GetNameId(name.LocalName, name.Prefix, name.NamespaceId, targetUri)
+                : id;
+        }
+    }
+
+    /// <summary>Removes a node while retaining the markup outside it at the same position within its parent.</summary>
+    internal void RemoveKeepingAdjacentMarkup(int element) {
+        int parent = ParentOf(element);
+        if (parent == NoNode) throw new InvalidOperationException("The root cannot be removed.");
+        int next = NextSiblingOf(element);
+        byte[]? leading = FragmentGap(element, leading: true);
+        if (leading != null) {
+            int anchor = next == NoNode ? parent : next;
+            byte[]? remaining = FragmentGap(anchor, leading: next != NoNode);
+            leading = JoinMarkup(leading, remaining)!;
+            if (next == NoNode) {
+                if (anchor < _sourceNodeCount) _spans[anchor].TrailingGapStart = _spans[anchor].EndTagStart;
+                (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>())[anchor] = leading;
+            } else {
+                if (anchor < _sourceNodeCount) _spans[anchor].GapStart = -1;
+                (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[anchor] = leading;
+            }
+        }
+        Remove(element);
+    }
+
+    /// <summary>Inserts a node after the raw markup that immediately precedes the insertion point.</summary>
+    internal void InsertAfterAdjacentMarkup(int parent, int child, int reference) {
+        InsertBefore(parent, child, reference);
+        bool leading = reference != NoNode;
+        int anchor = leading ? reference : parent;
+        byte[]? markup = FragmentGap(anchor, leading);
+        if (markup == null) return;
+
+        if (leading) {
+            if (anchor < _sourceNodeCount) _spans[anchor].GapStart = -1;
+            _fragmentLeadingMarkup?.Remove(anchor);
+        } else {
+            if (anchor < _sourceNodeCount) _spans[anchor].TrailingGapStart = _spans[anchor].EndTagStart;
+            _fragmentTrailingMarkup?.Remove(anchor);
+        }
+        (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[child] = markup;
+    }
+
+    /// <summary>Promotes selected children and the raw markup between children, replacing their wrapper.</summary>
+    internal List<int> PromoteChildren(int element, Func<int, bool> promote) {
+        int parent = ParentOf(element);
+        if (parent == NoNode) throw new InvalidOperationException("The root cannot be removed.");
+        var moved = new List<int>();
+        using var betweenChildren = new MemoryStream();
+        for (int child = FirstChildOf(element); child != NoNode;) {
+            int next = NextSiblingOf(child);
+            byte[]? leading = FragmentGap(child, leading: true);
+            if (leading != null) betweenChildren.Write(leading, 0, leading.Length);
+            if (promote(child)) {
+                Remove(child);
+                InsertAfterAdjacentMarkup(parent, child, element);
+                if (betweenChildren.Length > 0) {
+                    byte[]? before = FragmentGap(child, leading: true);
+                    (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[child] = JoinMarkup(before, betweenChildren.ToArray())!;
+                    betweenChildren.SetLength(0);
+                }
+                moved.Add(child);
+            }
+            child = next;
+        }
+
+        byte[]? tail = JoinMarkup(betweenChildren.Length > 0 ? betweenChildren.ToArray() : null, FragmentGap(element, leading: false));
+        if (tail != null) {
+            byte[]? before = FragmentGap(element, leading: true);
+            (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[element] = JoinMarkup(before, tail)!;
+        }
+        RemoveKeepingAdjacentMarkup(element);
+        return moved;
+    }
+
+    private static byte[]? JoinMarkup(byte[]? first, byte[]? second) {
+        if (first == null) return second;
+        if (second == null) return first;
+        var joined = new byte[checked(first.Length + second.Length)];
+        Buffer.BlockCopy(first, 0, joined, 0, first.Length);
+        Buffer.BlockCopy(second, 0, joined, first.Length, second.Length);
+        return joined;
+    }
+
+    /// <summary>Whether comments or instructions remain after the last child of this element.</summary>
+    internal bool HasTrailingMarkup(int element) => HasAdjacentMarkup(element, leading: false);
+
+    /// <summary>Whether comments or instructions precede this element in its parent.</summary>
+    internal bool HasLeadingMarkup(int element) => HasAdjacentMarkup(element, leading: true);
+
+    private bool HasAdjacentMarkup(int element, bool leading) {
+        Dictionary<int, byte[]>? fragments = leading ? _fragmentLeadingMarkup : _fragmentTrailingMarkup;
+        if (fragments?.TryGetValue(element, out byte[]? fragment) == true) {
+            return Array.IndexOf(fragment, (byte)'<') >= 0;
+        }
+        if (_source == null || element >= _sourceNodeCount) return false;
+        ref Span span = ref _spans[element];
+        int start = leading ? span.GapStart : span.TrailingGapStart;
+        int end = leading ? span.StartTagStart : span.EndTagStart;
+        return start >= 0 && end > start && Array.IndexOf(_source, (byte)'<', start, end - start) >= 0;
     }
 
     /// <summary>Removes a wrapper while retaining its children and all source markup between them.</summary>
@@ -27,38 +185,29 @@ internal sealed partial class OfficeXmlTree {
         byte[]? pending = FragmentGap(element, leading: true);
         for (int child = FirstChildOf(element); child != NoNode;) {
             int next = NextSiblingOf(child);
-            byte[]? leading = JoinFragmentGaps(pending, FragmentGap(child, leading: true));
+            byte[]? leading = JoinMarkup(pending, FragmentGap(child, leading: true));
             Remove(child);
             InsertBefore(parent, child, element);
             if (leading != null) SetFragmentLeadingMarkup(child, leading);
             pending = null;
             child = next;
         }
-        pending = JoinFragmentGaps(pending, FragmentGap(element, leading: false));
+        pending = JoinMarkup(pending, FragmentGap(element, leading: false));
         Remove(element);
         if (pending == null) return;
 
         if (nextSibling != NoNode) {
-            SetFragmentLeadingMarkup(nextSibling, JoinFragmentGaps(pending, FragmentGap(nextSibling, leading: true))!);
+            SetFragmentLeadingMarkup(nextSibling, JoinMarkup(pending, FragmentGap(nextSibling, leading: true))!);
         } else {
             var trailing = _fragmentTrailingMarkup ??= new Dictionary<int, byte[]>();
             trailing.TryGetValue(parent, out byte[]? existing);
-            trailing[parent] = JoinFragmentGaps(pending, existing)!;
+            trailing[parent] = JoinMarkup(pending, existing)!;
         }
     }
 
     private void SetFragmentLeadingMarkup(int node, byte[] markup) {
         if (node < _sourceNodeCount) _spans[node].GapStart = -1;
         (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[node] = markup;
-    }
-
-    private static byte[]? JoinFragmentGaps(byte[]? first, byte[]? second) {
-        if (first == null) return second;
-        if (second == null) return first;
-        var result = new byte[checked(first.Length + second.Length)];
-        Buffer.BlockCopy(first, 0, result, 0, first.Length);
-        Buffer.BlockCopy(second, 0, result, first.Length, second.Length);
-        return result;
     }
 
     private void PreserveFragmentBindings(OfficeXmlTree source, int element, int copy) {

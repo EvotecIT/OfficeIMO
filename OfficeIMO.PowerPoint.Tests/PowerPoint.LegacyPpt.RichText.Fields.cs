@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = source.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox(string.Empty);
-                Assert.IsType<P.Shape>(textBox.Element).TextBody =
+                PowerPointPackageFixture.SetTextBody(textBox,
                     new P.TextBody(new A.BodyProperties(),
                         new A.ListStyle(), new A.Paragraph(
                             CreateField("{00000000-0000-0000-0000-000000000001}",
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
                             CreateField("{00000000-0000-0000-0000-000000000006}",
                                 "datetimeRtf:" + encodedRtf,
                                 "Thursday, July 16"),
-                            new A.EndParagraphRunProperties()));
+                            new A.EndParagraphRunProperties())));
 
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
@@ -84,8 +84,8 @@ namespace OfficeIMO.Tests {
                        writable: false))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                A.Paragraph paragraph = Assert.Single(imported.Slides[0]
-                    .SlidePart.Slide!.Descendants<A.Paragraph>());
+                var paragraphModel = Assert.Single(Assert.Single(imported.Slides[0].TextBoxes).Paragraphs);
+                A.Paragraph paragraph = paragraphModel.ReadFixtureParagraph();
                 A.Field[] fields = paragraph.Elements<A.Field>().ToArray();
                 Assert.Equal(6, fields.Length);
                 Assert.Equal("slidenum", fields[0].Type!.Value);
@@ -103,6 +103,10 @@ namespace OfficeIMO.Tests {
                         "slidenum", "8"),
                     paragraph.GetFirstChild<A.EndParagraphRunProperties>());
 
+                paragraphModel.EditFixtureParagraph(markup => {
+                    markup.RemoveAllChildren();
+                    markup.Append(paragraph.ChildElements.Select(child => child.CloneNode(true)));
+                });
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -131,7 +135,7 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using PowerPointDocument reopened = PowerPointDocument
                 .Load(reopenedInput);
-            Assert.Equal(6, reopened.Slides[0].SlidePart.Slide!
+            Assert.Equal(6, PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[0])
                 .Descendants<A.Field>().Count());
             Assert.Empty(reopened.ValidateDocument());
         }

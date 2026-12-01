@@ -163,7 +163,7 @@ public sealed class NotebookScriptImportTests {
     [InlineData("# %% {\"language\":\" \"}\n# ordinary comment\n1 + 1", "# ordinary comment\n1 + 1", "python", "r", false)]
     public void JupytextPairsSavedResultsUsingEffectiveCellLanguages(string script, string source, string language,
         string? companionLanguage, bool matches) {
-        using JsonDocument kernel = JsonDocument.Parse("""{"language":"python"}""");
+        using JsonDocument kernel = JsonDocument.Parse("""{"name":"python3","display_name":"Python 3","language":"python"}""");
         using NotebookDocument original = NotebookDocument.Create();
         original.SetMetadata("kernelspec", kernel.RootElement);
         NotebookCell saved = companionLanguage == null ? original.AddCodeCell(source) : original.AddCodeCell(source, companionLanguage);

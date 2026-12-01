@@ -14,6 +14,10 @@ internal sealed partial class ArchiveLimits {
         ZipLegacyCodePage = options.ZipLegacyCodePage;
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
         ZipPassword = options.ZipPassword;
+        SevenZipPassword = options.SevenZipPassword;
+        if (options.MaxSevenZipPrefixBytes < 0 || options.MaxSevenZipPrefixBytes > SevenZip.SevenZipEnvelope.MaximumPrefix)
+            throw new ArgumentOutOfRangeException(nameof(options.MaxSevenZipPrefixBytes));
+        SevenZipPrefix = options.MaxSevenZipPrefixBytes;
         Operation = options.OperationBudget ?? new ArchiveOperationBudget(new ArchiveOperationLimits {
             MaxInputBytes = long.MaxValue, MaxEntryCount = long.MaxValue, MaxExpandedBytes = long.MaxValue,
             MaxSelectedBytes = long.MaxValue, MaxDecompressionWorkBytes = long.MaxValue, MaxDepth = int.MaxValue
@@ -37,9 +41,13 @@ internal sealed partial class ArchiveLimits {
     internal int? ZipLegacyCodePage { get; }
     internal long Window { get; }
     internal string? ZipPassword { get; }
+    internal string? SevenZipPassword { get; private set; }
     internal bool DeferZipExpansionLimitsUntilRead { get; set; }
     internal bool DeferSevenZipEntrySizeLimitUntilRead { get; set; }
     internal bool DeferTarEntrySizeLimitUntilRead { get; set; }
+    internal bool DeferRar5EntrySizeLimitUntilRead { get; set; }
+    internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; set; }
+    internal int SevenZipPrefix { get; }
     internal long Input { get; }
     internal HashSet<ArchiveFormat>? AllowedFormats { get; }
     internal int Entries { get; }
@@ -55,6 +63,7 @@ internal sealed partial class ArchiveLimits {
     internal int PathLength { get; }
     internal Func<string, bool>? Include { get; }
     internal bool RestoreUnixExecutePermissions { get; }
+    internal void ForgetSevenZipPassword() => SevenZipPassword = null;
     internal bool Select(string path) => Include?.Invoke(path) ?? true;
     internal void CheckEntry(long bytes) {
         Check(bytes, Entry, nameof(ArchiveExtractionOptions.MaxEntryBytes));

@@ -14,9 +14,10 @@ namespace OfficeIMO.PowerPoint {
         private readonly PowerPointHeldNode _cell;
 
         // A cell (a:tc) of the table, held where the table holds it.
-        internal PowerPointTableCell(PowerPointTable table, OfficeXmlNode cell) {
+        internal PowerPointTableCell(PowerPointTable table, OfficeXmlNode cell, PowerPointHeldNode? row = null) {
             _table = table;
-            _cell = new PowerPointHeldNode(cell, table);
+            _cell = row == null ? new PowerPointHeldNode(cell, table)
+                : new PowerPointHeldNode(cell, row.OwnerPart, row.OwnerSlide);
         }
 
         /// <summary>The cell's element as it is held now.</summary>
@@ -26,17 +27,23 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointTable Table => _table;
 
         /// <summary>The part that holds the cell.</summary>
-        internal PowerPointPartRef OwnerPartRef => _table.OwnerPartRef;
+        internal PowerPointPartRef OwnerPartRef => _cell.OwnerPart is { IsNone: false } owner ? owner : _table.OwnerPartRef;
 
         /// <summary>The slide the cell is on, or none for a table of a layout or master.</summary>
-        internal PowerPointPartRef SlidePartRef => _table.SlidePartRef;
+        internal PowerPointPartRef SlidePartRef => OwnerPartRef.Kind == PowerPointPartKind.Slide ? OwnerPartRef : _table.SlidePartRef;
 
         private void MarkEdited() => OwnerPartRef.MarkEdited();
 
         private OfficeTheme? ThemeFor(OfficeColor? color) =>
-            PowerPointDrawingColor.NeedsTheme(color) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, _table.OwnerSlide) : null;
+            PowerPointDrawingColor.NeedsTheme(color) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, _cell.OwnerSlide) : null;
 
         private OfficeXmlNode BodyElement => Element.Child(D, "txBody");
+
+        internal OfficeXmlNode TextListStyleElement => BodyElement.Child(D, "lstStyle");
+
+        internal OfficeXmlNode TextMasterStyleElement =>
+            PowerPointThemeScope.For(SlidePartRef).Master.Root
+                .Child(OfficeXmlNamespaces.PresentationML, "txStyles").Child(OfficeXmlNamespaces.PresentationML, "otherStyle");
 
         private OfficeXmlNode PropertiesElement => Element.Child(D, "tcPr");
 
@@ -178,7 +185,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 var runs = new List<PowerPointTextRun>();
                 PowerPointPartRef slide = SlidePartRef, owner = OwnerPartRef;
-                foreach (OfficeXmlNode run in BodyElement.Child(D, "p").Children(D, "r")) runs.Add(new PowerPointTextRun(run, slide, owner, owningSlide: _table.OwnerSlide));
+                foreach (OfficeXmlNode run in BodyElement.Child(D, "p").Children(D, "r")) runs.Add(new PowerPointTextRun(run, slide, owner, owningSlide: _cell.OwnerSlide));
                 return runs;
             }
         }
@@ -443,7 +450,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // A paragraph wrapper held the way the cell is.
-        private PowerPointParagraph ParagraphFor(OfficeXmlNode paragraph) => new(paragraph, SlidePartRef, OwnerPartRef, _table.OwnerSlide);
+        private PowerPointParagraph ParagraphFor(OfficeXmlNode paragraph) => new(paragraph, SlidePartRef, OwnerPartRef, _cell.OwnerSlide);
 
         private void FormatRuns(Action<OfficeXmlNode> change) {
             if (BodyElement.Child(D, "p").Child(D, "r").IsNone) ParagraphFor(EnsureParagraph()).InsertRun(string.Empty);

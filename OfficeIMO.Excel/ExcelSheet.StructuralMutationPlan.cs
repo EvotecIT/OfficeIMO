@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Xml;
 using DocumentFormat.OpenXml;
@@ -417,10 +418,10 @@ namespace OfficeIMO.Excel {
                     pivots++;
                 }
             }
-            foreach (PivotTableCacheDefinitionPart cachePart in GetWorkbookPivotCacheDefinitionParts()) {
+            foreach (ExcelPartRef cachePart in GetWorkbookPivotCacheDefinitionParts()) {
                 budget.Consume();
                 var rangeSets = new List<PivotXml.RangeSet>();
-                foreach (PivotXml.Element _ in cachePart.ReadPivotCacheDefinitionXml()?.Descendants()
+                foreach (PivotXml.Element _ in cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.Descendants()
                     ?? Enumerable.Empty<PivotXml.Element>()) {
                     budget.Consume();
                     if (_ is PivotXml.RangeSet rangeSet) {
@@ -439,39 +440,26 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var queryConnectionIds = new HashSet<uint>();
-            foreach (QueryTablePart queryPart in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {
+            HashSet<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
+            foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.WorksheetForMetadata(this))) {
                 budget.Consume();
-                foreach (OpenXmlElement _ in queryPart.QueryTable?.Descendants()
-                    ?? Enumerable.Empty<OpenXmlElement>()) {
-                    budget.Consume();
-                }
-                queryTableSorts += CountQueryTableSortPlanImpacts(
-                    OfficeXmlNode.FromSdk(queryPart.QueryTable),
-                    kind,
-                    firstRow,
-                    lastRow,
-                    count);
-                if (queryPart.QueryTable?.ConnectionId?.Value is uint connectionId) {
-                    queryConnectionIds.Add(connectionId);
-                }
+                OfficeXmlNode root = queryPart.Root;
+                foreach (OfficeXmlNode _ in ExcelPackageQueryTableParts.Descendants(root)) budget.Consume();
+                queryTableSorts += CountQueryTableSortPlanImpacts(root, kind, firstRow, lastRow, count);
             }
             foreach (WorkbookConnectionRoot connectionRoot in LoadWorkbookConnectionRoots(budget)) {
                 budget.Consume();
-                foreach (Connection connection in connectionRoot.Connections.Elements<Connection>()) {
+                foreach (OfficeXmlNode connection in connectionRoot.Connections) {
                     budget.Consume();
-                    bool isTargetConnection = connection.Id?.Value is uint connectionId
-                        && queryConnectionIds.Contains(connectionId);
-                    foreach (OpenXmlElement element in connection.Descendants()) {
+                    foreach (OfficeXmlNode element in ExcelPackageQueryTableParts.Descendants(connection)) {
                         budget.Consume();
-                        if (isTargetConnection
-                            && element is Parameter parameter
-                            && ReferenceListChangesForPlan(
-                                parameter.Cell?.Value,
-                                kind,
-                                firstRow,
-                                lastRow,
-                                count)) {
+                        if (element.Is(ConnectionMarkup, "parameter")
+                            && element.Parent.Is(ConnectionMarkup, "parameters") && element.Parent.Parent == connection
+                            && ExcelReference.TryParse(element.Attribute("cell"), out ExcelReference? reference)
+                            && ConnectionParameterTargetsCurrentSheet(connection, reference!, queryConnectionIds)
+                            && TryRemapConnectionParameterRows(reference!, firstRow,
+                                kind == ExcelRowMutationKind.Insert ? count : -count,
+                                kind == ExcelRowMutationKind.Delete ? lastRow : null, out _)) {
                             connectionParameters++;
                         }
                     }
@@ -722,14 +710,14 @@ namespace OfficeIMO.Excel {
         }
 
         private bool PivotSourceChangesForPlan(
-            PivotTableCacheDefinitionPart cachePart,
+            ExcelPartRef cachePart,
             IReadOnlyList<PivotXml.RangeSet> rangeSets,
             int firstRow,
             int lastRow,
             int count,
             ExcelRowMutationKind kind,
             MutationPlanScanBudget budget) {
-            PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+            PivotXml.WorksheetSource? source = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?.WorksheetSource;
             if (source != null
                 && string.IsNullOrWhiteSpace(source.Id)
                 && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)

@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -18,14 +17,15 @@ public class PowerPointChartImportedTextFormattingTests {
             .SetLegend(OfficeChartLegendPosition.Right)
             .SetTitleTextStyle(fontFamily: "Aptos")
             .SetLegendTextStyle(fontFamily: "Aptos");
-        C.Chart chartElement = source.OpenXmlDocument.PresentationPart!.SlideParts.Single()
-            .ChartParts.Single().ChartSpace.GetFirstChild<C.Chart>()!;
-        A.TextCharacterPropertiesType properties = legend
-            ? chartElement.GetFirstChild<C.Legend>()!.Descendants<A.DefaultRunProperties>().Single()
-            : chartElement.GetFirstChild<C.Title>()!.Descendants<A.RunProperties>().Single();
-        properties.AddChild(new A.EastAsianFont { Typeface = "Noto Sans CJK JP" }, true);
-        properties.AddChild(new A.ComplexScriptFont { Typeface = "Noto Sans Arabic" }, true);
-        Assert.Empty(new OpenXmlValidator().Validate(source.OpenXmlDocument));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.Chart chartElement = space.GetFirstChild<C.Chart>()!;
+            A.TextCharacterPropertiesType properties = legend
+                ? chartElement.GetFirstChild<C.Legend>()!.Descendants<A.DefaultRunProperties>().Single()
+                : chartElement.GetFirstChild<C.Title>()!.Descendants<A.RunProperties>().Single();
+            properties.AddChild(new A.EastAsianFont { Typeface = "Noto Sans CJK JP" }, true);
+            properties.AddChild(new A.ComplexScriptFont { Typeface = "Noto Sans Arabic" }, true);
+        });
+        Assert.Empty(PowerPointPackageFixture.Validate(source));
         using var input = new MemoryStream();
         source.Save(input);
         input.Position = 0;
@@ -37,9 +37,10 @@ public class PowerPointChartImportedTextFormattingTests {
         imported.Save(output);
         output.Position = 0;
         using var reopened = PowerPointDocument.Load(output);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
-        C.Chart finalChart = reopened.OpenXmlDocument.PresentationPart!.SlideParts.Single()
-            .ChartParts.Single().ChartSpace.GetFirstChild<C.Chart>()!;
+        Assert.Empty(PowerPointPackageFixture.Validate(reopened));
+        using var saved = PowerPointPackageFixture.Open(output.ToArray());
+        C.Chart finalChart = saved.PresentationPart!.SlideParts.Single().ChartParts.Single()
+            .ChartSpace.GetFirstChild<C.Chart>()!;
         A.TextCharacterPropertiesType actual = legend
             ? finalChart.GetFirstChild<C.Legend>()!.Descendants<A.DefaultRunProperties>().Single()
             : finalChart.GetFirstChild<C.Title>()!.Descendants<A.RunProperties>().Single();

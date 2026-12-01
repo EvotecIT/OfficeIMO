@@ -28,10 +28,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(4000), run.FontSize);
             run.FontSize = global::OfficeIMO.OfficeLength.Points(14.505);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(14.51), run.FontSize);
-            Assert.Equal(1451, run.RunProperties!.FontSize!.Value);
+            Assert.Equal(1451, run.ReadFixtureRunProperties()!.FontSize!.Value);
             run.FontSize = null;
             Assert.Null(run.FontSize);
-            Assert.Null(run.RunProperties.FontSize);
+            Assert.Null(run.ReadFixtureRunProperties()!.FontSize);
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -329,24 +329,24 @@ namespace OfficeIMO.Tests {
             paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Emus(25401);
             paragraph.SpaceBefore = global::OfficeIMO.OfficeLength.Emus(63);
             paragraph.SpaceAfter = global::OfficeIMO.OfficeLength.Emus(64);
-            Assert.Equal(-12701, paragraph.Paragraph.ParagraphProperties!.Indent!.Value);
-            Assert.Equal(25401, paragraph.Paragraph.ParagraphProperties.LeftMargin!.Value);
-            Assert.Equal(0, paragraph.Paragraph.ParagraphProperties.SpaceBefore!.SpacingPoints!.Val!.Value);
-            Assert.Equal(1, paragraph.Paragraph.ParagraphProperties.SpaceAfter!.SpacingPoints!.Val!.Value);
+            Assert.Equal(-12701, paragraph.ReadFixtureParagraph().ParagraphProperties!.Indent!.Value);
+            Assert.Equal(25401, paragraph.ReadFixtureParagraph().ParagraphProperties.LeftMargin!.Value);
+            Assert.Equal(0, paragraph.ReadFixtureParagraph().ParagraphProperties.SpaceBefore!.SpacingPoints!.Val!.Value);
+            Assert.Equal(1, paragraph.ReadFixtureParagraph().ParagraphProperties.SpaceAfter!.SpacingPoints!.Val!.Value);
             paragraph.LineSpacingMultiplier = 1.25;
             Assert.Null(paragraph.LineSpacing);
             paragraph.LineSpacing = global::OfficeIMO.OfficeLength.Points(18);
             Assert.Null(paragraph.LineSpacingMultiplier);
             paragraph.BulletSize = global::OfficeIMO.OfficeLength.Points(11.5);
-            Assert.Equal(1150, paragraph.Paragraph.ParagraphProperties.GetFirstChild<A.BulletSizePoints>()!.Val!.Value);
+            Assert.Equal(1150, paragraph.ReadFixtureParagraph().ParagraphProperties.GetFirstChild<A.BulletSizePoints>()!.Val!.Value);
             paragraph.BulletSizePercent = 72;
             Assert.Null(paragraph.BulletSize);
             Assert.Equal(72, paragraph.BulletSizePercent);
             paragraph.BulletSize = null;
             Assert.Null(paragraph.BulletSizePercent);
-            string beforeFailure = paragraph.Paragraph.OuterXml;
+            string beforeFailure = paragraph.ReadFixtureParagraph().OuterXml;
             Assert.Throws<OverflowException>(() => paragraph.SetHanging(global::OfficeIMO.OfficeLength.Emus(int.MinValue)));
-            Assert.Equal(beforeFailure, paragraph.Paragraph.OuterXml);
+            Assert.Equal(beforeFailure, paragraph.ReadFixtureParagraph().OuterXml);
             box.FontSize = global::OfficeIMO.OfficeLength.Inches(0.25);
             box.TextMarginLeft = global::OfficeIMO.OfficeLength.Emus(91441);
             cell.PaddingTop = global::OfficeIMO.OfficeLength.Emus(12701);

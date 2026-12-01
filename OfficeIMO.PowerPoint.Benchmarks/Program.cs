@@ -15,8 +15,8 @@ if (args.Length > 0 && string.Equals(args[0], "--bdn", StringComparison.OrdinalI
     return 0;
 }
 
-if (args.Length > 0 && string.Equals(args[0], "--flows-ab", StringComparison.OrdinalIgnoreCase)) {
-    // --flows-ab [rounds] [--no-check Flow,Flow]: the flows named after --no-check skip their setup check.
+if (args.Length > 0 && string.Equals(args[0], "--flows", StringComparison.OrdinalIgnoreCase)) {
+    // --flows [rounds] [--no-check Flow,Flow]: the flows named after --no-check skip their setup check.
     var uncheckedFlows = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     int rounds = 200;
     for (int index = 1; index < args.Length; index++) {
@@ -26,7 +26,7 @@ if (args.Length > 0 && string.Equals(args[0], "--flows-ab", StringComparison.Ord
             rounds = int.Parse(args[index], System.Globalization.CultureInfo.InvariantCulture);
         }
     }
-    return PowerPointWithoutSdkFlowBenchmarks.RunInterleaved(rounds, uncheckedFlows);
+    return PowerPointWithoutSdkFlowBenchmarks.RunMeasurements(rounds, uncheckedFlows);
 }
 
 if (args.Length > 0 && string.Equals(args[0], "--content-flows", StringComparison.OrdinalIgnoreCase)) {
@@ -36,7 +36,7 @@ if (args.Length > 0 && string.Equals(args[0], "--content-flows", StringCompariso
         Console.Error.WriteLine("Usage: --content-flows [rounds], where rounds is a positive whole number (default 50).");
         return 2;
     }
-    return PowerPointContentFlowBenchmarks.RunInterleaved(contentRounds);
+    return PowerPointContentFlowBenchmarks.RunMeasurements(contentRounds);
 }
 
 if (args.Length > 0 && string.Equals(args[0], "--probe",

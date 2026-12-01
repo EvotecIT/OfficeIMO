@@ -84,6 +84,42 @@ public class YamlDocumentPatchTests {
 
     // ------------------------------------------------------------------ atomic failure
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PatchPreviewDiffsThePendingFirstDocumentWithoutChangingTheStream(bool merge) {
+        using YamlDocument document = YamlDocument.Parse("# Deployment\nname: web\nreplicas: 2 # scale\n---\nkind: Service\n");
+        document.Set("replicas", 3);
+        const string pending = "# Deployment\nname: web\nreplicas: 3 # scale\n---\nkind: Service\n";
+
+        using YamlDocument mergePatch = YamlDocument.Parse("replicas: 4\n");
+        string diff = merge
+            ? document.PreviewMergePatch(mergePatch)
+            : document.PreviewJsonPatch("""[{"op":"replace","path":"/replicas","value":4}]""");
+
+        Assert.Equal("--- a\n+++ b\n@@ -1,5 +1,5 @@\n # Deployment\n name: web\n-replicas: 3 # scale\n+replicas: 4 # scale\n ---\n kind: Service\n", diff);
+        Assert.Equal(pending, Save(document));
+        Assert.Equal(3, document.Select("replicas")!.GetValue<int>());
+        Assert.Equal("replicas: 4\n", Save(mergePatch));
+    }
+
+    [Fact]
+    public void FailedPatchPreviewDiscardsPriorOperationsAndNoOpDiffIsEmpty() {
+        const string source = "replicas: 2\n";
+        using YamlDocument document = YamlDocument.Parse(source);
+        using YamlDocument failed = YamlDocument.Parse("""
+            - { op: replace, path: /replicas, value: 3 }
+            - { op: test, path: /replicas, value: 2 }
+            """);
+
+        YamlPatchException error = Assert.Throws<YamlPatchException>(() => document.PreviewJsonPatch(failed));
+        Assert.Equal(1, error.OperationIndex);
+        Assert.Empty(document.PreviewMergePatch(string.Empty));
+        Assert.Equal(source, Save(document));
+        Assert.False(document.Root!.IsModified);
+        Assert.Empty(document.Diagnostics);
+    }
+
     [Fact]
     public void AFailedTestLeavesTheDocumentUnchanged() {
         const string text = "# service\nname: web # the name\nreplicas: 2\nports:\n  - 80\n";
@@ -302,6 +338,35 @@ public class YamlDocumentPatchTests {
         document.ApplyJsonPatch("""[ { "op": "test", "path": "/m", "value": 2.0 }, { "op": "test", "path": "/n", "value": 9007199254740993 } ]""");
     }
 
+    [Theory]
+    [InlineData("0.123456789012345678901", "0.123456789012345678902")]
+    [InlineData("9007199254740993", "9007199254740992.0")]
+    [InlineData("1.0e+500", ".inf")]
+    public void ExactNumericPatchTestsRollBackEarlierEditsWhenTheValueDiffers(string original, string tested) {
+        string text = "n: " + original + "\nreplicas: 2\n";
+        using YamlDocument document = YamlDocument.Parse(text);
+        string patch = "- { op: replace, path: /replicas, value: 3 }\n"
+            + "- { op: test, path: /n, value: " + tested + " }\n";
+
+        YamlPatchException error = Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch(patch));
+
+        Assert.Equal(1, error.OperationIndex);
+        Assert.Equal("/n", error.Path);
+        Assert.Equal(text, Save(document));
+    }
+
+    [Theory]
+    [InlineData("9007199254740993", "9007199254740993.0")]
+    [InlineData("0x8000000000000001", "9223372036854775809")]
+    [InlineData(".NaN", ".nan")]
+    [InlineData("+.Inf", ".inf")]
+    public void NumericPatchTestsAcceptEquivalentSpellings(string original, string tested) {
+        using YamlDocument document = YamlDocument.Parse("n: " + original + "\n");
+        string patch = "[{ op: test, path: /n, value: " + tested + " }]";
+
+        Assert.Empty(document.PreviewJsonPatch(patch));
+    }
+
     [Fact]
     public void ATestComparesIntegersBeyond64BitsByValue() {
         using YamlDocument document = YamlDocument.Parse("n: +0012345678901234567890123\n");
@@ -313,11 +378,11 @@ public class YamlDocumentPatchTests {
     [Fact]
     public void ANumberCopiedFromAnotherSchemaKeepsItsValue() {
         using YamlDocument document = YamlDocument.Parse("name: web\n");
-        using YamlDocument patch = YamlDocument.Parse("%YAML 1.1\n---\nmode: 010\nport: 80\n");
+        using YamlDocument patch = YamlDocument.Parse("%YAML 1.1\n---\nmode: 010\nport: 80\nelapsed: 1:02.123456789012345678901\n");
 
         document.ApplyMergePatch(patch);
 
-        Assert.Equal("name: web\nmode: 8\nport: 80\n", Save(document));
+        Assert.Equal("name: web\nmode: 8\nport: 80\nelapsed: 62.123456789012345678901\n", Save(document));
     }
 
     [Fact]
@@ -389,13 +454,36 @@ public class YamlDocumentPatchTests {
         Assert.Empty(report.Diagnostics);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PatchPreservesAnExactDecimalChangeOnTheSameLine(bool merge) {
+        const string text = "n: 0.123456789012345678901 # threshold\n";
+        const string updated = "n: 0.123456789012345678902 # threshold\n";
+        using YamlDocument document = YamlDocument.Parse(text);
+        const string mergePatch = """{"n":0.123456789012345678902}""";
+        const string jsonPatch = """[{"op":"replace","path":"/n","value":0.123456789012345678902}]""";
+
+        string diff = merge ? document.PreviewMergePatch(mergePatch) : document.PreviewJsonPatch(jsonPatch);
+        Assert.Contains("+" + updated, diff);
+        Assert.Equal(text, Save(document));
+
+        YamlPatchReport report = merge ? document.ApplyMergePatch(mergePatch) : document.ApplyJsonPatch(jsonPatch);
+        Assert.Equal(new[] { "n" }, report.Replaced);
+        Assert.Equal(updated, Save(document));
+    }
+
     [Fact]
     public void AMergePatchNullForAMergedKeyFailsAndChangesNothing() {
         const string text = "base: &base\n  retries: 3\njob:\n  <<: *base\n  name: build\n";
         using YamlDocument document = YamlDocument.Parse(text);
 
-        Assert.Throws<YamlPatchException>(() => document.ApplyMergePatch("""{ "job": { "name": "test", "retries": null } }"""));
+        const string patch = """{ "job": { "name": "test", "retries": null } }""";
+        YamlPatchException preview = Assert.Throws<YamlPatchException>(() => document.PreviewMergePatch(patch));
+        YamlPatchException apply = Assert.Throws<YamlPatchException>(() => document.ApplyMergePatch(patch));
 
+        Assert.Contains("<< merge key", preview.Message);
+        Assert.Equal(preview.Message, apply.Message);
         Assert.Equal(text, Save(document));
     }
 

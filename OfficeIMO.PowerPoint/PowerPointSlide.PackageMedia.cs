@@ -7,24 +7,22 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private PowerPointMedia? TryAddPackageMedia(Stream? media, string? contentType, string? extension, Uri? source,
             PowerPointMediaKind kind, long left, long top, long width, long height, Stream? poster, OfficeImageFormat posterFormat) {
-            // Keep the SDK's in-memory URI for absolute file paths without an explicit scheme.
-            if (source is { IsFile: true } && !source.OriginalString.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) return null;
             string? suffix = extension?.Trim().TrimStart('.');
-            if (source == null && (suffix is not { Length: > 0 } || suffix.Any(character => !IsMediaSuffixCharacter(character))
-                || !HasSimpleMediaContentType(contentType)
-                || media is not { CanSeek: true } || media.Length > PowerPointMedia.MaximumOwnedPayloadBytes)) return null;
+            if (source == null) {
+                if (suffix is not { Length: > 0 } ||
+                    suffix.Any(character => !IsMediaSuffixCharacter(character) && character is not ('.' or '-' or '_' or '~'))) {
+                    throw new ArgumentException("A media extension must be a valid part name suffix.", nameof(extension));
+                }
+                if (!HasSimpleMediaContentType(contentType)) _ = new System.Net.Mime.ContentType(contentType!);
+            }
             if (OwnerDocument is not { } document || !TryGetEditablePackageShapeTree(out _, out _) || !TryGetPackageMaxShapeId(out _)) return null;
             string baseName = kind == PowerPointMediaKind.Audio ? "Audio" : "Video";
             string name = GenerateUniqueName(source == null ? baseName : "Linked " + baseName);
             PowerPointPartRef part = PartRef;
-            if (part.IsSdk) return null;
             uint timingId = GetNewMediaTimingId(part.Root);
 
-            byte[]? mediaBytes = null;
-            if (media != null) {
-                if (media.CanSeek) media.Position = 0;
-                mediaBytes = OfficeStreamReader.ReadRemainingBytes(media);
-            }
+            bool rootedPoster = source != null && PowerPointDocument.IsImplicitMediaFileUri(source)
+                || media != null && (!media.CanSeek || media.Length > (1L << 30));
             byte[] posterBytes;
             if (poster == null) {
                 posterFormat = OfficeImageFormat.Png;
@@ -34,17 +32,17 @@ namespace OfficeIMO.PowerPoint {
                 posterBytes = OfficeStreamReader.ReadRemainingBytes(poster);
             }
             string posterContentType = PowerPointImageContentTypes.For(posterFormat);
-            string posterExtension = PowerPointPartFactory.GetImageExtension(posterFormat);
+            string posterExtension = PowerPointImageContentTypes.GetExtension(posterFormat);
             uint shapeId = AllocateShapeId();
             string referenceType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + (kind == PowerPointMediaKind.Audio ? "audio" : "video");
-            var (fileId, playbackId, posterId) = document.AddPackageMediaParts(part, referenceType, source, mediaBytes, contentType,
-                suffix, posterBytes, posterContentType, posterExtension);
+            var (fileId, playbackId, posterId) = document.AddPackageMediaParts(part, referenceType, source, media, contentType,
+                suffix, posterBytes, posterContentType, posterExtension, rootedPoster);
             return AppendMediaFrame(part, kind, shapeId, name, fileId, playbackId, posterId, source != null, left, top, width, height, timingId);
         }
 
         private static bool IsMediaSuffixCharacter(char character) => character is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9';
 
-        // The SDK validates custom and parameterized MIME types. The owned path handles ordinary OPC types.
+        // Ordinary OPC MIME types can skip allocating a ContentType parser.
         private static bool HasSimpleMediaContentType(string? contentType) {
             if (contentType == null) return false;
             int slash = contentType.IndexOf('/');
