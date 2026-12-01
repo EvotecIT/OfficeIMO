@@ -1,0 +1,65 @@
+{
+  "producer": "Microsoft Project Professional",
+  "version": "16.0",
+  "build": "16.0.20625.20142",
+  "comBuild": "16.0.20625",
+  "editionCode": 1,
+  "locale": "pl-PL",
+  "provenance": "Microsoft Project Professional saved two synthetic OfficeIMO plans. Each has an unstarted 32-hour assignment, a one-day resource-calendar exception, and a dependent milestone. Each before and after MPP came from the same plan with one finish-to-start lag changed from zero to one working day. Project reopened each native file read-only and exported its paired XML; the captured observations agreed with the original session.",
+  "negativeControl": "Microsoft Project saved a flat plan with both tasks indented under an ordinary summary. A lag change would require new dates on that summary, so the top-level milestone update profile rejects it.",
+  "redistribution": "OfficeIMO-authored synthetic content under the repository MIT license. No customer data or third-party fixture content; Microsoft Project is not redistributed.",
+  "formatFamily": "MPP14 and Project XML SaveVersion 14",
+  "xmlNamespace": "http://schemas.microsoft.com/project",
+  "files": [
+    {
+      "file": "flat-before.mpp",
+      "sha256": "c5f63cca23ee5f37b45b2e596a0340f59c3692521795bb3a7e2d1ad65fb41729",
+      "bytes": 241152
+    },
+    {
+      "file": "flat-before.xml",
+      "sha256": "293921f05612a7aa082ef37c4ca57439618b03722363c79d6e11cfd43272a279",
+      "bytes": 33986
+    },
+    {
+      "file": "flat-after.mpp",
+      "sha256": "3a83a451866daa4e7b968352cca15aa1bbc28f43e7193a21bec71c22612d1b9a",
+      "bytes": 241152
+    },
+    {
+      "file": "flat-after.xml",
+      "sha256": "e4b449aee3c6a5a80ff5f87a052a14191ac792914937162c968ae6c0785c95b9",
+      "bytes": 34003
+    },
+    {
+      "file": "split-before.mpp",
+      "sha256": "7270621f6057b1e1331ce5c4cb728101f0972a10443f083067073c695926fb7e",
+      "bytes": 241664
+    },
+    {
+      "file": "split-before.xml",
+      "sha256": "72748abe7ca0953a31d85f6114f661a9eaa2c06d912a77c5bec7a8d681cf9f3d",
+      "bytes": 37769
+    },
+    {
+      "file": "split-after.mpp",
+      "sha256": "5a64652e5557a8093a1fa484af9ac793b872d3bc38ef242dba517b014ba4a945",
+      "bytes": 241664
+    },
+    {
+      "file": "split-after.xml",
+      "sha256": "559bbbfe379a3b829bbe7a14de299bd253df4d13a5d3506306fd3f170cd2880b",
+      "bytes": 37786
+    },
+    {
+      "file": "weekly-observations.json",
+      "sha256": "85ed6aca4230bdcf3401b3dabd7109265f11810b818bfe98862d780406a83385",
+      "bytes": 12082
+    },
+    {
+      "file": "flat-with-summary-before.mpp",
+      "sha256": "8a0d753acd7920e6b1181dbb66313e0f58fdf060e12f015ee4d238cbf81391f6",
+      "bytes": 242688
+    }
+  ]
+}

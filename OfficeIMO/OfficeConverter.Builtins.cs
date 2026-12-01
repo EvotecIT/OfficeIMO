@@ -22,7 +22,7 @@ namespace OfficeIMO;
 
 public static partial class OfficeConverter {
     private static readonly HashSet<string> BuiltinRouteIds = new HashSet<string>(new[] {
-        "email-pdf", "epub-pdf", "reader-visio-pdf", "doc-pdf", "docx-pdf", "xls-pdf", "xlsb-pdf", "xlsx-pdf", "ppt-pdf", "pptx-pdf", "markdown-pdf", "html-pdf", "txt-pdf",
+        "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-pdf", "reader-visio-pdf", "doc-pdf", "docx-pdf", "xls-pdf", "xlsb-pdf", "xlsx-pdf", "ppt-pdf", "pptx-pdf", "markdown-pdf", "html-pdf", "txt-pdf",
         "notebook-pdf", "notebook-markdown", "notebook-html", "notebook-docx", "notebook-source-ipynb", "notebook-source-pdf",
         "word-xml-docx", "spreadsheet-xml-xlsx", "pdf-docx", "pdf-xlsx", "pdf-pptx", "pdf-html", "docx-html", "pptx-html", "docx-markdown", "html-docx", "html-markdown", "markdown-docx", "markdown-html"
     }.Concat(OfficeConversionCapabilityCatalog.All.Where(route => route.Id.StartsWith("native-", StringComparison.Ordinal)).Select(route => route.Id))
@@ -55,6 +55,10 @@ public static partial class OfficeConverter {
         OfficeConversionReport? sourceReport = null;
         try {
         switch (id) {
+            case "email-msg-eml":
+            case "email-tnef-msg":
+                result = await ConvertEmailArtifactAsync(input, output, settings, id, token).ConfigureAwait(false);
+                break;
             case "email-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly:
                 result = await ConvertEmailPdfAsync(input, output, settings, token).ConfigureAwait(false);
                 break;

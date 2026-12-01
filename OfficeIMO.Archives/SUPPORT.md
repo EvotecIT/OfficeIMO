@@ -4,13 +4,14 @@
 | --- | --- | --- |
 | `ArchiveReader.TraverseZip` | ZIP | Bounded metadata traversal with ingestion warnings; file content is not decoded or checksum-verified. |
 | `ArchiveReader.ReadZip` | ZIP | Strict metadata/path preflight and complete selected-content length, framing and CRC verification; selected arrays belong to the caller. Input streams stay open. No partial result or filesystem output. |
-| `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 groups share required predecessor work. |
+| `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 groups share required predecessor work. |
 | `ArchiveInspection.Verify` / `CopyTo` | Same as inspection | Structured verification results include the integrity checks performed on each member. |
 | `ArchiveReader.ListSevenZip` / `ReadSevenZip` | 7z | Validated file table and portable paths. Selected reads verify each complete containing folder and return caller-owned arrays. |
-| RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 64 MiB. RAR4, encryption and writing are unsupported. |
+| RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 64 MiB. Encryption and writing are unsupported. |
+| Legacy RAR | RAR 4 marker at byte zero, ASCII stored members with unpack version 20, directories, passive compressed inventory, explicitly ordered volume sets. | Compressed payloads, legacy name encodings, encryption, comment and service records, links, SFX and writing are unsupported. |
 | `ArchiveReader.InspectRar5` / `ReadRar5` | RAR5 | Stored and supported compressed entries, verified CRC-32 or BLAKE2sp, stored comments and primary file headers in archive order. |
 | `InspectRar5Volumes` / `ReadRar5Volumes` / `ExtractRar5Volumes` | RAR5 volume sets | Join stored and supported compressed members across explicitly supplied volumes. Extraction uses the same staging and path policy. |
-| `ArchiveExtractor.Extract` | ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2), single gzip, Zstandard, xz, lzip, LZ4 and bzip2 files | Verified extraction through a sibling staging directory and completed-directory publication. Selecting a TAR or cpio link or device record fails extraction. |
+| `ArchiveExtractor.Extract` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, ar, cpio, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2), single gzip, Zstandard, xz, lzip, LZ4 and bzip2 files | Verified extraction through a sibling staging directory and completed-directory publication. Selecting a TAR or cpio link or device record fails extraction. |
 | `ArchiveReader.ReadTar` / `ListTar` | TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4 or bzip2 | Header checksums, numeric fields, extended headers and content bounds are verified; `ReadTar` applies extraction path checks and returns selected regular files, `ListTar` returns every member's metadata including link targets. |
 | `GZipArchive.Decompress` / `Compress` / `CreateWriter` | gzip | Concatenated members, per-member CRC-32 and length, optional header CRC; output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes` and charged as selected bytes; writing uses the deterministic managed Deflate encoder. |
 | `ZstandardArchive.Decompress` / `DecompressWithDictionary` | Zstandard | RFC 8878 frames, concatenated and skippable frames, raw, RLE and compressed blocks, trained and raw-content dictionaries; content size and XXH64 checksum verified. Windows, including a single-segment frame's content size, and dictionary content are bounded by `MaxWindowBytes` (default 64 MiB); output by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`, charged as selected bytes. Malformed input raises `ArchiveCorruptionException` with the offset. |
@@ -26,12 +27,12 @@
 | `CpioArchiveWriter` | cpio | Regular files and directories with newc, crc or odc headers. UID and GID are fixed for reproducible output. |
 | `TarArchiveWriter` | TAR, .tar.gz, .tar.zst, .tar.lz4, .tar.bz2 | ustar headers with pax records only when needed, fixed owner, modes and times; byte-identical output across platforms and target frameworks. |
 
-In-memory reading defaults to 64 MiB compressed input, 10,000 physical members, 16 MiB per declared member and 64 MiB aggregate selected bytes. These are logical data limits; snapshots, buffering and owned result copies add memory overhead. CAB/MSI complete member reads are available through inspection. Related containers can share `ArchiveOperationBudget`; lazy unverified member streams are not exposed.
+In-memory reading defaults to 64 MiB compressed input, 10,000 members, 16 MiB per declared member and 64 MiB aggregate selected bytes. A split member in RAR5 or legacy RAR counts once across its volume parts. These are logical data limits; snapshots, buffering and owned result copies add memory overhead. CAB/MSI complete member reads are available through inspection. Related containers can share `ArchiveOperationBudget`; lazy unverified member streams are not exposed.
 
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
 | ZIP | Single-disk archives with stored, Deflate, or unencrypted Deflate64 (method 9), bzip2 (method 12) or Zstandard (method 93) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `ZipPassword` is set | Prepended self-extracting stubs, PKWARE strong encryption and central-directory encryption, patched data sets, reserved flag profiles, compression-level flags on stored members, other compression methods, multi-disk archives, and ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts) are unsupported. Unflagged non-ASCII names require an explicit `ZipLegacyCodePage`. Invalid flagged UTF-8 names are rejected. Reads check central-directory counts, ZIP64 coordinates, matching local metadata, exact stream framing, EOF, length, CRC-32 or AE-2 authentication, and expansion bounds. Directory members must have verified empty payloads. |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers and UTF-16 names. | Encryption, external metadata, anti-items, other filter graphs, BZip2-coded, Deflate-coded or branch-filtered headers, split and self-extracting archives are unsupported. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers, UTF-16 names, numeric split volumes and opt-in prepended archives. | Encryption, external metadata, anti-items, other filter graphs, and encoded headers using BZip2, Deflate, Deflate64 or branch filters are unsupported. |
 | ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
 | cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum | Links and special files remain metadata. Binary headers and chained archives are unsupported. |
 | CAB | Single cabinets with Store, MSZIP and the shared LZX decoder; passive CFFILE/folder inventory, complete member reads and grouped ordinal reads | Cabinet sets and continuation/spanning are rejected; unsupported compression is visible in inventory and rejected for reads/extraction; finite entry/folder/output bounds and available checksums are enforced during reads |
@@ -130,6 +131,8 @@ The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSe
 cover plain and encoded headers, solid LZMA and LZMA2, Delta, Copy and encryption refusal.
 The [branch-filter fixture replay](../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
 ARM64 start offsets and instructions crossing member and compression chunk boundaries.
+The [split and prepended archive replay](../Build/Archives/SevenZipEnvelope/README.md)
+covers seams in the signature, input offsets, packed data and encoded metadata.
 The [Deflate fixture replay](../Build/Archives/SevenZipDeflate/README.md) covers solid substream boundaries,
 exact packed and decoded lengths, and the Deflate64 length and distance extensions.
 The [BCJ2 wire specification and replay](../Build/Archives/SevenZipBcj2/README.md)
@@ -137,6 +140,50 @@ cover the four input lanes, terminal checks and verified native folder layouts.
 Set `OFFICEIMO_7Z_TOOL` to an independent 7-Zip executable to run the opt-in writer check.
 The [7z format description](https://github.com/ip7z/7zip/blob/main/DOC/7zFormat.txt)
 and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document the container and LZMA2 dictionary properties.
+
+### Split volumes and prepended 7z archives
+
+Use `OpenSevenZipVolumes` or `ExtractSevenZipVolumes` to open a path sequence
+at `.7z.001`. Discovery uses regular sibling files and stops at the first missing
+consecutive suffix. The numeric range is `.001` through `.999`. Path discovery
+uses the platform's physical file identity support.
+Explicit volume stream methods consume parts in caller order from
+their current positions and leave the streams open. Empty parts contribute
+zero bytes. The entire input sequence counts toward `MaxInputBytes`.
+
+Set `MaxSevenZipPrefixBytes` on read, inspection or extraction options to
+search for a 7z signature after prepended bytes. The default is zero and
+the maximum inclusive start offset is 8 MiB. The first candidate with a
+valid Start Header CRC supplies the relative coordinate origin. Its Next
+Header and payload still pass the ordinary 7z checks. Generic detection keeps
+a recognized leading format and gives a CRC-valid 7z candidate precedence over
+scanned RAR magic when the 7z search is enabled. The prepended bytes are
+read as data. Recovery of damaged or zero-placeholder headers is unsupported.
+
+## Legacy RAR reading
+
+- Use `ArchiveInspector.Open` or `ArchiveReader.ReadRarLegacy` for one complete archive. Use
+  `OpenRarLegacyVolumes` and `ReadRarLegacyVolumes` for ordered stream sets. Stream-set APIs
+  snapshot each stream from its current position and leave caller streams open. A volume
+  set uses one private snapshot that spills after 8 MiB of aggregate input.
+- `ExtractRarLegacyVolumes` accepts ordered streams or explicitly supplied paths. Path
+  sets begin at `.part1.rar` with a consistent digit width, or at `.rar` followed by
+  `.r00`, `.r01` and later suffixes through `.r99`. Old-style paths preserve the
+  complete shared stem, including any `.part1` suffix. The reader uses declared
+  split and successor fields and accepts exact EOF in the qualified older end-less sets.
+  Continuation parts share one entry charge for their logical member. Volume count
+  and compressed input have separate limits.
+- Inventory checks headers and preserves raw ASCII names and compression tags. Reads verify
+  stored lengths, intermediate packed checksums and the complete logical member CRC-32.
+  Represented footer indices are checked during inventory and optional volume CRCs are
+  checked before verified data is exposed. Extraction uses portable paths and private staging.
+  The header check validates the extent of optional extended-time fields.
+  On supported Unix runtimes, `RestoreUnixExecutePermissions` applies only the three execute
+  bits from regular files authored by a Unix host.
+- Compressed member payloads return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
+  The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
+  records producer files and separately checked checksum cases.
+  The [wire specification and replay](../Build/Archives/RarLegacy/README.md) document both volume layouts.
 
 ## RAR5 reading
 

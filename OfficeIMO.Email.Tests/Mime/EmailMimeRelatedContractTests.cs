@@ -1,3 +1,4 @@
+using MimeKit;
 using OfficeIMO.Email;
 using Xunit;
 
@@ -80,5 +81,51 @@ public sealed class EmailMimeRelatedContractTests {
         string serialized = Encoding.ASCII.GetString(new EmailDocumentWriter().ToBytes(document));
 
         Assert.Contains("start-info=\"application/x-test\"", serialized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void RegeneratesPlainTextAndRelatedHtmlAlternativesWithoutMovingResources() {
+        const string plain = "Logo in the HTML version";
+        const string html = "<p><img src=\"cid:logo@example.test\" alt=\"Logo\"></p>";
+        byte[] image = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
+        var body = new BodyBuilder { TextBody = plain, HtmlBody = html };
+        MimeEntity resource = body.LinkedResources.Add("logo.gif", image, new ContentType("image", "gif"));
+        resource.ContentId = "logo@example.test";
+        using var source = new MimeMessage { Subject = "HTML with a plain fallback", Body = body.ToMessageBody() };
+        Assert.IsType<MultipartRelated>(Assert.IsType<MultipartAlternative>(source.Body)[1]);
+        using var original = new MemoryStream();
+        source.WriteTo(original);
+        using EmailReadResult read = new EmailDocumentReader().ReadDocument(original.ToArray());
+        var writer = new EmailDocumentWriter();
+
+        Assert.True(writer.AnalyzeConversion(read.Document).CanWrite);
+        byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
+
+        Assert.Equal(EmailConversionLossDisposition.None, result.LossDisposition);
+        using var output = new MemoryStream(data);
+        using MimeMessage reopened = MimeMessage.Load(output);
+        MultipartAlternative alternative = Assert.IsType<MultipartAlternative>(reopened.Body);
+        Assert.Equal(2, alternative.Count);
+        Assert.Equal(plain, Assert.IsType<TextPart>(alternative[0]).Text.TrimEnd('\r', '\n'));
+        MultipartRelated related = Assert.IsType<MultipartRelated>(alternative[1]);
+        Assert.Equal("text/html", related.ContentType.Parameters["type"]);
+        Assert.Equal(html, Assert.IsType<TextPart>(related.Root).Text.TrimEnd('\r', '\n'));
+        MimePart logo = Assert.Single(related.OfType<MimePart>(), part => part.ContentId == resource.ContentId);
+        using var decoded = new MemoryStream();
+        logo.Content!.DecodeTo(decoded);
+        Assert.Equal(image, decoded.ToArray());
+
+        EmailConversionReport native = writer.AnalyzeConversion(read.Document, EmailFileFormat.OutlookMsg);
+        Assert.False(native.CanWrite);
+        Assert.Contains(native.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
+            item.Location == "message/part[1]");
+
+        read.Document.Body.Rtf = @"{\rtf1 Extra representation}";
+        EmailConversionReport changed = writer.AnalyzeConversion(read.Document);
+        Assert.False(changed.CanWrite);
+        Assert.Contains(changed.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
+            item.Location == "message/part[1]");
+        Assert.Empty(writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult blocked));
+        Assert.Equal(EmailConversionLossDisposition.Blocked, blocked.LossDisposition);
     }
 }

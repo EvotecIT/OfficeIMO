@@ -168,6 +168,21 @@ internal static partial class PdfDocumentSemanticEnricher {
         bool excludeCaptionSubtrees,
         PdfUnderstandingWorkBudget workBudget,
         out PageMarkedContent[] content) {
+        if (root.ChildElementObjectNumbers.Count == 0 && root.MarkedContentReferences.Count <= 1) {
+            workBudget.Consume();
+            content = Array.Empty<PageMarkedContent>();
+            if (!graph.ReachableObjectNumbers.Contains(root.ObjectNumber)) return false;
+            if (root.MarkedContentReferences.Count != 0) {
+                int? inheritedPageObjectNumber = null;
+                bool inheritedResolved = false;
+                PageMarkedContent? item = ResolveStructureMarkedContent(
+                    document, graph, root, root.MarkedContentReferences[0], workBudget,
+                    ref inheritedPageObjectNumber, ref inheritedResolved);
+                if (item.HasValue) content = new[] { item.Value };
+            }
+            return true;
+        }
+
         var result = new HashSet<PageMarkedContent>();
         var visited = new HashSet<int>();
         var pending = new Stack<PdfStructureElementInfo>();
@@ -189,21 +204,10 @@ internal static partial class PdfDocumentSemanticEnricher {
             int? inheritedPageObjectNumber = null;
             bool inheritedResolved = false;
             for (int referenceIndex = 0; referenceIndex < current.MarkedContentReferences.Count; referenceIndex++) {
-                workBudget.Consume();
-                PdfMarkedContentReference reference = current.MarkedContentReferences[referenceIndex];
-                if (!reference.PageObjectNumber.HasValue && !inheritedResolved) {
-                    inheritedPageObjectNumber = ResolveInheritedPageObjectNumber(graph.StructuresByObject, current, workBudget);
-                    inheritedResolved = true;
-                }
-                int? pageObjectNumber = reference.PageObjectNumber ?? inheritedPageObjectNumber;
-                int? pageNumber = pageObjectNumber.HasValue
-                    ? document.GetPageNumberForObject(pageObjectNumber.Value, workBudget.CancellationToken)
-                    : null;
-                if (!pageNumber.HasValue) continue;
-                var item = new PageMarkedContent(
-                    pageNumber.Value,
-                    new MarkedContentKey(reference.ContentStreamObjectNumber, reference.MarkedContentId));
-                result.Add(item);
+                PageMarkedContent? item = ResolveStructureMarkedContent(
+                    document, graph, current, current.MarkedContentReferences[referenceIndex], workBudget,
+                    ref inheritedPageObjectNumber, ref inheritedResolved);
+                if (item.HasValue) result.Add(item.Value);
             }
 
             for (int childIndex = current.ChildElementObjectNumbers.Count - 1; childIndex >= 0; childIndex--) {
@@ -220,6 +224,30 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
         content = result.Count == 0 ? Array.Empty<PageMarkedContent>() : result.ToArray();
         return true;
+    }
+
+    private static PageMarkedContent? ResolveStructureMarkedContent(
+        PdfReadDocument document,
+        TaggedStructureGraph graph,
+        PdfStructureElementInfo element,
+        PdfMarkedContentReference reference,
+        PdfUnderstandingWorkBudget workBudget,
+        ref int? inheritedPageObjectNumber,
+        ref bool inheritedResolved) {
+        workBudget.Consume();
+        if (!reference.PageObjectNumber.HasValue && !inheritedResolved) {
+            inheritedPageObjectNumber = ResolveInheritedPageObjectNumber(graph.StructuresByObject, element, workBudget);
+            inheritedResolved = true;
+        }
+
+        int? pageObjectNumber = reference.PageObjectNumber ?? inheritedPageObjectNumber;
+        int? pageNumber = pageObjectNumber.HasValue
+            ? document.GetPageNumberForObject(pageObjectNumber.Value, workBudget.CancellationToken)
+            : null;
+        return pageNumber.HasValue
+            ? new PageMarkedContent(pageNumber.Value,
+                new MarkedContentKey(reference.ContentStreamObjectNumber, reference.MarkedContentId))
+            : null;
     }
 
     /// <summary>

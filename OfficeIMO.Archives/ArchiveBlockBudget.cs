@@ -16,12 +16,17 @@ internal sealed class ArchiveBlockBudget {
         _expansionReserved = expansionReserved;
     }
 
-    internal void Charge(long expanded, long work) {
+    internal void Charge(long expanded, long work, long? selected = null) {
         long next = Work;
         ArchiveLimits.Add(ref next, work, _limits.DecompressionWork.MaximumBytes - _previousWork,
             nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
-        _limits.Operation.Decode(_expansionReserved ? 0 : expanded, work);
+        long nextExpanded = checked(Expanded + expanded);
+        long sharedExpanded = _expansionReserved ? 0 : expanded;
+        if (selected is long selectedBytes)
+            _limits.Operation.ReserveRead(selectedBytes, sharedExpanded, work);
+        else
+            _limits.Operation.Decode(sharedExpanded, work);
         Work = next;
-        Expanded = checked(Expanded + expanded);
+        Expanded = nextExpanded;
     }
 }

@@ -1,0 +1,388 @@
+{
+  "cases": {
+    "flat-before": {
+      "projectStart": "2026-10-05T08:00:00",
+      "projectFinish": "2026-10-09T17:00:00",
+      "projectCalendar": "Standard",
+      "hoursPerDay": 8,
+      "tasks": [
+        {
+          "uid": 1,
+          "id": 1,
+          "name": "Weekly build",
+          "start": "2026-10-05T08:00:00",
+          "finish": "2026-10-09T17:00:00",
+          "earlyStart": "2026-10-05T08:00:00",
+          "earlyFinish": "2026-10-09T17:00:00",
+          "lateStart": "2026-10-05T08:00:00",
+          "lateFinish": "2026-10-09T17:00:00",
+          "durationMinutes": 1920,
+          "workMinutes": 1920,
+          "actualWorkMinutes": 0,
+          "remainingWorkMinutes": 1920,
+          "totalSlackMinutes": 0,
+          "freeSlackMinutes": 0,
+          "critical": true,
+          "baselineStart": "2026-10-05T08:00:00",
+          "baselineFinish": "2026-10-09T17:00:00",
+          "baselineWorkMinutes": 1920,
+          "baselineCost": 3200,
+          "splitParts": [
+            {
+              "start": "2026-10-05T08:00:00",
+              "finish": "2026-10-09T17:00:00"
+            }
+          ]
+        },
+        {
+          "uid": 2,
+          "id": 2,
+          "name": "Weekly milestone",
+          "start": "2026-10-09T17:00:00",
+          "finish": "2026-10-09T17:00:00",
+          "earlyStart": "2026-10-09T17:00:00",
+          "earlyFinish": "2026-10-09T17:00:00",
+          "lateStart": "2026-10-09T17:00:00",
+          "lateFinish": "2026-10-09T17:00:00",
+          "durationMinutes": 0,
+          "workMinutes": 0,
+          "actualWorkMinutes": 0,
+          "remainingWorkMinutes": 0,
+          "totalSlackMinutes": 0,
+          "freeSlackMinutes": 0,
+          "critical": true,
+          "baselineStart": "2026-10-09T17:00:00",
+          "baselineFinish": "2026-10-09T17:00:00",
+          "baselineWorkMinutes": 0,
+          "baselineCost": 0,
+          "splitParts": []
+        }
+      ],
+      "resource": {
+        "uid": 1,
+        "calendar": "Engineer",
+        "baseCalendar": "Standard",
+        "exceptions": [
+          {
+            "name": "Resource maintenance",
+            "start": "2026-10-08T00:00:00",
+            "finish": "2026-10-08T00:00:00"
+          }
+        ]
+      },
+      "assignment": {
+        "uid": 2097154,
+        "taskUid": 1,
+        "resourceUid": 1,
+        "start": "2026-10-05T08:00:00",
+        "finish": "2026-10-09T17:00:00",
+        "units": 1,
+        "workMinutes": 1920,
+        "actualWorkMinutes": 0,
+        "remainingWorkMinutes": 1920,
+        "baselineStart": "2026-10-05T08:00:00",
+        "baselineFinish": "2026-10-09T17:00:00",
+        "baselineWorkMinutes": 1920,
+        "baselineCost": 3200,
+        "contour": 0
+      },
+      "dependency": {
+        "fromUid": 1,
+        "toUid": 2,
+        "type": 1,
+        "lagMinutes": 0,
+        "lagUnit": 7
+      }
+    },
+    "flat-after": {
+      "projectStart": "2026-10-05T08:00:00",
+      "projectFinish": "2026-10-12T17:00:00",
+      "projectCalendar": "Standard",
+      "hoursPerDay": 8,
+      "tasks": [
+        {
+          "uid": 1,
+          "id": 1,
+          "name": "Weekly build",
+          "start": "2026-10-05T08:00:00",
+          "finish": "2026-10-09T17:00:00",
+          "earlyStart": "2026-10-05T08:00:00",
+          "earlyFinish": "2026-10-09T17:00:00",
+          "lateStart": "2026-10-05T08:00:00",
+          "lateFinish": "2026-10-09T17:00:00",
+          "durationMinutes": 1920,
+          "workMinutes": 1920,
+          "actualWorkMinutes": 0,
+          "remainingWorkMinutes": 1920,
+          "totalSlackMinutes": 0,
+          "freeSlackMinutes": 0,
+          "critical": true,
+          "baselineStart": "2026-10-05T08:00:00",
+          "baselineFinish": "2026-10-09T17:00:00",
+          "baselineWorkMinutes": 1920,
+          "baselineCost": 3200,
+          "splitParts": [
+            {
+              "start": "2026-10-05T08:00:00",
+              "finish": "2026-10-09T17:00:00"
+            }
+          ]
+        },
+        {
+          "uid": 2,
+          "id": 2,
+          "name": "Weekly milestone",
+          "start": "2026-10-12T17:00:00",
+          "finish": "2026-10-12T17:00:00",
+          "earlyStart": "2026-10-12T17:00:00",
+          "earlyFinish": "2026-10-12T17:00:00",
+          "lateStart": "2026-10-12T17:00:00",
+          "lateFinish": "2026-10-12T17:00:00",
+          "durationMinutes": 0,
+          "workMinutes": 0,
+          "actualWorkMinutes": 0,
+          "remainingWorkMinutes": 0,
+          "totalSlackMinutes": 0,
+          "freeSlackMinutes": 0,
+          "critical": true,
+          "baselineStart": "2026-10-09T17:00:00",
+          "baselineFinish": "2026-10-09T17:00:00",
+          "baselineWorkMinutes": 0,
+          "baselineCost": 0,
+          "splitParts": []
+        }
+      ],
+      "resource": {
+        "uid": 1,
+        "calendar": "Engineer",
+        "baseCalendar": "Standard",
+        "exceptions": [
+          {
+            "name": "Resource maintenance",
+            "start": "2026-10-08T00:00:00",
+            "finish": "2026-10-08T00:00:00"
+          }
+        ]
+      },
+      "assignment": {
+        "uid": 2097154,
+        "taskUid": 1,
+        "resourceUid": 1,
+        "start": "2026-10-05T08:00:00",
+        "finish": "2026-10-09T17:00:00",
+        "units": 1,
+        "workMinutes": 1920,
+        "actualWorkMinutes": 0,
+        "remainingWorkMinutes": 1920,
+        "baselineStart": "2026-10-05T08:00:00",
+        "baselineFinish": "2026-10-09T17:00:00",
+        "baselineWorkMinutes": 1920,
+        "baselineCost": 3200,
+        "contour": 0
+      },
+      "dependency": {
+        "fromUid": 1,
+        "toUid": 2,
+        "type": 1,
+        "lagMinutes": 480,
+        "lagUnit": 7
+      }
+    },
+    "split-before": {
+      "projectStart": "2026-10-05T08:00:00",
+      "projectFinish": "2026-10-12T17:00:00",
+      "projectCalendar": "Standard",
+      "hoursPerDay": 8,
+      "tasks": [
+        {
+          "uid": 1,
+          "id": 1,
+          "name": "Weekly build",
+          "start": "2026-10-05T08:00:00",
+          "finish": "2026-10-12T17:00:00",
+          "earlyStart": "2026-10-05T08:00:00",
+          "earlyFinish": "2026-10-12T17:00:00",
+          "lateStart": "2026-10-05T08:00:00",
+          "lateFinish": "2026-10-12T17:00:00",
+          "durationMinutes": 1920,
+          "workMinutes": 1920,
+          "actualWorkMinutes": 0,
+          "remainingWorkMinutes": 1920,
+          "totalSlackMinutes": 0,
+          "freeSlackMinutes": 0,
+          "critical": true,
+          "baselineStart": "2026-10-05T08:00:00",
+          "baselineFinish": "2026-10-12T17:00:00",
+          "baselineWorkMinutes": 1920,
+          "baselineCost": 3200,
+          "splitParts": [
+            {
+              "start": "2026-10-05T08:00:00",
+              "finish": "2026-10-05T17:00:00"
+            },
+            {
+              "start": "2026-10-07T08:00:00",
+              "finish": "2026-10-12T17:00:00"
+            }
+          ]
+        },
+        {
+          "uid": 2,
+          "id": 2,
+          "name": "Weekly milestone",
+          "start": "2026-10-12T17:00:00",
+          "finish": "2026-10-12T17:00:00",
+          "earlyStart": "2026-10-12T17:00:00",
+          "earlyFinish": "2026-10-12T17:00:00",
+          "lateStart": "2026-10-12T17:00:00",
+          "lateFinish": "2026-10-12T17:00:00",
+          "durationMinutes": 0,
+          "workMinutes": 0,
+          "actualWorkMinutes": 0,
+          "remainingWorkMinutes": 0,
+          "totalSlackMinutes": 0,
+          "freeSlackMinutes": 0,
+          "critical": true,
+          "baselineStart": "2026-10-12T17:00:00",
+          "baselineFinish": "2026-10-12T17:00:00",
+          "baselineWorkMinutes": 0,
+          "baselineCost": 0,
+          "splitParts": []
+        }
+      ],
+      "resource": {
+        "uid": 1,
+        "calendar": "Engineer",
+        "baseCalendar": "Standard",
+        "exceptions": [
+          {
+            "name": "Resource maintenance",
+            "start": "2026-10-08T00:00:00",
+            "finish": "2026-10-08T00:00:00"
+          }
+        ]
+      },
+      "assignment": {
+        "uid": 2097154,
+        "taskUid": 1,
+        "resourceUid": 1,
+        "start": "2026-10-05T08:00:00",
+        "finish": "2026-10-12T17:00:00",
+        "units": 1,
+        "workMinutes": 1920,
+        "actualWorkMinutes": 0,
+        "remainingWorkMinutes": 1920,
+        "baselineStart": "2026-10-05T08:00:00",
+        "baselineFinish": "2026-10-12T17:00:00",
+        "baselineWorkMinutes": 1920,
+        "baselineCost": 3200,
+        "contour": 8
+      },
+      "dependency": {
+        "fromUid": 1,
+        "toUid": 2,
+        "type": 1,
+        "lagMinutes": 0,
+        "lagUnit": 7
+      }
+    },
+    "split-after": {
+      "projectStart": "2026-10-05T08:00:00",
+      "projectFinish": "2026-10-13T17:00:00",
+      "projectCalendar": "Standard",
+      "hoursPerDay": 8,
+      "tasks": [
+        {
+          "uid": 1,
+          "id": 1,
+          "name": "Weekly build",
+          "start": "2026-10-05T08:00:00",
+          "finish": "2026-10-12T17:00:00",
+          "earlyStart": "2026-10-05T08:00:00",
+          "earlyFinish": "2026-10-12T17:00:00",
+          "lateStart": "2026-10-05T08:00:00",
+          "lateFinish": "2026-10-12T17:00:00",
+          "durationMinutes": 1920,
+          "workMinutes": 1920,
+          "actualWorkMinutes": 0,
+          "remainingWorkMinutes": 1920,
+          "totalSlackMinutes": 0,
+          "freeSlackMinutes": 0,
+          "critical": true,
+          "baselineStart": "2026-10-05T08:00:00",
+          "baselineFinish": "2026-10-12T17:00:00",
+          "baselineWorkMinutes": 1920,
+          "baselineCost": 3200,
+          "splitParts": [
+            {
+              "start": "2026-10-05T08:00:00",
+              "finish": "2026-10-05T17:00:00"
+            },
+            {
+              "start": "2026-10-07T08:00:00",
+              "finish": "2026-10-12T17:00:00"
+            }
+          ]
+        },
+        {
+          "uid": 2,
+          "id": 2,
+          "name": "Weekly milestone",
+          "start": "2026-10-13T17:00:00",
+          "finish": "2026-10-13T17:00:00",
+          "earlyStart": "2026-10-13T17:00:00",
+          "earlyFinish": "2026-10-13T17:00:00",
+          "lateStart": "2026-10-13T17:00:00",
+          "lateFinish": "2026-10-13T17:00:00",
+          "durationMinutes": 0,
+          "workMinutes": 0,
+          "actualWorkMinutes": 0,
+          "remainingWorkMinutes": 0,
+          "totalSlackMinutes": 0,
+          "freeSlackMinutes": 0,
+          "critical": true,
+          "baselineStart": "2026-10-12T17:00:00",
+          "baselineFinish": "2026-10-12T17:00:00",
+          "baselineWorkMinutes": 0,
+          "baselineCost": 0,
+          "splitParts": []
+        }
+      ],
+      "resource": {
+        "uid": 1,
+        "calendar": "Engineer",
+        "baseCalendar": "Standard",
+        "exceptions": [
+          {
+            "name": "Resource maintenance",
+            "start": "2026-10-08T00:00:00",
+            "finish": "2026-10-08T00:00:00"
+          }
+        ]
+      },
+      "assignment": {
+        "uid": 2097154,
+        "taskUid": 1,
+        "resourceUid": 1,
+        "start": "2026-10-05T08:00:00",
+        "finish": "2026-10-12T17:00:00",
+        "units": 1,
+        "workMinutes": 1920,
+        "actualWorkMinutes": 0,
+        "remainingWorkMinutes": 1920,
+        "baselineStart": "2026-10-05T08:00:00",
+        "baselineFinish": "2026-10-12T17:00:00",
+        "baselineWorkMinutes": 1920,
+        "baselineCost": 3200,
+        "contour": 8
+      },
+      "dependency": {
+        "fromUid": 1,
+        "toUid": 2,
+        "type": 1,
+        "lagMinutes": 480,
+        "lagUnit": 7
+      }
+    }
+  }
+}

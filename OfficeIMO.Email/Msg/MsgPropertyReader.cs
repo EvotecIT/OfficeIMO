@@ -65,7 +65,7 @@ internal static class MsgPropertyReader {
                     } else {
                         state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_STREAM_MISSING",
                             string.Concat("Property stream ", valueName, " is missing."),
-                            EmailDiagnosticSeverity.Warning, valuePath));
+                            EmailDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
                     }
                 } else {
                     raw = MsgBinary.Slice(propertyStream, offset + 8, 8);
@@ -74,7 +74,7 @@ internal static class MsgPropertyReader {
             } catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is OverflowException) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_INVALID",
                     string.Concat("Property 0x", tag.ToString("X8", CultureInfo.InvariantCulture), " could not be decoded: ", ex.Message),
-                    EmailDiagnosticSeverity.Warning, valuePath));
+                    EmailDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
             }
 
             bool attachmentPayload = MapiKnownProperties.PidTag.AttachData.MatchesIdentity(propertyId) &&
@@ -151,7 +151,7 @@ internal static class MsgPropertyReader {
                 if (!compound.Streams.TryGetValue(itemPath, out byte[]? itemBytes)) {
                     state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_MULTIVALUE_STREAM_MISSING",
                         string.Concat("Multiple-value stream ", itemName, " is missing."),
-                        EmailDiagnosticSeverity.Warning, itemPath));
+                        EmailDiagnosticSeverity.Warning, itemPath, OfficeConversionLossKind.Omission));
                     values[index] = Array.Empty<byte>();
                     continue;
                 }

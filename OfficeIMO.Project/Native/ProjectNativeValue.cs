@@ -28,6 +28,13 @@ internal readonly struct ProjectNativeValue {
         return BitConverter.Int64BitsToDouble(bits);
     }
     internal byte[] Copy() { var bytes = new byte[Length]; Buffer.BlockCopy(_bytes, _offset, bytes, 0, Length); return bytes; }
+    /// <summary>Copies the containing stream, replacing only this value's validated byte range.</summary>
+    internal byte[] CopyStreamWithReplacement(byte[] replacement) {
+        if (replacement.Length != Length) throw new ArgumentException("The native replacement must preserve the value width.", nameof(replacement));
+        var bytes = (byte[])_bytes.Clone();
+        Buffer.BlockCopy(replacement, 0, bytes, _offset, Length);
+        return bytes;
+    }
     internal string Unicode() {
         if (Length % 2 != 0) throw new InvalidDataException("Native UTF-16 value has an odd byte length.");
         return new UnicodeEncoding(false, false, true).GetString(_bytes, _offset, Length).TrimEnd('\0');

@@ -238,12 +238,13 @@ internal sealed partial class PstStoreReader {
     }
 
     internal IEnumerable<EmailStoreItemReference> EnumerateItemReferences(
-        EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
+        EmailStoreEnumerationOptions options, CancellationToken cancellationToken, bool requireIndexedContents = false) {
         _cancellationToken = cancellationToken;
         IReadOnlyCollection<uint> folderNids = ResolveFolderNids(options);
         int count = 0;
         foreach (ItemSelection selection in EnumerateSelections(folderNids,
-            options.IncludeRegularItems, options.IncludeAssociatedItems, options.IncludeOrphanedItems)) {
+            options.IncludeRegularItems, options.IncludeAssociatedItems, options.IncludeOrphanedItems,
+            requireIndexedContents)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (++count > options.MaxItems) yield break;
             yield return new EmailStoreItemReference(
@@ -304,9 +305,10 @@ internal sealed partial class PstStoreReader {
     }
 
     private IEnumerable<ItemSelection> EnumerateSelections(IReadOnlyCollection<uint> folderNids,
-        bool includeRegularItems, bool includeAssociatedItems, bool includeOrphanedItems) {
+        bool includeRegularItems, bool includeAssociatedItems, bool includeOrphanedItems,
+        bool requireIndexedContents = false) {
         var folderSet = new HashSet<uint>(folderNids);
-        HashSet<uint>? referenced = includeOrphanedItems ? new HashSet<uint>() : null;
+        HashSet<uint>? referenced = includeOrphanedItems || requireIndexedContents ? new HashSet<uint>() : null;
         var foldersWithContents = new HashSet<uint>();
         var foldersWithAssociatedContents = new HashSet<uint>();
         foreach (uint folderNid in folderSet.OrderBy(value => value)) {
@@ -320,9 +322,11 @@ internal sealed partial class PstStoreReader {
                 foldersWithContents.Add(folderNid);
                 foreach (ItemSelection selection in EnumerateTableSelections(
                     dataBid, subnodeBid, folderNid, isAssociated: false)) {
-                    referenced?.Add(selection.Node.Nid);
+                    ObserveTableSelection(selection, referenced, requireIndexedContents);
                     yield return selection;
                 }
+            } else if (includeRegularItems && requireIndexedContents && folderNode.Type != 0x03) {
+                throw new InvalidDataException("A staged PST folder is missing a required contents table.");
             }
 
             if (!includeAssociatedItems) continue;
@@ -332,9 +336,11 @@ internal sealed partial class PstStoreReader {
                 foldersWithAssociatedContents.Add(folderNid);
                 foreach (ItemSelection selection in EnumerateTableSelections(
                     associatedDataBid, associatedSubnodeBid, folderNid, isAssociated: true)) {
-                    referenced?.Add(selection.Node.Nid);
+                    ObserveTableSelection(selection, referenced, requireIndexedContents);
                     yield return selection;
                 }
+            } else if (requireIndexedContents && folderNode.Type != 0x03) {
+                throw new InvalidDataException("A staged PST folder is missing a required associated contents table.");
             }
         }
 
@@ -356,10 +362,20 @@ internal sealed partial class PstStoreReader {
                 ? foldersWithAssociatedContents.Contains(node.ParentNid)
                 : foldersWithContents.Contains(node.ParentNid);
             if (!hasTable) {
+                if (requireIndexedContents)
+                    throw new InvalidDataException("A staged PST item has no matching folder contents table.");
                 yield return new ItemSelection(node, node.ParentNid, isAssociated, isOrphaned: false);
             } else if (includeOrphanedItems && referenced != null && !referenced.Contains(node.Nid)) {
                 yield return new ItemSelection(node, node.ParentNid, isAssociated, isOrphaned: true);
             }
+        }
+    }
+
+    private static void ObserveTableSelection(ItemSelection selection, HashSet<uint>? referenced,
+        bool requireIndexedContents) {
+        bool duplicate = referenced != null && !referenced.Add(selection.Node.Nid);
+        if (requireIndexedContents && (selection.Node.ParentNid != selection.FolderNid || duplicate)) {
+            throw new InvalidDataException("A staged PST contents row has inconsistent or duplicate folder membership.");
         }
     }
 
@@ -384,18 +400,26 @@ internal sealed partial class PstStoreReader {
         ulong dataBid, ulong subnodeBid, uint folderNid, bool isAssociated) {
         string kind = isAssociated ? "associated-contents" : "contents";
         string location = string.Concat("folder/", FormatId(folderNid), "/", kind);
+        bool missingRowIdReported = false;
         foreach (IReadOnlyList<MapiProperty> row in EnumerateTableRows(dataBid, subnodeBid, location)) {
             int? rawNid = row.GetNullableMapiValue(MapiKnownProperties.PidTag.LtpRowId);
-            if (!rawNid.HasValue) continue;
+            if (!rawNid.HasValue) {
+                if (!missingRowIdReported) {
+                    _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                        "EMAIL_STORE_PST_CONTENTS_ROW_ID_MISSING",
+                        "At least one contents-table row has no readable item identifier.", location));
+                    missingRowIdReported = true;
+                }
+                continue;
+            }
             uint nid = unchecked((uint)rawNid.Value);
             if (!TryGetNode(nid, out PstNodeReference? itemNode) ||
                 itemNode == null ||
                 itemNode.Type != (isAssociated ? 0x08 : 0x04)) {
-                _diagnostics.Add(new EmailStoreDiagnostic(
+                _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
                     "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING",
                     string.Concat("The ", kind, " table references unavailable item NID 0x",
                         nid.ToString("X", CultureInfo.InvariantCulture), "."),
-                    EmailStoreDiagnosticSeverity.Warning,
                     location));
                 continue;
             }
@@ -468,11 +492,10 @@ internal sealed partial class PstStoreReader {
     }
 
     private void AddMissingParentDiagnostic(PstNodeReference node) {
-        _diagnostics.Add(new EmailStoreDiagnostic(
+        _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
             "EMAIL_STORE_PST_ORPHAN_ITEM",
             string.Concat("Item 0x", node.Nid.ToString("X", CultureInfo.InvariantCulture),
                 " references a folder that is not present in the NBT."),
-            EmailStoreDiagnosticSeverity.Warning,
             string.Concat("item/0x", node.Nid.ToString("X", CultureInfo.InvariantCulture))));
     }
 
