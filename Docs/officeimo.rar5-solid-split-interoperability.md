@@ -51,7 +51,7 @@ The fixtures check exact bytes and success or failure through archive readers. R
 
 ## Reproducing the evidence
 
-Run [replay.py](../Build/Archives/Rar5SolidSplitFixtures/replay.py) from a checkout with Python 3.9 or later and the four executables or library listed above. The reference run used Ubuntu under WSL and Windows bsdtar. Use a new scratch directory outside the checkout. The command checks each tool's SHA-256 before creating that directory.
+Run [replay.py](../Build/Archives/Rar5SolidSplitFixtures/replay.py) from a checkout with Python 3.9 or later, assertions enabled, and the four tools listed above. The reference run used Ubuntu under WSL and Windows bsdtar. Use a new scratch directory outside the checkout. The command checks each tool's SHA-256 before creating that directory.
 
 ~~~bash
 python3 Build/Archives/Rar5SolidSplitFixtures/replay.py \

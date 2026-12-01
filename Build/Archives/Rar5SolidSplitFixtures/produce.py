@@ -199,6 +199,8 @@ def generate_producer(out, rar, bsdtar, seven_zip=None):
             for filename, data in expected.items():
                 target = inputs / filename
                 target.write_bytes(data)
+                # RAR records the mode of these synthetic inputs in its file headers.
+                target.chmod(0o777)
                 os.utime(target, (946684800, 946684800))
             rc, stdout, stderr = run(rar, *args, f"{name}.rar", *expected, cwd=inputs)
             assert rc == 0, (name, rc, stdout, stderr)

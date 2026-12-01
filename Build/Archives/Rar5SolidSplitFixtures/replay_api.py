@@ -12,10 +12,13 @@ ROOT = Path(__file__).resolve().parent
 
 
 def read_set(wrapper, library, paths, expected):
-    environment = os.environ | {"RAR5_EVIDENCE_LIBARCHIVE": str(library)}
+    environment = os.environ | {
+        "RAR5_EVIDENCE_LIBARCHIVE": str(library),
+        "PYTHONIOENCODING": "utf-8",
+    }
     command = [sys.executable, "-B", str(wrapper), *[str(path) for path in paths]]
     result = subprocess.run(command, env=environment, stdin=subprocess.DEVNULL,
-                            capture_output=True, text=True, timeout=30)
+                            capture_output=True, encoding="utf-8", timeout=30)
     lines = result.stdout.splitlines()
     native_version = lines[0] if lines else None
     outputs = {}
@@ -23,14 +26,17 @@ def read_set(wrapper, library, paths, expected):
         name, size, digest = line.rsplit(" ", 2)
         outputs[name] = {"size": int(size), "sha256": digest}
     compares = {name: outputs.get(name) == wanted for name, wanted in expected.items()}
+    # The fixture manifest must list every emitted header, including directories.
+    exact = (result.returncode == 0 and outputs.keys() == expected.keys()
+             and len(outputs) == len(lines) - 1 and all(compares.values()))
     return {"version": native_version, "exit": result.returncode, "members": outputs, "compares": compares,
-            "exact": result.returncode == 0 and all(compares.values()),
+            "exact": exact,
             "error": result.stderr.rstrip().splitlines()[-1] if result.stderr.strip() else ""}
 
 
 def replay_library(root, library):
     wrapper = ROOT / "read_with_libarchive.py"
-    evidence = {"binary": {"name": library.name, "sha256": sha(library.read_bytes())}, "manifests": {}}
+    evidence = {"binary": {"name": "libarchive", "sha256": sha(library.read_bytes())}, "manifests": {}}
     for kind in ("producer-three", "authored", "edges", "final-probes"):
         path = root / kind / "manifest.json"
         data = path.read_bytes()

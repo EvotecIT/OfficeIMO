@@ -44,6 +44,9 @@ def main():
     parser.add_argument("--seven-zip", type=Path, required=True, help="7-Zip 26.06 Linux x64 executable")
     parser.add_argument("--libarchive", type=Path, required=True, help="libarchive 3.7.2 shared library")
     options = parser.parse_args()
+    if not __debug__:
+        parser.error("Replay requires Python assertions. Remove -O and unset PYTHONOPTIMIZE.")
+
     reference = json.loads((HERE / "reference-sha256.json").read_text(encoding="utf-8"))
     try:
         paths = {tool: getattr(options, tool).resolve(strict=True) for tool in reference["tools"]}
