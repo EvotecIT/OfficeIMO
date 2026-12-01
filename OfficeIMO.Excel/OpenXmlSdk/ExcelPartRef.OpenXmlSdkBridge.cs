@@ -34,6 +34,7 @@ namespace OfficeIMO.Excel.OpenXml {
         SingleCellTable,
         CustomXmlMappings,
         PivotCacheDefinition,
+        PivotCacheRecords,
         Extended,
         ApplicationProperties,
         CustomProperties,
@@ -54,7 +55,7 @@ namespace OfficeIMO.Excel.OpenXml {
     /// the workbook is held by the Open XML SDK the part is an SDK part, passed as <see cref="object"/>; this is the only
     /// place drawing code touches SDK parts, and it goes when charts are written to OfficeIMO's own package.
     /// </summary>
-    internal readonly struct ExcelPartRef : IEquatable<ExcelPartRef> {
+    internal readonly partial struct ExcelPartRef : IEquatable<ExcelPartRef> {
         private readonly OpenXmlPart? _part;
         private readonly ExcelSheet? _worksheet;
 
@@ -131,6 +132,7 @@ namespace OfficeIMO.Excel.OpenXml {
             ThemeOverridePart => ExcelPartKind.ThemeOverride,
             PivotTablePart => ExcelPartKind.Pivot,
             PivotTableCacheDefinitionPart => ExcelPartKind.PivotCacheDefinition,
+            PivotTableCacheRecordsPart => ExcelPartKind.PivotCacheRecords,
             TableDefinitionPart => ExcelPartKind.Table,
             QueryTablePart => ExcelPartKind.QueryTable,
             WorksheetCommentsPart => ExcelPartKind.WorksheetComments,

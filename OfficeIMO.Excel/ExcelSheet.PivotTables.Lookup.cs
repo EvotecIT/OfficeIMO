@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -26,17 +25,18 @@ namespace OfficeIMO.Excel {
                         criteria[item.Key] = item.Value;
                     }
                 }
-                var part = _worksheetPart.PivotTableParts.FirstOrDefault(p => string.Equals(p.ReadPivotTableDefinitionXml()?.Name, pivotTableName, StringComparison.OrdinalIgnoreCase));
-                return part == null ? PivotLookupReferenceError() : ReadSavedPivotData(part, dataField, criteria);
+                var part = ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).FirstOrDefault(p => string.Equals(p.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name, pivotTableName, StringComparison.OrdinalIgnoreCase));
+                return part.IsNone ? PivotLookupReferenceError() : ReadSavedPivotData(part, dataField, criteria);
             });
         }
 
         private static ExcelCellData PivotLookupReferenceError() => new(ExcelCellDataKind.Error, "#REF!", cachedText: "#REF!");
 
-        private ExcelCellData ReadSavedPivotData(PivotTablePart part, string dataField, Dictionary<string, object?> criteria) {
-            var definition = part.ReadPivotTableDefinitionXml();
+        private ExcelCellData ReadSavedPivotData(ExcelPartRef part, string dataField, Dictionary<string, object?> criteria) {
+            var definition = part.ReadPivotXml<PivotXml.PivotTableDefinition>();
             var location = definition?.Location;
-            var cacheFields = part.PivotTableCacheDefinitionPart?.ReadPivotCacheDefinitionXml()?.CacheFields;
+            var cache = part.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition).ReadPivotXml<PivotXml.PivotCacheDefinition>();
+            var cacheFields = cache?.CacheFields;
             if (definition == null || location == null || cacheFields == null
                 || location.FirstDataRow == null || location.FirstDataColumn == null
                 || !ExcelA1.TryParseRange(location.Reference ?? "", out int top, out int left, out int bottom, out int right))
@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel {
             var groupings = new PivotNumericGrouping?[fields.Length];
             var dateGroupings = new PivotDateGrouping?[fields.Length];
             var manualGroupings = new PivotManualGrouping?[fields.Length];
-            int sourceFieldCount = part.PivotTableCacheDefinitionPart?.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource is PivotXml.WorksheetSource sourceRange
+            int sourceFieldCount = cache?.CacheSource?.WorksheetSource is PivotXml.WorksheetSource sourceRange
                 && ExcelA1.TryParseRange(sourceRange.Reference ?? "", out _, out int firstSourceColumn, out _, out int lastSourceColumn)
                     ? lastSourceColumn - firstSourceColumn + 1 : fields.Length;
             foreach (int field in rowFields.Concat(columnFields).Where(f => f >= 0)) {

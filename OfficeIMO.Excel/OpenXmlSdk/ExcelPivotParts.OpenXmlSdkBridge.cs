@@ -74,7 +74,7 @@ internal static partial class ExcelPivotParts {
     internal static PivotXml.Slicers? ReadSlicersXml(this SlicersPart part) => Read<PivotXml.Slicers>(part);
     internal static PivotXml.Timelines? ReadTimelinesXml(this TimeLinePart part) => Read<PivotXml.Timelines>(part);
 
-    private static T? Read<T>(OpenXmlPart part, bool cacheLoad = true) where T : PivotXml.Element, new() {
+    internal static T? Read<T>(OpenXmlPart part, bool cacheLoad = true) where T : PivotXml.Element, new() {
         RootState state = Roots.GetValue(part, static _ => new RootState());
         lock (state) {
             string? exposedMarkup = part.ReadExposedPivotMarkup();
