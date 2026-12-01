@@ -101,6 +101,34 @@ public sealed class ThunderbirdSummaryReaderTests {
     }
 
     [Fact]
+    public void GroupClosedWithAnotherIdIsIgnored() {
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=Original)] }\n" +
+            "@$${1{@[1(^81=Changed)]@$$}2}@\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        Assert.Equal("Original", Assert.Single(summary.Messages).Subject);
+        Assert.Contains(summary.Diagnostics, diagnostic => diagnostic.Code == "THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE");
+    }
+
+    [Fact]
+    public void AcceptsLineBreaksBeforeValueSeparators() {
+        string text = Header +
+            "< <(a\n  =c)> (80=ns:msg:db:row:scope:msgs:all)(81\n  =subject)(82=sender)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "<(90\n  = Hello)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81\n  ^90)(sender\n  =Alice)] }\n";
+
+        ThunderbirdSummary summary = Read(text);
+
+        ThunderbirdSummaryMessage message = Assert.Single(summary.Messages);
+        Assert.Equal(" Hello", message.Subject);
+        Assert.Equal("Alice", message.Sender);
+        Assert.Empty(summary.Diagnostics);
+    }
+
+    [Fact]
     public void RejectsDataWithoutMorkHeader() {
         var exception = Assert.Throws<ThunderbirdSummaryFormatException>(() => Read("From sender@example.com\n"));
 

@@ -96,6 +96,17 @@ internal sealed class MorkParser {
             _position = close + 8;
             return true;
         }
+        int closeIdEnd = IndexOf("}@", close + 4);
+        if (closeIdEnd < 0) throw Error("A Mork group end marker is not terminated.");
+        string closeId = Encoding.ASCII.GetString(_data, close + 4, closeIdEnd - close - 4);
+        if (!string.Equals(closeId, groupId, StringComparison.OrdinalIgnoreCase)) {
+            // The end marker belongs to another group, so this group was never committed under its own id.
+            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
+                string.Concat("Mork group ", groupId, " ends with the marker of group ", closeId, "; its changes were ignored."),
+                EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
+            _position = closeIdEnd + 2;
+            return true;
+        }
         _position = contentStart;
         return true;
     }
@@ -145,6 +156,7 @@ internal sealed class MorkParser {
                     if (_data[_position] == (byte)'>') { _position++; break; }
                     Expect((byte)'(');
                     string name = ReadName((byte)'=');
+                    SkipWhitespaceAndComments();
                     Expect((byte)'=');
                     string value = ReadLiteral();
                     if (name == "a") columnScope = value == "c";
@@ -156,6 +168,8 @@ internal sealed class MorkParser {
             }
             _position++;
             string id = ReadHexId();
+            // Writers may wrap a long line between the id and '='; whitespace after '=' belongs to the value.
+            SkipWhitespaceAndComments();
             Expect((byte)'=');
             string text = ReadLiteral();
             Dictionary<string, string> target = columnScope ? _columns : _values;
@@ -311,6 +325,7 @@ internal sealed class MorkParser {
 
     /// <summary>Reads <c>^hex[:scope])</c> or <c>=literal)</c> and consumes the closing parenthesis.</summary>
     private string ReadCellValue() {
+        SkipWhitespaceAndComments();
         if (_position >= _data.Length) throw Error("A Mork cell is not terminated.");
         if (_data[_position] == (byte)'=') {
             _position++;
