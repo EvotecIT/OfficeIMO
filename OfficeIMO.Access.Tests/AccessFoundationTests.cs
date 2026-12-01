@@ -75,6 +75,20 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void NativePreservationPreflightReportsReadOnlyBlocker() {
+            string path = Fixture("jet4.mdb");
+            using AccessDocument writable = AccessDocument.Load(path);
+            Assert.True(writable.Capabilities.Single(x => x.Operation == "native.preserve").IsSupported);
+            writable.AssessSave("copy.mdb").ThrowIfLoss();
+
+            using AccessDocument readOnly = AccessDocument.Load(path, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            Assert.False(readOnly.Capabilities.Single(x => x.Operation == "native.preserve").IsSupported);
+            AccessOperationReport report = readOnly.AssessSave("copy.mdb");
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "access.save.read-only");
+            Assert.Throws<AccessOperationNotSupportedException>(report.ThrowIfLoss);
+        }
+
+        [Fact]
         public async Task UnsupportedWritesNeverTouchPathOrStreamEvenWhenLossIsAllowed() {
             using AccessDocument document = AccessDocument.Create(); AddTable(document).AppendRow(new AccessRowValues { ["Name"] = "Ada" });
             document.Queries.Add("Names", "SELECT Name FROM Contacts;");

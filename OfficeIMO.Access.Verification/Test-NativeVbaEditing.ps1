@@ -1,5 +1,6 @@
 param([Parameter(Mandatory)][string] $OutputRoot)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Assert-NativeVbaSource.ps1')
 $application=$null
 $opened=$false
 $results=@()
@@ -21,9 +22,9 @@ try {
             $module=$application.Modules.Item($record.module)
             if([int]$module.Type -ne [int]$record.moduleKind){throw 'Native edited module kind differs.'}
             $native=[string]$module.Lines(1,$module.CountOfLines)
-            $expected=[IO.File]::ReadAllText($path+'.expected-module.txt') -replace '(?m)^Attribute [^\r\n]*\r?\n',''
+            $expected=[IO.File]::ReadAllText($path+'.expected-module.txt')
             [IO.File]::WriteAllText($path+'.native-module.txt',$native)
-            if($native.TrimEnd([char[]]"`r`n") -ne $expected.TrimEnd([char[]]"`r`n")){throw 'Native edited source differs.'}
+            Assert-NativeVbaSource -Actual $native -Expected $expected -Message 'Native edited source differs.'
             [Runtime.InteropServices.Marshal]::FinalReleaseComObject($module)|Out-Null
             $application.DoCmd.Close(5,$record.module,1)
             $ordinary=@($application.CurrentProject.AllModules | ForEach-Object {$_.Name})
@@ -31,18 +32,19 @@ try {
             $application.DoCmd.OpenModule('AddedModule')
             $module=$application.Modules.Item('AddedModule')
             $native=[string]$module.Lines(1,$module.CountOfLines)
-            $expected=[IO.File]::ReadAllText($path+'.expected-added.txt') -replace '(?m)^Attribute [^\r\n]*\r?\n',''
-            if($native.TrimEnd([char[]]"`r`n") -ne $expected.TrimEnd([char[]]"`r`n")){throw 'Native added source differs.'}
+            $expected=[IO.File]::ReadAllText($path+'.expected-added.txt')
+            Assert-NativeVbaSource -Actual $native -Expected $expected -Message 'Native added source differs.'
             [Runtime.InteropServices.Marshal]::FinalReleaseComObject($module)|Out-Null
             $application.DoCmd.Close(5,'AddedModule',1)
             $application.DoCmd.OpenModule('AddedClass')
             $module=$application.Modules.Item('AddedClass')
-            if([int]$module.Type -ne 1 -or -not ([string]$module.Lines(1,$module.CountOfLines)).Contains('ClassValue = 45')){throw 'Native class source or kind differs.'}
+            if([int]$module.Type -ne 1){throw 'Native added class kind differs.'}
+            Assert-NativeVbaSource -Actual ([string]$module.Lines(1,$module.CountOfLines)) -Expected ([IO.File]::ReadAllText($path+'.expected-class.txt')) -Message 'Native added class source differs.'
             [Runtime.InteropServices.Marshal]::FinalReleaseComObject($module)|Out-Null
             $application.DoCmd.RunCommand(126)
             $application.DoCmd.Close(5,'AddedClass',1)
             $results += [ordered]@{file=[IO.Path]::GetFileName($path);profile=$record.profile;writerSha256=$before;nativeAccessReopened=$true;
-                sourceExact=$true;addedSourceExact=$true;classKindVerified=$true;vbeCompileCompleted=$true;codeExecuted=$false}
+                sourceExact=$true;addedSourceExact=$true;classSourceExact=$true;classKindVerified=$true;vbeCompileCompleted=$true;codeExecuted=$false}
         } finally {if($opened){$application.CloseCurrentDatabase();$opened=$false}}
     }
 } finally {if($application){$application.Quit(2);[Runtime.InteropServices.Marshal]::FinalReleaseComObject($application)|Out-Null}}

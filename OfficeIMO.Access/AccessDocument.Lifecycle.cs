@@ -110,6 +110,11 @@ namespace OfficeIMO.Access {
             AccessFormatProfile profile = options.Profile ?? (target == Format ? Profile : target == AccessFileFormat.Mdb ? AccessFormatProfile.Jet4 : AccessFormatProfile.Ace12);
             bool jet = profile == AccessFormatProfile.Jet3 || profile == AccessFormatProfile.Jet4;
             if (jet != (target == AccessFileFormat.Mdb)) throw new ArgumentException("The Access target profile and file family disagree.", nameof(options));
+            if (AccessMode == DocumentAccessMode.ReadOnly) {
+                return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
+                    new AccessDiagnostic("access.save.read-only", "This Access document is read-only and cannot be saved.", Id)
+                }));
+            }
             if (Inspection != null && NativeDatabase != null && !IsModified && target == Format && profile == Profile) {
                 if (Inspection.Length > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {

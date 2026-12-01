@@ -1,0 +1,72 @@
+using OfficeIMO;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace OfficeIMO.Access.Verification {
+    internal static class RowEditsProbe {
+        internal static void SaveCopies(string inputDirectory, string outputDirectory) {
+            string inputRoot = Path.GetFullPath(inputDirectory);
+            string outputRoot = Path.GetFullPath(outputDirectory);
+            if (Directory.Exists(outputRoot) || File.Exists(outputRoot)) {
+                throw new IOException("Row edit verification requires a fresh output directory.");
+            }
+
+            Directory.CreateDirectory(outputRoot);
+            var results = new List<object>();
+            foreach (string file in new[] { "objects-jet4.mdb", "objects-ace12.accdb" }) {
+                string input = Path.Combine(inputRoot, file);
+                string output = Path.Combine(outputRoot, file);
+                string inputHash = Hash(input);
+                using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
+                int insertedId = document.Profile == AccessFormatProfile.Ace12 ? 400 : 40;
+                document.SaveEditedTableCopy(output, "A06Contacts", new[] {
+                    AccessRowEdit.Update(10, new AccessRowValues { ["DisplayName"] = "UpdatedByOfficeIMO", ["RankValue"] = -17 }),
+                    AccessRowEdit.Delete(20),
+                    AccessRowEdit.Insert(insertedId, new AccessRowValues { ["DisplayName"] = "InsertedByOfficeIMO", ["RankValue"] = 42 })
+                });
+
+                if (Hash(input) != inputHash) {
+                    throw new InvalidDataException("The row edit changed the source: " + file);
+                }
+
+                results.Add(new {
+                    file,
+                    profile = document.Profile.ToString(),
+                    inputSha256 = inputHash,
+                    outputSha256 = Hash(output)
+                });
+            }
+
+            var evidence = new {
+                runtime = RuntimeInformation.FrameworkDescription,
+                assemblySha256 = Hash(typeof(AccessDocument).Assembly.Location),
+                files = results
+            };
+            File.WriteAllText(Path.Combine(outputRoot, "row-edits.json"), JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
+        }
+
+        internal static void VerifyActiveWriterRejection(string source, string destination) {
+            using AccessDocument document = AccessDocument.Load(source, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
+            Console.WriteLine("source-loaded");
+            Console.Out.Flush();
+            if (Console.ReadLine() != "check-lock") {
+                throw new InvalidOperationException("The DAO writer was not opened by the oracle.");
+            }
+
+            try {
+                document.SaveEditedTableCopy(destination, "A06Contacts", new[] { AccessRowEdit.Delete(20) });
+            } catch (IOException exception) when (!File.Exists(destination)) {
+                Console.WriteLine(exception.Message);
+                return;
+            }
+
+            throw new InvalidOperationException("The row edit was accepted while the source was open for writing in DAO.");
+        }
+
+        private static string Hash(string path) {
+            using FileStream stream = File.OpenRead(path);
+            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        }
+    }
+}
