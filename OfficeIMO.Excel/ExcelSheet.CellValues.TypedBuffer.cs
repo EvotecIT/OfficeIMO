@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel {
                     int cellIndex = created.CellCount - 1;
                     created.SetStyle(cellIndex, dateStyle);
                     if (IsMirroredBufferedCell(cellIndex)) {
-                        OfficeXmlNode.FromSdk(GetCell(row, column)).SetUInt32Attribute("s", dateStyle);
+                        GetCell(row, column).Markup.SetUInt32Attribute("s", dateStyle);
                     }
                 }
                 return true;

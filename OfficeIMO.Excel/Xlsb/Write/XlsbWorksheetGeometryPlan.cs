@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.Xlsb.Biff12;
@@ -47,9 +48,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ArgumentNullException.ThrowIfNull(cells);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellFormatCount);
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
+            Worksheet worksheet = sheet.WorksheetRoot
                 ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
             ValidateWorksheetChildren(worksheet, sheet.Name);
+            EnsureOnlyAttributes(grid.Root, sheet.Name);
 
             List<XlsbCellRange> merges = ReadMergedRanges(worksheet, sheet.Name);
             byte[] dimension = CreateDimensionPayload(worksheet.GetFirstChild<SheetDimension>(), cells, merges, sheet.Name);
@@ -57,7 +60,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             AppendPaneRecord(prefix, worksheet.GetFirstChild<SheetViews>(), sheet.Name);
             AppendFormatRecord(prefix, worksheet.GetFirstChild<SheetFormatProperties>(), sheet.Name);
             AppendColumnRecords(prefix, worksheet.GetFirstChild<Columns>(), cellFormatCount, sheet.Name);
-            Dictionary<int, byte[]> rows = CreateRowProperties(worksheet.GetFirstChild<SheetData>(), cellFormatCount, sheet.Name);
+            Dictionary<int, byte[]> rows = CreateRowProperties(grid, cellFormatCount, sheet.Name);
             List<XlsbGeneratedRecord> suffix = CreateMergeRecords(merges);
             return new XlsbWorksheetGeometryPlan(dimension, prefix, rows, suffix);
         }
@@ -81,8 +84,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             EnsureOnlyAttributes(worksheet, sheetName);
             SheetDimension? dimension = worksheet.GetFirstChild<SheetDimension>();
             if (dimension != null) EnsureOnlyAttributes(dimension, sheetName, "ref");
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData != null) EnsureOnlyAttributes(sheetData, sheetName);
         }
 
         private static byte[] CreateDimensionPayload(
@@ -388,30 +389,30 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static Dictionary<int, byte[]> CreateRowProperties(
-            SheetData? sheetData,
+            ExcelWorksheetGrid sheetData,
             int cellFormatCount,
             string sheetName) {
             var result = new Dictionary<int, byte[]>();
-            if (sheetData == null) return result;
-            foreach (Row row in sheetData.Elements<Row>()) {
-                EnsureOnlyAttributes(row, sheetName,
+            foreach (ExcelGridRow row in sheetData.Rows) {
+                EnsureOnlyAttributes(row.Markup, sheetName,
                     "r", "spans", "s", "customFormat", "ht", "hidden", "customHeight", "outlineLevel", "collapsed");
-                if (row.ChildElements.Any(child => child is not Cell)) ThrowUnsupportedContent(row, sheetName);
-                uint index = row.RowIndex?.Value ?? 0U;
+                if (ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count)
+                    throw new NotSupportedException($"Native XLSB generation does not yet support child content in worksheet row in worksheet '{sheetName}'.");
+                uint index = row.RowIndex ?? 0U;
                 if (index < 1U || index > ExcelA1.MaxRows || result.ContainsKey(checked((int)index))) {
                     throw new NotSupportedException($"Native XLSB generation requires unique row indexes from 1 through {ExcelA1.MaxRows} on worksheet '{sheetName}'.");
                 }
 
-                bool customFormat = row.CustomFormat?.Value == true;
-                uint style = row.StyleIndex?.Value ?? 0U;
+                bool customFormat = row.CustomFormat == true;
+                uint style = row.StyleIndex ?? 0U;
                 if (!customFormat && style != 0U) {
                     throw new NotSupportedException($"Native XLSB generation requires customFormat for styled row {index} on worksheet '{sheetName}'.");
                 }
                 ValidateStyleIndex(style, cellFormatCount, $"row {index}", sheetName);
-                bool customHeight = row.CustomHeight?.Value == true;
-                double height = customHeight ? row.Height?.Value ?? 15D : 15D;
+                bool customHeight = row.CustomHeight == true;
+                double height = customHeight ? row.Height ?? 15D : 15D;
                 ValidateFiniteRange(height, 0D, ushort.MaxValue / 20D, "row height", sheetName);
-                byte outline = row.OutlineLevel?.Value ?? 0;
+                byte outline = row.OutlineLevel ?? 0;
                 if (outline > 7) {
                     throw new NotSupportedException($"Native XLSB generation supports row outline levels from 0 through 7 on worksheet '{sheetName}'.");
                 }
@@ -421,8 +422,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 WriteUInt16(properties, checked((ushort)Math.Round(height * 20D, MidpointRounding.AwayFromZero)));
                 properties.WriteByte(0);
                 properties.WriteByte((byte)(outline
-                    | (row.Collapsed?.Value == true ? 0x08 : 0)
-                    | (row.Hidden?.Value == true ? 0x10 : 0)
+                    | (row.Collapsed == true ? 0x08 : 0)
+                    | (row.Hidden == true ? 0x10 : 0)
                     | (customHeight ? 0x20 : 0)
                     | (customFormat ? 0x40 : 0)));
                 properties.WriteByte(0);
@@ -508,6 +509,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void ValidateStyleIndex(uint styleIndex, int cellFormatCount, string detail, string sheetName) {
             if (styleIndex >= cellFormatCount) {
                 throw new NotSupportedException($"Native XLSB generation found {detail} on worksheet '{sheetName}' with missing style index {styleIndex}.");
+            }
+        }
+
+        private static void EnsureOnlyAttributes(OfficeXmlNode element, string sheetName, params string[] allowedNames) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
+                if (attribute.NamespaceUri.Length != 0 || !allowedNames.Contains(attribute.LocalName)) {
+                    throw new NotSupportedException($"Native XLSB generation does not yet support attribute '{attribute.LocalName}' on worksheet element '{element.LocalName}' in worksheet '{sheetName}'.");
+                }
             }
         }
 

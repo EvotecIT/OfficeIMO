@@ -19,8 +19,8 @@ namespace OfficeIMO.Tests
 
             sheet.InsertRows(5);
 
-            Cell formulaCell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A1");
+            ExcelGridCell formulaCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A1");
             Assert.Equal("LOG10 (A1)+ABC10 (A1)", formulaCell.CellFormula!.Text);
         }
 

@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
                 if (group.Aggregate == null) group.Aggregate = new ExcelPivotAggregateAccumulator();
                 var cell = source.TryGetExistingCell(row, measureColumn);
                 group.Aggregate.Add(source.GetCellValueSnapshot(cell).Value,
-                    cell?.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.Error);
+                    cell?.ValueType == ExcelCellValueType.Error);
             }
             if (groupCount == 0) return;
 

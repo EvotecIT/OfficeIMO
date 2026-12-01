@@ -15,13 +15,16 @@ namespace OfficeIMO.Excel {
             return ReadWorksheetObject(worksheet => {
                 if (DeferredEntry is { } entry &&
                     _excelDocument.TryReadWorksheetPackage(entry, ReadPivotDefinitions, out List<(string Name, string Location)> definitions)) {
-                    return FindUnrenderedPivotTables(worksheet, definitions);
+                    return FindUnrenderedPivotTables(definitions, (starts, ends) => ReadPivotOutputCells(worksheet, starts, ends));
                 }
 
-                return FindUnrenderedPivotTables(worksheet, ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot)
-                    .Select(part => ReadPivotLocation(part.ReadPivotRoot())));
-            }, includePendingCells: true);
+                return FindUnrenderedPivotTables(ReadLivePivotLocations(), (starts, ends) => ReadPivotOutputCells(worksheet, starts, ends));
+            }, includePendingCells: true, readGrid: grid =>
+                FindUnrenderedPivotTables(ReadLivePivotLocations(), (starts, ends) => ReadPivotOutputCells(grid, starts, ends)));
         }
+
+        private IEnumerable<(string Name, string Location)> ReadLivePivotLocations() =>
+            ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).Select(part => ReadPivotLocation(part.ReadPivotRoot()));
 
         private static List<(string Name, string Location)> ReadPivotDefinitions(OfficeOpcPackage package, ExcelDeferredSheet sheet) {
             var definitions = new List<(string Name, string Location)>();
@@ -37,7 +40,8 @@ namespace OfficeIMO.Excel {
         private static (string Name, string Location) ReadPivotLocation(OfficeXmlNode definition) =>
             (definition.Attribute("name") ?? string.Empty, definition.Child(WorksheetMarkup, "location").Attribute("ref") ?? string.Empty);
 
-        private static IReadOnlyList<string> FindUnrenderedPivotTables(OfficeXmlNode worksheet, IEnumerable<(string Name, string Location)> definitions) {
+        private static IReadOnlyList<string> FindUnrenderedPivotTables(IEnumerable<(string Name, string Location)> definitions,
+            Func<int[], int[], Dictionary<int, List<int>>> readCells) {
             var unrendered = new List<string>();
             var ranges = new List<(string Name, int FirstRow, int FirstColumn, int LastRow, int LastColumn)>();
             foreach ((string name, string location) in definitions) {
@@ -56,7 +60,7 @@ namespace OfficeIMO.Excel {
                 lastRows[i] = greatestLastRow;
             }
 
-            Dictionary<int, List<int>> values = ReadPivotOutputCells(worksheet, firstRows, lastRows);
+            Dictionary<int, List<int>> values = readCells(firstRows, lastRows);
             int[] populatedRows = values.Keys.OrderBy(row => row).ToArray();
             foreach ((string name, int firstRow, int firstColumn, int lastRow, int lastColumn) in ranges) {
                 int index = Array.BinarySearch(populatedRows, firstRow);
@@ -90,11 +94,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 // The last start at or before this row carries the greatest end of all such ranges.
-                int interval = Array.BinarySearch(firstRows, rowIndex);
-                if (interval < 0) {
-                    int preceding = ~interval - 1;
-                    if (preceding < 0 || lastRows[preceding] < rowIndex) continue;
-                }
+                if (!ContainsPivotRow(rowIndex, firstRows, lastRows)) continue;
 
                 int nextColumn = 1;
                 foreach (OfficeXmlNode cell in row.Children(WorksheetMarkup, "c")) {
@@ -112,6 +112,50 @@ namespace OfficeIMO.Excel {
             }
             foreach (List<int> columns in cells.Values) columns.Sort();
             return cells;
+        }
+
+        private static Dictionary<int, List<int>> ReadPivotOutputCells(ExcelWorksheetGrid grid, int[] firstRows, int[] lastRows) {
+            var cells = new Dictionary<int, List<int>>();
+            int previousRow = 0;
+            foreach (ExcelGridRow row in grid.Rows) {
+                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref previousRow);
+                if (!ContainsPivotRow(rowIndex, firstRows, lastRows)) continue;
+
+                int nextColumn = 1;
+                int nextCompact = 0;
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    AddCompactPivotOutputCells(cells, row, rowIndex, ref nextCompact, row.CompactsBefore(cell), ref nextColumn);
+                    int column = ExcelWorksheetCoordinates.GetColumnIndex(cell.Reference, ref nextColumn);
+                    if (cell.ValueText != null || cell.InlineString.Exists) AddPivotOutputCell(cells, rowIndex, column);
+                }
+                AddCompactPivotOutputCells(cells, row, rowIndex, ref nextCompact, row.CompactCount, ref nextColumn);
+            }
+            foreach (List<int> columns in cells.Values) columns.Sort();
+            return cells;
+        }
+
+        private static void AddCompactPivotOutputCells(Dictionary<int, List<int>> cells, ExcelGridRow row, int rowIndex,
+            ref int nextCompact, int end, ref int nextColumn) {
+            while (nextCompact < end) {
+                ref ExcelStoredCell cell = ref row.CompactCellAt(nextCompact++);
+                nextColumn = cell.Column + 1;
+                if (cell.HasValue) AddPivotOutputCell(cells, rowIndex, cell.Column);
+            }
+        }
+
+        private static void AddPivotOutputCell(Dictionary<int, List<int>> cells, int row, int column) {
+            if (!cells.TryGetValue(row, out List<int>? columns)) {
+                columns = new List<int>();
+                cells.Add(row, columns);
+            }
+            columns.Add(column);
+        }
+
+        private static bool ContainsPivotRow(int row, int[] firstRows, int[] lastRows) {
+            int interval = Array.BinarySearch(firstRows, row);
+            if (interval >= 0) return true;
+            int preceding = ~interval - 1;
+            return preceding >= 0 && lastRows[preceding] >= row;
         }
     }
 }

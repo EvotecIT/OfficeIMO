@@ -33,8 +33,12 @@ namespace OfficeIMO.Excel.OpenXml {
     /// </summary>
     internal readonly struct ExcelPartRef : IEquatable<ExcelPartRef> {
         private readonly OpenXmlPart? _part;
+        private readonly ExcelSheet? _worksheet;
 
-        private ExcelPartRef(OpenXmlPart part) => _part = part;
+        private ExcelPartRef(OpenXmlPart part, ExcelSheet? worksheet = null) {
+            _part = part;
+            _worksheet = worksheet;
+        }
 
         /// <summary>An SDK part, passed as <see cref="object"/> so callers name no SDK type.</summary>
         internal static ExcelPartRef FromSdk(object? part) => part is SpreadsheetDocument workbook ? FromSdk(workbook.WorkbookPart) : part is OpenXmlPart sdk ? new ExcelPartRef(sdk) : default;
@@ -50,10 +54,10 @@ namespace OfficeIMO.Excel.OpenXml {
         // ---- Parts of the workbook --------------------------------------------------------------------------------
 
         /// <summary>The worksheet part of a sheet.</summary>
-        internal static ExcelPartRef Worksheet(ExcelSheet sheet) => new(sheet.WorksheetPart);
+        internal static ExcelPartRef Worksheet(ExcelSheet sheet) => new(sheet.WorksheetPart, sheet);
 
         /// <summary>The worksheet part of a sheet, without the preparation <see cref="Worksheet"/> runs first.</summary>
-        internal static ExcelPartRef WorksheetForMetadata(ExcelSheet sheet) => new(sheet.DeferredMetadataWorksheetPart);
+        internal static ExcelPartRef WorksheetForMetadata(ExcelSheet sheet) => new(sheet.DeferredMetadataWorksheetPart, sheet);
 
         /// <summary>The workbook part.</summary>
         internal static ExcelPartRef Workbook(ExcelDocument document) => new(document.WorkbookPartRoot);
@@ -144,7 +148,11 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>Writes the root element back to the part.</summary>
         internal void SaveRoot() {
-            if (_part?.RootElement is OpenXmlPartRootElement root) root.Save();
+            if (_worksheet != null) {
+                _worksheet.SaveWorksheetMetadata();
+            } else if (_part?.RootElement is OpenXmlPartRootElement root) {
+                root.Save();
+            }
         }
 
         /// <summary>Replaces the part's root element with a new one of this name, written back to the part.</summary>
@@ -156,6 +164,27 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>Opens the part's bytes for reading.</summary>
         internal Stream OpenRead() => _part!.GetStream(FileMode.Open, FileAccess.Read);
+
+        /// <summary>Reads the current worksheet, including changes still held in its grid.</summary>
+        internal Stream OpenWorksheetSnapshot() {
+            if (_part is not WorksheetPart worksheet || !ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)) {
+                return OpenRead();
+            }
+            var snapshot = new MemoryStream();
+            try {
+                ExcelSheet.WriteWorksheet(grid, snapshot);
+                snapshot.Position = 0;
+                return snapshot;
+            } catch {
+                snapshot.Dispose();
+                throw;
+            }
+        }
+
+        internal bool TryGetWorksheetGrid(out ExcelWorksheetGrid grid) {
+            grid = null!;
+            return _part is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(worksheet, out grid);
+        }
 
         /// <summary>The part's bytes.</summary>
         internal byte[] ReadAllBytes() {
@@ -361,15 +390,27 @@ namespace OfficeIMO.Excel.OpenXml {
             _part is ChartPart chart ? new OfficeSdkChartPart(chart) : throw new InvalidOperationException("The part is not a chart part.");
 
         /// <summary>The column and row geometry of a worksheet part; the default geometry for none.</summary>
-        internal static Utilities.ExcelWorksheetGeometryIndex CreateGeometryIndex(ExcelPartRef worksheet) =>
-            Utilities.ExcelWorksheetGeometryIndex.Create(worksheet.Root, GetMaximumDigitWidth(worksheet));
+        internal static Utilities.ExcelWorksheetGeometryIndex CreateGeometryIndex(ExcelPartRef worksheet) {
+            double digitWidth = GetMaximumDigitWidth(worksheet);
+            if (worksheet._part is not WorksheetPart part) return Utilities.ExcelWorksheetGeometryIndex.Create(default, digitWidth);
+            ExcelWorksheetGrid? grid = worksheet._worksheet?.GetOrCreateSheetData();
+            if (grid != null || ExcelSheet.TryGetLoadedGrid(part, out grid)) {
+                return Utilities.ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth);
+            }
+            using Stream source = part.GetStream(FileMode.Open, FileAccess.Read);
+            var buffer = new ExcelPartBuffer();
+            try {
+                buffer.ReadFrom(source);
+                OfficeXmlNode layout = ExcelWorksheetLayoutProjection.Read(buffer.Buffer, buffer.ContentLength, new Core.Internal.OpenXml.OfficeXmlNamespaces.Table());
+                return Utilities.ExcelWorksheetGeometryIndex.Create(layout, digitWidth);
+            } finally {
+                buffer.Release();
+            }
+        }
 
         /// <summary>The maximum digit width of a worksheet part's default font.</summary>
         internal static double GetMaximumDigitWidth(ExcelPartRef worksheet) =>
             Utilities.ExcelColumnGeometry.GetMaximumDigitWidth(worksheet._part as WorksheetPart);
-
-        /// <summary>The hidden rows and columns of a sheet, for charts that plot visible cells only.</summary>
-        internal static OfficeOpenXmlChartHiddenCells CreateHiddenCells(ExcelSheet sheet) => new(sheet.WorksheetPart.Worksheet!);
 
         /// <summary>The largest <c>xdr:cNvPr</c> id in a worksheet drawing, read through the SDK's typed elements.</summary>
         internal uint MaxSdkDrawingId() {

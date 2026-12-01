@@ -55,12 +55,12 @@ namespace OfficeIMO.Excel {
                     lastRow > firstRow + (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U)) {
                     // Removing the totals row removes its cells, as in Excel.
                     for (int column = firstColumn; column <= lastColumn; column++) {
-                        Cell? cell = TryGetExistingCell(lastRow, column);
+                        ExcelGridCell? cell = TryGetExistingCell(lastRow, column);
                         if (cell == null) continue;
                         cell.CellFormula = null;
-                        cell.CellValue = null;
-                        cell.InlineString = null;
-                        cell.DataType = null;
+                        cell.ValueText = null;
+                        cell.InlineString = default;
+                        cell.ValueType = null;
                     }
 
                     _excelDocument.InvalidateTableLayouts();
@@ -238,7 +238,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>A generated totals cell holds the formula of the column's current function, or its label until a function replaces it.</summary>
-        private bool HoldsGeneratedTotals(Cell? cell, OfficeXmlNode column, string tableName, string columnName, ExcelTableTotalsFunction next) {
+        private bool HoldsGeneratedTotals(ExcelGridCell? cell, OfficeXmlNode column, string tableName, string columnName, ExcelTableTotalsFunction next) {
             if (cell == null) return false;
             if (cell.CellFormula == null) {
                 return next != ExcelTableTotalsFunction.None && column.Attribute("totalsRowLabel") is string label && GetCellAutoFitText(cell) == label;
@@ -264,8 +264,8 @@ namespace OfficeIMO.Excel {
 
         private bool IsTableRowEmpty(int row, int firstColumn, int lastColumn) {
             for (int column = firstColumn; column <= lastColumn; column++) {
-                Cell? cell = TryGetExistingCell(row, column);
-                if (cell != null && (cell.CellValue != null || cell.CellFormula != null || cell.InlineString != null)) return false;
+                ExcelGridCell? cell = TryGetExistingCell(row, column);
+                if (cell != null && (cell.ValueText != null || cell.CellFormula != null || cell.InlineString.Exists)) return false;
             }
 
             return true;
@@ -273,7 +273,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>A row whose first cell reads "Total" or that holds SUBTOTAL formulas already is the totals row.</summary>
         private bool IsAuthoredTotalsRow(int row, int firstColumn, int lastColumn) {
-            Cell? label = TryGetExistingCell(row, firstColumn);
+            ExcelGridCell? label = TryGetExistingCell(row, firstColumn);
             if (label != null && label.CellFormula == null) {
                 string text = GetCellAutoFitText(label).Trim();
                 if (text.Equals("Total", StringComparison.OrdinalIgnoreCase) ||
@@ -531,7 +531,7 @@ namespace OfficeIMO.Excel {
                         } else if (hasHeader && startRowIndex > 0) {
                             var headerCell = GetCell(startRowIndex, startColumnIndex + (int)i);
                             if (headerCell != null) {
-                                headerCellIsSharedString = headerCell.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString;
+                                headerCellIsSharedString = headerCell.ValueType == ExcelCellValueType.SharedString;
                                 headerValue = GetCellText(headerCell);
                                 if (!string.IsNullOrWhiteSpace(headerValue)) {
                                     baseName = headerValue;
@@ -793,7 +793,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            var rows = sheetData.Elements<Row>()
+            var rows = sheetData.Rows
                 .Where(r => r.RowIndex != null)
                 .ToDictionary(r => (int)r.RowIndex!.Value);
 
@@ -802,7 +802,7 @@ namespace OfficeIMO.Excel {
             ulong fullMask = columnCount == 64 ? ulong.MaxValue : (1UL << columnCount) - 1UL;
 
             for (int rowIndex = startRowIndex; rowIndex <= endRowIndex; rowIndex++) {
-                if (!rows.TryGetValue(rowIndex, out Row? row)) {
+                if (!rows.TryGetValue(rowIndex, out ExcelGridRow? row)) {
                     row = GetOrCreateRowElement(sheetData, rowIndex);
                     rows[rowIndex] = row;
                 }
@@ -810,8 +810,8 @@ namespace OfficeIMO.Excel {
                 NormalizeReadRuleRow(row);
                 if (useBitMask) {
                     ulong existingMask = 0UL;
-                    foreach (var cell in row.Elements<Cell>()) {
-                        var cellReference = cell.CellReference?.Value;
+                    foreach (var cell in row.Cells()) {
+                        var cellReference = cell.Reference;
                         if (string.IsNullOrEmpty(cellReference)) {
                             continue;
                         }
@@ -841,8 +841,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 var existingColumns = new HashSet<int>();
-                foreach (var cell in row.Elements<Cell>()) {
-                    var cellReference = cell.CellReference?.Value;
+                foreach (var cell in row.Cells()) {
+                    var cellReference = cell.Reference;
                     if (!string.IsNullOrEmpty(cellReference)) {
                         existingColumns.Add(GetColumnIndex(cellReference!));
                     }
@@ -856,11 +856,11 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool RangeCellsAlreadyExistAsContiguousRows(SheetData sheetData, int startRowIndex, int endRowIndex, int startColumnIndex, int endColumnIndex) {
+        private static bool RangeCellsAlreadyExistAsContiguousRows(ExcelWorksheetGrid sheetData, int startRowIndex, int endRowIndex, int startColumnIndex, int endColumnIndex) {
             int expectedRow = startRowIndex;
             int expectedColumnCount = endColumnIndex - startColumnIndex + 1;
 
-            foreach (var row in sheetData.Elements<Row>()) {
+            foreach (var row in sheetData.Rows) {
                 if (row.RowIndex == null) {
                     continue;
                 }
@@ -884,13 +884,13 @@ namespace OfficeIMO.Excel {
             return expectedRow > endRowIndex;
         }
 
-        private static bool RowHasExactContiguousCells(Row row, int startColumnIndex, int endColumnIndex, int expectedColumnCount) {
+        private static bool RowHasExactContiguousCells(ExcelGridRow row, int startColumnIndex, int endColumnIndex, int expectedColumnCount) {
             int expectedColumn = startColumnIndex;
             int cellCount = 0;
             NormalizeReadRuleRow(row);
 
-            foreach (var cell in row.Elements<Cell>()) {
-                string? cellReference = cell.CellReference?.Value;
+            foreach (var cell in row.Cells()) {
+                string? cellReference = cell.Reference;
                 if (string.IsNullOrEmpty(cellReference)) {
                     return false;
                 }

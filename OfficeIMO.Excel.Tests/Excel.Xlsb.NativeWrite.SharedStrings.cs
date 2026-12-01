@@ -67,10 +67,10 @@ namespace OfficeIMO.Tests {
             first.Cell(3, 1).SetValue(12.5m);
             first.Cell(3, 1).SetNumberFormat("0.0000");
             first.Cell(4, 1).SetFormula("\"Alpha\"");
-            Cell formula = first.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A4");
-            formula.DataType = CellValues.String;
-            formula.CellValue = new CellValue("Alpha");
+            ExcelGridCell formula = ExcelWorksheetScan.Cells(first.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A4");
+            formula.ValueType = ExcelCellValueType.String;
+            formula.ValueText = "Alpha";
             ExcelSheet second = document.AddSheet("Second");
             second.Cell(1, 1).SetValue("Alpha");
             second.Cell(2, 1).SetValue("alpha");

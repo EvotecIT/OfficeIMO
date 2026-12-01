@@ -3,9 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -72,7 +70,7 @@ namespace OfficeIMO.Excel {
             RemapSortedComments(rowMap, firstRow, lastRow, firstColumn, lastColumn);
             RemapSortedHyperlinks(rowMap, firstRow, lastRow, firstColumn, lastColumn);
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             OfficeXmlNode validations = worksheet.Child(spreadsheet, "dataValidations");
             foreach (OfficeXmlNode validation in validations.Children(spreadsheet, "dataValidation")) RemapReferences(validation);
             foreach (OfficeXmlNode formatting in worksheet.Children(spreadsheet, "conditionalFormatting")) RemapReferences(formatting);
@@ -148,13 +146,13 @@ namespace OfficeIMO.Excel {
         private RowSnapshot CaptureRow(int rowIndex, int firstColumn, int lastColumn, int sortColumn) {
             var cells = new List<CellSnapshot>();
             object? sortValue = null;
-            var rowElement = WorksheetRoot.GetFirstChild<SheetData>()?
-                .Elements<Row>()
-                .FirstOrDefault(row => row.RowIndex?.Value == (uint)rowIndex);
-            var rowClone = rowElement == null ? null : (Row)rowElement.CloneNode(false);
+            var rowElement = GetOrCreateSheetData()?
+                .Rows
+                .FirstOrDefault(row => row.RowIndex == (uint)rowIndex);
+            var rowClone = rowElement?.Clone();
             for (int column = firstColumn; column <= lastColumn; column++) {
                 var cell = TryGetExistingCell(rowIndex, column);
-                var clone = cell == null ? null : (Cell)cell.CloneNode(true);
+                var clone = cell == null ? null : cell.Clone();
                 cells.Add(new CellSnapshot(column - firstColumn, clone));
                 if (column == sortColumn) {
                     sortValue = GetCellValueSnapshot(cell).Value;
@@ -174,15 +172,11 @@ namespace OfficeIMO.Excel {
                 }
 
                 cell ??= GetCell(targetRow, column);
-                cell.RemoveAllChildren();
-                List<OpenXmlAttribute> sourceAttributes = source.GetAttributes()
-                    .Where(attribute => !(attribute.LocalName == "r" && attribute.NamespaceUri.Length == 0))
-                    .ToList();
-                cell.ClearAllAttributes();
-                cell.SetAttributes(sourceAttributes);
-                cell.CellReference = ExcelA1.CellReference(targetRow, column);
+                ExcelGridMarkup.ClearChildren(cell.Markup);
+                ExcelGridMarkup.CopyAttributes(source.Markup, cell.Markup, "r");
+                cell.Reference = ExcelA1.CellReference(targetRow, column);
                 if (source.CellFormula != null) {
-                    var formula = (CellFormula)source.CellFormula.CloneNode(true);
+                    var formula = source.CellFormula.Clone();
                     if (!string.IsNullOrEmpty(formula.Text)) {
                         formula.Text = formulaRowOffset == 0
                             ? RewriteSortedFormulaReferences(formula.Text, rowMap, firstColumn, lastColumn)
@@ -190,41 +184,26 @@ namespace OfficeIMO.Excel {
                     }
                     cell.CellFormula = formula;
                 }
-                if (source.CellValue != null) cell.CellValue = (CellValue)source.CellValue.CloneNode(true);
-                if (source.InlineString != null) cell.InlineString = (InlineString)source.InlineString.CloneNode(true);
-                foreach (var child in source.ChildElements.Where(c =>
-                    !(c is DocumentFormat.OpenXml.Spreadsheet.CellFormula)
-                    && !(c is DocumentFormat.OpenXml.Spreadsheet.CellValue)
-                    && !(c is InlineString))) {
-                    cell.Append(child.CloneNode(true));
+                OfficeXmlNode value = source.Markup.Child(OfficeXmlNamespaces.SpreadsheetML, "v");
+                if (value.Exists) cell.Markup.Append(value.Clone(preserveMarkup: true));
+                cell.InlineString = source.InlineString.Clone(preserveMarkup: true);
+                foreach (OfficeXmlNode child in source.Markup.Children()) {
+                    if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML || child.LocalName is not ("f" or "v" or "is")) {
+                        cell.Markup.Append(child.Clone());
+                    }
                 }
             }
 
             CopyRowMetadata(targetRow, snapshot.Row);
         }
 
-        private void CopyRowMetadata(int targetRow, Row? source) {
+        private void CopyRowMetadata(int targetRow, ExcelGridRow? source) {
             if (source == null) {
                 return;
             }
 
-            var row = TryGetExistingCell(targetRow, 1)?.Parent as Row;
-            if (row == null) {
-                row = GetCell(targetRow, 1).Parent as Row;
-                row?.Elements<Cell>().FirstOrDefault(cell => cell.CellReference?.Value == BuildCellReference(targetRow, 1) && cell.CellValue == null && cell.CellFormula == null && cell.InlineString == null)?.Remove();
-            }
-
-            if (row == null) {
-                return;
-            }
-
-            var attributes = source.GetAttributes()
-                .Where(attribute => !(attribute.LocalName == "r" && attribute.NamespaceUri.Length == 0))
-                .ToList();
-            row.ClearAllAttributes();
-            row.RowIndex = (uint)targetRow;
-            row.SetAttributes(attributes);
-            row.RowIndex = (uint)targetRow;
+            ExcelGridRow row = GetOrCreateSheetData().GetOrCreateRow(targetRow, out _);
+            ExcelGridMarkup.CopyAttributes(source.Markup, row.Markup, "r");
         }
 
 
@@ -325,7 +304,7 @@ namespace OfficeIMO.Excel {
 
 
         private sealed class RowSnapshot {
-            internal RowSnapshot(int originalRow, Row? row, List<CellSnapshot> cells, object? sortValue) {
+            internal RowSnapshot(int originalRow, ExcelGridRow? row, List<CellSnapshot> cells, object? sortValue) {
                 OriginalRow = originalRow;
                 Row = row;
                 Cells = cells;
@@ -333,19 +312,19 @@ namespace OfficeIMO.Excel {
             }
 
             internal int OriginalRow { get; }
-            internal Row? Row { get; }
+            internal ExcelGridRow? Row { get; }
             internal List<CellSnapshot> Cells { get; }
             internal object? SortValue { get; }
         }
 
         private sealed class CellSnapshot {
-            internal CellSnapshot(int offset, Cell? cell) {
+            internal CellSnapshot(int offset, ExcelGridCell? cell) {
                 Offset = offset;
                 Cell = cell;
             }
 
             internal int Offset { get; }
-            internal Cell? Cell { get; }
+            internal ExcelGridCell? Cell { get; }
         }
     }
 }

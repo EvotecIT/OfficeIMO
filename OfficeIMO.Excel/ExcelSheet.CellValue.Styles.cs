@@ -190,11 +190,12 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                var cell = TryGetCellForReading(row, column);
+                ExcelGridCell? cell = FindSnapshotCell(row, column, out ExcelStoredCell? compact);
+                if (compact is { } stored) return TryReadStoredCellText(stored, sharedStrings, out text);
                 if (cell == null) return false;
                 // Resolve shared string if needed
-                if (cell.DataType != null && cell.DataType.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString) {
-                    if (TryParseCellTextSharedStringIndex(cell.InnerText, out int ssid)) {
+                if (cell.ValueType != null && cell.ValueType.Value == ExcelCellValueType.SharedString) {
+                    if (TryParseCellTextSharedStringIndex(cell.Markup.InnerText, out int ssid)) {
                         string? sharedText = (sharedStrings ?? BuildCellTextSharedStringSnapshot()).Get(ssid);
                         if (sharedText != null) {
                             text = sharedText;
@@ -205,11 +206,11 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 text = GetCellText(cell);
-                if (string.IsNullOrEmpty(text) && cell.CellFormula != null && cell.CellValue == null && cell.InlineString == null) {
+                if (string.IsNullOrEmpty(text) && cell.CellFormula != null && cell.ValueText == null && cell.InlineString.IsNone) {
                     text = cell.CellFormula.Text ?? string.Empty;
                 }
 
-                return cell.CellValue != null || cell.InlineString != null || !string.IsNullOrEmpty(text);
+                return cell.ValueText != null || cell.InlineString.Exists || !string.IsNullOrEmpty(text);
             } catch { return false; }
         }
 
@@ -224,12 +225,8 @@ namespace OfficeIMO.Excel {
             snapshot = null;
             try {
                 MaterializeDeferredDataSetImportForReading();
-                Cell? cell = TryGetCellForReading(row, column);
-                if (cell == null) {
-                    return false;
-                }
-
-                snapshot = CreateCellValueSnapshot(cell, null, null);
+                ExcelGridCell? cell = FindSnapshotCell(row, column, out ExcelStoredCell? compact);
+                snapshot = CreateCellValueSnapshot(cell, compact, null, null);
                 return snapshot != null;
             } catch {
                 return false;
@@ -265,20 +262,19 @@ namespace OfficeIMO.Excel {
 
             // One walk over the rows finds each requested row, so gaps cost nothing; the first row with an index wins,
             // as a single-cell lookup finds it.
-            var rows = new Row?[snapshots.Length];
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
+            var rows = new ExcelGridRow?[snapshots.Length];
+            ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             int previousRowIndex = 0;
-            for (OpenXmlElement? child = sheetData?.FirstChild; child != null; child = child.NextSibling()) {
-                if (child is not Row row) continue;
-                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref previousRowIndex);
+            foreach (ExcelGridRow row in sheetData.Rows) {
+                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref previousRowIndex);
                 if (rowIndex >= firstRow && rowIndex <= lastRow && rows[rowIndex - firstRow] == null) rows[rowIndex - firstRow] = row;
             }
 
             for (int i = 0; i < snapshots.Length; i++) {
                 if (rows[i] == null) continue;
                 try {
-                    Cell? cell = TryGetCellForReading(rows[i]!, firstRow + i, column);
-                    if (cell != null) snapshots[i] = CreateCellValueSnapshot(cell, sharedStrings, dateStyles);
+                    ExcelGridCell? cell = FindSnapshotCell(rows[i], firstRow + i, column, out ExcelStoredCell? compact);
+                    snapshots[i] = CreateCellValueSnapshot(cell, compact, sharedStrings, dateStyles);
                 } catch {
                     snapshots[i] = null;
                 }
@@ -306,57 +302,74 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>Reads stored text without turning the value into a worksheet element.</summary>
+        private bool TryReadStoredCellText(in ExcelStoredCell cell, SharedStringCache? sharedStrings, out string text) {
+            text = string.Empty;
+            if (cell.Value is not string value) return false;
+
+            if (cell.Type == ExcelStoredCellType.SharedString) {
+                if (!TryParseCellTextSharedStringIndex(value, out int index)) return true;
+                string? sharedText = (sharedStrings ?? BuildCellTextSharedStringSnapshot()).Get(index);
+                if (sharedText == null) return false;
+                text = sharedText;
+            } else {
+                text = cell.Type == ExcelStoredCellType.String ? Utilities.ExcelSanitizer.DecodeXString(value) : value;
+            }
+
+            return true;
+        }
+
         /// <summary>
         /// Builds the value metadata of an existing cell, or null when it carries no value, inline string or formula.
         /// Bulk reads pass their shared-string snapshot and a cache of which styles format dates.
         /// </summary>
-        private ExcelNativeCellValueInfo? CreateCellValueSnapshot(Cell cell, SharedStringCache? sharedStrings, Dictionary<uint, bool>? dateStyles) {
-                string text = GetCellText(cell, sharedStrings);
-                if (string.IsNullOrEmpty(text) && cell.CellFormula != null && cell.CellValue == null && cell.InlineString == null) {
-                    text = cell.CellFormula.Text ?? string.Empty;
-                }
+        private ExcelNativeCellValueInfo? CreateCellValueSnapshot(
+            ExcelGridCell? cell, ExcelStoredCell? compact, SharedStringCache? sharedStrings, Dictionary<uint, bool>? dateStyles) {
+            if (compact is { } stored) {
+                if (stored.Value == null) return null;
+                TryReadStoredCellText(stored, sharedStrings, out string text);
+                return CreateCellValueSnapshot(text, stored.Value, null, stored.ValueType,
+                    stored.HasStyle ? stored.Style : 0U, dateStyles);
+            }
 
-                if (cell.CellValue == null && cell.InlineString == null && string.IsNullOrEmpty(text)) {
-                    return null;
-                }
+            if (cell == null) return null;
+            string resolved = GetCellText(cell, sharedStrings);
+            string? value = cell.ValueText;
+            string? formula = cell.CellFormula is { } expression ? expression.Text ?? string.Empty : null;
+            bool hasInline = cell.InlineString.Exists;
+            if (value == null && !hasInline && string.IsNullOrEmpty(resolved)) {
+                resolved = formula ?? string.Empty;
+                if (resolved.Length == 0) return null;
+            }
+            return CreateCellValueSnapshot(resolved, value, formula, cell.ValueType,
+                cell.StyleIndex ?? 0U, dateStyles);
+        }
 
-                DocumentFormat.OpenXml.Spreadsheet.CellValues? dataType = cell.DataType?.Value;
-                ExcelCellValueKind kind;
-                if (cell.CellFormula != null) {
-                    kind = ExcelCellValueKind.Formula;
-                } else if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString ||
-                    dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.String ||
-                    dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString) {
-                    kind = ExcelCellValueKind.Text;
-                } else if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number) {
-                    kind = ExcelCellValueKind.Number;
-                } else if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Boolean) {
-                    kind = ExcelCellValueKind.Boolean;
-                } else if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Error) {
-                    kind = ExcelCellValueKind.Error;
-                } else {
-                    kind = dataType == null ? ExcelCellValueKind.Number : ExcelCellValueKind.Other;
-                }
+        private ExcelNativeCellValueInfo CreateCellValueSnapshot(string text, string? value, string? formula,
+            ExcelCellValueType? type, uint styleIndex, Dictionary<uint, bool>? dateStyles) {
+            ExcelCellValueKind kind = formula != null ? ExcelCellValueKind.Formula : type switch {
+                ExcelCellValueType.SharedString or ExcelCellValueType.String or ExcelCellValueType.InlineString => ExcelCellValueKind.Text,
+                ExcelCellValueType.Boolean => ExcelCellValueKind.Boolean,
+                ExcelCellValueType.Error => ExcelCellValueKind.Error,
+                null or ExcelCellValueType.Number => ExcelCellValueKind.Number,
+                _ => ExcelCellValueKind.Other
+            };
 
-                string storedValue = cell.CellValue?.InnerText ?? text;
-                string rawValue = kind == ExcelCellValueKind.Formula
-                    ? cell.CellFormula?.Text ?? string.Empty
-                    : storedValue;
-                DateTime? dateTimeValue = null;
-                bool formulaHasNumericCache = kind == ExcelCellValueKind.Formula
-                    && (dataType == null || dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number);
-                if ((kind == ExcelCellValueKind.Number || formulaHasNumericCache)
-                    && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(storedValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double serial)
-                    && IsDateStyle(cell.StyleIndex?.Value ?? 0U, dateStyles)) {
-                    try {
-                        dateTimeValue = ExcelDateSystemConverter.FromSerial(serial, _excelDocument.DateSystem);
-                        if (kind == ExcelCellValueKind.Number) kind = ExcelCellValueKind.DateTime;
-                    } catch (ArgumentException) {
-                        // Retain the numeric kind when the serial cannot be represented by DateTime.
-                    }
+            string storedValue = value ?? text;
+            DateTime? dateTimeValue = null;
+            bool formulaHasNumericCache = kind == ExcelCellValueKind.Formula && type is null or ExcelCellValueType.Number;
+            if ((kind == ExcelCellValueKind.Number || formulaHasNumericCache)
+                && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(storedValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double serial)
+                && IsDateStyle(styleIndex, dateStyles)) {
+                try {
+                    dateTimeValue = ExcelDateSystemConverter.FromSerial(serial, _excelDocument.DateSystem);
+                    if (kind == ExcelCellValueKind.Number) kind = ExcelCellValueKind.DateTime;
+                } catch (ArgumentException) {
+                    // Retain the numeric kind when the serial cannot be represented by DateTime.
                 }
+            }
 
-                return new ExcelNativeCellValueInfo(kind, text, rawValue, dataType.ToOfficeEnum(), dateTimeValue);
+            return new ExcelNativeCellValueInfo(kind, text, formula ?? storedValue, type, dateTimeValue);
         }
 
         private bool IsDateStyle(uint styleIndex, Dictionary<uint, bool>? cache) {
@@ -374,7 +387,7 @@ namespace OfficeIMO.Excel {
             ApplyWrapText(cell);
         }
 
-        private void ApplyAutomaticCellFormatting(Cell cell, object? value, bool wroteNumber) {
+        private void ApplyAutomaticCellFormatting(ExcelGridCell cell, object? value, bool wroteNumber) {
             if (!RequiresAutomaticCellFormatting(value, wroteNumber)) {
                 return;
             }
@@ -403,7 +416,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ApplyAutomaticCellFormattingForAppendedCell(
-            Cell cell,
+            ExcelGridCell cell,
             object? value,
             bool wroteNumber,
             uint baseStyleIndex,
@@ -470,7 +483,7 @@ namespace OfficeIMO.Excel {
             return index;
         }
 
-        private void ApplyWrapText(Cell cell, bool wrapText = true) {
+        private void ApplyWrapText(ExcelGridCell cell, bool wrapText = true) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             WorkbookStylesPart? stylesPart = GetKnownStylesPart();
             if (stylesPart == null) {
@@ -556,7 +569,7 @@ namespace OfficeIMO.Excel {
                 ExcelVerticalAlignment? Vertical, bool? Wrap), uint> styleIndexes) {
             if (!horizontal.HasValue && !vertical.HasValue && !wrap.HasValue) return;
             WriteCellStyle(row, column, cell => {
-                uint baseStyle = cell.StyleIndex?.Value ?? 0U;
+                uint baseStyle = cell.StyleIndex ?? 0U;
                 var key = (baseStyle, horizontal, vertical, wrap);
                 if (!styleIndexes.TryGetValue(key, out uint styleIndex)) {
                     WorkbookPart workbookPart = _excelDocument.WorkbookPartRoot
@@ -692,7 +705,7 @@ namespace OfficeIMO.Excel {
                 var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                 EnsureDefaultStylePrimitives(stylesheet);
 
-                var baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex?.Value ?? 0U);
+                var baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex ?? 0U);
                 var borderId = GetOrCreateBorderVariant(stylesheet, GetOptionalValue(baseFormat.BorderId), border => SetDiagonalBorder(border, style.ToOpenXml(), color.HasValue ? ExcelColor.ToSpreadsheetColor(color.Value, _excelDocument.ColorTheme) : null, diagonalUp, diagonalDown));
                 ApplyCellFormatOverride(stylesheet, cell, format => {
                     format.BorderId = borderId;
@@ -719,7 +732,7 @@ namespace OfficeIMO.Excel {
                 EnsureDefaultStylePrimitives(stylesheet);
 
                 ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "font-color", nativeColor.OuterXml, () => {
-                    uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+                    uint baseIndex = cell.StyleIndex ?? 0U;
                     var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
                     var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetFontColorElement(font, nativeColor));
                     ApplyCellFormatOverride(stylesheet, cell, format => {
@@ -730,7 +743,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void ApplyFontBold(Cell cell, bool bold) {
+        private void ApplyFontBold(ExcelGridCell cell, bool bold) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart();
             if (stylesPart == null)
@@ -740,7 +753,7 @@ namespace OfficeIMO.Excel {
             EnsureDefaultStylePrimitives(stylesheet);
 
             ApplyDerivedCellFormat(stylesPart, stylesheet, cell, bold ? "bold" : "not-bold", null, () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+                uint baseIndex = cell.StyleIndex ?? 0U;
                 var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
                 var boldFontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetBold(font, bold));
                 ApplyCellFormatOverride(stylesheet, cell, format => {
@@ -750,7 +763,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void ApplyFontItalic(Cell cell, bool italic) {
+        private void ApplyFontItalic(ExcelGridCell cell, bool italic) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart();
             if (stylesPart == null)
@@ -760,7 +773,7 @@ namespace OfficeIMO.Excel {
             EnsureDefaultStylePrimitives(stylesheet);
 
             ApplyDerivedCellFormat(stylesPart, stylesheet, cell, italic ? "italic" : "not-italic", null, () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+                uint baseIndex = cell.StyleIndex ?? 0U;
                 var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
                 var italicFontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetItalic(font, italic));
                 ApplyCellFormatOverride(stylesheet, cell, format => {
@@ -770,7 +783,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void ApplyFontUnderline(Cell cell, bool underline) {
+        private void ApplyFontUnderline(ExcelGridCell cell, bool underline) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart();
             if (stylesPart == null)
@@ -780,7 +793,7 @@ namespace OfficeIMO.Excel {
             EnsureDefaultStylePrimitives(stylesheet);
 
             ApplyDerivedCellFormat(stylesPart, stylesheet, cell, underline ? "underline" : "not-underline", null, () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+                uint baseIndex = cell.StyleIndex ?? 0U;
                 var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
                 var underlineFontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetUnderline(font, underline));
                 ApplyCellFormatOverride(stylesheet, cell, format => {
@@ -790,13 +803,13 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void ApplyFontUnderline(Cell cell, ExcelUnderlineStyle underlineStyle) {
+        private void ApplyFontUnderline(ExcelGridCell cell, ExcelUnderlineStyle underlineStyle) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
             var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
             EnsureDefaultStylePrimitives(stylesheet);
 
-            uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+            uint baseIndex = cell.StyleIndex ?? 0U;
             var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
             var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId),
                 font => SetUnderline(font, underlineStyle.ToOpenXml()));
@@ -807,13 +820,13 @@ namespace OfficeIMO.Excel {
             SaveStylesheet(stylesPart);
         }
 
-        private void ApplyFontStrikethrough(Cell cell, bool strikethrough) {
+        private void ApplyFontStrikethrough(ExcelGridCell cell, bool strikethrough) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
             var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
             EnsureDefaultStylePrimitives(stylesheet);
 
-            uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+            uint baseIndex = cell.StyleIndex ?? 0U;
             var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
             var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetStrike(font, strikethrough));
             ApplyCellFormatOverride(stylesheet, cell, format => {
@@ -823,13 +836,13 @@ namespace OfficeIMO.Excel {
             SaveStylesheet(stylesPart);
         }
 
-        private void ApplyFontVerticalTextAlignment(Cell cell, ExcelVerticalTextAlignment alignment) {
+        private void ApplyFontVerticalTextAlignment(ExcelGridCell cell, ExcelVerticalTextAlignment alignment) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
             var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
             EnsureDefaultStylePrimitives(stylesheet);
 
-            uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+            uint baseIndex = cell.StyleIndex ?? 0U;
             var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
             var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId),
                 font => SetVerticalTextAlignment(font, alignment.ToOpenXml()));
@@ -840,7 +853,7 @@ namespace OfficeIMO.Excel {
             SaveStylesheet(stylesPart);
         }
 
-        private void ApplyFontName(Cell cell, string fontName) {
+        private void ApplyFontName(ExcelGridCell cell, string fontName) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart();
             if (stylesPart == null)
@@ -850,7 +863,7 @@ namespace OfficeIMO.Excel {
             EnsureDefaultStylePrimitives(stylesheet);
 
             ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "font-name", fontName, () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+                uint baseIndex = cell.StyleIndex ?? 0U;
                 var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
                 var namedFontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetFontName(font, fontName));
                 ApplyCellFormatOverride(stylesheet, cell, format => {
@@ -860,7 +873,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void ApplyFontSize(Cell cell, double fontSize) {
+        private void ApplyFontSize(ExcelGridCell cell, double fontSize) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart();
             if (stylesPart == null)
@@ -870,7 +883,7 @@ namespace OfficeIMO.Excel {
             EnsureDefaultStylePrimitives(stylesheet);
 
             ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "font-size", fontSize.ToString("R", CultureInfo.InvariantCulture), () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+                uint baseIndex = cell.StyleIndex ?? 0U;
                 var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
                 var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetFontSize(font, fontSize));
                 ApplyCellFormatOverride(stylesheet, cell, format => {
@@ -890,11 +903,11 @@ namespace OfficeIMO.Excel {
             return hex.ToUpperInvariant();
         }
 
-        private void ApplyBackground(Cell cell, string hexColor) =>
+        private void ApplyBackground(ExcelGridCell cell, string hexColor) =>
             ApplyBackground(cell, new Color { Rgb = NormalizeHexColor(hexColor) });
 
         /// <summary>Applies a solid fill through the shared style cache without flattening theme colors.</summary>
-        private void ApplyBackground(Cell cell, Color color) {
+        private void ApplyBackground(ExcelGridCell cell, Color color) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             var stylesPart = GetKnownStylesPart();
             if (stylesPart == null)
@@ -938,8 +951,8 @@ namespace OfficeIMO.Excel {
 
             for (int row = firstRow; row <= lastRow; row++) {
                 for (int column = firstColumn; column <= lastColumn; column++) {
-                    Cell cell = GetCell(row, column);
-                    uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                    ExcelGridCell cell = GetCell(row, column);
+                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     cell.StyleIndex = GetOrAddCellFormatOverride(styleIndexes, stylesheet, baseStyleIndex, format => {
                         format.FillId = fillId;
                         format.ApplyFill = true;
@@ -951,11 +964,11 @@ namespace OfficeIMO.Excel {
         }
 
         private void ApplyBuiltInNumberFormat(int row, int column, uint builtInFormatId) {
-            Cell cell = GetCell(row, column);
+            ExcelGridCell cell = GetCell(row, column);
             ApplyBuiltInNumberFormat(cell, builtInFormatId);
         }
 
-        private void ApplyBuiltInNumberFormat(Cell cell, uint builtInFormatId) {
+        private void ApplyBuiltInNumberFormat(ExcelGridCell cell, uint builtInFormatId) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             WorkbookStylesPart? stylesPart = GetKnownStylesPart();
             if (stylesPart == null) {
@@ -978,7 +991,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void FormatCellCore(Cell cell, int row, int column, string numberFormat) {
+        private void FormatCellCore(ExcelGridCell cell, int row, int column, string numberFormat) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
             WorkbookStylesPart stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
 
@@ -1010,8 +1023,8 @@ namespace OfficeIMO.Excel {
 
             for (int row = firstRow; row <= lastRow; row++) {
                 for (int column = firstColumn; column <= lastColumn; column++) {
-                    Cell cell = GetCell(row, column);
-                    uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                    ExcelGridCell cell = GetCell(row, column);
+                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     cell.StyleIndex = GetOrAddCellFormatOverride(styleIndexes, stylesheet, baseStyleIndex, format => {
                         format.NumberFormatId = numberFormatId;
                         format.ApplyNumberFormat = true;

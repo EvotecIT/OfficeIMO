@@ -1,9 +1,9 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>A selected RAR5 entry uses a method outside the stored reader profile.</summary>
+/// <summary>A selected RAR5 entry uses compression outside the supported reader profile.</summary>
 public sealed class Rar5CompressionNotSupportedException : NotSupportedException {
-    internal Rar5CompressionNotSupportedException(string entryName, int method, long dictionarySize)
-        : base(FormattableString.Invariant($"RAR 5 entry '{entryName}' uses unsupported compression method {method} and a {dictionarySize}-byte dictionary. Only stored entries (method 0) are supported.")) {
+    internal Rar5CompressionNotSupportedException(string entryName, int method, long dictionarySize, string reason)
+        : base(FormattableString.Invariant($"RAR 5 entry '{entryName}' uses compression method {method} and a {dictionarySize}-byte dictionary. {reason}")) {
         EntryName = entryName;
         Method = method;
         DictionarySize = dictionarySize;

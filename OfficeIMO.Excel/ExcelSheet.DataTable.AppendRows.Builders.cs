@@ -1,12 +1,9 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Data;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private Row CreateDataTableHeaderRow(
+        private ExcelGridRow CreateDataTableHeaderRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             DataTable table,
@@ -15,22 +12,20 @@ namespace OfficeIMO.Excel {
             bool canCancel,
             CancellationToken ct) {
             string rowReference = InvariantNumberText.Get(rowIndex);
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < table.Columns.Count; offset++) {
                 if (canCancel) {
                     ct.ThrowIfCancellationRequested();
                 }
 
                 var (cellValue, cellType) = CoerceDataTableAppendValue(table.Columns[offset].ColumnName, useDirectStringCells, ref sharedStringIndexes);
-                var cell = CreateTabularAppendCell(columnReferencePrefixes[offset] + rowReference, cellValue, cellType);
-
-                row.Append(cell);
+                AppendTabularCell(row, columnReferencePrefixes[offset] + rowReference, cellValue, cellType);
             }
 
             return row;
         }
 
-        private Row CreateTabularRowSourceHeaderRow(
+        private ExcelGridRow CreateTabularRowSourceHeaderRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             IExcelSheetTabularRowSource source,
@@ -39,22 +34,20 @@ namespace OfficeIMO.Excel {
             bool canCancel,
             CancellationToken ct) {
             string rowReference = InvariantNumberText.Get(rowIndex);
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < source.ColumnCount; offset++) {
                 if (canCancel) {
                     ct.ThrowIfCancellationRequested();
                 }
 
                 var (cellValue, cellType) = CoerceDataTableAppendValue(source.GetColumnName(offset), useDirectStringCells, ref sharedStringIndexes);
-                var cell = CreateTabularAppendCell(columnReferencePrefixes[offset] + rowReference, cellValue, cellType);
-
-                row.Append(cell);
+                AppendTabularCell(row, columnReferencePrefixes[offset] + rowReference, cellValue, cellType);
             }
 
             return row;
         }
 
-        private Row CreateDataTableValueRow(
+        private ExcelGridRow CreateDataTableValueRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             DataRow dataRow,
@@ -69,7 +62,7 @@ namespace OfficeIMO.Excel {
             string rowReference = InvariantNumberText.Get(rowIndex);
             int columnCount = dataRow.Table.Columns.Count;
             bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < columnCount; offset++) {
                 if (canCancel) {
                     ct.ThrowIfCancellationRequested();
@@ -80,21 +73,19 @@ namespace OfficeIMO.Excel {
                     value = null;
                 }
 
-                var cell = CreateTabularAppendValueCell(columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes);
+                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes);
 
                 if (styleIndexes[offset] is uint styleIndex) {
                     cell.StyleIndex = styleIndex;
                 } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
                     cell.StyleIndex = objectValueStyleIndex;
                 }
-
-                row.Append(cell);
             }
 
             return row;
         }
 
-        private Row CreateDataTableValueRow(
+        private ExcelGridRow CreateDataTableValueRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             DataRow dataRow,
@@ -107,28 +98,26 @@ namespace OfficeIMO.Excel {
             string rowReference = InvariantNumberText.Get(rowIndex);
             int columnCount = dataRow.Table.Columns.Count;
             bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < columnCount; offset++) {
                 object? value = dataRow[offset];
                 if (value == DBNull.Value) {
                     value = null;
                 }
 
-                var cell = CreateTabularAppendValueCell(columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes);
+                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes);
 
                 if (styleIndexes[offset] is uint styleIndex) {
                     cell.StyleIndex = styleIndex;
                 } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
                     cell.StyleIndex = objectValueStyleIndex;
                 }
-
-                row.Append(cell);
             }
 
             return row;
         }
 
-        private Row CreateTabularRowSourceValueRow(
+        private ExcelGridRow CreateTabularRowSourceValueRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             object?[] values,
@@ -143,28 +132,26 @@ namespace OfficeIMO.Excel {
             bool preserveMissingValues) {
             string rowReference = InvariantNumberText.Get(rowIndex);
             bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < columnCount; offset++) {
                 object? value = values[valueOffset + offset];
                 if (value == DBNull.Value) {
                     value = null;
                 }
 
-                var cell = CreateTabularAppendValueCell(columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
+                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
 
                 if (styleIndexes[offset] is uint styleIndex) {
                     cell.StyleIndex = styleIndex;
                 } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
                     cell.StyleIndex = objectValueStyleIndex;
                 }
-
-                row.Append(cell);
             }
 
             return row;
         }
 
-        private Row CreateTabularRowSourceValueRow(
+        private ExcelGridRow CreateTabularRowSourceValueRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             object?[] values,
@@ -181,7 +168,7 @@ namespace OfficeIMO.Excel {
             bool preserveMissingValues) {
             string rowReference = InvariantNumberText.Get(rowIndex);
             bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < columnCount; offset++) {
                 if (canCancel) {
                     ct.ThrowIfCancellationRequested();
@@ -192,21 +179,19 @@ namespace OfficeIMO.Excel {
                     value = null;
                 }
 
-                var cell = CreateTabularAppendValueCell(columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
+                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
 
                 if (styleIndexes[offset] is uint styleIndex) {
                     cell.StyleIndex = styleIndex;
                 } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
                     cell.StyleIndex = objectValueStyleIndex;
                 }
-
-                row.Append(cell);
             }
 
             return row;
         }
 
-        private Row CreateTabularRowSourceValueRow(
+        private ExcelGridRow CreateTabularRowSourceValueRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             IExcelSheetTabularRowSource source,
@@ -223,7 +208,7 @@ namespace OfficeIMO.Excel {
             string rowReference = InvariantNumberText.Get(rowIndex);
             int columnCount = source.ColumnCount;
             bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < columnCount; offset++) {
                 if (canCancel) {
                     ct.ThrowIfCancellationRequested();
@@ -234,15 +219,13 @@ namespace OfficeIMO.Excel {
                     value = null;
                 }
 
-                var cell = CreateTabularAppendValueCell(columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
+                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
 
                 if (styleIndexes[offset] is uint styleIndex) {
                     cell.StyleIndex = styleIndex;
                 } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
                     cell.StyleIndex = objectValueStyleIndex;
                 }
-
-                row.Append(cell);
             }
 
             return row;
@@ -257,31 +240,23 @@ namespace OfficeIMO.Excel {
             return columnReferencePrefixes;
         }
 
-        private static EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> GetCachedDataTableCellType(ExcelCellValueType cellType) {
-            if (cellType == ExcelCellValueType.String) return DataTableStringCellType;
-            if (cellType == ExcelCellValueType.SharedString) return DataTableSharedStringCellType;
-            if (cellType == ExcelCellValueType.Number) return DataTableNumberCellType;
-            if (cellType == ExcelCellValueType.Boolean) return DataTableBooleanCellType;
-            return new EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>(cellType.ToOpenXml());
-        }
-
-        private static Cell CreateTabularAppendCell(
+        private static ExcelGridCell AppendTabularCell(
+            ExcelGridRow row,
             string cellReference,
             string cellValue,
             ExcelCellValueType cellType) {
-            var cell = new Cell {
-                CellReference = cellReference
-            };
+            ExcelGridCell cell = row.AppendCell(cellReference);
 
             if (cellType != ExcelCellValueType.Number) {
-                cell.DataType = GetCachedDataTableCellType(cellType);
+                cell.ValueType = cellType;
             }
 
-            cell.AppendChild(new CellValue(cellValue));
+            cell.ValueText = cellValue;
             return cell;
         }
 
-        private Cell CreateTabularAppendValueCell(
+        private ExcelGridCell AppendTabularValueCell(
+            ExcelGridRow row,
             string cellReference,
             object? value,
             TabularAppendColumnKind columnKind,
@@ -290,11 +265,13 @@ namespace OfficeIMO.Excel {
             bool preserveMissingValues = true) {
             if (preserveMissingValues && (value == null || value == DBNull.Value)) {
                 // Retain intentional missing coordinates without adding a custom style.
-                return new Cell { CellReference = cellReference, StyleIndex = GetMissingTabularCellStyleIndex() };
+                ExcelGridCell empty = row.AppendCell(cellReference);
+                empty.StyleIndex = GetMissingTabularCellStyleIndex();
+                return empty;
             }
 
             var (cellValue, cellType) = CoerceTabularAppendValue(value, columnKind, useDirectStringCells, ref sharedStringIndexes);
-            return CreateTabularAppendCell(cellReference, cellValue, cellType);
+            return AppendTabularCell(row, cellReference, cellValue, cellType);
         }
 
         private (string cellValue, ExcelCellValueType cellType) CoerceTabularAppendValue(

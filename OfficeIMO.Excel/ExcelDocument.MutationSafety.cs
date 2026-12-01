@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -202,7 +203,8 @@ namespace OfficeIMO.Excel {
                 OpenXmlPart part = WorkbookPartRoot.GetPartById(relationshipId);
                 if (part is WorksheetPart worksheetPart) {
                     bool ownerIsEdited = sheetIndex == editedSheetIndex;
-                    foreach (string formula in EnumerateMutationFormulaTexts(worksheetPart.Worksheet)) yield return new MutationFormulaContext(formula, ownerIsEdited);
+                    ExcelSheet owner = GetWorksheetForPart(worksheetPart);
+                    foreach (string formula in EnumerateMutationFormulaTexts(owner.WorksheetRoot, owner.GetOrCreateSheetData())) yield return new MutationFormulaContext(formula, ownerIsEdited);
                     foreach (Hyperlink hyperlink in worksheetPart.Worksheet?.MetadataDescendants<Hyperlink>()
                         ?? Enumerable.Empty<Hyperlink>()) {
                         if (string.IsNullOrWhiteSpace(hyperlink.Id?.Value)
@@ -249,18 +251,22 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OpenXmlLeafTextElement> EnumerateMutationFormulaLeaves(OpenXmlPartRootElement root) {
-            if (root is not Worksheet worksheet) {
-                return root.Descendants<OpenXmlLeafTextElement>().Where(IsMutationFormulaLeaf);
+        private static IEnumerable<OfficeXmlNode> EnumerateMutationFormulaLeaves(OpenXmlPartRootElement root, ExcelWorksheetGrid? grid = null) {
+            if (grid != null) {
+                foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) yield return formula.Markup;
             }
-            return ExcelWorksheetScan.CellFormulas(worksheet)
-                .Concat(worksheet.MetadataDescendants<OpenXmlLeafTextElement>().Where(IsMutationFormulaLeaf));
+            IEnumerable<OpenXmlLeafTextElement> leaves = root is Worksheet worksheet
+                ? worksheet.MetadataDescendants<OpenXmlLeafTextElement>() : root.Descendants<OpenXmlLeafTextElement>();
+            foreach (OpenXmlLeafTextElement leaf in leaves) {
+                if (IsMutationFormulaLeaf(leaf)) yield return OfficeXmlNode.FromSdk(leaf);
+            }
         }
 
-        private static IEnumerable<string> EnumerateMutationFormulaTexts(OpenXmlPartRootElement? root) {
+        private static IEnumerable<string> EnumerateMutationFormulaTexts(OpenXmlPartRootElement? root, ExcelWorksheetGrid? grid = null) {
             if (root == null) yield break;
-            foreach (OpenXmlLeafTextElement leaf in EnumerateMutationFormulaLeaves(root)) {
-                if (!string.IsNullOrEmpty(leaf.Text)) yield return leaf.Text;
+            foreach (OfficeXmlNode leaf in EnumerateMutationFormulaLeaves(root, grid)) {
+                string text = leaf.InnerText;
+                if (text.Length != 0) yield return text;
             }
         }
 

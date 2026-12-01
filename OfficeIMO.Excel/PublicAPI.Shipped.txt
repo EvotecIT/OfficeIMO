@@ -1176,7 +1176,6 @@ OfficeIMO.Excel.ExcelDocument.MergeWorkbookFrom(OfficeIMO.Excel.ExcelDocument! s
 OfficeIMO.Excel.ExcelDocument.MergeWorksheets(OfficeIMO.Excel.ExcelSheet! targetSheet, OfficeIMO.Excel.ExcelSheet! sourceSheet, OfficeIMO.Excel.ExcelWorksheetMergeOptions? options = null) -> OfficeIMO.Excel.ExcelWorksheetMergeResult!
 OfficeIMO.Excel.ExcelDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 OfficeIMO.Excel.ExcelDocument.OpenInApplication(string? filePath = null) -> void
-OfficeIMO.Excel.ExcelDocument.OpenXmlDocument.get -> DocumentFormat.OpenXml.Packaging.SpreadsheetDocument!
 OfficeIMO.Excel.ExcelDocument.PersistenceMode.get -> OfficeIMO.DocumentPersistenceMode
 OfficeIMO.Excel.ExcelDocument.PreflightWorkbook() -> void
 OfficeIMO.Excel.ExcelDocument.ProtectWorkbook(OfficeIMO.Excel.ExcelWorkbookProtectionOptions? options = null) -> void

@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -28,7 +26,7 @@ namespace OfficeIMO.Excel {
             int minExistingColumn = int.MaxValue;
             int maxExistingRow = 0;
             int maxExistingColumn = 0;
-            foreach (var existingRow in sheetData.Elements<Row>()) {
+            foreach (var existingRow in sheetData.Rows) {
                 if (existingRow.RowIndex == null) {
                     return false;
                 }
@@ -37,24 +35,25 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                if (!existingRow.HasChildren) {
+                if (!RowHasCells(existingRow)) {
                     continue;
                 }
 
-                int existingRowIndex = checked((int)(existingRow.RowIndex?.Value ?? 0U));
+                int existingRowIndex = checked((int)(existingRow.RowIndex ?? 0U));
                 if (existingRowIndex <= 0) {
                     continue;
                 }
 
                 NormalizeReadRuleRow(existingRow);
 
-                foreach (var existingCell in existingRow.Elements<Cell>()) {
-                    int existingColumnIndex = 0;
-                    string? reference = existingCell.CellReference?.Value;
-                    if (!string.IsNullOrEmpty(reference)) {
-                        existingColumnIndex = ExcelA1.ParseColumnIndexFromCellReference(reference!);
-                    }
-
+                if (existingRow.CompactCount != 0) {
+                    minExistingRow = Math.Min(minExistingRow, existingRowIndex);
+                    maxExistingRow = Math.Max(maxExistingRow, existingRowIndex);
+                    minExistingColumn = Math.Min(minExistingColumn, existingRow.CompactCellAt(0).Column);
+                    maxExistingColumn = Math.Max(maxExistingColumn, existingRow.CompactCellAt(existingRow.CompactCount - 1).Column);
+                }
+                foreach (ExcelGridCell existingCell in existingRow.MarkupCells) {
+                    int existingColumnIndex = ExcelA1.ParseColumnIndexFromCellReference(existingCell.Reference ?? string.Empty);
                     if (existingColumnIndex <= 0) {
                         continue;
                     }
@@ -73,8 +72,8 @@ namespace OfficeIMO.Excel {
 
             Dictionary<string, int>? sharedStringIndexes = null;
             bool useDirectStringCells = source.Count >= 4096 && maxColumn > 1;
-            List<Row> pendingRows = new List<Row>();
-            Row? row = null;
+            List<ExcelGridRow> pendingRows = new List<ExcelGridRow>();
+            ExcelGridRow? row = null;
             int rowIndex = 0;
             string rowReference = string.Empty;
             bool canCancel = ct.CanBeCanceled;
@@ -93,11 +92,17 @@ namespace OfficeIMO.Excel {
 
                     rowIndex = item.Row;
                     rowReference = InvariantNumberText.Get(rowIndex);
-                    row = new Row { RowIndex = (uint)rowIndex };
+                    row = new ExcelGridRow { RowIndex = (uint)rowIndex };
                 }
 
                 var (cellValue, cellType) = CoercePlainAppendValue(item.Value, ref sharedStringIndexes, useDirectStringCells);
-                row!.Append(CreateTabularAppendCell(columnNames[item.Column] + rowReference, cellValue, cellType));
+                string? typeToken = cellType == ExcelCellValueType.Number ? null : cellType.ToOpenXmlToken();
+                if (sheetData.UsesCompactRows && ExcelStoredCell.TryGetType(typeToken, out ExcelStoredCellType storedType)) {
+                    row!.InsertCompactCell(row.CompactCount, new ExcelStoredCell(item.Column, 0U, false, storedType, cellValue),
+                        _storedRowWidthHint);
+                } else {
+                    AppendTabularCell(row!, columnNames[item.Column] + rowReference, cellValue, cellType);
+                }
             }
 
             if (row != null) {
@@ -177,33 +182,9 @@ namespace OfficeIMO.Excel {
         }
 
         private void SetSheetDimensionReference(int minRow, int minColumn, int maxRow, int maxColumn) {
-            var worksheet = WorksheetRoot;
-            SheetDimension? dimension = null;
-            List<SheetDimension>? extraDimensions = null;
-            foreach (var currentDimension in worksheet.Elements<SheetDimension>()) {
-                if (dimension == null) {
-                    dimension = currentDimension;
-                    continue;
-                }
-
-                extraDimensions ??= new List<SheetDimension>();
-                extraDimensions.Add(currentDimension);
-            }
-
-            if (extraDimensions != null) {
-                for (int i = 0; i < extraDimensions.Count; i++) {
-                    extraDimensions[i].Remove();
-                }
-            }
-
             string start = ExcelA1.CellReference(minRow, minColumn);
             string end = ExcelA1.CellReference(maxRow, maxColumn);
-            string reference = start == end ? start : start + ":" + end;
-            if (dimension == null) {
-                InsertSheetDimensionInSchemaOrder(worksheet, new SheetDimension { Reference = reference });
-            } else {
-                dimension.Reference = reference;
-            }
+            SetSheetDimensionReference(start == end ? start : start + ":" + end);
         }
 
         private static bool CanAppendPlainValueDirectly(object? value) {

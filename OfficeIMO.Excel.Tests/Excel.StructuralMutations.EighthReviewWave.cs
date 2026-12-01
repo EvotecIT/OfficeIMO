@@ -122,9 +122,9 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue(1);
             sheet.Cell(1, 2).SetFormula("A1*2");
-            Cell formulaCell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B1");
-            formulaCell.CellValue = new CellValue("2");
+            ExcelGridCell formulaCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B1");
+            formulaCell.ValueText = "2";
             formulaCell.CellFormula!.CalculateCell = false;
             if (workbookLevel) {
                 CalculationProperties calculation = document.WorkbookRoot.GetFirstChild<CalculationProperties>()

@@ -11,15 +11,14 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Implicit");
             sheet.Cell(1, 1).SetValue("A");
             sheet.Cell(1, 2).SetValue("B");
-            Row row = Assert.Single(sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>());
-            foreach (Cell cell in row.Elements<Cell>()) cell.CellReference = null;
+            ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
+            foreach (ExcelGridCell cell in row.Cells()) cell.Reference = null;
 
             ExcelStructuralMutationPlan plan = sheet.PlanInsertColumns(1);
 
             Assert.Equal(2, plan.AffectedCells);
             plan.Apply();
-            Assert.Equal(new[] { "B1", "C1" }, row.Elements<Cell>()
-                .Select(cell => cell.CellReference!.Value).ToArray());
+            Assert.Equal(new[] { "B1", "C1" }, row.Cells().Select(cell => cell.Reference).ToArray());
             Assert.Equal("A", sheet.Cell(1, 2).GetValue<string>());
             Assert.Equal("B", sheet.Cell(1, 3).GetValue<string>());
         }

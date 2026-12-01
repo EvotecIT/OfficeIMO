@@ -17,8 +17,8 @@ namespace OfficeIMO.Excel {
                 part.DeletePart(related);
             }
 
-            ApplyCalculationCleanup(part.Root, policy, () => part.PartsOfKind(ExcelPartKind.Worksheet).Any(sheet =>
-                HasCellFormulas(sheet.Root)));
+            ApplyCalculationCleanup(part.Root, policy, () => GetSheetsForLockedOperation().Any(sheet =>
+                ExcelWorksheetScan.FormulaCells(sheet.GetOrCreateSheetData()).Any()));
             if (save) part.SaveRoot();
         }
 
@@ -75,16 +75,5 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool HasCellFormulas(OfficeXmlNode worksheet) {
-            const int ns = OfficeXmlNamespaces.SpreadsheetML;
-            foreach (OfficeXmlNode data in worksheet.Children(ns, "sheetData")) {
-                foreach (OfficeXmlNode row in data.Children(ns, "row")) {
-                    foreach (OfficeXmlNode cell in row.Children(ns, "c")) {
-                        if (cell.Child(ns, "f").Exists) return true;
-                    }
-                }
-            }
-            return false;
-        }
     }
 }

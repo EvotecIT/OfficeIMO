@@ -23,13 +23,13 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 var sheetData = GetOrCreateSheetData();
                 for (int rowIndex = startRow; rowIndex <= endRow; rowIndex++) {
-                    OfficeXmlNode row = OfficeXmlNode.FromSdk(GetOrCreateRowElement(sheetData, rowIndex));
+                    OfficeXmlNode row = GetOrCreateRowElement(sheetData, rowIndex).Markup;
                     row.SetUInt32Attribute("outlineLevel", outlineLevel);
                     row.SetBooleanAttribute("hidden", collapsed || hidden ? true : (bool?)null);
                     row.SetBooleanAttribute("collapsed", null);
                 }
                 if (collapsed) {
-                    OfficeXmlNode summary = OfficeXmlNode.FromSdk(GetOrCreateRowElement(sheetData, endRow + 1));
+                    OfficeXmlNode summary = GetOrCreateRowElement(sheetData, endRow + 1).Markup;
                     summary.SetBooleanAttribute("collapsed", true);
                 }
                 ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
@@ -47,31 +47,20 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode sheetData = WorksheetGridRoot.Child(spreadsheet, "sheetData");
-                if (sheetData.IsNone) return;
-
-                int rowCount = endRow - startRow + 1;
-                var cleared = new HashSet<uint>();
-                OfficeXmlNode summary = default;
-                OfficeXmlNode row = sheetData.Child(spreadsheet, "row");
-                while (row.Exists) {
-                    OfficeXmlNode next = row.NextSiblingNamed(spreadsheet, "row");
-                    if (ReadLayoutUInt32(row, "r") is uint index) {
-                        if (index >= (uint)startRow && index <= (uint)endRow && cleared.Add(index)) {
-                            row.SetAttribute("outlineLevel", null);
-                            row.SetAttribute("collapsed", null);
-                            if (unhide) row.SetAttribute("hidden", null);
-                            RemoveRowWhenEmpty(row);
-                        } else if (index == (uint)endRow + 1U && summary.IsNone) {
-                            summary = row;
-                        }
-                    }
-                    if (cleared.Count == rowCount && summary.Exists) break;
-                    row = next;
+                ExcelWorksheetGrid grid = GetOrCreateSheetData();
+                grid.EnsureRowPositions();
+                var cleared = new HashSet<int>();
+                foreach (ExcelGridRow row in grid.Rows.ToArray()) {
+                    int index = row.EffectiveIndex;
+                    if (index < startRow || index > endRow || !cleared.Add(index)) continue;
+                    row.OutlineLevel = null;
+                    row.Collapsed = null;
+                    if (unhide) row.Hidden = null;
+                    RemoveRowWhenEmpty(row);
                 }
-                if (ReadLayoutBoolean(summary, "collapsed")) {
-                    summary.SetAttribute("collapsed", null);
+                ExcelGridRow? summary = grid.FindRow(endRow + 1);
+                if (summary?.Collapsed == true) {
+                    summary.Collapsed = null;
                     RemoveRowWhenEmpty(summary);
                 }
 
@@ -125,7 +114,7 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                OfficeXmlNode columns = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
+                OfficeXmlNode columns = WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
                 if (columns.IsNone) return;
 
                 for (int columnIndex = startColumn; columnIndex <= endColumn; columnIndex++) {
@@ -164,7 +153,7 @@ namespace OfficeIMO.Excel {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 OfficeXmlNode sheetProperties = worksheet.Child(spreadsheet, "sheetPr");
                 if (sheetProperties.IsNone) {
                     sheetProperties = worksheet.InsertBefore(worksheet.CreateElement(spreadsheet, "sheetPr"), worksheet.FirstChild);
@@ -209,13 +198,14 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void RemoveRowWhenEmpty(OfficeXmlNode row) {
-            if (row.Child(OfficeXmlNamespaces.SpreadsheetML, "c").IsNone
-                && row.Attribute("ht") == null
-                && row.Attribute("customHeight") == null
-                && row.Attribute("hidden") == null
-                && row.Attribute("outlineLevel") == null
-                && row.Attribute("collapsed") == null) {
+        private static void RemoveRowWhenEmpty(ExcelGridRow row) {
+            if (!RowHasCells(row)
+                && !row.Markup.FirstChild.Exists
+                && row.Height == null
+                && row.CustomHeight == null
+                && row.Hidden == null
+                && row.OutlineLevel == null
+                && row.Collapsed == null) {
                 row.Remove();
             }
         }

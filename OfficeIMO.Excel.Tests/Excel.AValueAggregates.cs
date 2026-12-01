@@ -77,10 +77,10 @@ public sealed class ExcelAValueAggregateTests {
         Assert.Equal(3d, sheet.Cell(5, 4).GetValue<double>());
         using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);
-        var cells = reopened.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(c => c.CellReference!.Value!);
-        Assert.Equal(CellValues.Boolean, cells["A1"].DataType!.Value);
-        Assert.Equal(CellValues.Boolean, cells["B1"].DataType!.Value);
-        Assert.Equal("1", cells["A1"].CellValue!.Text);
+        var cells = ExcelWorksheetScan.Cells(reopened.Sheets[0].GetOrCreateSheetData()).ToDictionary(c => c.Reference!);
+        Assert.Equal(ExcelCellValueType.Boolean, cells["A1"].ValueType!.Value);
+        Assert.Equal(ExcelCellValueType.Boolean, cells["B1"].ValueType!.Value);
+        Assert.Equal("1", cells["A1"].ValueText);
         Assert.Equal(7, reopened.Calculate());
         Assert.Equal(2d, reopened.Sheets[0].Cell(1, 4).GetValue<double>());
     }
@@ -100,10 +100,10 @@ public sealed class ExcelAValueAggregateTests {
         Assert.Equal(cases.Length + 2, document.Calculate());
         using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);
-        var cells = reopened.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(c => c.CellReference!.Value!);
-        Assert.Equal(CellValues.String, cells["B1"].DataType!.Value);
-        Assert.Equal(CellValues.String, cells["C1"].DataType!.Value);
-        Assert.Equal("25", cells["C1"].CellValue!.Text);
+        var cells = ExcelWorksheetScan.Cells(reopened.Sheets[0].GetOrCreateSheetData()).ToDictionary(c => c.Reference!);
+        Assert.Equal(ExcelCellValueType.String, cells["B1"].ValueType!.Value);
+        Assert.Equal(ExcelCellValueType.String, cells["C1"].ValueType!.Value);
+        Assert.Equal("25", cells["C1"].ValueText);
         for (int index = 0; index < cases.Length; index++)
             Assert.Equal(cases[index].Expected, reopened.Sheets[0].Cell(index + 1, 4).GetValue<double>());
     }
@@ -141,10 +141,10 @@ public sealed class ExcelAValueAggregateTests {
         Assert.Equal(3, document.Calculate());
         using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);
-        var cells = reopened.Sheets[0].WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(c => c.CellReference!.Value!);
-        Assert.Equal(emptyError == null ? CellValues.Number : CellValues.Error, cells["D1"].DataType!.Value);
-        Assert.Equal(emptyError ?? "0", cells["D1"].CellValue!.Text);
-        Assert.Equal(CellValues.Error, cells["D2"].DataType!.Value);
-        Assert.Equal("#N/A", cells["D2"].CellValue!.Text);
+        var cells = ExcelWorksheetScan.Cells(reopened.Sheets[0].GetOrCreateSheetData()).ToDictionary(c => c.Reference!);
+        Assert.Equal(emptyError == null ? ExcelCellValueType.Number : ExcelCellValueType.Error, cells["D1"].ValueType!.Value);
+        Assert.Equal(emptyError ?? "0", cells["D1"].ValueText);
+        Assert.Equal(ExcelCellValueType.Error, cells["D2"].ValueType!.Value);
+        Assert.Equal("#N/A", cells["D2"].ValueText);
     }
 }

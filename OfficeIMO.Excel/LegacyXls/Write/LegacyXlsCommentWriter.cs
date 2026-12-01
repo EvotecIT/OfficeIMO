@@ -321,14 +321,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool HasLegacyVmlDrawingContent(ExcelSheet sheet) {
-            return sheet.WorksheetPart.Worksheet?.GetFirstChild<LegacyDrawing>() != null
+            return sheet.WorksheetRoot?.GetFirstChild<LegacyDrawing>() != null
                 || sheet.WorksheetPart.VmlDrawingParts.Any();
         }
 
         private static Dictionary<string, CommentShapeInfo> ReadCommentShapes(ExcelSheet sheet, HashSet<string> commentReferences, out string? reason) {
             reason = null;
             var shapes = new Dictionary<string, CommentShapeInfo>(StringComparer.OrdinalIgnoreCase);
-            LegacyDrawing? legacyDrawing = sheet.WorksheetPart.Worksheet?.GetFirstChild<LegacyDrawing>();
+            LegacyDrawing? legacyDrawing = sheet.WorksheetRoot?.GetFirstChild<LegacyDrawing>();
             string? relationshipId = legacyDrawing?.Id?.Value;
             if (string.IsNullOrWhiteSpace(relationshipId)) {
                 if (sheet.WorksheetPart.VmlDrawingParts.Any()) {

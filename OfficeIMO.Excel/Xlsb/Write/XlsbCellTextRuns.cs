@@ -27,10 +27,6 @@ internal sealed class XlsbCellTextRuns {
     internal static string? ReadCellType(OfficeXmlNode cell) {
         string? type = cell.Attribute("t");
         if (type is null or "n" or "b" or "d" or "e" or "s" or "str" or "inlineStr") return type;
-        if (cell.SdkElement is Cell sdk) {
-            _ = sdk.DataType?.Value;
-            return sdk.DataType?.HasValue == true ? type : null;
-        }
         throw new FormatException($"Invalid SpreadsheetML cell type '{type}'.");
     }
 
@@ -51,7 +47,7 @@ internal sealed class XlsbCellTextRuns {
                 return decoded.ToString();
             case "str":
                 return Utilities.ExcelSanitizer.DecodeXString(rawValue);
-            case "e" when cell.Attribute("vm") != null && cell.SdkElement is Cell richError:
+            case "e" when cell.Attribute("vm") != null && cell.SdkElement is ExcelGridCell richError:
                 return sheet.GetCellText(richError);
             default:
                 return rawValue;
@@ -79,10 +75,10 @@ internal sealed class XlsbCellTextRuns {
 
     /// <summary>Whether the cell's runs are the ones projected from the native source cell, so its record can be kept.</summary>
     internal bool MatchesSource(OfficeXmlNode cell, XlsbCell source) {
-        InlineString? projected = XlsbWorkbookProjector.CreateRichText(source, _sourceStylesheet);
-        if (projected == null) return !HasFormattedRuns(cell);
+        OfficeXmlNode projected = XlsbWorkbookProjector.CreateRichText(source, _sourceStylesheet);
+        if (projected.IsNone) return !HasFormattedRuns(cell);
         var current = ReadRuns(cell).GetEnumerator();
-        foreach (OfficeXmlNode expected in OfficeXmlNode.FromSdk(projected).Children(Spreadsheet, "r")) {
+        foreach (OfficeXmlNode expected in projected.Children(Spreadsheet, "r")) {
             if (!current.MoveNext()
                 || !string.Equals(current.Current.ChildText(Spreadsheet, "t"), expected.ChildText(Spreadsheet, "t"), StringComparison.Ordinal)
                 || !XlsbProjectionXmlComparer.SameContent(current.Current.Child(Spreadsheet, "rPr"), expected.Child(Spreadsheet, "rPr"))) {

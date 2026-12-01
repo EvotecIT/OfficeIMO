@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -14,18 +13,17 @@ namespace OfficeIMO.Tests {
             var cells = Enumerable.Range(1, 10).Select(i => (i, 1, (object)$"Value {i}"));
             sheet.SetValues(cells, ExcelExecutionMode.Parallel);
 
-            var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var firstCell = sheetData.Elements<Row>().First().Elements<Cell>().First();
-            firstCell.CellReference = "A99";
+            var firstCell = sheet.GetWorksheetGridIncludingPendingCells().Rows[0].Cells()[0];
+            firstCell.Reference = "A99";
 
             var disabled = new ExcelExecutionPolicy { WorksheetValidation = ExcelWorksheetValidationMode.Disabled };
-            WorksheetIntegrityValidator.Validate(sheet.WorksheetPart, disabled, sheet.Name);
+            WorksheetIntegrityValidator.Validate(sheet, disabled);
 
             var diagnosticsOnly = new ExcelExecutionPolicy { WorksheetValidation = ExcelWorksheetValidationMode.DiagnosticsOnly };
-            WorksheetIntegrityValidator.Validate(sheet.WorksheetPart, diagnosticsOnly, sheet.Name);
+            WorksheetIntegrityValidator.Validate(sheet, diagnosticsOnly);
 
             diagnosticsOnly.DiagnosticsRequested = true;
-            var ex = Assert.Throws<InvalidOperationException>(() => WorksheetIntegrityValidator.Validate(sheet.WorksheetPart, diagnosticsOnly, sheet.Name));
+            var ex = Assert.Throws<InvalidOperationException>(() => WorksheetIntegrityValidator.Validate(sheet, diagnosticsOnly));
             Assert.Contains("does not match", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -40,12 +38,11 @@ namespace OfficeIMO.Tests {
                 Enumerable.Range(1, 3).Select(col => (row, col, (object)$"R{row}C{col}")));
             sheet.SetValues(cells, ExcelExecutionMode.Parallel);
 
-            var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var secondRow = sheetData.Elements<Row>().ElementAt(1);
+            var secondRow = sheet.GetWorksheetGridIncludingPendingCells().Rows[1];
             secondRow.RowIndex = 1;
 
             var policy = new ExcelExecutionPolicy { WorksheetValidation = ExcelWorksheetValidationMode.Always };
-            var ex = Assert.Throws<InvalidOperationException>(() => WorksheetIntegrityValidator.Validate(sheet.WorksheetPart, policy, sheet.Name));
+            var ex = Assert.Throws<InvalidOperationException>(() => WorksheetIntegrityValidator.Validate(sheet, policy));
             Assert.Contains("non-increasing row indices", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
 

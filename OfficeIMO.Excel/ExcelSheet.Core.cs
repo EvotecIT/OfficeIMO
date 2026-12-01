@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -68,13 +69,13 @@ namespace OfficeIMO.Excel {
         private SpreadsheetDocument? _spreadSheetDocumentValue;
         private readonly ExcelDocument _excelDocument;
         private bool _hasWorksheetMutations;
-        private Row? _lastAccessedRow;
+        private ExcelGridRow? _lastAccessedRow;
         private int _lastAccessedRowIndex;
-        private Row? _rowElementCursor;
-        private Cell? _lastAccessedCell;
+        private ExcelGridRow? _rowElementCursor;
+        private ExcelGridCell? _lastAccessedCell;
         private int _lastAccessedCellRowIndex;
         private int _lastAccessedCellColumnIndex;
-        private SheetData? _sheetDataCache;
+        private ExcelWorksheetGrid? _sheetDataCache;
         private string?[]? _cellReferenceColumnNameCache;
         private int _lastCellReferenceRowIndex;
         private string? _lastCellReferenceRowText;
@@ -184,6 +185,9 @@ namespace OfficeIMO.Excel {
             this._sheet = sheet;
             this._id = sheet.SheetId!;
             this._worksheetPart = worksheetPart;
+            _sheetDataCache = GridAttachment.Grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()) {
+                Metadata = OfficeXmlNode.FromSdk(worksheetPart.Worksheet)
+            };
             _requiresSavePreparation = true;
 
             excelDocument.id.Add(id);
@@ -191,464 +195,164 @@ namespace OfficeIMO.Excel {
             Interlocked.Increment(ref _instancesCreated);
         }
 
-        private Cell GetCell(int row, int column) {
+        private ExcelGridCell GetCell(int row, int column) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(row);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(column);
 
-            SheetData sheetData = GetOrCreateSheetData();
-            Row rowElement = GetOrCreateRowForCell(sheetData, row, out bool createdRowElement);
+            ExcelWorksheetGrid grid = GetOrCreateSheetData();
+            ExcelGridRow rowElement = GetOrCreateRowForCell(grid, row, out bool created);
+            if (!created && NormalizeReadRuleRow(rowElement)) _lastAccessedCell = null;
+            bool append = created || rowElement.IsAfterLastCell(column);
+            if (!append) {
+                ExcelGridCell? existing = TryGetCellInRow(rowElement, row, column);
+                if (existing != null) return existing;
 
-            if (createdRowElement) {
-                Cell createdCell = new Cell { CellReference = BuildCellReference(row, column) };
-                ApplyInheritedCellStyle(createdCell, sheetData, null, column);
-                rowElement.Append(createdCell);
-                CacheLastAccessedCell(rowElement, row, column, createdCell);
-                return createdCell;
-            }
-
-            // A write into a row flagged for non-canonical cells first rewrites it as Excel's recovery does.
-            if (NormalizeReadRuleRow(rowElement)) _lastAccessedCell = null;
-            if (rowElement is ExcelStoredRow storedRow && storedRow.IsStoreAvailable) {
-                int storedIndex = storedRow.Find(column);
-                if (storedIndex >= 0) {
-                    Cell promoted = storedRow.Promote(storedIndex);
+                int compact = rowElement.FindCompactCell(column);
+                if (compact >= 0) {
+                    ExcelGridCell promoted = rowElement.PromoteCompactCell(compact, row);
                     CacheLastAccessedCell(rowElement, row, column, promoted);
                     return promoted;
                 }
-
-                // The new cell joins the row's DOM cells in column order; stored cells merge with them when written.
-                // A row with DOM cells that lack canonical references is read whole, so implicit columns count stored cells.
-                if (storedRow.HasOrderedCells) {
-                    using (ExcelStoredRow.BeginRawAccess()) {
-                        return GetOrCreateCellInRow(sheetData, rowElement, row, column);
-                    }
-                }
             }
 
-            return GetOrCreateCellInRow(sheetData, rowElement, row, column);
+            OfficeXmlNode node = rowElement.Markup.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "c");
+            node.SetAttribute("r", BuildCellReference(row, column));
+            uint inherited = ResolveInheritedCellStyle(grid, created ? null : rowElement, column);
+            if (inherited != 0U) node.SetUInt32Attribute("s", inherited);
+            ExcelGridCell added = rowElement.AddMarkupCell(node, append ? null : rowElement.FindFollowingMarkupCell(column));
+            CacheLastAccessedCell(rowElement, row, column, added);
+            return added;
         }
 
-        private Cell GetOrCreateCellInRow(SheetData sheetData, Row rowElement, int row, int column) {
-            // Find or create cell with proper ordering (by numeric column index)
-            Cell? cell = null;
-            Cell? insertAfterCell = null;
-            int targetColumnIndex = column;
-
-            // A row flagged for non-canonical cells is rewritten canonical and in column order before the scan.
-            if (NormalizeReadRuleRow(rowElement)) _lastAccessedCell = null;
-            // References the letters-only scan resolves are compared as before. From the first cell it cannot resolve
-            // (no reference, or no row digits), columns follow the read rule, so a write updates the cell a read
-            // returns for that column.
-            bool tracking = false;
-            bool implicitColumn = false;
-            int nextImplicitColumn = 0;
-            if (_lastAccessedCell != null
-                && _lastAccessedCellRowIndex == row
-                && ReferenceEquals(_lastAccessedCell.Parent, rowElement)) {
-                if (_lastAccessedCellColumnIndex == targetColumnIndex) {
-                    cell = _lastAccessedCell;
-                } else if (_lastAccessedCellColumnIndex < targetColumnIndex) {
-                    insertAfterCell = _lastAccessedCell;
-                    for (Cell? next = _lastAccessedCell.NextSibling<Cell>(); next != null; next = next.NextSibling<Cell>()) {
-                        int nextColumnIndex = 0;
-                        if (!tracking) {
-                            if (next.CellReference?.Value is string nextRefValue && nextRefValue.Length != 0) {
-                                nextColumnIndex = GetRowQualifiedColumnIndex(nextRefValue);
-                            }
-                            if (nextColumnIndex == 0) {
-                                tracking = true;
-                                nextImplicitColumn = GetImplicitColumnStart(next, row);
-                            }
-                        }
-                        if (tracking) nextColumnIndex = GetWriteColumnIndex(next, ref nextImplicitColumn, out implicitColumn);
-                        if (nextColumnIndex == targetColumnIndex) {
-                            cell = next;
-                            break;
-                        }
-
-                        if (nextColumnIndex > targetColumnIndex) {
-                            break;
-                        }
-
-                        insertAfterCell = next;
-                    }
-                }
+        private ExcelGridRow GetOrCreateRowForCell(ExcelWorksheetGrid grid, int row, out bool created) {
+            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && cached.Markup.Parent == grid.Root) {
+                created = false;
+                return cached;
             }
 
-            if (cell == null && insertAfterCell == null) {
-                tracking = false;
-                foreach (Cell c in rowElement.Elements<Cell>()) {
-                    int existingColumnIndex = 0;
-                    if (!tracking) {
-                        if (c.CellReference?.Value is string existingRefValue && existingRefValue.Length != 0) {
-                            existingColumnIndex = GetRowQualifiedColumnIndex(existingRefValue);
-                        }
-                        if (existingColumnIndex == 0) {
-                            tracking = true;
-                            nextImplicitColumn = GetImplicitColumnStart(c, row);
-                        }
-                    }
-                    if (tracking) existingColumnIndex = GetWriteColumnIndex(c, ref nextImplicitColumn, out implicitColumn);
-                    if (existingColumnIndex == targetColumnIndex) {
-                        cell = c;
-                        break;
-                    }
-                    if (existingColumnIndex < targetColumnIndex) {
-                        insertAfterCell = c;
-                        continue;
-                    }
-                    // existingColumnIndex > targetColumnIndex => insert before this cell
-                    break;
-                }
-            }
-
-            if (cell == null) {
-                cell = new Cell { CellReference = BuildCellReference(row, column) };
-                ApplyInheritedCellStyle(cell, sheetData, rowElement, column);
-                if (insertAfterCell != null) {
-                    if (insertAfterCell.NextSibling<Cell>() == null) {
-                        rowElement.Append(cell);
-                    } else {
-                        rowElement.InsertAfter(cell, insertAfterCell);
-                    }
-                } else {
-                    // Every cell has a column here, so without an earlier cell the first cell follows the new one.
-                    var firstCell = rowElement.Elements<Cell>().FirstOrDefault();
-                    if (firstCell != null) {
-                        rowElement.InsertBefore(cell, firstCell);
-                    } else {
-                        rowElement.Append(cell);
-                    }
-                }
-            } else if (implicitColumn) {
-                // The written cell keeps the column it was read in, now under its canonical reference.
-                cell.CellReference = BuildCellReference(row, column);
-            }
-
-            CacheLastAccessedCell(rowElement, row, column, cell);
-            return cell;
+            ExcelGridRow result = grid.GetOrCreateRow(row, out created);
+            CacheLastAccessedRow(result, row);
+            return result;
         }
 
-        /// <summary>Finds the row element for a cell, or inserts one in row order; a worksheet using the cell store gets a stored row.</summary>
-        private Row GetOrCreateRowForCell(SheetData sheetData, int row, out bool createdRowElement) {
-            createdRowElement = false;
-            Row? rowElement = null;
-            Row? insertAfterRow = null;
-            if (_lastAccessedRow != null && ReferenceEquals(_lastAccessedRow.Parent, sheetData)) {
-                if (_lastAccessedRowIndex == row) {
-                    rowElement = _lastAccessedRow;
-                } else if (_lastAccessedRowIndex < row) {
-                    insertAfterRow = _lastAccessedRow;
-                    for (Row? next = _lastAccessedRow.NextSibling<Row>(); next != null; next = next.NextSibling<Row>()) {
-                        if (next.RowIndex == null) {
-                            continue;
-                        }
-
-                        int nextRowIndex = (int)next.RowIndex.Value;
-                        if (nextRowIndex == row) {
-                            rowElement = next;
-                            break;
-                        }
-
-                        if (nextRowIndex > row) {
-                            break;
-                        }
-
-                        insertAfterRow = next;
-                    }
-                }
-            }
-
-            if (rowElement == null && insertAfterRow == null) {
-                foreach (Row r in sheetData.Elements<Row>()) {
-                    if (r.RowIndex != null) {
-                        if (r.RowIndex.Value == (uint)row) {
-                            rowElement = r;
-                            break;
-                        }
-                        if (r.RowIndex.Value < (uint)row) {
-                            insertAfterRow = r;
-                        } else {
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (rowElement == null) {
-                rowElement = UsesCellStore ? new ExcelStoredRow(Environment.CurrentManagedThreadId) { RowIndex = (uint)row } : new Row { RowIndex = (uint)row };
-                createdRowElement = true;
-                if (insertAfterRow != null) {
-                    if (insertAfterRow.NextSibling<Row>() == null) {
-                        sheetData.Append(rowElement);
-                    } else {
-                        sheetData.InsertAfter(rowElement, insertAfterRow);
-                    }
-                } else {
-                    // Insert at beginning
-                    var firstRow = sheetData.Elements<Row>().FirstOrDefault();
-                    if (firstRow != null) {
-                        sheetData.InsertBefore(rowElement, firstRow);
-                    } else {
-                        sheetData.Append(rowElement);
-                    }
-                }
-            }
-
-            return rowElement;
-        }
-
-        /// <summary>
-        /// A cell Excel creates in a formatted row or column starts with that row's style, else the column's, so
-        /// values written into a template keep its number formats and fonts.
-        /// </summary>
-        private static void ApplyInheritedCellStyle(Cell cell, SheetData sheetData, Row? row, int column) {
-            uint style = ResolveInheritedCellStyle(sheetData, row, column);
-            if (style != 0U) cell.StyleIndex = style;
-        }
-
-        /// <summary>Resolves the existing row-before-column inheritance without creating a temporary cell.</summary>
-        private static uint ResolveInheritedCellStyle(SheetData sheetData, Row? row, int column) {
-            if (row != null && row.CustomFormat?.Value == true && row.StyleIndex?.Value is uint rowStyle) {
+        /// <summary>Resolves the existing row-before-column inheritance using numeric style indices.</summary>
+        private static uint ResolveInheritedCellStyle(ExcelWorksheetGrid grid, ExcelGridRow? row, int column) {
+            if (row != null && row.Markup.BooleanAttribute("customFormat") == true && row.StyleIndex is uint rowStyle) {
                 return rowStyle;
             }
 
-            // <cols> precedes <sheetData>; walking siblings avoids an enumerator per created cell.
-            for (OpenXmlElement? sibling = sheetData.PreviousSibling(); sibling != null; sibling = sibling.PreviousSibling()) {
-                if (sibling is not Columns columns) continue;
-                for (OpenXmlElement? child = columns.FirstChild; child != null; child = child.NextSibling()) {
-                    if (child is Column definition
-                        && definition.Min?.Value is uint min && min <= (uint)column
-                        && definition.Max?.Value is uint max && (uint)column <= max) {
-                        return definition.Style?.Value ?? 0U;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode sheetData = grid.Metadata.Child(spreadsheet, "sheetData");
+            for (OfficeXmlNode columns = sheetData.Exists ? sheetData.PreviousSibling : grid.Metadata.LastChild;
+                    columns.Exists; columns = columns.PreviousSibling) {
+                if (!columns.Is(spreadsheet, "cols")) continue;
+                foreach (OfficeXmlNode definition in columns.Children(spreadsheet, "col")) {
+                    if (definition.UInt32Attribute("min") is uint minimum && minimum <= (uint)column
+                        && definition.UInt32Attribute("max") is uint maximum && (uint)column <= maximum) {
+                        return definition.UInt32Attribute("style") ?? 0U;
                     }
                 }
-                return 0U;
             }
             return 0U;
         }
 
-        /// <summary>
-        /// Finds an existing cell. A stored cell is moved into the DOM first, since the caller holds on to the
-        /// element; reads that need only the value use <see cref="TryGetStoredCell"/> or <see cref="TryGetDomCell"/>.
-        /// </summary>
-        private Cell? TryGetCell(int row, int column) {
-            Row? rowElement = TryGetRowElement(row, column);
-            if (rowElement == null) {
+        private ExcelGridCell? TryGetCell(int row, int column) {
+            ExcelGridRow? rowElement = TryGetRowElement(row, column);
+            if (rowElement == null) return null;
+            ExcelGridCell? markup = TryGetCellInRow(rowElement, row, column);
+            if (markup != null) return markup;
+            int index = rowElement.FindCompactCell(column);
+            if (index < 0) return null;
+
+            ExcelGridCell promoted = rowElement.PromoteCompactCell(index, row);
+            CacheLastAccessedCell(rowElement, row, column, promoted);
+            return promoted;
+        }
+
+        /// <summary>Reads a plain cell without materializing its markup.</summary>
+        private ExcelGridCell? FindSnapshotCell(int row, int column, out ExcelStoredCell? compact) =>
+            FindSnapshotCell(TryGetRowElement(row, column), row, column, out compact);
+
+        private ExcelGridCell? FindSnapshotCell(ExcelGridRow? rowElement, int row, int column, out ExcelStoredCell? compact) {
+            compact = null;
+            if (rowElement == null) return null;
+            int index = rowElement.FindCompactCell(column);
+            if (index >= 0) {
+                compact = rowElement.CompactCellAt(index);
                 return null;
             }
-
-            if (rowElement is ExcelStoredRow stored && stored.IsStoreAvailable && stored.HasOrderedCells) {
-                int index = stored.Find(column);
-                if (index >= 0) {
-                    Cell promoted = stored.Promote(index);
-                    CacheLastAccessedCell(rowElement, row, column, promoted);
-                    return promoted;
-                }
-
-                using (ExcelStoredRow.BeginRawAccess()) {
-                    return TryGetCellInRow(rowElement, row, column);
-                }
-            }
-
             return TryGetCellInRow(rowElement, row, column);
         }
 
-        /// <summary>
-        /// Finds an existing cell for a read that does not keep the element: a stored cell stays stored and is read
-        /// through a detached copy with the same attributes and value. A row whose DOM cells lack canonical references
-        /// is searched in the DOM, where implicit columns count the stored cells before them.
-        /// </summary>
-        private Cell? TryGetCellForReading(int row, int column) {
-            Row? rowElement = TryGetRowElement(row, column);
-            return rowElement == null ? null : TryGetCellForReading(rowElement, row, column);
+        private ExcelGridCell? TryGetDomCell(int row, int column) {
+            ExcelGridRow? rowElement = TryGetRowElement(row, column);
+            return rowElement == null ? null : TryGetCellInRow(rowElement, row, column);
         }
 
-        /// <summary>Finds a cell of a row element already located, without moving a stored cell into the DOM.</summary>
-        private Cell? TryGetCellForReading(Row rowElement, int row, int column) {
-            if (rowElement is ExcelStoredRow stored && stored.IsStoreAvailable && stored.HasOrderedCells) {
-                int index = stored.Find(column);
-                if (index >= 0) {
-                    return stored.CreateDetachedCell(index);
-                }
-
-                using (ExcelStoredRow.BeginRawAccess()) {
-                    return TryGetCellInRow(rowElement, row, column);
-                }
-            }
-
-            return TryGetCellInRow(rowElement, row, column);
+        private bool TryGetStoredCell(int row, int column, out ExcelGridRow storedRow, out int index) {
+            storedRow = TryGetRowElement(row, column)!;
+            index = storedRow == null ? -1 : storedRow.FindCompactCell(column);
+            return index >= 0;
         }
 
-        /// <summary>Finds an existing DOM cell without moving a stored cell, which never holds a formula, into the DOM.</summary>
-        private Cell? TryGetDomCell(int row, int column) {
-            Row? rowElement = TryGetRowElement(row, column);
-            if (rowElement == null) {
-                return null;
-            }
-
-            if (rowElement is ExcelStoredRow stored && stored.IsStoreAvailable && stored.HasOrderedCells) {
-                using (ExcelStoredRow.BeginRawAccess()) {
-                    return TryGetCellInRow(rowElement, row, column);
-                }
-            }
-
-            return TryGetCellInRow(rowElement, row, column);
-        }
-
-        /// <summary>Finds a stored cell of the worksheet's grid.</summary>
-        private bool TryGetStoredCell(int row, int column, out ExcelStoredRow storedRow, out int index) {
-            if (TryGetRowElement(row, column) is ExcelStoredRow stored && stored.IsStoreAvailable) {
-                int found = stored.Find(column);
-                if (found >= 0) {
-                    storedRow = stored;
-                    index = found;
-                    return true;
-                }
-            }
-
-            storedRow = null!;
-            index = -1;
-            return false;
-        }
-
-        private Row? TryGetRowElement(int row, int column) {
+        private ExcelGridRow? TryGetRowElement(int row, int column) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(row);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(column);
 
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                return null;
+            ExcelWorksheetGrid grid = GetOrCreateSheetData();
+            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && cached.Markup.Parent == grid.Root) {
+                return cached;
             }
 
-            Row? rowElement = null;
-            if (_lastAccessedRow != null && ReferenceEquals(_lastAccessedRow.Parent, sheetData)) {
-                if (_lastAccessedRowIndex == row) {
-                    rowElement = _lastAccessedRow;
-                } else if (_lastAccessedRowIndex < row) {
-                    int previousRowIndex = _lastAccessedRowIndex;
-                    for (Row? next = _lastAccessedRow.NextSibling<Row>(); next != null; next = next.NextSibling<Row>()) {
-                        int nextRowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(next), ref previousRowIndex);
-                        if (nextRowIndex == row) {
-                            rowElement = next;
-                            break;
-                        }
-
-                    }
-                }
-            }
-
-            if (rowElement == null) {
-                // Sibling links, unlike a typed element enumeration, allocate nothing; lookups land here on every backward step.
-                int previousRowIndex = 0;
-                for (OpenXmlElement? child = sheetData.FirstChild; child != null; child = child.NextSibling()) {
-                    if (child is Row r && ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(r), ref previousRowIndex) == row) {
-                        rowElement = r;
-                        break;
-                    }
-                }
-            }
-
-            if (rowElement == null) {
-                return null;
-            }
-
-            CacheLastAccessedRow(rowElement, row);
-            return rowElement;
+            ExcelGridRow? result = grid.FindRow(row);
+            if (result != null) CacheLastAccessedRow(result, row);
+            return result;
         }
 
-        private Cell? TryGetCellInRow(Row rowElement, int row, int column) {
-            int targetColumnIndex = column;
-            if (_lastAccessedCell != null
-                && _lastAccessedCellRowIndex == row
-                && ReferenceEquals(_lastAccessedCell.Parent, rowElement)) {
-                if (_lastAccessedCellColumnIndex == targetColumnIndex) {
-                    return _lastAccessedCell;
-                }
-
-                if (_lastAccessedCellColumnIndex < targetColumnIndex) {
-                    int nextImplicitColumn = _lastAccessedCellColumnIndex + 1;
-                    for (Cell? next = _lastAccessedCell.NextSibling<Cell>(); next != null; next = next.NextSibling<Cell>()) {
-                        int nextColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(next.CellReference?.Value, ref nextImplicitColumn);
-                        if (nextColumnIndex == targetColumnIndex) {
-                            CacheLastAccessedCell(rowElement, row, column, next);
-                            return next;
-                        }
-
-                    }
-                }
+        private ExcelGridCell? TryGetCellInRow(ExcelGridRow rowElement, int row, int column) {
+            if (_lastAccessedCellRowIndex == row && _lastAccessedCellColumnIndex == column &&
+                _lastAccessedCell is { } cached && ReferenceEquals(cached.Row, rowElement)) {
+                return cached;
             }
 
-            int nextImplicitColumnIndex = 1;
-            for (OpenXmlElement? child = rowElement.FirstChild; child != null; child = child.NextSibling()) {
-                if (child is not Cell cell) {
-                    continue;
-                }
-
-                int existingColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell.CellReference?.Value, ref nextImplicitColumnIndex);
-                if (existingColumnIndex == targetColumnIndex) {
-                    CacheLastAccessedCell(rowElement, row, column, cell);
-                    return cell;
-                }
-
-            }
-
-            return null;
+            ExcelGridCell? result = rowElement.FindMarkupCell(column);
+            if (result != null) CacheLastAccessedCell(rowElement, row, column, result);
+            return result;
         }
 
-        private void CacheLastAccessedRow(Row rowElement, int row) {
+        private void CacheLastAccessedRow(ExcelGridRow rowElement, int row) {
             _lastAccessedRow = rowElement;
             _lastAccessedRowIndex = row;
         }
 
-        private void CacheLastAccessedCell(Row rowElement, int row, int column, Cell cell) {
+        private void CacheLastAccessedCell(ExcelGridRow rowElement, int row, int column, ExcelGridCell cell) {
             CacheLastAccessedRow(rowElement, row);
             _lastAccessedCell = cell;
             _lastAccessedCellRowIndex = row;
             _lastAccessedCellColumnIndex = column;
         }
 
-        private SheetData GetOrCreateSheetData() {
-            var worksheet = WorksheetRoot;
-            if (_sheetDataCache != null && ReferenceEquals(_sheetDataCache.Parent, worksheet)) {
-                return _sheetDataCache;
+        internal ExcelWorksheetGrid GetOrCreateSheetData() {
+            _excelDocument.FlushPendingPackageEditsIfAny();
+            if (_sheetDataCache != null && _worksheetGridAttachment?.Grid is { } replacement
+                && !ReferenceEquals(_sheetDataCache, replacement)) {
+                _sheetDataCache = replacement;
+                _lastAccessedRow = null;
+                _lastAccessedCell = null;
             }
-
-            _sheetDataCache = worksheet.GetFirstChild<SheetData>() ?? worksheet.AppendChild(new SheetData());
-            return _sheetDataCache;
+            if (_sheetDataCache == null) LoadWorksheetRoot();
+            return _sheetDataCache!;
         }
 
-        /// <summary>
-        /// Finds the row element for <paramref name="rowIndex"/> or inserts one in row order. The search resumes from
-        /// the row found by the previous call when that row is still in the sheet and not past the target, so
-        /// row-by-row layout loops stay linear instead of rescanning the sheet from its first row on every call.
-        /// </summary>
-        private Row GetOrCreateRowElement(SheetData sheetData, int rowIndex) {
-            uint target = (uint)rowIndex;
-            Row? cursor = _rowElementCursor;
-            Row? row = cursor != null && ReferenceEquals(cursor.Parent, sheetData) && cursor.RowIndex != null && cursor.RowIndex.Value <= target
-                ? cursor
-                : sheetData.GetFirstChild<Row>();
-            for (; row != null; row = row.NextSibling<Row>()) {
-                if (row.RowIndex == null) {
-                    continue;
-                }
-                if (row.RowIndex.Value == target) {
-                    _rowElementCursor = row;
-                    return row;
-                }
-                if (row.RowIndex.Value > target) {
-                    var inserted = new Row { RowIndex = target };
-                    sheetData.InsertBefore(inserted, row);
-                    _rowElementCursor = inserted;
-                    return inserted;
-                }
-            }
+        internal ExcelWorksheetGrid GetWorksheetGridIncludingPendingCells() {
+            MaterializeDeferredDataSetImportIfNeeded();
+            return GetOrCreateSheetData();
+        }
 
-            var appended = new Row { RowIndex = target };
-            sheetData.Append(appended);
-            _rowElementCursor = appended;
-            return appended;
+        private ExcelGridRow GetOrCreateRowElement(ExcelWorksheetGrid grid, int rowIndex) {
+            ExcelGridRow row = grid.GetOrCreateRow(rowIndex, out _);
+            _rowElementCursor = row;
+            return row;
         }
 
         private static string GetColumnName(int columnIndex) {
@@ -721,15 +425,8 @@ namespace OfficeIMO.Excel {
         /// The implicit column a cell would take after its previous sibling, which the letters-only scan resolved, or
         /// which is the last accessed cell of this row.
         /// </summary>
-        private int GetImplicitColumnStart(Cell cell, int row) {
-            Cell? previous = cell.PreviousSibling<Cell>();
-            if (previous == null) return 1;
-            if (ReferenceEquals(previous, _lastAccessedCell) && _lastAccessedCellRowIndex == row) return _lastAccessedCellColumnIndex + 1;
-            return GetRowQualifiedColumnIndex(previous.CellReference?.Value ?? string.Empty) + 1;
-        }
-
-        private static int GetWriteColumnIndex(Cell cell, ref int nextImplicitColumn, out bool implicitColumn) {
-            string? reference = cell.CellReference?.Value;
+        private static int GetWriteColumnIndex(ExcelGridCell cell, ref int nextImplicitColumn, out bool implicitColumn) {
+            string? reference = cell.Reference;
             int columnIndex = string.IsNullOrEmpty(reference) ? 0 : ExcelA1.ParseColumnIndexFromCellReferenceFast(reference);
             implicitColumn = columnIndex <= 0;
             if (implicitColumn) columnIndex = nextImplicitColumn;
@@ -773,36 +470,43 @@ namespace OfficeIMO.Excel {
         // Exposed as internal so other components in the same assembly (e.g., ExcelReportBuilder)
         // can reuse the shared-string/inline-string resolution logic when they already have
         // a Cell reference. Prefer using public TryGetCellText(row,col, out text) when possible.
-        internal string GetCellText(Cell cell, SharedStringCache? sharedStrings = null) {
-            // Shared string lookup
-            if (cell.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString) {
-                var raw = ExcelWorksheetScan.FindValue(cell)?.InnerText;
-                if (!string.IsNullOrEmpty(raw) && TryParseCellTextSharedStringIndex(raw, out int id)) {
-                    return (sharedStrings ?? BuildCellTextSharedStringSnapshot()).Get(id) ?? string.Empty;
-                }
-
-                return string.Empty;
+        internal string GetCellText(ExcelGridCell cell, SharedStringCache? sharedStrings = null) {
+            string? value = cell.ValueText;
+            ExcelCellValueType? type = cell.ValueType;
+            if (type == ExcelCellValueType.SharedString) {
+                return TryParseCellTextSharedStringIndex(value, out int index)
+                    ? (sharedStrings ?? BuildCellTextSharedStringSnapshot()).Get(index) ?? string.Empty
+                    : string.Empty;
             }
+            if (type == ExcelCellValueType.InlineString) return ReadInlineCellText(cell.InlineString);
 
-            // Inline string
-            if (cell.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString) {
-                var inline = ExcelWorksheetScan.FindInlineString(cell);
-                if (inline != null) {
-                    if (inline.Text != null) {
-                        return Utilities.ExcelSanitizer.DecodeXString(inline.Text.Text ?? string.Empty);
-                    }
-                    var sb = new StringBuilder();
-                    foreach (var r in inline.Elements<Run>()) {
-                        if (r.Text != null) sb.Append(Utilities.ExcelSanitizer.DecodeXString(r.Text.Text));
-                    }
-                    return sb.ToString();
-                }
-                return string.Empty;
+            string resolved = ResolveRichValueError(cell, value) ?? string.Empty;
+            return type == ExcelCellValueType.String ? Utilities.ExcelSanitizer.DecodeXString(resolved) : resolved;
+        }
+
+        internal string GetCellText(ExcelWorksheetScan.CellValueView cell, SharedStringCache? sharedStrings = null) {
+            if (cell.Cell != null) return GetCellText(cell.Cell, sharedStrings);
+            string? value = cell.ValueText;
+            if (cell.ValueType == ExcelCellValueType.SharedString) {
+                return TryParseCellTextSharedStringIndex(value, out int index)
+                    ? (sharedStrings ?? BuildCellTextSharedStringSnapshot()).Get(index) ?? string.Empty
+                    : string.Empty;
             }
+            return cell.ValueType == ExcelCellValueType.String
+                ? Utilities.ExcelSanitizer.DecodeXString(value ?? string.Empty) : value ?? string.Empty;
+        }
 
-            // Default: take cell value as-is (numbers, booleans, etc.)
-            string cellText = ResolveRichValueError(cell.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.Error, cell.ValueMetaIndex?.Value, ExcelWorksheetScan.FindValue(cell)?.InnerText) ?? string.Empty;
-            return cell.DataType?.Value == CellValues.String ? Utilities.ExcelSanitizer.DecodeXString(cellText) : cellText;
+        private static string ReadInlineCellText(OfficeXmlNode inline) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode text = inline.Child(spreadsheet, "t");
+            if (text.Exists) return Utilities.ExcelSanitizer.DecodeXString(text.InnerText);
+
+            var result = new StringBuilder();
+            foreach (OfficeXmlNode run in inline.Children(spreadsheet, "r")) {
+                OfficeXmlNode runText = run.Child(spreadsheet, "t");
+                if (runText.Exists) result.Append(Utilities.ExcelSanitizer.DecodeXString(runText.InnerText));
+            }
+            return result.ToString();
         }
 
         internal SharedStringCache BuildCellTextSharedStringSnapshot() {

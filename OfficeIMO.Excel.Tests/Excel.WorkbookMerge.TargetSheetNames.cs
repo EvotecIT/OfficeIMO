@@ -273,8 +273,10 @@ namespace OfficeIMO.Tests {
 
             string truncatedName = longName.Substring(0, 31);
             Assert.Equal(new[] { "Summary (2)", truncatedName, "C" }, result.TargetSheets);
-            Assert.Equal("'Summary (2)'!A1", target[truncatedName].WorksheetPart.Worksheet!.Descendants<CellFormula>().Single().Text);
-            Assert.Equal($"'{truncatedName}'!A1", target["C"].WorksheetPart.Worksheet!.Descendants<CellFormula>().Single().Text);
+            ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(target[truncatedName].GetOrCreateSheetData()));
+            Assert.Equal("'Summary (2)'!A1", formula.Text);
+            ExcelGridFormula following = Assert.Single(ExcelWorksheetScan.CellFormulas(target["C"].GetOrCreateSheetData()));
+            Assert.Equal($"'{truncatedName}'!A1", following.Text);
 
             File.Delete(sourcePath);
         }

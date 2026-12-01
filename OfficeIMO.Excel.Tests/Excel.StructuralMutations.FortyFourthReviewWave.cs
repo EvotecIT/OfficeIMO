@@ -12,10 +12,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Images");
             sheet.Cell(1, 1).SetValue("Header");
             sheet.Cell(2, 1).SetFormula("A1");
-            Cell formulaCell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A2");
-            formulaCell.CellValue = new CellValue("Header");
-            formulaCell.DataType = CellValues.String;
+            ExcelGridCell formulaCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A2");
+            formulaCell.ValueText = "Header";
+            formulaCell.ValueType = ExcelCellValueType.String;
             formulaCell.CellFormula!.CalculateCell = false;
             document.MarkFormulaSheetRecalculated(
                 sheet.WorksheetPart.Uri,

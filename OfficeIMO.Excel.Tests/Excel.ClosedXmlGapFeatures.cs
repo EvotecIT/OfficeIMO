@@ -1636,6 +1636,28 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
+        public void Test_ClosedXmlGap_Sort_KeepsRichInlineStringsAfterReopen() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Sort");
+            sheet.Cell(1, 1).SetValue(2);
+            sheet.Cell(1, 2).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" text"));
+            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(2, 2).SetValue("First");
+
+            sheet.Range("A1:B2").SortByColumn(1, ascending: true, hasHeader: false);
+
+            using var bytes = new MemoryStream(document.ToBytes());
+            using var reopened = ExcelDocument.Load(bytes);
+            Assert.Empty(reopened.ValidateOpenXml());
+            Assert.Equal("First", reopened["Sort"].Cell(1, 2).GetValue<string>());
+            var runs = reopened["Sort"].Cell(2, 2).GetRichText();
+            Assert.Collection(runs, run => {
+                Assert.Equal("Bold", run.Text);
+                Assert.True(run.Bold);
+            }, run => Assert.Equal(" text", run.Text));
+        }
+
+        [Fact]
         public void Test_ClosedXmlGap_Sort_SplitsNonContiguousHyperlinkRemaps() {
             string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.SortHyperlinkRemap.xlsx");
 

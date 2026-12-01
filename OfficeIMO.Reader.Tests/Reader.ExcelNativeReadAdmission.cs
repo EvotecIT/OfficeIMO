@@ -153,14 +153,29 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
     }
 
     private static byte[] Workbook() {
-        using ExcelDocument document = ExcelDocument.Create();
-        var sheet = document.AddSheet("Evidence"); sheet.Cell(1, 1).SetValue("first"); sheet.Cell(2, 1).SetValue("second"); document.AddSheet("Second");
-        WorkbookPart workbook = document.OpenXmlDocument.WorkbookPart!;
-        SharedStringTablePart strings = workbook.SharedStringTablePart ?? workbook.AddNewPart<SharedStringTablePart>();
-        strings.SharedStringTable = new SharedStringTable(new SharedStringItem(new Text("first")), new SharedStringItem(new Text("second"))) { Count = 2, UniqueCount = 2 };
-        var cells = workbook.WorksheetParts.First().Worksheet!.Descendants<Cell>().ToArray();
-        for (int index = 0; index < cells.Length; index++) { cells[index].DataType = CellValues.SharedString; cells[index].CellValue = new CellValue(index.ToString()); cells[index].InlineString = null; }
-        return document.ToBytes();
+        using var package = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Create()) {
+            ExcelSheet sheet = document.AddSheet("Evidence");
+            sheet.Cell(1, 1).SetValue("first");
+            sheet.Cell(2, 1).SetValue("second");
+            document.AddSheet("Second");
+            document.Save(package);
+        }
+        package.Position = 0;
+        using (SpreadsheetDocument authored = SpreadsheetDocument.Open(package, true)) {
+            WorkbookPart workbook = authored.WorkbookPart!;
+            SharedStringTablePart strings = workbook.SharedStringTablePart ?? workbook.AddNewPart<SharedStringTablePart>();
+            strings.SharedStringTable = new SharedStringTable(new SharedStringItem(new Text("first")), new SharedStringItem(new Text("second"))) { Count = 2, UniqueCount = 2 };
+            Worksheet worksheet = workbook.WorksheetParts.First().Worksheet;
+            Cell[] cells = worksheet.Descendants<Cell>().ToArray();
+            for (int index = 0; index < cells.Length; index++) {
+                cells[index].DataType = CellValues.SharedString;
+                cells[index].CellValue = new CellValue(index.ToString());
+                cells[index].InlineString = null;
+            }
+            worksheet.Save();
+        }
+        return package.ToArray();
     }
 
     private static byte[] Wrap(byte[] bytes) {

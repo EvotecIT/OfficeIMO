@@ -4,7 +4,6 @@ using System.Xml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Excel {
@@ -31,7 +30,7 @@ namespace OfficeIMO.Excel {
                 FlushPendingPartsBeforeMutationSnapshot();
                 ExcelDocument.SourcePackageRollback? sourceRollback = _excelDocument.TryCaptureSourcePackageRollback(options.MaximumSnapshotCharacters);
                 PackageMutationSnapshot? snapshot = sourceRollback == null
-                    ? PackageMutationSnapshot.Capture(_excelDocument.WorkbookPartRoot, options.MaximumSnapshotCharacters)
+                    ? PackageMutationSnapshot.Capture(_excelDocument, options.MaximumSnapshotCharacters)
                     : null;
                 ExcelDocument.FormulaMutationState formulaMutationState = _excelDocument.CaptureFormulaMutationState();
                 var drawingHandles = _excelDocument.CaptureDrawingHandlesForReload();
@@ -206,7 +205,8 @@ namespace OfficeIMO.Excel {
         private sealed class PackageMutationSnapshot {
             private readonly List<Action> _restore = new List<Action>();
 
-            internal static PackageMutationSnapshot Capture(WorkbookPart workbookPart, long maximumCharacters) {
+            internal static PackageMutationSnapshot Capture(ExcelDocument document, long maximumCharacters) {
+                WorkbookPart workbookPart = document.WorkbookPartRoot;
                 var snapshot = new PackageMutationSnapshot();
                 long characters = 0;
                 void AddRoot<T>(T? root, Action<T> restore) where T : OpenXmlPartRootElement {
@@ -446,7 +446,22 @@ namespace OfficeIMO.Excel {
                 }
 
                 foreach (WorksheetPart worksheetPart in workbookPart.WorksheetParts) {
-                    AddXmlRoot(worksheetPart.Worksheet, static xml => new Worksheet(xml), value => worksheetPart.Worksheet = value);
+                    ExcelSheet owner = document.GetWorksheetForPart(worksheetPart);
+                    ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
+                    long available = maximumCharacters - characters;
+                    long limit = available >= int.MaxValue / 4 ? int.MaxValue : Math.Max(available * 4, 1);
+                    using var worksheetSnapshot = new OfficeBoundedMemoryStream(limit);
+                    ExcelSheet.WriteWorksheet(grid, worksheetSnapshot);
+                    byte[] worksheetBytes = worksheetSnapshot.ToArray();
+                    characters = checked(characters + Encoding.UTF8.GetCharCount(worksheetBytes));
+                    if (characters > maximumCharacters) {
+                        throw new InvalidOperationException(
+                            $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                    }
+                    snapshot._restore.Add(() => {
+                        using var source = new MemoryStream(worksheetBytes, writable: false);
+                        owner.AttachWorksheetGrid(LoadGridFromSnapshot(worksheetPart, source));
+                    });
                     var hyperlinkRelationships = worksheetPart.HyperlinkRelationships
                         .Select(relationship => (
                             relationship.Id,
@@ -604,15 +619,14 @@ namespace OfficeIMO.Excel {
                 if (!DynamicSpillOwnerships.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
                 ownership.WriteIndexInitialized = false;
                 var moved = new Dictionary<long, DynamicSpillCacheSnapshot>();
-                OfficeXmlNode worksheet = OfficeXmlNode.FromSdk(part.Worksheet);
+                if (!TryGetLoadedGrid(part, out ExcelWorksheetGrid grid)) continue;
                 foreach (DynamicSpillCacheSnapshot snapshot in ownership.Cells.Values) {
                     ExcelFormulaCell cell = snapshot.SourceCell;
-                    if (cell.Record is not SdkFormulaCellRecord record
+                    if (cell.Record is not GridFormulaCellRecord record
                         || !ExcelA1.TryParseCellReferenceFast(cell.Reference, out int row, out int column)) continue;
                     // The transaction owns the existing worksheet elements. Compare their identity after a move
                     // instead of trusting a new cell that happens to carry the same value or position.
-                    OfficeXmlNode element = OfficeXmlNode.FromSdk(record.Cell);
-                    if (element.Parent.Parent.Parent == worksheet && MatchesDynamicSpillSnapshot(cell, snapshot)) {
+                    if (ReferenceEquals(record.Cell.Row?.Grid, grid) && MatchesDynamicSpillSnapshot(cell, snapshot)) {
                         moved[DynamicCellKey(row, column)] = snapshot;
                     }
                 }

@@ -42,26 +42,21 @@ public partial class ExcelSheet {
                 Width = 0.42D,
                 CustomWidth = true
             });
-            SheetData sheetData = worksheet.GetFirstChild<SheetData>() ?? new SheetData();
-            if (sheetData.Parent == null) worksheet.Append(sheetData);
-            sheetData.RemoveAllChildren<Row>();
-            worksheet.InsertBefore(columns, sheetData);
+            ExcelWorksheetGrid grid = GetOrCreateSheetData();
+            grid.ClearRows();
+            worksheet.InsertBefore(columns, worksheet.GetFirstChild<SheetData>());
 
             for (int rowIndex = 0; rowIndex < height; rowIndex++) {
-                var row = new Row {
-                    RowIndex = (uint)(rowIndex + 1),
-                    Height = 2.25D,
-                    CustomHeight = true
-                };
+                ExcelGridRow row = grid.AppendRow();
+                row.RowIndex = (uint)(rowIndex + 1);
+                row.Height = 2.25D;
+                row.CustomHeight = true;
                 int rowOffset = rowIndex * width;
                 for (int columnIndex = 0; columnIndex < width; columnIndex++) {
                     string color = argbPixels[rowOffset + columnIndex];
-                    row.Append(new Cell {
-                        CellReference = ExcelA1.ColumnIndexToLetters(columnIndex + 1) + (rowIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        StyleIndex = styleByColor[color]
-                    });
+                    ExcelGridCell cell = row.AppendCell(ExcelA1.CellReference(rowIndex + 1, columnIndex + 1));
+                    cell.StyleIndex = styleByColor[color];
                 }
-                sheetData.Append(row);
             }
 
             SheetView? view = worksheet.GetFirstChild<SheetViews>()?.Elements<SheetView>().FirstOrDefault();

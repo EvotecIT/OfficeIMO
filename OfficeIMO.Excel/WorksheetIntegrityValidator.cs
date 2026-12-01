@@ -1,11 +1,7 @@
-using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.Excel.OpenXml;
-using OfficeIMO.OpenXml.Internal;
-
 namespace OfficeIMO.Excel {
     internal static class WorksheetIntegrityValidator {
-        internal static void Validate(object worksheetPart, ExcelExecutionPolicy policy, string sheetName) {
-            ArgumentNullException.ThrowIfNull(worksheetPart);
+        internal static void Validate(ExcelSheet sheet, ExcelExecutionPolicy policy) {
+            ArgumentNullException.ThrowIfNull(sheet);
             ArgumentNullException.ThrowIfNull(policy);
 
             var mode = policy.WorksheetValidation;
@@ -17,16 +13,16 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
+            string sheetName = sheet.Name;
             try {
-                OfficeXmlNode worksheet = ExcelPartRef.FromSdk(worksheetPart).Root;
-                EnsureInvariants(worksheet, sheetName);
+                EnsureInvariants(sheet.GetWorksheetGridIncludingPendingCells(), sheetName);
 
 #if DEBUG
                 if (policy.UseOpenXmlValidatorInDebug &&
                     (mode == ExcelWorksheetValidationMode.Always
                         || mode == ExcelWorksheetValidationMode.DebugOnly
                         || (mode == ExcelWorksheetValidationMode.DiagnosticsOnly && policy.AreDiagnosticsRequested))) {
-                    ExcelDocument.ValidateWorksheetSchema(worksheet.SdkElement!, sheetName);
+                    ExcelDocument.ValidateWorksheetSchema(sheet);
                 }
 #endif
             } catch (InvalidOperationException) {
@@ -36,18 +32,10 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void EnsureInvariants(OfficeXmlNode worksheet, string sheetName) {
-            if (!worksheet.Exists) throw new InvalidOperationException("Worksheet is missing.");
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode sheetData = worksheet.Child(spreadsheet, "sheetData");
-            if (!sheetData.Exists) {
-                return;
-            }
-
+        private static void EnsureInvariants(ExcelWorksheetGrid grid, string sheetName) {
             uint previousRowIndex = 0;
-            foreach (OfficeXmlNode row in sheetData.Children(spreadsheet, "row")) {
-                string? declaredRowIndex = row.Attribute("r");
-                uint rowIndex = declaredRowIndex == null ? 0 : System.Xml.XmlConvert.ToUInt32(declaredRowIndex);
+            foreach (ExcelGridRow row in grid.Rows) {
+                uint rowIndex = row.RowIndex ?? 0U;
                 if (rowIndex == 0) {
                     throw new InvalidOperationException($"Worksheet '{sheetName}' contains a row without a valid RowIndex.");
                 }
@@ -59,8 +47,11 @@ namespace OfficeIMO.Excel {
                 previousRowIndex = rowIndex;
 
                 int lastColumnIndex = 0;
-                foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
-                    string? reference = cell.Attribute("r");
+                int compact = 0;
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    int preceding = row.CompactsBefore(cell);
+                    while (compact < preceding) CheckColumn(row.CompactCellAt(compact++).Column, rowIndex, sheetName, ref lastColumnIndex);
+                    string? reference = cell.Reference;
                     if (string.IsNullOrWhiteSpace(reference)) {
                         throw new InvalidOperationException($"Row {rowIndex} in worksheet '{sheetName}' contains a cell without a reference.");
                     }
@@ -70,14 +61,17 @@ namespace OfficeIMO.Excel {
                         throw new InvalidOperationException($"Cell '{reference}' in worksheet '{sheetName}' does not match its containing row {rowIndex}.");
                     }
 
-                    int columnIndex = GetColumnIndex(reference!);
-                    if (columnIndex <= lastColumnIndex) {
-                        throw new InvalidOperationException($"Row {rowIndex} in worksheet '{sheetName}' has unsorted or duplicate cells at column index {columnIndex}.");
-                    }
-
-                    lastColumnIndex = columnIndex;
+                    CheckColumn(GetColumnIndex(reference!), rowIndex, sheetName, ref lastColumnIndex);
                 }
+                while (compact < row.CompactCount) CheckColumn(row.CompactCellAt(compact++).Column, rowIndex, sheetName, ref lastColumnIndex);
             }
+        }
+
+        private static void CheckColumn(int columnIndex, uint rowIndex, string sheetName, ref int lastColumnIndex) {
+            if (columnIndex <= lastColumnIndex) {
+                throw new InvalidOperationException($"Row {rowIndex} in worksheet '{sheetName}' has unsorted or duplicate cells at column index {columnIndex}.");
+            }
+            lastColumnIndex = columnIndex;
         }
 
         private static int GetColumnIndex(string cellReference) {

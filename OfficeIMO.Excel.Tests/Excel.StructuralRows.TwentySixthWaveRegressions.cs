@@ -142,12 +142,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIncludesEmptyRowRecords() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheetData.Append(new Row {
-                RowIndex = 5U,
-                Height = 24D,
-                CustomHeight = true
-            });
+            sheet.GetOrCreateSheetData().Append(new ExcelGridRow { RowIndex = 5U, Height = 24D, CustomHeight = true });
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(5);
 

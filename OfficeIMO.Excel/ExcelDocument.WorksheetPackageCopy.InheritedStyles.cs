@@ -9,9 +9,9 @@ namespace OfficeIMO.Excel {
             uint.TryParse(value?.InnerText, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint index)
                 ? index : null;
 
-        private static HashSet<string> BuildInheritedStyleCellSet(Worksheet worksheet) {
+        private static HashSet<string> BuildInheritedStyleCellSet(Worksheet worksheet, ExcelWorksheetGrid grid) {
             var styledRows = new HashSet<int>();
-            foreach (Row row in worksheet.Descendants<Row>()) {
+            foreach (ExcelGridRow row in grid.Rows) {
                 if (ReadCopiedStyleIndex(row.StyleIndex).HasValue
                     && ReadCopiedStyleIndex(row.RowIndex) is uint index && index >= 1 && index <= 1048576) {
                     styledRows.Add((int)index);
@@ -30,8 +30,8 @@ namespace OfficeIMO.Excel {
 
             var inherited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (styledRows.Count == 0 && styledColumns.Count == 0) return inherited;
-            foreach (Cell cell in worksheet.Descendants<Cell>()) {
-                string? reference = cell.CellReference?.Value;
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
+                string? reference = cell.Reference;
                 if (ExcelA1.TryParseCellReferenceFast(reference, out int row, out int column)
                     && (styledRows.Contains(row) || styledColumns.Any(range => column >= range.Min && column <= range.Max))) {
                     inherited.Add(reference!);
@@ -40,8 +40,8 @@ namespace OfficeIMO.Excel {
             return inherited;
         }
 
-        private static bool CellHasInheritedRowOrColumnStyle(Cell cell, HashSet<string> inheritedStyleCells) {
-            string? reference = cell.CellReference?.Value;
+        private static bool CellHasInheritedRowOrColumnStyle(ExcelGridCell cell, HashSet<string> inheritedStyleCells) {
+            string? reference = cell.Reference;
             return !string.IsNullOrEmpty(reference) && inheritedStyleCells.Contains(reference!);
         }
     }

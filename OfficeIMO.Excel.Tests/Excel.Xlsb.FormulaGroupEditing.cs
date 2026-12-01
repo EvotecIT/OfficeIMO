@@ -88,8 +88,8 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
         using var output = new MemoryStream();
         if (encrypted) seed.SaveEncrypted(output, "test-password", ExcelFileFormat.Xlsb); else seed.Save(output, ExcelFileFormat.Xlsb);
         using var document = encrypted ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
-        var anchor = document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B1");
-        Assert.Equal(CellFormulaValues.Array, anchor.CellFormula?.FormulaType?.Value); Assert.Equal("B1:B2", anchor.CellFormula?.Reference?.Value);
+        var anchor = ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()).Single(cell => cell.Reference == "B1");
+        Assert.Equal(ExcelFormulaKind.Array, anchor.CellFormula?.FormulaType); Assert.Equal("B1:B2", anchor.CellFormula?.Reference);
         document.Sheets[0].Cell(2, 2).SetBold();
         byte[] cleared = document.ToBytes(ExcelFileFormat.Xlsb, new() { ClearCachedFormulaResultsBeforeSave = true });
         var native = XlsbWorkbookReader.Load(cleared, new());
@@ -119,12 +119,12 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
         document.Sheets[0].Cell(202, 14).SetBold();
         byte[] output = document.ToBytes(format, new() { ClearCachedFormulaResultsBeforeSave = true });
         using var copy = ExcelDocument.Load(new MemoryStream(output));
-        var cells = copy.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
+        var cells = ExcelWorksheetScan.Cells(copy.Sheets[0].GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
         foreach (var position in ranges) {
             var owner = cells[ExcelA1.CellReference(position.Row, position.Column)];
-            Assert.Equal(CellFormulaValues.Array, owner.CellFormula?.FormulaType?.Value);
-            Assert.True(string.IsNullOrEmpty(owner.CellValue?.Text));
-            Assert.True(string.IsNullOrEmpty(cells[ExcelA1.CellReference(position.Row + 1, position.Column)].CellValue?.Text));
+            Assert.Equal(ExcelFormulaKind.Array, owner.CellFormula?.FormulaType);
+            Assert.True(string.IsNullOrEmpty(owner.ValueText));
+            Assert.True(string.IsNullOrEmpty(cells[ExcelA1.CellReference(position.Row + 1, position.Column)].ValueText));
         }
         Assert.True(copy.Sheets[0].Cell(202, 14).GetStyle().Bold);
         Assert.Equal(77D, copy.Sheets[0].Cell(50, 20).GetValue<double>());
@@ -176,7 +176,7 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
             }
         }
         using var document = ExcelDocument.Load(new MemoryStream(changed.ToArray()));
-        document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B1").CellFormula = null;
+        ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()).Single(cell => cell.Reference == "B1").CellFormula = null;
         document.Sheets[0].Cell(1, 2).SetValue(100D); document.Sheets[0].Cell(3, 2).SetBold();
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }); var native = XlsbWorkbookReader.Load(saved, new());
         Assert.Empty(native.Sheets[0].FormulaGroups);

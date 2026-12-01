@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryCreateWorksheetScenarios(ExcelSheet sheet, out WorksheetScenarios? scenarios, out string? reason) {
             scenarios = null;
             reason = null;
-            Scenarios? openXmlScenarios = sheet.WorksheetPart.Worksheet?.Elements<Scenarios>().FirstOrDefault();
+            Scenarios? openXmlScenarios = sheet.WorksheetRoot?.Elements<Scenarios>().FirstOrDefault();
             if (openXmlScenarios == null) {
                 scenarios = new WorksheetScenarios(Array.Empty<ScenarioData>(), null, null, Array.Empty<CellRange>());
                 return true;

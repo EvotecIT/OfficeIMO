@@ -301,7 +301,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).SetValue("Hidden");
-                var row = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().First();
+                var row = sheet.GetWorksheetGridIncludingPendingCells().Rows[0];
                 row.Hidden = true;
                 row.Height = 24D;
                 row.CustomHeight = true;
@@ -1376,9 +1376,8 @@ namespace OfficeIMO.Tests
             var sheet = document.AddSheet("Unknown");
             sheet.Cell(1, 1).SetValue("Project");
 
-            var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var row = sheetData.Elements<Row>().First();
-            row.AppendChild(new OpenXmlUnknownElement("x", "unknown", "urn:officeimo:test"));
+            var row = sheet.GetWorksheetGridIncludingPendingCells().Rows[0].Markup;
+            row.Append(row.CreateElement("urn:officeimo:test", "unknown", "vendor"));
 
             document.Save(memory);
 
@@ -1394,8 +1393,8 @@ namespace OfficeIMO.Tests
             var sheet = document.AddSheet("Unknown");
             sheet.Cell(1, 1).SetValue("Project");
 
-            var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheetData.AppendChild(new OpenXmlUnknownElement("x", "unknown", "urn:officeimo:test"));
+            var sheetData = sheet.GetWorksheetGridIncludingPendingCells().Root;
+            sheetData.Append(sheetData.CreateElement("urn:officeimo:test", "unknown", "vendor"));
 
             document.Save(memory);
 
@@ -1460,22 +1459,18 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Inline");
-            var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var row = new Row { RowIndex = 1U };
-            row.Append(
-                new Cell {
-                    CellReference = "A1",
-                    DataType = CellValues.InlineString,
-                    InlineString = new InlineString(new Text(plainValue) { Space = SpaceProcessingModeValues.Preserve })
-                },
-                new Cell {
-                    CellReference = "B1",
-                    DataType = CellValues.InlineString,
-                    InlineString = new InlineString(
-                        new Run(new Text("Rich ")),
-                        new Run(new Text("inline")))
-                });
-            sheetData.Append(row);
+            ExcelGridRow row = sheet.GetOrCreateSheetData().AppendRow();
+            row.RowIndex = 1U;
+            ExcelGridCell plain = row.AppendCell("A1");
+            plain.ValueType = ExcelCellValueType.InlineString;
+            var inline = plain.GetOrCreateInlineString();
+            const int ns = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
+            var text = inline.Append(inline.CreateElement(ns, "t"));
+            text.SetAttribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Xml, "space", "preserve");
+            text.SetInnerText(plainValue);
+            ExcelGridCell rich = row.AppendCell("B1");
+            rich.ValueType = ExcelCellValueType.InlineString;
+            rich.InlineString = ExcelGridMarkup.Parse(new InlineString(new Run(new Text("Rich ")), new Run(new Text("inline"))).OuterXml);
 
             document.Save(memory);
 
@@ -1500,15 +1495,11 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Shared");
-            var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheetData.Append(new Row(
-                new Cell {
-                    CellReference = "A1",
-                    DataType = CellValues.SharedString,
-                    CellValue = new CellValue("0")
-                }) {
-                    RowIndex = 1U
-                });
+            ExcelGridRow row = sheet.GetOrCreateSheetData().AppendRow();
+            row.RowIndex = 1U;
+            ExcelGridCell cell = row.AppendCell("A1");
+            cell.ValueType = ExcelCellValueType.SharedString;
+            cell.ValueText = "0";
 
             var workbookPart = sheet.WorksheetPart.GetParentParts().OfType<WorkbookPart>().Single();
             var sharedStringPart = workbookPart.AddNewPart<SharedStringTablePart>();
@@ -1544,7 +1535,7 @@ namespace OfficeIMO.Tests
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Rows");
             sheet.Cell(1, 1).SetValue("Hidden");
-            var row = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().First();
+            var row = sheet.GetWorksheetGridIncludingPendingCells().Rows[0];
             row.Hidden = true;
             row.Height = 24D;
             row.CustomHeight = true;
@@ -4319,8 +4310,8 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 4).SetValue("Manual side note");
 
                 Assert.True(document.HasDeferredDirectDataSetImport);
-                var sourceCells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
-                Assert.Equal("Manual side note", GetSpreadsheetCellText(document._spreadSheetDocument, sourceCells["D2"]));
+                var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
+                Assert.Equal("Manual side note", sheet.GetCellText(sourceCells["D2"]));
 
                 document.Save(memory);
 
@@ -4358,11 +4349,11 @@ namespace OfficeIMO.Tests
                 uint builtInDateStyleIndex = (uint)stylesheet.CellFormats.Elements<CellFormat>().Count();
                 stylesheet.CellFormats.Append(new CellFormat { NumberFormatId = 14U, ApplyNumberFormat = true });
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Elements<CellFormat>().Count();
-                var sourceCells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
+                var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["E2"].StyleIndex = builtInDateStyleIndex;
-                sourceCells["F2"].CellFormula = new CellFormula("B2*3");
-                sourceCells["F2"].CellValue = new CellValue("30");
-                sourceCells["F2"].DataType = null;
+                sourceCells["F2"].CellFormula = new ExcelGridFormula("B2*3");
+                sourceCells["F2"].ValueText = "30";
+                sourceCells["F2"].ValueType = null;
 
                 document.Save(memory);
 
@@ -4398,7 +4389,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 4).SetValue("Styled side note");
 
                 uint styleIndex = AddBoldCellStyle(document._spreadSheetDocument);
-                var sourceCells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
+                var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["D2"].StyleIndex = styleIndex;
 
                 document.Save(memory);
@@ -4424,7 +4415,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 4).SetValue("Styled side note");
 
                 uint styleIndex = AddBoldCellStyle(document._spreadSheetDocument);
-                var sourceCells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
+                var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["D2"].StyleIndex = styleIndex;
 
                 document.MaterializeDeferredDataSetImport();
@@ -4449,7 +4440,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 4).SetValue("Styled side note");
 
                 uint styleIndex = AddBoldCellStyle(document._spreadSheetDocument);
-                var sourceCells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
+                var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["D2"].StyleIndex = styleIndex;
 
                 var chartData = new ExcelChartData(
@@ -4480,11 +4471,11 @@ namespace OfficeIMO.Tests
 
                 document.Save(firstMemory);
 
-                var sourceCells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
+                var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["D2"].CellFormula = null;
-                sourceCells["D2"].CellValue = null;
-                sourceCells["D2"].DataType = null;
-                sourceCells["D2"].InlineString = null;
+                sourceCells["D2"].ValueText = null;
+                sourceCells["D2"].ValueType = null;
+                sourceCells["D2"].InlineString = default;
 
                 document.Save(secondMemory);
             }
@@ -4660,11 +4651,14 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
-                var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-                var row2 = sheetData.Elements<Row>().FirstOrDefault(row => row.RowIndex?.Value == 2U) ?? sheetData.AppendChild(new Row { RowIndex = 2U });
-                row2.Append(new Cell { CellReference = "D2", CellFormula = new CellFormula("B2*2") { FormulaType = CellFormulaValues.Shared, SharedIndex = 0U, Reference = "D2:D3" }, CellValue = new CellValue("20") });
-                var row3 = sheetData.Elements<Row>().FirstOrDefault(row => row.RowIndex?.Value == 3U) ?? sheetData.AppendChild(new Row { RowIndex = 3U });
-                row3.Append(new Cell { CellReference = "D3", CellFormula = new CellFormula { FormulaType = CellFormulaValues.Shared, SharedIndex = 0U }, CellValue = new CellValue("40") });
+                ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
+                ExcelGridCell master = grid.GetOrCreateRow(2, out _).AppendCell("D2");
+                master.CellFormula = new ExcelGridFormula("B2*2") { FormulaType = ExcelFormulaKind.Shared, SharedIndex = 0U, Reference = "D2:D3" };
+                master.ValueText = "20";
+                ExcelGridCell follower = grid.GetOrCreateRow(3, out _).AppendCell("D3");
+                follower.CellFormula = new ExcelGridFormula { FormulaType = ExcelFormulaKind.Shared, SharedIndex = 0U };
+                follower.ValueText = "40";
+                sheet.MarkRequiresWorksheetPreparation();
                 document.Save(memory);
                 Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
                 Assert.True(document.LastSaveDiagnostics.UsedFastPackageWriter);
@@ -4701,14 +4695,14 @@ namespace OfficeIMO.Tests
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 sheet.Cell(2, 4).SetValue(string.Empty);
                 sheet.Cell(2, 5).SetValue(string.Empty);
-                var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-                var row2 = sheetData.Elements<Row>().First(row => row.RowIndex?.Value == 2U);
-                var d2 = row2.Elements<Cell>().First(cell => cell.CellReference?.Value == "D2");
-                d2.DataType = CellValues.Error;
-                d2.CellValue = new CellValue("#DIV/0!");
-                var e2 = row2.Elements<Cell>().First(cell => cell.CellReference?.Value == "E2");
-                e2.DataType = CellValues.Date;
-                e2.CellValue = new CellValue("2026-05-19");
+                _ = sheet.GetWorksheetGridIncludingPendingCells();
+                ExcelGridCell d2 = sheet.TryGetExistingCell(2, 4)!;
+                d2.ValueType = ExcelCellValueType.Error;
+                d2.ValueText = "#DIV/0!";
+                ExcelGridCell e2 = sheet.TryGetExistingCell(2, 5)!;
+                e2.ValueType = ExcelCellValueType.Date;
+                e2.ValueText = "2026-05-19";
+                sheet.MarkRequiresWorksheetPreparation();
                 document.Save(memory);
                 Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
                 Assert.True(document.LastSaveDiagnostics.UsedFastPackageWriter);
@@ -4832,9 +4826,9 @@ namespace OfficeIMO.Tests
                 links.Cell(2, 1).SetValue(123.45d);
                 links.Cell(2, 1).SetNumberFormat("0.00");
                 links.Cell(3, 1).SetValue("#DIV/0!");
-                var linkSourceCells = links.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
-                linkSourceCells["A3"].DataType = CellValues.Error;
-                linkSourceCells["A3"].CellValue = new CellValue("#DIV/0!");
+                var linkSourceCells = ExcelWorksheetScan.Cells(links.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
+                linkSourceCells["A3"].ValueType = ExcelCellValueType.Error;
+                linkSourceCells["A3"].ValueText = "#DIV/0!";
                 var customPart = document._spreadSheetDocument.AddCustomFilePropertiesPart();
                 customPart.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties(new DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty(new Vt.VTLPWSTR("preserved")) { FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}", PropertyId = 2, Name = "OfficeIMOReview" });
                 document._spreadSheetDocument.AddExternalRelationship("https://schemas.example.org/officeimo/review", new Uri("https://example.org/package-root"), "rIdCore");
@@ -5507,11 +5501,11 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.Cell(2, 4).SetValue(0);
                 sheet.Cell(2, 5).SetValue(0);
-                var cells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
-                cells["D2"].DataType = CellValues.Number;
-                cells["D2"].CellValue = new CellValue("1234567890123456789");
-                cells["E2"].DataType = null;
-                cells["E2"].CellValue = new CellValue("1234567890.123456789");
+                var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
+                cells["D2"].ValueType = ExcelCellValueType.Number;
+                cells["D2"].ValueText = "1234567890123456789";
+                cells["E2"].ValueType = null;
+                cells["E2"].ValueText = "1234567890.123456789";
                 sheet.AddPivotTable("A1:C3", "G2", options: new ExcelPivotTableOptions { Name = "ScorePivot", RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 document.MaterializeDeferredDataSetImport();
                 document.Save(memory);

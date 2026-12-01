@@ -6,10 +6,11 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets explicit worksheet row definitions such as custom heights and hidden rows.
         /// </summary>
-        public IReadOnlyList<ExcelRowInfo> GetRowDefinitions() => _excelDocument.ReadWorksheetGridMarkup(this, ReadRowDefinitions);
+        public IReadOnlyList<ExcelRowInfo> GetRowDefinitions() => _excelDocument.IsSdkDeferred
+            ? _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadRowDefinitions(worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData")))
+            : ReadRowDefinitions(WorksheetGridRoot);
 
-        private static IReadOnlyList<ExcelRowInfo> ReadRowDefinitions(OfficeXmlNode worksheet) {
-            var sheetData = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData");
+        private static IReadOnlyList<ExcelRowInfo> ReadRowDefinitions(OfficeXmlNode sheetData) {
             if (sheetData.IsNone) {
                 return Array.Empty<ExcelRowInfo>();
             }

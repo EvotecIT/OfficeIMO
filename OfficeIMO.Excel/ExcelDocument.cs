@@ -425,8 +425,8 @@ namespace OfficeIMO.Excel {
 
         private SpreadsheetDocument _spreadSheetDocumentValue = null!;
 
-        /// <summary>Gets the underlying Open XML package for advanced integration scenarios.</summary>
-        public SpreadsheetDocument OpenXmlDocument {
+        /// <summary>Gets the underlying package for the workbook metadata and relationships still managed by the SDK.</summary>
+        internal SpreadsheetDocument OpenXmlDocument {
             get {
                 _openXmlDocumentExposed = true;
                 if (_materializedDirectDataSetFastSaveModel != null) {

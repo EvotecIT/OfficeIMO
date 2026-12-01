@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -230,12 +231,12 @@ namespace OfficeIMO.Tests {
                                 new Text("cell"))));
                     sharedStringPart.SharedStringTable.Save();
 
-                    Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                        .Single(item => string.Equals(item.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
-                    cell.DataType = CellValues.SharedString;
-                    cell.RemoveAllChildren<CellValue>();
-                    cell.RemoveAllChildren<InlineString>();
-                    cell.Append(new CellValue("0"));
+                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                        .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                    cell.ValueType = ExcelCellValueType.SharedString;
+                    cell.ValueText = null;
+                    cell.InlineString = default;
+                    cell.ValueText = "0";
                     sheet.WorksheetPart.Worksheet.Save();
 
                     document.Save(xlsOutputPath);
@@ -267,11 +268,9 @@ namespace OfficeIMO.Tests {
                     FontFamily = "Arial"
                 });
 
-                RunProperties properties = sheet.WorksheetPart.Worksheet!
-                    .Descendants<RunProperties>()
-                    .Single();
-                properties.Append(new RunFont { Val = "Calibri" });
-                sheet.WorksheetPart.Worksheet.Save();
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                var properties = sheet.TryGetExistingCell(1, 1)!.InlineString.Child(ns, "r").Child(ns, "rPr");
+                properties.Append(properties.CreateElement(ns, "rFont")).SetAttribute("val", "Calibri");
             });
         }
 
@@ -282,11 +281,8 @@ namespace OfficeIMO.Tests {
                     FontFamily = "Arial"
                 });
 
-                Run run = sheet.WorksheetPart.Worksheet!
-                    .Descendants<Run>()
-                    .Single();
-                run.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.Save();
+                var run = sheet.TryGetExistingCell(1, 1)!.InlineString.Child(OfficeXmlNamespaces.SpreadsheetML, "r");
+                run.SetAttribute("customMetadata", "present");
             });
         }
 
@@ -297,11 +293,9 @@ namespace OfficeIMO.Tests {
                     FontFamily = "Arial"
                 });
 
-                RunProperties properties = sheet.WorksheetPart.Worksheet!
-                    .Descendants<RunProperties>()
-                    .Single();
-                properties.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
-                sheet.WorksheetPart.Worksheet.Save();
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                var properties = sheet.TryGetExistingCell(1, 1)!.InlineString.Child(ns, "r").Child(ns, "rPr");
+                properties.SetAttribute("customMetadata", "present");
             });
         }
 

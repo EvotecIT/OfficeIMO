@@ -1,52 +1,45 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        internal static string ComputeSheetDimensionReference(object? worksheet) =>
-            ComputeSheetDimensionReference((Worksheet?)worksheet ?? throw new InvalidOperationException("Worksheet is null."));
-
-        internal static string ComputeSheetDimensionReference(Worksheet worksheet) {
-            var sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                return "A1";
-            }
-
+        internal static string ComputeSheetDimensionReference(ExcelWorksheetGrid sheetData) {
             int minRow = int.MaxValue;
             int maxRow = 0;
             int minCol = int.MaxValue;
             int maxCol = 0;
             int previousRowIndex = 0;
-
-            for (OpenXmlElement? rowElement = sheetData.FirstChild; rowElement != null; rowElement = rowElement.NextSibling()) {
-                if (rowElement is not Row row) continue;
-                uint? declaredRowIndex = row.RowIndex?.Value;
-                int rowIndex = declaredRowIndex.HasValue && (declaredRowIndex.Value < 1U || declaredRowIndex.Value > ExcelA1.MaxRows)
+            foreach (ExcelGridRow row in sheetData.Rows) {
+                uint? declaredRowIndex = row.RowIndex;
+                int rowIndex = declaredRowIndex is < 1U or > ExcelA1.MaxRows
                     ? 0
-                    : ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref previousRowIndex);
-                // Stored cells sit on their row in column order; the row's DOM cells are read without merging them in.
-                bool stored = row is ExcelStoredRow storedRow && storedRow.IsStoreAvailable && storedRow.HasOrderedCells;
-                if (stored && rowIndex > 0) {
-                    var storedCells = ((ExcelStoredRow)row).Cells!;
-                    int firstColumn = storedCells[0].Column, lastColumn = storedCells[((ExcelStoredRow)row).StoredCount - 1].Column;
-                    if (rowIndex < minRow) minRow = rowIndex;
-                    if (rowIndex > maxRow) maxRow = rowIndex;
-                    if (firstColumn < minCol) minCol = firstColumn;
-                    if (lastColumn > maxCol) maxCol = lastColumn;
+                    : ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref previousRowIndex);
+                if (row.CompactCount > 0 && rowIndex > 0) {
+                    int firstColumn = row.CompactCellAt(0).Column;
+                    int lastColumn = row.CompactCellAt(row.CompactCount - 1).Column;
+                    minRow = Math.Min(minRow, rowIndex);
+                    maxRow = Math.Max(maxRow, rowIndex);
+                    minCol = Math.Min(minCol, firstColumn);
+                    maxCol = Math.Max(maxCol, lastColumn);
                 }
-                using var rawAccess = ExcelStoredRow.BeginRawAccessIf(stored);
-                if (!row.HasChildren) continue;
 
                 int cellOrdinal = 0;
                 int nextColumnIndex = 1;
-                for (OpenXmlElement? cellElement = row.FirstChild; cellElement != null; cellElement = cellElement.NextSibling()) {
-                    if (cellElement is not Cell cell) continue;
+                int compactIndex = 0;
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    if (compactIndex < row.CompactCount) {
+                        int preceding = row.CompactsBefore(cell);
+                        if (preceding > compactIndex) {
+                            cellOrdinal += preceding - compactIndex;
+                            compactIndex = preceding;
+                            nextColumnIndex = row.CompactCellAt(compactIndex - 1).Column + 1;
+                        }
+                    }
                     cellOrdinal++;
                     int resolvedRow = rowIndex;
                     int resolvedCol = 0;
 
-                    var cref = cell.CellReference?.Value;
+                    var cref = cell.Reference;
                     if (ExcelA1.TryParseCellReferenceFast(cref, out int parsedRow, out int parsedCol)) {
                         if (parsedRow > 0) {
                             resolvedRow = parsedRow;
@@ -78,37 +71,25 @@ namespace OfficeIMO.Excel {
             return start == end ? start : start + ":" + end;
         }
 
-        private string ComputeCurrentWorksheetDimension() => ComputeSheetDimensionReference(WorksheetRoot);
+        private string ComputeCurrentWorksheetDimension() => ComputeSheetDimensionReference(GetOrCreateSheetData());
 
         /// <summary>
         /// Updates the SheetDimension element to reflect the current used range.
         /// Helps avoid rare "dimension" repair messages in Excel when generating sheets programmatically.
         /// </summary>
-        internal void UpdateSheetDimension() {
-            var ws = WorksheetRoot;
-            var dimensions = ws.Elements<SheetDimension>().ToList();
-            SheetDimension? dimEl = dimensions.FirstOrDefault();
-            foreach (var extraDimension in dimensions.Skip(1).ToList()) {
-                extraDimension.Remove();
+        internal void UpdateSheetDimension() => SetSheetDimensionReference(ComputeCurrentWorksheetDimension());
+
+        private void SetSheetDimensionReference(string reference) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            OfficeXmlNode dimension = worksheet.Child(ns, "dimension");
+            if (dimension.IsNone) dimension = InsertWorksheetElement(worksheet, "dimension");
+            for (OfficeXmlNode extra = dimension.NextSiblingNamed(ns, "dimension"); extra.Exists;) {
+                OfficeXmlNode next = extra.NextSiblingNamed(ns, "dimension");
+                extra.Remove();
+                extra = next;
             }
-
-            string reference = ComputeSheetDimensionReference(ws);
-
-            if (dimEl == null) {
-                InsertSheetDimensionInSchemaOrder(ws, new SheetDimension { Reference = reference });
-            } else {
-                dimEl.Reference = reference;
-            }
-        }
-
-        private static void InsertSheetDimensionInSchemaOrder(Worksheet worksheet, SheetDimension dimension) {
-            var sheetProperties = worksheet.GetFirstChild<SheetProperties>();
-            if (sheetProperties != null) {
-                worksheet.InsertAfter(dimension, sheetProperties);
-                return;
-            }
-
-            worksheet.PrependChild(dimension);
+            dimension.SetAttribute("ref", reference);
         }
     }
 }

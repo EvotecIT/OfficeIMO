@@ -82,7 +82,7 @@ namespace OfficeIMO.Excel {
         public IReadOnlyList<ExcelAllowedEditRangeInfo> GetAllowedEditRanges() {
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
                 var result = new List<ExcelAllowedEditRangeInfo>();
-                OfficeXmlNode ranges = WorksheetGridRoot.Child(RegionNamespace, "protectedRanges");
+                OfficeXmlNode ranges = WorksheetMetadataRoot.Child(RegionNamespace, "protectedRanges");
                 if (ranges.IsNone) return (IReadOnlyList<ExcelAllowedEditRangeInfo>)result;
                 foreach (OfficeXmlNode range in ranges.Children(RegionNamespace, "protectedRange")) {
                     string? name = range.Attribute("name");
@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> normalized = NormalizeRegionReferences(ranges);
 
             WriteLock(() => {
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 if (worksheet.Child(RegionNamespace, "sheetProtection").IsNone) {
                     throw new InvalidOperationException("Allowed-edit ranges require worksheet protection. Call Protect first.");
                 }
@@ -156,7 +156,7 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
             bool removed = false;
             WriteLock(() => {
-                OfficeXmlNode container = WorksheetGridRoot.Child(RegionNamespace, "protectedRanges");
+                OfficeXmlNode container = WorksheetMetadataRoot.Child(RegionNamespace, "protectedRanges");
                 OfficeXmlNode range = FindAllowedEditRange(container, name.Trim());
                 if (range.IsNone) return;
                 range.Remove();
@@ -170,7 +170,7 @@ namespace OfficeIMO.Excel {
         public IReadOnlyList<ExcelIgnoredErrorRegionInfo> GetIgnoredErrorRegions() {
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
                 var result = new List<ExcelIgnoredErrorRegionInfo>();
-                OfficeXmlNode container = WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors");
+                OfficeXmlNode container = WorksheetMetadataRoot.Child(RegionNamespace, "ignoredErrors");
                 if (container.IsNone) return (IReadOnlyList<ExcelIgnoredErrorRegionInfo>)result;
                 foreach (OfficeXmlNode error in container.Children(RegionNamespace, "ignoredError")) {
                     IReadOnlyList<string> references = ParseRegionReferences(error.Attribute("sqref"));
@@ -188,7 +188,7 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentOutOfRangeException(nameof(errors));
             }
             WriteLock(() => {
-                OfficeXmlNode container = GetOrInsertRegionChild(WorksheetGridRoot, "ignoredErrors");
+                OfficeXmlNode container = GetOrInsertRegionChild(WorksheetMetadataRoot, "ignoredErrors");
                 OfficeXmlNode ignored = AddRegionChild(container, "ignoredError");
                 ignored.SetAttribute("sqref", string.Join(" ", normalized));
                 ApplyIgnoredErrorKind(ignored, errors);
@@ -202,7 +202,7 @@ namespace OfficeIMO.Excel {
             ExcelReference target = ExcelReference.Parse(AssertLocalRegionReference(ExcelReference.Parse(range), nameof(range)));
             int removed = 0;
             WriteLock(() => {
-                OfficeXmlNode container = WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors");
+                OfficeXmlNode container = WorksheetMetadataRoot.Child(RegionNamespace, "ignoredErrors");
                 if (container.IsNone) return;
                 foreach (OfficeXmlNode ignored in container.Children(RegionNamespace, "ignoredError").ToList()) {
                     IReadOnlyList<string> references = ParseRegionReferences(ignored.Attribute("sqref"));
@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Clears all standard ignored-error regions.</summary>
         public void ClearIgnoredErrorRegions() {
-            WriteLock(() => WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors").Remove());
+            WriteLock(() => WorksheetMetadataRoot.Child(RegionNamespace, "ignoredErrors").Remove());
         }
 
         private static OfficeXmlNode GetOrInsertRegionChild(OfficeXmlNode parent, string name) {
