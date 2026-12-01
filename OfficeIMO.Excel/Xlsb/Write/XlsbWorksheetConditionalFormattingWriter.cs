@@ -95,8 +95,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (collections.Length == 0) return Array.Empty<XlsbGeneratedRecord>();
             string sheetName = context.Sheet.Name;
             OfficeXmlNode styles = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(context.Document));
-            uint differentialFormatCount = (uint)XlsbWorksheetMarkup.Child(styles, "dxfs")
-                .Children(OfficeXmlNamespaces.SpreadsheetML, "dxf").Count;
+            uint differentialFormatCount = (uint)XlsbStylesheetPartWriter.DifferentialFormats(styles).Count();
             var priorities = new HashSet<int>();
             var result = new List<XlsbGeneratedRecord>();
             foreach (OfficeXmlNode collection in collections) {

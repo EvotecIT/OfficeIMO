@@ -10,14 +10,16 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-public sealed class ExcelStylesheetTransactionTests {
+public sealed partial class ExcelStylesheetTransactionTests {
     private const string StylesPartName = "xl/styles.xml";
     private static readonly XNamespace Spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static readonly XNamespace Compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
     private static readonly XNamespace Unknown = "urn:officeimo:test:unknown-style";
 
-    [Fact]
-    public void NativeXlsExportUsesProcessedFontProperties() {
+    [Theory]
+    [InlineData(ExcelFileFormat.Xls)]
+    [InlineData(ExcelFileFormat.Xlsb)]
+    public void NativeBinaryExportUsesProcessedFontProperties(ExcelFileFormat format) {
         using MemoryStream input = CreateWorkbook(styles => {
             styles.SetAttributeValue(XNamespace.Xmlns + "vendor", Unknown.NamespaceName);
             styles.SetAttributeValue(Compatibility + "Ignorable", "vendor");
@@ -29,11 +31,67 @@ public sealed class ExcelStylesheetTransactionTests {
             OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
         });
 
-        using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = format }));
         using ExcelDocument reopened = ExcelDocument.Load(output);
         ExcelCellStyleInfo style = reopened.Sheets[0].Cell(1, 1).GetStyle();
         Assert.True(style.Bold);
         Assert.True(style.Italic);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void NativeXlsbExportUsesTheSelectedDifferentialFormats(bool wrapEntry, bool containsOpaqueContent) {
+        using MemoryStream input = CreateWorkbook(styles => {
+            XElement entry = new(Spreadsheet + "dxf",
+                new XElement(Spreadsheet + "font", new XElement(Spreadsheet + "color", new XAttribute("rgb", "FF123456"))));
+            XElement wrapped = Alternate(entry);
+            XElement formats = new(Spreadsheet + "dxfs", new XAttribute("count", 1));
+            if (wrapEntry) {
+                formats.Add(wrapped);
+                if (containsOpaqueContent) wrapped.Element(Compatibility + "Fallback")!.Add(new XComment("Keep this comment."));
+                styles.Element(Spreadsheet + "cellStyles")!.AddAfterSelf(formats);
+            } else {
+                formats.Add(entry);
+                if (containsOpaqueContent) formats.Add(new XComment("Keep this comment."));
+                styles.Element(Spreadsheet + "cellStyles")!.AddAfterSelf(Alternate(formats));
+            }
+        }, sheet => sheet.Element(Spreadsheet + "sheetData")!.AddAfterSelf(
+            new XElement(Spreadsheet + "conditionalFormatting", new XAttribute("sqref", "A1"),
+                new XElement(Spreadsheet + "cfRule", new XAttribute("type", "expression"),
+                    new XAttribute("priority", 1), new XAttribute("dxfId", 0), new XElement(Spreadsheet + "formula", "A1>0")))));
+        using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
+        });
+
+        var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+        if (containsOpaqueContent) {
+            var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(options));
+            Assert.Contains("opaque differential format collection content", error.Message);
+            return;
+        }
+
+        using var output = new MemoryStream(document.ToBytes(options));
+        using ExcelDocument reopened = ExcelDocument.Load(output);
+        ExcelConditionalFormattingInfo rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
+        Assert.Equal("FF123456", rule.DifferentialFontColorArgb);
+        Assert.Equal("A1>0", Assert.Single(rule.Formulas));
+    }
+
+    [Fact]
+    public void NativeXlsbExportRejectsUnsupportedRequiredStylesheetMarkup() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.SetAttributeValue(XNamespace.Xmlns + "vendor", Unknown.NamespaceName);
+            styles.SetAttributeValue(Compatibility + "MustUnderstand", "vendor");
+        });
+        using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
+        });
+
+        var error = Assert.Throws<InvalidDataException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Contains("prefix 'vendor'", error.Message);
     }
 
     [Fact]
@@ -59,6 +117,66 @@ public sealed class ExcelStylesheetTransactionTests {
             side => Assert.Equal(BorderStyleValues.Dashed, Assert.IsType<StartBorder>(side).Style!.Value),
             side => Assert.Equal(BorderStyleValues.Double, Assert.IsType<EndBorder>(side).Style!.Value),
             side => Assert.Equal(BorderStyleValues.Thin, Assert.IsType<LeftBorder>(side).Style!.Value));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BranchDependentBorderEditLeavesBothViewsIntactAfterSave(bool deferred) {
+        using MemoryStream input = CreateBranchDependentBorder("left");
+        using ExcelDocument document = ExcelDocument.Load(input);
+        if (!deferred) _ = document.OpenXmlDocument;
+        Assert.Equal(deferred, document.IsSdkDeferred);
+        ExcelCell cell = document.Sheets[0].Cell(1, 1);
+        NotSupportedException error;
+        if (deferred) {
+            cell.SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
+            error = Assert.Throws<NotSupportedException>(() => document.ToBytes());
+        } else {
+            error = Assert.Throws<NotSupportedException>(() => cell.SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin));
+        }
+        Assert.Contains("markup-compatibility branches", error.Message);
+
+        byte[] saved = document.ToBytes();
+        ExcelCellStyleInfo fallback = ReopenStyle(saved, OfficeOpenXmlFileFormatVersion.Office2007);
+        ExcelCellStyleInfo choice = ReopenStyle(saved, OfficeOpenXmlFileFormatVersion.Office2010);
+        Assert.Equal((0U, "double"), (fallback.StyleIndex, fallback.Border?.Left?.Style));
+        Assert.Equal((0U, "dashed"), (choice.StyleIndex, choice.Border?.Left?.Style));
+    }
+
+    [Fact]
+    public void InsertingBorderAtSharedAnchorPreservesTheAlternativeSides() {
+        using MemoryStream input = CreateBranchDependentBorder("bottom");
+        using ExcelDocument document = ExcelDocument.Load(input);
+        _ = document.OpenXmlDocument;
+        document.Sheets[0].Cell(1, 1).SetBorder(ExcelCellBorders.Top, ExcelBorderStyle.Thin);
+
+        byte[] saved = document.ToBytes();
+        ExcelCellStyleInfo fallback = ReopenStyle(saved, OfficeOpenXmlFileFormatVersion.Office2007);
+        ExcelCellStyleInfo choice = ReopenStyle(saved, OfficeOpenXmlFileFormatVersion.Office2010);
+        Assert.Equal(("thin", "double"), (fallback.Border?.Top?.Style, fallback.Border?.Bottom?.Style));
+        Assert.Equal(("thin", "dashed"), (choice.Border?.Top?.Style, choice.Border?.Bottom?.Style));
+    }
+
+    private static MemoryStream CreateBranchDependentBorder(string side) => CreateWorkbook(styles => {
+        styles.SetAttributeValue(XNamespace.Xmlns + "x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
+        XElement border = styles.Element(Spreadsheet + "borders")!.Element(Spreadsheet + "border")!;
+        border.ReplaceNodes(new XElement(Compatibility + "AlternateContent",
+            new XElement(Compatibility + "Choice", new XAttribute("Requires", "x14"), BorderSide("dashed")),
+            new XElement(Compatibility + "Fallback", BorderSide("double"))));
+
+        XElement BorderSide(string style) => new(Spreadsheet + side, new XAttribute("style", style));
+    });
+
+    private static ExcelCellStyleInfo ReopenStyle(byte[] saved, OfficeOpenXmlFileFormatVersion version) {
+        using var output = new MemoryStream(saved, writable: false);
+        using ExcelDocument reopened = ExcelDocument.Load(output, new ExcelLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings {
+                MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
+                MarkupCompatibilityTargetVersion = version
+            }
+        });
+        return reopened.Sheets[0].Cell(1, 1).GetStyle();
     }
 
     [Fact]
@@ -601,19 +719,24 @@ public sealed class ExcelStylesheetTransactionTests {
             new XElement(Compatibility + "Choice", new XAttribute("Requires", "future"), new XElement(Unknown + "opaque", "keep")),
             new XElement(Compatibility + "Fallback", selected));
 
-    private static MemoryStream CreateWorkbook(Action<XElement> edit) {
+    private static MemoryStream CreateWorkbook(Action<XElement> edit, Action<XElement>? editWorksheet = null) {
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Data").Cell(1, 1).SetValue(1);
         var package = new MemoryStream();
         document.Save(package);
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry(StylesPartName)!;
-            XDocument xml;
-            using (Stream input = entry.Open()) xml = XDocument.Load(input);
-            edit(xml.Root!);
-            entry.Delete();
-            using Stream output = archive.CreateEntry(StylesPartName).Open();
-            xml.Save(output);
+            Rewrite(StylesPartName, edit);
+            if (editWorksheet != null) Rewrite("xl/worksheets/sheet1.xml", editWorksheet);
+
+            void Rewrite(string name, Action<XElement> update) {
+                ZipArchiveEntry entry = archive.GetEntry(name)!;
+                XDocument xml;
+                using (Stream input = entry.Open()) xml = XDocument.Load(input);
+                update(xml.Root!);
+                entry.Delete();
+                using Stream output = archive.CreateEntry(name).Open();
+                xml.Save(output);
+            }
         }
         package.Position = 0;
         return package;

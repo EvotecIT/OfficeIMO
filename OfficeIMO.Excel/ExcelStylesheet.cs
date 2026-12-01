@@ -112,16 +112,26 @@ namespace OfficeIMO.Excel {
         internal static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name) =>
             StyleChildren(parent, name, CompatibilityVersion(parent));
 
-        private static OfficeXmlNode CloneStyleForEdit(OfficeXmlNode source, bool preserveFragmentMarkup = false) {
-            OfficeXmlNode clone;
-            if (preserveFragmentMarkup) {
-                OfficeXmlTree tree = source.Tree!;
-                clone = new OfficeXmlNode(tree, tree.ImportFragment(tree, source.Node));
-            } else {
-                clone = source.Clone();
-            }
+        private static OfficeXmlNode CloneStyleForEdit(OfficeXmlNode source) {
+            OfficeXmlTree fragment = source.Tree!.CopyFragment(source.Node);
+            var clone = new OfficeXmlNode(fragment, fragment.Root);
             CopyCompatibilityContext(source, clone);
             return clone;
+        }
+
+        private OfficeXmlNode CreateStyleCandidate(string name) {
+            OfficeXmlTree fragment = OfficeXmlTree.Create(_tree.Namespaces, Spreadsheet, name, 8);
+            return new OfficeXmlNode(fragment, fragment.Root);
+        }
+
+        /// <summary>Checks compatibility declarations for a binary writer that cannot carry them into its output.</summary>
+        internal static void ValidateCompatibility(OfficeXmlNode stylesheet, CancellationToken cancellationToken) {
+            if (stylesheet.IsNone) return;
+            OfficeOpenXmlFileFormatVersion version = CompatibilityVersion(stylesheet);
+            byte[] markup = stylesheet.OuterXmlPreservingMarkup();
+            var reader = new OfficeXmlPullReader(markup, markup.Length, processMarkupCompatibility: true,
+                supportsCompatibilityNamespace: uri => IsUnderstoodStyleNamespace(uri, version));
+            while (reader.Read()) cancellationToken.ThrowIfCancellationRequested();
         }
 
         internal static void CopyCompatibilityContext(OfficeXmlNode source, OfficeXmlNode fragment) {
@@ -210,10 +220,12 @@ namespace OfficeIMO.Excel {
                 ? target.Version : OfficeOpenXmlFileFormatVersion.Office2007;
 
         /// <summary>Returns the selected style children, including opaque elements for writers that must reject them.</summary>
-        internal static IEnumerable<OfficeXmlNode> EffectiveStyleChildren(OfficeXmlNode parent) =>
-            StyleChildren(parent, null, CompatibilityVersion(parent));
+        internal static IEnumerable<OfficeXmlNode> EffectiveStyleChildren(OfficeXmlNode parent, Action<OfficeXmlNode>? visitContainer = null) =>
+            StyleChildren(parent, null, CompatibilityVersion(parent), visitContainer);
 
-        private static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string? name, OfficeOpenXmlFileFormatVersion version) {
+        private static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string? name,
+            OfficeOpenXmlFileFormatVersion version, Action<OfficeXmlNode>? visitContainer = null) {
+            visitContainer?.Invoke(parent);
             foreach (OfficeXmlNode child in parent.Children()) {
                 if (child.NamespaceId == Spreadsheet) {
                     if (name == null || child.LocalName == name) yield return child;
@@ -231,7 +243,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (wrapper.IsNone) continue;
-                foreach (OfficeXmlNode entry in StyleChildren(wrapper, name, version)) yield return entry;
+                foreach (OfficeXmlNode entry in StyleChildren(wrapper, name, version, visitContainer)) yield return entry;
             }
         }
 
@@ -302,7 +314,7 @@ namespace OfficeIMO.Excel {
             edit(candidate);
             EnsureStylePrimitives();
             return candidate.FirstChild.Exists || candidate.Attributes().Count != 0
-                ? FindOrAppend(StyleCollection(Root, "dxfs"), "dxf", candidate, preserveFragmentMarkup: true)
+                ? FindOrAppend(StyleCollection(Root, "dxfs"), "dxf", candidate)
                 : null;
         }
 
@@ -457,8 +469,8 @@ namespace OfficeIMO.Excel {
             fills.InsertBefore(candidate, TerminalExtension(fills));
         }
 
-        private OfficeXmlNode CreateDefaultFormat(bool cellFormat) {
-            OfficeXmlNode format = Root.CreateElement(Spreadsheet, "xf");
+        private OfficeXmlNode CreateDefaultFormat(bool cellFormat, bool detached = false) {
+            OfficeXmlNode format = detached ? CreateStyleCandidate("xf") : Root.CreateElement(Spreadsheet, "xf");
             format.SetUInt32Attribute("numFmtId", 0);
             format.SetUInt32Attribute("fontId", 0);
             format.SetUInt32Attribute("fillId", 0);

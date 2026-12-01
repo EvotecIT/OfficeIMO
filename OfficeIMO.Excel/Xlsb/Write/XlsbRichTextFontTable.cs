@@ -15,8 +15,8 @@ internal sealed class XlsbRichTextFontTable {
     private readonly List<OfficeXmlNode> _addedFonts = new();
 
     internal XlsbRichTextFontTable(OfficeXmlNode stylesheet, XlsbCellTextRuns textRuns) {
-        _baseFonts = stylesheet.Child(Spreadsheet, "fonts").Children(Spreadsheet, "font").ToList();
-        _cellFormats = stylesheet.Child(Spreadsheet, "cellXfs").Children(Spreadsheet, "xf").ToList();
+        _baseFonts = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "fonts"), "font").ToList();
+        _cellFormats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "cellXfs"), "xf").ToList();
         TextRuns = textRuns;
         for (int index = 0; index < _baseFonts.Count && index <= ushort.MaxValue; index++) {
             string key = FontKey(_baseFonts[index]);
@@ -84,28 +84,28 @@ internal sealed class XlsbRichTextFontTable {
         OfficeXmlNode font = OfficeXmlNode.None.CreateElement(Spreadsheet, "font");
         foreach (string name in RunFontProperties) CopyProperty(font, properties.Child(Spreadsheet, name));
         OfficeXmlNode size = properties.Child(Spreadsheet, "sz");
-        CopyProperty(font, size.Exists ? size : cellFont.Child(Spreadsheet, "sz"));
+        CopyProperty(font, size.Exists ? size : ExcelStylesheet.StyleCollection(cellFont, "sz"));
         CopyProperty(font, properties.Child(Spreadsheet, "color"));
         // A run without its own typeface inherits the cell's family, character set and scheme as well, unless it sets
         // them itself. The character set may be stored as an untyped element, so it is read by name.
         string? typeface = properties.Child(Spreadsheet, "rFont").Attribute("val");
         bool ownTypeface = typeface != null;
         if (ownTypeface) font.Append(font.CreateElement(Spreadsheet, "name")).SetAttribute("val", typeface);
-        else CopyProperty(font, cellFont.Child(Spreadsheet, "name"));
+        else CopyProperty(font, ExcelStylesheet.StyleCollection(cellFont, "name"));
         if (properties.Child(Spreadsheet, "family").Attribute("val") is string family) {
             font.Append(font.CreateElement(Spreadsheet, "family")).SetInt32Attribute("val", System.Xml.XmlConvert.ToInt32(family));
         } else if (!ownTypeface) {
-            CopyProperty(font, cellFont.Child(Spreadsheet, "family"));
+            CopyProperty(font, ExcelStylesheet.StyleCollection(cellFont, "family"));
         }
 
         uint? charset = properties.Child(Spreadsheet, "charset").UInt32Attribute("val");
         if (charset.HasValue && charset.Value <= byte.MaxValue) {
             font.Append(font.CreateElement(Spreadsheet, "charset")).SetUInt32Attribute("val", charset.Value);
         } else if (!ownTypeface) {
-            CopyProperty(font, cellFont.Child(Spreadsheet, "charset"));
+            CopyProperty(font, ExcelStylesheet.StyleCollection(cellFont, "charset"));
         }
         OfficeXmlNode scheme = properties.Child(Spreadsheet, "scheme");
-        if (scheme.Exists || !ownTypeface) CopyProperty(font, scheme.Exists ? scheme : cellFont.Child(Spreadsheet, "scheme"));
+        if (scheme.Exists || !ownTypeface) CopyProperty(font, scheme.Exists ? scheme : ExcelStylesheet.StyleCollection(cellFont, "scheme"));
         return font;
     }
 
