@@ -623,7 +623,7 @@ namespace OfficeIMO.Excel {
 
         private void RewriteFormulaRoots(Func<string, string> rewrite) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
-            if (RewriteFormulaLeaves(ReadSchemaFormulaLeaves(workbook.Root), rewrite)) workbook.SaveRoot();
+            if (RewriteFormulaLeaves(ReadSchemaFormulaLeaves(workbook.Root, allCompatibilityBranches: true), rewrite)) workbook.SaveRoot();
             var rewrittenChartParts = new HashSet<ExcelPartRef>();
             foreach (ExcelPartRef worksheetPart in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
                 ExcelSheet owner = GetWorksheetForPart(worksheetPart);
@@ -634,7 +634,7 @@ namespace OfficeIMO.Excel {
                     if (text != updated) formula.Text = updated;
                 }
                 OfficeXmlNode worksheet = owner.WorksheetMetadataRoot;
-                var formulas = ReadSchemaFormulaLeaves(worksheet).Concat(ExcelSheet.ReadWorksheetExtensionFormulas(worksheet));
+                var formulas = ReadSchemaFormulaLeaves(worksheet, allCompatibilityBranches: true).Concat(ExcelSheet.ReadWorksheetExtensionFormulas(worksheet));
                 if (RewriteFormulaLeaves(formulas, rewrite)) owner.SaveWorksheetMetadata();
                 foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
                     if (RewriteTableFormulaMarkup(tablePart.Root, rewrite)) tablePart.SaveRoot();
@@ -657,7 +657,7 @@ namespace OfficeIMO.Excel {
             Func<string, string> rewrite) {
             foreach (ExcelPartRef chart in drawing.PartsOfKind(ExcelPartKind.Chart)
                 .Concat(drawing.PartsOfKind(ExcelPartKind.ExtendedChart))) {
-                if (rewrittenParts.Add(chart) && RewriteFormulaLeaves(ReadSchemaFormulaLeaves(chart.Root), rewrite)) chart.SaveRoot();
+                if (rewrittenParts.Add(chart) && RewriteFormulaLeaves(ReadSchemaFormulaLeaves(chart.Root, allCompatibilityBranches: true), rewrite)) chart.SaveRoot();
             }
         }
 
@@ -673,7 +673,7 @@ namespace OfficeIMO.Excel {
             return changed;
         }
 
-        internal static IEnumerable<OfficeXmlNode> ReadSchemaFormulaLeaves(OfficeXmlNode root) {
+        internal static IEnumerable<OfficeXmlNode> ReadSchemaFormulaLeaves(OfficeXmlNode root, bool allCompatibilityBranches = false) {
             string rootNamespace = root.NamespaceUri;
             var pending = new Stack<OfficeXmlNode>();
             OfficeXmlNode node = root.FirstChild;
@@ -681,7 +681,17 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode next = node.NextSibling;
                 OfficeXmlNode child = default;
                 if (node.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
-                    child = ExcelSheet.GetWorksheetCompatibilityBranch(node).FirstChild;
+                    if (allCompatibilityBranches) {
+                        if (next.Exists) pending.Push(next);
+                        for (OfficeXmlNode branch = node.LastChild; branch.Exists; branch = branch.PreviousSibling) {
+                            if ((branch.Is(OfficeXmlNamespaces.MarkupCompatibility, "Choice")
+                                    || branch.Is(OfficeXmlNamespaces.MarkupCompatibility, "Fallback"))
+                                && branch.FirstChild.Exists) pending.Push(branch.FirstChild);
+                        }
+                        next = pending.Count == 0 ? default : pending.Pop();
+                    } else {
+                        child = ExcelSheet.GetWorksheetCompatibilityBranch(node).FirstChild;
+                    }
                 } else if (root.NamespaceId == ExcelChartXml.C && node.Is(ExcelChartXml.C, "extLst")) {
                     foreach (OfficeXmlNode formula in ReadChartDataLabelFormulas(node)) yield return formula;
                 } else if (node.NamespaceUri == rootNamespace && node.LocalName != "extLst") {
