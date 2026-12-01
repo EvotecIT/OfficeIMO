@@ -145,13 +145,26 @@ public sealed class SevenZipArchiveTests {
         Assert.Contains("bind pair", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Theory]
-    [InlineData("encrypted-header.7z")]
-    [InlineData("encrypted-member.7z")]
-    public void RefusesEncryptionDuringInventory(string fixture) {
-        using var stream = new MemoryStream(ReadFixture(fixture), writable: false);
-        var error = Assert.Throws<NotSupportedException>(() => ArchiveReader.ListSevenZip(stream));
-        Assert.Contains("Encrypted 7z", error.Message, StringComparison.Ordinal);
+    [Fact]
+    public void EncryptedFileTableRequiresAKeyWhileClearFileTableCanBeListed() {
+        using var clear = new MemoryStream(ReadFixture("encrypted-member.7z"), writable: false);
+        Assert.Equal("notes/café.txt", Assert.Single(ArchiveReader.ListSevenZip(clear)).RelativePath);
+        using var encrypted = new MemoryStream(ReadFixture("encrypted-header.7z"), writable: false);
+        Assert.False(Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ListSevenZip(encrypted)).PasswordSupplied);
+    }
+
+    [Fact]
+    public void RejectsExcessiveAesKdfPowerBeforeShifting() {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZipAes", "hand-zero-power.7z"));
+        RewriteNextHeader(bytes, (data, start) => {
+            // Change the only property of the AES descriptor from zero rounds exponent to 32.
+            byte[] descriptor = { 0x24, 0x06, 0xf1, 0x07, 0x01, 1, 0 };
+            Assert.Equal(descriptor, data.Skip(start + 19).Take(descriptor.Length).ToArray());
+            data[start + 25] = 32;
+        });
+        var exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveReader.ReadSevenZip(bytes, new ArchiveReadOptions { SevenZipPassword = "Orbit!Fixture" }));
+        Assert.Equal("MaxSevenZipAesKdfPower", exception.LimitName);
     }
 
     [Theory]

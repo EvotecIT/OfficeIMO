@@ -11,7 +11,10 @@ public sealed partial class ArchiveInspection {
             var diagnostic = member.Kind is not (ArchiveEntryKind.File or ArchiveEntryKind.Directory)
                 ? new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "This 7z member has no regular file payload.")
                 : member.Compression == ArchiveCompression.Unknown
-                    ? new ArchiveInspectionDiagnostic("7Z_COMPRESSION", "The 7z folder uses unsupported compression.") : null;
+                    ? new ArchiveInspectionDiagnostic("7Z_COMPRESSION", "The 7z folder uses unsupported compression.")
+                    : folder?.IsEncrypted == true && !archive.HasPassword
+                        ? new ArchiveInspectionDiagnostic(SevenZipAes.PasswordRequired, "The 7z member is encrypted. Supply SevenZipPassword to read it.")
+                        : null;
             entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, member.Compression, null, member.FolderOrdinal, folder?.PackedSize, folder?.Size,
                 null, null, diagnostic, lastWriteTime: member.LastWriteTime, kind: member.Kind, unixMode: member.UnixMode));
@@ -34,10 +37,16 @@ public sealed partial class ArchiveInspection {
                 .GroupBy(item => item.Entry.FolderOrdinal);
             foreach (var group in groups) {
                 token.ThrowIfCancellationRequested();
-                byte[] decoded = group.Key is int folder ? DecodeSevenZipFolder(folder, token) : Array.Empty<byte>();
-                foreach (var item in group) {
-                    token.ThrowIfCancellationRequested();
-                    members[item.Result] = new ArchiveReadMember(item.Entry, SevenZipPayload(item.Entry, decoded));
+                byte[] decoded = group.Key is int folder
+                    ? DecodeSevenZipFolder(folder, token, group.First().Entry.RawName) : Array.Empty<byte>();
+                try {
+                    foreach (var item in group) {
+                        token.ThrowIfCancellationRequested();
+                        members[item.Result] = new ArchiveReadMember(item.Entry, SevenZipPayload(item.Entry, decoded));
+                    }
+                } finally {
+                    if (group.Key is int decodedFolder && _sevenZip.Folder(decodedFolder).IsEncrypted)
+                        Array.Clear(decoded, 0, decoded.Length);
                 }
             }
             token.ThrowIfCancellationRequested();
@@ -52,14 +61,18 @@ public sealed partial class ArchiveInspection {
     private Stream OpenSevenZipMember(int ordinal, CancellationToken token) {
         ArchiveInspectionEntry entry = Entries[ordinal];
         _limits.Operation.Select(entry.Length);
-        byte[] decoded = entry.FolderOrdinal is int folder ? DecodeSevenZipFolder(folder, token) : Array.Empty<byte>();
-        return SevenZipPayload(entry, decoded);
+        if (entry.FolderOrdinal is not int folder) return SevenZipPayload(entry, Array.Empty<byte>());
+        byte[] decoded = DecodeSevenZipFolder(folder, token, entry.RawName);
+        try { return SevenZipPayload(entry, decoded); }
+        finally {
+            if (_sevenZip!.Folder(folder).IsEncrypted) Array.Clear(decoded, 0, decoded.Length);
+        }
     }
 
-    private byte[] DecodeSevenZipFolder(int folder, CancellationToken token) {
+    private byte[] DecodeSevenZipFolder(int folder, CancellationToken token, string subject) {
         long before = _sevenZip!.Expanded;
         try {
-            return _sevenZip.DecodeFolder(folder, _limits.Expanded - _readBytes, token);
+            return _sevenZip.DecodeFolder(folder, _limits.Expanded - _readBytes, token, subject);
         } finally {
             // The decoder reserves expansion before reading the folder. Charge only attempts that reached that step.
             _readBytes += _sevenZip.Expanded - before;
@@ -75,7 +88,7 @@ public sealed partial class ArchiveInspection {
         long remaining = _limits.Expanded - _readBytes;
         var block = _sevenZip!.Folder(folder);
         ArchiveLimits.Check(block.Size, remaining, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-        _limits.Operation.CheckRead(selectedBytes, block.Size, block.MinimumWork);
+        _limits.Operation.CheckRead(selectedBytes, block.Size, _sevenZip.MinimumReadWork(block));
         _limits.Operation.Select(selectedBytes);
         long before = _sevenZip.Expanded;
         try {
