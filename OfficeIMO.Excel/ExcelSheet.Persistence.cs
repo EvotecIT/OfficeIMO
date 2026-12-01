@@ -13,9 +13,9 @@ namespace OfficeIMO.Excel {
         private WorksheetPersistenceState? _worksheetPersistence;
         private WorksheetGridAttachment? _worksheetGridAttachment;
         private WorksheetGridAttachment GridAttachment => _worksheetGridAttachment ??=
-            WorksheetGridAttachments.GetValue(BoundWorksheetMetadataPart.SdkPart!, static _ => new WorksheetGridAttachment());
+            WorksheetGridAttachments.GetValue(BoundWorksheetMetadataPart.Identity!, static _ => new WorksheetGridAttachment());
         private WorksheetPersistenceState Persistence => _worksheetPersistence ??=
-            WorksheetPersistenceStates.GetValue(DeferredEntry is { } entry ? entry : ExcelPartRef.WorksheetForMetadata(this).SdkPart!,
+            WorksheetPersistenceStates.GetValue(DeferredEntry is { } entry ? entry : ExcelPartRef.WorksheetForMetadata(this).Identity!,
                 static _ => new WorksheetPersistenceState());
         private HashSet<ExcelPartRef> PendingPartSaves => Persistence.PartSaves;
         private Dictionary<ExcelPartRef, XDocument> PendingCommentVmlDocuments => Persistence.CommentVmlDocuments;
@@ -54,9 +54,9 @@ namespace OfficeIMO.Excel {
 
         internal void CommitPendingParts() => CommitPendingPartChanges();
 
-        internal static bool TryGetLoadedGrid(object part, out ExcelWorksheetGrid grid) {
+        internal static bool TryGetLoadedGrid(ExcelPartRef part, out ExcelWorksheetGrid grid) {
             grid = null!;
-            if (!WorksheetGridAttachments.TryGetValue(part, out WorksheetGridAttachment? attachment)
+            if (part.IsNone || !WorksheetGridAttachments.TryGetValue(part.Identity!, out WorksheetGridAttachment? attachment)
                 || attachment.Grid == null) return false;
             grid = attachment.Grid;
             return true;
@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
 
         private void ResetPendingPartsAfterMutationRollback() {
             foreach (ExcelPartRef part in ExcelPartRef.Workbook(_excelDocument).PartsOfKind(ExcelPartKind.Worksheet)) {
-                if (!WorksheetPersistenceStates.TryGetValue(part.SdkPart!, out WorksheetPersistenceState? state)) continue;
+                if (!WorksheetPersistenceStates.TryGetValue(part.Identity!, out WorksheetPersistenceState? state)) continue;
                 state.PartSaves.Clear();
                 state.CommentVmlDocuments.Clear();
                 state.CommentVmlShapes = null;

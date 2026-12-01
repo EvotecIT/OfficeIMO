@@ -1,16 +1,13 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Retains a caller's worksheet handle when saving replaces the underlying package.</summary>
-        internal void RebindAfterPackageReload(SpreadsheetDocument document, Sheet sheet, WorksheetPart part, bool packageWasSaved) {
-            bool worksheetPartChanged = !ReferenceEquals(_worksheetPart, part);
+        internal void RebindAfterPackageReload(OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) {
+            bool worksheetPartChanged = ExcelPartRef.WorksheetForMetadata(this) != part;
             Dictionary<int, ExcelSparklineGroup>? sparklineGroups = Persistence.SparklineGroups;
-            _spreadSheetDocument = document;
-            _sheet = sheet;
-            _id = sheet.SheetId!;
-            _worksheetPart = part;
+            ReplaceWorksheetPackageBinding(sheet, part);
             _spillOwnership = null;
             _worksheetPersistence = null;
             _worksheetGridAttachment = null;

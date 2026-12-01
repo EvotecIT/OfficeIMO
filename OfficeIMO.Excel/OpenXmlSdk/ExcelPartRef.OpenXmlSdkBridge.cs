@@ -48,7 +48,11 @@ namespace OfficeIMO.Excel.OpenXml {
         WorkbookRevisionHeader,
         VbaProject,
         WorkbookStyles,
-        SharedStrings
+        SharedStrings,
+        CellMetadata,
+        RichValues,
+        RichValueStructures,
+        WorkbookPeople
     }
 
     /// <summary>
@@ -76,6 +80,8 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The SDK part, or null.</summary>
         internal object? SdkPart => _part;
+
+        internal object? Identity => _part;
 
         // ---- Parts of the workbook --------------------------------------------------------------------------------
 
@@ -141,6 +147,7 @@ namespace OfficeIMO.Excel.OpenXml {
             QueryTablePart => ExcelPartKind.QueryTable,
             WorksheetCommentsPart => ExcelPartKind.WorksheetComments,
             WorksheetThreadedCommentsPart => ExcelPartKind.ThreadedComments,
+            WorkbookPersonPart => ExcelPartKind.WorkbookPeople,
             VmlDrawingPart => ExcelPartKind.VmlDrawing,
             ExternalWorkbookPart => ExcelPartKind.ExternalWorkbook,
             ConnectionsPart => ExcelPartKind.Connections,
@@ -158,6 +165,9 @@ namespace OfficeIMO.Excel.OpenXml {
             WorkbookRevisionHeaderPart => ExcelPartKind.WorkbookRevisionHeader,
             VbaProjectPart => ExcelPartKind.VbaProject,
             WorkbookStylesPart => ExcelPartKind.WorkbookStyles,
+            CellMetadataPart => ExcelPartKind.CellMetadata,
+            RdRichValuePart => ExcelPartKind.RichValues,
+            RdRichValueStructurePart => ExcelPartKind.RichValueStructures,
             SharedStringTablePart => ExcelPartKind.SharedStrings,
             _ => ExcelPartKind.Other
         };
@@ -228,7 +238,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>Reads the current worksheet, including changes still held in its grid.</summary>
         internal Stream OpenWorksheetSnapshot() {
-            if (_part is not WorksheetPart worksheet || !ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)) {
+            if (_part is not WorksheetPart worksheet || !ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(worksheet), out ExcelWorksheetGrid grid)) {
                 return OpenRead();
             }
             var snapshot = new MemoryStream();
@@ -244,7 +254,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         internal bool TryGetWorksheetGrid(out ExcelWorksheetGrid grid) {
             grid = null!;
-            return _part is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(worksheet, out grid);
+            return _part is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(worksheet), out grid);
         }
 
         /// <summary>The part's bytes.</summary>
@@ -258,7 +268,14 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Replaces the part's bytes.</summary>
         internal void Feed(byte[] data) {
             using var stream = new MemoryStream(data, writable: false);
-            _part!.FeedData(stream);
+            Feed(stream);
+        }
+
+        internal void Feed(Stream stream) => _part!.FeedData(stream);
+
+        internal IEnumerable<ExcelPartRef> ParentParts() {
+            if (_part == null) yield break;
+            foreach (OpenXmlPart parent in _part.GetParentParts()) yield return new ExcelPartRef(parent);
         }
 
         /// <summary>Writes the current XML root into an existing XML writer.</summary>
@@ -346,6 +363,11 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelPartRef AddNewPart(ExcelPartKind kind, string? id = null) {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
+                ExcelPartKind.CellMetadata => id == null ? _part.AddNewPart<CellMetadataPart>() : _part.AddNewPart<CellMetadataPart>(id),
+                ExcelPartKind.RichValues => id == null ? _part.AddNewPart<RdRichValuePart>() : _part.AddNewPart<RdRichValuePart>(id),
+                ExcelPartKind.RichValueStructures => id == null ? _part.AddNewPart<RdRichValueStructurePart>() : _part.AddNewPart<RdRichValueStructurePart>(id),
+                ExcelPartKind.ThreadedComments => id == null ? _part.AddNewPart<WorksheetThreadedCommentsPart>() : _part.AddNewPart<WorksheetThreadedCommentsPart>(id),
+                ExcelPartKind.WorkbookPeople => id == null ? _part.AddNewPart<WorkbookPersonPart>() : _part.AddNewPart<WorkbookPersonPart>(id),
                 ExcelPartKind.WorksheetComments => id == null ? _part.AddNewPart<WorksheetCommentsPart>() : _part.AddNewPart<WorksheetCommentsPart>(id),
                 ExcelPartKind.VmlDrawing => id == null ? _part.AddNewPart<VmlDrawingPart>() : _part.AddNewPart<VmlDrawingPart>(id),
                 ExcelPartKind.Connections => id == null ? _part.AddNewPart<ConnectionsPart>() : _part.AddNewPart<ConnectionsPart>(id),
@@ -557,7 +579,7 @@ namespace OfficeIMO.Excel.OpenXml {
             double digitWidth = GetMaximumDigitWidth(worksheet);
             if (worksheet._part is not WorksheetPart part) return Utilities.ExcelWorksheetGeometryIndex.Create(default, digitWidth);
             ExcelWorksheetGrid? grid = worksheet._worksheet?.GetOrCreateSheetData();
-            if (grid != null || ExcelSheet.TryGetLoadedGrid(part, out grid)) {
+            if (grid != null || ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(part), out grid)) {
                 return Utilities.ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth);
             }
             using Stream source = part.GetStream(FileMode.Open, FileAccess.Read);

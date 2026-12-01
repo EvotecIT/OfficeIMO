@@ -1005,7 +1005,7 @@ namespace OfficeIMO.Excel {
 
         private static List<object> LoadWorksheetElementsWithinBudget(
             ExcelSheet sheet, WorksheetPart worksheetPart, MutationPlanScanBudget budget) {
-            if (!ExcelSheet.TryGetLoadedGrid(worksheetPart, out _)) {
+            if (!ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(worksheetPart), out _)) {
                 using (Stream stream = worksheetPart.GetStream(FileMode.Open, FileAccess.Read))
                 using (XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
                     DtdProcessing = DtdProcessing.Prohibit,

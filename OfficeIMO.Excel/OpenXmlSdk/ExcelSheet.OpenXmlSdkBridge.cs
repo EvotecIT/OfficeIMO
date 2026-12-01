@@ -50,6 +50,15 @@ namespace OfficeIMO.Excel {
                 writer => ExcelPartRef.WriteMarkup(worksheet, writer));
         }
 
+        private void ReplaceWorksheetPackageBinding(OfficeXmlNode sheet, ExcelPartRef part) {
+            var worksheetPart = (WorksheetPart)part.SdkPart!;
+            var sheetElement = (Sheet)sheet.SdkElement!;
+            _spreadSheetDocument = (SpreadsheetDocument)worksheetPart.OpenXmlPackage;
+            _sheet = sheetElement;
+            _id = sheetElement.SheetId!;
+            _worksheetPart = worksheetPart;
+        }
+
         /// <summary>Attaches the SDK's sheet element and part to a sheet the load read without the SDK.</summary>
         internal void BindToSdk(SpreadsheetDocument document, Sheet sheet, WorksheetPart part) {
             _spreadSheetDocumentValue = document;

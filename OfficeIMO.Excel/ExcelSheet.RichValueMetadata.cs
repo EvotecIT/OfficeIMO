@@ -1,6 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DynamicArray = DocumentFormat.OpenXml.Office2019.Excel.DynamicArray;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -8,91 +7,110 @@ namespace OfficeIMO.Excel {
         private const string RichValueMetadataExtensionUri = "{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}";
         private const string DynamicArrayMetadataName = "XLDAPR";
         private const string DynamicArrayMetadataExtensionUri = "{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}";
+        private const string DynamicArrayMetadataNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray";
+        private static readonly string[] CommonMetadataFlags = {
+            "copy", "pasteAll", "pasteValues", "merge", "splitFirst", "rowColShift", "clearFormats",
+            "clearComments", "assign", "coerce"
+        };
 
         private uint EnsureDynamicArrayMetadata() {
-            var workbook = _excelDocument.WorkbookPartRoot;
-            var part = workbook.CellMetadataPart ?? workbook.AddNewPart<DocumentFormat.OpenXml.Packaging.CellMetadataPart>();
-            Metadata metadata = part.Metadata ??= new Metadata();
-            MetadataTypes types = metadata.MetadataTypes ??= new MetadataTypes();
-            MetadataType[] existingTypes = types.Elements<MetadataType>().ToArray();
-            int typeIndex = Array.FindIndex(existingTypes, type => type.Name?.Value == DynamicArrayMetadataName);
-            if (typeIndex < 0) {
-                typeIndex = existingTypes.Length;
-                types.Append(new MetadataType {
-                    Name = DynamicArrayMetadataName,
-                    MinSupportedVersion = 120000U,
-                    Copy = true, PasteAll = true, PasteValues = true, Merge = true,
-                    SplitFirst = true, RowColumnShift = true, ClearFormats = true,
-                    ClearComments = true, Assign = true, Coerce = true, CellMeta = true
-                });
-                types.Count = (uint)typeIndex + 1;
-            }
-            FutureMetadata future = EnsureFutureMetadata(metadata, DynamicArrayMetadataName);
-            FutureMetadataBlock[] futureBlocks = future.Elements<FutureMetadataBlock>().ToArray();
-            int futureIndex = Array.FindIndex(futureBlocks, block => block.Descendants<DynamicArray.DynamicArrayProperties>()
-                .Any(properties => properties.FDynamic?.Value == true && properties.FCollapsed?.Value != true));
+            ExcelPartRef part = _excelDocument.GetOrCreateCellMetadataPart();
+            OfficeXmlNode metadata = part.Root;
+            uint type = EnsureMetadataType(metadata, DynamicArrayMetadataName, forCell: true);
+            OfficeXmlNode future = EnsureFutureMetadata(metadata, DynamicArrayMetadataName);
+            List<OfficeXmlNode> futureBlocks = future.Children(WorksheetMarkup, "bk").ToList();
+            int futureIndex = futureBlocks.FindIndex(HasDynamicArrayProperties);
             if (futureIndex < 0) {
-                futureIndex = futureBlocks.Length;
-                var extension = new Extension { Uri = DynamicArrayMetadataExtensionUri };
-                extension.Append(new DynamicArray.DynamicArrayProperties { FDynamic = true, FCollapsed = false });
-                future.Append(new FutureMetadataBlock(new ExtensionList(extension)));
-                future.Count = (uint)futureIndex + 1;
+                futureIndex = futureBlocks.Count;
+                OfficeXmlNode extension = AppendMetadataFutureExtension(future, DynamicArrayMetadataExtensionUri);
+                var properties = extension.Append(extension.CreateElement(DynamicArrayMetadataNamespace, "dynamicArrayProperties", "xda"));
+                properties.SetBooleanAttribute("fDynamic", true);
+                properties.SetBooleanAttribute("fCollapsed", false);
+                future.SetUInt32Attribute("count", (uint)futureIndex + 1);
             }
-            CellMetadata cells = metadata.GetFirstChild<CellMetadata>() ?? metadata.AppendChild(new CellMetadata());
-            MetadataBlock[] blocks = cells.Elements<MetadataBlock>().ToArray();
-            int blockIndex = Array.FindIndex(blocks, block => block.Elements<MetadataRecord>().Count() == 1
-                && block.Elements<MetadataRecord>().Any(record => record.TypeIndex?.Value == (uint)typeIndex + 1
-                    && record.Val?.Value == (uint)futureIndex));
+
+            OfficeXmlNode cells = GetOrCreateMetadataChild(metadata, "cellMetadata");
+            List<OfficeXmlNode> blocks = cells.Children(WorksheetMarkup, "bk").ToList();
+            int blockIndex = blocks.FindIndex(block => {
+                OfficeXmlNode record = block.Child(WorksheetMarkup, "rc");
+                return block.Children(WorksheetMarkup, "rc").Count == 1
+                    && record.UInt32Attribute("t") == type && record.UInt32Attribute("v") == (uint)futureIndex;
+            });
             if (blockIndex < 0) {
-                blockIndex = blocks.Length;
-                cells.Append(new MetadataBlock(new MetadataRecord {
-                    TypeIndex = (uint)typeIndex + 1, Val = (uint)futureIndex
-                }));
-                cells.Count = (uint)blockIndex + 1;
+                blockIndex = blocks.Count;
+                OfficeXmlNode block = cells.Append(cells.CreateElement(WorksheetMarkup, "bk"));
+                OfficeXmlNode record = block.Append(block.CreateElement(WorksheetMarkup, "rc"));
+                record.SetUInt32Attribute("t", type);
+                record.SetUInt32Attribute("v", (uint)futureIndex);
+                cells.SetUInt32Attribute("count", (uint)blockIndex + 1);
             }
-            part.Metadata.Save();
+            part.SaveRoot();
             return (uint)blockIndex + 1;
         }
 
-        private static uint EnsureRichValueMetadataType(Metadata metadata) {
-            MetadataTypes types = metadata.MetadataTypes ??= new MetadataTypes();
-            List<MetadataType> existing = types.Elements<MetadataType>().ToList();
-            int index = existing.FindIndex(type => string.Equals(type.Name?.Value, RichValueMetadataName, StringComparison.OrdinalIgnoreCase));
-            if (index < 0) {
-                types.Append(new MetadataType {
-                    Name = RichValueMetadataName,
-                    MinSupportedVersion = 120000U,
-                    Copy = true,
-                    PasteAll = true,
-                    PasteValues = true,
-                    Merge = true,
-                    SplitFirst = true,
-                    RowColumnShift = true,
-                    ClearFormats = true,
-                    ClearComments = true,
-                    Assign = true,
-                    Coerce = true
-                });
-                index = existing.Count;
+        private static bool HasDynamicArrayProperties(OfficeXmlNode block) {
+            foreach (OfficeXmlNode list in block.Children(WorksheetMarkup, "extLst")) {
+                foreach (OfficeXmlNode extension in list.Children(WorksheetMarkup, "ext")) {
+                    OfficeXmlNode properties = extension.Child(DynamicArrayMetadataNamespace, "dynamicArrayProperties");
+                    if (properties.BooleanAttribute("fDynamic") == true && properties.BooleanAttribute("fCollapsed") != true) return true;
+                }
             }
-            types.Count = (uint)types.Elements<MetadataType>().Count();
-            return (uint)index + 1U;
+            return false;
         }
 
-        private static FutureMetadata EnsureRichValueFutureMetadata(Metadata metadata) {
-            return EnsureFutureMetadata(metadata, RichValueMetadataName);
+        private static OfficeXmlNode AppendMetadataFutureExtension(OfficeXmlNode future, string uri) {
+            OfficeXmlNode block = future.Append(future.CreateElement(WorksheetMarkup, "bk"));
+            OfficeXmlNode extensions = block.Append(block.CreateElement(WorksheetMarkup, "extLst"));
+            OfficeXmlNode extension = extensions.Append(extensions.CreateElement(WorksheetMarkup, "ext"));
+            extension.SetAttribute("uri", uri);
+            return extension;
         }
 
-        private static FutureMetadata EnsureFutureMetadata(Metadata metadata, string name) {
-            FutureMetadata? future = metadata.Elements<FutureMetadata>()
-                .FirstOrDefault(item => string.Equals(item.Name?.Value, name, StringComparison.OrdinalIgnoreCase));
-            if (future != null) return future;
-            future = new FutureMetadata { Name = name, Count = 0U };
-            OpenXmlElement? metadataBlocks = metadata.ChildElements
-                .FirstOrDefault(element => element is CellMetadata || element is ValueMetadata);
-            if (metadataBlocks == null) metadata.Append(future); else metadata.InsertBefore(future, metadataBlocks);
-            return future;
+        private static uint EnsureRichValueMetadataType(OfficeXmlNode metadata) =>
+            EnsureMetadataType(metadata, RichValueMetadataName, forCell: false);
+
+        private static uint EnsureMetadataType(OfficeXmlNode metadata, string name, bool forCell) {
+            OfficeXmlNode types = metadata.Child(WorksheetMarkup, "metadataTypes");
+            if (types.IsNone) types = metadata.InsertBefore(metadata.CreateElement(WorksheetMarkup, "metadataTypes"), metadata.FirstChild);
+            List<OfficeXmlNode> existing = types.Children(WorksheetMarkup, "metadataType").ToList();
+            int index = existing.FindIndex(type => string.Equals(type.Attribute("name"), name,
+                forCell ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
+            if (index >= 0) {
+                if (!forCell) types.SetUInt32Attribute("count", (uint)existing.Count);
+                return (uint)index + 1;
+            }
+
+            OfficeXmlNode added = types.Append(types.CreateElement(WorksheetMarkup, "metadataType"));
+            added.SetAttribute("name", name);
+            added.SetUInt32Attribute("minSupportedVersion", 120000U);
+            foreach (string flag in CommonMetadataFlags) added.SetBooleanAttribute(flag, true);
+            if (forCell) added.SetBooleanAttribute("cellMeta", true);
+            uint count = (uint)existing.Count + 1;
+            types.SetUInt32Attribute("count", count);
+            return count;
         }
 
+        private static OfficeXmlNode EnsureFutureMetadata(OfficeXmlNode metadata, string name) {
+            foreach (OfficeXmlNode future in metadata.Children(WorksheetMarkup, "futureMetadata")) {
+                if (string.Equals(future.Attribute("name"), name, StringComparison.OrdinalIgnoreCase)) return future;
+            }
+
+            OfficeXmlNode before = default;
+            foreach (OfficeXmlNode child in metadata.Children()) {
+                if (child.Is(WorksheetMarkup, "cellMetadata") || child.Is(WorksheetMarkup, "valueMetadata")) {
+                    before = child;
+                    break;
+                }
+            }
+            OfficeXmlNode added = metadata.InsertBefore(metadata.CreateElement(WorksheetMarkup, "futureMetadata"), before);
+            added.SetAttribute("name", name);
+            added.SetUInt32Attribute("count", 0U);
+            return added;
+        }
+
+        private static OfficeXmlNode GetOrCreateMetadataChild(OfficeXmlNode metadata, string name) {
+            OfficeXmlNode child = metadata.Child(WorksheetMarkup, name);
+            return child.Exists ? child : metadata.Append(metadata.CreateElement(WorksheetMarkup, name));
+        }
     }
 }

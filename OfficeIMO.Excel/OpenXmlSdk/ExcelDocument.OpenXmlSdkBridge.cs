@@ -213,9 +213,9 @@ namespace OfficeIMO.Excel {
         }
 
         private void BindWorksheetAfterPackageReload(ExcelSheet wrapper, OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) =>
-            wrapper.RebindAfterPackageReload(_spreadSheetDocument!, (Sheet)sheet.SdkElement!, (WorksheetPart)part.SdkPart!, packageWasSaved);
+            wrapper.RebindAfterPackageReload(sheet, part, packageWasSaved);
 
-        private ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
+        internal ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
             GetWorksheetForPart((WorksheetPart)part.SdkPart!);
 
         private PivotTablePart? FindPivotTablePart(ExcelPivotTableInfo pivot) {
@@ -336,6 +336,7 @@ namespace OfficeIMO.Excel {
 
         internal static void WritePackagePartRoot(OpenXml.ExcelPartRef part, Stream destination) =>
             ((OpenXmlPart)part.SdkPart!).RootElement!.Save(destination);
+
 
         // The settings a deferred load opens the SDK package with; set while the SDK has not been opened.
         private OpenSettings? _deferredOpenSettings;

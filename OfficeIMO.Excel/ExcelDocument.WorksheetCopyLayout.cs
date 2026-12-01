@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -175,7 +176,7 @@ namespace OfficeIMO.Excel {
                         layout.Add(child.CloneNode(true));
                     }
                 }
-                if (ExcelSheet.TryGetLoadedGrid(part, out ExcelWorksheetGrid grid)) {
+                if (ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(part), out ExcelWorksheetGrid grid)) {
                     int previousRowIndex = 0;
                     foreach (ExcelGridRow row in grid.Rows) {
                         int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref previousRowIndex);

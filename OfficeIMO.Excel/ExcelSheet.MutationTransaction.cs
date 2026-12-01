@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using System.Xml;
@@ -622,7 +623,7 @@ namespace OfficeIMO.Excel {
                 if (!DynamicSpillOwnership.ByPart.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
                 ownership.WriteIndexInitialized = false;
                 var moved = new Dictionary<long, DynamicSpillCacheSnapshot>();
-                if (!TryGetLoadedGrid(part, out ExcelWorksheetGrid grid)) continue;
+                if (!TryGetLoadedGrid(ExcelPartRef.FromSdk(part), out ExcelWorksheetGrid grid)) continue;
                 foreach (DynamicSpillCacheSnapshot snapshot in ownership.Cells.Values) {
                     ExcelFormulaCell cell = snapshot.SourceCell;
                     if (cell.Record is not GridFormulaCellRecord record

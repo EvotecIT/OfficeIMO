@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -93,7 +94,7 @@ namespace OfficeIMO.Excel {
             WorksheetPart part = _worksheetPart;
             lock (part) {
                 if (_sheetDataCache != null) return;
-                if (TryGetLoadedGrid(part, out ExcelWorksheetGrid loaded)) {
+                if (TryGetLoadedGrid(ExcelPartRef.FromSdk(part), out ExcelWorksheetGrid loaded)) {
                     _sheetDataCache = GridAttachment.Grid = loaded;
                     return;
                 }

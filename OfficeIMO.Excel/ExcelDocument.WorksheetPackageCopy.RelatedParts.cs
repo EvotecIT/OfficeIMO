@@ -517,7 +517,7 @@ namespace OfficeIMO.Excel {
             }
 
             private static void CopyPartData(OpenXmlPart sourcePart, OpenXmlPart targetPart) {
-                if (sourcePart is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)) {
+                if (sourcePart is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(worksheet), out ExcelWorksheetGrid grid)) {
                     using Stream output = targetPart.GetStream(FileMode.Create, FileAccess.Write);
                     ExcelSheet.WriteWorksheet(grid, output);
                     return;

@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -98,53 +97,20 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) =>
                     AddOwnedThreadedComments(package, worksheet, prepared, results, nameof(options)))) return;
-                WorkbookPart workbook = _spreadSheetDocument.WorkbookPart ?? throw new InvalidOperationException("Workbook part is missing.");
-                var identities = new Dictionary<string, (WorksheetPart Worksheet, string? Address, bool IsReply)>(StringComparer.OrdinalIgnoreCase);
-                foreach (WorksheetPart worksheet in workbook.WorksheetParts) {
-                    foreach (WorksheetThreadedCommentsPart part in worksheet.WorksheetThreadedCommentsParts) {
-                        if (part.ThreadedComments == null) continue;
-                        foreach (Threaded.ThreadedComment existing in part.ThreadedComments.Elements<Threaded.ThreadedComment>()) {
-                            string? id = existing.Id?.Value;
-                            if (!string.IsNullOrWhiteSpace(id) && !identities.ContainsKey(id!))
-                                identities.Add(id!, (worksheet, existing.Ref?.Value, !string.IsNullOrWhiteSpace(existing.ParentId?.Value)));
-                        }
-                    }
-                }
-                // Validate the complete ID/parent plan before creating parts, people or comments.
-                foreach (var item in prepared) {
-                    if (identities.ContainsKey(item.Id)) throw new InvalidOperationException($"A threaded comment with id '{item.Id}' already exists in the workbook.");
-                    if (item.ParentId != null) {
-                        if (!identities.TryGetValue(item.ParentId, out var parent))
-                            throw new ArgumentException($"Parent threaded comment '{item.ParentId}' does not exist.", nameof(options));
-                        if (!ReferenceEquals(parent.Worksheet, _worksheetPart)
-                            || !string.Equals(parent.Address, item.Address, StringComparison.OrdinalIgnoreCase))
-                            throw new ArgumentException("A threaded reply must use the same worksheet and cell as its parent comment.", nameof(options));
-                        if (parent.IsReply) throw new ArgumentException("A threaded reply must reference the root comment rather than another reply.", nameof(options));
-                    }
-                    identities.Add(item.Id, (_worksheetPart, item.Address, item.ParentId != null));
-                }
-                var people = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (WorkbookPersonPart part in workbook.WorkbookPersonParts) {
-                    if (part.PersonList == null) continue;
-                    foreach (Threaded.Person person in part.PersonList.Elements<Threaded.Person>()) {
-                        string? name = person.DisplayName?.Value, id = person.Id?.Value;
-                        if (name != null && !string.IsNullOrWhiteSpace(id) && !people.ContainsKey(name)) people.Add(name, id!);
-                    }
-                }
-                WorksheetThreadedCommentsPart commentsPart = GetOrCreateThreadedCommentsPart();
-                commentsPart.ThreadedComments ??= new Threaded.ThreadedComments();
-                foreach (var item in prepared) {
-                    string personId = EnsureWorkbookPerson(item.Author, people);
-                    var comment = new Threaded.ThreadedComment { Ref = item.Address, PersonId = personId, Id = item.Id, DT = item.Date };
-                    if (item.ParentId != null) comment.ParentId = item.ParentId;
-                    if (item.Done) comment.Done = true;
-                    comment.Append(new Threaded.ThreadedCommentText(item.Text));
-                    commentsPart.ThreadedComments.InsertBefore(comment,
-                        commentsPart.ThreadedComments.ChildElements.FirstOrDefault(element => element.LocalName == "extLst"));
-                    results.Add(new ExcelThreadedCommentResult(Name, item.Address, item.Id, personId, item.Author, item.ParentId != null, item.Done));
-                }
-                commentsPart.ThreadedComments.Save();
-                foreach (WorkbookPersonPart part in workbook.WorkbookPersonParts) part.PersonList?.Save();
+                var worksheet = ExcelPartRef.WorksheetForMetadata(this);
+                var workbook = ExcelPartRef.Workbook(_excelDocument);
+                var roots = ExcelPartRef.WorksheetParts(_excelDocument).SelectMany(part =>
+                    ThreadedPartRoots(part, ThreadedRelationship).Select(root => (part.Name, root)));
+                var people = ThreadedPartRoots(workbook, PersonRelationship)
+                    .SelectMany(root => ThreadedChildren(root, "person"));
+                ExcelPartRef commentsPart = ExcelPartRef.None;
+                ExcelPartRef peoplePart = ExcelPartRef.None;
+                AddThreadedCommentsToRoots(Name, worksheet.Name, roots, people,
+                    () => (commentsPart = GetOrCreateBoundThreadedCommentsPart(worksheet)).Root,
+                    () => (peoplePart = GetOrCreateBoundPersonPart(workbook)).Root,
+                    prepared, results, nameof(options));
+                commentsPart.SaveRoot();
+                peoplePart.SaveRoot();
                 _excelDocument.MarkPackageDirty();
             });
             return results.AsReadOnly();
@@ -161,40 +127,6 @@ namespace OfficeIMO.Excel {
                 ParentId = parentId,
                 Done = done
             });
-        }
-
-        private WorksheetThreadedCommentsPart GetOrCreateThreadedCommentsPart() {
-            return _worksheetPart.WorksheetThreadedCommentsParts.FirstOrDefault()
-                ?? _worksheetPart.AddNewPart<WorksheetThreadedCommentsPart>();
-        }
-
-        private string EnsureWorkbookPerson(string author, IDictionary<string, string>? indexedPeople = null) {
-            if (indexedPeople != null && indexedPeople.TryGetValue(author, out string? known)) return known;
-            WorkbookPart workbookPart = _spreadSheetDocument.WorkbookPart ?? throw new InvalidOperationException("Workbook part is missing.");
-            if (indexedPeople == null) foreach (WorkbookPersonPart part in workbookPart.WorkbookPersonParts) {
-                if (part.PersonList == null) {
-                    continue;
-                }
-
-                foreach (Threaded.Person person in part.PersonList.Elements<Threaded.Person>()) {
-                    if (string.Equals(person.DisplayName?.Value, author, StringComparison.OrdinalIgnoreCase)
-                        && !string.IsNullOrWhiteSpace(person.Id?.Value)) {
-                        return person.Id!.Value!;
-                    }
-                }
-            }
-
-            WorkbookPersonPart personPart = workbookPart.WorkbookPersonParts.FirstOrDefault()
-                ?? workbookPart.AddNewPart<WorkbookPersonPart>();
-            personPart.PersonList ??= new Threaded.PersonList();
-            string personId = BracedGuid();
-            personPart.PersonList.InsertBefore(new Threaded.Person {
-                Id = personId,
-                DisplayName = author
-            }, personPart.PersonList.ChildElements.FirstOrDefault(element => element.LocalName == "extLst"));
-            if (indexedPeople == null) personPart.PersonList.Save();
-            else indexedPeople.Add(author, personId);
-            return personId;
         }
 
         private static string NormalizeThreadedCommentAddress(string address, string parameterName) {
@@ -237,30 +169,5 @@ namespace OfficeIMO.Excel {
             return "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}";
         }
 
-        private bool TryFindWorkbookThreadedComment(
-            string id,
-            out WorksheetPart? worksheetPart,
-            out WorksheetThreadedCommentsPart? commentsPart,
-            out Threaded.ThreadedComment? comment) {
-            WorkbookPart workbookPart = _spreadSheetDocument.WorkbookPart ?? throw new InvalidOperationException("Workbook part is missing.");
-            foreach (WorksheetPart candidateWorksheet in workbookPart.WorksheetParts) {
-                foreach (WorksheetThreadedCommentsPart candidatePart in candidateWorksheet.WorksheetThreadedCommentsParts) {
-                    Threaded.ThreadedComment? candidate = candidatePart.ThreadedComments?
-                        .Elements<Threaded.ThreadedComment>()
-                        .FirstOrDefault(item => string.Equals(item.Id?.Value, id, StringComparison.OrdinalIgnoreCase));
-                    if (candidate != null) {
-                        worksheetPart = candidateWorksheet;
-                        commentsPart = candidatePart;
-                        comment = candidate;
-                        return true;
-                    }
-                }
-            }
-
-            worksheetPart = null;
-            commentsPart = null;
-            comment = null;
-            return false;
-        }
     }
 }

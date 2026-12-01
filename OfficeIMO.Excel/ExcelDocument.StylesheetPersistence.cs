@@ -57,8 +57,8 @@ namespace OfficeIMO.Excel {
         internal T EditCellStyles<T>(Func<ExcelStylesheet, T> edit) =>
             Locking.ExecuteWrite(EnsureLock(), () => EditCellStyles(WorkbookPartRoot, edit, ExcelSheet.OwnsStyleBatch(this)));
 
-        internal static uint DeclarePivotNumberFormat(WorkbookPart workbook, string code) =>
-            EditCellStyles(workbook, styles => styles.DeclareCustomNumberFormat(code, 164U), deferExposed: false);
+        internal uint DeclarePivotNumberFormat(string code) =>
+            EditCellStyles(WorkbookPartRoot, styles => styles.DeclareCustomNumberFormat(code, 164U), deferExposed: false);
 
         private static T EditCellStyles<T>(WorkbookPart workbook, Func<ExcelStylesheet, T> edit, bool deferExposed) {
             WorkbookStylesState state = StylesState(workbook);
