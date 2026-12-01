@@ -47,7 +47,8 @@ public sealed partial class PowerPointDocument {
             return part;
         }
 
-        internal bool TryPlanSlide(PackageSlideImportSource entry, IReadOnlyDictionary<string, string> slides, List<CopiedSlidePart> copies) {
+        internal bool TryPlanSlide(PackageSlideImportSource entry, IReadOnlyDictionary<string, string> slides,
+            List<CopiedSlidePart> copies, OfficeOpenXmlFileFormatVersion? compatibilityTarget) {
             string part = slides[PartIdentity(entry.Source)];
             var relationships = new List<CopiedPartRelationship> {
                 new(entry.LayoutRelationship, SlideLayoutRelationshipType, entry.Layout!, false)
@@ -86,12 +87,20 @@ public sealed partial class PowerPointDocument {
             relationships.AddRange(dataReferences);
             if (notes is { } note && !TryPlanNotes(part, note, slides, copies, relationships)) return false;
             byte[] markup = ReadImportPart(entry.Source);
-            if (entry.LegacyHidden is { } hidden) {
+            if (compatibilityTarget.HasValue || entry.LegacyHidden.HasValue) {
                 OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
-                var root = new OfficeXmlNode(tree, tree.Root);
                 int version = tree.Version;
-                root.SetBooleanAttribute("show", hidden ? false : null);
-                if (version != tree.Version) markup = tree.WriteElement(tree.Root);
+                if (compatibilityTarget is { } target) PowerPointMarkupCompatibility.Process(tree, target);
+                if (entry.LegacyHidden is { } hidden) {
+                    new OfficeXmlNode(tree, tree.Root).SetBooleanAttribute("show", hidden ? false : null);
+                }
+                if (version != tree.Version) {
+                    using var output = new MemoryStream();
+                    var writer = new OfficeXmlUtf8Writer { Target = output };
+                    tree.WriteTo(writer);
+                    writer.Flush();
+                    markup = output.ToArray();
+                }
             }
             if (omittedSlideLinks != null) markup = RemoveExportedSlideLinks(markup, _source.Namespaces, omittedSlideLinks);
             copies.Add(new CopiedSlidePart(part, SlideContentType, markup, relationships));
@@ -200,7 +209,9 @@ public sealed partial class PowerPointDocument {
             List<CopiedSlidePart> copies, int depth, out CopiedPartRelationship copy, bool opaqueParent = false) {
             copy = default;
             string identity = PartIdentity(original);
-            bool opaque = opaqueParent || IsVendorPartRelationship(edge.Type, type);
+            bool opaque = opaqueParent || IsVendorPartRelationship(edge.Type, type) ||
+                (edge.Type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideUpdateInfo" &&
+                    type == "application/vnd.openxmlformats-officedocument.presentationml.slideUpdateInfo+xml");
             if (depth >= MaxPartCloneDepth || !_activeParts.Add(identity)) {
                 if (opaque) throw new InvalidDataException("The vendor part graph is too deep or contains a cycle.");
                 return false;

@@ -190,9 +190,9 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
                 level.LocalName.StartsWith("lvl", StringComparison.Ordinal) &&
                 level.LocalName.EndsWith("pPr", StringComparison.Ordinal) && HasProperties(level))));
 
-    private static int CountUnmappedPowerPointTransitionTiming(IReadOnlyList<PowerPointPartRef> slides) =>
+    private static int CountUnmappedPowerPointTransitionTiming(IReadOnlyList<PowerPointSlide> slides) =>
         slides.Count(slide => {
-            OfficeXmlNode transition = slide.Root.Child(Presentation, "transition");
+            OfficeXmlNode transition = slide.GetTransitionNode();
             return transition.Child(Presentation, "sndAc").Exists || transition.Attributes().Any(attribute =>
                 attribute.LocalName is "advTm" or "advClick" or "spd" or "dur");
         });

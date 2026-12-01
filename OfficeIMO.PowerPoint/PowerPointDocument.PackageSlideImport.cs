@@ -92,7 +92,7 @@ public sealed partial class PowerPointDocument {
             resolved.Add(entry with { Layout = matching.Target });
         }
         foreach (PackageSlideImportSource entry in resolved) {
-            if (!allocator.TryPlanSlide(entry, partNames, copies)) return null;
+            if (!allocator.TryPlanSlide(entry, partNames, copies, source.SlideTransitionCompatibilityTarget)) return null;
         }
 
         allocator.RetargetOpaqueHyperlinks(partNames);

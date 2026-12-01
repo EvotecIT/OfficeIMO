@@ -45,7 +45,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         int unsupportedTableAppearance = CountUnmappedPowerPointTableAppearance(slideParts);
         int unsupportedTextGeometry = CountUnmappedPowerPointTextGeometry(slideParts);
         int unsupportedParagraphLayout = CountUnmappedPowerPointParagraphLayout(slideParts);
-        int unsupportedTransitionTiming = CountUnmappedPowerPointTransitionTiming(slideParts);
+        int unsupportedTransitionTiming = CountUnmappedPowerPointTransitionTiming(source.Slides);
         var targetSlideNames = new string[source.Slides.Count];
         for (int slideIndex = 0; slideIndex < source.Slides.Count; slideIndex++) {
             PowerPointSlide sourceSlide = source.Slides[slideIndex];

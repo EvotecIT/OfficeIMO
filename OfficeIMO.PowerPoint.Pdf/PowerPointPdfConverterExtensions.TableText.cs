@@ -24,7 +24,8 @@ public static partial class PowerPointPdfConverterExtensions {
             foreach (OfficeXmlNode child in style.Children()) {
                 if (child.NamespaceId != DrawingNamespace ||
                     child.LocalName is not ("srgbClr" or "scrgbClr" or "schemeClr" or "sysClr" or "prstClr" or "hslClr")) continue;
-                properties.Append(properties.CreateElement(DrawingNamespace, "solidFill")).Append(child.Clone());
+                // Appending across trees copies the child into the new properties tree.
+                properties.Append(properties.CreateElement(DrawingNamespace, "solidFill")).Append(child);
                 break;
             }
             string? index = style.Child(DrawingNamespace, "fontRef").Attribute("idx");
@@ -32,7 +33,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 properties.Append(properties.CreateElement(DrawingNamespace, "latin"))
                     .SetAttribute("typeface", index == "major" ? "+mj-lt" : "+mn-lt");
             } else if (style.Child(DrawingNamespace, "font").Child(DrawingNamespace, "latin") is { Exists: true } latin) {
-                properties.Append(latin.Clone());
+                properties.Append(latin);
             }
             defaults.Add(properties);
         }

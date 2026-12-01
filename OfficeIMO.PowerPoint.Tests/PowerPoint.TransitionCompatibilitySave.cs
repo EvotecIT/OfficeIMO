@@ -15,6 +15,22 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
     private static readonly XNamespace Producer = "urn:officeimo:producer-transition";
 
     [Theory]
+    [InlineData(OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts)]
+    [InlineData(OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly)]
+    public void ReadOnlySlideExportPreservesTheSelectedTransition(OfficeOpenXmlMarkupCompatibilityMode mode) {
+        byte[] fixture = LoadFixture();
+        using var deck = OpenForTarget(fixture, OfficeOpenXmlFileFormatVersion.Office2007, mode);
+        Assert.Equal(PowerPointSlideTransition.Fade, deck.Slides[TransitionSlideIndex].Transition);
+
+        using var exported = new MemoryStream();
+        deck.ExportSlide(TransitionSlideIndex, exported);
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(exported.ToArray(), writable: false));
+        Assert.Equal(PowerPointSlideTransition.Fade, Assert.Single(reopened.Slides).Transition);
+        Assert.Equal(ReadPart(fixture, TransitionSlidePart), ReadPart(deck.ToBytes(), TransitionSlidePart));
+    }
+
+    [Theory]
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2007, PowerPointSlideTransition.Fade)]
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2010, PowerPointSlideTransition.WarpIn)]
     public void EditingAnotherSlidePreservesBothBranchesOfTheReadTransition(OfficeOpenXmlFileFormatVersion target,

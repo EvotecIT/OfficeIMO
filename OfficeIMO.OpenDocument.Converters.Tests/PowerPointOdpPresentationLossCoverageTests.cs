@@ -12,6 +12,27 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class PowerPointOdpPresentationLossCoverageTests {
     [Fact]
+    public void ReportsTimingLossFromSelectedTransitionFallbacks() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "TransitionsThemes.pptx");
+        using PowerPointDocument source = PowerPointDocument.Load(path, new PowerPointLoadOptions {
+            AccessMode = DocumentAccessMode.ReadOnly,
+            OpenSettings = new OfficeOpenXmlLoadSettings {
+                MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
+                MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2007
+            }
+        });
+
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionMapping timing = Assert.Single(conversion.Report.Mappings, mapping => mapping.Feature == "slide-transition-timing");
+        Assert.Equal(OdfConversionMappingStatus.Unsupported, timing.Status);
+        Assert.Equal(9, timing.Count);
+
+        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
+        Assert.Equal(source.Slides.Count, reopened.Slides.Count);
+        Assert.Equal("fade", reopened.Slides[10].TransitionStyle);
+    }
+
+    [Fact]
     public void PicturePlaceholderIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         byte[] png = Convert.FromBase64String(

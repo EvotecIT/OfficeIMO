@@ -191,7 +191,7 @@ namespace OfficeIMO.PowerPoint {
             transition.SetAttribute(P14Namespace, "dur", ToMillisecondsString(seconds));
         }
 
-        private OfficeXmlNode GetTransitionNode() => GetTransitionNode(PartRef.Root, OwnerDocument.SlideTransitionCompatibilityTarget);
+        internal OfficeXmlNode GetTransitionNode() => GetTransitionNode(PartRef.Root, OwnerDocument.SlideTransitionCompatibilityTarget);
 
         private static OfficeXmlNode GetTransitionNode(OfficeXmlNode root, OfficeOpenXmlFileFormatVersion? target = null) {
             OfficeXmlNode direct = root.Child(TransitionPresentationNamespace, "transition");
