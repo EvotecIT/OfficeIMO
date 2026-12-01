@@ -1,7 +1,9 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Archives.SevenZip;
 
 /// <summary>Parses the 7z container and associates authored files with slices of checked folder output.</summary>
-internal sealed partial class SevenZipArchive {
+internal sealed partial class SevenZipArchive : IDisposable {
     private const int SignatureSize = 32;
     private static readonly byte[] Magic = { (byte)'7', (byte)'z', 0xbc, 0xaf, 0x27, 0x1c };
     private readonly Stream _source;
@@ -18,15 +20,19 @@ internal sealed partial class SevenZipArchive {
         _members = members;
     }
 
-    internal static bool HasSignature(byte[] bytes, int count) {
+    internal static bool HasSignature(byte[] bytes, int count) => HasSignature(bytes, 0, count);
+
+    internal static bool HasSignature(byte[] bytes, int start, int count) {
         if (count < Magic.Length) return false;
         for (int i = 0; i < Magic.Length; i++) {
-            if (bytes[i] != Magic[i]) return false;
+            if (bytes[start + i] != Magic[i]) return false;
         }
         return true;
     }
 
     internal static SevenZipArchive Open(Stream source, ArchiveLimits limits, CancellationToken token, bool validatePaths = true) {
+        if (limits.SevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, limits.SevenZipPrefix, token, out long startOffset) && startOffset != 0)
+            source = new SeekableReadWindowStream(source, startOffset, source.Length - startOffset);
         source.Position = 0;
         var signature = new byte[SignatureSize];
         SevenZipInput.Fill(source, signature, 0, Magic.Length, token);
@@ -49,7 +55,16 @@ internal sealed partial class SevenZipArchive {
             if (offset != 0 || headerCrc != 0) throw SevenZipInput.Invalid("The empty 7z next header has an inconsistent offset or checksum.");
             return new SevenZipArchive(source, limits, budget, Array.Empty<SevenZipFolder>(), Array.Empty<Member>());
         }
+        try {
+            return OpenWithHeader(source, limits, budget, offset, size, headerCrc, validatePaths, token);
+        } catch {
+            budget.ClearSevenZipKeys();
+            throw;
+        }
+    }
 
+    private static SevenZipArchive OpenWithHeader(Stream source, ArchiveLimits limits, ArchiveBlockBudget budget,
+        long offset, long size, uint headerCrc, bool validatePaths, CancellationToken token) {
         long maximumMetadata = Math.Min(limits.Metadata, 64L * 1024 * 1024);
         ArchiveLimits.Check(size, maximumMetadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         budget.Charge(0, size);
@@ -67,10 +82,32 @@ internal sealed partial class SevenZipArchive {
                 throw SevenZipInput.Invalid("The 7z encoded header must have one folder.");
             if (encoded[0].Method == SevenZipFolder.BZip2)
                 throw new NotSupportedException("BZip2-coded 7z headers are unsupported.");
-            payloadEnd = encoded[0].Offset;
-            record = new SevenZipInput(encoded[0].Decode(source, maximumMetadata - size, nameof(ArchiveExtractionOptions.MaxMetadataBytes), budget, token));
-            type = record.Byte();
+            if (encoded[0].Method is SevenZipFolder.Deflate or SevenZipFolder.Deflate64)
+                throw new NotSupportedException("Deflate-coded 7z headers are unsupported.");
+            if (encoded[0].BranchFilter.HasValue)
+                throw new NotSupportedException("Branch-filtered 7z headers are unsupported.");
+            const string headerSubject = "7z encoded header";
+            SevenZipFolder headerFolder = encoded[0];
+            if (headerFolder.IsEncrypted && !headerFolder.IsSupportedEncryptedHeader)
+                throw new NotSupportedException("The encrypted 7z header uses an unsupported downstream coder.");
+            headerFolder.ValidateAesChecksumCoverage(encodedHeader: true);
+            byte[] decodedHeader = headerFolder.Decode(source, maximumMetadata - size,
+                nameof(ArchiveExtractionOptions.MaxMetadataBytes), budget, token, headerSubject);
+            try {
+                var decoded = new SevenZipInput(decodedHeader);
+                return ReadPlainHeader(source, limits, budget, decoded, decoded.Byte(), headerFolder.Offset, validatePaths, token,
+                    encryptedHeader: headerFolder.IsEncrypted);
+            } catch (InvalidDataException) when (headerFolder.IsEncrypted) {
+                throw SevenZipAes.Unverified(headerSubject);
+            } finally {
+                if (headerFolder.IsEncrypted) Array.Clear(decodedHeader, 0, decodedHeader.Length);
+            }
         }
+        return ReadPlainHeader(source, limits, budget, record, type, payloadEnd, validatePaths, token);
+    }
+
+    private static SevenZipArchive ReadPlainHeader(Stream source, ArchiveLimits limits, ArchiveBlockBudget budget,
+        SevenZipInput record, byte type, long payloadEnd, bool validatePaths, CancellationToken token, bool encryptedHeader = false) {
         if (type != 1) throw SevenZipInput.Invalid("The 7z next header has an unknown record type.");
         type = record.Byte();
         if (type == 2) {
@@ -84,6 +121,12 @@ internal sealed partial class SevenZipArchive {
         SevenZipFolder[] folders = Array.Empty<SevenZipFolder>();
         if (type == 4) {
             folders = ReadStreams(record, payloadEnd, limits.Entries, limits.Entries, token);
+            foreach (SevenZipFolder folder in folders) {
+                token.ThrowIfCancellationRequested();
+                if (encryptedHeader && !folder.IsEncrypted && folder.Size != 0)
+                    throw new NotSupportedException("An encrypted 7z header with cleartext file folders is unsupported.");
+                folder.ValidateAesChecksumCoverage(encodedHeader: false);
+            }
             type = record.Byte();
         }
         Member[] members = Array.Empty<Member>();
@@ -100,10 +143,14 @@ internal sealed partial class SevenZipArchive {
 
     internal long Work => _budget.Work;
     internal long Expanded => _budget.Expanded;
+    internal bool HasPassword => _limits.SevenZipPassword != null;
     internal SevenZipFolder Folder(int ordinal) => _folders[ordinal];
+    internal long MinimumReadWork(SevenZipFolder folder, ISet<(int Power, string Salt)>? plannedKeys = null) =>
+        folder.MinimumReadWork(_budget, plannedKeys);
+    public void Dispose() => _budget.ClearSevenZipKeys();
 
-    internal byte[] DecodeFolder(int ordinal, long maximum, CancellationToken token) =>
-        _folders[ordinal].Decode(_source, maximum, nameof(ArchiveInspectionOptions.MaxExpandedBytes), _budget, token);
+    internal byte[] DecodeFolder(int ordinal, long maximum, CancellationToken token, string subject) =>
+        _folders[ordinal].Decode(_source, maximum, nameof(ArchiveInspectionOptions.MaxExpandedBytes), _budget, token, subject);
 
     /// <summary>Checks the whole folder and copies one member to private staging owned by the caller.</summary>
     internal void CopyVerifiedMemberTo(int ordinal, Stream privateSink, long maximum, CancellationToken token) {
@@ -111,7 +158,7 @@ internal sealed partial class SevenZipArchive {
         Member member = _members[ordinal];
         if (member.Folder >= 0) {
             _folders[member.Folder].DecodeTo(_source, maximum, _budget,
-                extent => extent == member.Extent ? privateSink : null, leaveOutputOpen: true, token);
+                extent => extent == member.Extent ? privateSink : null, leaveOutputOpen: true, token, member.Entry.Name);
         }
     }
 
@@ -125,7 +172,7 @@ internal sealed partial class SevenZipArchive {
         }
         _folders[folder].DecodeTo(_source, maximum, _budget,
             extent => extents.TryGetValue(extent, out int ordinal) ? destination(ordinal) : null,
-            leaveOutputOpen: true, token);
+            leaveOutputOpen: true, token, entries[0].RawName);
     }
 
     /// <summary>Extracts selected members into private file streams. Each selected folder is decoded once.</summary>
@@ -141,7 +188,7 @@ internal sealed partial class SevenZipArchive {
             _folders[i].DecodeTo(_source, _limits.Expanded, _budget, extent => {
                 if (selected >= group.Count || extent != group[selected].Extent) return null;
                 return openStagedOutput(group[selected++].Entry);
-            }, leaveOutputOpen: false, token);
+            }, leaveOutputOpen: false, token, group[0].Entry.Name);
         }
         token.ThrowIfCancellationRequested();
     }
@@ -166,10 +213,16 @@ internal sealed partial class SevenZipArchive {
         }
         for (int i = 0; i < groups.Length; i++) {
             if (groups[i] is not { } group) continue;
-            byte[] decoded = _folders[i].Decode(_source, _limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes), _budget, token);
-            foreach (Member member in group) {
-                token.ThrowIfCancellationRequested();
-                consume(member.Entry.RelativePath, decoded, (int)member.Offset, (int)member.Entry.Length);
+            var folder = _folders[i];
+            byte[] decoded = folder.Decode(_source, _limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes),
+                _budget, token, group[0].Entry.Name);
+            try {
+                foreach (Member member in group) {
+                    token.ThrowIfCancellationRequested();
+                    consume(member.Entry.RelativePath, decoded, (int)member.Offset, (int)member.Entry.Length);
+                }
+            } finally {
+                if (folder.IsEncrypted) Array.Clear(decoded, 0, decoded.Length);
             }
         }
         token.ThrowIfCancellationRequested();

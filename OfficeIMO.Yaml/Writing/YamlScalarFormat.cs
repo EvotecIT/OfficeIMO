@@ -317,8 +317,12 @@ internal static class YamlScalarFormat {
         return Shape(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture));
     }
 
+    /// <summary>Formats an exact finite value as a float, retaining the decimal precision and its YAML 1.1 and 1.2 kind.</summary>
+    internal static string Format(OfficeIMO.Json.JsonExactNumber value) => Shape(value.ToString());
+
     private static string Shape(string text) {
         int exponent = text.IndexOf('E');
+        if (exponent < 0) exponent = text.IndexOf('e');
         string mantissa = exponent < 0 ? text : text.Substring(0, exponent);
         if (mantissa.IndexOf('.') < 0) mantissa += ".0";
         if (exponent < 0) return mantissa;

@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
@@ -12,8 +10,7 @@ namespace OfficeIMO.Excel {
         /// <param name="degree">The linear gradient angle in degrees.</param>
         internal void CellGradientBackground(int row, int column, OfficeColor fromColor, OfficeColor toColor, double degree = 0) {
             WriteLockConditional(() => {
-                var cell = GetCell(row, column);
-                ApplyGradientBackground(cell, fromColor, toColor, degree);
+                FillRangeGradientCore(row, column, row, column, fromColor, toColor, degree);
             });
         }
 
@@ -34,50 +31,15 @@ namespace OfficeIMO.Excel {
             WriteLock(() => FillRangeGradientCore(r1, c1, r2, c2, fromColor, toColor, degree));
         }
 
-        private void ApplyGradientBackground(ExcelGridCell cell, OfficeColor fromColor, OfficeColor toColor, double degree) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<DocumentFormat.OpenXml.Packaging.WorkbookStylesPart>();
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            uint fillId = GetOrCreateFill(stylesheet, CreateGradientFill(fromColor, toColor, degree));
-            ApplyCellFormatOverride(stylesheet, cell, format => {
-                format.FillId = fillId;
-                format.ApplyFill = true;
-            });
-
-            SaveStylesheet(stylesPart);
-        }
-
-        private void FillRangeGradientCore(int firstRow, int firstColumn, int lastRow, int lastColumn, OfficeColor fromColor, OfficeColor toColor, double degree) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<DocumentFormat.OpenXml.Packaging.WorkbookStylesPart>();
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            uint fillId = GetOrCreateFill(stylesheet, CreateGradientFill(fromColor, toColor, degree));
-            var styleIndexes = new Dictionary<uint, uint>();
-
-            for (int row = firstRow; row <= lastRow; row++) {
-                for (int column = firstColumn; column <= lastColumn; column++) {
-                    ExcelGridCell cell = GetCell(row, column);
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    cell.StyleIndex = GetOrAddCellFormatOverride(styleIndexes, stylesheet, baseStyleIndex, format => {
-                        format.FillId = fillId;
-                        format.ApplyFill = true;
-                    });
-                }
-            }
-
-            SaveStylesheet(stylesPart);
-        }
-
-        private Fill CreateGradientFill(OfficeColor fromColor, OfficeColor toColor, double degree) {
-            return new Fill(new GradientFill(
-                new GradientStop(ExcelColor.ToSpreadsheetColor(fromColor, _excelDocument.ColorTheme)) { Position = 0D },
-                new GradientStop(ExcelColor.ToSpreadsheetColor(toColor, _excelDocument.ColorTheme)) { Position = 1D }) {
-                Type = GradientValues.Linear,
-                Degree = degree
+        private void FillRangeGradientCore(int firstRow, int firstColumn, int lastRow, int lastColumn,
+            OfficeColor fromColor, OfficeColor toColor, double degree) {
+            OfficeTheme? theme = _excelDocument.ColorTheme;
+            ExcelStyleColor start = ExcelStyleColor.From(fromColor, theme);
+            ExcelStyleColor end = ExcelStyleColor.From(toColor, theme);
+            OfficeXmlNode fill = default;
+            ApplyStyleToRange(firstRow, firstColumn, lastRow, lastColumn, (styles, index) => {
+                if (fill.IsNone) fill = styles.GradientFill(start, end, degree);
+                return styles.DeriveFill(index, fill);
             });
         }
     }

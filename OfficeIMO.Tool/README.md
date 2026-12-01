@@ -440,6 +440,7 @@ All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are 
 - `officeimo html` converts HTML or MHTML to PDF and reports renderer capabilities.
 - `officeimo reader` extracts individual documents or folders as Markdown or JSON and reports supported formats.
 - `officeimo markup` parses, validates, emits, previews, and exports OfficeIMO Markup.
+- Validate configuration with `officeimo config validate values.yaml --schema values.schema.json --format json`. YAML streams report every document in order. Preview a JSON Patch with `officeimo config patch values.yaml --patch scale.json --schema values.schema.json`. Add `--write` to save the patched file after validation succeeds. A write fails if the input changed while the command was running. Use `--merge` for JSON Merge Patch. YAML patch pointers address the first document.
 - `officeimo yaml lint` checks YAML files and folders against yamllint-style rules (text or `officeimo.yaml.lint.v1` JSON, exit code 1 on errors), and `--fix` applies the safe fixes, changing only the repaired lines. `officeimo yaml format` rewrites files in one layout (`--indent`, `--sequences`, `--quotes`, `--line-ending`), with `--write` to replace them and `--check` for CI. Files keep their encoding and byte-order mark.
 - `officeimo agent` returns bounded JSON for inspection, search, selected fetch, conversion, and capability discovery.
 - `officeimo mcp serve --stdio` exposes the compact agent operations to MCP clients.

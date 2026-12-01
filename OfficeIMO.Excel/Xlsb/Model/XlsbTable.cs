@@ -1,10 +1,12 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.Xlsb.Biff12;
 
 namespace OfficeIMO.Excel.Xlsb.Model {
     /// <summary>A worksheet table decoded from a native Table part (MS-XLSB 2.1.7.51).</summary>
     internal sealed class XlsbTable {
-        internal XlsbTable(string relationshipId, string partName, Table definition, uint id, string displayName,
-            XlsbCellRange range, uint headerRows, uint totalsRows, IReadOnlyList<string> columns, bool hasUnsupportedContent) {
+        internal XlsbTable(string relationshipId, string partName, OfficeXmlNode definition, uint id, string displayName,
+            XlsbCellRange range, uint headerRows, uint totalsRows, IReadOnlyList<string> columns, bool hasUnsupportedContent,
+            IReadOnlyList<XlsbRecord>? revision, IReadOnlyList<XlsbRecord>? autoFilterRevision,
+            IReadOnlyDictionary<uint, IReadOnlyList<XlsbRecord>>? columnRevisions) {
             RelationshipId = relationshipId;
             PartName = partName;
             Definition = definition;
@@ -15,6 +17,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
             TotalsRows = totalsRows;
             Columns = columns;
             HasUnsupportedContent = hasUnsupportedContent;
+            Revision = revision;
+            AutoFilterRevision = autoFilterRevision;
+            ColumnRevisions = columnRevisions;
         }
 
         /// <summary>The worksheet relationship id that BrtListPart names.</summary>
@@ -24,7 +29,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal string PartName { get; }
 
         /// <summary>The canonical SpreadsheetML projection; clone it before attaching it to a document.</summary>
-        internal Table Definition { get; }
+        internal OfficeXmlNode Definition { get; }
 
         internal uint Id { get; }
 
@@ -38,6 +43,11 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         /// <summary>The column captions in table order.</summary>
         internal IReadOnlyList<string> Columns { get; }
+
+        /// <summary>The original ACUID sequence associated with the table.</summary>
+        internal IReadOnlyList<XlsbRecord>? Revision { get; }
+        internal IReadOnlyList<XlsbRecord>? AutoFilterRevision { get; }
+        internal IReadOnlyDictionary<uint, IReadOnlyList<XlsbRecord>>? ColumnRevisions { get; }
 
         /// <summary>True when the part holds records the projection does not represent (sort state, XML maps, extensions).</summary>
         internal bool HasUnsupportedContent { get; set; }

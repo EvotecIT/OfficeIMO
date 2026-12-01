@@ -424,7 +424,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 1).SetValue("Short");
                 sheet.Cell(3, 2).SetValue("Tall\nText");
 
-                uint style = AddFontStyle(document._spreadSheetDocument, fontName, 20);
+                uint style = AddFontStyle(document.OpenXmlDocument, fontName, 20);
                 SetCellStyle(sheet, "A2", style);
                 SetCellStyle(sheet, "B3", style);
 
@@ -479,7 +479,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 2).SetValue("12");
                 sheet.MaterializePendingDirectCellValues();
 
-                uint style = AddFontStyle(document._spreadSheetDocument, fontName, 20);
+                uint style = AddFontStyle(document.OpenXmlDocument, fontName, 20);
                 SetCellStyle(sheet, "A1", style);
                 SetCellStyle(sheet, "B1", style);
 

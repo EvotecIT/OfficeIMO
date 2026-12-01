@@ -72,7 +72,7 @@ Controls Markdown image serialization.
 Type: MarkdownImageRenderingMode
 Parameter Sets: Document
 Aliases: None
-Possible values: RichMarkdown, PortableMarkdown, Html
+Possible values: RichMarkdown, PortableMarkdown, Html, HtmlWhenSized
 
 Required: False
 Position: named

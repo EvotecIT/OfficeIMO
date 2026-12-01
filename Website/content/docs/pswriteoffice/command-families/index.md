@@ -35,8 +35,9 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | OneNote and iWork | 5 | [OneNote](/docs/onenote/) and [iWork](/docs/iwork/) |
 | Google Docs and Sheets | 5 | [Export to Google Workspace](/docs/google-workspace/) |
 | CSV | 4 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
+| Archives | 2 | [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives) |
 
-Inside each family, commands are grouped by what they do: create, open and save; add content; read and inspect; edit and organize; convert, export and publish; validate, protect and compare; and settings for other commands. The verb decides the group, and `New-*Options` commands are settings. The [PowerShell page](/powershell/) lists every command this way, with its aliases and help synopsis.
+Inside each family, the command verb indicates what the command does. For example, `Get-OfficeArchive` appears under Read and inspect, `Expand-OfficeArchive` appears under Extract files, and `New-*Options` commands appear under Settings. The [PowerShell page](/powershell/) lists every command with its aliases and help synopsis.
 
 The total is generated from the module manifest. Aliases are intentionally counted separately because they provide a shorter DSL without replacing the canonical command names in help and automation.
 

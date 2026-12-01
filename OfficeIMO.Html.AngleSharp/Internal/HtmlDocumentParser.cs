@@ -1,3 +1,4 @@
+using AngleSharp;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
@@ -9,6 +10,19 @@ namespace OfficeIMO.Html;
 /// Native parser and tree helpers for the existing conversion implementation.
 /// </summary>
 internal static class HtmlDocumentParser {
+    // The default configuration builds its element, input type, selector and attribute factories each time it is
+    // read. Those factories are read-only once built, so every parse shares one set. Each parse still gets its own
+    // browsing context, which owns the mutable state: the selector cache, history and the parser service.
+    private static readonly IConfiguration SharedConfigurationWithoutParser = Configuration.Default.Without<IHtmlParser>();
+
+    private static HtmlParser CreateParser(HtmlParserOptions options) {
+        HtmlParser? parser = null;
+        // As with new HtmlParser(options), the context's parser service is this parser.
+        IBrowsingContext context = BrowsingContext.New(SharedConfigurationWithoutParser.With<IHtmlParser>(_ => parser!));
+        parser = new HtmlParser(options, context);
+        return parser;
+    }
+
     /// <summary>
     /// Parses an HTML fragment or document into an AngleSharp document.
     /// </summary>
@@ -22,7 +36,7 @@ internal static class HtmlDocumentParser {
         cancellationToken.ThrowIfCancellationRequested();
         var parserOptions = new HtmlParserOptions { IsKeepingSourceReferences = true };
         MathMlSourceCapture? sourceCapture = MathMlSourceCapture.Configure(ref parserOptions, html, cancellationToken);
-        var parser = new HtmlParser(parserOptions);
+        HtmlParser parser = CreateParser(parserOptions);
         string normalized = NormalizeSvgHrefAttributeOrder(html, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         IHtmlDocument document = parser.ParseDocumentAsync(normalized, cancellationToken).GetAwaiter().GetResult();
@@ -37,7 +51,7 @@ internal static class HtmlDocumentParser {
         cancellationToken.ThrowIfCancellationRequested();
         var parserOptions = new HtmlParserOptions { IsKeepingSourceReferences = true };
         MathMlSourceCapture? sourceCapture = MathMlSourceCapture.Configure(ref parserOptions, html, cancellationToken);
-        var parser = new HtmlParser(parserOptions);
+        HtmlParser parser = CreateParser(parserOptions);
         bool textContext = IsHtmlFragmentTextContext(contextElement);
         string normalized = textContext ? html : NormalizeSvgHrefAttributeOrder(html, cancellationToken);
         // Inert text contexts must use fragment tokenization: a wrapper start tag would

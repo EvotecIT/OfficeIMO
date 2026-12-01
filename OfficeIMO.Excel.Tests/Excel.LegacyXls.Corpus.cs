@@ -129,6 +129,39 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_Corpus_ReexportsOriginalAndPendingHyperlinks() {
+            string path = Path.Combine(AppContext.BaseDirectory, "Documents", "LegacyXlsCorpus",
+                "apache-poi-testdata", "WithTwoHyperLinks.xls");
+            using var source = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
+            byte[] projected = source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx });
+            using var document = ExcelDocument.Load(new MemoryStream(projected));
+            document.Sheets[0].SetHyperlink(20, 1, "https://example.com/a?q=1", "Pending", style: false, tooltip: "Open details");
+
+            byte[] exported = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            using var reopened = ExcelDocument.Load(new MemoryStream(exported));
+            IReadOnlyDictionary<string, ExcelHyperlinkInfo> links = reopened.Sheets[0].GetHyperlinks();
+            Assert.Equal(3, links.Count);
+            Assert.Equal("http://poi.apache.org/", links["A5"].Target);
+            Assert.Equal("http://poi.apache.org/hssf/", links["B9"].Target);
+            Assert.Equal("https://example.com/a?q=1", links["A20"].Target);
+            Assert.Equal("Open details", links["A20"].Tooltip);
+            Assert.Equal("Pending", reopened.Sheets[0].Cell(20, 1).GetValue<string>());
+        }
+
+        [Fact]
+        public void LegacyXls_ExportRejectsOpaqueHyperlinkCollectionContent() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Links");
+            sheet.SetHyperlink(1, 1, "https://example.com", "Example", style: false);
+            Hyperlinks links = sheet.WorksheetPart.Worksheet!.Elements<Hyperlinks>().Single();
+            links.InnerXml += "<![CDATA[Opaque hyperlink metadata]]>";
+
+            var error = Assert.Throws<NotSupportedException>(() =>
+                document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            Assert.Contains("hyperlink collection metadata", error.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void LegacyXls_Corpus_OpenPreserveValid_PreservesVbaProjectShape() {
             string workbookPath = Path.Combine(
                 GetTestsProjectRoot(),

@@ -4,7 +4,8 @@ namespace OfficeIMO.Archives;
 /// not open it.</summary>
 /// <remarks>Derives from <see cref="IOException"/>, like <see cref="ArchiveCorruptionException"/>. Traditional ZipCrypto
 /// carries only a one-byte password check, so a wrong password can also surface after decoding, as a checksum
-/// mismatch; that case is reported here too, because it cannot be told apart from a damaged member.</remarks>
+/// mismatch. 7z AES also uses unkeyed CRCs. In both formats a decoded integrity failure can be caused by either
+/// an incorrect password or damaged encrypted content.</remarks>
 public sealed class ArchivePasswordException : IOException {
     /// <summary>Creates the exception for <paramref name="entryName"/>.</summary>
     /// <param name="entryName">The member name as stored in the archive.</param>

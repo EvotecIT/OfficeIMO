@@ -1,9 +1,14 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        internal static bool IsNeutralWorkbookViews(BookViews views) => views.GetAttributes().Count == 0
-            && views.ChildElements.Count == 1 && views.FirstChild is WorkbookView view
-            && view.GetAttributes().Count == 0 && !view.HasChildren;
+        internal static bool IsNeutralWorkbookViews(object views) =>
+            IsNeutralWorkbookViews(OfficeXmlNode.FromSdk(views));
+
+        internal static bool IsNeutralWorkbookViews(OfficeXmlNode views) {
+            OfficeXmlNode view = views.FirstChild;
+            return !views.HasAttributes && view.Is(OfficeXmlNamespaces.SpreadsheetML, "workbookView")
+                && view.NextSibling.IsNone && !view.HasAttributes && view.FirstChild.IsNone;
+        }
     }
 }

@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
                 return styles != null && package.PartExists(styles) ? ReadDefaultFont(ReadPartRoot(package, styles)) : null;
             }, out OfficeFontInfo? owned)) return owned;
 
-            return ReadDefaultFont(ExcelPartRef.Workbook(this).WorkbookStyles.Root);
+            return ReadDefaultFont(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(this)));
         }
 
         internal static OfficeFontInfo? ReadDefaultFont(OfficeXmlNode styles) {

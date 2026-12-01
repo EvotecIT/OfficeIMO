@@ -63,12 +63,17 @@ internal static class NotebookWriter {
     }
 
     private static void WriteAttachments(Utf8JsonWriter writer, NotebookCell cell, bool legacy) {
-        if (!legacy && !cell.AttachmentsEdited &&
-            NotebookJson.WriteOriginal(writer, "attachments", NotebookJson.Property(cell.Original, "attachments"))) return;
+        JsonElement original = NotebookJson.Property(cell.Original, "attachments");
+        if (!legacy && !cell.AttachmentsEdited && NotebookJson.WriteOriginal(writer, "attachments", original)) return;
         if (cell.Attachments.Count == 0) return;
         writer.WriteStartObject("attachments");
+        if (!legacy) {
+            NotebookJson.CopyProperties(writer, original, property => !cell.WasAttachmentEdited(property.Name));
+        }
         foreach (KeyValuePair<string, IReadOnlyDictionary<string, JsonElement>> attachment in cell.Attachments) {
-            NotebookJson.WriteMap(writer, attachment.Key, attachment.Value);
+            if (legacy || cell.WasAttachmentEdited(attachment.Key)) {
+                NotebookJson.WriteMap(writer, attachment.Key, attachment.Value);
+            }
         }
         writer.WriteEndObject();
     }

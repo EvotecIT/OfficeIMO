@@ -101,12 +101,17 @@ internal static partial class PdfDocumentSemanticEnricher {
         if (reads.Roles is not TaggedContentRoleIndex roles) return false;
         PdfReadPage readPage = document.Pages[pageNumber - 1];
         bool anyContent = false;
+        MarkedContentKey previousKey = default;
         for (int runIndex = 0; runIndex < page.DecodedRuns.Count; runIndex++) {
             workBudget.Consume();
             PdfTextSpan run = page.DecodedRuns[runIndex];
             if (run.IsArtifactContent || string.IsNullOrWhiteSpace(run.Text)) continue;
-            if (run.MarkedContentId is not int mcid ||
-                roles.GetRoles(pageNumber, readPage, new MarkedContentKey(run.ContentStreamObjectNumber, mcid)).Count == 0) return false;
+            if (run.MarkedContentId is not int mcid) return false;
+            var key = new MarkedContentKey(run.ContentStreamObjectNumber, mcid);
+            if (!anyContent || key != previousKey) {
+                if (roles.GetRoles(pageNumber, readPage, key).Count == 0) return false;
+                previousKey = key;
+            }
             anyContent = true;
         }
         return anyContent;

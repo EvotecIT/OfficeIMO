@@ -41,12 +41,17 @@ internal static partial class ProjectNativeCodec {
             ReadCalendars(document, calendarTable, properties, options, token);
             ReadTasks(document, Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token), options, token);
             ReadResources(document, Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token), options, token);
-            ReadAssignments(document, Table(file, profile, properties, "Assn", 0x17, options, nativeBudget, token), options, token);
+            bool inspectWeeklyAssignments = profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.Info.IsTemplate
+                && document.NativeSource.SchedulingProfileIssue == null;
+            var assignmentTable = Table(file, profile, properties, "Assn", 0x17, options, nativeBudget, token);
+            ReadAssignments(document, assignmentTable, options, token);
             ReadDependencies(document, Table(file, profile, properties, "Cons", 0x18, options, nativeBudget, token), token);
+            if (inspectWeeklyAssignments)
+                document.NativeSource.WeeklyAssignmentProfileQualified = ProjectNativeSchedulingProfile.ReadWeeklyAssignments(document, assignmentTable, options, token);
             if ((long)document.TaskIndex.Count + document.ResourceIndex.Count + document.CalendarIndex.Count + document.AssignmentIndex.Count > options.MaxEntities)
                 throw new InvalidDataException("Native combined entity budget exceeded.");
             Warn(document, "PROJECT_NATIVE_OPAQUE", "Source streams and unmodeled records are retained. Unchanged native save preserves the whole file; native edits and conversion require a separately qualified writer.", "/");
-            Warn(document, "PROJECT_NATIVE_TIMEPHASED_PRESERVED", "Native work/cost curves, rate tables, custom-field formulas/lookups, and presentation records remain in source streams. They are not expanded into typed timephased values or evaluated.", "/");
+            Warn(document, "PROJECT_NATIVE_TIMEPHASED_PRESERVED", "Native work/cost curves, rate tables, custom-field formulas/lookups, and presentation records remain in source streams. Typed timephased values cover the qualified weekly remaining-work profile.", "/");
             document.FinishRead(options);
             document.NativeSource.Snapshot = ProjectModelSnapshot.Capture(document, token);
             document.NativeSource.ModelRevision = document.Revision;
@@ -75,15 +80,22 @@ internal static partial class ProjectNativeCodec {
     private static ProjectDuration? Duration(ProjectNativeRecord record, uint id, uint formatId, ProjectDocument document) {
         int? value = record.Integer(id);
         if (!value.HasValue) return null;
-        int format = record.Integer(formatId) ?? 7;
+        int format = NormalizeDurationFormat(record.Integer(formatId)) ?? 7;
         bool estimated = (format & 32) != 0;
         format &= ~32;
-        if (format == 21) format = 7;
         if (format < 3 || format > 12) throw new NotSupportedException("Unqualified native duration unit: " + format);
         var unit = (ProjectDurationUnit)((format - 3) / 2);
         bool elapsed = format % 2 == 0;
         return ProjectDuration.FromMinutes(value.Value / 10m, unit, elapsed, estimated, ProjectXmlValue.MinutesPerUnit(unit, elapsed, document));
     }
+
+    // Both day encodings have the same unit and preserve the estimated flag.
+    internal static int? NormalizeDurationFormat(int? format) => format switch {
+        21 => 7,
+        53 => 39,
+        _ => format
+    };
+
     private static void ReadSettings(ProjectDocument document, Dictionary<uint, ProjectNativeValue> values) {
         ProjectNativeValue? Get(uint id) => values.TryGetValue(id, out var value) ? value : (ProjectNativeValue?)null;
         document.Name = Get(0x02400008)?.Unicode();

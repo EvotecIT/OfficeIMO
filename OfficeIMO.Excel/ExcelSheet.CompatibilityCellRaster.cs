@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel;
@@ -16,23 +15,13 @@ public partial class ExcelSheet {
         }
 
         WriteLock(() => {
-            WorkbookStylesPart stylesPart = _excelDocument.WorkbookPartRoot.WorkbookStylesPart
-                ?? _excelDocument.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-            var styleByColor = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
-            foreach (string color in argbPixels.Distinct(StringComparer.OrdinalIgnoreCase)) {
-                var fill = new Fill(new PatternFill {
-                    PatternType = PatternValues.Solid,
-                    ForegroundColor = new ForegroundColor { Rgb = color },
-                    BackgroundColor = new BackgroundColor { Rgb = color }
-                });
-                uint fillId = GetOrCreateFill(stylesheet, fill);
-                var format = GetBaseCellFormat(stylesheet, 0U);
-                format.FillId = fillId;
-                format.ApplyFill = true;
-                styleByColor[color] = AppendOrReuseCellFormat(stylesheet, format);
-            }
+            var styleByColor = _excelDocument.EditCellStyles(styles => {
+                var indexes = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
+                foreach (string color in argbPixels.Distinct(StringComparer.OrdinalIgnoreCase)) {
+                    indexes[color] = styles.DeriveFill(0U, styles.SolidFill(new ExcelStyleColor("rgb", color)));
+                }
+                return indexes;
+            });
 
             Worksheet worksheet = WorksheetRoot;
             worksheet.GetFirstChild<Columns>()?.Remove();
@@ -61,7 +50,6 @@ public partial class ExcelSheet {
 
             SheetView? view = worksheet.GetFirstChild<SheetViews>()?.Elements<SheetView>().FirstOrDefault();
             if (view != null) view.ShowGridLines = false;
-            stylesheet.Save();
             worksheet.Save();
         });
     }

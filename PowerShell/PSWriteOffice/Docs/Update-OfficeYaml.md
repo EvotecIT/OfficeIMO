@@ -11,12 +11,12 @@ Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live YAML do
 ## SYNTAX
 ### JsonPatch (Default)
 ```powershell
-Update-OfficeYaml [-JsonPatch] <Object> [-PassThru] [-Document <YamlDocument>] [<CommonParameters>]
+Update-OfficeYaml [-JsonPatch] <Object> [-PassThru] [-Preview] [-Document <YamlDocument>] [<CommonParameters>]
 ```
 
 ### MergePatch
 ```powershell
-Update-OfficeYaml -MergePatch <Object> [-PassThru] [-Document <YamlDocument>] [<CommonParameters>]
+Update-OfficeYaml -MergePatch <Object> [-PassThru] [-Preview] [-Document <YamlDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -50,6 +50,12 @@ Update-OfficeYaml -Document $document -JsonPatch (Get-Content ./scale.patch.json
 ### EXAMPLE 3
 ```powershell
 Update-OfficeYaml -Document $document -MergePatch @{ image = @{ tag = '1.27.2' }; podAnnotations = $null }
+```
+
+
+### EXAMPLE 4
+```powershell
+Update-OfficeYaml -Document $document -MergePatch @{ replicas = 3 } -Preview
 ```
 
 
@@ -119,6 +125,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Preview
+Return a unified diff without changing the document. An unchanged preview produces no output.
+Preview selects diff output even when PassThru is also specified.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: JsonPatch, MergePatch
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -129,6 +152,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Yaml.YamlPatchReport`
+- `System.String`
 
 ## RELATED LINKS
 

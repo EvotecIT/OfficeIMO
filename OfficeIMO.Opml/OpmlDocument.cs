@@ -123,6 +123,7 @@ public sealed partial class OpmlDocument {
         options.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         var diagnostics = new OpmlDiagnosticCollector(options.MaxDetailedDiagnosticsPerCode);
+        bool validateWebAddressesAndFlags = options.ValidateWebAddressesAndFlags;
         void ValidateElementOnlyText(XElement element, string path) {
             foreach (XNode node in element.Nodes()) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -131,6 +132,17 @@ public sealed partial class OpmlDocument {
                     $"The {element.Name.LocalName} element cannot contain direct text.", path));
                 break;
             }
+        }
+        void ValidateWebAddress(string? value, string path) {
+            if (value == null || IsAbsoluteWebAddress(value)) return;
+            diagnostics.Add(new OpmlDiagnostic("OPML015", OpmlDiagnosticSeverity.Error,
+                "The OPML field requires an absolute HTTP or HTTPS address.", path));
+        }
+        void ValidateOutlineFlag(OpmlOutline outline, string name, string path) {
+            string? value = outline.GetAttribute(name);
+            if (value == null || value == "true" || value == "false") return;
+            diagnostics.Add(new OpmlDiagnostic("OPML016", OpmlDiagnosticSeverity.Error,
+                $"The OPML {name} field requires true or false.", path + "/@" + name));
         }
         XElement? root = _xml.Root;
         string declaredVersion = (string?)root?.Attribute("version") ?? string.Empty;
@@ -190,6 +202,9 @@ public sealed partial class OpmlDocument {
                 } else {
                     lastStandardOrder = standardOrder;
                 }
+                if (validateWebAddressesAndFlags && (child.Name == "ownerId" || child.Name == "docs")) {
+                    ValidateWebAddress(OpmlHead.ReadScalarText(child), "/opml/head/" + child.Name.LocalName);
+                }
             }
         }
 
@@ -219,18 +234,35 @@ public sealed partial class OpmlDocument {
                 diagnostics.Add(new OpmlDiagnostic("OPML010", OpmlDiagnosticSeverity.Error,
                     "Every outline requires a text attribute.", path));
             }
-            if (string.Equals(outline.Type, "rss", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(outline.XmlUrl)) {
+            bool isSubscription = string.Equals(outline.Type, "rss", StringComparison.OrdinalIgnoreCase);
+            bool isLinkOrInclude = string.Equals(outline.Type, "link", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(outline.Type, "include", StringComparison.OrdinalIgnoreCase);
+            string? xmlUrl = outline.XmlUrl;
+            string? url = outline.Url;
+            if (isSubscription && string.IsNullOrWhiteSpace(xmlUrl)) {
                 diagnostics.Add(new OpmlDiagnostic("OPML011", OpmlDiagnosticSeverity.Error,
                     "An rss subscription outline requires xmlUrl.", path));
             }
-            if ((string.Equals(outline.Type, "link", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(outline.Type, "include", StringComparison.OrdinalIgnoreCase)) && string.IsNullOrWhiteSpace(outline.Url)) {
+            if (isLinkOrInclude && string.IsNullOrWhiteSpace(url)) {
                 diagnostics.Add(new OpmlDiagnostic("OPML012", OpmlDiagnosticSeverity.Error,
                     "A link/include outline requires url.", path));
             }
+            if (!validateWebAddressesAndFlags) continue;
+
+            if (isSubscription) {
+                if (!string.IsNullOrWhiteSpace(xmlUrl)) ValidateWebAddress(xmlUrl, path + "/@xmlUrl");
+                ValidateWebAddress(outline.HtmlUrl, path + "/@htmlUrl");
+            }
+            if (isLinkOrInclude && !string.IsNullOrWhiteSpace(url)) ValidateWebAddress(url, path + "/@url");
+            ValidateOutlineFlag(outline, "isComment", path);
+            ValidateOutlineFlag(outline, "isBreakpoint", path);
         }
         return new OpmlValidationResult(profile, diagnostics.ToArray());
     }
+
+    private static bool IsAbsoluteWebAddress(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out Uri? address) && address.IsWellFormedOriginalString() &&
+        (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps) && address.Host.Length > 0;
 
     /// <summary>Returns OPML text, preserving the exact input while unchanged by default.</summary>
     public string ToOpml(OpmlSaveOptions? options = null) {
@@ -291,7 +323,8 @@ public sealed partial class OpmlDocument {
             Encoding = new UTF8Encoding(false),
             Indent = options.Indent,
             OmitXmlDeclaration = false,
-            NewLineHandling = NewLineHandling.None
+            // XML readers normalize literal attribute whitespace. Entitize it to preserve the value on reopen.
+            NewLineHandling = NewLineHandling.Entitize
         };
         using (XmlWriter writer = XmlWriter.Create(output, settings)) _xml.Save(writer);
         return output.ToArray();

@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool SupportsWorkbookTableStyles(OfficeXmlNode stylesheet, out string? reason) {
             reason = null;
-            OfficeXmlNode tableStyles = stylesheet.Child(ViewNamespace, "tableStyles");
+            OfficeXmlNode tableStyles = ExcelStylesheet.StyleCollection(stylesheet, "tableStyles");
             if (tableStyles.IsNone) {
                 return true;
             }
@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static IReadOnlyList<TableStyleRecord> CreateTableStyleRecords(OfficeXmlNode stylesheet) {
-            OfficeXmlNode tableStyles = stylesheet.Child(ViewNamespace, "tableStyles");
+            OfficeXmlNode tableStyles = ExcelStylesheet.StyleCollection(stylesheet, "tableStyles");
             if (tableStyles.IsNone) {
                 return Array.Empty<TableStyleRecord>();
             }

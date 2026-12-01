@@ -1,0 +1,173 @@
+namespace OfficeIMO.Archives.Tests;
+
+public sealed class ZipFramedWriterTests {
+    [Theory]
+    [InlineData(ZipCompressionMethod.BZip2, 3_040_809_104L, false)]
+    [InlineData(ZipCompressionMethod.BZip2, 3_040_809_105L, true)]
+    [InlineData(ZipCompressionMethod.BZip2, 4_278_160_000L, true)]
+    [InlineData(ZipCompressionMethod.Zstandard, 4_278_190_079L, false)]
+    [InlineData(ZipCompressionMethod.Zstandard, 4_278_190_080L, true)]
+    public void DirectMemberDeclaresZip64BeforeReadingWhenPackedSizeMayReachZip32Limit(
+        ZipCompressionMethod method, long sourceBytes, bool zip64) {
+        const string name = "large.bin";
+        using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
+        using var source = new HeaderProbeSource(sourceBytes);
+        using (var writer = new ZipArchiveWriter(output, new() { UseDataDescriptors = true }, leaveOpen: true)) {
+            var failure = Assert.Throws<IOException>(() => writer.AddFile(name, source, compression: method));
+            Assert.Equal(HeaderProbeSource.ReadFailure, failure.Message);
+        }
+
+        byte[] zip = output.ToArray();
+        uint size = zip64 ? uint.MaxValue : 0u;
+        int extraLength = zip64 ? 20 : 0;
+        int frameHeader = method == ZipCompressionMethod.BZip2 ? 4 : 6;
+        Assert.Equal(30 + name.Length + extraLength + frameHeader, zip.Length);
+        Assert.Equal(0x04034b50u, BitConverter.ToUInt32(zip, 0));
+        Assert.Equal(8, BitConverter.ToUInt16(zip, 6));
+        Assert.Equal((ushort)method, BitConverter.ToUInt16(zip, 8));
+        Assert.Equal(0u, BitConverter.ToUInt32(zip, 14));
+        Assert.Equal(size, BitConverter.ToUInt32(zip, 18));
+        Assert.Equal(size, BitConverter.ToUInt32(zip, 22));
+        Assert.Equal(extraLength, BitConverter.ToUInt16(zip, 28));
+        if (zip64) {
+            int extra = 30 + name.Length;
+            Assert.Equal(1, BitConverter.ToUInt16(zip, extra));
+            Assert.Equal(16, BitConverter.ToUInt16(zip, extra + 2));
+            Assert.Equal(0ul, BitConverter.ToUInt64(zip, extra + 4));
+            Assert.Equal(0ul, BitConverter.ToUInt64(zip, extra + 12));
+        }
+    }
+
+    [Theory]
+    [InlineData(ZipCompressionMethod.Zstandard, 63, 0xfd2fb528u, false)]
+    [InlineData(ZipCompressionMethod.Zstandard, 63, 0xfd2fb528u, true)]
+    [InlineData(ZipCompressionMethod.BZip2, 46, 0x31685a42u, false)]
+    [InlineData(ZipCompressionMethod.BZip2, 46, 0x31685a42u, true)]
+    public void WritesFramedMemberHeadersAndExactExtentWithOptionalSignedDescriptor(
+        ZipCompressionMethod method, int version, uint magic, bool descriptors) {
+        const string name = "zażółć.txt";
+        const uint crc = 0xa20af531;
+        byte[] source = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Zstandard ZIP sample.\n", 5000)));
+        using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
+        using (var writer = new ZipArchiveWriter(output, new() { UseDataDescriptors = descriptors }, leaveOpen: true)) {
+            using Stream entry = writer.CreateEntry(name, compression: method);
+            for (int start = 0; start < source.Length; start += 4093)
+                entry.Write(source, start, Math.Min(4093, source.Length - start));
+        }
+
+        byte[] zip = output.ToArray();
+        int central = (int)BitConverter.ToUInt32(zip, zip.Length - 6);
+        Assert.Equal(0x04034b50u, BitConverter.ToUInt32(zip, 0));
+        Assert.Equal(0x02014b50u, BitConverter.ToUInt32(zip, central));
+        Assert.Equal(version, BitConverter.ToUInt16(zip, 4));
+        Assert.Equal(version, BitConverter.ToUInt16(zip, central + 6));
+        int flags = descriptors ? 0x0808 : 0x0800;
+        Assert.Equal(flags, BitConverter.ToUInt16(zip, 6));
+        Assert.Equal(flags, BitConverter.ToUInt16(zip, central + 8));
+        Assert.Equal((ushort)method, BitConverter.ToUInt16(zip, 8));
+        Assert.Equal((ushort)method, BitConverter.ToUInt16(zip, central + 10));
+        Assert.Equal(crc, BitConverter.ToUInt32(zip, central + 16));
+        int packed = (int)BitConverter.ToUInt32(zip, central + 20);
+        Assert.InRange(packed, 13, source.Length - 1);
+        Assert.Equal((uint)source.Length, BitConverter.ToUInt32(zip, central + 24));
+        int nameLength = BitConverter.ToUInt16(zip, 26);
+        Assert.Equal(name, Encoding.UTF8.GetString(zip, 30, nameLength));
+        Assert.Equal(name, Encoding.UTF8.GetString(zip, central + 46, BitConverter.ToUInt16(zip, central + 28)));
+        Assert.Equal(0, BitConverter.ToUInt16(zip, 28));
+        Assert.Equal(0, BitConverter.ToUInt16(zip, central + 30));
+        int data = 30 + nameLength;
+        Assert.Equal(magic, BitConverter.ToUInt32(zip, data));
+        int frameEnd = data + packed;
+
+        Assert.Equal(descriptors ? 0u : crc, BitConverter.ToUInt32(zip, 14));
+        Assert.Equal(descriptors ? 0u : (uint)packed, BitConverter.ToUInt32(zip, 18));
+        Assert.Equal(descriptors ? 0u : (uint)source.Length, BitConverter.ToUInt32(zip, 22));
+        if (descriptors) {
+            Assert.Equal(0x08074b50u, BitConverter.ToUInt32(zip, frameEnd));
+            Assert.Equal(crc, BitConverter.ToUInt32(zip, frameEnd + 4));
+            Assert.Equal((uint)packed, BitConverter.ToUInt32(zip, frameEnd + 8));
+            Assert.Equal((uint)source.Length, BitConverter.ToUInt32(zip, frameEnd + 12));
+        }
+        Assert.Equal(central, frameEnd + (descriptors ? 16 : 0));
+        var member = Assert.Single(ArchiveReader.ReadZip(zip));
+        Assert.Equal(name, member.RelativePath);
+        Assert.Equal(source, member.Data);
+    }
+
+    [Theory]
+    [InlineData(ZipCompressionMethod.Zstandard, 13, false)]
+    [InlineData(ZipCompressionMethod.Zstandard, 13, true)]
+    [InlineData(ZipCompressionMethod.BZip2, 14, false)]
+    [InlineData(ZipCompressionMethod.BZip2, 14, true)]
+    public void WritesKnownEmptyMembersAsStoreAndUnknownEmptyMembersAsACompleteStream(
+        ZipCompressionMethod method, int emptyStreamBytes, bool descriptors) {
+        using var output = new MemoryStream();
+        using (var writer = new ZipArchiveWriter(output, new() {
+            Compression = method, UseDataDescriptors = descriptors
+        }, leaveOpen: true)) {
+            writer.AddDirectory("tree");
+            writer.AddFile("known.bin", Array.Empty<byte>());
+            using var unknown = new ZipArchiveWriterTests.NonSeekableStream(Array.Empty<byte>());
+            writer.AddFile("unknown.bin", unknown);
+            writer.AddFile("tree/framed.bin", new byte[] { 1, 2, 3 });
+            writer.AddFile("deflate.bin", new byte[] { 4, 5, 6 }, compression: ZipCompressionMethod.Deflate);
+            writer.AddFile("store.bin", new byte[] { 7, 8, 9 }, compression: ZipCompressionMethod.Stored);
+        }
+        output.Position = 0;
+        using var inspection = ArchiveInspector.Open(output);
+        Assert.Equal(new[] { "tree/", "known.bin", "unknown.bin", "tree/framed.bin", "deflate.bin", "store.bin" },
+            inspection.Entries.Select(member => member.RawName));
+        Assert.Equal(ArchiveEntryKind.Directory, inspection.Entries[0].Kind);
+        Assert.Equal(new ushort?[] { 0, 0, (ushort)method, (ushort)method, 8, 0 }, inspection.Entries.Select(member => member.RawCompression));
+        Assert.Equal(0, inspection.Entries[1].CompressedLength);
+        Assert.Equal(emptyStreamBytes, inspection.Entries[2].CompressedLength);
+        using Stream empty = inspection.OpenRead(2);
+        Assert.Equal(-1, empty.ReadByte());
+    }
+
+    [Theory]
+    [InlineData(ZipCompressionMethod.Zstandard)]
+    [InlineData(ZipCompressionMethod.BZip2)]
+    public void RejectsDefaultAndPerEntryAesFramedCompressionBeforeWriting(ZipCompressionMethod method) {
+        using var output = new MemoryStream();
+        var options = new ZipArchiveWriterOptions {
+            Compression = method, WinZipAesPassword = "zip-test", UseDataDescriptors = true
+        };
+        var failure = Assert.Throws<NotSupportedException>(() => new ZipArchiveWriter(output, options, leaveOpen: true));
+        Assert.Contains("AES", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(0, output.Length);
+        options.Compression = ZipCompressionMethod.Deflate;
+        using (var writer = new ZipArchiveWriter(output, options, leaveOpen: true)) {
+            Assert.Throws<NotSupportedException>(() => writer.CreateEntry("member.bin", compression: method));
+            Assert.Equal(0, output.Length);
+            writer.AddFile("member.bin", new byte[] { 1, 2, 3 });
+        }
+        using var inspection = ArchiveInspector.Open(output, new() { ZipPassword = "zip-test" });
+        Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
+    }
+
+    [Theory]
+    [InlineData(ZipCompressionMethod.Zstandard, 6, 0xfd2fb528u)]
+    [InlineData(ZipCompressionMethod.BZip2, 4, 0x31685a42u)]
+    public void FailedDirectFramedSourceLeavesOnlyTheUnfinishedMemberPrefix(ZipCompressionMethod method, int headerBytes, uint magic) {
+        const string name = "bad.bin";
+        using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
+        using var source = new ZipArchiveWriterTests.FailingStream();
+        using (var writer = new ZipArchiveWriter(output, new() {
+            Compression = method, UseDataDescriptors = true
+        }, leaveOpen: true)) {
+            Assert.Throws<IOException>(() => writer.AddFile(name, source));
+        }
+        byte[] zip = output.ToArray();
+        Assert.Equal(30 + name.Length + headerBytes, zip.Length);
+        Assert.Equal(magic, BitConverter.ToUInt32(zip, 30 + name.Length));
+        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(zip));
+    }
+
+    private sealed class HeaderProbeSource(long length) : MemoryStream {
+        internal const string ReadFailure = "Stopped after writing the local header.";
+
+        public override long Length => length;
+        public override int Read(byte[] buffer, int offset, int count) => throw new IOException(ReadFailure);
+    }
+}

@@ -203,7 +203,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation.
+Atomically save the executed notebook to this .ipynb path, including any partial results reported after a cell error or timeout. Use this parameter with one notebook per invocation. Cells execute before the save. Malformed fields such as invalid root metadata can make the save fail even with -AllowLoss, after any cell side effects. A failed save prevents the final report. For path inputs, omit -OutputPath to get the live notebook and its results in the report, then repair invalid fields before saving.
 
 ```yaml
 Type: String
@@ -303,8 +303,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `System.String`
-- `OfficeIMO.Notebook.NotebookDocument`
+- `System.String`: A path string binds to Path.
+- `System.IO.FileInfo`: A file from Get-Item supplies FullName to LiteralPath.
+- `OfficeIMO.Notebook.NotebookDocument`: An open notebook binds to Document.
 
 ## OUTPUTS
 

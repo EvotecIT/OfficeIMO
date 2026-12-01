@@ -27,7 +27,7 @@ internal static partial class OpmlReaderAdapter {
         Build(document ?? throw new ArgumentNullException(nameof(document)), sourceName, readerOptions ?? new ReaderOptions(), ReaderOpmlOptionsCloner.Clone(opmlOptions), cancellationToken);
 
     private static OpmlProjection CreateProjection(OpmlDocument document, string sourceName, ReaderOptions reader, ReaderOpmlOptions options, bool includeChunkWarnings, CancellationToken cancellationToken) {
-        OpmlValidationResult validation = document.Validate(null, cancellationToken);
+        OpmlValidationResult validation = document.Validate(options.ValidationOptions, cancellationToken);
         OpmlConversionResult<OfficeDocumentModel> conversion = document.ToOfficeDocumentModel(
             sourceName, options.ConversionOptions, cancellationToken);
         OpmlDiagnostic[] diagnostics = validation.Diagnostics.Concat(conversion.NativeDiagnostics).ToArray();

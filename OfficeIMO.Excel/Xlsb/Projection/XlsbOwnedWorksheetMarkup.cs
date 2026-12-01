@@ -21,7 +21,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             XlsbWorksheetGeometryMarkup.WriteMerges(worksheet, source.MergedRanges);
 
             WriteFeatures(worksheet, source, "conditionalFormatting", "dataValidations");
-            WriteHyperlinks(package, partName, worksheet, source.Hyperlinks);
+            XlsbWorksheetHyperlinkProjector.Append(worksheet, source.Hyperlinks,
+                (target, id) => package.AddRelationship(partName, HyperlinkRelationship,
+                    target.OriginalString, external: true, id: id));
             XlsbWorksheetPrintSettingsProjector.Apply(worksheet, source.PrintOptions, source.PageMargins, source.PageSetup, source.HeaderFooter);
             WriteFeatures(worksheet, source, "rowBreaks", "colBreaks", "ignoredErrors");
             if (source.DrawingRelationshipId is string id && source.DrawingPartName is string drawing) {
@@ -33,34 +35,19 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
         internal static void WriteChartSheet(OfficeXmlNode chartsheet, XlsbSheet source, bool tabSelected,
             string partName, XlsbOwnedRelatedParts related) {
-            if (!string.IsNullOrEmpty(source.ChartCodeName))
-                XlsbWorksheetMarkup.Append(chartsheet, "sheetPr").SetAttribute("codeName", source.ChartCodeName);
-            OfficeXmlNode view = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(chartsheet, "sheetViews"), "sheetView");
-            view.SetUInt32Attribute("workbookViewId", 0U);
-            if (tabSelected) view.SetBooleanAttribute("tabSelected", true);
             string drawingId = source.DrawingRelationshipId!;
             XlsbPackageRelationship drawing = source.Relationships[drawingId];
             related.Link(partName, XlsbPackagePartReader.ResolveTarget(source.PartName!, drawing.Target), drawing.Type, drawingId);
-            XlsbWorksheetMarkup.Append(chartsheet, "drawing").SetAttribute(Relationships, "id", drawingId);
+            WriteChartSheetMarkup(chartsheet, source.ChartCodeName, tabSelected, drawingId);
         }
 
-        private static void WriteHyperlinks(OfficeOpcEditablePackage package, string partName, OfficeXmlNode worksheet,
-            IReadOnlyList<XlsbHyperlink> links) {
-            if (links.Count == 0) return;
-            OfficeXmlNode container = XlsbWorksheetMarkup.Append(worksheet, "hyperlinks");
-            foreach (XlsbHyperlink source in links) {
-                OfficeXmlNode link = XlsbWorksheetMarkup.Append(container, "hyperlink");
-                link.SetAttribute("ref", source.Range.ToA1Reference());
-                if (source.IsExternal) {
-                    var target = new Uri(source.ExternalTarget!, UriKind.RelativeOrAbsolute);
-                    string id = package.AddRelationship(partName, HyperlinkRelationship, target.OriginalString,
-                        external: true, id: source.RelationshipId);
-                    link.SetAttribute(Relationships, "id", id);
-                }
-                if (!string.IsNullOrEmpty(source.Location)) link.SetAttribute("location", source.Location);
-                if (!string.IsNullOrEmpty(source.Tooltip)) link.SetAttribute("tooltip", source.Tooltip);
-                if (!string.IsNullOrEmpty(source.Display)) link.SetAttribute("display", source.Display);
-            }
+        internal static void WriteChartSheetMarkup(OfficeXmlNode chartsheet, string? codeName, bool tabSelected, string drawingId) {
+            if (!string.IsNullOrEmpty(codeName))
+                XlsbWorksheetMarkup.Append(chartsheet, "sheetPr").SetAttribute("codeName", codeName);
+            OfficeXmlNode view = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(chartsheet, "sheetViews"), "sheetView");
+            view.SetUInt32Attribute("workbookViewId", 0U);
+            if (tabSelected) view.SetBooleanAttribute("tabSelected", true);
+            XlsbWorksheetMarkup.Append(chartsheet, "drawing").SetAttribute(Relationships, "id", drawingId);
         }
 
         // Binary feature readers already supply their SpreadsheetML fragments. Match only recognised direct children

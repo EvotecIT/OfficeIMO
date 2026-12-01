@@ -1,13 +1,14 @@
-using System.Text;
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
+using System.Text;
 using System.Xml;
+using static OfficeIMO.Excel.ExcelStylesheet;
 
 namespace OfficeIMO.Excel.LegacyXls.Write;
 
@@ -160,8 +161,14 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
         using var sharedText = SharedStringCache.Build(document.OpenXmlDocument);
         var sharedItems = document.WorkbookPartRoot.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().ToArray() ?? Array.Empty<SharedStringItem>();
         var formats = new Dictionary<int, string>();
+        OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document), cancellationToken);
         var styles = new Dictionary<uint, string>();
-        string Style(uint index) { if (!styles.TryGetValue(index, out var value)) styles.Add(index, value = CaptureStyle(document, index)); return value; }
+        string Style(uint index) {
+            if (!styles.TryGetValue(index, out string? value)) {
+                styles.Add(index, value = CaptureStyle(stylesheet, index));
+            }
+            return value;
+        }
         foreach (var sheet in document.Sheets)
             foreach (var cell in ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -197,17 +204,29 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
         return format;
     }
 
-    private static string CaptureStyle(ExcelDocument document, uint index) {
-        var sheet = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet;
-        var xf = sheet?.CellFormats?.Elements<CellFormat>().ElementAtOrDefault(checked((int)index));
-        if (xf == null) return string.Empty;
-        var parent = sheet?.CellStyleFormats?.Elements<CellFormat>().ElementAtOrDefault(checked((int)(xf.FormatId?.Value ?? 0)));
-        string Components(CellFormat format) => string.Concat(
-            sheet?.Fonts?.Elements<Font>().ElementAtOrDefault(checked((int)(format.FontId?.Value ?? 0)))?.OuterXml,
-            sheet?.Fills?.Elements<Fill>().ElementAtOrDefault(checked((int)(format.FillId?.Value ?? 0)))?.OuterXml,
-            sheet?.Borders?.Elements<Border>().ElementAtOrDefault(checked((int)(format.BorderId?.Value ?? 0)))?.OuterXml,
-            sheet?.NumberingFormats?.Elements<NumberingFormat>().FirstOrDefault(item => item.NumberFormatId?.Value == format.NumberFormatId?.Value)?.OuterXml);
-        return xf.OuterXml + Components(xf) + parent?.OuterXml + (parent == null ? string.Empty : Components(parent));
+    private static string CaptureStyle(OfficeXmlNode stylesheet, uint index) {
+        OfficeXmlNode format = StyleEntry(stylesheet, "cellXfs", "xf", index);
+        if (format.IsNone) return string.Empty;
+
+        OfficeXmlNode parent = StyleEntry(stylesheet, "cellStyleXfs", "xf", format.ReadUInt32Attribute("xfId") ?? 0U);
+        var result = new StringBuilder();
+        AppendFormat(format);
+        if (parent.Exists) AppendFormat(parent);
+        return result.ToString();
+
+        void AppendFormat(OfficeXmlNode xf) {
+            AppendMarkup(xf);
+            AppendMarkup(StyleEntry(stylesheet, "fonts", "font", xf.ReadUInt32Attribute("fontId") ?? 0U));
+            AppendMarkup(StyleEntry(stylesheet, "fills", "fill", xf.ReadUInt32Attribute("fillId") ?? 0U));
+            AppendMarkup(StyleEntry(stylesheet, "borders", "border", xf.ReadUInt32Attribute("borderId") ?? 0U));
+            uint? numberFormatId = xf.ReadUInt32Attribute("numFmtId");
+            AppendMarkup(StyleChildren(StyleCollection(stylesheet, "numFmts"), "numFmt")
+                .FirstOrDefault(item => item.ReadUInt32Attribute("numFmtId") == numberFormatId));
+        }
+
+        void AppendMarkup(OfficeXmlNode node) {
+            if (node.Exists) result.Append(Encoding.UTF8.GetString(node.OuterXmlPreservingMarkup()));
+        }
     }
 
     private static ExcelGridCell NormalizeCellReferences(ExcelGridCell cell, IReadOnlyDictionary<string, string>? names) {

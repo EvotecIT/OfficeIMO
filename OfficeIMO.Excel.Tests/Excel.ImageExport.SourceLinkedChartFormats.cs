@@ -13,7 +13,7 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
 
-        var stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+        var stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         stylesheet.CellStyleFormats!.Append(new DocumentFormat.OpenXml.Spreadsheet.CellFormat { NumberFormatId = 9U });
         var cell = sheet.TryGetExistingCell(2, 2)!;
         var format = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>()
@@ -36,7 +36,7 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
         var chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         chart.SetValueAxisNumberFormat("0%", sourceLinked: true);
-        document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().Last().NumberFormatId = id;
+        document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().Last().NumberFormatId = id;
         var snapshot = sheet.Range("A1:J12").CreateVisualSnapshot();
         Assert.Equal("0%", Assert.Single(snapshot.Charts).Snapshot.Layout!.VerticalAxisNumberFormat);
         var result = sheet.Range("A1:J12").ToImage(OfficeImageExportFormat.Svg);
@@ -52,7 +52,7 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
         sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        var stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+        var stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         var id = new DocumentFormat.OpenXml.UInt32Value { InnerText = "4294967296" };
         if (custom) {
             var formats = stylesheet.NumberingFormats ?? new DocumentFormat.OpenXml.Spreadsheet.NumberingFormats();
@@ -124,7 +124,7 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
         sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        var formats = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
+        var formats = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
         for (int index = formats.ChildElements.Count; index <= 100_000; index++)
             formats.Append(new DocumentFormat.OpenXml.Spreadsheet.CellFormat { NumberFormatId = 9 });
         var result = sheet.Range("A1:J12").ToImage(OfficeImageExportFormat.Svg);

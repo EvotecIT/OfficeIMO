@@ -134,12 +134,15 @@ namespace OfficeIMO.Internal {
             return metadata;
         }
 
-        internal static OfficeFileMetadata GetMetadata(string path, SafeFileHandle handle) {
+        internal static OfficeFileMetadata GetMetadata(string path, SafeFileHandle handle) =>
+            GetMetadata(path, handle, allowOpenedNameFallback: false);
+
+        internal static OfficeFileMetadata GetMetadata(string path, SafeFileHandle handle, bool allowOpenedNameFallback) {
             if (handle == null || handle.IsInvalid || handle.IsClosed) {
                 throw new IOException("The filesystem handle is not available for identity inspection.");
             }
             string fullPath = Path.GetFullPath(path);
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return GetWindowsMetadata(fullPath, handle);
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return GetWindowsMetadata(fullPath, handle, allowOpenedNameFallback);
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || IsDarwinFileSystem) {
                 return GetUnixMetadata(handle);
             }
