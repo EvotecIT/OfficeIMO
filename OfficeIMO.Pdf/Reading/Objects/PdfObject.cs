@@ -263,6 +263,14 @@ internal sealed class PdfIndirectObject : PdfObject {
         return _summary is not null && Volatile.Read(ref _value) is null;
     }
 
+    /// <summary>Reads direct structure metadata from an unbuilt classic dictionary, when available.</summary>
+    internal PdfSimpleStructureElement? ReadSimpleStructureElement(CancellationToken cancellationToken) {
+        PdfDeferredObjectSource? source = Volatile.Read(ref _deferred);
+        return source is not null && _summary is { } summary && Volatile.Read(ref _value) is null
+            ? source.ReadSimpleStructureElement(summary, cancellationToken)
+            : null;
+    }
+
     /// <summary>True when <see cref="Value"/> is already built, so reading it cannot parse anything.</summary>
     internal bool IsValueBuilt => Volatile.Read(ref _value) is not null;
 
@@ -306,6 +314,9 @@ internal sealed class PdfDeferredObjectSource {
         new(text, limits, classicDictionaries: true);
 
     internal bool Holds(byte[] data) => ReferenceEquals(_text.Source, data);
+
+    internal PdfSimpleStructureElement? ReadSimpleStructureElement(PdfDeferredObjectSummary summary, CancellationToken cancellationToken) =>
+        _classicDictionaries ? PdfSyntax.ReadSimpleStructureElement(_text, summary, _limits, cancellationToken) : null;
 
     // The load-time scan accepted these bytes under the same limits, so this parse cannot fail or exceed them.
     internal PdfObject Parse(int start, int length) => _classicDictionaries
