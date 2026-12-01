@@ -74,6 +74,35 @@ public sealed class ProjectNativeSchedulingProfileTests {
     }
 
     [Fact]
+    public void IgnoringTheResourceCalendarRejectsStrictDatesWithoutChangingDefaultProjection() {
+        var bytes = File.ReadAllBytes(ProjectNativeTests.Fixture("calendars.mpp"));
+        Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out var error), error);
+        const string prefix = "   114/TBkndTask/";
+        var metadata = (byte[])compound!.Streams[prefix + "FixedMeta"].Clone();
+        var fixedData = compound.Streams[prefix + "FixedData"];
+
+        // Project 2024 stores task 3's IgnoreResourceCalendar flag in the primary metadata row.
+        int recordCount = BitConverter.ToInt32(metadata, 8);
+        int rowWidth = (metadata.Length - 16) / recordCount;
+        int row = Enumerable.Range(0, recordCount).Select(index => 16 + index * rowWidth)
+            .Single(offset => (BitConverter.ToUInt16(metadata, offset) & 6) == 0 &&
+                BitConverter.ToInt32(fixedData, BitConverter.ToInt32(metadata, offset + 4) + 4) == 3);
+        Assert.Equal(0, metadata[row + 17] & 0x20);
+        metadata[row + 17] |= 0x20;
+        var changed = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { [prefix + "FixedMeta"] = metadata });
+        using var native = ProjectDocument.Load(new MemoryStream(changed));
+
+        var projection = native.CalculateSchedule();
+        var strict = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+
+        projection.Report.ThrowIfErrors();
+        Assert.Contains(projection.Tasks, task => task.TaskUid == 3);
+        Assert.Contains(strict.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE"
+            && item.Severity == ProjectDiagnosticSeverity.Error && item.Location == "/Task[UID=3]/IgnoreResourceCalendar");
+        Assert.Empty(strict.Tasks);
+    }
+
+    [Fact]
     public void RewrittenNativeOutputRequiresInspectionBeforeStrictDateCalculation() {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("delivery.mpp"));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mpp");

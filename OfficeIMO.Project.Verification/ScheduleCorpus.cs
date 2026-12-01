@@ -10,12 +10,17 @@ internal static class ScheduleCorpus {
         "Start", "Finish", "Duration", "DurationFormat", "EarlyStart", "EarlyFinish",
         "LateStart", "LateFinish", "TotalSlack", "FreeSlack", "Critical"
     ];
-    private static readonly IReadOnlyDictionary<string, string[]> CheckedInScenarios =
-        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) {
-            ["Project2024"] = ["delivery", "relationships", "calendars"],
-            ["Project2024Semantics"] = ["constraints", "backward", "work-cost", "rich-fields"],
-            ["Project2024WorkWeeks"] = ["working-weeks"]
+    private static readonly string[] BaseScheduleScenarios = ["delivery", "relationships", "calendars"];
+    private static readonly string[] BaseNonScheduleScenarios = ["actuals", "empty", "custom-fields", "resources"];
+    private static readonly IReadOnlyDictionary<string, (string[] Required, string[] Excluded)> CheckedInSuites =
+        new Dictionary<string, (string[] Required, string[] Excluded)>(StringComparer.OrdinalIgnoreCase) {
+            ["Project2024"] = (BaseScheduleScenarios, BaseNonScheduleScenarios),
+            ["Project2024Mpp12"] = (BaseScheduleScenarios, BaseNonScheduleScenarios),
+            ["Project2024Semantics"] = (["constraints", "backward", "work-cost", "rich-fields"], []),
+            ["Project2024WorkWeeks"] = (["working-weeks"], [])
         };
+
+    private readonly record struct FixturePair(string Name, string XmlPath, string NativePath);
 
     internal static int Run(string source, string output) {
         if (Directory.Exists(output)) throw new IOException("Choose a new output directory.");
@@ -23,7 +28,7 @@ internal static class ScheduleCorpus {
 
         var comparisons = new List<object>();
         var differences = new List<object>();
-        string[] scenarios;
+        FixturePair[] scenarios;
         try {
             scenarios = FindScenarios(source, differences);
         } catch (Exception exception) when (exception is IOException or InvalidDataException or JsonException) {
@@ -31,11 +36,11 @@ internal static class ScheduleCorpus {
             scenarios = [];
         }
 
-        foreach (string scenario in scenarios) {
+        foreach (var scenario in scenarios) {
             try {
-                CompareScenario(source, scenario, comparisons, differences);
+                CompareScenario(scenario, comparisons, differences);
             } catch (Exception exception) when (exception is IOException or InvalidDataException or XmlException or FormatException) {
-                differences.Add(new { fixture = scenario, code = "PROJECT_SCHEDULE_CORPUS_INPUT", message = exception.Message });
+                differences.Add(new { fixture = scenario.Name, code = "PROJECT_SCHEDULE_CORPUS_INPUT", message = exception.Message });
             }
         }
 
@@ -48,7 +53,7 @@ internal static class ScheduleCorpus {
         return differences.Count == 0 ? 0 : 1;
     }
 
-    private static string[] FindScenarios(string source, List<object> differences) {
+    private static FixturePair[] FindScenarios(string source, List<object> differences) {
         string manifestPath = Path.Combine(source, "manifest.json");
         using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
         if (manifest.RootElement.ValueKind != JsonValueKind.Object
@@ -61,41 +66,75 @@ internal static class ScheduleCorpus {
             if (file.ValueKind != JsonValueKind.Object || !file.TryGetProperty("file", out var entry)
                 || entry.ValueKind != JsonValueKind.String || entry.GetString() is not { Length: > 0 } fileName)
                 throw new InvalidDataException("Every manifest.json files entry must have a file name.");
+            if (!IsPortableLeafName(fileName))
+                throw new InvalidDataException($"manifest.json entry '{fileName}' must be a portable leaf file name in the corpus directory.");
+            if (IsScheduleFile(fileName) && Path.GetFileNameWithoutExtension(fileName).Length == 0)
+                throw new InvalidDataException($"manifest.json entry '{fileName}' must include a schedule case name.");
             if (!declared.Add(fileName))
                 throw new InvalidDataException($"manifest.json declares '{fileName}' more than once.");
         }
 
-        // Named repository suites retain their required schedule cases even if a pair disappears from the manifest and disk.
         string corpus = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(source)));
-        string[] required = CheckedInScenarios.TryGetValue(corpus, out var suite) ? suite : [];
-        var complete = new List<string>();
-        foreach (string scenario in CheckedInScenarios.Values.SelectMany(static names => names)) {
-            var inputs = InputFormats.Select(format => (Format: format, Name: scenario + format))
-                .Select(file => (file.Format, file.Name, Declared: declared.Contains(file.Name), Exists: File.Exists(Path.Combine(source, file.Name))))
-                .ToArray();
-            if (!required.Contains(scenario) && !inputs.Any(file => file.Declared || file.Exists)) continue;
-            foreach (var input in inputs.Where(file => !file.Declared || !file.Exists)) {
-                string message = !input.Declared
-                    ? $"Declare '{input.Name}' in manifest.json for this schedule case."
-                    : $"Restore the declared fixture '{input.Name}' to the corpus.";
-                differences.Add(new { fixture = scenario, format = input.Format, code = "PROJECT_SCHEDULE_CORPUS_MISSING_INPUT", message });
+        string[] required = [];
+        string[] excluded = [];
+        if (CheckedInSuites.TryGetValue(corpus, out var suite))
+            (required, excluded) = suite;
+
+        // A named repository suite still requires its schedule cases if both files and declarations disappear.
+        // Its known non-schedule fixtures are excluded here only; a custom manifest can declare those names as cases.
+        var known = CheckedInSuites.Values.SelectMany(static item => item.Required).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(name => required.Contains(name, StringComparer.OrdinalIgnoreCase)
+                || InputFormats.Any(format => File.Exists(Path.Combine(source, name + format))));
+        var scenarios = known.Concat(declared.Where(IsScheduleFile).Select(static name => Path.GetFileNameWithoutExtension(name)))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        var complete = new List<FixturePair>();
+        foreach (string scenario in scenarios) {
+            if (excluded.Contains(scenario, StringComparer.OrdinalIgnoreCase)) continue;
+            string? xmlPath = GetInput(".xml");
+            string? nativePath = GetInput(".mpp");
+            if (xmlPath != null && nativePath != null) complete.Add(new FixturePair(scenario, xmlPath, nativePath));
+
+            string? GetInput(string format) {
+                string expectedName = scenario + format;
+                if (!declared.TryGetValue(expectedName, out var fileName)) {
+                    differences.Add(new {
+                        fixture = scenario, format, code = "PROJECT_SCHEDULE_CORPUS_MISSING_INPUT",
+                        message = $"Declare '{expectedName}' in manifest.json for this schedule case."
+                    });
+                    return null;
+                }
+                string path = Path.Combine(source, fileName);
+                if (File.Exists(path)) return path;
+                differences.Add(new {
+                    fixture = scenario, format, code = "PROJECT_SCHEDULE_CORPUS_MISSING_INPUT",
+                    message = $"Restore the declared fixture '{fileName}' to the corpus."
+                });
+                return null;
             }
-            if (inputs.All(file => file.Declared && file.Exists)) complete.Add(scenario);
         }
         return complete.ToArray();
     }
 
-    private static void CompareScenario(string source, string fixture, List<object> comparisons, List<object> differences) {
-        string referencePath = Path.Combine(source, fixture + ".xml");
+    private static bool IsScheduleFile(string name) =>
+        InputFormats.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsPortableLeafName(string name) =>
+        !name.EndsWith(' ') && !name.EndsWith('.') && !name.Any(char.IsControl)
+        && name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) < 0;
+
+    private static void CompareScenario(FixturePair scenario, List<object> comparisons, List<object> differences) {
+        string fixture = scenario.Name;
+        string referencePath = scenario.XmlPath;
+        string referenceName = Path.GetFileName(referencePath);
         using var reader = XmlReader.Create(referencePath, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
-        XElement root = XDocument.Load(reader).Root ?? throw new InvalidDataException($"The producer reference '{fixture}.xml' has no root.");
+        XElement root = XDocument.Load(reader).Root ?? throw new InvalidDataException($"The producer reference '{referenceName}' has no root.");
         XNamespace ns = root.Name.Namespace;
-        var referenceTasks = ReadExpectedTasks(root, fixture);
+        var referenceTasks = ReadExpectedTasks(root, referenceName);
         using var expectedDocument = ProjectDocument.Load(referencePath);
         var expectedTasks = expectedDocument.AllTasks.ToDictionary(task => task.Uid);
 
         foreach (string format in InputFormats) {
-            using var nativeDocument = format == ".mpp" ? ProjectDocument.Load(Path.Combine(source, fixture + format)) : null;
+            using var nativeDocument = format == ".mpp" ? ProjectDocument.Load(scenario.NativePath) : null;
             if (nativeDocument != null && nativeDocument.NativeInfo is not { IsTemplate: false }) {
                 differences.Add(new {
                     fixture, format, code = "PROJECT_SCHEDULE_CORPUS_FORMAT",
@@ -132,7 +171,7 @@ internal static class ScheduleCorpus {
 
                 CompareField("Start", (DateTime)raw.Element(ns + "Start")!, actual.Start);
                 CompareField("Finish", (DateTime)raw.Element(ns + "Finish")!, actual.Finish);
-                var duration = expected.Duration ?? throw new InvalidDataException($"The producer reference '{fixture}.xml' has an unreadable Duration for task UID {taskUid}.");
+                var duration = expected.Duration ?? throw new InvalidDataException($"The producer reference '{referenceName}' has an unreadable Duration for task UID {taskUid}.");
                 if (duration.Value != actual.Duration.Value || duration.Unit != actual.Duration.Unit || duration.IsElapsed != actual.Duration.IsElapsed)
                     differences.Add(new { fixture, format, taskUid, task = expected.Name, field = "Duration", expected = duration, actual = actual.Duration });
                 foreach (var (property, actualDate) in new[] {
@@ -157,16 +196,16 @@ internal static class ScheduleCorpus {
         }
     }
 
-    private static Dictionary<int, XElement> ReadExpectedTasks(XElement root, string fixture) {
+    private static Dictionary<int, XElement> ReadExpectedTasks(XElement root, string referenceName) {
         XNamespace ns = root.Name.Namespace;
-        var rows = root.Element(ns + "Tasks") ?? throw new InvalidDataException($"The producer reference '{fixture}.xml' has no Tasks collection.");
+        var rows = root.Element(ns + "Tasks") ?? throw new InvalidDataException($"The producer reference '{referenceName}' has no Tasks collection.");
         var seen = new HashSet<int>();
         var expected = new Dictionary<int, XElement>();
         foreach (var row in rows.Elements(ns + "Task")) {
             if (!int.TryParse((string?)row.Element(ns + "UID"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int uid))
-                throw new InvalidDataException($"The producer reference '{fixture}.xml' contains a task with a missing or invalid UID.");
+                throw new InvalidDataException($"The producer reference '{referenceName}' contains a task with a missing or invalid UID.");
             if (!seen.Add(uid))
-                throw new InvalidDataException($"The producer reference '{fixture}.xml' repeats task UID {uid}.");
+                throw new InvalidDataException($"The producer reference '{referenceName}' repeats task UID {uid}.");
 
             // This corpus compares active task rows, including the project summary, with an independent producer export.
             var placeholder = (bool?)row.Element(ns + "IsNull");
@@ -174,13 +213,13 @@ internal static class ScheduleCorpus {
             if (placeholder == true || active == false) continue;
             foreach (string field in RequiredTaskFields) {
                 if (row.Element(ns + field) == null)
-                    throw new InvalidDataException($"The producer reference '{fixture}.xml' has no {field} for task UID {uid}.");
+                    throw new InvalidDataException($"The producer reference '{referenceName}' has no {field} for task UID {uid}.");
             }
             expected.Add(uid, row);
         }
 
         if (expected.Count == 0)
-            throw new InvalidDataException($"The producer reference '{fixture}.xml' has no active, non-placeholder task rows to compare.");
+            throw new InvalidDataException($"The producer reference '{referenceName}' has no active, non-placeholder task rows to compare.");
         return expected;
     }
 }

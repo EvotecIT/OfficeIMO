@@ -38,7 +38,7 @@ Other console operations:
 | `conversion-matrix` | new output directory | Assess, save, and reopen all 100 format pairs; verify core identities and mapped assignment values; record losses |
 | `native-schema` | producer MPP path, new output directory | Reproduce generation-specific storage definitions without copying document records, strings, process pointers, or template payloads |
 | `native-edit-proof` | producer `delivery.mpp` path, new output directory | Exercise field growth, structural changes, identities, calendar bindings, custom scalars, all baseline slots, templates, and XML conversion through the public API |
-| `schedule-corpus` | fixture directory with `manifest.json` and paired XML/MPP input, new output directory | Compare all expected producer task UIDs, dates, durations, float, and critical flags. Missing fields or task results and mislabeled native inputs fail verification. |
+| `schedule-corpus` | fixture directory with `manifest.json` and paired XML/MPP input, new output directory | Compare manifest-declared cases for expected producer task UIDs, dates, durations, float, and critical flags. The standard Project 2024 suites retain their required cases and skip fixtures outside the date-only scheduling profile. |
 | `schedule-scale` | task count, `dense` or `cancel` | Build a graph with up to four predecessors per task; verify its finish independently or exercise cooperative cancellation |
 | `schedule-edit` | `authored` or XML path, new output directory | Author a calculated resource/calendar schedule, or exercise guarded recalculation of an imported input |
 | `schedule-readback` | expected JSON, producer re-export XML | Verify applied dates after the independent application opens and exports calculated XML |

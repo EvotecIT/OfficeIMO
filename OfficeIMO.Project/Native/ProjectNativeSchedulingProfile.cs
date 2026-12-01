@@ -9,6 +9,7 @@ internal static class ProjectNativeSchedulingProfile {
     private const uint SubprojectTaskCount = 0x024000a4;
     private const uint TaskLevelingDelay = 0x0b400014;
     private const uint RecurringTaskData = 0x0b4000cb;
+    private const uint IgnoreResourceCalendar = 0x0b40018f;
     private const uint AssignmentDelay = 0x0f400019;
     private const uint AssignmentContourFlag = 0x0f400028;
     private const uint RemainingWorkCurve = 0x0f400031;
@@ -32,6 +33,8 @@ internal static class ProjectNativeSchedulingProfile {
                 return Issue("PROJECT_NATIVE_LEVELING_PROFILE", "The task has a non-default native leveling delay.", TaskLocation(task) + "/LevelingDelay");
             if (task.Value(RecurringTaskData) is ProjectNativeValue recurrence && recurrence.Length != 0)
                 return Issue("PROJECT_NATIVE_RECURRENCE_PROFILE", "The task has a native recurrence record.", TaskLocation(task) + "/Recurrence");
+            if (task.Boolean(IgnoreResourceCalendar) == true)
+                return Issue("PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE", "Ignoring a resource calendar requires independent assignment scheduling.", TaskLocation(task) + "/IgnoreResourceCalendar");
             return null;
         } catch (InvalidDataException) {
             return Issue("PROJECT_NATIVE_SCHEDULE_PROFILE", "Optional native task scheduling metadata could not be assessed.", TaskLocation(task));
