@@ -145,6 +145,10 @@ namespace OfficeIMO.Excel {
             return ReadConditionalFormattingInfo(rule, range, default, workbook);
         }
 
+        private static string? ReadStandardConditionalToken<T>(string? value) where T : struct, Enum =>
+            Enum.TryParse(value, ignoreCase: true, out T parsed)
+                && string.Equals(value, parsed.ToString(), StringComparison.OrdinalIgnoreCase) ? parsed.ToString() : value;
+
         private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(OfficeXmlNode rule, string range,
             OfficeXmlNode stylesheet, ExcelPartRef workbook, OfficeXmlNode? indexedFormat = null) {
             if (rule.Is(Spreadsheet2010Namespace, "cfRule")) {
@@ -176,9 +180,9 @@ namespace OfficeIMO.Excel {
                 HasPreservedUnknownMarkup = HasUnprojectedConditionalFormattingMarkup(rule, owner),
                 Range = range,
                 Type = NormalizeConditionalFormatType(rule.Attribute("type")),
-                Operator = NormalizeConditionalFormatOperator(rule.Attribute("operator")),
+                Operator = ReadStandardConditionalToken<ExcelConditionalFormattingOperator>(rule.Attribute("operator")),
                 Text = rule.Attribute("text"),
-                TimePeriod = NormalizeConditionalTimePeriod(rule.Attribute("timePeriod")),
+                TimePeriod = ReadStandardConditionalToken<ExcelConditionalTimePeriod>(rule.Attribute("timePeriod")),
                 Priority = rule.Int32Attribute("priority") ?? 0,
                 StopIfTrue = rule.BooleanAttribute("stopIfTrue") ?? false,
                 DifferentialFormatId = differentialFormatId,

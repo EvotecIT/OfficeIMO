@@ -183,8 +183,8 @@ namespace OfficeIMO.Excel {
                     visual.SetUInt32Attribute("maxLength", definition.DataBarMaximumLength);
                     visual.SetBooleanAttribute("border", definition.DataBarBorder);
                     visual.SetBooleanAttribute("gradient", definition.DataBarGradient);
-                    SetRuleAttribute(visual, "direction", definition.DataBarDirection);
-                    SetRuleAttribute(visual, "axisPosition", definition.DataBarAxisPosition);
+                    SetRuleAttribute(visual, "direction", ToConditionalFormattingToken(definition.DataBarDirection));
+                    SetRuleAttribute(visual, "axisPosition", ToConditionalFormattingToken(definition.DataBarAxisPosition));
                     visual.SetBooleanAttribute("negativeBarColorSameAsPositive", definition.DataBarNegativeColorSameAsPositive);
                     visual.SetBooleanAttribute("negativeBarBorderColorSameAsPositive", definition.DataBarNegativeBorderColorSameAsPositive);
                 }
