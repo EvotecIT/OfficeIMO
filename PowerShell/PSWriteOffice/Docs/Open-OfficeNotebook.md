@@ -121,7 +121,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native resource limits or a hashtable of limit properties, applied to input and companion files.
+Native resource and structure validation options, applied to input and companion files. Accepts a hashtable.
 
 ```yaml
 Type: NotebookLoadOptions

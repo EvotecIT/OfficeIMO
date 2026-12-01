@@ -24,6 +24,10 @@ public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
 
+    /// <summary>Keep malformed source fields in an archival copy. External Jupyter tools may reject the output.</summary>
+    [Parameter]
+    public SwitchParameter PreserveMalformedSource { get; set; }
+
     /// <summary>Refuse to replace a destination that already exists.</summary>
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
@@ -40,8 +44,12 @@ public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
         if (!ShouldProcess(destination, "Save Jupyter notebook")) return;
         try {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
+            var options = new NotebookSaveOptions {
+                AllowLoss = AllowLoss.IsPresent,
+                PreserveMalformedSource = PreserveMalformedSource.IsPresent
+            };
             await OfficeFileCommit.WriteAtomicallyAsync(destination,
-                (stream, token) => Document.SaveAsync(stream, new NotebookSaveOptions { AllowLoss = AllowLoss.IsPresent }, token),
+                (stream, token) => Document.SaveAsync(stream, options, token),
                 CancelToken, NotebookCmdletPaths.ConflictPolicy(NoClobber.IsPresent)).ConfigureAwait(false);
             if (PassThru) WriteObject(new FileInfo(destination));
         } catch (Exception error) when (error is not (OperationCanceledException or PipelineStoppedException or ActionPreferenceStopException)) {

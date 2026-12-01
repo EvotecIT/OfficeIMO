@@ -45,7 +45,7 @@ public sealed class OpenOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter, ValidateNotNullOrEmpty]
     public string? ScriptLanguage { get; set; }
 
-    /// <summary>Native resource limits or a hashtable of limit properties, applied to input and companion files.</summary>
+    /// <summary>Native resource and structure validation options, applied to input and companion files. Accepts a hashtable.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(NotebookLoadOptions)), ValidateNotNull]
     public NotebookLoadOptions? LoadOptions { get; set; }
 

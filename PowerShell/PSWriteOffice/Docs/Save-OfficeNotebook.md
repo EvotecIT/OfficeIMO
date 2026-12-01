@@ -11,7 +11,7 @@ Atomically saves a live notebook as .ipynb and leaves it open for further editin
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Save-OfficeNotebook [[-Path] <string>] -Document <NotebookDocument> [-AllowLoss] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeNotebook [[-Path] <string>] -Document <NotebookDocument> [-AllowLoss] [-PreserveMalformedSource] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -102,6 +102,22 @@ Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PreserveMalformedSource
+Keep malformed source fields in an archival copy. External Jupyter tools may reject the output.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

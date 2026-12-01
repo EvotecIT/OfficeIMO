@@ -21,6 +21,9 @@ LONG DESCRIPTION
     Markdown, PowerShell scripts and Zeppelin JSON. Supply -CompanionPath for
     Jupytext if saved results should be retained from a verified .ipynb.
     Supply -DeepnoteNotebookId to select a notebook in a multi-notebook file.
+    Use -LoadOptions @{ RequireValidStructure = $true } to reject malformed
+    Jupyter structure on open. The default save rejects malformed fields.
+    To retain those fields in an archival copy, use -PreserveMalformedSource.
 
     For Markdown export, -PreserveMarkdownSource keeps the spelling,
     whitespace, HTML and links in Markdown cells. This mode reports omitted
