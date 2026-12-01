@@ -387,20 +387,20 @@ public sealed partial class OfficeWorkflowRunner {
             string physicalRoot,
             IReadOnlyDictionary<string, byte[]>? dependencySnapshots = null) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (IsAssemblyArchive(path)) {
+            string name = request.SourceStreams.TryGetValue(path, out OfficeWorkflowStreamInput? stream) ? stream.Name : Path.GetFileName(path);
+            if (IsAssemblyArchive(name)) {
                 archiveIndex++;
-                ExpandArchive(path, origin, archiveIndex, physicalRoot);
+                ExpandArchive(path, name, origin, archiveIndex, physicalRoot);
                 return;
             }
             if (!TryClassifyAssemblySource(path, out AssemblySourceKind kind, out OfficeWorkflowRoute? route)) {
                 if (discovered && request.Options.IgnoreDiscoveredUnsupportedFiles) return;
                 throw new NotSupportedException("No PDF assembly intake route is available for '" + path + "'.");
             }
-            string name = request.SourceStreams.TryGetValue(path, out OfficeWorkflowStreamInput? stream) ? stream.Name : Path.GetFileName(path);
             Add(CaptureSource(path, origin, name, kind, route, physicalRoot, dependencySnapshots));
         }
 
-        void ExpandArchive(string archivePath, string origin, int index, string physicalRoot) {
+        void ExpandArchive(string archivePath, string archiveName, string origin, int index, string physicalRoot) {
             using FileStream archiveStream = OfficeWorkflowPathIdentity.OpenRegularFileForRead(
                 archivePath,
                 physicalRoot,
@@ -412,14 +412,14 @@ public sealed partial class OfficeWorkflowRunner {
             int preflightLimit = Math.Max(1, Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity));
             long expandedBeforeOpen = archiveBudget.Usage.ExpandedBytes;
             using ArchiveInspection archive = OpenBundle();
-            if (archive.Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar5 or ArchiveFormat.SevenZip or ArchiveFormat.Tar
-                or ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4))
+            bool compressedTar = archive.Format is ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz
+                or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4 or ArchiveFormat.TarBZip2;
+            if (!compressedTar && archive.Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar5 or ArchiveFormat.SevenZip or ArchiveFormat.Tar))
                 throw new NotSupportedException("The selected document bundle format is not supported.");
             if (archive.Entries.Count > remainingDiscoveryCapacity) throw DiscoveryLimit();
             discoveredEntryCount = checked(discoveredEntryCount + archive.Entries.Count);
             IReadOnlyList<string?> portablePaths = archive.GetPortablePaths(cancellationToken, normalizeContainedZipPaths: true);
-            if (archive.Format is ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz
-                or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4)
+            if (compressedTar)
                 CheckRatio(archive.ResourceUsage.ExpandedBytes - expandedBeforeOpen, archiveFileBytes);
 
             string destinationRoot = Path.Combine(extractionRoot, "archive-" + index.ToString("D4", System.Globalization.CultureInfo.InvariantCulture));
@@ -509,7 +509,7 @@ public sealed partial class OfficeWorkflowRunner {
                 "A source archive was inventory-checked and its selected members verified.",
                 stage: "discover",
                 details: new Dictionary<string, string>(StringComparer.Ordinal) {
-                    ["archive"] = Path.GetFileName(archivePath), ["format"] = archive.Format.ToString(),
+                    ["archive"] = archiveName, ["format"] = archive.Format.ToString(),
                     ["entryCount"] = archive.Entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 }));
 
@@ -519,13 +519,14 @@ public sealed partial class OfficeWorkflowRunner {
                         MaxInputBytes = request.Limits.MaximumInputBytes, MaxEntryCount = preflightLimit,
                         ZipLegacyCodePage = 65001, DeferZipExpansionLimitsUntilRead = true,
                         DeferSevenZipEntrySizeLimitUntilRead = true,
+                        DeferTarEntrySizeLimitUntilRead = true,
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);
                 } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == nameof(ArchiveInspectionOptions.MaxEntryCount)) {
                     if (remainingDiscoveryCapacity < request.Options.MaximumArchiveEntries) throw DiscoveryLimit(ex);
                     throw new InvalidDataException(
-                        $"Archive '{Path.GetFileName(archivePath)}' exceeds the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.", ex);
+                        $"Archive '{archiveName}' exceeds the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.", ex);
                 } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == "Operation." + nameof(ArchiveInspectionOptions.MaxEntryCount)) {
                     throw DiscoveryLimit(ex);
                 }

@@ -132,6 +132,7 @@ public static partial class ArchiveInspector {
         limits.TemporaryBytes = requested.MaxTemporaryBytes;
         limits.DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead;
         limits.DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead;
+        limits.DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead;
         return limits;
     }
 

@@ -33,6 +33,18 @@ officeimo reader folder ./archive --output ./archive-json --format json --concur
 
 Each source becomes `<file name>.md` or `<file name>.reader.json` in the output folder, for example `report.docx.md`. Existing files in the output folder are refused unless you add `--force`. Use `--no-recursive`, `--max-files`, `--max-total-bytes` and `--max-input-bytes` to bound the run. Apple `.pages`, `.numbers` and `.key` directory packages are read as single documents.
 
+## Inspect and extract archives
+
+`archive list` prints the archive inventory as JSON, including each member's source ordinal. `archive verify` checks readable members and reports their integrity status. Supply `--ordinal` repeatedly to verify a selection. `archive extract` verifies selected files before publishing them. The destination must be absent or empty. Supply exact, case-sensitive relative names with `--entry`, or omit it to select every file.
+
+```shell
+officeimo archive list documents.tar.bz2
+officeimo archive verify documents.7z --ordinal 0
+officeimo archive extract documents.zip --output ./unpacked --entry reports/summary.pdf
+```
+
+For a supported split RAR5 archive, supply the first volume as the input path and each later volume in order with `--volume`.
+
 ## See which formats are supported
 
 ```shell

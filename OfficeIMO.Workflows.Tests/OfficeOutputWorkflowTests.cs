@@ -1192,16 +1192,20 @@ public sealed class OfficeOutputWorkflowTests {
     }
 
     [Theory]
-    [InlineData(".tar.zst")]
-    [InlineData(".7z")]
-    public async Task ManagedArchiveBundlesAssembleVerifiedDocumentsInPathOrder(string suffix) {
+    [InlineData(".tar.zst", false)]
+    [InlineData(".7z", false)]
+    [InlineData(".tar.bz2", false)]
+    [InlineData(".tar.bz2", true)]
+    public async Task ManagedArchiveBundlesHonorLimitsAndAssembleInPathOrder(string suffix, bool rejectExpansion) {
         using var scope = new TestDirectory();
         string second = CreatePdf(scope.Path, "second.pdf", "Second document");
         string first = CreatePdf(scope.Path, "first.pdf", "First document");
-        string archive = Path.Combine(scope.Path, "bundle" + suffix);
+        string bundleDirectory = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
+        string archive = Path.Combine(bundleDirectory, "bundle" + suffix);
         byte[] firstBytes = File.ReadAllBytes(first), secondBytes = File.ReadAllBytes(second);
         int maximumEntryBytes = Math.Max(firstBytes.Length, secondBytes.Length);
         bool sevenZip = suffix == ".7z";
+        bool bzip2 = suffix == ".tar.bz2";
         ArchiveWriteEntry[] entries = [
             ArchiveWriteEntry.File("pages/20.pdf", secondBytes),
             ArchiveWriteEntry.File("pages/10.pdf", firstBytes),
@@ -1210,18 +1214,67 @@ public sealed class OfficeOutputWorkflowTests {
         if (sevenZip) {
             SevenZipArchiveWriter.Create(archive, entries, new SevenZipArchiveWriterOptions { Compression = SevenZipCompressionMethod.Lzma2 });
         } else {
-            TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions { Compression = TarCompression.Zstandard });
+            TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions {
+                Compression = bzip2 ? TarCompression.BZip2 : TarCompression.Zstandard
+            });
         }
+        string output = Path.Combine(scope.Path, "assembled.pdf");
+        var options = new PdfAssemblyOptions { MaximumArchiveEntryBytes = maximumEntryBytes };
+        if (rejectExpansion) {
+            long payloadBytes = (long)firstBytes.Length + secondBytes.Length + 3;
+            options.MaximumArchiveCompressionRatio = Math.Max(1D, (double)payloadBytes / new FileInfo(archive).Length);
+        }
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
+            Sources = [bzip2 ? bundleDirectory : archive], OutputPath = output, Options = options
+        });
+
+        if (rejectExpansion) {
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Contains("compression-ratio", result.Summary, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(output));
+            return;
+        }
+        Assert.True(result.Succeeded, result.Summary);
+        Assert.Equal(new[] { "First document", "Second document" },
+            PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Select(page => page.ExtractText().Trim()));
+    }
+
+    [Theory]
+    [InlineData(".tar", false)]
+    [InlineData(".tar.bz2", false)]
+    [InlineData(".tar", true)]
+    public async Task TarAssemblyAppliesPerEntryLimitOnlyToSelectedMembers(string suffix, bool rejectSelected) {
+        using var scope = new TestDirectory();
+        byte[] report = File.ReadAllBytes(CreatePdf(scope.Path, "report.pdf", "Selected report"));
+        string archive = Path.Combine(scope.Path, "bundle" + suffix);
+        TarArchiveWriter.Create(archive, [
+            ArchiveWriteEntry.File("ignored.bin", new byte[report.Length + 1]),
+            ArchiveWriteEntry.File("report.pdf", report)
+        ], new TarArchiveWriterOptions {
+            Compression = suffix == ".tar.bz2" ? TarCompression.BZip2 : TarCompression.None
+        });
         string output = Path.Combine(scope.Path, "assembled.pdf");
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [archive], OutputPath = output,
-            Options = new PdfAssemblyOptions { MaximumArchiveEntryBytes = maximumEntryBytes }
+            Options = new PdfAssemblyOptions {
+                IgnoreDiscoveredUnsupportedFiles = true,
+                MaximumArchiveEntryBytes = rejectSelected ? report.Length - 1 : report.Length
+            }
         });
 
+        if (rejectSelected) {
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Contains("configured uncompressed-size limit", result.Summary, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(output));
+            return;
+        }
+
         Assert.True(result.Succeeded, result.Summary);
-        Assert.Equal(new[] { "First document", "Second document" },
-            PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Select(page => page.ExtractText().Trim()));
+        Assert.Equal("Selected report",
+            Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
+        Assert.Equal("2", Assert.Single(result.Diagnostics, item => item.Code == "ArchiveExpanded").Details["entryCount"]);
     }
 
     [Fact]

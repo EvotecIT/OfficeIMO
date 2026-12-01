@@ -67,9 +67,9 @@ internal static class OfficeImoToolCommands {
             Subcommands = new Dictionary<string, string>(StringComparer.Ordinal) {
                 ["list"] = "Read the archive inventory.",
                 ["verify"] = "Verify selected members or the full inventory.",
-                ["extract"] = "Extract verified files to a new directory."
+                ["extract"] = "Extract verified files into an absent or empty directory."
             },
-            InputFormats = static () => ["zip", "7z", "rar", "tar", "gz", "zst", "xz", "lz", "lz4", "cab", "msi", "ar", "cpio"],
+            InputFormats = static () => ["zip", "7z", "rar", "tar", "gz", "zst", "xz", "lz", "lz4", "bz2", "cab", "msi", "ar", "cpio"],
             ResultFormats = ["json"]
         },
         new() {

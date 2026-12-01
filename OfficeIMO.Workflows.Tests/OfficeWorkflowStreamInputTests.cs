@@ -1,11 +1,34 @@
 using System.Text;
 using System.IO.Compression;
+using OfficeIMO.Archives;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Workflows.Tests;
 
 public sealed class OfficeWorkflowStreamInputTests {
+    [Fact]
+    public async Task ProviderBundleUsesTheAuthoredCompoundArchiveSuffix() {
+        using var root = new Scope();
+        using var buffer = new MemoryStream();
+        TarArchiveWriter.Create(buffer, [ArchiveWriteEntry.File("source.pdf", CreatePdf(2))],
+            new TarArchiveWriterOptions { Compression = TarCompression.BZip2 });
+        var source = new Source(buffer.ToArray());
+        const string reference = "content://provider/archive";
+        string output = Path.Combine(root.Path, "assembled.pdf");
+
+        PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new() {
+            Sources = [reference],
+            SourceStreams = new Dictionary<string, OfficeWorkflowStreamInput> { [reference] = source.Input("documents.tar.bz2") },
+            OutputPath = output
+        });
+
+        Assert.True(result.Succeeded, result.Summary);
+        Assert.Equal(2, PdfDocument.Load(output).Inspect().PageCount);
+        Assert.Equal("documents.tar.bz2", Assert.Single(result.Diagnostics, item => item.Code == "ArchiveExpanded").Details["archive"]);
+        Assert.Equal(source.Reads, source.Closed);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -26,6 +26,58 @@ public sealed class TarWrapperTests {
     }
 
     [Fact]
+    public void TarInspectionDeferralPreservesDefaultAndAggregateSizeChecks() {
+        using var source = new MemoryStream();
+        TarArchiveWriter.Create(source, [
+            ArchiveWriteEntry.File("selected.txt", new byte[] { 1, 2 }),
+            ArchiveWriteEntry.File("other.bin", new byte[5])
+        ]);
+        var options = new ArchiveInspectionOptions { MaxEntryBytes = 2, MaxExpandedBytes = 7 };
+
+        var strict = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, options));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), strict.LimitName);
+
+        options.DeferTarEntrySizeLimitUntilRead = true;
+        using var inspection = ArchiveInspector.Open(source, options);
+        var selectedEntry = Assert.Single(inspection.Entries, entry => entry.RawName == "selected.txt");
+        var otherEntry = Assert.Single(inspection.Entries, entry => entry.RawName == "other.bin");
+        using var selected = inspection.OpenRead(selectedEntry.Ordinal);
+        Assert.Equal(5, otherEntry.Length);
+        Assert.Equal(1, selected.ReadByte());
+        Assert.Equal(2, selected.ReadByte());
+        Assert.Equal(-1, selected.ReadByte());
+
+        var selectedLimit = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            inspection.PlanRead(new[] { otherEntry.Ordinal }));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), selectedLimit.LimitName);
+        var readLimit = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(otherEntry.Ordinal));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryBytes), readLimit.LimitName);
+
+        options.MaxExpandedBytes = 6;
+        var aggregate = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, options));
+        Assert.Equal(nameof(ArchiveInspectionOptions.MaxExpandedBytes), aggregate.LimitName);
+    }
+
+    [Fact]
+    public void TarInspectionDeferralStillChargesActualCompressedWrapperExpansion() {
+        using var source = new MemoryStream();
+        TarArchiveWriter.Create(source, [
+            ArchiveWriteEntry.File("selected.txt", new byte[] { 1, 2 }),
+            ArchiveWriteEntry.File("other.bin", new byte[5])
+        ], new TarArchiveWriterOptions { Compression = TarCompression.BZip2 });
+        var operation = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 7 });
+        var options = new ArchiveInspectionOptions {
+            DeferTarEntrySizeLimitUntilRead = true, MaxEntryBytes = 2, MaxExpandedBytes = 7,
+            OperationBudget = operation
+        };
+
+        var aggregate = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, options));
+
+        Assert.Equal("Operation." + nameof(ArchiveInspectionOptions.MaxExpandedBytes), aggregate.LimitName);
+        Assert.Equal(0, operation.Usage.SelectedBytes);
+    }
+
+    [Fact]
     public void DeclaredWindowsAboveTheLimitAreRefused() {
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             ArchiveReader.ReadTar(ReadFixture("archive-window128m.tar.zst")));

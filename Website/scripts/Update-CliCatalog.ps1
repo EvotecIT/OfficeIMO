@@ -27,6 +27,7 @@ $docsUrls = [ordered]@{
     'convert'     = '/docs/cli/convert/'
     'read'        = '/docs/cli/extract-and-inspect/'
     'inspect'     = '/docs/cli/extract-and-inspect/#inspect-a-file'
+    'archive'     = '/docs/cli/extract-and-inspect/#inspect-and-extract-archives'
     'html'        = '/docs/cli/html/'
     'reader'      = '/docs/cli/extract-and-inspect/'
     'markup'      = '/docs/cli/markup/'
