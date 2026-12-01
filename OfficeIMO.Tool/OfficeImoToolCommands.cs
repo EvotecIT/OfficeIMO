@@ -15,6 +15,7 @@ using OfficeIMO.Tool.Commands.Reader;
 using OfficeIMO.Tool.Commands.Tabular;
 using OfficeIMO.Tool.Commands.Workflow;
 using OfficeIMO.Tool.Commands.Yaml;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool;
 
@@ -285,7 +286,8 @@ internal static class OfficeImoToolCommands {
                 new("--format", "Result format: json, ndjson for batches, or text for single operations."),
                 new("--force", "Replace an existing output.")
             ],
-            InputFormats = static () => ConvertRoutes.All().SelectMany(static route => route.SourceExtensions).Append(".pdf").Append(".zip"),
+            InputFormats = static () => ConvertRoutes.All().SelectMany(static route => route.SourceExtensions)
+                .Append(".pdf").Concat(PdfAssemblyOptions.ArchiveSuffixes),
             OutputFormats = static () => ["pdf", "docx", "xlsx", "pptx", "html", "json", "jsonl", "yaml", "toml", "xml", "csv", "tsv", "png", "jpeg", "webp", "tiff", "svg"],
             ResultFormats = ["json", "ndjson", "text"]
         },
