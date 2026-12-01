@@ -223,7 +223,8 @@ public sealed partial class EmailStoreSession {
     private static string GetMaildirFlags(EmailDocument document) {
         var flags = new StringBuilder();
         if (document.MessageMetadata.IsDraft) flags.Append('D');
-        if (PropertyFlag(document, "Emlx:Flag:Flagged")) flags.Append('F');
+        if (PropertyFlag(document, "Emlx:Flag:Flagged") ||
+            document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged) flags.Append('F');
         if (PropertyFlag(document, "Emlx:Flag:Forwarded")) flags.Append('P');
         if (PropertyFlag(document, "Emlx:Flag:Answered")) flags.Append('R');
         if (document.MessageMetadata.IsRead == true) flags.Append('S');

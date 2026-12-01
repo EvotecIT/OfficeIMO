@@ -270,6 +270,7 @@ public sealed partial class EmailStoreSession {
         long initialLength = output.Length;
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
+            MboxStatusFlags.WriteToHeaders(item.Document);
             var mailboxEntry = new EmailMailboxEntry(item.Document) {
                 EnvelopeSender = GetMboxEnvelopeSender(item.Document),
                 EnvelopeDate = GetMboxEnvelopeDate(item.Document),

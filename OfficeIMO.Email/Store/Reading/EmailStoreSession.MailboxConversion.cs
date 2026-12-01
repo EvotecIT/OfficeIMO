@@ -1,0 +1,222 @@
+using OfficeIMO.Email;
+
+namespace OfficeIMO.Email.Store;
+
+public sealed partial class EmailStoreSession {
+    private const string MboxFolderSuffix = ".mbox";
+    private const string MboxFolderFileName = "mbox";
+
+    /// <summary>
+    /// Converts every folder of this store into an mbox tree or a Maildir tree. Messages stream one at a time through
+    /// the existing mbox and Maildir writers into a staging directory next to the destination, which is moved into
+    /// place only when the loss policy accepts the result. The source store is never modified.
+    /// </summary>
+    /// <param name="destinationDirectory">Directory to create. It must not exist yet, or must be empty.</param>
+    /// <param name="format">Destination layout.</param>
+    /// <param name="options">Bounds and loss policy.</param>
+    /// <param name="cancellationToken">Cancels the conversion and removes the staged output.</param>
+    public EmailStoreMailboxConversionReport ConvertMailbox(string destinationDirectory,
+        EmailStoreMailboxFormat format, EmailStoreMailboxConversionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+        if (!Enum.IsDefined(typeof(EmailStoreMailboxFormat), format)) {
+            throw new ArgumentOutOfRangeException(nameof(format));
+        }
+        ThrowIfDisposed();
+        EmailStoreMailboxConversionOptions effective = options ?? new EmailStoreMailboxConversionOptions();
+        string destination = TrimTrailingSeparators(Path.GetFullPath(destinationDirectory));
+        ThrowIfStoreSourceDestination(destination, "Mailbox conversion");
+        var diagnostics = new List<EmailStoreDiagnostic>();
+        var folders = new List<EmailStoreMailboxConversionFolder>();
+        bool truncated = false;
+
+        if (File.Exists(destination) ||
+            Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any()) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_DESTINATION_EXISTS",
+                "The destination already exists and is not an empty directory; mailbox conversion never merges into or replaces existing content.",
+                EmailStoreDiagnosticSeverity.Error, destination));
+            return new EmailStoreMailboxConversionReport(Format, format, destination, false, false,
+                effective.LossPolicy, folders, Diagnostics.Concat(diagnostics).ToArray());
+        }
+
+        string parent = Path.GetDirectoryName(destination) ?? Path.GetFullPath(".");
+        Directory.CreateDirectory(parent);
+        string staging = Path.Combine(parent, string.Concat(".", Path.GetFileName(destination),
+            ".officeimo-staging-", Guid.NewGuid().ToString("N")));
+        bool committed = false;
+        try {
+            Directory.CreateDirectory(staging);
+            truncated = format == EmailStoreMailboxFormat.Mbox
+                ? ConvertToMboxTree(staging, destination, effective, folders, cancellationToken)
+                : ConvertToMaildirTree(staging, destination, effective, folders, diagnostics, cancellationToken);
+
+            IReadOnlyList<EmailStoreDiagnostic> candidateDiagnostics = Diagnostics.Concat(diagnostics).ToArray();
+            bool hasLoss = EmailStoreMailboxConversionReport.Project(candidateDiagnostics, folders, truncated,
+                destination).Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
+            int written = folders.Sum(static folder => folder.SucceededCount);
+            int failed = folders.Sum(static folder => folder.FailedCount);
+            if (effective.LossPolicy == EmailConversionLossPolicy.Block && hasLoss) {
+                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_LOSS_BLOCKED",
+                    "The staged mailbox reported a loss and was discarded under the Block loss policy.",
+                    EmailStoreDiagnosticSeverity.Error, destination));
+            } else if (written == 0 && failed > 0) {
+                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
+                    "Every selected message failed, so no mailbox was committed.",
+                    EmailStoreDiagnosticSeverity.Error, destination));
+            } else {
+                if (Directory.Exists(destination)) Directory.Delete(destination);
+                Directory.Move(staging, destination);
+                committed = true;
+            }
+        } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_COMMIT_FAILED",
+                exception.Message, EmailStoreDiagnosticSeverity.Error, destination));
+        } finally {
+            if (!committed && Directory.Exists(staging)) {
+                try {
+                    Directory.Delete(staging, recursive: true);
+                } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
+                    diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_TEMP_CLEANUP_FAILED",
+                        exception.Message, EmailStoreDiagnosticSeverity.Warning, staging));
+                }
+            }
+        }
+
+        return new EmailStoreMailboxConversionReport(Format, format, destination, committed, truncated,
+            effective.LossPolicy, folders, Diagnostics.Concat(diagnostics).ToArray());
+    }
+
+    private bool ConvertToMboxTree(string staging, string destination,
+        EmailStoreMailboxConversionOptions options, List<EmailStoreMailboxConversionFolder> results,
+        CancellationToken cancellationToken) {
+        IReadOnlyList<EmailStoreFolderInfo> sourceFolders = Folders;
+        var byId = sourceFolders.ToDictionary(static folder => folder.Id, StringComparer.Ordinal);
+        var directories = new Dictionary<string, string>(StringComparer.Ordinal);
+        var usedNames = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        int remaining = options.MaxItems;
+        bool truncated = false;
+        foreach (EmailStoreFolderInfo folder in sourceFolders) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (folder.IsSearchFolder) continue;
+            string folderDirectory = GetMboxFolderDirectory(folder, staging, byId, directories, usedNames);
+            string stagedFile = Path.Combine(folderDirectory, MboxFolderFileName);
+            string finalFile = string.Concat(destination, stagedFile.Substring(staging.Length));
+            if (remaining == 0) {
+                truncated |= (folder.ItemCount ?? 1) > 0;
+                Directory.CreateDirectory(folderDirectory);
+                File.WriteAllBytes(stagedFile, Array.Empty<byte>());
+                results.Add(new EmailStoreMailboxConversionFolder(folder.Id, folder.ParentId, folder.Name,
+                    finalFile, 0, 0, 0, Array.Empty<EmailStoreDiagnostic>()));
+                continue;
+            }
+            EmailStoreMboxExportReport report = ExportToMbox(stagedFile, new EmailStoreMboxExportOptions(
+                folderId: folder.Id, includeDescendants: false, overwriteExisting: false,
+                continueOnError: options.ContinueOnError, maxItems: remaining, writerOptions: new EmailMailboxWriterOptions(options.MessageOptions, options.MboxVariant)),
+                cancellationToken);
+            remaining -= report.Entries.Count;
+            truncated |= report.WasTruncated;
+            results.Add(new EmailStoreMailboxConversionFolder(folder.Id, folder.ParentId, folder.Name, finalFile,
+                report.SucceededCount, report.FailedCount, report.BytesWritten,
+                CollectFolderDiagnostics(report.NativeDiagnostics,
+                    report.Entries.SelectMany(static entry => entry.Diagnostics), staging, destination)));
+            if (report.FailedCount > 0 && !options.ContinueOnError) break;
+        }
+        return truncated;
+    }
+
+    private string GetMboxFolderDirectory(EmailStoreFolderInfo folder, string staging,
+        IReadOnlyDictionary<string, EmailStoreFolderInfo> byId, IDictionary<string, string> directories,
+        IDictionary<string, HashSet<string>> usedNames) {
+        if (directories.TryGetValue(folder.Id, out string? existing)) return existing;
+        var chain = new Stack<EmailStoreFolderInfo>();
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        EmailStoreFolderInfo? current = folder;
+        string basePath = staging;
+        while (current != null) {
+            if (directories.TryGetValue(current.Id, out string? known)) { basePath = known; break; }
+            if (!visited.Add(current.Id)) break;
+            chain.Push(current);
+            current = current.ParentId != null && byId.TryGetValue(current.ParentId, out EmailStoreFolderInfo? next)
+                ? next : null;
+        }
+        while (chain.Count > 0) {
+            EmailStoreFolderInfo item = chain.Pop();
+            if (!usedNames.TryGetValue(basePath, out HashSet<string>? names)) {
+                names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                usedNames.Add(basePath, names);
+            }
+            int nameBytes = EmailStoreExportPathBuilder.MaximumPortableComponentBytes -
+                EmailStoreExportPathBuilder.AtomicTemporarySuffixBytes - 16;
+            string name = EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(item.Name, 80, nameBytes, "folder");
+            string candidate = name;
+            for (int suffix = 2; !names.Add(candidate); suffix++) {
+                candidate = string.Concat(name, "-", suffix.ToString(CultureInfo.InvariantCulture));
+            }
+            basePath = Path.Combine(basePath, candidate + MboxFolderSuffix);
+            directories[item.Id] = basePath;
+        }
+        return basePath;
+    }
+
+    private bool ConvertToMaildirTree(string staging, string destination,
+        EmailStoreMailboxConversionOptions options, List<EmailStoreMailboxConversionFolder> results,
+        List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        EmailStoreExportReport report = ExportToNativeDirectory(staging, new EmailStoreNativeDirectoryExportOptions(
+            EmailStoreNativeDirectoryFormat.Maildir, preserveFolderHierarchy: true, overwriteExisting: false,
+            continueOnError: options.ContinueOnError, writeManifest: options.WriteManifest,
+            maxItems: options.MaxItems, messageOptions: options.MessageOptions), cancellationToken);
+        diagnostics.AddRange(CollectFolderDiagnostics(report.NativeDiagnostics, Array.Empty<EmailStoreDiagnostic>(),
+            staging, destination));
+        var paths = new EmailStoreExportPathBuilder(staging, Folders, preserveHierarchy: true);
+        var entriesByFolder = report.Entries.GroupBy(static entry => entry.Reference.FolderId, StringComparer.Ordinal)
+            .ToDictionary(static group => group.Key, static group => group.ToArray(), StringComparer.Ordinal);
+        foreach (EmailStoreFolderInfo folder in Folders) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (folder.IsSearchFolder) continue;
+            string stagedFolder = paths.GetFolderPath(folder.Id);
+            // Keep empty folders: a Maildir folder exists once it has cur, new and tmp.
+            Directory.CreateDirectory(Path.Combine(stagedFolder, "cur"));
+            Directory.CreateDirectory(Path.Combine(stagedFolder, "new"));
+            Directory.CreateDirectory(Path.Combine(stagedFolder, "tmp"));
+            entriesByFolder.TryGetValue(folder.Id, out EmailStoreExportEntry[]? entries);
+            entries ??= Array.Empty<EmailStoreExportEntry>();
+            results.Add(new EmailStoreMailboxConversionFolder(folder.Id, folder.ParentId, folder.Name,
+                string.Concat(destination, stagedFolder.Substring(staging.Length)),
+                entries.Count(static entry => entry.Succeeded), entries.Count(static entry => !entry.Succeeded),
+                entries.Sum(static entry => entry.BytesWritten),
+                entries.SelectMany(static entry => entry.Diagnostics)
+                    .Select(diagnostic => RebaseDiagnostic(diagnostic, staging, destination)).ToArray()));
+        }
+        return report.WasTruncated;
+    }
+
+    private IReadOnlyList<EmailStoreDiagnostic> CollectFolderDiagnostics(
+        IEnumerable<EmailStoreDiagnostic> reportDiagnostics, IEnumerable<EmailStoreDiagnostic> itemDiagnostics,
+        string staging, string destination) {
+        // Export reports repeat the session diagnostics; the conversion report lists those once.
+        var session = new HashSet<EmailStoreDiagnostic>(Diagnostics);
+        return reportDiagnostics.Where(diagnostic => !session.Contains(diagnostic))
+            .Concat(itemDiagnostics)
+            .Select(diagnostic => RebaseDiagnostic(diagnostic, staging, destination)).ToArray();
+    }
+
+    private static EmailStoreDiagnostic RebaseDiagnostic(EmailStoreDiagnostic diagnostic, string staging,
+        string destination) {
+        if (diagnostic.Location == null ||
+            !diagnostic.Location.StartsWith(staging, StringComparison.Ordinal)) return diagnostic;
+        return new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
+            string.Concat(destination, diagnostic.Location.Substring(staging.Length)), diagnostic.Operation,
+            diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
+            diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable);
+    }
+
+    private static string TrimTrailingSeparators(string path) {
+        string root = Path.GetPathRoot(path) ?? string.Empty;
+        while (path.Length > root.Length &&
+               (path[path.Length - 1] == Path.DirectorySeparatorChar ||
+                path[path.Length - 1] == Path.AltDirectorySeparatorChar)) {
+            path = path.Substring(0, path.Length - 1);
+        }
+        return path;
+    }
+}

@@ -240,6 +240,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         if (entry.EnvelopeSender != null) document.Properties["Mbox:EnvelopeSender"] = entry.EnvelopeSender;
         if (entry.EnvelopeDate.HasValue) document.Properties["Mbox:EnvelopeDate"] = entry.EnvelopeDate.Value;
         if (entry.RawFromLine != null) document.Properties["Mbox:RawFromLine"] = entry.RawFromLine;
+        MboxStatusFlags.ApplyFromHeaders(document);
     }
 
     private static string? GetDisplayName(string? sourceName) {
