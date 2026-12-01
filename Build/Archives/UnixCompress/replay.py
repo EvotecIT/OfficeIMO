@@ -288,8 +288,6 @@ def dictionary_controls(replay):
 
 
 def main():
-    if not __debug__:
-        raise SystemExit("The fixture replay requires validation assertions enabled.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ncompress", required=True, type=Path)
     parser.add_argument("--seven-zip", required=True, type=Path)

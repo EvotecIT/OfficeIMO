@@ -117,8 +117,10 @@ is a deliberate managed validation rule.
 
 ## Maxbits 9 saturation
 
-Width-nine streams ending before or exactly when the table fills are
-qualified. Beyond that point there are conflicting wire conventions.
+The block-mode maxbits-9 witnesses ending before or exactly when the
+table fills are independently qualified. The non-block saturation EOF
+control declares maxbits 10. Beyond the maxbits-9 fill point there are
+conflicting wire conventions.
 The pinned ncompress producer continues emitting 9-bit codes after
 slot 511 is filled. The measured ncompress, gzip, 7-Zip and libarchive
 readers instead accept a synthetic header-9 stream whose code width

@@ -51,6 +51,19 @@ and pass it with `--windows-bsdtar` when the default system file differs.
 The digest above is authoritative for the replay.
 [Microsoft update KB5132061](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132061-windows-11-24h2-25h2-26h2-security-update)
 
+The pinned GNU gzip and GNU tar binaries come from authenticated
+Ubuntu Noble amd64 packages. The package checksums are
+
+| Package | SHA-256 |
+| --- | --- |
+| `gzip=1.12-1ubuntu3.2` | `4067522fbffe22672e4cf683bfc32e4a304bc872cf76f10049ab36d1a9eedb91` |
+| `tar=1.35+dfsg-3ubuntu0.4` | `fdf41a87936824e50c8ac11b0b22d1395aeb0754feef2dae5575b5d5a93793ec` |
+
+If the system binaries have different digests, download those revisions
+with `apt-get download`, verify the package checksums, and unpack them
+with `dpkg-deb -x` into scratch. Use the extracted `usr/bin/gzip` and
+`usr/bin/tar` with `--gzip` and `--gnu-tar`.
+
 The gzip and ncompress tools have historical lineage. Exact 7-Zip
 validation provides a separate reader family for the LZW rules.
 Libarchive's raw reader independently qualifies the native block
