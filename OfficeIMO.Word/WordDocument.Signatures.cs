@@ -12,6 +12,12 @@ namespace OfficeIMO.Word {
         /// Use <see cref="ValidateSignatures(IOfficeSecurityProvider, WordSignatureValidationOptions?)"/> for transform-aware digest and trust validation.
         /// </summary>
         public WordSignatureInfo InspectSignatures() {
+            if (_ownedModel is { } model) {
+                OfficeIMO.Security.OfficePackageSignatureInfo owned = OfficePackageSignatureService.Inspect(model.CurrentBytes(),
+                    new OfficePackageSignatureInspectionOptions { VerifyDigests = false });
+                return CreateWordSignatureInfo(owned, hasLiveOrigin: false, ApplicationProperties.HasDigitalSignatureMetadata);
+            }
+
             using var snapshot = new MemoryStream();
             using (WordPackageSnapshot.Clone(_wordprocessingDocument, snapshot)) { }
             OfficeIMO.Security.OfficePackageSignatureInfo shared = OfficePackageSignatureService.Inspect(

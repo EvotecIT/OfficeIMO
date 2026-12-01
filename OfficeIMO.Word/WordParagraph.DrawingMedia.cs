@@ -136,6 +136,14 @@ namespace OfficeIMO.Word {
             drawing.Descendants<DocumentFormat.OpenXml.Drawing.Charts.ChartReference>().Any(reference =>
                 ReferenceEquals(reference.Ancestors<WordDrawing>().FirstOrDefault(), drawing));
 
+        internal bool HasSmartArtDrawing() {
+            OfficeXmlNode run = InlineRunNode;
+            if (run.IsNone) return false;
+            OfficeXmlNode drawing = DirectGraphicContent(run).FirstOrDefault(child => child.IsW("drawing"));
+            OfficeXmlNode data = drawing.DescendantElements(WordXml.A, "graphicData").FirstOrDefault();
+            return data.Attribute("uri") == WordSmartArt.DiagramGraphicDataUri;
+        }
+
         /// <summary>
         /// Gets the SmartArt diagram contained in this paragraph, if present.
         /// </summary>
