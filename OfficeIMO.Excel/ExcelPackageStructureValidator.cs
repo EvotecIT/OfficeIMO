@@ -10,18 +10,27 @@ namespace OfficeIMO.Excel {
         private const string RelationshipPrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
         private readonly int _maximumErrors;
         private readonly CancellationToken _cancellationToken;
+        private readonly Func<string, bool>? _supportsCompatibilityNamespace;
+        private readonly bool _validateDocumentMarkup;
         private readonly List<ExcelPackageStructureIssue> _issues = new();
 
-        private ExcelPackageStructureValidator(int maximumErrors, CancellationToken cancellationToken) {
+        private ExcelPackageStructureValidator(int maximumErrors, CancellationToken cancellationToken,
+            OfficeOpenXmlFileFormatVersion? version) {
             _maximumErrors = maximumErrors;
             _cancellationToken = cancellationToken;
+            _validateDocumentMarkup = version.HasValue;
+            if (version is { } target)
+                _supportsCompatibilityNamespace = uri =>
+                    ExcelStylesheet.IsUnderstoodSpreadsheetNamespace(uri, target)
+                    || ExcelMarkupCompatibility.GetExtensionVersion(uri) is { } introduced && target >= introduced;
         }
 
         private bool Full => _issues.Count >= _maximumErrors;
 
         internal static IReadOnlyList<ExcelPackageStructureIssue> Validate(Stream source,
-            int maximumErrors = int.MaxValue, CancellationToken cancellationToken = default) {
-            var validator = new ExcelPackageStructureValidator(maximumErrors, cancellationToken);
+            int maximumErrors = int.MaxValue, CancellationToken cancellationToken = default,
+            OfficeOpenXmlFileFormatVersion? version = null) {
+            var validator = new ExcelPackageStructureValidator(maximumErrors, cancellationToken, version);
             cancellationToken.ThrowIfCancellationRequested();
             try {
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
@@ -122,6 +131,8 @@ namespace OfficeIMO.Excel {
                     } else if (seen.Add(target)) {
                         if (package.GetContentType(target) == null)
                             Report("content-type", target, null, "The package declares no content type for this part.");
+                        else if (_validateDocumentMarkup)
+                            ValidateRelatedMarkup(package, relationship.Type, target);
                         parts.Enqueue(target);
                     }
                     if (Full) return;
@@ -129,14 +140,52 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        private void ValidateRelatedMarkup(OfficeOpcPackage package, string relationshipType, string partName) {
+            switch (relationshipType) {
+                case RelationshipPrefix + "chart":
+                    using (OfficePooledBytes bytes = package.ReadPart(partName)) {
+                        const int chartNamespace = OfficeXmlNamespaces.Chart;
+                        OfficeXmlNode root = ReadRoot(package, bytes);
+                        if (!root.Is(chartNamespace, "chartSpace")) {
+                            Report("chart-root", partName, null, "The chart part has no DrawingML chartSpace root.");
+                            break;
+                        }
+                        OfficeXmlNode chart = root.Child(chartNamespace, "chart");
+                        if (!chart.Exists || chart.NextSiblingNamed(chartNamespace, "chart").Exists)
+                            Report("chart-content", partName, "/chartSpace", "The chart part must contain one chart element.");
+                        else {
+                            OfficeXmlNode plotArea = chart.Child(chartNamespace, "plotArea");
+                            if (!plotArea.Exists || plotArea.NextSiblingNamed(chartNamespace, "plotArea").Exists)
+                                Report("chart-content", partName, "/chartSpace/chart", "The chart must contain one plotArea element.");
+                        }
+                    }
+                    break;
+                case RelationshipPrefix + "queryTable":
+                    using (OfficePooledBytes bytes = package.ReadPart(partName)) {
+                        OfficeXmlNode root = ReadRoot(package, bytes);
+                        if (!root.Is(Spreadsheet, "queryTable")) {
+                            Report("query-table-root", partName, null, "The query-table part has no SpreadsheetML queryTable root.");
+                            break;
+                        }
+                        if (root.Attribute("name") == null)
+                            Report("query-table-name", partName, "/queryTable", "The query table is missing its 'name' attribute.");
+                        if (!TryReadUnsigned(root.Attribute("connectionId"), out _))
+                            Report("query-table-connection", partName, "/queryTable", "The query table has a missing or invalid 'connectionId' attribute.");
+                    }
+                    break;
+            }
+        }
+
         // OfficeXmlTree lazily reads names, attributes and text from the caller's rented part buffer.
-        private static OfficeXmlNode ReadRoot(OfficeOpcPackage package, OfficePooledBytes bytes) {
-            OfficeXmlTree tree = OfficeXmlTree.Parse(bytes.Array, bytes.Length, package.Namespaces, processMarkupCompatibility: true);
+        private OfficeXmlNode ReadRoot(OfficeOpcPackage package, OfficePooledBytes bytes) {
+            OfficeXmlTree tree = OfficeXmlTree.Parse(bytes.Array, bytes.Length, package.Namespaces,
+                processMarkupCompatibility: true, supportsCompatibilityNamespace: _supportsCompatibilityNamespace);
             return new OfficeXmlNode(tree, tree.Root);
         }
 
         private int CountSharedStrings(OfficeOpcPackage package, string partName) {
-            OfficeXmlPullReader reader = package.OpenXml(partName, out OfficePooledBytes bytes);
+            OfficeXmlPullReader reader = package.OpenXml(partName, out OfficePooledBytes bytes,
+                supportsCompatibilityNamespace: _supportsCompatibilityNamespace);
             using (bytes) {
                 int count = 0;
                 while (reader.Read()) {

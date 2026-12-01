@@ -1,53 +1,41 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
-using OfficeIMO.Excel.Utilities;
-using OfficeIMO.Core.Internal;
-using System.IO.Packaging;
-using System.Xml;
-using System.Diagnostics;
-
 namespace OfficeIMO.Excel {
-    public partial class ExcelDocument : IDisposable, IAsyncDisposable {
+    public partial class ExcelDocument {
+        private const int MaximumDocumentValidationErrors = 1000;
 
         /// <summary>
-        /// Validates the document using the specified file format version.
+        /// Validates the current workbook package, relationships, worksheet structure, cell and style references, and basic chart and query-table markup.
         /// </summary>
-        /// <param name="fileFormatVersion">File format version to validate against.</param>
-        /// <returns>List of validation errors.</returns>
+        /// <remarks>
+        /// The target version selects supported markup-compatibility branches. Validation covers workbook structure
+        /// and does not apply the full version-specific Open XML schemas or semantic constraint catalog.
+        /// </remarks>
+        /// <param name="fileFormatVersion">Office version to use when selecting markup-compatibility branches.</param>
+        /// <returns>Structural validation findings.</returns>
         public List<OfficeOpenXmlValidationError> ValidateDocument(
             OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeOpenXmlFileFormatVersion.Microsoft365) {
-            OpenXmlValidator validator = new OpenXmlValidator(fileFormatVersion.ToOpenXml());
-            return ValidateCurrentPackage(validator, error => error.ToOfficeValidationError());
+            if (fileFormatVersion < OfficeOpenXmlFileFormatVersion.Office2007
+                || fileFormatVersion > OfficeOpenXmlFileFormatVersion.Microsoft365)
+                throw new ArgumentOutOfRangeException(nameof(fileFormatVersion));
+
+            return ValidateCurrentStructure(MaximumDocumentValidationErrors, fileFormatVersion).Select(issue =>
+                new OfficeOpenXmlValidationError(issue.Code, GetValidationType(issue), issue.Message, issue.Path,
+                    issue.PartName, nodeName: null, relatedPartUri: null, relatedNodeName: null)).ToList();
         }
 
-        private List<T> ValidateCurrentPackage<T>(OpenXmlValidator validator, Func<ValidationErrorInfo, T> convert) {
-            MaterializeDeferredDataSetImport();
-            CommitPendingPartStreams();
-            var worksheets = CollectLoadedWorksheetGrids();
-            if (worksheets.Count == 0) return validator.Validate(_spreadSheetDocument).Select(convert).ToList();
+        /// <summary>
+        /// Validates the current workbook structure and returns error messages (if any).
+        /// Useful for troubleshooting "Repaired Records" issues in Excel.
+        /// </summary>
+        public IReadOnlyList<string> ValidateOpenXml() =>
+            ValidateCurrentStructure(MaximumDocumentValidationErrors, OfficeOpenXmlFileFormatVersion.Office2007, normalizeWorksheetOrder: true)
+                .Select(issue => $"{GetValidationType(issue)}: {issue.Message} at {issue.Path}").ToList();
 
-            using FileStream snapshot = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-", ".tmp", FileOptions.SequentialScan, out _);
-            using (_spreadSheetDocument.Clone(snapshot)) { }
-            using FileStream assembled = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-Grid-", ".tmp", FileOptions.SequentialScan, out _);
-            RewritePackageWithOwnedParts(snapshot, assembled, CollectLoadedCarriageReturnParts(WorkbookPartRoot), worksheets);
-            assembled.Position = 0;
-            using SpreadsheetDocument package = SpreadsheetDocument.Open(assembled, false);
-            return validator.Validate(package).Select(convert).ToList();
-        }
-
-#if DEBUG
-        internal static void ValidateWorksheetSchema(ExcelSheet sheet) {
-            using var xml = new MemoryStream();
-            ExcelSheet.WriteWorksheet(sheet.GetOrCreateSheetData(), xml);
-            var worksheet = new Worksheet(System.Text.Encoding.UTF8.GetString(xml.ToArray()));
-            var validator = new OpenXmlValidator();
-            ValidationErrorInfo? error = validator.Validate(worksheet).FirstOrDefault();
-            if (error != null) {
-                throw new InvalidOperationException($"OpenXmlValidator failure in worksheet '{sheet.Name}': {error.Description}");
-            }
-        }
-#endif
+        private static OfficeOpenXmlValidationErrorType GetValidationType(ExcelPackageStructureIssue issue) =>
+            issue.Code switch {
+                "package" or "workbook-part" or "sheet-relationship" or "sheet-relationship-type"
+                    or "relationship-target" or "content-type" => OfficeOpenXmlValidationErrorType.Package,
+                "cell-shared-string" => OfficeOpenXmlValidationErrorType.Semantic,
+                _ => OfficeOpenXmlValidationErrorType.Schema
+            };
     }
 }

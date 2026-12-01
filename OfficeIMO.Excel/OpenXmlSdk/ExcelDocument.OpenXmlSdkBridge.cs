@@ -15,30 +15,54 @@ namespace OfficeIMO.Excel {
     /// the SDK package owns the document's saving. Everything the engine does without the SDK lives outside this folder.
     /// </summary>
     public partial class ExcelDocument {
-        /// <summary>Captures the current package with pending grid changes without applying save-time policy.</summary>
-        private IReadOnlyList<ExcelPackageStructureIssue> ValidateCurrentStructure(int maximumErrors) =>
-            Locking.ExecuteWrite(EnsureLock(), () => {
-                if (IsSdkDeferred && !RequiresDeferredMaterialization
-                    && WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(includePendingCustomProperties: true)) is { } bytes) {
-                    using var stream = new MemoryStream(bytes, writable: false);
-                    return ExcelPackageStructureValidator.Validate(stream, maximumErrors);
-                }
+        /// <summary>Validates a detached package with current grid edits and pending part streams.</summary>
+        private IReadOnlyList<ExcelPackageStructureIssue> ValidateCurrentStructure(int maximumErrors,
+            OfficeOpenXmlFileFormatVersion? version = null, bool normalizeWorksheetOrder = false) {
+            using Stream? snapshot = Locking.ExecuteWrite(EnsureLock(), () => CaptureValidationPackage(normalizeWorksheetOrder));
+            return snapshot == null
+                ? Array.Empty<ExcelPackageStructureIssue>()
+                : ExcelPackageStructureValidator.Validate(snapshot, maximumErrors, version: version);
+        }
 
-                MaterializeDeferredDataSetImport();
-                CommitPendingPartStreams();
-                var worksheets = CollectLoadedWorksheetGrids();
-                using FileStream snapshot = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-", ".tmp", FileOptions.SequentialScan, out _);
+        private Stream? CaptureValidationPackage(bool normalizeWorksheetOrder) {
+            if (normalizeWorksheetOrder) {
+                if (!HasMaterializedWorkbook()) return null;
+                // ValidateOpenXml has historically normalized the worksheet order before checking it.
+                try {
+                    foreach (ExcelSheet sheet in Sheets) sheet.EnsureWorksheetElementOrder();
+                } catch { }
+            }
+
+            if (IsSdkDeferred && !RequiresDeferredMaterialization
+                && WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(includePendingCustomProperties: true)) is { } bytes)
+                return new MemoryStream(bytes, writable: false);
+
+            MaterializeDeferredDataSetImport();
+            CommitPendingPartStreams();
+            var worksheets = CollectLoadedWorksheetGrids();
+            FileStream snapshot = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-", ".tmp",
+                FileOptions.SequentialScan, out _);
+            try {
                 using (_spreadSheetDocument.Clone(snapshot)) { }
-                if (worksheets.Count == 0) {
-                    snapshot.Position = 0;
-                    return ExcelPackageStructureValidator.Validate(snapshot, maximumErrors);
-                }
+                snapshot.Position = 0;
+                if (worksheets.Count == 0) return snapshot;
 
-                using FileStream assembled = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-Grid-", ".tmp", FileOptions.SequentialScan, out _);
-                RewritePackageWithOwnedParts(snapshot, assembled, CollectLoadedCarriageReturnParts(WorkbookPartRoot), worksheets);
-                assembled.Position = 0;
-                return ExcelPackageStructureValidator.Validate(assembled, maximumErrors);
-            });
+                FileStream assembled = OfficeTemporaryFile.Create("OfficeIMO.Excel-Validation-Grid-", ".tmp",
+                    FileOptions.SequentialScan, out _);
+                try {
+                    RewritePackageWithOwnedParts(snapshot, assembled, CollectLoadedCarriageReturnParts(WorkbookPartRoot), worksheets);
+                    assembled.Position = 0;
+                    snapshot.Dispose();
+                    return assembled;
+                } catch {
+                    assembled.Dispose();
+                    throw;
+                }
+            } catch {
+                snapshot.Dispose();
+                throw;
+            }
+        }
 
         private void ExposeMaterializedWorkbookForInspection() => _ = OpenXmlDocument;
 

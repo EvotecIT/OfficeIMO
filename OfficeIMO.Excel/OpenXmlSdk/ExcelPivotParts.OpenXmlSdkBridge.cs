@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel;
 
@@ -22,43 +23,8 @@ internal static partial class ExcelPivotParts {
         var settings = part.OpenXmlPackage.MarkupCompatibilityProcessSettings;
         if (settings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess) return null;
         FileFormatVersions target = settings.TargetFileFormatVersions;
-        return uri => SupportsPivotNamespace(uri, target);
-    }
-
-    private static bool SupportsPivotNamespace(string uri, FileFormatVersions target) {
-        // The SDK namespace-version table is internal. Track SpreadsheetML and drawing namespaces used by pivot parts.
-        FileFormatVersions introduced = uri switch {
-            "http://schemas.microsoft.com/office/excel/2006/main" => FileFormatVersions.Office2007,
-            "http://schemas.microsoft.com/office/drawing/2010/main" or
-            "http://schemas.microsoft.com/office/drawing/2010/slicer" or
-            "http://schemas.microsoft.com/office/drawing/2007/8/2/chart" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac" => FileFormatVersions.Office2010,
-            "http://schemas.microsoft.com/office/drawing/2012/main" or
-            "http://schemas.microsoft.com/office/drawing/2012/timeslicer" or
-            "http://schemas.microsoft.com/office/drawing/2012/chart" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac" => FileFormatVersions.Office2013,
-            "http://schemas.microsoft.com/office/drawing/2014/main" or
-            "http://schemas.microsoft.com/office/drawing/2014/chart" or
-            "http://schemas.microsoft.com/office/drawing/2014/chart/ac" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2014/11/main" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2015/02/main" => FileFormatVersions.Office2016,
-            "http://schemas.microsoft.com/office/drawing/2016/11/main" or
-            "http://schemas.microsoft.com/office/drawing/2017/03/chart" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2016/01/main" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2016/pivotdefaultlayout" => FileFormatVersions.Office2019,
-            "http://schemas.microsoft.com/office/spreadsheetml/2018/08/main" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2020/pivotNov2020" => FileFormatVersions.Office2021,
-            "http://schemas.microsoft.com/office/spreadsheetml/2022/pivotRichData" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2022/pivotVersionInfo" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2023/pivot2023Calculation" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2024/pivotAutoRefresh" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2024/pivotDynamicArrays" or
-            "http://schemas.microsoft.com/office/spreadsheetml/2025/pivotDataSource" => FileFormatVersions.Microsoft365,
-            _ => FileFormatVersions.None
-        };
-        return introduced != FileFormatVersions.None && (int)target >= (int)introduced;
+        return uri => ExcelMarkupCompatibility.GetExtensionVersion(uri) is { } introduced
+            && (int)target >= (int)introduced.ToOpenXml();
     }
 
     internal static PivotXml.PivotTableDefinition? ReadPivotTableDefinitionXml(this PivotTablePart part, bool cacheLoad = true) =>

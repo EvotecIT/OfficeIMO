@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
             OfficeOpenXmlFileFormatVersion version = CompatibilityVersion(stylesheet);
             byte[] markup = stylesheet.OuterXmlPreservingMarkup();
             var reader = new OfficeXmlPullReader(markup, markup.Length, processMarkupCompatibility: true,
-                supportsCompatibilityNamespace: uri => IsUnderstoodStyleNamespace(uri, version));
+                supportsCompatibilityNamespace: uri => IsUnderstoodSpreadsheetNamespace(uri, version));
             while (reader.Read()) cancellationToken.ThrowIfCancellationRequested();
         }
 
@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel {
                 if (!branch.Is(OfficeXmlNamespaces.MarkupCompatibility, "Choice")) continue;
                 string? requires = branch.Attribute("Requires");
                 if (string.IsNullOrWhiteSpace(requires)) continue;
-                if (Tokens(requires!).All(prefix => IsUnderstoodStyleNamespace(ResolvePrefix(branch, prefix), version))) return branch;
+                if (Tokens(requires!).All(prefix => IsUnderstoodSpreadsheetNamespace(ResolvePrefix(branch, prefix), version))) return branch;
             }
             return default;
         }
@@ -280,12 +280,13 @@ namespace OfficeIMO.Excel {
             internal OfficeOpenXmlFileFormatVersion Version { get; }
         }
 
-        private static bool IsUnderstoodStyleNamespace(string? uri, OfficeOpenXmlFileFormatVersion version) => uri switch {
+        internal static bool IsUnderstoodSpreadsheetNamespace(string? uri, OfficeOpenXmlFileFormatVersion version) => uri switch {
             SpreadsheetXmlContent.SpreadsheetNamespace or SpreadsheetXmlContent.StrictSpreadsheetNamespace
                 or "http://schemas.openxmlformats.org/markup-compatibility/2006" or "http://www.w3.org/XML/1998/namespace" => true,
             "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"
                 or "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac" => (int)version >= (int)OfficeOpenXmlFileFormatVersion.Office2010,
             "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main"
+                or "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"
                 or "http://schemas.microsoft.com/office/spreadsheetml/2011/1/main" => (int)version >= (int)OfficeOpenXmlFileFormatVersion.Office2013,
             "http://schemas.microsoft.com/office/spreadsheetml/2014/revision"
                 or "http://schemas.microsoft.com/office/spreadsheetml/2015/revision2"

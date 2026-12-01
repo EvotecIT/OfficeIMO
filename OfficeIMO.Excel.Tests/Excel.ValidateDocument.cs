@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -17,6 +18,44 @@ namespace OfficeIMO.Tests {
                 Assert.True(errors.Count == 0, Excel.FormatValidationErrors(errors));
                 Assert.True(document.DocumentIsValid);
             }
+        }
+
+        [Fact]
+        public void ValidateDocument_ReportsMissingPlotAreaInCurrentChart() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Results").AddChart(OfficeChartType.Pie,
+                new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) }),
+                new ExcelChartOptions { Row = 1, Column = 1 });
+
+            var chart = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null)
+                .DrawingsPart!.ChartParts.Single();
+            Assert.Empty(document.ValidateDocument());
+            chart.ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.PlotArea>().Single().Remove();
+
+            Assert.Contains(document.ValidateDocument(), error => error.PartUri == chart.Uri.OriginalString
+                && error.Description.Contains("plotArea", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void ValidateDocument_ReportsMissingNameInCurrentQueryTable() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+                ConnectionName = "SalesQuery",
+                CommandText = "select",
+                WorksheetName = sheet.Name,
+                StartCell = "B3",
+                TableName = "SalesResults",
+                ColumnNames = new[] { "Region", "Amount" }
+            });
+
+            var part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single()
+                .TableDefinitionParts.Single().QueryTableParts.Single();
+            Assert.Empty(document.ValidateDocument());
+            part.QueryTable!.Name = null;
+
+            Assert.Contains(document.ValidateDocument(), error => error.PartUri == part.Uri.OriginalString
+                && error.Description.Contains("'name'", StringComparison.Ordinal));
         }
     }
 }

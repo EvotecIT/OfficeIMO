@@ -64,7 +64,10 @@ public static partial class OfficeDocument {
     }
 
     /// <summary>Validates a file path or native document without saving or repairing it. File inputs open read-only; caller-owned models stay open and retain unsaved edits.</summary>
-    /// <remarks>Unsupported checks produce explicit not-applicable diagnostics. Legacy Office loaders validate their projected model, not the native binary schema.</remarks>
+    /// <remarks>
+    /// Unsupported checks produce explicit not-applicable diagnostics. Legacy Office loaders validate their projected model,
+    /// not the native binary schema. Excel's schema check covers its supported package and workbook markup rules.
+    /// </remarks>
     public static OfficeValidationReport Validate(object document, OfficeDocumentCheck[]? checks = null,
         OfficeDocumentValidationOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
