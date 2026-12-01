@@ -382,9 +382,13 @@ namespace OfficeIMO.Excel {
         // Keep comments, extension markup and the namespace bindings used by compatibility attributes on copied entries.
         private static OfficeXmlNode CopyStyleEntry(OfficeXmlNode entry, OfficeXmlNode target) {
             byte[] xml = entry.OuterXmlPreservingMarkup();
-            OfficeXmlTree fragment = OfficeXmlTree.Parse(xml, xml.Length, target.Tree!.Namespaces);
+            OfficeXmlTree destination = target.Tree!;
+            OfficeXmlTree fragment = OfficeXmlTree.Parse(xml, xml.Length, destination.Namespaces);
             var copied = new OfficeXmlNode(fragment, fragment.Root);
             ExcelStylesheet.CopyCompatibilityContext(entry, copied);
+            int sourceUri = fragment.UriIdOf(fragment.Root);
+            int destinationUri = destination.UriIdOf(destination.Root);
+            if (sourceUri != destinationUri) fragment.RemapNamespaceUri(sourceUri, destinationUri);
             return copied;
         }
 

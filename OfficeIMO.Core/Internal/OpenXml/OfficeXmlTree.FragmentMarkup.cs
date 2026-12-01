@@ -26,6 +26,50 @@ internal sealed partial class OfficeXmlTree {
         return fragment.WriteElement(fragment.Root);
     }
 
+    /// <summary>Changes the URI spelling of a namespace in a fragment, keeping prefixes and markup.</summary>
+    internal void RemapNamespaceUri(int sourceUri, int targetUri) {
+        string uri = Namespaces.GetUriById(targetUri);
+        for (int node = 0; node < _nodeCount; node++) {
+            ref Node element = ref _nodes[node];
+            if (element.Kind != OfficeXmlTreeNodeKind.Element) continue;
+
+            int mappedName = RemapName(element.Name);
+            bool changed = mappedName != element.Name;
+            element.Name = mappedName;
+            int end = element.AttrFirst + element.AttrCount;
+            for (int index = element.AttrFirst; index < end; index++) {
+                ref Attr attribute = ref _attrs[index];
+                if (attribute.DeclaredUri == sourceUri) {
+                    attribute.DeclaredUri = targetUri;
+                    attribute.Value = uri;
+                    attribute.Changed = true;
+                    changed = true;
+                }
+
+                mappedName = RemapName(attribute.Name);
+                changed |= mappedName != attribute.Name;
+                attribute.Name = mappedName;
+            }
+
+            if (CarriedBindingsOf(node) is { } bindings) {
+                for (int index = 0; index < bindings.Count; index++) {
+                    CarriedBinding binding = bindings[index];
+                    if (binding.UriId != sourceUri) continue;
+                    bindings[index] = new CarriedBinding(binding.Prefix, binding.NamespaceId, targetUri);
+                    changed = true;
+                }
+            }
+            if (changed) MarkChanged(node, StartTagChanged);
+        }
+
+        int RemapName(int id) {
+            OfficeXmlName name = Namespaces.GetName(id);
+            return name.UriId == sourceUri
+                ? Namespaces.GetNameId(name.LocalName, name.Prefix, name.NamespaceId, targetUri)
+                : id;
+        }
+    }
+
     /// <summary>Removes a wrapper while retaining its children and all source markup between them.</summary>
     internal void UnwrapElement(int element) {
         int parent = ParentOf(element);

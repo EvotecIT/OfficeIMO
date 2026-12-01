@@ -96,14 +96,19 @@ namespace OfficeIMO.Excel {
                 // Another branch can already provide its own collection with this name.
                 if (preceding.Exists && preceding.Parent != Root
                     && (following.Parent == Root || !preceding.IsInside(following.Parent))) {
-                    return preceding.InsertAfterSelf(Root.CreateElement(Spreadsheet, name));
+                    return preceding.InsertAfterSelf(CreateStyleElement(name));
                 }
-                return following.Parent.InsertBefore(Root.CreateElement(Spreadsheet, name), following);
+                return following.Parent.InsertBefore(CreateStyleElement(name), following);
             }
             return preceding.Exists && preceding.Parent != Root
-                ? preceding.InsertAfterSelf(Root.CreateElement(Spreadsheet, name))
-                : Root.Append(Root.CreateElement(Spreadsheet, name));
+                ? preceding.InsertAfterSelf(CreateStyleElement(name))
+                : Root.Append(CreateStyleElement(name));
         }
+
+        private OfficeXmlNode CreateStyleElement(string name) =>
+            OfficeXmlNamespaces.IsStrictUriId(_tree.UriIdOf(_tree.Root))
+                ? Root.CreateElement(SpreadsheetXmlContent.StrictSpreadsheetNamespace, name, string.Empty)
+                : Root.CreateElement(Spreadsheet, name);
 
         internal static OfficeXmlNode StyleCollection(OfficeXmlNode root, string name) =>
             StyleChildren(root, name).FirstOrDefault();
@@ -391,15 +396,15 @@ namespace OfficeIMO.Excel {
             if (_cellStylePrimitivesEnsured) return;
             OfficeXmlNode fonts = GetOrAddCollection("fonts");
             OfficeXmlNode font = StyleChildren(fonts, "font").FirstOrDefault();
-            if (font.IsNone) font = fonts.InsertBefore(fonts.CreateElement(Spreadsheet, "font"), TerminalExtension(fonts));
+            if (font.IsNone) font = fonts.InsertBefore(CreateStyleElement("font"), TerminalExtension(fonts));
             OfficeTheme theme = OfficeTheme.Default;
             if (font.Child(Spreadsheet, "sz").IsNone) {
-                OfficeXmlNode size = font.CreateElement(Spreadsheet, "sz");
+                OfficeXmlNode size = CreateStyleElement("sz");
                 size.SetDoubleAttribute("val", theme.TypeScale.Body.ToPoints());
                 font.Append(size);
             }
             if (font.Child(Spreadsheet, "name").IsNone) {
-                OfficeXmlNode name = font.CreateElement(Spreadsheet, "name");
+                OfficeXmlNode name = CreateStyleElement("name");
                 name.SetAttribute("val", theme.Fonts.Body.Family);
                 font.Append(name);
             }
@@ -409,11 +414,11 @@ namespace OfficeIMO.Excel {
             EnsureFill(fills, "none");
             EnsureFill(fills, "gray125");
             SetEntryCount(fills, "fill");
-            EnsurePrimitive("borders", "border", () => Root.CreateElement(Spreadsheet, "border"));
+            EnsurePrimitive("borders", "border", () => CreateStyleElement("border"));
             EnsurePrimitive("cellStyleXfs", "xf", () => CreateDefaultFormat(cellFormat: false));
             EnsurePrimitive("cellXfs", "xf", () => CreateDefaultFormat(cellFormat: true));
             EnsurePrimitive("cellStyles", "cellStyle", () => {
-                OfficeXmlNode normal = Root.CreateElement(Spreadsheet, "cellStyle");
+                OfficeXmlNode normal = CreateStyleElement("cellStyle");
                 normal.SetAttribute("name", "Normal");
                 normal.SetUInt32Attribute("xfId", 0);
                 normal.SetUInt32Attribute("builtinId", 0);
@@ -462,15 +467,15 @@ namespace OfficeIMO.Excel {
             SetEntryCount(table, name);
         }
 
-        private static void EnsureFill(OfficeXmlNode fills, string type) {
+        private void EnsureFill(OfficeXmlNode fills, string type) {
             if (StyleChildren(fills, "fill").Any(fill => fill.Child(Spreadsheet, "patternFill").Attribute("patternType") == type)) return;
-            OfficeXmlNode candidate = fills.CreateElement(Spreadsheet, "fill");
-            candidate.Append(candidate.CreateElement(Spreadsheet, "patternFill")).SetAttribute("patternType", type);
+            OfficeXmlNode candidate = CreateStyleElement("fill");
+            candidate.Append(CreateStyleElement("patternFill")).SetAttribute("patternType", type);
             fills.InsertBefore(candidate, TerminalExtension(fills));
         }
 
         private OfficeXmlNode CreateDefaultFormat(bool cellFormat, bool detached = false) {
-            OfficeXmlNode format = detached ? CreateStyleCandidate("xf") : Root.CreateElement(Spreadsheet, "xf");
+            OfficeXmlNode format = detached ? CreateStyleCandidate("xf") : CreateStyleElement("xf");
             format.SetUInt32Attribute("numFmtId", 0);
             format.SetUInt32Attribute("fontId", 0);
             format.SetUInt32Attribute("fillId", 0);
