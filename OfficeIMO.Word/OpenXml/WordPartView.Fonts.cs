@@ -4,19 +4,18 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.Word.OpenXml;
 
 internal sealed partial class WordPartView {
-    private const string FontTableRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "fontTable";
     private const string FontRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "font";
     private const string FontTableContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml";
 
     internal WordPartView EnsureFontTablePart() {
         if (SdkPart != null) return Package.SdkPart(WordPackageView.SdkEnsureFontTablePart(SdkPart));
-        if (FirstPart(FontTableRelationshipType) is { } existing) return existing;
+        if (FirstPart(WordPackageView.FontTableRelationshipType) is { } existing) return existing;
 
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         string folder = PartName.Substring(0, PartName.LastIndexOf('/') + 1);
         string name = AvailableFontPartName(package, folder + "fontTable", ".xml");
         package.CreateXmlPart(name, FontTableContentType, WordXml.W, "fonts");
-        Added(package.AddRelationship(PartName, FontTableRelationshipType, name,
+        Added(package.AddRelationship(PartName, WordPackageView.FontTableRelationshipType, name,
             id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16)));
         Package.Document?._ownedModel?.MarkChanged();
         return Package.OwnedPart(name);

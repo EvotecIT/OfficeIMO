@@ -1017,20 +1017,20 @@ internal static class WordConverterNodes {
 
     /// <summary>
     /// A detached <c>w:style</c> holding the theme's table body or header text defaults, as
-    /// <see cref="WordThemeDefaults.CreateTableTextStyle(OfficeTheme, bool)"/> builds it.
+    /// <see cref="WordThemeDefaults.CreateTableTextStyle(OfficeXmlNode, OfficeTheme, bool)"/> builds it.
     /// </summary>
     internal static OfficeXmlNode CreateTableTextStyleNode(OfficeTheme theme, bool header) =>
-        Wrap(WordThemeDefaults.CreateTableTextStyle(theme, header));
+        WordThemeDefaults.CreateTableTextStyle(OfficeXmlNode.None.CreateElement(Word.OpenXml.WordXml.W, "styles"), theme, header);
 
     /// <summary>Whether the <c>w:tc</c> takes the theme's header text, as <see cref="WordDocument.IsThemeHeaderCell"/>.</summary>
-    internal static bool IsThemeHeaderCell(OfficeXmlNode cell) => WordDocument.IsThemeHeaderCell((W.TableCell)cell.SdkElement!);
+    internal static bool IsThemeHeaderCell(OfficeXmlNode cell, WordParagraph paragraph) => WordDocument.IsThemeHeaderCell(cell, paragraph._document.GetStyleDefinitionsRoot());
 
     /// <summary>
     /// Replaces the children of <paramref name="target"/> named as <paramref name="value"/> with a copy of it, in schema
-    /// order, as <see cref="WordThemeDefaults.SetVisualChild(OpenXmlCompositeElement, OpenXmlElement)"/>.
+    /// order, as <see cref="WordThemeDefaults.SetVisualChild"/>.
     /// </summary>
     internal static void SetVisualChild(OfficeXmlNode target, OfficeXmlNode value) =>
-        WordThemeDefaults.SetVisualChild((OpenXmlCompositeElement)target.SdkElement!, (OpenXmlElement)value.SdkElement!);
+        WordThemeDefaults.SetVisualChild(target, value, WRPrView.Order);
 
     // ---- Word.Rtf ---
 

@@ -1,6 +1,4 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
 
@@ -29,13 +27,6 @@ internal static partial class WordThemeDefaults {
         return style;
     }
 
-    /// <summary>Creates the table text defaults consumed by the Markdown importer's existing Word style API.</summary>
-    internal static Style CreateTableTextStyle(OfficeTheme theme, bool header) =>
-        (Style)CreateTableTextStyle(OfficeXmlNode.FromSdk(new Styles()), theme, header).SdkElement!;
-
-    /// <summary>Projects a table text default onto an authored run in the Markdown importer.</summary>
-    internal static void SetVisualChild(OpenXmlCompositeElement target, OpenXmlElement value) =>
-        SetVisualChild(OfficeXmlNode.FromSdk(target), OfficeXmlNode.FromSdk(value), WRPrView.Order);
 
     /// <summary>Creates table body or header typography for existing content.</summary>
     internal static OfficeXmlNode CreateTableTextStyle(OfficeXmlNode context, OfficeTheme theme, bool header) {
