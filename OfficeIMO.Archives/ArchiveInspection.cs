@@ -171,7 +171,7 @@ public sealed partial class ArchiveInspection : IDisposable {
             if (_disposed) return;
             _disposed = true; _database?.Dispose(); _databaseSource?.Dispose();
             _database = null; _databaseSource = null; _cabinets.Clear();
-            _tar?.Dispose(); _tar = null; _tarOffsets = null;
+            _tar?.Dispose(); _tar = null; _tarMembers = null;
             _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_rarLegacy?.Work ?? 0) + (_package?.Work ?? 0);
             _rarLegacy = null;
             _rarLegacySnapshots?.Dispose();

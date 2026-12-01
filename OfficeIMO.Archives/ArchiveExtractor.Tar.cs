@@ -1,5 +1,3 @@
-using OfficeIMO.Core.Internal;
-
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveExtractor {
@@ -15,7 +13,7 @@ public static partial class ArchiveExtractor {
         foreach (var (entry, path) in tar.SelectFiles(limits, token, rejectLinks: true,
                      (member, path) => directories.Add((path, member.LastWriteTime)))) {
             token.ThrowIfCancellationRequested();
-            using var payload = new SeekableReadWindowStream(tar.Stream, entry.DataOffset, entry.Length);
+            using var payload = entry.OpenPayload(tar.Stream, token);
             WriteStream(staging, path, payload, entry.Length, limits, files, ref total, token);
             ApplyFileMetadata(staging, path, entry.LastWriteTime, entry.Mode, limits);
         }

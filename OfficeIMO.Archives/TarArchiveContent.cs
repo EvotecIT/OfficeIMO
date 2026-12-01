@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
@@ -20,9 +21,9 @@ public enum ArchiveEntryKind {
 /// <summary>One TAR member's metadata, as authored. Listing never writes files, so names are not path-validated here.</summary>
 public sealed class TarArchiveEntry {
     internal TarArchiveEntry(int ordinal, string name, ArchiveEntryKind kind, long length, string? linkTarget,
-        DateTimeOffset? lastWriteTime, int mode, long dataOffset) {
+        DateTimeOffset? lastWriteTime, int mode, long dataOffset, long bodySize, TarSparseMap? sparse) {
         Ordinal = ordinal; Name = name; Kind = kind; Length = length; LinkTarget = linkTarget;
-        LastWriteTime = lastWriteTime; Mode = mode; DataOffset = dataOffset;
+        LastWriteTime = lastWriteTime; Mode = mode; _dataOffset = dataOffset; BodySize = bodySize; _sparse = sparse;
     }
     /// <summary>Zero-based position among the archive's members, excluding extended headers.</summary>
     public int Ordinal { get; }
@@ -38,7 +39,14 @@ public sealed class TarArchiveEntry {
     public DateTimeOffset? LastWriteTime { get; }
     /// <summary>The Unix permission bits (for example 0644), without the file type.</summary>
     public int Mode { get; }
-    internal long DataOffset { get; }
+    private readonly long _dataOffset;
+    private readonly TarSparseMap? _sparse;
+    internal long BodySize { get; }
+    internal long ReadExpansion(bool staged) => staged ? Length - (_sparse?.StoredBytes ?? Length) : Length;
+
+    internal Stream OpenPayload(Stream source, CancellationToken token) => _sparse != null
+        ? _sparse.Open(source, _dataOffset, token)
+        : new SeekableReadWindowStream(source, _dataOffset, Length, cancellationToken: token);
 }
 
 /// <summary>Parses POSIX ustar, pax (x/g), GNU (L/K, base-256 numbers) and v7 headers from a seekable TAR stream.</summary>
@@ -84,6 +92,7 @@ internal static class TarArchiveContent {
         var entries = new List<TarArchiveEntry>();
         var global = new Dictionary<string, string>(StringComparer.Ordinal);
         Dictionary<string, string>? local = null;
+        List<KeyValuePair<string, string>>? sparseRecords = null;
         string? longName = null, longLink = null;
         long metadata = 0;
         long length = source.Length;
@@ -121,7 +130,8 @@ internal static class TarArchiveContent {
                 case 'x':
                 case 'g': {
                     var records = ReadExtension(source, dataOffset, size, length, limits, ref metadata, token);
-                    ParsePax(records, type == 'g' ? global : local ??= new Dictionary<string, string>(StringComparer.Ordinal));
+                    ParsePax(records, type == 'g' ? global : local ??= new Dictionary<string, string>(StringComparer.Ordinal),
+                        type == 'x', ref sparseRecords, token);
                     position = Advance(dataOffset, size, length);
                     continue;
                 }
@@ -138,42 +148,50 @@ internal static class TarArchiveContent {
                     position = Advance(dataOffset, size, length);
                     continue;
                 case 'S': case 'M': case 'N':
-                    throw new NotSupportedException("GNU sparse, multi-volume and old long-name TAR members are not supported.");
+                    throw new NotSupportedException("Old GNU sparse, multi-volume and old long-name TAR members are not supported.");
             }
             Dictionary<string, string>? effective = local == null && global.Count == 0 ? null : Merge(global, local);
             // A deleted size has no replacement boundary, so the header size stays in force.
             if (effective != null && effective.TryGetValue("size", out string? paxSize) && paxSize.Length != 0) size = ParseDecimal(paxSize, "size");
-            if (effective != null && effective.Any(pair => pair.Value.Length != 0 && pair.Key.StartsWith("GNU.sparse.", StringComparison.Ordinal)))
-                throw new NotSupportedException("Sparse TAR members are not supported.");
             string? paxPath = null;
             if (effective != null && effective.TryGetValue("path", out string? deletedOrPath)) {
                 if (deletedOrPath.Length == 0) throw new InvalidDataException("A pax header deletes the TAR member name.");
                 paxPath = deletedOrPath;
             }
-            string name = paxPath ?? longName ?? HeaderName(block, posix);
+            if (size > length - dataOffset) throw new InvalidDataException("A TAR member body is truncated.");
+            TarSparseMap? sparse = null;
+            if (effective != null && effective.Any(IsActiveSparseAttribute)) {
+                if (sparseRecords == null || global.Any(pair => IsActiveSparseAttribute(pair) && local?.ContainsKey(pair.Key) != true))
+                    throw new NotSupportedException("Global GNU sparse PAX records are not supported.");
+                if (type is not ('0' or '\0')) throw new InvalidDataException("Only regular TAR members can have a GNU sparse PAX map.");
+                var sparsePax = new TarSparsePax(sparseRecords, token);
+                sparse = TarSparseMap.Read(sparsePax, source, dataOffset, size, limits, ref metadata, token);
+            }
+            long logicalSize = sparse?.Length ?? size;
+            string name = sparse?.Name ?? paxPath ?? longName ?? HeaderName(block, posix);
             string? link = effective != null && effective.TryGetValue("linkpath", out string? paxLink) ? paxLink
                 : longLink ?? Field(block, 157, 100, "link name");
             ArchiveEntryKind kind;
             switch (type) {
                 case '0': case '\0': case '7':
-                    kind = name.EndsWith("/", StringComparison.Ordinal) && size == 0 ? ArchiveEntryKind.Directory : ArchiveEntryKind.File; break;
+                    kind = sparse == null && name.EndsWith("/", StringComparison.Ordinal) && size == 0 ? ArchiveEntryKind.Directory : ArchiveEntryKind.File; break;
                 case '5': case 'D': kind = ArchiveEntryKind.Directory; break;
                 case '1': kind = ArchiveEntryKind.HardLink; break;
                 case '2': kind = ArchiveEntryKind.SymbolicLink; break;
                 case '3': case '4': case '6': kind = ArchiveEntryKind.Special; break;
                 default: throw new NotSupportedException("Unsupported TAR member type '" + type + "'.");
             }
-            if (dataOffset > length || size > length - dataOffset) throw new InvalidDataException("A TAR member is truncated: " + name);
             DateTimeOffset? time = effective != null && effective.TryGetValue("mtime", out string? paxTime)
                 ? paxTime.Length == 0 ? null : ParseTime(paxTime)
                 : ToTime(ParseNumber(block, 136, 12, "mtime"));
             int mode = (int)(ParseNumber(block, 100, 8, "mode") & 0xfff);
             if (entries.Count >= limits.Entries) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
             limits.Operation.AdmitEntries(1);
-            if (kind == ArchiveEntryKind.File) limits.CheckEntry(size);
-            entries.Add(new TarArchiveEntry(entries.Count, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? size : 0,
-                kind == ArchiveEntryKind.HardLink || kind == ArchiveEntryKind.SymbolicLink ? link : null, time, mode, dataOffset));
-            local = null; longName = null; longLink = null;
+            if (kind == ArchiveEntryKind.File) limits.CheckEntry(logicalSize);
+            entries.Add(new TarArchiveEntry(entries.Count, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? logicalSize : 0,
+                kind == ArchiveEntryKind.HardLink || kind == ArchiveEntryKind.SymbolicLink ? link : null, time, mode, dataOffset,
+                kind == ArchiveEntryKind.File ? size : 0, sparse));
+            local = null; sparseRecords = null; longName = null; longLink = null;
             position = Advance(dataOffset, size, length);
         }
         return entries;
@@ -210,10 +228,15 @@ internal static class TarArchiveContent {
         return value;
     }
 
-    private static void ParsePax(byte[] data, Dictionary<string, string> target) {
+    private static bool IsActiveSparseAttribute(KeyValuePair<string, string> pair) =>
+        pair.Value.Length != 0 && pair.Key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal);
+
+    private static void ParsePax(byte[] data, Dictionary<string, string> target, bool perMember,
+        ref List<KeyValuePair<string, string>>? sparseRecords, CancellationToken token) {
         int offset = 0;
         var records = new Dictionary<string, string>(StringComparer.Ordinal);
         while (offset < data.Length) {
+            token.ThrowIfCancellationRequested();
             if (data[offset] == 0) {
                 for (int index = offset; index < data.Length; index++)
                     if (data[index] != 0) throw new InvalidDataException("A pax header has data after its records.");
@@ -233,6 +256,11 @@ internal static class TarArchiveContent {
             if (equals <= space + 1) throw new InvalidDataException("A pax record has no key.");
             string key = Decode(data, space + 1, equals - space - 1, "pax key");
             string value = Decode(data, equals + 1, end - equals - 1, "pax value");
+            if (perMember && key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal)) {
+                sparseRecords ??= new List<KeyValuePair<string, string>>();
+                ArchiveLimits.Check(sparseRecords.Count + 1L, TarSparsePax.MaximumAttributes, "TAR sparse attributes");
+                sparseRecords.Add(new KeyValuePair<string, string>(key, value));
+            }
             records[key] = value;
             offset = end + 1;
         }
@@ -297,7 +325,7 @@ internal static class TarArchiveContent {
         return true;
     }
 
-    private static long ParseDecimal(string text, string field) {
+    internal static long ParseDecimal(string text, string field) {
         if (text.Length == 0 || text.Length > 19 || text.Any(character => character < '0' || character > '9')
             || !long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long value))
             throw new InvalidDataException("The pax " + field + " value is not a nonnegative decimal number.");
@@ -326,6 +354,10 @@ internal static class TarArchiveContent {
 
     internal static void ReadExactly(Stream source, long offset, byte[] buffer, CancellationToken token = default) {
         source.Position = offset;
+        ReadExactly(source, buffer, token);
+    }
+
+    internal static void ReadExactly(Stream source, byte[] buffer, CancellationToken token) {
         int total = 0;
         while (total < buffer.Length) {
             token.ThrowIfCancellationRequested();

@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Verify the frozen sparse TAR fixtures and unmodified native captures."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify(folder, entries):
+    if {path.name for path in folder.iterdir()} != set(entries):
+        raise SystemExit(f'File inventory differs: {folder}')
+    for name, digest in entries.items():
+        if not re.fullmatch(r'[0-9A-Za-z._-]+', name) or name in ('.', '..') or sha(folder / name) != digest:
+            raise SystemExit(f'Digest or path differs: {name}')
+    return len(entries)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('evidence', type=Path)
+    root = parser.parse_args().evidence.resolve(strict=True)
+    manifest = root / 'SHA256SUMS'
+    fixtures = {}
+    for line in manifest.read_text(encoding='ascii').splitlines():
+        match = re.fullmatch(r'([0-9a-f]{64})  fixtures/([0-9A-Za-z._-]+)', line)
+        if match is None or match[2] in fixtures:
+            raise SystemExit(f'Bad manifest entry: {line!r}')
+        fixtures[match[2]] = match[1]
+    native = json.loads((root / 'native-raw-sha256.json').read_text(encoding='ascii'))
+    print(f'{verify(root / "fixtures", fixtures)} portable fixture hashes and {verify(root / "native-raw", native)} native capture hashes verified')
+    print(f'Manifest SHA-256 {sha(manifest)}')
+
+
+if __name__ == '__main__':
+    main()
