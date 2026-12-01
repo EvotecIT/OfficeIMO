@@ -30,6 +30,10 @@ public static class OneNoteNotebookWriter {
         }
 
         try {
+            if (existingEmptyDirectory) {
+                RequireEmptyDirectory(destination);
+                OfficeTemporaryFile.CopyWindowsPermissions(destination, staging, requireExistingSource: true);
+            }
             WriteEntries(plan, staging);
             if (existingEmptyDirectory) {
                 PublishToEmptyWindowsDirectory(staging, destination);
@@ -55,7 +59,7 @@ public static class OneNoteNotebookWriter {
         try {
             // Recheck the moved directory so content written during staging is retained.
             RequireEmptyDirectory(previous);
-            OfficeTemporaryFile.CopyWindowsPermissions(previous, staging);
+            OfficeTemporaryFile.CopyWindowsPermissions(previous, staging, requireExistingSource: true);
             OfficeFileCommit.CommitTemporaryDirectory(staging, destination);
         } catch (Exception publicationError) {
             try {

@@ -41,11 +41,14 @@ public sealed class NotebookDirectoryPermissionsTests {
         }
     }
 
-    [Fact]
-    public void DirectoryPublicationRetainsExistingWindowsDacl() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DirectoryPublicationUsesExistingWindowsDaclForCreationAndInheritance(bool allowContentCreation) {
         if (!OperatingSystem.IsWindows()) return;
 
-        string destination = Path.Combine(Path.GetTempPath(), "OfficeIMO-OneNote-Permissions-" + Guid.NewGuid().ToString("N"));
+        string parent = Path.Combine(Path.GetTempPath(), "OfficeIMO-OneNote-Permissions-" + Guid.NewGuid().ToString("N"));
+        string destination = Path.Combine(parent, "Notebook");
         try {
             DirectoryInfo directory = Directory.CreateDirectory(destination);
             DirectorySecurity permissions = directory.GetAccessControl();
@@ -53,8 +56,20 @@ public sealed class NotebookDirectoryPermissionsTests {
             using WindowsIdentity identity = WindowsIdentity.GetCurrent();
             permissions.AddAccessRule(new FileSystemAccessRule(identity.User!, FileSystemRights.FullControl,
                 InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+            if (!allowContentCreation) {
+                permissions.AddAccessRule(new FileSystemAccessRule(identity.User!,
+                    FileSystemRights.CreateFiles | FileSystemRights.CreateDirectories, AccessControlType.Deny));
+            }
             directory.SetAccessControl(permissions);
             string expected = directory.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access);
+            if (!allowContentCreation) {
+                Assert.Throws<UnauthorizedAccessException>(() => OneNoteNotebookWriter.Write(new OneNoteNotebook(), destination));
+                Assert.Equal(expected, directory.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
+                Assert.Empty(directory.EnumerateFileSystemInfos());
+                Assert.Equal(destination, Assert.Single(Directory.EnumerateFileSystemEntries(parent)));
+                return;
+            }
+
             string control = Path.Combine(destination, "AccessControlProbe.tmp");
             File.WriteAllBytes(control, Array.Empty<byte>());
             string expectedFile = new FileInfo(control).GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access);
@@ -67,7 +82,7 @@ public sealed class NotebookDirectoryPermissionsTests {
                 .GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
             Assert.True(OneNoteNotebookReader.Read(destination).IsContentComplete);
         } finally {
-            if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true);
+            if (Directory.Exists(parent)) Directory.Delete(parent, recursive: true);
         }
     }
 }
