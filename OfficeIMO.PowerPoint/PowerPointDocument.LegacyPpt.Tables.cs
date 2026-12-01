@@ -1,78 +1,69 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
-using A = DocumentFormat.OpenXml.Drawing;
-using P = DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        private static PowerPointTable ProjectLegacyTable(PowerPointSlide slide,
-            LegacyPptShape source,
-            IReadOnlyDictionary<uint, SlidePart> slidePartsByLegacyId,
-            LegacyPptSoundProjectionContext soundContext) {
-            P.ShapeTree tree = slide.SlidePart.Slide?.CommonSlideData?.ShapeTree
-                ?? throw new InvalidDataException(
-                    "The projected slide has no shape tree.");
-            uint shapeId = tree.Descendants<P.NonVisualDrawingProperties>()
-                .Select(item => item.Id?.Value ?? 0U)
-                .DefaultIfEmpty(1U)
-                .Max() + 1U;
-            P.GraphicFrame frame = CreateLegacyTableFrame(slide.SlidePart,
-                source, shapeId, slidePartsByLegacyId, soundContext);
-            tree.Append(frame);
+        private static PowerPointTable ProjectLegacyTable(PowerPointSlide slide, LegacyPptShape source,
+            IReadOnlyDictionary<uint, PowerPointPartRef> slidePartsByLegacyId, LegacyPptSoundProjectionContext soundContext) {
+            PowerPointPartRef part = slide.PartRef;
+            const int p = LegacyPptXml.P;
+            OfficeXmlNode tree = part.Root.Child(p, "cSld").Child(p, "spTree");
+            if (tree.IsNone) throw new InvalidDataException("The projected slide has no shape tree.");
+            uint shapeId = tree.ContentDescendants(p, "cNvPr").Select(node => node.UInt32Attribute("id") ?? 0U)
+                .DefaultIfEmpty(1U).Max() + 1U;
+            OfficeXmlNode frame = CreateLegacyTableFrameElement(tree, part, source, shapeId, slidePartsByLegacyId, soundContext);
+            frame = InsertLegacyDrawing(tree, frame);
             slide.ReserveShapeIdsThrough(shapeId + 1U);
-            return new PowerPointTable(frame, slide.SlidePart);
+            part.MarkEdited();
+            return (PowerPointTable)PowerPointSlide.WrapPartShape(frame, part)!;
         }
 
-        private static P.GraphicFrame CreateLegacyTableFrame(
-            OpenXmlPart ownerPart, LegacyPptShape source, uint shapeId,
-            IReadOnlyDictionary<uint, SlidePart>? slidePartsByLegacyId,
-            LegacyPptSoundProjectionContext? soundContext,
-            ICollection<LegacyPptDeferredProjection>?
-                deferredInteractions = null) {
+        private static OfficeXmlNode InsertLegacyDrawing(OfficeXmlNode tree, OfficeXmlNode frame) =>
+            tree.InsertBefore(frame, PowerPointSlide.FindTerminalExtension(tree, LegacyPptXml.P));
+
+        private static OfficeXmlNode CreateLegacyTableFrameElement(OfficeXmlNode parent,
+            PowerPointPartRef ownerPart, LegacyPptShape source, uint shapeId,
+            IReadOnlyDictionary<uint, PowerPointPartRef>? slidePartsByLegacyId,
+            LegacyPptSoundProjectionContext? soundContext, ICollection<LegacyPptDeferredProjection>? deferredInteractions = null) {
             LegacyPptTable tableSource = source.Table
                 ?? throw new ArgumentException("The source shape is not a native binary table.", nameof(source));
             long width = Math.Max(1L, ToEmus(source.Bounds.Width));
             long height = Math.Max(1L, ToEmus(source.Bounds.Height));
-            long[] columnWidths = ScaleLegacyTableDimensions(
-                tableSource.ColumnWidths, width);
-            long[] rowHeights = ScaleLegacyTableDimensions(
-                tableSource.RowHeights, height);
-            var tableElement = new A.Table(
-                new A.TableProperties(),
-                new A.TableGrid(columnWidths.Select(value =>
-                    new A.GridColumn { Width = value })));
+            long[] columnWidths = ScaleLegacyTableDimensions(tableSource.ColumnWidths, width);
+            long[] rowHeights = ScaleLegacyTableDimensions(tableSource.RowHeights, height);
+
+            OfficeXmlNode frame = parent.CreateElement(LegacyPptXml.P, "graphicFrame");
+            OfficeXmlNode nonVisual = frame.AddP("nvGraphicFramePr");
+            nonVisual.AddP("cNvPr").Set("id", (long)shapeId).Set("name", $"Binary Table {shapeId - 1U}");
+            nonVisual.AddP("cNvGraphicFramePr");
+            nonVisual.AddP("nvPr");
+            OfficeXmlNode transform = frame.AddP("xfrm");
+            transform.AddA("off").Set("x", ToEmus(source.Bounds.Left)).Set("y", ToEmus(source.Bounds.Top));
+            transform.AddA("ext").Set("cx", width).Set("cy", height);
+            OfficeXmlNode tableNode = frame.AddA("graphic").AddA("graphicData")
+                .Set("uri", "http://schemas.openxmlformats.org/drawingml/2006/table").AddA("tbl");
+            tableNode.AddA("tblPr");
+            OfficeXmlNode grid = tableNode.AddA("tblGrid");
+            foreach (long columnWidth in columnWidths) grid.AddA("gridCol").Set("w", columnWidth);
             for (int row = 0; row < tableSource.Rows; row++) {
-                var tableRow = new A.TableRow { Height = rowHeights[row] };
+                OfficeXmlNode tableRow = tableNode.AddA("tr").Set("h", rowHeights[row]);
                 for (int column = 0; column < tableSource.Columns; column++) {
-                    tableRow.Append(new A.TableCell(
-                        new A.TextBody(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(
-                            new A.Run(new A.RunProperties { Language = PowerPointTableTextDefaults.Language }, new A.Text(string.Empty)),
-                            new A.EndParagraphRunProperties { Language = PowerPointTableTextDefaults.Language })),
-                        new A.TableCellProperties()));
+                    OfficeXmlNode cell = tableRow.AddA("tc");
+                    OfficeXmlNode body = cell.AddA("txBody");
+                    body.AddA("bodyPr");
+                    body.AddA("lstStyle");
+                    OfficeXmlNode paragraph = body.AddA("p");
+                    OfficeXmlNode run = paragraph.AddA("r");
+                    run.AddA("rPr").Set("lang", PowerPointTableTextDefaults.Language);
+                    run.AddA("t").SetInnerText(string.Empty);
+                    paragraph.AddA("endParaRPr").Set("lang", PowerPointTableTextDefaults.Language);
+                    cell.AddA("tcPr");
                 }
-                tableElement.Append(tableRow);
             }
-            var frame = new P.GraphicFrame(
-                new P.NonVisualGraphicFrameProperties(
-                    new P.NonVisualDrawingProperties {
-                        Id = shapeId,
-                        Name = $"Binary Table {shapeId - 1U}"
-                    },
-                    new P.NonVisualGraphicFrameDrawingProperties(),
-                    new P.ApplicationNonVisualDrawingProperties()),
-                new P.Transform(
-                    new A.Offset {
-                        X = ToEmus(source.Bounds.Left),
-                        Y = ToEmus(source.Bounds.Top)
-                    },
-                    new A.Extents { Cx = width, Cy = height }),
-                new A.Graphic(new A.GraphicData(tableElement) {
-                    Uri = "http://schemas.openxmlformats.org/drawingml/2006/table"
-                }));
-            var table = new PowerPointTable(frame,
-                ownerPart as SlidePart);
+
+            var table = (PowerPointTable)PowerPointSlide.WrapPartShape(frame, ownerPart)!;
             table.FirstRow = tableSource.FirstRow;
             table.LastRow = tableSource.LastRow;
             table.FirstColumn = tableSource.FirstColumn;
@@ -95,19 +86,13 @@ namespace OfficeIMO.PowerPoint {
                     ShouldDeferLegacyTextInteractions(
                         sourceCell.SourceShape.TextBody,
                         slidePartsByLegacyId, deferredInteractions);
-                targetCell.Cell.TextBody = CreateLegacyTableTextBody(
-                    ownerPart, sourceCell.SourceShape,
-                    slidePartsByLegacyId, soundContext,
-                    suppressInteractions: deferTextInteractions);
+                WriteLegacyTableTextBody(targetCell.Element, ownerPart, sourceCell.SourceShape,
+                    slidePartsByLegacyId, soundContext, suppressInteractions: deferTextInteractions);
                 if (deferTextInteractions) {
-                    deferredInteractions!.Add(new LegacyPptDeferredProjection(
-                        projectedSlides => {
-                            targetCell.Cell.TextBody =
-                                CreateLegacyTableTextBody(ownerPart,
-                                    sourceCell.SourceShape,
-                                    projectedSlides, soundContext);
-                            ownerPart.RootElement?.Save();
-                        }));
+                    deferredInteractions!.Add(new LegacyPptDeferredProjection(projectedSlides => {
+                        WriteLegacyTableTextBody(targetCell.Element, ownerPart, sourceCell.SourceShape, projectedSlides, soundContext);
+                        ownerPart.MarkEdited();
+                    }));
                 }
                 if (sourceCell.SourceShape.Style.FillEnabled == false) {
                     targetCell.NoFill = true;
@@ -148,47 +133,31 @@ namespace OfficeIMO.PowerPoint {
             cell.SetBorders(side, OfficeColor.Parse(value.Color), global::OfficeIMO.OfficeLength.Points(value.WidthPoints));
         }
 
-        private static void ApplyInvisibleLegacyTableBorder(
-            PowerPointTableCell cell, PowerPointTableCellBorders side) {
-            A.TableCellProperties properties = cell.Cell.TableCellProperties
-                ??= new A.TableCellProperties();
-            if (side == PowerPointTableCellBorders.Left) {
-                properties.LeftBorderLineProperties =
-                    new A.LeftBorderLineProperties(new A.NoFill());
-            } else if (side == PowerPointTableCellBorders.Top) {
-                properties.TopBorderLineProperties =
-                    new A.TopBorderLineProperties(new A.NoFill());
-            } else if (side == PowerPointTableCellBorders.Right) {
-                properties.RightBorderLineProperties =
-                    new A.RightBorderLineProperties(new A.NoFill());
-            } else if (side == PowerPointTableCellBorders.Bottom) {
-                properties.BottomBorderLineProperties =
-                    new A.BottomBorderLineProperties(new A.NoFill());
-            } else {
-                throw new ArgumentOutOfRangeException(nameof(side));
-            }
+        private static void ApplyInvisibleLegacyTableBorder(PowerPointTableCell cell, PowerPointTableCellBorders side) {
+            const int a = LegacyPptXml.A;
+            string name = side switch {
+                PowerPointTableCellBorders.Left => "lnL",
+                PowerPointTableCellBorders.Top => "lnT",
+                PowerPointTableCellBorders.Right => "lnR",
+                PowerPointTableCellBorders.Bottom => "lnB",
+                _ => throw new ArgumentOutOfRangeException(nameof(side))
+            };
+            OfficeXmlNode properties = cell.Element.GetOrAddChild(a, "tcPr", ATableCellView.Order);
+            OfficeXmlNode border = properties.SetChild(a, name, ATableCellPropertiesView.Order);
+            border.AddA("noFill");
         }
 
-        private static A.TextBody CreateLegacyTableTextBody(
-            OpenXmlPart ownerPart, LegacyPptShape source,
-            IReadOnlyDictionary<uint, SlidePart>? slidePartsByLegacyId,
-            LegacyPptSoundProjectionContext? soundContext,
-            bool suppressInteractions = false) {
-            P.TextBody projected = LegacyPptTextProjection.CreateTextBody(
-                source.TextBody, source.TextFrame,
-                interaction => suppressInteractions
-                    ? Array.Empty<OpenXmlElement>()
-                    : ProjectLegacyInteraction(ownerPart,
-                        interaction,
-                        slidePartsByLegacyId: slidePartsByLegacyId,
-                        soundContext: soundContext),
-                pictureBullet => ProjectLegacyPictureBullet(ownerPart,
-                    pictureBullet));
-            var body = new A.TextBody();
-            foreach (OpenXmlElement child in projected.ChildElements) {
-                body.Append(child.CloneNode(true));
-            }
-            return body;
+        private static void WriteLegacyTableTextBody(OfficeXmlNode cell, PowerPointPartRef ownerPart, LegacyPptShape source,
+            IReadOnlyDictionary<uint, PowerPointPartRef>? slidePartsByLegacyId,
+            LegacyPptSoundProjectionContext? soundContext, bool suppressInteractions = false) {
+            const int a = LegacyPptXml.A;
+            OfficeXmlNode body = cell.CreateElement(a, "txBody");
+            LegacyPptTextProjection.InteractionProjector? project = suppressInteractions ? null
+                : (interaction, run) => ProjectLegacyInteraction(ownerPart, interaction, run,
+                    slidePartsByLegacyId: slidePartsByLegacyId, soundContext: soundContext);
+            LegacyPptTextProjection.WriteTextBody(body, source.TextBody, source.TextFrame, project,
+                bullet => ProjectLegacyPictureBullet(ownerPart, bullet));
+            PowerPointLayoutNativeText.Replace(cell, a, "txBody", body, ATableCellView.Order);
         }
 
         private static long[] ScaleLegacyTableDimensions(

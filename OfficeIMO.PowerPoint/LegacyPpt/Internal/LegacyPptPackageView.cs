@@ -35,13 +35,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         internal const string MediaRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/media";
 
         private readonly OfficeOpcEditablePackage _package;
+        private readonly bool _ownsPackage;
         private readonly Dictionary<string, IReadOnlyList<LegacyPptRelationshipView>> _relationships = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, long> _sourceLengths = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private IReadOnlyList<LegacyPptPackageParts.Part>? _parts;
         private IReadOnlyList<LegacyPptPackageParts.Part>? _presentationParts;
 
-        private LegacyPptPackageView(OfficeOpcEditablePackage package) {
+        private LegacyPptPackageView(OfficeOpcEditablePackage package, bool ownsPackage = true) {
             _package = package;
+            _ownsPackage = ownsPackage;
             Presentation = FindPresentation();
         }
 
@@ -70,6 +72,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             t_shared = view;
             return view;
         }
+
+        /// <summary>Reads the live package for an operation that does not edit it.</summary>
+        internal static LegacyPptPackageView Inspect(PowerPointDocument document) =>
+            document.ReadablePackage is { } package ? new LegacyPptPackageView(package, ownsPackage: false) : Capture(document);
 
         /// <summary>Reads a package from its bytes.</summary>
         internal static LegacyPptPackageView Open(byte[] packageBytes) {
@@ -272,7 +278,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             if (_references <= 0) return;
             if (--_references > 0) return;
             if (ReferenceEquals(t_shared, this)) t_shared = _outer;
-            _package.Dispose();
+            if (_ownsPackage) _package.Dispose();
         }
     }
 

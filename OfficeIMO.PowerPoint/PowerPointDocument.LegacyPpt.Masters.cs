@@ -436,14 +436,14 @@ namespace OfficeIMO.PowerPoint {
                     projected = CreateLegacyPicture(ownerPart, parent, source, shapeId);
                     break;
                 case LegacyPptShapeKind.Table:
-                    if (ownerPart.Document is { IsSdkLoaded: false } document) {
+                    if (ownerPart.Document is { } document) {
                         // The table projection builds through the SDK. While the masters still add parts through the
                         // package, a placeholder holds the table's place until the slides are projected.
                         projected = AddLegacyLateTable(LegacyPptImportParts.For(document), ownerPart, parent, source, shapeId);
                         RegisterLegacyShapeId(source, projected, projectedShapeIds);
                         return projected;
                     }
-                    projected = parent.Append(CreateLegacyTableFrameElement(ownerPart,
+                    projected = parent.Append(CreateLegacyTableFrameElement(parent, ownerPart,
                         source, shapeId, slidePartsByLegacyId, soundContext,
                         deferredInteractions));
                     break;

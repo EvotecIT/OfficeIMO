@@ -8,19 +8,20 @@ namespace OfficeIMO.PowerPoint {
         private sealed record PackageVbaMutation(
             string Main, string Project, string? AddedRelationship, OfficeXmlTree? Relationships,
             IReadOnlyList<int> RemovedRelationships, IReadOnlyList<string> RemovedParts,
-            bool RemoveProjectRelationships = false, IReadOnlyCollection<string>? RecoveryParts = null);
+            bool RemoveProjectRelationships = false, IReadOnlyCollection<string>? RecoveryParts = null,
+            int ExistingProjectCount = 0);
 
-        private bool TryMutatePackageVbaProject(byte[]? project, out bool removed, OfficeVbaWriteOptions? sourceOptions = null) {
-            removed = false;
+        private bool MutatePackageVbaProject(byte[]? project, OfficeVbaWriteOptions? sourceOptions = null) {
+            EnsureWritableForSave();
             if (EditablePackage is not { } package || !TryPlanPackageVbaMutation(package, project == null,
                 out PackageVbaMutation? plan, preserveNonSignatureParts: sourceOptions != null)) {
-                return false;
+                throw new InvalidDataException("The VBA project relationships could not be edited safely.");
             }
-            if (plan == null) return true;
+            if (plan == null) return false;
             if (sourceOptions != null) {
                 if (sourceOptions.MaximumRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(sourceOptions.MaximumRecoveryBytes));
                 if (plan.RecoveryParts is { } parts) {
-                    if (PackageVbaBytesMatch(package, plan.Project, project!)) return true;
+                    if (PackageVbaBytesMatch(package, plan.Project, project!)) return false;
                     if (plan.RemovedRelationships.Count != 0 && !sourceOptions.AllowSignatureRemoval) {
                         throw new InvalidOperationException("Changing the VBA project invalidates its signatures. Explicit signature removal is required.");
                     }
@@ -31,6 +32,10 @@ namespace OfficeIMO.PowerPoint {
             // The source editor supplies its own byte array. The byte-array API retains caller ownership.
             byte[]? stored = project == null || sourceOptions != null ? project : (byte[])project.Clone();
             if (plan.AddedRelationship is { } id) {
+                _packagePartSequence ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                if (!_packagePartSequence.ContainsKey(VbaProjectContentType)) {
+                    _packagePartSequence.Add(VbaProjectContentType, plan.ExistingProjectCount);
+                }
                 string part = UniquePartName(package, VbaProjectContentType, plan.Project);
                 package.CreateBinaryPart(part, VbaProjectContentType, stored!);
                 package.AddRelationship(plan.Main, VbaProjectRelationshipType, part, id: id);
@@ -53,22 +58,21 @@ namespace OfficeIMO.PowerPoint {
             }
             MarkPackageEdited();
             InvalidatePackageRelationships();
-            removed = project == null;
-            return true;
+            return project == null;
         }
 
         private bool TryPlanPackageVbaMutation(OfficeOpcEditablePackage package, bool remove, out PackageVbaMutation? plan,
             bool preserveNonSignatureParts = false) {
             plan = null;
             try {
-                if (package.PartNames.Any(name => name.EndsWith(".piece", StringComparison.OrdinalIgnoreCase) &&
-                    OfficeOpcPieceAssembler.HasPieceSuffix(name))) return false;
+                AssemblePackagePieces(package, default);
                 if (preserveNonSignatureParts && !HasUniqueContentTypeEntries(package.ContentTypes)) return false;
                 string? main = FirstRelated(package, null, OfficeOpcPackage.OfficeDocumentRelationshipType, out _);
                 if (main == null || package.GetPartName(main) is not { } mainPart) return false;
 
                 var graph = new Dictionary<string, List<PackageGraphRelationship>>(OfficeAsciiIgnoreCaseComparer.Instance);
                 var referencedData = new List<(string Owner, string Target)>();
+                var projects = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
                 IReadOnlyList<OfficeOpcRelationship>? ReadRelationships(string? owner) {
                     IReadOnlyList<OfficeOpcRelationship>? edges = ReadPackageMutationRelationships(package, owner);
                     if (edges == null) return null;
@@ -88,14 +92,15 @@ namespace OfficeIMO.PowerPoint {
                             graph.Add(source, edges);
                         }
                         edges.Add(relationship);
-                    }, validateForSave: preserveNonSignatureParts)) return false;
+                        if (relationship.Type == VbaProjectRelationshipType) projects.Add(PartIdentity(relationship.Part));
+                    }, validateForSave: preserveNonSignatureParts, allowUnknownPartTypes: true)) return false;
 
                 string mainIdentity = PartIdentity(mainPart);
                 if (!graph.TryGetValue(mainIdentity, out List<PackageGraphRelationship>? children)) {
                     children = new List<PackageGraphRelationship>();
                 }
                 PackageGraphRelationship[] existing = children.Where(edge => edge.Type == VbaProjectRelationshipType).ToArray();
-                if (existing.Length == 0) return remove || TryPlanNewVbaProject(package, mainPart, out plan);
+                if (existing.Length == 0) return remove || TryPlanNewVbaProject(package, mainPart, projects.Count, out plan);
                 if (existing.Length != 1 || existing[0].ContentType != VbaProjectContentType) return false;
 
                 PackageGraphRelationship current = existing[0];
@@ -155,16 +160,12 @@ namespace OfficeIMO.PowerPoint {
             return links;
         }
 
-        private static bool TryPlanNewVbaProject(OfficeOpcEditablePackage package, string main, out PackageVbaMutation? plan) {
-            const string directory = "/ppt/";
-            const string part = directory + "vbaProject.bin";
+        private static bool TryPlanNewVbaProject(OfficeOpcEditablePackage package, string main, int projectCount, out PackageVbaMutation? plan) {
             plan = null;
-            if (!main.StartsWith(directory, StringComparison.Ordinal) || main.LastIndexOf('/') != directory.Length - 1 ||
-                package.PartNames.Any(name => PartIdentity(name).StartsWith("/ppt/_rels/vbaProject", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(package.GetContentType(name), VbaProjectContentType, StringComparison.OrdinalIgnoreCase))) return false;
             if (ReadPackageMutationRelationships(package, main) is not { } links) return false;
+            string part = main.Substring(0, main.LastIndexOf('/') + 1) + "vbaProject.bin";
             plan = new PackageVbaMutation(main, part, ReservePackageMutationRelationshipId(links), null,
-                Array.Empty<int>(), Array.Empty<string>());
+                Array.Empty<int>(), Array.Empty<string>(), ExistingProjectCount: projectCount);
             return true;
         }
 

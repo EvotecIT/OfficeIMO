@@ -1,9 +1,13 @@
+#if !OFFICEIMO_OWNED_CHARTS
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+#if !OFFICEIMO_OWNED_CHARTS
 using A = DocumentFormat.OpenXml.Drawing;
+#endif
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -297,6 +301,7 @@ internal static class OfficeOpenXmlThemeColorResolver {
         return true;
     }
 
+#if !OFFICEIMO_OWNED_CHARTS
     // SDK callers
     internal static OfficeColor[]? ReadRadialPalette(ChartPart chartPart, OpenXmlCompositeElement series, int pointCount, A.ColorScheme? scheme, bool requireQualifiedPalette = false, bool useSpreadsheetDefaultTheme = false) =>
         ReadRadialPalette(new OfficeSdkChartPart(chartPart), OfficeXmlNode.FromSdk(series), pointCount, OfficeXmlNode.FromSdk(scheme), requireQualifiedPalette, useSpreadsheetDefaultTheme);
@@ -308,4 +313,5 @@ internal static class OfficeOpenXmlThemeColorResolver {
     internal static OfficeColor? ResolveSchemeColor(A.ColorScheme? colorScheme, string? scheme) => ResolveSchemeColor(OfficeXmlNode.FromSdk(colorScheme), scheme);
     internal static OfficeColor? ResolveSpreadsheetThemeColor(A.ColorScheme? colorScheme, uint themeIndex) => ResolveSpreadsheetThemeColor(OfficeXmlNode.FromSdk(colorScheme), themeIndex);
     internal static OfficeColor ApplyTransforms(OfficeColor color, OpenXmlElement colorElement) => ApplyTransforms(color, OfficeXmlNode.FromSdk(colorElement));
+#endif
 }

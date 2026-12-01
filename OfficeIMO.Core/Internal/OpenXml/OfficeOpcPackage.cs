@@ -16,6 +16,7 @@ internal sealed class OfficeOpcPackage : IDisposable {
     private readonly Func<string, OfficePooledBytes>? _readMember;
     private readonly Func<string, long?>? _getMemberLength;
     private readonly bool _validateMetadata;
+    private readonly bool _reportInvalidTargetModeAsXml;
     // Keyed by part identity, like the members, so names that differ only in non-ASCII case stay separate.
     private readonly Dictionary<string, RelationshipSet> _relationships = new(OfficeAsciiIgnoreCaseComparer.Instance);
     private Dictionary<string, RelationshipSet>? _standardRelationships;
@@ -26,11 +27,13 @@ internal sealed class OfficeOpcPackage : IDisposable {
     private readonly Dictionary<string, string> _members;
 
     private OfficeOpcPackage(IEnumerable<string> names, int count, OfficeZipPackageReader? zip,
-        Func<string, OfficePooledBytes>? readMember = null, Func<string, long?>? getMemberLength = null, bool validateMetadata = false) {
+        Func<string, OfficePooledBytes>? readMember = null, Func<string, long?>? getMemberLength = null, bool validateMetadata = false,
+        bool reportInvalidTargetModeAsXml = false) {
         _zip = zip;
         _readMember = readMember;
         _getMemberLength = getMemberLength;
         _validateMetadata = validateMetadata;
+        _reportInvalidTargetModeAsXml = reportInvalidTargetModeAsXml;
         _members = new Dictionary<string, string>(count, OfficeAsciiIgnoreCaseComparer.Instance);
         foreach (string member in names) {
             string identity = ToIdentity(member) ?? member;
@@ -47,10 +50,10 @@ internal sealed class OfficeOpcPackage : IDisposable {
 
     /// <exception cref="InvalidDataException">The ZIP container or the content-types part is missing or malformed.</exception>
     internal static OfficeOpcPackage Open(Stream source, bool leaveOpen = false, long maximumEntryLength = 1L << 30,
-        int? maximumEntries = null) {
+        int? maximumEntries = null, bool reportInvalidTargetModeAsXml = false) {
         OfficeZipPackageReader zip = OfficeZipPackageReader.Open(source, leaveOpen, maximumEntryLength, maximumEntries);
         try {
-            return new OfficeOpcPackage(zip.Names, zip.Count, zip);
+            return new OfficeOpcPackage(zip.Names, zip.Count, zip, reportInvalidTargetModeAsXml: reportInvalidTargetModeAsXml);
         } catch {
             zip.Dispose();
             throw;
@@ -157,7 +160,11 @@ internal sealed class OfficeOpcPackage : IDisposable {
 
     /// <summary>The relationship of <paramref name="sourcePartName"/> (or the package) with this id, or null.</summary>
     internal OfficeOpcRelationship? FindRelationship(string? sourcePartName, string relationshipId) =>
-        GetRelationshipSet(sourcePartName).ById.TryGetValue(relationshipId, out OfficeOpcRelationship? relationship) ? relationship : null;
+        GetRelationshipsById(sourcePartName).TryGetValue(relationshipId, out OfficeOpcRelationship? relationship) ? relationship : null;
+
+    /// <summary>Look up several relationships from one source without resolving its relationship part for each ID.</summary>
+    internal IReadOnlyDictionary<string, OfficeOpcRelationship> GetRelationshipsById(string? sourcePartName) =>
+        GetRelationshipSet(sourcePartName).ById;
 
     /// <summary>Checks that a part, usually the main document part, has one of the content types a reader accepts.</summary>
     /// <exception cref="InvalidDataException">The part's content type is missing or not one of <paramref name="contentTypes"/>.</exception>
@@ -260,7 +267,9 @@ internal sealed class OfficeOpcPackage : IDisposable {
     /// <summary>The once-decoded spelling two part names share when they name the same part; compare it ASCII
     /// case-insensitively with <see cref="OfficeAsciiIgnoreCaseComparer"/>.</summary>
     internal static string GetPartIdentity(string partName) =>
-        partName.Length > 1 && partName[0] == '/' && ToIdentity(partName.Substring(1)) is { } identity ? "/" + identity : partName;
+        partName.Length > 1 && partName[0] == '/' && partName.IndexOf('%') >= 0
+            ? OfficeOpcPartNames.DecodePartIdentity(partName) ?? partName
+            : partName;
 
     // Part names are URIs, and a writer may store a member name with or without percent-encoding, so members and
     // references both compare by their once-decoded spelling.
@@ -301,7 +310,7 @@ internal sealed class OfficeOpcPackage : IDisposable {
                 }
                 bool hasMode = reader.TryGetAttribute(OfficeXmlNamespaces.None, "TargetMode", out string mode);
                 if (hasMode && mode != "Internal" && mode != "External") {
-                    if (_validateMetadata) {
+                    if (_validateMetadata || _reportInvalidTargetModeAsXml) {
                         throw new System.Xml.XmlException("The package relationship has an invalid TargetMode.",
                             new ArgumentException("TargetMode must be Internal or External."));
                     }

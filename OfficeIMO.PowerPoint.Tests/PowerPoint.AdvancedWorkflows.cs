@@ -4,9 +4,12 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.Tests.Pdf;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -24,46 +27,11 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox target = slide.AddTextBox("Animated review target",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(50));
 
-            PresentationPart presentationPart = slide.SlidePart.GetParentParts().OfType<PresentationPart>().Single();
-            CommentAuthorsPart classicAuthors = presentationPart.AddNewPart<CommentAuthorsPart>();
-            classicAuthors.CommentAuthorList = new CommentAuthorList(
-                new CommentAuthor {
-                    Id = 0U, Name = "Classic Reviewer", Initials = "CR", LastIndex = 1U, ColorIndex = 0U
-                });
-            SlideCommentsPart classicPart = slide.SlidePart.AddNewPart<SlideCommentsPart>();
-            classicPart.CommentList = new CommentList(
-                new Comment(
-                    new Position { X = 120, Y = 240 },
-                    new DocumentFormat.OpenXml.Presentation.Text("Classic review")) {
-                    AuthorId = 0U,
-                    Index = 1U,
-                    DateTime = new DateTime(2026, 7, 10, 8, 0, 0, DateTimeKind.Utc)
-                });
-
             string modernAuthorId = "{11111111-1111-1111-1111-111111111111}";
             string modernCommentId = "{22222222-2222-2222-2222-222222222222}";
             string modernReplyId = "{33333333-3333-3333-3333-333333333333}";
-            PowerPointAuthorsPart modernAuthors = presentationPart.AddNewPart<PowerPointAuthorsPart>();
-            FeedXml(modernAuthors, $"""
-                <p188:authorLst xmlns:p188="http://schemas.microsoft.com/office/powerpoint/2018/8/main">
-                  <p188:author id="{modernAuthorId}" name="Modern Reviewer" initials="MR" userId="reviewer@example.test" providerId="OfficeIMO" />
-                </p188:authorLst>
-                """);
-            PowerPointCommentPart modernPart = slide.SlidePart.AddNewPart<PowerPointCommentPart>();
-            FeedXml(modernPart, $"""
-                <p188:cmLst xmlns:p188="http://schemas.microsoft.com/office/powerpoint/2018/8/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-                  <p188:cm id="{modernCommentId}" authorId="{modernAuthorId}" status="active" created="2026-07-10T08:05:00Z">
-                    <p188:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Modern review</a:t></a:r></a:p></p188:txBody>
-                    <p188:replyLst>
-                      <p188:reply id="{modernReplyId}" authorId="{modernAuthorId}" status="active" created="2026-07-10T08:06:00Z">
-                        <p188:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Reply review</a:t></a:r></a:p></p188:txBody>
-                      </p188:reply>
-                    </p188:replyLst>
-                  </p188:cm>
-                </p188:cmLst>
-                """);
 
-            slide.SlidePart.Slide!.Timing = new Timing(
+            PowerPointPackageFixture.SetSlideChild(slide, "timing", new Timing(
                 new TimeNodeList(
                     new ParallelTimeNode(
                         new CommonTimeNode(
@@ -77,10 +45,48 @@ namespace OfficeIMO.Tests {
                             Id = 1U,
                             Duration = "indefinite",
                             NodeType = TimeNodeValues.TmingRoot
-                        })));
+                        }))));
 
-            PowerPointReviewReport review = presentation.InspectReviewComments();
-            PowerPointAnimationReport animation = presentation.InspectAnimations();
+            using var authored = PowerPointPackageFixture.LoadEdited(presentation, package => {
+                PresentationPart presentationPart = package.PresentationPart!;
+                SlidePart slidePart = presentationPart.SlideParts.Single();
+                CommentAuthorsPart classicAuthors = presentationPart.AddNewPart<CommentAuthorsPart>();
+                classicAuthors.CommentAuthorList = new CommentAuthorList(
+                    new CommentAuthor {
+                        Id = 0U, Name = "Classic Reviewer", Initials = "CR", LastIndex = 1U, ColorIndex = 0U
+                    });
+                SlideCommentsPart classicPart = slidePart.AddNewPart<SlideCommentsPart>();
+                classicPart.CommentList = new CommentList(
+                    new Comment(
+                        new Position { X = 120, Y = 240 },
+                        new DocumentFormat.OpenXml.Presentation.Text("Classic review")) {
+                        AuthorId = 0U,
+                        Index = 1U,
+                        DateTime = new DateTime(2026, 7, 10, 8, 0, 0, DateTimeKind.Utc)
+                    });
+
+                PowerPointAuthorsPart modernAuthors = presentationPart.AddNewPart<PowerPointAuthorsPart>();
+                FeedXml(modernAuthors, $"""
+                    <p188:authorLst xmlns:p188="http://schemas.microsoft.com/office/powerpoint/2018/8/main">
+                      <p188:author id="{modernAuthorId}" name="Modern Reviewer" initials="MR" userId="reviewer@example.test" providerId="OfficeIMO" />
+                    </p188:authorLst>
+                    """);
+                PowerPointCommentPart modernPart = slidePart.AddNewPart<PowerPointCommentPart>();
+                FeedXml(modernPart, $"""
+                    <p188:cmLst xmlns:p188="http://schemas.microsoft.com/office/powerpoint/2018/8/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                      <p188:cm id="{modernCommentId}" authorId="{modernAuthorId}" status="active" created="2026-07-10T08:05:00Z">
+                        <p188:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Modern review</a:t></a:r></a:p></p188:txBody>
+                        <p188:replyLst>
+                          <p188:reply id="{modernReplyId}" authorId="{modernAuthorId}" status="active" created="2026-07-10T08:06:00Z">
+                            <p188:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Reply review</a:t></a:r></a:p></p188:txBody>
+                          </p188:reply>
+                        </p188:replyLst>
+                      </p188:cm>
+                    </p188:cmLst>
+                    """);
+            });
+            PowerPointReviewReport review = authored.InspectReviewComments();
+            PowerPointAnimationReport animation = authored.InspectAnimations();
 
             Assert.Equal(1, review.ClassicCount);
             Assert.Equal(2, review.ModernCount);
@@ -104,6 +110,35 @@ namespace OfficeIMO.Tests {
             Assert.Equal(target.Id, animated.ShapeId);
             Assert.Equal(target.Name, animated.ShapeName);
             Assert.Equal("500", animated.Duration);
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(authored.ToBytes(), writable: false));
+            Assert.Equal(review.ToJson(), reopened.InspectReviewComments().ToJson());
+            PowerPointAnimationNode saved = Assert.Single(reopened.InspectAnimations().Nodes,
+                node => node.Kind == PowerPointAnimationKind.Animate);
+            Assert.Equal(animated.ShapeName, saved.ShapeName);
+            Assert.Equal(animated.Duration, saved.Duration);
+        }
+
+        [Fact]
+        public void AnimationInspectionSkipsExtensionAndUnselectedCompatibilityTiming() {
+            byte[] authored;
+            using (var source = PowerPointDocument.Create()) {
+                source.AddSlide();
+                var branch = new AlternateContentChoice(new Animate()) { Requires = "feature" };
+                var alternate = new AlternateContent(branch, new AlternateContentFallback());
+                alternate.AddNamespaceDeclaration("feature", "urn:officeimo:test:inspection-extension");
+                var timingNodes = new TimeNodeList(new ParallelTimeNode(new CommonTimeNode { Id = 1U }), alternate);
+                var extension = new ExtensionListWithModification(new DocumentFormat.OpenXml.Presentation.Extension(new Animate()) {
+                    Uri = "{A8F1DFF0-FB3A-4BD5-B3AF-67D042AC9515}"
+                });
+                authored = PowerPointPackageFixture.Edit(source, package =>
+                    package.PresentationPart!.SlideParts.Single().Slide.Timing = new Timing(timingNodes, extension));
+            }
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
+            PowerPointAnimationNode node = Assert.Single(reopened.InspectAnimations().Nodes);
+            Assert.Equal(PowerPointAnimationKind.Parallel, node.Kind);
+            Assert.Equal("1", node.TimingId);
         }
 
         [Fact]
@@ -111,10 +146,10 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
-            slide.SlidePart.Slide!.Timing = new Timing(
+            PowerPointPackageFixture.SetSlideChild(slide, "timing", new Timing(
                 new TimeNodeList(
                     new ParallelTimeNode(new CommonTimeNode { Id = 1U }),
-                    new ParallelTimeNode(new CommonTimeNode { Id = 2U })));
+                    new ParallelTimeNode(new CommonTimeNode { Id = 2U }))));
 
             InvalidDataException nodeException = Assert.Throws<InvalidDataException>(() =>
                 presentation.InspectAnimations(new PowerPointAnimationInspectionOptions { MaxAnimationNodes = 1 }));
@@ -129,20 +164,22 @@ namespace OfficeIMO.Tests {
         public void AnimationInspectionSkipsShapeTraversalForUntargetedTimingNodes() {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
-                using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
+                using (PowerPointDocument presentation = PowerPointDocument.Create()) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    ShapeTree shapeTree = slide.SlidePart.Slide!.CommonSlideData!.ShapeTree!;
-                    for (uint shapeId = 100U; shapeId < 10_101U; shapeId++) {
-                        shapeTree.Append(new Shape(
-                            new NonVisualShapeProperties(
-                                new NonVisualDrawingProperties { Id = shapeId, Name = "Shape " + shapeId },
-                                new NonVisualShapeDrawingProperties(),
-                                new ApplicationNonVisualDrawingProperties()),
-                            new ShapeProperties()));
-                    }
-                    slide.SlidePart.Slide.Timing = new Timing(
-                        new TimeNodeList(new ParallelTimeNode(new CommonTimeNode { Id = 1U })));
-                    presentation.Save();
+                    PowerPointPackageFixture.SetSlideChild(slide, "timing", new Timing(
+                        new TimeNodeList(new ParallelTimeNode(new CommonTimeNode { Id = 1U }))));
+                    byte[] fixture = PowerPointPackageFixture.Edit(presentation, package => {
+                        ShapeTree shapeTree = package.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!.ShapeTree!;
+                        for (uint shapeId = 100U; shapeId < 10_101U; shapeId++) {
+                            shapeTree.Append(new Shape(
+                                new NonVisualShapeProperties(
+                                    new NonVisualDrawingProperties { Id = shapeId, Name = "Shape " + shapeId },
+                                    new NonVisualShapeDrawingProperties(),
+                                    new ApplicationNonVisualDrawingProperties()),
+                                new ShapeProperties()));
+                        }
+                    });
+                    File.WriteAllBytes(path, fixture);
                 }
 
                 using PowerPointDocument reopened = PowerPointDocument.Load(path);
@@ -200,8 +237,7 @@ namespace OfficeIMO.Tests {
             slide.AddSmartArt(PowerPointSmartArtType.BasicCycle,
                 new[] { "Plan", "Run", "Learn", "Improve" });
 
-            Dgm.LayoutDefinition layout = Assert.Single(slide.SlidePart
-                .DiagramLayoutDefinitionParts).LayoutDefinition!;
+            Dgm.LayoutDefinition layout = ReadLayout(slide);
             Dgm.ForEach transitions = Assert.Single(
                 layout.Descendants<Dgm.ForEach>(), iterator =>
                     iterator.Name?.Value == "cycleTransitions");
@@ -226,8 +262,7 @@ namespace OfficeIMO.Tests {
             slide.AddSmartArt(PowerPointSmartArtType.BasicHierarchy,
                 new[] { "Executive", "Platform", "Delivery", "Operations" });
 
-            Dgm.LayoutDefinition layout = Assert.Single(slide.SlidePart
-                .DiagramLayoutDefinitionParts).LayoutDefinition!;
+            Dgm.LayoutDefinition layout = ReadLayout(slide);
             Dgm.ForEach[] transitions = layout.Descendants<Dgm.ForEach>()
                 .Where(iterator => iterator.Name?.Value?.StartsWith(
                     "hierarchyTransition", StringComparison.Ordinal) == true)
@@ -278,8 +313,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(parameterName, exception.ParamName);
             Assert.Empty(slide.SmartArts);
-            Assert.Empty(slide.SlidePart.DiagramDataParts);
-            Assert.Empty(slide.SlidePart.DiagramLayoutDefinitionParts);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.DiagramDataParts));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.DiagramLayoutDefinitionParts));
         }
 
         [Fact]
@@ -291,22 +328,10 @@ namespace OfficeIMO.Tests {
             PowerPointSmartArt smartArt = slide.AddSmartArt(
                 PowerPointSmartArtType.BasicProcess,
                 new[] { "Discover", "Deliver" });
-            DiagramDataPart dataPart = Assert.Single(slide.SlidePart
-                .DiagramDataParts);
-            XDocument data;
-            using (Stream stream = dataPart.GetStream(FileMode.Open,
-                       FileAccess.Read)) {
-                data = XDocument.Load(stream);
-            }
-            XNamespace dgm =
-                "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-            XElement properties = data.Descendants(dgm + "prSet")
-                .Single(element => element.Attribute("loCatId") != null);
-            properties.SetAttributeValue("loCatId", "picture");
-            using (Stream stream = dataPart.GetStream(FileMode.Create,
-                       FileAccess.Write)) {
-                data.Save(stream);
-            }
+            PowerPointPartRef dataPart = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDataRelationshipType);
+            OfficeXmlNode properties = ReadDiagramLayoutProperties(dataPart);
+            properties.SetAttribute("loCatId", "picture");
+            dataPart.MarkEdited();
 
             Assert.False(smartArt.TryGetOfficeDiagramSnapshot(out _));
             Assert.True(PowerPointDesktopReferenceRenderer
@@ -324,10 +349,9 @@ namespace OfficeIMO.Tests {
             PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(
                 PowerPointSmartArtType.BasicProcess,
                 new[] { "Discover", "Deliver" });
-            Dgm.LayoutDefinition layout = Assert.Single(presentation.Slides[0]
-                .SlidePart.DiagramLayoutDefinitionParts).LayoutDefinition!;
-            Dgm.Shape shape = layout.Descendants<Dgm.Shape>().First();
-            shape.Type = "ellipse";
+            PowerPointPartRef part = presentation.Slides[0].PartRef.RelatedPart(PowerPointSmartArt.DiagramLayoutRelationshipType);
+            part.Root.ContentDescendants(OfficeXmlNamespaces.Diagram, "shape").First().SetAttribute("type", "ellipse");
+            part.MarkEdited();
 
             Assert.False(smartArt.TryGetOfficeDiagramSnapshot(out _));
         }
@@ -343,14 +367,11 @@ namespace OfficeIMO.Tests {
             PowerPointSmartArt smartArt = slide.AddSmartArt(
                 PowerPointSmartArtType.BasicProcess,
                 new[] { "Discover", "Deliver" });
-            OpenXmlElement definition = modifyQuickStyle
-                ? Assert.Single(slide.SlidePart.DiagramStyleParts)
-                    .StyleDefinition!
-                : Assert.Single(slide.SlidePart.DiagramColorsParts)
-                    .ColorsDefinition!;
-            OpenXmlElement title = definition.ChildElements[0];
-            title.SetAttribute(new OpenXmlAttribute("val", string.Empty,
-                "Producer modified"));
+            PowerPointPartRef part = slide.PartRef.RelatedPart(modifyQuickStyle
+                ? PowerPointSmartArt.DiagramQuickStyleRelationshipType
+                : PowerPointSmartArt.DiagramColorsRelationshipType);
+            part.Root.FirstChild.SetAttribute("val", "Producer modified");
+            part.MarkEdited();
 
             Assert.False(smartArt.TryGetOfficeDiagramSnapshot(out _));
         }
@@ -363,27 +384,21 @@ namespace OfficeIMO.Tests {
             PowerPointSmartArt smartArt = slide.AddSmartArt(
                 PowerPointSmartArtType.BasicProcess,
                 new[] { "Discover", "Deliver" });
-            DiagramDataPart dataPart = Assert.Single(slide.SlidePart
-                .DiagramDataParts);
-            XDocument data;
-            using (Stream stream = dataPart.GetStream(FileMode.Open,
-                       FileAccess.Read)) {
-                data = XDocument.Load(stream);
-            }
-            XNamespace dgm =
-                "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-            XElement properties = data.Descendants(dgm + "prSet")
-                .Single(element => element.Attribute("loCatId") != null);
-            properties.SetAttributeValue("qsTypeId",
-                "urn:vendor:quickstyle:custom");
-            properties.SetAttributeValue("csTypeId",
-                "urn:vendor:colors:custom");
-            using (Stream stream = dataPart.GetStream(FileMode.Create,
-                       FileAccess.Write)) {
-                data.Save(stream);
-            }
+            PowerPointPartRef dataPart = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDataRelationshipType);
+            OfficeXmlNode properties = ReadDiagramLayoutProperties(dataPart);
+            properties.SetAttribute("qsTypeId", "urn:vendor:quickstyle:custom");
+            properties.SetAttribute("csTypeId", "urn:vendor:colors:custom");
+            dataPart.MarkEdited();
 
             Assert.False(smartArt.TryGetOfficeDiagramSnapshot(out _));
+        }
+
+        private static OfficeXmlNode ReadDiagramLayoutProperties(PowerPointPartRef dataPart) =>
+            Assert.Single(dataPart.Root.ContentDescendants(OfficeXmlNamespaces.Diagram, "prSet"), properties => properties.HasAttribute("loCatId"));
+
+        private static Dgm.LayoutDefinition ReadLayout(PowerPointSlide slide) {
+            PowerPointPartRef part = Assert.Single(slide.PartRef.RelatedParts(PowerPointSmartArt.DiagramLayoutRelationshipType));
+            return new Dgm.LayoutDefinition(System.Text.Encoding.UTF8.GetString(part.Root.OuterXml()));
         }
 
         [Fact]
@@ -439,8 +454,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expectedKind, reopenedSnapshot.Kind);
             Assert.Equal(new[] { "Discover", "Build", "Validate", "Ship" },
                 authored.GetNodeTexts());
-            Dgm.LayoutDefinition layout = Assert.Single(reopened.Slides[0].SlidePart
-                .DiagramLayoutDefinitionParts).LayoutDefinition!;
+            Dgm.LayoutDefinition layout = ReadLayout(reopened.Slides[0]);
             AssertSmartArtNativeLayoutContract(type, layout);
             OfficeImageExportResult png = reopened.Slides[0].ToImage(
                 OfficeImageExportFormat.Png);
@@ -470,8 +484,10 @@ namespace OfficeIMO.Tests {
                 new[] { "Valid", "Bad\u0001node" }));
 
             Assert.Empty(slide.SmartArts);
-            Assert.Empty(slide.SlidePart.DiagramDataParts);
-            Assert.Empty(slide.SlidePart.DiagramLayoutDefinitionParts);
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.DiagramDataParts));
+            PowerPointPackageFixture.InspectSlide(slide, savedPart =>
+                Assert.Empty(savedPart.DiagramLayoutDefinitionParts));
             Assert.Empty(presentation.ValidateDocument());
         }
 
@@ -637,8 +653,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
             PowerPointSmartArt smartArt = Assert.Single(reopened.Slides[0].SmartArts);
             Assert.Equal(nodeTexts, smartArt.GetNodeTexts());
-            Dgm.LayoutDefinition layout = Assert.Single(reopened.Slides[0].SlidePart
-                .DiagramLayoutDefinitionParts).LayoutDefinition!;
+            Dgm.LayoutDefinition layout = ReadLayout(reopened.Slides[0]);
             Assert.Equal(nodeTexts.Length, layout.Descendants<Dgm.Shape>().Count(shape =>
                 !string.IsNullOrWhiteSpace(shape.Type?.Value)
                 && shape.Type?.Value != "conn"));
@@ -659,7 +674,7 @@ namespace OfficeIMO.Tests {
                 slide.AddTitle("Slide " + (index + 1));
                 if (index < 2) slide.Notes.Text = "Speaker note " + (index + 1);
             }
-            Assert.Null(presentation.Slides[2].SlidePart.NotesSlidePart);
+            Assert.True(presentation.Slides[2].PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone);
 
             byte[] notesPdf = presentation.ToPdf(new PowerPointPdfExportOptions {
                 PageLayout = PowerPointPdfPageLayout.NotesPages,
@@ -677,7 +692,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, handout.NumberOfPages);
             Assert.Contains("Speaker note 1", notes.GetPage(1).Text, StringComparison.Ordinal);
             Assert.Contains("Speaker note 2", handout.GetPage(1).Text, StringComparison.Ordinal);
-            Assert.Null(presentation.Slides[2].SlidePart.NotesSlidePart);
+            Assert.True(presentation.Slides[2].PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone);
             Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointPdfExportOptions {
                 HandoutSlidesPerPage = 5
             });
@@ -746,22 +761,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SignatureCarrierAddedThroughOpenXmlDocumentStillBlocksSave() {
+        public void SignatureOriginWithoutSignaturePartsStillBlocksAnEditedSave() {
+            using var seed = PowerPointDocument.Create();
+            seed.AddSlide().AddTitle("Signature origin");
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => package.AddDigitalSignatureOriginPart());
             using var destination = new MemoryStream();
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create(destination);
-            presentation.AddSlide().AddTitle("Live signature carrier");
-            presentation.OpenXmlDocument.AddDigitalSignatureOriginPart();
+            presentation.Slides[0].AddTextBox("Changed content");
 
             PowerPointSignatureReport inspection = presentation.InspectSignatures();
 
             Assert.True(inspection.HasOriginPart);
             Assert.Throws<PowerPointSignedDocumentMutationException>(
-                () => presentation.Save());
+                () => presentation.Save(destination));
+            Assert.Equal(0, destination.Length);
         }
 
-        [Fact]
-        public void SignedPresentationDisposeCannotBypassMutationPolicy() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task SignedPresentationDisposeCannotBypassMutationPolicy(bool asynchronous) {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
@@ -770,11 +788,21 @@ namespace OfficeIMO.Tests {
                 }
                 AddSyntheticSignature(path);
 
-                PowerPointDocument edited = PowerPointDocument.Load(path,
-                    new PowerPointLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose });
+                byte[] original = File.ReadAllBytes(path);
+                var options = new PowerPointLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose };
+                var unchanged = PowerPointDocument.Load(path, options);
+                PowerPointTextRun run = Assert.Single(Assert.Single(Assert.Single(unchanged.Slides[0].TextBoxes).Paragraphs).Runs);
+                run.Text = "Temporary title";
+                run.Text = "Signed workflow";
+                if (asynchronous) await unchanged.DisposeAsync();
+                else unchanged.Dispose();
+                Assert.Equal(original, File.ReadAllBytes(path));
+
+                PowerPointDocument edited = PowerPointDocument.Load(path, options);
                 edited.Slides[0].AddTextBox("Must not persist");
-                PowerPointSignedDocumentMutationException blocked =
-                    Assert.Throws<PowerPointSignedDocumentMutationException>(() => edited.Dispose());
+                PowerPointSignedDocumentMutationException blocked = asynchronous
+                    ? await Assert.ThrowsAsync<PowerPointSignedDocumentMutationException>(() => edited.DisposeAsync().AsTask())
+                    : Assert.Throws<PowerPointSignedDocumentMutationException>(() => edited.Dispose());
 
                 Assert.Equal(PowerPointSignatureMutationAction.Blocked, blocked.Report.Action);
                 using (PresentationDocument signed = PresentationDocument.Open(path, false)) {
@@ -949,25 +977,25 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(100));
 
             PowerPointSlide offCanvas = presentation.AddSlide();
+            PowerPointSlide unpainted = presentation.AddSlide();
+            PowerPointSlide transparent = presentation.AddSlide();
+            PowerPointSlide visible = presentation.AddSlide();
             PowerPointAutoShape offCanvasShape = offCanvas.AddRectangle(
                 OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20));
             offCanvasShape.FillColor = OfficeColor.Parse("FF0000");
             Assert.False(PowerPointDesktopReferenceRenderer
                 .HasExpectedVisibleContent(presentation, offCanvas));
 
-            PowerPointSlide unpainted = presentation.AddSlide();
             PowerPointAutoShape unpaintedShape = unpainted.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
-            ShapeProperties unpaintedProperties = ((Shape)unpaintedShape.Element)
-                .ShapeProperties!;
-            unpaintedProperties.RemoveAllChildren<A.SolidFill>();
-            unpaintedProperties.InsertAfter(new A.NoFill(),
-                unpaintedProperties.GetFirstChild<A.PresetGeometry>()!);
-            unpaintedProperties.Append(new A.Outline(new A.NoFill()));
+            OfficeXmlNode unpaintedProperties = unpaintedShape.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+            unpaintedProperties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "solidFill");
+            OfficeXmlNode geometry = unpaintedProperties.Child(OfficeXmlNamespaces.DrawingML, "prstGeom");
+            geometry.InsertAfterSelf(PowerPointPackageFixture.ReadNode(new A.NoFill()));
+            unpaintedProperties.Append(PowerPointPackageFixture.ReadNode(new A.Outline(new A.NoFill())));
             Assert.False(PowerPointDesktopReferenceRenderer
                 .HasExpectedVisibleContent(presentation, unpainted));
 
-            PowerPointSlide transparent = presentation.AddSlide();
             PowerPointAutoShape transparentShape = transparent
                 .AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
             transparentShape.FillColor = OfficeColor.Parse("FF0000");
@@ -975,7 +1003,6 @@ namespace OfficeIMO.Tests {
             Assert.False(PowerPointDesktopReferenceRenderer
                 .HasExpectedVisibleContent(presentation, transparent));
 
-            PowerPointSlide visible = presentation.AddSlide();
             PowerPointAutoShape visibleShape = visible.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
             visibleShape.FillColor = OfficeColor.Parse("FF0000");

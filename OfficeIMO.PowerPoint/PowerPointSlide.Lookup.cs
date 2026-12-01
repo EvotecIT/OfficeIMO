@@ -1,9 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
-using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
@@ -119,7 +114,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            if (options?.IncludeNotes == true && SlidePart.NotesSlidePart != null) {
+            if (options?.IncludeNotes == true && !PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
                 string notesText = Notes.Text ?? string.Empty;
                 int occurrences = 0;
                 string updated = OfficeTextSearch.Replace(notesText, text, replacement, OfficeTextSearch.GetComparison(options), options.WholeWords, ref occurrences);
@@ -156,98 +151,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(shape);
 
             int index = EnsureShapeOnSlide(shape);
-            if (TryRemovePackageShape(shape, index)) return;
-            var knownRelationshipIds = new HashSet<string>(
-                SlidePart.Parts.Select(pair => pair.RelationshipId)
-                    .Concat(SlidePart.DataPartReferenceRelationships
-                        .Select(relationship => relationship.Id))
-                    .Concat(SlidePart.ExternalRelationships.Select(
-                        relationship => relationship.Id))
-                    .Concat(SlidePart.HyperlinkRelationships.Select(
-                        relationship => relationship.Id)),
-                StringComparer.Ordinal);
-            string[] relationshipIds = new[] { shape.Element }
-                .Concat(shape.Element.Descendants())
-                .SelectMany(element => element.GetAttributes())
-                .Where(IsRelationshipAttribute)
-                .Select(attribute => attribute.Value)
-                .Where(value => value != null
-                    && knownRelationshipIds.Contains(value))
-                .Cast<string>()
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-            var removedShapeIds = new HashSet<uint>(shape.Element
-                .Descendants<NonVisualDrawingProperties>()
-                .Select(properties => properties.Id?.Value)
-                .Where(id => id.HasValue)
-                .Select(id => id!.Value));
-            if (shape.Id.HasValue) removedShapeIds.Add(shape.Id.Value);
-            PowerPointClassicAnimation[] remainingAnimations =
-                ReadClassicAnimations().Where(animation =>
-                    !removedShapeIds.Contains(animation.ShapeId)).ToArray();
-            if (remainingAnimations.Length != ClassicAnimations.Count) {
-                SetClassicAnimations(remainingAnimations);
-            }
-            shape.Element.Remove();
-            ShapeList.Remove(shape);
-            foreach (string relationshipId in relationshipIds) {
-                RemoveSlideRelationshipIfUnused(relationshipId);
-            }
+            RemoveShapeElement(shape, index);
         }
-
-        private void RemoveSlideRelationshipIfUnused(
-            string relationshipId) {
-            if (SlideRoot.GetAttributes().Any(attribute =>
-                    IsRelationshipAttribute(attribute)
-                    && string.Equals(attribute.Value, relationshipId,
-                        StringComparison.Ordinal))
-                || SlideRoot.Descendants().Any(element =>
-                    element.GetAttributes().Any(attribute =>
-                        IsRelationshipAttribute(attribute)
-                        && string.Equals(attribute.Value, relationshipId,
-                            StringComparison.Ordinal)))) {
-                return;
-            }
-            DataPartReferenceRelationship? dataRelationship = SlidePart
-                .DataPartReferenceRelationships.FirstOrDefault(
-                    relationship => string.Equals(relationship.Id,
-                        relationshipId, StringComparison.Ordinal));
-            if (dataRelationship != null) {
-                DataPart dataPart = dataRelationship.DataPart;
-                SlidePart.DeleteReferenceRelationship(dataRelationship);
-                if (!dataPart.GetDataPartReferenceRelationships().Any()
-                    && SlidePart.OpenXmlPackage is PresentationDocument
-                        document) {
-                    document.DeletePart(dataPart);
-                }
-                return;
-            }
-            ExternalRelationship? external = SlidePart
-                .ExternalRelationships.FirstOrDefault(relationship =>
-                    string.Equals(relationship.Id, relationshipId,
-                        StringComparison.Ordinal));
-            if (external != null) {
-                SlidePart.DeleteReferenceRelationship(external);
-                return;
-            }
-            HyperlinkRelationship? hyperlink = SlidePart
-                .HyperlinkRelationships.FirstOrDefault(relationship =>
-                    string.Equals(relationship.Id, relationshipId,
-                        StringComparison.Ordinal));
-            if (hyperlink != null) {
-                SlidePart.DeleteReferenceRelationship(hyperlink);
-                return;
-            }
-            if (SlidePart.TryGetPartById(relationshipId,
-                    out _)) {
-                SlidePart.DeletePart(relationshipId);
-            }
-        }
-
-        private static bool IsRelationshipAttribute(
-            OpenXmlAttribute attribute) => string.Equals(
-            attribute.NamespaceUri,
-            "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
-            StringComparison.Ordinal);
     }
 }

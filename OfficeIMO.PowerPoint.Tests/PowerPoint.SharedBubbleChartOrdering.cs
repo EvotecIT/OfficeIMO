@@ -19,12 +19,12 @@ public class PowerPointSharedBubbleChartOrderingTests {
         });
         PowerPointChart chart = presentation.AddSlide().AddChart(
             OfficeChartType.Bubble, data);
-        ChartPart chartPart = presentation.Slides[0].SlidePart
-            .ChartParts.Single();
-        C.BubbleChartSeries[] nativeSeries = chartPart.ChartSpace!
+        C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.BubbleChartSeries[] nativeSeries = markup
             .Descendants<C.BubbleChartSeries>().ToArray();
         nativeSeries[0].Order!.Val = 1U;
         nativeSeries[1].Order!.Val = 0U;
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
 
         Assert.True(chart.TryGetOfficeSnapshot(
             out OfficeChartSnapshot snapshot));
@@ -34,8 +34,10 @@ public class PowerPointSharedBubbleChartOrderingTests {
             snapshot.Data.Series.Select(series => series.Values[0]));
 
         nativeSeries[0].Order.Val = 0U;
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
         nativeSeries[0].Order.Remove();
+        PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 }

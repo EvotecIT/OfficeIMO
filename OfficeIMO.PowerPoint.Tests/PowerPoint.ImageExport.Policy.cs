@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using Xunit;
@@ -11,8 +12,8 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTable table = slide.AddTable(1, 1, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(80), OfficeLength.Points(40));
-            A.TableRow row = table.TableElement.Elements<A.TableRow>().Single();
-            for (int index = 1; index <= 4096; index++) table.TableElement.Append(row.CloneNode(true));
+            var row = table.TableNode.Child(OfficeXmlNamespaces.DrawingML, "tr");
+            for (int index = 1; index <= 4096; index++) table.TableNode.Append(row.Clone());
 
             OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Svg);
             Assert.Contains(result.Diagnostics, diagnostic =>
@@ -100,10 +101,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
-            slide.SlidePart.Slide.CommonSlideData!.Background = new Background(
+            PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
                 new BackgroundProperties(
                     new A.GradientFill(
-                        new A.PathGradientFill { Path = A.PathShadeValues.Shape })));
+                        new A.PathGradientFill { Path = A.PathShadeValues.Shape }))));
 
             OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
                 slide.ToImage(

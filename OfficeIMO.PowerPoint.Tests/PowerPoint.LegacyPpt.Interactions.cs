@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
@@ -18,18 +20,16 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 PowerPointTextBox textBox = slide.AddTextBox("Visit OfficeIMO",                    global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(3000000),global::OfficeIMO.OfficeLength.Emus(500000));
-                P.Shape textShape = (P.Shape)textBox.Element;
-                HyperlinkRelationship textRelationship = slide.SlidePart
-                    .AddHyperlinkRelationship(textUri, true);
-                textShape.TextBody = new P.TextBody(
+                string textRelationship = slide.PartRef.AddExternalHyperlink(textUri);
+                PowerPointPackageFixture.SetTextBody(textBox, new P.TextBody(
                     new A.BodyProperties(),
                     new A.ListStyle(),
                     new A.Paragraph(
                         new A.Run(new A.Text("Visit ")),
                         new A.Run(
                             new A.RunProperties(
-                                new A.HyperlinkOnClick { Id = textRelationship.Id }),
-                            new A.Text("OfficeIMO"))));
+                                new A.HyperlinkOnClick { Id = textRelationship }),
+                            new A.Text("OfficeIMO")))));
 
                 PowerPointAutoShape linkedShape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(800000), OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(500000));
@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
                     mouseOver: true);
                 PowerPointAutoShape actionShape = slide.AddEllipse(
                     OfficeIMO.OfficeLength.Emus(1600000), OfficeIMO.OfficeLength.Emus(800000), OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(500000));
-                GetDrawingProperties(actionShape).Append(new A.HyperlinkOnClick {
+                AppendDrawingAction(actionShape, new A.HyperlinkOnClick {
                     Id = string.Empty,
                     Action = "ppaction://hlinkshowjump?jump=nextslide"
                 });
@@ -77,24 +77,26 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
             PowerPointSlide projectedSlide = Assert.Single(projected.Slides);
-            OpenXmlElement projectedHover = Assert.Single(projectedSlide.SlidePart
-                .Slide!.Descendants(), element => element.LocalName == "hlinkHover");
+            OpenXmlElement projectedHover = Assert.Single(PowerPointPackageFixture.ReadSlideMarkup(projectedSlide).Descendants(), element => element.LocalName == "hlinkHover");
             string hoverRelationshipId = projectedHover.GetAttribute("id",
                 "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value;
-            Assert.Equal(shapeUri, projectedSlide.SlidePart.HyperlinkRelationships
-                .Single(relationship => relationship.Id == hoverRelationshipId).Uri);
-            P.Shape projectedText = projectedSlide.SlidePart.Slide!.CommonSlideData!
+            PowerPointPackageFixture.InspectSlide(projectedSlide, savedPart =>
+                Assert.Equal(shapeUri, savedPart.HyperlinkRelationships
+                    .Single(relationship => relationship.Id == hoverRelationshipId).Uri));
+            P.Shape projectedText = PowerPointPackageFixture.ReadSlideMarkup(projectedSlide).CommonSlideData!
                 .ShapeTree!.Elements<P.Shape>().Single(shape =>
                     shape.TextBody?.InnerText == "Visit OfficeIMO");
             A.Run projectedRun = projectedText.TextBody!.Descendants<A.Run>()
                 .Single(run => run.InnerText == "OfficeIMO");
             string textRelationshipId = projectedRun.RunProperties!
                 .GetFirstChild<A.HyperlinkOnClick>()!.Id!.Value!;
-            Assert.Equal(textUri, projectedSlide.SlidePart.HyperlinkRelationships
-                .Single(relationship => relationship.Id == textRelationshipId).Uri);
-            Assert.Contains(projectedSlide.SlidePart.Slide.Descendants<A.HyperlinkOnClick>(),
-                action => action.Action?.Value
-                    == "ppaction://hlinkshowjump?jump=nextslide");
+            PowerPointPackageFixture.InspectSlide(projectedSlide, savedPart =>
+                Assert.Equal(textUri, savedPart.HyperlinkRelationships
+                    .Single(relationship => relationship.Id == textRelationshipId).Uri));
+            PowerPointPackageFixture.InspectSlide(projectedSlide, savedPart =>
+                Assert.Contains(savedPart.Slide.Descendants<A.HyperlinkOnClick>(),
+                    action => action.Action?.Value
+                        == "ppaction://hlinkshowjump?jump=nextslide"));
             Assert.Empty(projected.ValidateDocument());
         }
 
@@ -103,15 +105,9 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
             PowerPointTextBox textBox = slide.AddTextBox("Details");
-            HyperlinkRelationship relationship = slide.SlidePart.AddHyperlinkRelationship(
-                new Uri("https://example.com/details"), true);
-            P.Shape shape = (P.Shape)textBox.Element;
-            A.Run run = shape.TextBody!.Descendants<A.Run>().First();
-            run.RunProperties ??= new A.RunProperties();
-            run.RunProperties.Append(new A.HyperlinkOnClick {
-                Id = relationship.Id,
-                TargetFrame = "_blank"
-            });
+            string relationship = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/details"));
+            textBox.Paragraphs[0].Runs[0].EditFixtureRunProperties(properties =>
+                properties.Append(new A.HyperlinkOnClick { Id = relationship, TargetFrame = "_blank" }));
 
             LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
 
@@ -148,7 +144,7 @@ namespace OfficeIMO.Tests {
 
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument projected = PowerPointDocument.Load(input);
-            A.HyperlinkOnClick projectedLink = projected.Slides[0].SlidePart.Slide!
+            A.HyperlinkOnClick projectedLink = PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0])
                 .Descendants<A.HyperlinkOnClick>().Single();
             Assert.Equal("Open the detailed report", projectedLink.Tooltip?.Value);
             Assert.Empty(projected.ValidateDocument());
@@ -182,15 +178,13 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-            P.NonVisualDrawingProperties properties = GetDrawingProperties(shape);
-            properties.Append(new A.HyperlinkOnClick {
-                Id = slide.SlidePart.AddHyperlinkRelationship(
-                    new Uri("https://example.com/first"), true).Id
-            });
-            properties.Append(new A.HyperlinkOnClick {
-                Id = slide.SlidePart.AddHyperlinkRelationship(
-                    new Uri("https://example.com/second"), true).Id
-            });
+            var properties = GetDrawingProperties(shape);
+            properties.Append(PowerPointPackageFixture.ReadNode(new A.HyperlinkOnClick {
+                Id = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/first"))
+            }));
+            properties.Append(PowerPointPackageFixture.ReadNode(new A.HyperlinkOnClick {
+                Id = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/second"))
+            }));
 
             LegacyPptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
@@ -203,17 +197,14 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_BlocksDuplicateTextInteractionTriggers() {
             using PowerPointDocument source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
-            P.Shape shape = (P.Shape)slide.AddTextBox("Duplicate").Element;
-            A.Run run = shape.TextBody!.Descendants<A.Run>().Single();
-            run.RunProperties = new A.RunProperties(
+            var run = Assert.Single(Assert.Single(slide.AddTextBox("Duplicate").Paragraphs).Runs);
+            run.SetFixtureRunProperties(new A.RunProperties(
                 new A.HyperlinkOnClick {
-                    Id = slide.SlidePart.AddHyperlinkRelationship(
-                        new Uri("https://example.com/first"), true).Id
+                    Id = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/first"))
                 },
                 new A.HyperlinkOnClick {
-                    Id = slide.SlidePart.AddHyperlinkRelationship(
-                        new Uri("https://example.com/second"), true).Id
-                });
+                    Id = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/second"))
+                }));
 
             LegacyPptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
@@ -235,7 +226,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointAutoShape shape = source.AddSlide(PowerPointSlideLayoutType.Blank).AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
-                GetDrawingProperties(shape).Append(new A.HyperlinkOnClick {
+                AppendDrawingAction(shape, new A.HyperlinkOnClick {
                     Id = string.Empty,
                     Action = "ppaction://hlinkshowjump?jump=" + actionName
                 });
@@ -256,14 +247,9 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 PowerPointTextBox textBox = slide.AddTextBox("Hover");
-                HyperlinkRelationship relationship = slide.SlidePart
-                    .AddHyperlinkRelationship(target, true);
-                A.Run run = ((P.Shape)textBox.Element).TextBody!
-                    .Descendants<A.Run>().Single();
-                run.RunProperties ??= new A.RunProperties();
-                run.RunProperties.Append(new A.HyperlinkOnMouseOver {
-                    Id = relationship.Id
-                });
+                string relationship = slide.PartRef.AddExternalHyperlink(target);
+                Assert.Single(Assert.Single(textBox.Paragraphs).Runs).EditFixtureRunProperties(properties =>
+                    properties.Append(new A.HyperlinkOnMouseOver { Id = relationship }));
                 Assert.True(source.AnalyzeLegacyPptWrite().CanWrite);
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -362,9 +348,10 @@ namespace OfficeIMO.Tests {
             byte[] editedBytes;
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                A.HyperlinkOnClick link = imported.Slides[0].SlidePart.Slide!
-                    .Descendants<A.HyperlinkOnClick>().Single();
-                link.Tooltip = "Updated tip";
+                PowerPointSlide importedSlide = imported.Slides[0];
+                GetDrawingProperties(Assert.Single(importedSlide.Shapes))
+                    .Child(OfficeXmlNamespaces.DrawingML, "hlinkClick").SetAttribute("tooltip", "Updated tip");
+                importedSlide.PartRef.MarkEdited();
                 LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
@@ -383,9 +370,10 @@ namespace OfficeIMO.Tests {
             byte[] removedBytes;
             using (var input = new MemoryStream(editedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                A.HyperlinkOnClick link = imported.Slides[0].SlidePart.Slide!
-                    .Descendants<A.HyperlinkOnClick>().Single();
-                link.Tooltip = null;
+                PowerPointSlide importedSlide = imported.Slides[0];
+                GetDrawingProperties(Assert.Single(importedSlide.Shapes))
+                    .Child(OfficeXmlNamespaces.DrawingML, "hlinkClick").SetAttribute("tooltip", null);
+                importedSlide.PartRef.MarkEdited();
                 Assert.False(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeConversionLossPolicy.Allow
@@ -433,8 +421,8 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 PowerPointSlide slide = imported.Slides[0];
                 PowerPointShape shape = Assert.Single(slide.Shapes);
-                P.NonVisualDrawingProperties properties = GetDrawingProperties(shape);
-                properties.RemoveAllChildren<A.HyperlinkOnClick>();
+                var properties = GetDrawingProperties(shape);
+                properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "hlinkClick");
                 AddShapeHyperlink(slide, shape, secondTarget, mouseOver: false);
                 Assert.False(imported.AnalyzeLegacyPptWrite().CanWrite);
                 editedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -451,8 +439,7 @@ namespace OfficeIMO.Tests {
             byte[] removedBytes;
             using (var input = new MemoryStream(editedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                GetDrawingProperties(Assert.Single(imported.Slides[0].Shapes))
-                    .RemoveAllChildren<A.HyperlinkOnClick>();
+                RemoveDrawingAction(Assert.Single(imported.Slides[0].Shapes));
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -477,10 +464,9 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 PowerPointSlide slide = imported.Slides[0];
-                P.Shape shape = GetOnlyTextShape(slide);
-                HyperlinkRelationship relationship = slide.SlidePart.AddHyperlinkRelationship(
-                    new Uri("https://example.com/text-range"), true);
-                SetLinkedText(shape, relationship.Id, linkFirstRun: false);
+                PowerPointTextBox shape = GetOnlyTextShape(slide);
+                string relationship = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/text-range"));
+                SetLinkedText(shape, relationship, linkFirstRun: false);
                 LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite, string.Join(Environment.NewLine, report.Findings));
                 addedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -497,9 +483,9 @@ namespace OfficeIMO.Tests {
             byte[] movedBytes;
             using (var input = new MemoryStream(addedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                P.Shape shape = GetOnlyTextShape(imported.Slides[0]);
-                string relationshipId = shape.TextBody!.Descendants<A.HyperlinkOnClick>()
-                    .Single().Id!.Value!;
+                PowerPointTextBox shape = GetOnlyTextShape(imported.Slides[0]);
+                string relationshipId = shape.BodyElement.ContentDescendants(OfficeXmlNamespaces.DrawingML, "hlinkClick")
+                    .Single().Attribute(OfficeXmlNamespaces.Relationships, "id")!;
                 SetLinkedText(shape, relationshipId, linkFirstRun: true);
                 Assert.False(imported.AnalyzeLegacyPptWrite().CanWrite);
                 movedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -518,9 +504,9 @@ namespace OfficeIMO.Tests {
             byte[] removedBytes;
             using (var input = new MemoryStream(movedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                foreach (A.RunProperties properties in GetOnlyTextShape(imported.Slides[0])
-                             .TextBody!.Descendants<A.RunProperties>()) {
-                    properties.RemoveAllChildren<A.HyperlinkOnClick>();
+                PowerPointTextBox textBox = GetOnlyTextShape(imported.Slides[0]);
+                foreach (PowerPointTextRun run in textBox.Paragraphs.SelectMany(paragraph => paragraph.Runs)) {
+                    run.EditFixtureRunProperties(properties => properties.RemoveAllChildren<A.HyperlinkOnClick>());
                 }
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -573,42 +559,43 @@ namespace OfficeIMO.Tests {
         private static void AddShapeHyperlink(PowerPointSlide slide,
             PowerPointShape shape, Uri uri, bool mouseOver,
             string? screenTip = null) {
-            HyperlinkRelationship relationship = slide.SlidePart
-                .AddHyperlinkRelationship(uri, true);
-            P.NonVisualDrawingProperties properties = GetDrawingProperties(shape);
-            properties.Append(mouseOver
+            string relationship = slide.PartRef.AddExternalHyperlink(uri);
+            AppendDrawingAction(shape, mouseOver
                 ? new A.HyperlinkOnHover {
-                    Id = relationship.Id,
+                    Id = relationship,
                     Tooltip = screenTip
                 }
                 : new A.HyperlinkOnClick {
-                    Id = relationship.Id,
+                    Id = relationship,
                     Tooltip = screenTip
                 });
         }
 
-        private static P.NonVisualDrawingProperties GetDrawingProperties(
-            PowerPointShape shape) => shape.Element switch {
-                P.Shape item => item.NonVisualShapeProperties!.NonVisualDrawingProperties!,
-                P.ConnectionShape item => item.NonVisualConnectionShapeProperties!
-                    .NonVisualDrawingProperties!,
-                P.Picture item => item.NonVisualPictureProperties!
-                    .NonVisualDrawingProperties!,
-                _ => throw new NotSupportedException()
-            };
+        private static OfficeXmlNode GetDrawingProperties(PowerPointShape shape) =>
+            shape.NonVisualDrawingElement(create: false);
 
-        private static P.Shape GetOnlyTextShape(PowerPointSlide slide) =>
-            slide.SlidePart.Slide!.CommonSlideData!.ShapeTree!.Elements<P.Shape>()
-                .Single(shape => shape.TextBody?.InnerText == "Visit OfficeIMO");
+        private static void AppendDrawingAction(PowerPointShape shape, OpenXmlElement action) {
+            GetDrawingProperties(shape).Append(PowerPointPackageFixture.ReadNode(action));
+            shape.OwnerPartRef.MarkEdited();
+        }
 
-        private static void SetLinkedText(P.Shape shape, string relationshipId,
+        private static void RemoveDrawingAction(PowerPointShape shape) {
+            GetDrawingProperties(shape).RemoveChildren(OfficeXmlNamespaces.DrawingML, "hlinkClick");
+            shape.OwnerPartRef.MarkEdited();
+        }
+
+        private static PowerPointTextBox GetOnlyTextShape(PowerPointSlide slide) =>
+            slide.TextBoxes.Single(shape => shape.Text == "Visit OfficeIMO");
+
+        private static void SetLinkedText(PowerPointTextBox box, string relationshipId,
             bool linkFirstRun) {
             A.Run first = new(new A.Text("Visit "));
             A.Run second = new(new A.Text("OfficeIMO"));
             (linkFirstRun ? first : second).RunProperties = new A.RunProperties(
                 new A.HyperlinkOnClick { Id = relationshipId });
-            shape.TextBody!.RemoveAllChildren<A.Paragraph>();
-            shape.TextBody.Append(new A.Paragraph(first, second));
+            box.BodyElement.RemoveChildren(OfficeXmlNamespaces.DrawingML, "p");
+            box.BodyElement.Append(PowerPointPackageFixture.ReadNode(new A.Paragraph(first, second)));
+            box.OwnerPartRef.MarkEdited();
         }
     }
 }

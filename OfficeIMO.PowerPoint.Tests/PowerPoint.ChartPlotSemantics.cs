@@ -190,11 +190,11 @@ public sealed class PowerPointChartPlotSemanticsTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Revenue", new[] { 1D }) }));
-        DocumentFormat.OpenXml.Drawing.Charts.Chart native = presentation.Slides.Single().SlidePart.ChartParts.Single()
-            .ChartSpace!.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Chart>()!;
+        DocumentFormat.OpenXml.Drawing.Charts.Chart native = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Chart>()!;
 
         Assert.True(native.AutoTitleDeleted?.Val?.Value);
         chart.SetTitle("Revenue by quarter");
+        native = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Chart>()!;
         Assert.False(native.AutoTitleDeleted?.Val?.Value);
     }
 

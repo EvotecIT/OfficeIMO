@@ -6,13 +6,9 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>
-/// Moving and resizing shapes on slides without glued connectors writes the same slides without the SDK as through it,
-/// and doesn't open it; glued connectors follow their shapes on the owned package.
-/// </summary>
 public class PowerPointGeometryWithoutSdkTests {
     [Fact]
-    public void MovingAndResizingShapesWritesTheSameSlidesWithoutTheSdk() {
+    public void MovingAndResizingShapesWritesTransformsToTheSlide() {
         byte[] source;
         using (var presentation = PowerPointDocument.Create()) {
             PowerPointSlide slide = presentation.AddSlide();
@@ -21,20 +17,21 @@ public class PowerPointGeometryWithoutSdkTests {
             source = presentation.ToBytes();
         }
 
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            Edit(presentation);
-            throughSdk = presentation.ToBytes();
-        }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Edit(presentation);
-            Assert.False(presentation.IsSdkLoaded);
-            withoutSdk = presentation.ToBytes();
-        }
-
-        Assert.Equal(Slide(throughSdk), Slide(withoutSdk));
+        using var subject = PowerPointDocument.Load(new MemoryStream(source));
+        Edit(subject);
+        using var package = PowerPointPackageFixture.Open(subject.ToBytes());
+        using Stream markup = package.PresentationPart!.SlideParts.Single().GetStream();
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+        XElement[] shapes = XDocument.Load(markup).Descendants(p + "spPr").ToArray();
+        Assert.Equal(2, shapes.Length);
+        Assert.All(shapes, shape => {
+            XElement transform = shape.Element(a + "xfrm")!;
+            Assert.Equal(OfficeLength.Points(40).ToEmus(), (long?)transform.Element(a + "off")!.Attribute("x"));
+            Assert.Equal(OfficeLength.Points(60).ToEmus(), (long?)transform.Element(a + "off")!.Attribute("y"));
+            Assert.Equal(OfficeLength.Points(200).ToEmus(), (long?)transform.Element(a + "ext")!.Attribute("cx"));
+            Assert.Equal(OfficeLength.Points(80).ToEmus(), (long?)transform.Element(a + "ext")!.Attribute("cy"));
+        });
     }
 
     [Fact]
@@ -45,7 +42,6 @@ public class PowerPointGeometryWithoutSdkTests {
             PowerPointShape from = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(40));
             PowerPointShape to = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(300), OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(40));
             slide.AddConnector(from, to, PowerPointConnectorKind.Straight);
-            Assert.False(presentation.IsSdkLoaded);
             source = presentation.ToBytes();
         }
 
@@ -55,7 +51,6 @@ public class PowerPointGeometryWithoutSdkTests {
         loaded.Slides[0].Shapes.OfType<PowerPointAutoShape>().Last().Top = OfficeLength.Points(200);
 
         Assert.NotEqual(before, connector.Height);
-        Assert.False(loaded.IsSdkLoaded);
     }
 
     [Fact]
@@ -80,7 +75,6 @@ public class PowerPointGeometryWithoutSdkTests {
         loaded.GetShapeByName("To")!.Top = OfficeLength.Points(200);
 
         Assert.NotEqual(before, ungrouped.Height);
-        Assert.False(reopened.IsSdkLoaded);
     }
 
     [Fact]
@@ -116,7 +110,6 @@ public class PowerPointGeometryWithoutSdkTests {
 
         Assert.Null(connector.StartShape);
         Assert.Null(connector.StartSite);
-        Assert.False(loaded.IsSdkLoaded);
     }
 
     private static void Edit(PowerPointDocument presentation) {
@@ -126,18 +119,5 @@ public class PowerPointGeometryWithoutSdkTests {
             shape.Width = OfficeLength.Points(200);
             shape.Height = OfficeLength.Points(80);
         }
-    }
-
-    private static string Slide(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package));
-        using var reader = new StreamReader(archive.GetEntry("ppt/slides/slide1.xml")!.Open(), Encoding.UTF8);
-        XElement element = XElement.Parse(reader.ReadToEnd());
-        foreach (XElement item in element.DescendantsAndSelf()) {
-            XAttribute[] attributes = item.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration)
-                .OrderBy(attribute => attribute.Name.ToString(), StringComparer.Ordinal).ToArray();
-            item.RemoveAttributes();
-            item.Add(attributes);
-        }
-        return element.ToString(SaveOptions.DisableFormatting);
     }
 }

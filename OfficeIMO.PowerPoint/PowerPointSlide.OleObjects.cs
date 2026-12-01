@@ -1,7 +1,8 @@
-using DocumentFormat.OpenXml.Packaging;
+using System.Globalization;
 using OfficeIMO.Core.Internal;
-using A = DocumentFormat.OpenXml.Drawing;
-using P = DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
@@ -33,6 +34,7 @@ namespace OfficeIMO.PowerPoint {
                     "An embedded-part content type is required.",
                     nameof(contentType));
             }
+            ValidateOleContentType(contentType);
 
             byte[] storageBytes = ReadOleStorage(storage);
             if (!PowerPointOleObject.TryValidateStorage(storageBytes,
@@ -42,66 +44,10 @@ namespace OfficeIMO.PowerPoint {
             }
 
             uint shapeId = AllocateShapeIds(2);
-            uint previewShapeId = shapeId + 1U;
-            EmbeddedObjectPart part = SlidePart
-                .AddEmbeddedObjectPart(contentType);
-            using (var source = new MemoryStream(storageBytes,
-                       writable: false)) {
-                part.FeedData(source);
-            }
-            string relationshipId = SlidePart.GetIdOfPart(part);
-            string name = GenerateUniqueName("Object");
-
-            var picture = new P.Picture(
-                new P.NonVisualPictureProperties(
-                    new P.NonVisualDrawingProperties {
-                        Id = previewShapeId,
-                        Name = name
-                    },
-                    new P.NonVisualPictureDrawingProperties(
-                        new A.PictureLocks { NoChangeAspect = true }),
-                    new P.ApplicationNonVisualDrawingProperties()),
-                new P.BlipFill(),
-                new P.ShapeProperties(
-                    new A.Transform2D(
-                        new A.Offset { X = nativeLeft, Y = nativeTop },
-                        new A.Extents { Cx = nativeWidth, Cy = nativeHeight }),
-                    new A.PresetGeometry(new A.AdjustValueList()) {
-                        Preset = A.ShapeTypeValues.Rectangle
-                    }));
-            var ole = new P.OleObject(
-                new P.OleObjectEmbed {
-                    FollowColorScheme =
-                        P.OleObjectFollowColorSchemeValues.None
-                },
-                picture) {
-                ShapeId = "_x0000_s" + shapeId,
-                Name = name,
-                Id = relationshipId,
-                ProgId = progId,
-                ImageWidth = checked((int)Math.Min(nativeWidth, int.MaxValue)),
-                ImageHeight = checked((int)Math.Min(nativeHeight, int.MaxValue))
-            };
-            var frame = new P.GraphicFrame(
-                new P.NonVisualGraphicFrameProperties(
-                    new P.NonVisualDrawingProperties {
-                        Id = shapeId,
-                        Name = name
-                    },
-                    new P.NonVisualGraphicFrameDrawingProperties(),
-                    new P.ApplicationNonVisualDrawingProperties()),
-                new P.Transform(
-                    new A.Offset { X = nativeLeft, Y = nativeTop },
-                    new A.Extents { Cx = nativeWidth, Cy = nativeHeight }),
-                new A.Graphic(new A.GraphicData(ole) {
-                    Uri = OleGraphicDataUri
-                }));
-
-            P.CommonSlideData data = SlideRoot.CommonSlideData ??=
-                new P.CommonSlideData(new P.ShapeTree());
-            P.ShapeTree tree = data.ShapeTree ??= new P.ShapeTree();
-            tree.Append(frame);
-            return TrackShape(new PowerPointOleObject(frame, SlidePart));
+            PowerPointPartRef owner = PartRef;
+            string relationshipId = owner.Document?.TryAddPackageOlePart(owner.Name, contentType, storageBytes)
+                ?? throw new InvalidOperationException("The OLE object could not be added to the slide.");
+            return AppendOleFrame(shapeId, relationshipId, progId, null, nativeLeft, nativeTop, nativeWidth, nativeHeight);
         }
 
         /// <summary>Adds a linked OLE object while retaining the external payload URI.</summary>
@@ -119,41 +65,85 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nativeHeight, nameof(height));
 
             uint shapeId = AllocateShapeIds(2);
-            uint previewShapeId = shapeId + 1U;
-            string relationshipId = GetNextRelationshipId(SlidePart);
-            SlidePart.AddExternalRelationship(
-                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/oleObject",
-                source, relationshipId);
-            string name = GenerateUniqueName("Linked Object");
-            var picture = new P.Picture(
-                new P.NonVisualPictureProperties(
-                    new P.NonVisualDrawingProperties { Id = previewShapeId, Name = name },
-                    new P.NonVisualPictureDrawingProperties(new A.PictureLocks { NoChangeAspect = true }),
-                    new P.ApplicationNonVisualDrawingProperties()),
-                new P.BlipFill(),
-                new P.ShapeProperties(
-                    new A.Transform2D(new A.Offset { X = nativeLeft, Y = nativeTop },
-                        new A.Extents { Cx = nativeWidth, Cy = nativeHeight }),
-                    new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle }));
-            var ole = new P.OleObject(new P.OleObjectLink { AutoUpdate = autoUpdate }, picture) {
-                ShapeId = "_x0000_s" + shapeId,
-                Name = name,
-                Id = relationshipId,
-                ProgId = progId,
-                ImageWidth = checked((int)Math.Min(nativeWidth, int.MaxValue)),
-                ImageHeight = checked((int)Math.Min(nativeHeight, int.MaxValue))
-            };
-            var frame = new P.GraphicFrame(
-                new P.NonVisualGraphicFrameProperties(
-                    new P.NonVisualDrawingProperties { Id = shapeId, Name = name },
-                    new P.NonVisualGraphicFrameDrawingProperties(),
-                    new P.ApplicationNonVisualDrawingProperties()),
-                new P.Transform(new A.Offset { X = nativeLeft, Y = nativeTop },
-                    new A.Extents { Cx = nativeWidth, Cy = nativeHeight }),
-                new A.Graphic(new A.GraphicData(ole) { Uri = OleGraphicDataUri }));
-            P.CommonSlideData data = SlideRoot.CommonSlideData ??= new P.CommonSlideData(new P.ShapeTree());
-            (data.ShapeTree ??= new P.ShapeTree()).Append(frame);
-            return TrackShape(new PowerPointOleObject(frame, SlidePart));
+            PowerPointPartRef owner = PartRef;
+            string relationshipId = owner.Document?.TryAddPackageOleLink(owner.Name, source)
+                ?? throw new InvalidOperationException("The linked OLE object could not be added to the slide.");
+            PowerPointOleObject linked = AppendOleFrame(shapeId, relationshipId, progId, autoUpdate, nativeLeft, nativeTop, nativeWidth, nativeHeight);
+            linked.AuthoredLinkTarget = source;
+            return linked;
+        }
+
+        private static void ValidateOleContentType(string contentType) {
+            try {
+                if (!HasSimpleMediaContentType(contentType)) _ = new System.Net.Mime.ContentType(contentType);
+            } catch (FormatException exception) {
+                throw new ArgumentException("ContentType string is not valid. Expected format is type/subtype.", nameof(contentType), exception);
+            }
+        }
+
+        private PowerPointOleObject AppendOleFrame(uint shapeId, string relationshipId, string progId, bool? autoUpdate,
+            long left, long top, long width, long height) {
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            PowerPointPartRef part = PartRef;
+            OfficeXmlNode tree = EnsureCommonSlideData(part).GetOrAddChild(p, "spTree", PCommonSlideDataView.Order);
+            OfficeXmlNode frame = tree.CreateElement(p, "graphicFrame");
+            string name = GenerateUniqueName(autoUpdate.HasValue ? "Linked Object" : "Object");
+
+            OfficeXmlNode nonVisual = AppendOleChild(frame, p, "nvGraphicFramePr");
+            SetOleDrawingProperties(AppendOleChild(nonVisual, p, "cNvPr"), shapeId, name);
+            AppendOleChild(nonVisual, p, "cNvGraphicFramePr");
+            AppendOleChild(nonVisual, p, "nvPr");
+            WriteOleTransform(AppendOleChild(frame, p, "xfrm"), left, top, width, height);
+
+            OfficeXmlNode data = AppendOleChild(AppendOleChild(frame, a, "graphic"), a, "graphicData");
+            data.SetAttribute("uri", OleGraphicDataUri);
+            OfficeXmlNode ole = AppendOleChild(data, p, "oleObj");
+            ole.SetAttribute("spid", "_x0000_s" + shapeId.ToString(CultureInfo.InvariantCulture));
+            ole.SetAttribute("name", name);
+            ole.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
+            ole.SetAttribute("progId", progId);
+            ole.SetInt32Attribute("imgW", (int)Math.Min(width, int.MaxValue));
+            ole.SetInt32Attribute("imgH", (int)Math.Min(height, int.MaxValue));
+            if (autoUpdate.HasValue) {
+                AppendOleChild(ole, p, "link").SetBooleanAttribute("updateAutomatic", autoUpdate.Value);
+            } else {
+                AppendOleChild(ole, p, "embed").SetAttribute("followColorScheme", "none");
+            }
+
+            OfficeXmlNode picture = AppendOleChild(ole, p, "pic");
+            OfficeXmlNode pictureNonVisual = AppendOleChild(picture, p, "nvPicPr");
+            SetOleDrawingProperties(AppendOleChild(pictureNonVisual, p, "cNvPr"), shapeId + 1U, name);
+            OfficeXmlNode drawingProperties = AppendOleChild(pictureNonVisual, p, "cNvPicPr");
+            AppendOleChild(drawingProperties, a, "picLocks").SetBooleanAttribute("noChangeAspect", true);
+            AppendOleChild(pictureNonVisual, p, "nvPr");
+            AppendOleChild(picture, p, "blipFill");
+            OfficeXmlNode properties = AppendOleChild(picture, p, "spPr");
+            WriteOleTransform(AppendOleChild(properties, a, "xfrm"), left, top, width, height);
+            OfficeXmlNode geometry = AppendOleChild(properties, a, "prstGeom");
+            geometry.SetAttribute("prst", "rect");
+            AppendOleChild(geometry, a, "avLst");
+
+            frame = tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
+            part.MarkEdited();
+            return TrackShape((PowerPointOleObject)WrapSlideShape(frame, part)!);
+        }
+
+        private static OfficeXmlNode AppendOleChild(OfficeXmlNode node, int namespaceId, string localName) =>
+            node.Append(node.CreateElement(namespaceId, localName));
+
+        private static void SetOleDrawingProperties(OfficeXmlNode properties, uint id, string name) {
+            properties.SetUInt32Attribute("id", id);
+            properties.SetAttribute("name", name);
+        }
+
+        private static void WriteOleTransform(OfficeXmlNode transform, long left, long top, long width, long height) {
+            const int drawing = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode offset = AppendOleChild(transform, drawing, "off");
+            offset.SetInt64Attribute("x", left);
+            offset.SetInt64Attribute("y", top);
+            OfficeXmlNode size = AppendOleChild(transform, drawing, "ext");
+            size.SetInt64Attribute("cx", width);
+            size.SetInt64Attribute("cy", height);
         }
 
         private static byte[] ReadOleStorage(Stream storage) {

@@ -1,6 +1,18 @@
 namespace OfficeIMO.PowerPoint {
     /// <summary>The content types PowerPoint image parts are written with, as the SDK's image part types declare them.</summary>
     internal static class PowerPointImageContentTypes {
+        internal static string GetExtension(OfficeImageFormat type, string? sourcePath = null) {
+            if (!string.IsNullOrWhiteSpace(sourcePath)) {
+                string extension = Path.GetExtension(sourcePath);
+                if (!string.IsNullOrWhiteSpace(extension)) {
+                    return extension.ToLowerInvariant();
+                }
+            }
+
+            OfficeImageFormat format = OfficeImageInfo.FromMimeType(For(type));
+            return OfficeImageInfo.GetDefaultExtension(format == OfficeImageFormat.Unknown ? OfficeImageFormat.Png : format);
+        }
+
         internal static string For(OfficeImageFormat format) => format switch {
             OfficeImageFormat.Png => "image/png",
             OfficeImageFormat.Jpeg => "image/jpeg",

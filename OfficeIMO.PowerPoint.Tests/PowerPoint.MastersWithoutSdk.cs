@@ -1,51 +1,36 @@
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 using Xunit;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
+using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Slide masters, layouts, their placeholders and the slide's layout are read and edited without the SDK, writing the
-/// same parts as through it.
+/// Checks persisted master, layout and placeholder edits.
 /// </summary>
 public class PowerPointMastersWithoutSdkTests {
     [Fact]
-    public void MasterAndLayoutEditsWriteTheSamePartsWithoutTheSdk() {
-        byte[] source = CreateDeck();
+    public void MasterAndLayoutEditsPersistAfterSaving() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
+        Edit(presentation);
+        string expected = Describe(presentation);
+        byte[] saved = presentation.ToBytes();
 
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            Edit(presentation);
-            throughSdk = presentation.ToBytes();
-        }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Edit(presentation);
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            withoutSdk = presentation.ToBytes();
-        }
-
-        foreach (string prefix in new[] { "ppt/slideMasters/slideMaster", "ppt/slideLayouts/slideLayout", "ppt/slides/slide" }) {
-            Assert.Equal(PowerPointTablesWithoutSdkTests.Parts(throughSdk, prefix), PowerPointTablesWithoutSdkTests.Parts(withoutSdk, prefix));
-        }
-    }
-
-    [Fact]
-    public void ReadingMastersAndLayoutsMatchesTheSdk() {
-        byte[] edited;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
-            Edit(presentation);
-            edited = presentation.ToBytes();
-        }
-
-        using var loaded = PowerPointDocument.Load(new MemoryStream(edited));
-        string read = Describe(loaded);
-        Assert.False(loaded.IsSdkLoaded);
-        _ = loaded.OpenXmlDocument;
-        Assert.Equal(Describe(loaded), read);
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        Assert.Equal(expected, Describe(reopened));
+        Assert.Equal("Corporate", reopened.SlideMasters[0].Name);
+        Assert.Equal("Content", reopened.Slides[1].Layout!.Name);
+        Assert.Contains(reopened.Slides[1].TextBoxes, box => box.Text == "Bound");
+        using var package = PowerPointPackageFixture.Open(saved);
+        var master = package.PresentationPart!.SlideMasterParts.First();
+        Assert.Equal("Corporate", master.SlideMaster!.CommonSlideData!.Name!.Value);
+        Assert.Contains(master.SlideLayoutParts, layout => layout.SlideLayout!.CommonSlideData!.Name?.Value == "Content");
     }
 
     [Fact]
@@ -55,12 +40,12 @@ public class PowerPointMastersWithoutSdkTests {
             PowerPointSlideMaster master = presentation.SlideMasters[0];
             master.AddImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
             master.Layouts[1].SetBackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
-            Assert.False(presentation.IsSdkLoaded);
             saved = presentation.ToBytes();
         }
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
-        var master2 = reopened.OpenXmlDocument.PresentationPart!.SlideMasterParts.First();
+        using var package = PowerPointPackageFixture.Open(saved);
+        var master2 = package.PresentationPart!.SlideMasterParts.First();
         Assert.Single(master2.ImageParts);
         Assert.Single(master2.SlideLayoutParts.ElementAt(1).ImageParts);
         Assert.IsType<PowerPointImage>(reopened.SlideMasters[0].Shapes.Last());
@@ -73,7 +58,6 @@ public class PowerPointMastersWithoutSdkTests {
             PowerPointSlideLayout layout = presentation.SlideMasters[0].Layouts[1];
             layout.SetBackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
             layout.SetBackgroundImage(new MemoryStream(PngWithDifferentPixels()), OfficeImageFormat.Png);
-            Assert.False(presentation.IsSdkLoaded);
             saved = presentation.ToBytes();
         }
 
@@ -87,12 +71,9 @@ public class PowerPointMastersWithoutSdkTests {
         return OfficeIMO.Drawing.OfficePngWriter.EncodeRgba(4, 4, rgba);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ChangingASlideLayoutOnAReadOnlyPresentationIsRefusedAndTheCopyKeepsTheOldLayout(bool openSdkFirst) {
+    [Fact]
+    public void ChangingASlideLayoutOnAReadOnlyPresentationIsRefusedAndTheCopyKeepsTheOldLayout() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        if (openSdkFirst) _ = presentation.OpenXmlDocument;
         PowerPointSlide slide = presentation.Slides[0];
         int before = slide.LayoutIndex;
 
@@ -115,7 +96,6 @@ public class PowerPointMastersWithoutSdkTests {
         Assert.NotNull(title);
         presentation.SetLayoutPlaceholderBounds(0, 1, PowerPointPlaceholderType.Title,
             new PowerPointLayoutBox(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(400), OfficeLength.Points(50)));
-        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
@@ -130,8 +110,8 @@ public class PowerPointMastersWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         string? read = presentation.GetSlideLayouts()[0].RelationshipId;
         Assert.NotEqual("rId900", read);
-        _ = presentation.OpenXmlDocument;
-        Assert.Equal(presentation.GetSlideLayouts()[0].RelationshipId, read);
+        using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
+        Assert.Equal(read, reopened.GetSlideLayouts()[0].RelationshipId);
     }
 
     [Fact]
@@ -144,6 +124,51 @@ public class PowerPointMastersWithoutSdkTests {
         Assert.Equal("Copy", copy.Name);
         using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
         Assert.Equal("Footer", reopened.GetLayoutPlaceholderTextBox(0, 1, PowerPointPlaceholderType.Footer)!.Text);
+    }
+
+    [Fact]
+    public void CopyingALayoutOrMasterCopiesItsChartPart() {
+        const string relationship = "rIdLayoutChart";
+        using var seed = PowerPointDocument.Create();
+        PowerPointSlide slide = seed.AddSlide();
+        slide.AddChart();
+        byte[] authored = seed.ToBytes();
+        using var fixture = new MemoryStream();
+        fixture.Write(authored, 0, authored.Length);
+        fixture.Position = 0;
+        using (PresentationDocument package = PresentationDocument.Open(fixture, true)) {
+            SlidePart slidePart = Assert.Single(package.PresentationPart!.SlideParts);
+            SlideLayoutPart layout = slidePart.SlideLayoutPart!;
+            layout.AddPart(Assert.Single(slidePart.ChartParts), relationship);
+            P.GraphicFrame frame = (P.GraphicFrame)Assert.Single(slidePart.Slide.Descendants<P.GraphicFrame>()).CloneNode(true);
+            Assert.Single(frame.Descendants<C.ChartReference>()).Id = relationship;
+            P.ShapeTree shapes = layout.SlideLayout.CommonSlideData!.ShapeTree!;
+            shapes.InsertBefore(frame, shapes.GetFirstChild<P.ExtensionListWithModification>());
+        }
+        fixture.Position = 0;
+        using var presentation = PowerPointDocument.Load(fixture);
+        PowerPointSlideLayout original = presentation.Slides[0].Layout!;
+        PowerPointSlideLayout layoutCopy = original.Duplicate("Copied layout");
+        PowerPointSlideMaster masterCopy = original.Master.Duplicate("Copied master");
+        byte[] bytes = presentation.ToBytes();
+
+        using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+        SlideMasterPart[] masters = saved.PresentationPart!.SlideMasterParts.ToArray();
+        SlideLayoutPart[] copiedLayouts = {
+            masters[0].SlideLayoutParts.Single(part => part.Uri.OriginalString == layoutCopy.PartName),
+            masters[1].SlideLayoutParts.Single(part => part.SlideLayout.CommonSlideData!.Name?.Value == original.Name)
+        };
+        Assert.Equal(masterCopy.PartName, masters[1].Uri.OriginalString);
+        ChartPart sourceChart = Assert.Single(saved.PresentationPart.SlideParts).ChartParts.Single();
+        var chartNames = new HashSet<Uri> { sourceChart.Uri };
+        foreach (SlideLayoutPart copiedLayout in copiedLayouts) {
+            C.ChartReference reference = Assert.Single(copiedLayout.SlideLayout.Descendants<C.ChartReference>());
+            Assert.Equal(relationship, reference.Id?.Value);
+            ChartPart chart = Assert.IsType<ChartPart>(copiedLayout.GetPartById(relationship));
+            Assert.True(chartNames.Add(chart.Uri));
+            Assert.Equal(sourceChart.ChartSpace.OuterXml, chart.ChartSpace.OuterXml);
+        }
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
     }
 
     private static byte[] RewritePart(byte[] package, string name, Action<XElement> change) =>

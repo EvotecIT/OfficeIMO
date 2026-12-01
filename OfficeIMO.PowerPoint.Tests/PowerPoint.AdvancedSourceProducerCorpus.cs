@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Security.Cryptography;
 using System.IO.Compression;
 using System.Xml.Linq;
@@ -158,22 +159,19 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
         using PowerPointDocument presentation =
             PowerPointDocument.Load(FixturePath);
         PowerPointChart chart = GetBar3DChart(presentation);
-        ChartPart chartPart = GetBar3DChartPart(presentation);
         Assert.True(chart.TryGetOfficeSnapshot(
             out OfficeChartSnapshot snapshot));
-        EmbeddedPackagePart package = Assert.Single(
-            chartPart.GetPartsOfType<EmbeddedPackagePart>());
-        SetWorkbookCellStyle(package, "B2", styleIndex: 1U);
-        NumberingCache cache = chartPart.ChartSpace
+        var package = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
+        PowerPointPackageFixture.EditChartWorkbook(chart, workbook => SetWorkbookCellStyle(workbook, "B2", styleIndex: 1U));
+        PowerPointPackageFixture.EditChartSpace(chart, markup => markup
             .Descendants<Bar3DChart>().Single()
-            .Descendants<NumberingCache>().First();
-        cache.FormatCode = new FormatCode("$#,##0.00");
+            .Descendants<NumberingCache>().First().FormatCode = new FormatCode("$#,##0.00"));
 
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         chart.UpdateData(snapshot.Data);
 
-        Assert.Equal(1U, GetWorkbookCellStyle(package, "B2"));
-        Assert.Equal("$#,##0.00", chartPart.ChartSpace
+        Assert.Equal(1U, GetWorkbookCellStyle(package.ReadBytes(), "B2"));
+        Assert.Equal("$#,##0.00", PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<Bar3DChart>().Single()
             .Descendants<NumberingCache>().First()
             .FormatCode?.Text);
@@ -184,20 +182,18 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
         using PowerPointDocument presentation =
             PowerPointDocument.Load(FixturePath);
         PowerPointChart chart = GetBar3DChart(presentation);
-        ChartPart chartPart = GetBar3DChartPart(presentation);
-        EmbeddedPackagePart package = Assert.Single(
-            chartPart.GetPartsOfType<EmbeddedPackagePart>());
-        RemoveLastWorkbookTableColumn(package);
-        string chartBefore = chartPart.ChartSpace.OuterXml;
-        string workbookBefore = ComputePartSha256(package);
+        var package = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
+        PowerPointPackageFixture.EditChartWorkbook(chart, RemoveLastWorkbookTableColumn);
+        string chartBefore = PowerPointPackageFixture.ReadChartSpace(chart).OuterXml;
+        byte[] workbookBefore = package.ReadBytes();
         Assert.True(chart.TryGetOfficeSnapshot(
             out OfficeChartSnapshot snapshot));
 
         Assert.Throws<NotSupportedException>(() =>
             chart.UpdateData(snapshot.Data));
 
-        Assert.Equal(chartBefore, chartPart.ChartSpace.OuterXml);
-        Assert.Equal(workbookBefore, ComputePartSha256(package));
+        Assert.Equal(chartBefore, PowerPointPackageFixture.ReadChartSpace(chart).OuterXml);
+        Assert.Equal(workbookBefore, package.ReadBytes());
     }
 
     [Fact]
@@ -330,105 +326,50 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
         .SelectMany(slide => slide.Charts).Single(chart =>
             chart.InspectImportedContent().Family == "bar3DChart");
 
-    private static ChartPart GetBar3DChartPart(
-        PowerPointDocument presentation) => presentation.OpenXmlDocument
-        .PresentationPart!.SlideParts.SelectMany(slidePart =>
-            slidePart.ChartParts).Single(part =>
-                part.ChartSpace.Descendants<Bar3DChart>().Any());
-
-    private static void SetWorkbookCellStyle(EmbeddedPackagePart package,
-        string reference, uint styleIndex) {
-        byte[] bytes = ReadPartBytes(package);
-        using var stream = new MemoryStream();
-        stream.Write(bytes, 0, bytes.Length);
-        stream.Position = 0;
-        using (SpreadsheetDocument workbook = SpreadsheetDocument.Open(
-                   stream, true)) {
-            WorkbookStylesPart stylesPart = workbook.WorkbookPart!
-                .GetPartsOfType<WorkbookStylesPart>().Single();
-            S.Stylesheet styles = stylesPart.Stylesheet!;
-            S.CellFormats formats = styles.CellFormats
-                ?? (styles.CellFormats = new S.CellFormats());
-            while (formats.Elements<S.CellFormat>().Count() <= styleIndex) {
-                formats.AppendChild(new S.CellFormat {
-                    NumberFormatId = 4U,
-                    FontId = 0U,
-                    FillId = 0U,
-                    BorderId = 0U,
-                    FormatId = 0U,
-                    ApplyNumberFormat = true
-                });
-            }
-            formats.Count = (uint)formats.Elements<S.CellFormat>().Count();
-            S.Cell cell = workbook.WorkbookPart
-                .GetPartsOfType<WorksheetPart>().Single().Worksheet
-                .Descendants<S.Cell>().Single(item =>
-                    item.CellReference?.Value == reference);
-            cell.StyleIndex = styleIndex;
-            styles.Save();
-            cell.Ancestors<S.Worksheet>().Single().Save();
+    private static void SetWorkbookCellStyle(SpreadsheetDocument workbook, string reference, uint styleIndex) {
+        WorkbookStylesPart stylesPart = workbook.WorkbookPart!.GetPartsOfType<WorkbookStylesPart>().Single();
+        S.Stylesheet styles = stylesPart.Stylesheet!;
+        S.CellFormats formats = styles.CellFormats ??= new S.CellFormats();
+        while (formats.Elements<S.CellFormat>().Count() <= styleIndex) {
+            formats.AppendChild(new S.CellFormat {
+                NumberFormatId = 4U,
+                FontId = 0U,
+                FillId = 0U,
+                BorderId = 0U,
+                FormatId = 0U,
+                ApplyNumberFormat = true
+            });
         }
-        stream.Position = 0;
-        package.FeedData(stream);
+        formats.Count = (uint)formats.Elements<S.CellFormat>().Count();
+        S.Cell cell = workbook.WorkbookPart.GetPartsOfType<WorksheetPart>().Single().Worksheet
+            .Descendants<S.Cell>().Single(item => item.CellReference?.Value == reference);
+        cell.StyleIndex = styleIndex;
+        styles.Save();
+        cell.Ancestors<S.Worksheet>().Single().Save();
     }
 
-    private static uint? GetWorkbookCellStyle(EmbeddedPackagePart package,
-        string reference) {
-        using var stream = new MemoryStream(ReadPartBytes(package),
-            writable: false);
-        using SpreadsheetDocument workbook = SpreadsheetDocument.Open(
-            stream, false);
-        return workbook.WorkbookPart!.GetPartsOfType<WorksheetPart>()
-            .Single().Worksheet.Descendants<S.Cell>().Single(item =>
-                item.CellReference?.Value == reference).StyleIndex?.Value;
+    private static uint? GetWorkbookCellStyle(byte[] bytes, string reference) {
+        using var stream = new MemoryStream(bytes, writable: false);
+        using var workbook = SpreadsheetDocument.Open(stream, false);
+        return workbook.WorkbookPart!.GetPartsOfType<WorksheetPart>().Single().Worksheet
+            .Descendants<S.Cell>().Single(item => item.CellReference?.Value == reference).StyleIndex?.Value;
     }
 
-    private static void RemoveLastWorkbookTableColumn(
-        EmbeddedPackagePart package) {
-        byte[] bytes = ReadPartBytes(package);
-        using var stream = new MemoryStream();
-        stream.Write(bytes, 0, bytes.Length);
-        stream.Position = 0;
-        using (SpreadsheetDocument workbook = SpreadsheetDocument.Open(
-                   stream, true)) {
-            TableDefinitionPart tablePart = workbook.WorkbookPart!
-                .GetPartsOfType<WorksheetPart>().Single()
-                .GetPartsOfType<TableDefinitionPart>().Single();
-            S.TableColumns columns = tablePart.Table!.TableColumns!;
-            columns.Elements<S.TableColumn>().Last().Remove();
-            columns.Count = (uint)columns.Elements<S.TableColumn>().Count();
-            tablePart.Table.Save();
-        }
-        stream.Position = 0;
-        package.FeedData(stream);
-    }
-
-    private static byte[] ReadPartBytes(OpenXmlPart part) {
-        using Stream stream = part.GetStream(FileMode.Open,
-            FileAccess.Read);
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
-    }
-
-    private static string ComputePartSha256(OpenXmlPart part) {
-        using Stream stream = part.GetStream(FileMode.Open,
-            FileAccess.Read);
-        using SHA256 sha256 = SHA256.Create();
-        return string.Concat(sha256.ComputeHash(stream)
-            .Select(value => value.ToString("x2")));
+    private static void RemoveLastWorkbookTableColumn(SpreadsheetDocument workbook) {
+        TableDefinitionPart tablePart = workbook.WorkbookPart!.GetPartsOfType<WorksheetPart>()
+            .Single().GetPartsOfType<TableDefinitionPart>().Single();
+        S.TableColumns columns = tablePart.Table!.TableColumns!;
+        columns.Elements<S.TableColumn>().Last().Remove();
+        columns.Count = (uint)columns.Elements<S.TableColumn>().Count();
+        tablePart.Table.Save();
     }
 
     private static Dictionary<string, string> CaptureBar3DWorkbookShell(
         PowerPointDocument presentation) {
-        ChartPart chartPart = GetBar3DChartPart(presentation);
-        EmbeddedPackagePart package = Assert.Single(
-            chartPart.GetPartsOfType<EmbeddedPackagePart>());
-        using var packageBytes = new MemoryStream();
-        using (Stream stream = package.GetStream(FileMode.Open,
-                   FileAccess.Read))
-            stream.CopyTo(packageBytes);
-        packageBytes.Position = 0;
+        var workbook = GetBar3DChart(presentation).ChartPartRef.RelatedPart(
+            OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "package");
+        Assert.False(workbook.IsNone);
+        using Stream packageBytes = workbook.OpenContentStream(CancellationToken.None);
         using var archive = new ZipArchive(packageBytes, ZipArchiveMode.Read,
             leaveOpen: false);
         string[] preservedEntries = {
@@ -449,8 +390,8 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
 
     private static string[] GetPersistedSmartArtNodeTextsByHorizontalPosition(
         PowerPointDocument presentation) {
-        DiagramPersistLayoutPart drawingPart = Assert.Single(presentation
-            .OpenXmlDocument.PresentationPart!.SlideParts
+        using var snapshot = PresentationDocument.Open(new MemoryStream(presentation.CapturePackageBytes(), writable: false), false);
+        DiagramPersistLayoutPart drawingPart = Assert.Single(snapshot.PresentationPart!.SlideParts
             .SelectMany(slidePart =>
                 slidePart.GetPartsOfType<DiagramPersistLayoutPart>()));
         XDocument drawing;
@@ -475,10 +416,8 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
 
     private static void AssertMicrosoftPowerPointProducer(
         PowerPointDocument presentation) {
-        string? application = presentation.OpenXmlDocument
-            .ExtendedFilePropertiesPart?.Properties?.Application?.Text;
-        string? version = presentation.OpenXmlDocument
-            .ExtendedFilePropertiesPart?.Properties?.ApplicationVersion?.Text;
+        string application = presentation.ApplicationProperties.Application;
+        string version = presentation.ApplicationProperties.ApplicationVersion;
         Assert.Equal("Microsoft Office PowerPoint", application);
         Assert.StartsWith("16.", version, StringComparison.Ordinal);
         Assert.Equal(

@@ -1,6 +1,4 @@
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 
@@ -15,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointConnectionShape(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
-        internal PowerPointConnectionShape(ConnectionShape shape, OpenXmlPartContainer? ownerPart = null) : base(shape, ownerPart) {
+        internal PowerPointConnectionShape(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
         }
 
         private const int Presentation = OfficeXmlNamespaces.PresentationML;

@@ -1,8 +1,10 @@
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+#if !OFFICEIMO_OWNED_CHARTS
 using C = DocumentFormat.OpenXml.Drawing.Charts;
-using S = DocumentFormat.OpenXml.Spreadsheet;
+#endif
+
 
 namespace OfficeIMO.OpenXml.Internal {
     /// <summary>Source-cell rules for charts that plot visible cells only (c:plotVisOnly).</summary>
@@ -14,8 +16,10 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static bool PlotsVisibleCellsOnly(OfficeXmlNode chart) =>
             chart.Child(NsC, "plotVisOnly").BoolVal() != false;
 
+#if !OFFICEIMO_OWNED_CHARTS
         // SDK callers
         internal static bool PlotsVisibleCellsOnly(C.Chart? chart) => PlotsVisibleCellsOnly(OfficeXmlNode.FromSdk(chart));
+#endif
 
         /// <summary>Parses a single-area, sheet-qualified A1 reference such as <c>'My Sheet'!$A$2:$A$5</c>.</summary>
         internal static bool TryParseRange(string? formula, out string sheetName,
@@ -65,34 +69,41 @@ namespace OfficeIMO.OpenXml.Internal {
         private readonly bool _rowsHiddenByDefault;
         // Sorted row numbers: the hidden rows, or with a zero-height default the rows that stay visible.
         private readonly uint[] _rows;
-        private readonly int[] _columnPrefix = new int[16385];
+        private static readonly int[] VisibleColumnPrefix = new int[16385];
+        private readonly int[] _columnPrefix;
 
-        internal OfficeOpenXmlChartHiddenCells(S.Worksheet worksheet)
-            : this(OfficeXmlNode.FromSdk(worksheet), OfficeXmlNode.FromSdk(worksheet.GetFirstChild<S.SheetData>())) {
+        internal OfficeOpenXmlChartHiddenCells(OfficeXmlNode worksheet)
+            : this(worksheet, worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData")) {
         }
 
         internal OfficeOpenXmlChartHiddenCells(OfficeXmlNode worksheet, OfficeXmlNode sheetData) {
-            const int ns = OfficeXmlNamespaces.SpreadsheetML;
-            // Attribute text is read leniently, so malformed or numerous plain row records cost nothing and never throw.
-            _rowsHiddenByDefault = IsTrue(worksheet.Child(ns, "sheetFormatPr").Attribute("zeroHeight"));
+            const int s = OfficeXmlNamespaces.SpreadsheetML;
+            // Attributes on unrecognized or ordinary visible rows do not need a numeric parse.
+            _rowsHiddenByDefault = IsTrue(worksheet.Child(s, "sheetFormatPr").Attribute("zeroHeight"));
             var rows = new List<uint>();
-            foreach (OfficeXmlNode row in sheetData.Children(ns, "row")) {
+            foreach (OfficeXmlNode row in sheetData.Children(s, "row")) {
                 if (IsTrue(row.Attribute("hidden")) == _rowsHiddenByDefault) continue;
                 if (uint.TryParse(row.Attribute("r"), NumberStyles.None, CultureInfo.InvariantCulture, out uint index)) rows.Add(index);
             }
             rows.Sort();
             _rows = rows.Distinct().ToArray();
-            var columnDelta = new int[16386];
-            foreach (OfficeXmlNode columns in worksheet.Children(ns, "cols")) {
-                foreach (OfficeXmlNode column in columns.Children(ns, "col")) {
+            int[]? columnDelta = null;
+            foreach (OfficeXmlNode columns in worksheet.Children(s, "cols")) {
+                foreach (OfficeXmlNode column in columns.Children(s, "col")) {
                     if (!IsTrue(column.Attribute("hidden")) ||
                         !uint.TryParse(column.Attribute("min"), NumberStyles.None, CultureInfo.InvariantCulture, out uint minimum) ||
                         !uint.TryParse(column.Attribute("max"), NumberStyles.None, CultureInfo.InvariantCulture, out uint maximum) ||
                         minimum < 1 || minimum > maximum || minimum > 16384) continue;
+                    columnDelta ??= new int[16386];
                     columnDelta[minimum]++;
                     columnDelta[Math.Min(maximum, 16384U) + 1]--;
                 }
             }
+            if (columnDelta == null) {
+                _columnPrefix = VisibleColumnPrefix;
+                return;
+            }
+            _columnPrefix = new int[16385];
             int depth = 0;
             for (int column = 1; column < _columnPrefix.Length; column++) {
                 depth += columnDelta[column];

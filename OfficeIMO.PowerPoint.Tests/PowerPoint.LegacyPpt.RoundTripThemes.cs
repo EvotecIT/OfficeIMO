@@ -1,3 +1,6 @@
+using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
+using System.Text;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
@@ -54,9 +57,10 @@ namespace OfficeIMO.Tests {
                 PowerPointThemeColor.FollowedHyperlink, masterIndex));
             Assert.Equal("Calibri",
                 projected.GetThemeFonts(masterIndex).MajorLatin);
-            Assert.NotNull(projected.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.ElementAt(masterIndex).ThemePart?.Theme?
-                .ThemeElements?.FormatScheme);
+            PowerPointPackageFixture.Inspect(projected, savedPackage =>
+                Assert.NotNull(savedPackage.PresentationPart!
+                    .SlideMasterParts.ElementAt(masterIndex).ThemePart?.Theme?
+                    .ThemeElements?.FormatScheme));
             Assert.Empty(projected.ValidateDocument());
         }
 
@@ -193,9 +197,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Aptos Display",
                 reopened.GetThemeFonts().MajorLatin);
             Assert.Equal("Aptos", reopened.GetThemeFonts().MinorLatin);
-            Assert.NotNull(reopened.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.First().ThemePart?.Theme?.ThemeElements?
-                .FormatScheme);
+            PowerPointPackageFixture.Inspect(reopened, savedPackage =>
+                Assert.NotNull(savedPackage.PresentationPart!
+                    .SlideMasterParts.First().ThemePart?.Theme?.ThemeElements?
+                    .FormatScheme));
             Assert.Empty(reopened.ValidateDocument());
         }
 
@@ -240,12 +245,11 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(stream);
-            A.ThemeOverride projected = Assert.IsType<A.ThemeOverride>(
-                reopened.Slides[0].SlidePart.ThemeOverridePart?.ThemeOverride);
+            A.ThemeOverride projected = PowerPointPackageFixture.ReadThemeOverride(reopened.Slides[0].PartRef);
             Assert.Equal("ABCDEF", projected.ColorScheme!
                 .GetFirstChild<A.Accent5Color>()!
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
-            Assert.NotNull(reopened.Slides[0].SlidePart.Slide!
+            Assert.NotNull(PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[0])
                 .ColorMapOverride?.GetFirstChild<A.MasterColorMapping>());
             Assert.Empty(reopened.ValidateDocument());
         }
@@ -261,10 +265,10 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            A.ThemeOverride theme = Assert.IsType<A.ThemeOverride>(imported
-                .Slides[0].SlidePart.ThemeOverridePart?.ThemeOverride);
+            A.ThemeOverride theme = PowerPointPackageFixture.ReadThemeOverride(imported.Slides[0].PartRef);
             SetThemeOverrideColor<A.Accent5Color>(theme, "5A6B7C");
             SetThemeOverrideColor<A.Accent1Color>(theme, "102938");
+            WriteThemeOverride(imported.Slides[0].PartRef, theme);
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -298,8 +302,7 @@ namespace OfficeIMO.Tests {
             using var reopenedInput = new MemoryStream(savedBytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
-            A.ThemeOverride reopenedTheme = Assert.IsType<A.ThemeOverride>(
-                reopened.Slides[0].SlidePart.ThemeOverridePart?.ThemeOverride);
+            A.ThemeOverride reopenedTheme = PowerPointPackageFixture.ReadThemeOverride(reopened.Slides[0].PartRef);
             Assert.Equal("5A6B7C", reopenedTheme.ColorScheme!
                 .GetFirstChild<A.Accent5Color>()!
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
@@ -329,10 +332,10 @@ namespace OfficeIMO.Tests {
             System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(
                 persistObject.RecordBytes.AsSpan(slideAtom.Offset + 2, 2),
                 0x03EE);
-            A.ThemeOverride theme = Assert.IsType<A.ThemeOverride>(slide
-                .SlidePart.ThemeOverridePart?.ThemeOverride);
+            A.ThemeOverride theme = PowerPointPackageFixture.ReadThemeOverride(slide.PartRef);
             SetThemeOverrideColor<A.Accent5Color>(theme, "5A6B7C");
             SetThemeOverrideColor<A.Accent1Color>(theme, "102938");
+            WriteThemeOverride(slide.PartRef, theme);
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -357,25 +360,20 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            SlideLayoutPart layoutPart = imported.Slides[0].SlidePart
-                .SlideLayoutPart!;
-            Assert.All(imported.Slides, slide => Assert.Same(layoutPart,
-                slide.SlidePart.SlideLayoutPart));
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(imported.Slides[0]);
+            Assert.All(imported.Slides, slide => Assert.Equal(layoutPart, PowerPointPackageFixture.LayoutPart(slide)));
             Assert.True(imported.LegacyPptProjectionMap!
                 .IsEditableProjectedLayoutThemePart(
-                    layoutPart.Uri.ToString()));
-            A.ThemeElements sourceElements = layoutPart.SlideMasterPart!
-                .ThemePart!.Theme!.ThemeElements!;
+                    layoutPart.Name));
+            A.ThemeElements sourceElements = PowerPointPackageFixture.ReadMasterTheme(imported.Slides[0]);
             A.ColorScheme colors = (A.ColorScheme)sourceElements.ColorScheme!
                 .CloneNode(true);
             SetThemeColor<A.Accent5Color>(colors, "5A6B7C");
             SetThemeColor<A.Accent1Color>(colors, "102938");
-            ThemeOverridePart overridePart = layoutPart
-                .AddNewPart<ThemeOverridePart>();
-            overridePart.ThemeOverride = new A.ThemeOverride(
+            PowerPointPackageFixture.AddThemeOverride(layoutPart, new A.ThemeOverride(
                 colors,
                 sourceElements.FontScheme!.CloneNode(true),
-                sourceElements.FormatScheme!.CloneNode(true));
+                sourceElements.FormatScheme!.CloneNode(true)));
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -401,8 +399,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
             Assert.All(reopened.Slides, slide => {
-                A.ThemeOverride theme = Assert.IsType<A.ThemeOverride>(
-                    slide.SlidePart.ThemeOverridePart?.ThemeOverride);
+                A.ThemeOverride theme = PowerPointPackageFixture.ReadThemeOverride(slide.PartRef);
                 Assert.Equal("5A6B7C", theme.ColorScheme!
                     .GetFirstChild<A.Accent5Color>()!
                     .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
@@ -484,14 +481,12 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(stream);
-            A.ThemeOverride projected = Assert.IsType<A.ThemeOverride>(
-                reopened.Slides[0].SlidePart.NotesSlidePart?
-                    .ThemeOverridePart?.ThemeOverride);
+            PowerPointPartRef notesPart = NotesPart(reopened.Slides[0]);
+            A.ThemeOverride projected = PowerPointPackageFixture.ReadThemeOverride(notesPart);
             Assert.Equal("C0FFEE", projected.ColorScheme!
                 .GetFirstChild<A.Accent6Color>()!
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
-            Assert.Equal("203040", reopened.Slides[0].SlidePart.NotesSlidePart!
-                .NotesSlide!.CommonSlideData!.Background!
+            Assert.Equal("203040", ReadNotesMarkup(notesPart).CommonSlideData!.Background!
                 .BackgroundProperties!.GetFirstChild<A.SolidFill>()!
                 .RgbColorModelHex!.Val!.Value);
             Assert.Empty(reopened.ValidateDocument());
@@ -512,15 +507,15 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             PowerPointSlide slide = imported.Slides[0];
             slide.Notes.Text = "Edited speaker note";
-            NotesSlidePart notesPart = slide.SlidePart.NotesSlidePart!;
-            A.ThemeOverride theme = Assert.IsType<A.ThemeOverride>(
-                notesPart.ThemeOverridePart?.ThemeOverride);
+            PowerPointPartRef notesPart = NotesPart(slide);
+            A.ThemeOverride theme = PowerPointPackageFixture.ReadThemeOverride(notesPart);
             SetThemeOverrideColor<A.Accent6Color>(theme, "6A7B8C");
             SetThemeOverrideColor<A.Accent1Color>(theme, "102938");
-            notesPart.NotesSlide!.CommonSlideData!.Background = new P.Background(
+            WriteThemeOverride(notesPart, theme);
+            PowerPointPackageFixture.SetBackground(notesPart, new P.Background(
                 new P.BackgroundProperties(
                     new A.SolidFill(
-                        new A.RgbColorModelHex { Val = "405060" })));
+                        new A.RgbColorModelHex { Val = "405060" }))));
 
             LegacyPptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
@@ -558,14 +553,11 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
             Assert.Equal("Edited speaker note", reopened.Slides[0].Notes.Text);
-            NotesSlidePart reopenedNotesPart = reopened.Slides[0].SlidePart
-                .NotesSlidePart!;
-            Assert.Equal("6A7B8C", reopenedNotesPart.ThemeOverridePart!
-                .ThemeOverride!.ColorScheme!
+            PowerPointPartRef reopenedNotesPart = NotesPart(reopened.Slides[0]);
+            Assert.Equal("6A7B8C", PowerPointPackageFixture.ReadThemeOverride(reopenedNotesPart).ColorScheme!
                 .GetFirstChild<A.Accent6Color>()!
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value);
-            Assert.Equal("405060", reopenedNotesPart.NotesSlide!
-                .CommonSlideData!.Background!.BackgroundProperties!
+            Assert.Equal("405060", ReadNotesMarkup(reopenedNotesPart).CommonSlideData!.Background!.BackgroundProperties!
                 .GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
             Assert.Empty(reopened.ValidateDocument());
         }
@@ -576,19 +568,15 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
-            A.ThemeElements sourceElements = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.First().ThemePart!.Theme!
-                .ThemeElements!;
+            A.ThemeElements sourceElements = PowerPointPackageFixture.ReadMasterTheme(slide);
             A.ColorScheme colors = (A.ColorScheme)sourceElements.ColorScheme!
                 .CloneNode(true);
             SetThemeColor<A.Accent5Color>(colors, accent5);
             SetThemeColor<A.Accent1Color>(colors, accent1);
-            ThemeOverridePart overridePart = slide.SlidePart
-                .AddNewPart<ThemeOverridePart>();
-            overridePart.ThemeOverride = new A.ThemeOverride(
+            PowerPointPackageFixture.AddThemeOverride(slide.PartRef, new A.ThemeOverride(
                 colors,
                 sourceElements.FontScheme!.CloneNode(true),
-                sourceElements.FormatScheme!.CloneNode(true));
+                sourceElements.FormatScheme!.CloneNode(true)));
             return presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
         }
 
@@ -599,26 +587,30 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
             slide.Notes.Text = text;
-            NotesSlidePart notesPart = slide.SlidePart.NotesSlidePart!;
-            A.ThemeElements sourceElements = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.First().ThemePart!.Theme!
-                .ThemeElements!;
+            PowerPointPartRef notesPart = NotesPart(slide);
+            A.ThemeElements sourceElements = PowerPointPackageFixture.ReadMasterTheme(slide);
             A.ColorScheme colors = (A.ColorScheme)sourceElements.ColorScheme!
                 .CloneNode(true);
             SetThemeColor<A.Accent6Color>(colors, accent6);
             SetThemeColor<A.Accent1Color>(colors, accent1);
-            ThemeOverridePart overridePart = notesPart
-                .AddNewPart<ThemeOverridePart>();
-            overridePart.ThemeOverride = new A.ThemeOverride(
+            PowerPointPackageFixture.AddThemeOverride(notesPart, new A.ThemeOverride(
                 colors,
                 sourceElements.FontScheme!.CloneNode(true),
-                sourceElements.FormatScheme!.CloneNode(true));
-            notesPart.NotesSlide!.CommonSlideData!.Background =
-                new P.Background(new P.BackgroundProperties(
+                sourceElements.FormatScheme!.CloneNode(true)));
+            PowerPointPackageFixture.SetBackground(notesPart, new P.Background(new P.BackgroundProperties(
                     new A.SolidFill(
-                        new A.RgbColorModelHex { Val = background })));
+                        new A.RgbColorModelHex { Val = background }))));
             return presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
         }
+
+        private static PowerPointPartRef NotesPart(PowerPointSlide slide) =>
+            slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+
+        private static P.NotesSlide ReadNotesMarkup(PowerPointPartRef notes) =>
+            new(Encoding.UTF8.GetString(notes.Root.OuterXml()));
+
+        private static void WriteThemeOverride(PowerPointPartRef owner, A.ThemeOverride theme) =>
+            owner.RelatedPart(PowerPointPartRef.ThemeOverrideRelationshipType).ReplaceBytes(Encoding.UTF8.GetBytes(theme.OuterXml));
 
         private static void SetThemeOverrideColor<T>(A.ThemeOverride theme,
             string value) where T : OpenXmlCompositeElement {
