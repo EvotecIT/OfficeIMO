@@ -258,9 +258,17 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 double radians = run.RotationDegrees * Math.PI / 180D;
                 double alongX = Math.Cos(radians);
                 double alongY = Math.Sin(radians);
-                bool hasResolvedCharacterAdvances = PdfTextAdvanceProjection.TryGetResolvedBoundaries(run, out double[] characterBoundaries);
-                if (!hasResolvedCharacterAdvances) {
-                    characterBoundaries = BuildUniformScalarBoundaries(text, run.Advance, run.FontSize);
+                double[]? characterBoundaries = null;
+                double singleCharacterBoundary = 0D;
+                bool hasResolvedCharacterAdvances;
+                if (text.Length == 1) {
+                    hasResolvedCharacterAdvances = PdfTextAdvanceProjection.TryGetSingleCharacterBoundary(run, out singleCharacterBoundary);
+                    if (!hasResolvedCharacterAdvances)
+                        singleCharacterBoundary = 0D + GetUniformScalarAdvance(1, run.Advance, run.FontSize);
+                } else {
+                    hasResolvedCharacterAdvances = PdfTextAdvanceProjection.TryGetResolvedBoundaries(run, out characterBoundaries);
+                    if (!hasResolvedCharacterAdvances)
+                        characterBoundaries = BuildUniformScalarBoundaries(text, run.Advance, run.FontSize);
                 }
                 int cursor = 0;
                 while (cursor < text.Length) {
@@ -278,8 +286,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     if (result.Count >= context.MaxWordsPerPage) {
                         throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, context.MaxWordsPerPage, result.Count + 1L);
                     }
-                    double startDistance = characterBoundaries![start];
-                    double endDistance = characterBoundaries[cursor];
+                    double startDistance = characterBoundaries is null ? 0D : characterBoundaries[start];
+                    double endDistance = characterBoundaries is null ? singleCharacterBoundary : characterBoundaries[cursor];
                     double startX = run.X + alongX * startDistance;
                     double startY = run.Y + alongY * startDistance;
                     double endX = run.X + alongX * endDistance;
@@ -367,11 +375,14 @@ internal static partial class PdfAdvancedUnderstandingStages {
             return true;
         }
 
+        private static double GetUniformScalarAdvance(int scalarCount, double advance, double fontSize) =>
+            advance > 0D ? advance / scalarCount : fontSize * 0.55D;
+
         private static double[] BuildUniformScalarBoundaries(string text, double advance, double fontSize) {
             var boundaries = new double[text.Length + 1];
             int scalarCount = PdfUnicodeScalarAnalysis.CountScalars(text);
             if (scalarCount == 0) return boundaries;
-            double scalarAdvance = advance > 0D ? advance / scalarCount : fontSize * 0.55D;
+            double scalarAdvance = GetUniformScalarAdvance(scalarCount, advance, fontSize);
             double distance = 0D;
             for (int index = 0; index < text.Length;) {
                 boundaries[index] = distance;
