@@ -129,7 +129,8 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
 
 Use `OpenSevenZipVolumes` or `ExtractSevenZipVolumes` to open a path sequence
 at `.7z.001`. Discovery uses regular sibling files and stops at the first missing
-consecutive suffix. The numeric range is `.001` through `.999`.
+consecutive suffix. The numeric range is `.001` through `.999`. Path discovery
+uses the platform's physical file identity support.
 Explicit volume stream methods consume parts in caller order from
 their current positions and leave the streams open. Empty parts contribute
 zero bytes. The entire input sequence counts toward `MaxInputBytes`.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Archives.SevenZip;
 
@@ -39,13 +40,18 @@ internal sealed class SevenZipVolumeStream : Stream {
     }
 
     private static IEnumerable<Stream> OpenPaths(string firstPath) {
+        string directory = OfficePathIdentity.ResolvePhysicalPath(Path.GetDirectoryName(firstPath)!);
+        firstPath = Path.Combine(directory, Path.GetFileName(firstPath));
+        using var directoryIdentity = OfficePathIdentity.OpenDirectoryForIdentity(directory, out string physicalRoot);
         yield return new FileStream(firstPath, FileMode.Open, FileAccess.Read, FileShare.Read);
         string prefix = firstPath.Substring(0, firstPath.Length - 3);
         for (int ordinal = 2; ordinal <= MaximumVolumes; ordinal++) {
             string path = prefix + ordinal.ToString("D3", CultureInfo.InvariantCulture);
+            OfficePathIdentity.EnsurePathMatchesOpenedDirectory(directory, directoryIdentity);
             if (!TryFindSibling(path)) yield break;
-            yield return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            yield return OfficePathIdentity.OpenRegularFileForRead(path, physicalRoot, 65536);
         }
+        OfficePathIdentity.EnsurePathMatchesOpenedDirectory(directory, directoryIdentity);
         if (TryFindSibling(prefix + "1000")) throw ArchiveLimits.Exceeded("MaxSevenZipVolumes", MaximumVolumes);
     }
 
