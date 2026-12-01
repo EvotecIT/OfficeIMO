@@ -107,9 +107,10 @@ namespace OfficeIMO.Word {
             if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
             var fragment = OfficeXmlTree.Parse(markup, markup.Length, body.Tree?.Namespaces ?? new OfficeXmlNamespaces.Table());
             _document.AssignNewSdtIds(new OfficeXmlNode(fragment, fragment.Root));
-            _control = body.InsertFragment(fragment, default, body.LastChild);
+            if (wordDocument._ownedModel is { } owned) WordOwnedEdits.PrepareBodyEdit(owned);
+            OfficeXmlNode boundary = WordDocument.GetBodyInsertionBoundary(body);
+            _control = body.InsertFragment(fragment, boundary, boundary.IsNone ? body.LastChild : boundary.PreviousSibling);
             if (wordDocument._ownedModel is { } model) {
-                WordOwnedEdits.PrepareBodyEdit(model);
                 model.ParagraphsHandedOut = true;
                 model.NoteBodyFieldAdded();
                 model.MarkChanged();

@@ -7,6 +7,24 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class WordDocumentSettingsRoundTripTests {
     [Fact]
+    public void CoverPageRemainsBeforeTheTableOfContentsWhenBothAreAppended() {
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        using WordDocument document = WordDocument.Load(fixture);
+        document.AddCoverPage(WordCoverPageTemplate.Austin);
+        document.AddTableOfContent();
+
+        using var saved = new MemoryStream(document.ToBytes());
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        using var package = new ZipArchive(saved, ZipArchiveMode.Read);
+        using Stream xml = package.GetEntry("word/document.xml")!.Open();
+        XElement body = XDocument.Load(xml).Root!.Element(W + "body")!;
+        Assert.Equal(new[] { "Cover Pages", "Table of Contents" }, body.Elements(W + "sdt")
+            .Select(control => (string?)control.Element(W + "sdtPr")?.Element(W + "docPartObj")?
+                .Element(W + "docPartGallery")?.Attribute(W + "val")));
+        Assert.Equal(W + "sectPr", body.Elements().Last().Name);
+    }
+
+    [Fact]
     public void CoverPageAndBoundPropertiesRetainTheirOwnedPartsWhenEdited() {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         using MemoryStream prepared = new MemoryStream();
