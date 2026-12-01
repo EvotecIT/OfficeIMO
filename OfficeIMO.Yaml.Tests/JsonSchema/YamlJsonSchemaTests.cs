@@ -149,6 +149,7 @@ public class YamlJsonSchemaTests {
     [InlineData("value: !custom x", "x", "scalar type or tag")]
     [InlineData("value: !!timestamp 2000-01-01", "2000-01-01", "timestamp")]
     [InlineData("value: !!bool else", "else", "does not match its tag")]
+    [InlineData("value: !!float bad", "bad", "does not match its tag")]
     public void SchemaUsesEstablishedStringEncodingsAndStrictJsonExposesTheLoss(string yaml, string expected, string reason) {
         using YamlDocument document = YamlDocument.Parse(yaml);
         JsonSchema schema = JsonSchema.Parse("{\"properties\":{\"value\":{\"const\":\"" + expected + "\"}}}");
@@ -185,6 +186,8 @@ public class YamlJsonSchemaTests {
     [InlineData("value: 9007199254740992.1", "9007199254740992.1")]
     [InlineData("value: 0x10000000000000001", "18446744073709551617")]
     [InlineData("%YAML 1.1\n---\nvalue: 1:30.00000000000000001", "90.00000000000000001")]
+    [InlineData("%YAML 1.1\n---\nvalue: !!float 0", "0")]
+    [InlineData("%YAML 1.1\n---\nvalue: !!float 010", "8")]
     public void StrictProjectionAndSchemaValidationKeepExactNumbers(string yaml, string expected) {
         using YamlDocument document = YamlDocument.Parse(yaml);
         JsonSchema schema = JsonSchema.Parse("{\"properties\":{\"value\":{\"const\":" + expected + "}}}");

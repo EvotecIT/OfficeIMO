@@ -16,8 +16,8 @@ internal static partial class YamlSchemaResolver {
                 return true;
             case YamlScalarKind.Integer when TryParseBigInteger(text, schema, out BigInteger big):
                 return JsonExactNumber.TryParse(big.ToString(CultureInfo.InvariantCulture), out value);
-            case YamlScalarKind.Float when IsFloat(text, schema):
-                return JsonExactNumber.TryParse(NormalizeFloatNumberText(text.ToString(), schema), out value);
+            case YamlScalarKind.Float when GetFloatNumberText(text, schema) is string number:
+                return JsonExactNumber.TryParse(number, out value);
             default:
                 return false;
         }
@@ -52,8 +52,18 @@ internal static partial class YamlSchemaResolver {
         return true;
     }
 
+    /// <summary>Returns normalized number text for spellings that the schema accepts as float values.</summary>
+    internal static string? GetFloatNumberText(ReadOnlySpan<char> text, YamlSchema schema) {
+        if (IsFloat(text, schema)) return NormalizeFloatNumberText(text.ToString(), schema);
+        // Native float reads also accept integer spellings in these schemas. YAML 1.1 lists 0 as its canonical float zero.
+        if (schema is YamlSchema.Core or YamlSchema.Yaml11 && TryParseBigInteger(text, schema, out BigInteger integer)) {
+            return integer.ToString(CultureInfo.InvariantCulture);
+        }
+        return null;
+    }
+
     /// <summary>Removes YAML 1.1 digit separators and expresses sexagesimal floats as base-ten text.</summary>
-    internal static string NormalizeFloatNumberText(string number, YamlSchema schema) {
+    private static string NormalizeFloatNumberText(string number, YamlSchema schema) {
         if (schema != YamlSchema.Yaml11) return number;
         number = number.Replace("_", string.Empty);
         if (number.IndexOf(':') < 0) return number;

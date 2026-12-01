@@ -139,8 +139,8 @@ internal sealed class YamlJsonData {
                 }
                 break;
             case YamlScalarKind.Float:
-                if (YamlSchemaResolver.IsFloat(scalar.ValueSpan, scalar.NumericSchema)) {
-                    return ConvertCheckedFloat(scalar, path, location);
+                if (YamlSchemaResolver.GetFloatNumberText(scalar.ValueSpan, scalar.NumericSchema) is string number) {
+                    return ConvertCheckedFloat(scalar, number, path, location);
                 }
                 break;
             case YamlScalarKind.Timestamp when _mode == ProjectionMode.Schema:
@@ -158,9 +158,8 @@ internal sealed class YamlJsonData {
         throw ProjectionFailure(scalar, path, "The YAML scalar value does not match its tag.");
     }
 
-    private static JsonData ConvertCheckedFloat(YamlScalar scalar, JsonPointerPath? path, JsonDataLocation location) {
+    private static JsonData ConvertCheckedFloat(YamlScalar scalar, string number, JsonPointerPath? path, JsonDataLocation location) {
         // Preserve the decimal value for evaluation, including values outside the range or precision of a double.
-        string number = YamlSchemaResolver.NormalizeFloatNumberText(scalar.Value, scalar.NumericSchema);
         try {
             JsonData value = JsonData.ParseNumber(number, location);
             if (!value.HasExact) throw ProjectionFailure(scalar, path, "A non-finite YAML number cannot be represented in JSON.");

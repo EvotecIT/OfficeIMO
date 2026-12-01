@@ -12,7 +12,7 @@ internal static class OfficeConfigurationSchema {
             string schemaPath = OfficePath.ResolveInput(cmdlet.SessionState, path, literal: true)[0];
             return OfficeConfigurationValidation.LoadSchema(schemaPath);
         } catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or FormatException
-            or JsonSchemaException or ItemNotFoundException or DriveNotFoundException or ProviderNotFoundException) {
+            or JsonSchemaException or ItemNotFoundException or System.Management.Automation.DriveNotFoundException or ProviderNotFoundException) {
             cmdlet.ThrowTerminatingError(OfficeError.Create(error, "json-schema-load-failed", path,
                 error is JsonSchemaException or InvalidDataException ? ErrorCategory.InvalidData : null));
             throw;
