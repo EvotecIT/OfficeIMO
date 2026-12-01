@@ -133,6 +133,7 @@ public static partial class ArchiveInspector {
         limits.DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead;
         limits.DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead;
         limits.DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead;
+        limits.DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead;
         return limits;
     }
 

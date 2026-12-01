@@ -30,7 +30,7 @@ public sealed partial class ArchiveInspection {
         long total = 0;
         foreach (Rar5ArchiveEntry member in archive.Describe(VolumeCount).Entries) {
             token.ThrowIfCancellationRequested();
-            _limits.CheckEntry(member.Length);
+            if (!_limits.DeferRar5EntrySizeLimitUntilRead) _limits.CheckEntry(member.Length);
             ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
             ArchiveInspectionDiagnostic? diagnostic = null;
             if (archive.StructuralIssue(member.Ordinal) is { } problem)

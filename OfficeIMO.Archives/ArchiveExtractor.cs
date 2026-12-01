@@ -182,7 +182,7 @@ public static partial class ArchiveExtractor {
         if (CpioArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormat.Cpio; return true; }
         if (SevenZipArchive.HasSignature(bytes, length)) { format = ArchiveFormat.SevenZip; return true; }
         if (Rar5Signature.IsRar5(bytes, length)) { format = ArchiveFormat.Rar5; return true; }
-        if (Rar5Signature.IsRar4(bytes, length)) throw Rar5Signature.Legacy(0);
+        if (Rar5Signature.IsRar4(bytes, length)) throw new Rar4ArchiveNotSupportedException(0);
         format = ArchiveFormat.Zip;
         if (length >= 4 && bytes[0] == 'M' && bytes[1] == 'S' && bytes[2] == 'C' && bytes[3] == 'F') { format = ArchiveFormat.Cab; return true; }
         byte[] compound = { 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1 };

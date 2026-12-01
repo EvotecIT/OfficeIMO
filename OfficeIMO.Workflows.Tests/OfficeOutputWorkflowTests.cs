@@ -7,7 +7,7 @@ using OfficeIMO.Word;
 
 namespace OfficeIMO.Workflows.Tests;
 
-public sealed class OfficeOutputWorkflowTests {
+public sealed partial class OfficeOutputWorkflowTests {
     [Theory]
     [InlineData(OfficeImageExportFormat.Png, OfficeImageEncodingEffort.Fast)]
     [InlineData(OfficeImageExportFormat.Png, OfficeImageEncodingEffort.Smallest)]

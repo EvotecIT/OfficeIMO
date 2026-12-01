@@ -390,7 +390,7 @@ public sealed partial class OfficeWorkflowRunner {
             string name = request.SourceStreams.TryGetValue(path, out OfficeWorkflowStreamInput? stream) ? stream.Name : Path.GetFileName(path);
             if (IsAssemblyArchive(name)) {
                 archiveIndex++;
-                ExpandArchive(path, name, origin, archiveIndex, physicalRoot);
+                ExpandArchive(path, name, origin, archiveIndex, physicalRoot, discovered);
                 return;
             }
             if (!TryClassifyAssemblySource(path, out AssemblySourceKind kind, out OfficeWorkflowRoute? route)) {
@@ -400,7 +400,7 @@ public sealed partial class OfficeWorkflowRunner {
             Add(CaptureSource(path, origin, name, kind, route, physicalRoot, dependencySnapshots));
         }
 
-        void ExpandArchive(string archivePath, string archiveName, string origin, int index, string physicalRoot) {
+        void ExpandArchive(string archivePath, string archiveName, string origin, int index, string physicalRoot, bool discovered) {
             using FileStream archiveStream = OfficeWorkflowPathIdentity.OpenRegularFileForRead(
                 archivePath,
                 physicalRoot,
@@ -411,7 +411,8 @@ public sealed partial class OfficeWorkflowRunner {
             // Inspection requires a positive entry limit. An empty bundle still fits at zero remaining capacity.
             int preflightLimit = Math.Max(1, Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity));
             long expandedBeforeOpen = archiveBudget.Usage.ExpandedBytes;
-            using ArchiveInspection archive = OpenBundle();
+            using ArchiveInspection? archive = OpenBundle();
+            if (archive is null) return;
             bool compressedTar = archive.Format is ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz
                 or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4 or ArchiveFormat.TarBZip2;
             if (!compressedTar && archive.Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar5 or ArchiveFormat.SevenZip or ArchiveFormat.Tar))
@@ -513,16 +514,19 @@ public sealed partial class OfficeWorkflowRunner {
                     ["entryCount"] = archive.Entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 }));
 
-            ArchiveInspection OpenBundle() {
+            ArchiveInspection? OpenBundle() {
                 try {
                     return ArchiveInspector.Open(archiveStream, new ArchiveInspectionOptions {
                         MaxInputBytes = request.Limits.MaximumInputBytes, MaxEntryCount = preflightLimit,
                         ZipLegacyCodePage = 65001, DeferZipExpansionLimitsUntilRead = true,
                         DeferSevenZipEntrySizeLimitUntilRead = true,
                         DeferTarEntrySizeLimitUntilRead = true,
+                        DeferRar5EntrySizeLimitUntilRead = true,
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);
+                } catch (Rar4ArchiveNotSupportedException) when (discovered && request.Options.IgnoreDiscoveredUnsupportedFiles) {
+                    return null;
                 } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == nameof(ArchiveInspectionOptions.MaxEntryCount)) {
                     if (remainingDiscoveryCapacity < request.Options.MaximumArchiveEntries) throw DiscoveryLimit(ex);
                     throw new InvalidDataException(
