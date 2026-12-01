@@ -560,10 +560,11 @@ public sealed partial class PdfLogicalPage {
         PdfUnderstandingPageResult analysis,
         PdfTextLayoutOptions? options,
         bool includeVisualEvidence,
+        out HashSet<PdfTextSpan>? tableSourceRuns,
         CancellationToken cancellationToken) {
         var structured = new PdfStructuredPage();
         ReplaceProjectionLines(page, structured,
-            SplitTableProjectionLines(sourceLines, tableCandidates, analysis, options, cancellationToken),
+            SplitTableProjectionLines(sourceLines, tableCandidates, analysis, options, out tableSourceRuns, cancellationToken),
             cancellationToken);
         for (int tableIndex = 0; tableIndex < tableCandidates.Count; tableIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -1079,16 +1080,20 @@ public sealed partial class PdfLogicalPage {
         (BitConverter.DoubleToInt64Bits(line.Y), BitConverter.DoubleToInt64Bits(line.XStart), line.Text.Trim());
 
     private sealed class LogicalTableSourceIndex {
-        private readonly HashSet<PdfTextSpan> _sourceRuns = new();
+        private readonly HashSet<PdfTextSpan> _sourceRuns;
         private readonly HashSet<(PdfLogicalContentSourceKind SourceKind, long Baseline, long XStart, string Text)> _sourceLines = new();
 
-        private LogicalTableSourceIndex() { }
+        private LogicalTableSourceIndex(HashSet<PdfTextSpan> sourceRuns) {
+            _sourceRuns = sourceRuns;
+        }
 
         internal static LogicalTableSourceIndex Create(
             List<PdfStructuredTable>? structuredTables,
-            IReadOnlyList<PdfUnderstandingTableCandidate>? candidates) {
-            var index = new LogicalTableSourceIndex();
-            if (structuredTables is not null) {
+            IReadOnlyList<PdfUnderstandingTableCandidate>? candidates,
+            HashSet<PdfTextSpan>? projectedSourceRuns) {
+            // The analyzed path already collected candidate runs while splitting mixed lines.
+            var index = new LogicalTableSourceIndex(projectedSourceRuns ?? new HashSet<PdfTextSpan>());
+            if (projectedSourceRuns is null && structuredTables is not null) {
                 for (int tableIndex = 0; tableIndex < structuredTables.Count; tableIndex++) {
                     IReadOnlyList<PdfTextSpan> runs = structuredTables[tableIndex].SourceRuns;
                     for (int runIndex = 0; runIndex < runs.Count; runIndex++) index._sourceRuns.Add(runs[runIndex]);
@@ -1104,10 +1109,6 @@ public sealed partial class PdfLogicalPage {
                             GetBucket(line.BaselineY, 0.25D),
                             GetBucket(line.XStart, 0.5D),
                             NormalizeForKindComparison(line.Text)));
-                        for (int wordIndex = 0; wordIndex < line.Words.Count; wordIndex++) {
-                            IReadOnlyList<PdfTextSpan> runs = line.Words[wordIndex].SourceRuns;
-                            for (int runIndex = 0; runIndex < runs.Count; runIndex++) index._sourceRuns.Add(runs[runIndex]);
-                        }
                     }
                 }
             }
