@@ -556,6 +556,9 @@ Copies a native slide within its document, preserving its content and relationsh
 ### [Edit-OfficeExcelRow](Edit-OfficeExcelRow.md)
 Runs a script block against each editable row of a range and writes the changes back.
 
+### [Expand-OfficeArchive](Expand-OfficeArchive.md)
+Extracts verified archive members to a new directory.
+
 ### [Export-OfficeCsv](Export-OfficeCsv.md)
 Exports objects or a CSV document to a CSV file.
 
@@ -615,6 +618,9 @@ Streams native or modeled table rows as PowerShell objects.
 
 ### [Get-OfficeAccessTable](Get-OfficeAccessTable.md)
 Lists native table definitions and schema without executing their content.
+
+### [Get-OfficeArchive](Get-OfficeArchive.md)
+Lists authored archive members or verifies their complete payloads.
 
 ### [Get-OfficeConfluenceAttachment](Get-OfficeConfluenceAttachment.md)
 Lists or downloads Confluence page attachments.
