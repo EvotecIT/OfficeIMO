@@ -405,8 +405,12 @@ namespace OfficeIMO.Word {
         private static void MoveFragmentSiblings(OfficeXmlNode node, OfficeXmlNode destination) {
             while (node.Exists) {
                 OfficeXmlNode next = node.NextSibling;
-                node.Remove();
-                destination.Append(node);
+                if (node.Tree is { } tree && ReferenceEquals(tree, destination.Tree)) {
+                    tree.MoveWithLeadingMarkup(node.Node, destination.Node);
+                } else {
+                    node.Remove();
+                    destination.Append(node);
+                }
                 node = next;
             }
         }

@@ -20,6 +20,14 @@ internal sealed partial class OfficeXmlTree {
         return fragment.WriteElement(fragment.Root);
     }
 
+    /// <summary>Moves an element within the tree together with the comments and instructions before it.</summary>
+    internal void MoveWithLeadingMarkup(int node, int destination) {
+        byte[]? leading = FragmentGap(node, leading: true);
+        Remove(node);
+        Append(destination, node);
+        if (leading != null) SetFragmentLeadingMarkup(node, leading);
+    }
+
     /// <summary>Removes a wrapper while retaining its children and all source markup between them.</summary>
     internal void UnwrapElement(int element) {
         int parent = ParentOf(element);

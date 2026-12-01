@@ -70,6 +70,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
                 new XAttribute(W14 + "paraId", "2A0A1212"),
                 new XElement(W + "hyperlink", new XAttribute(Relationships + "id", linkId), new XElement(W + "r",
                     new XElement(W + "rPr", new XElement(W + "b")), new XElement(W + "t", "Before FINDME After"))),
+                new XComment("Producer annotation"), new XProcessingInstruction("producer", "keep"),
                 new XElement(Custom + "payload", new XElement(Mc + "AlternateContent",
                     new XElement(Mc + "Choice", new XAttribute("Requires", "w14"), new XElement(Custom + "branch", "choice")),
                     new XElement(Mc + "Fallback", new XElement(Custom + "branch", "fallback"))))));
@@ -104,5 +105,28 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             relationship => (string?)relationship.Attribute("Id") == id).Attribute("Target")));
         XElement branches = body.Descendants(Custom + "payload").Single().Element(Mc + "AlternateContent")!;
         Assert.Equal(new[] { "choice", "fallback" }, branches.Elements().Select(branch => branch.Value));
+        Assert.Contains(elements[2].Nodes().OfType<XComment>(), comment => comment.Value == "Producer annotation");
+        Assert.Contains(elements[2].Nodes().OfType<XProcessingInstruction>(), instruction => instruction.Target == "producer" && instruction.Data == "keep");
+    }
+
+    [Fact]
+    public void EditingAConsumedFragmentRunAfterHandoffDoesNotReinsertIt() {
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        EditPart(fixture, "word/document.xml", root => root.Element(W + "body")!.AddFirst(
+            new XElement(W + "p",
+                new XElement(W + "r", new XElement(W + "t", "FRAGMENT")),
+                new XElement(W + "r", new XElement(W + "t", "Surviving suffix")))));
+        using WordDocument document = WordDocument.Load(fixture);
+        WordParagraph held = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "FRAGMENT");
+        Assert.Equal(1, document.ReplaceTextWithHtmlFragment("FRAGMENT", "<p>Inserted</p>"));
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        _ = document.InspectReview();
+        Assert.False(document.IsSdkDeferred);
+        held.Text = "Detached edit";
+
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Single(reopened.EmbeddedDocuments);
+        Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Surviving suffix");
+        Assert.DoesNotContain(reopened.Paragraphs, paragraph => paragraph.Text == "Detached edit");
     }
 }

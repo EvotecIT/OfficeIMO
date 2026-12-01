@@ -385,6 +385,8 @@ namespace OfficeIMO.Word {
             _paragraphValue = Element(elements, paragraphNode) as Paragraph
                 ?? throw new InvalidOperationException("The paragraph is no longer part of the document.");
             _runValue = Element(elements, runNode) as Run;
+            // A wrapper for a removed run still refers to a detached run. Its text must not be added to the surviving paragraph.
+            if (_runValue == null && runNode != NoNode) _runValue = new Run();
             _bookmarkStartValue = Element(elements, bookmarkNode) as BookmarkStart;
             if (_authoredField != null) UpdateAuthoredSdkField(_authoredField);
 
