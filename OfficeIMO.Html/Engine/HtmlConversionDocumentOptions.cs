@@ -100,7 +100,7 @@ public sealed class HtmlConversionDocumentOptions {
     /// <summary>Creates an independent options snapshot that can be safely adjusted for one load operation.</summary>
     public HtmlConversionDocumentOptions Clone() {
         HtmlNormalizationOptions normalization = NormalizationOptions ?? new HtmlNormalizationOptions();
-        return new HtmlConversionDocumentOptions {
+        var clone = new HtmlConversionDocumentOptions {
             ParserProvider = ParserProvider,
             InputEncodingProvider = InputEncodingProvider,
             Profile = Profile,
@@ -126,7 +126,15 @@ public sealed class HtmlConversionDocumentOptions {
                 CollapseTextWhitespace = normalization.CollapseTextWhitespace
             }
         };
+        // A snapshot keeps whether the caller chose these values or they are the trust defaults.
+        clone._urlPolicyExplicit = _urlPolicyExplicit;
+        clone._resourceUrlPolicyExplicit = _resourceUrlPolicyExplicit;
+        clone._limitsExplicit = _limitsExplicit;
+        return clone;
     }
+
+    /// <summary>True when the caller set neither <see cref="UrlPolicy"/> nor <see cref="ResourceUrlPolicy"/>.</summary>
+    internal bool UsesDefaultResourceUrlPolicy => !_urlPolicyExplicit && !_resourceUrlPolicyExplicit;
 
     internal void Validate() {
         ArgumentNullException.ThrowIfNull(ParserProvider);

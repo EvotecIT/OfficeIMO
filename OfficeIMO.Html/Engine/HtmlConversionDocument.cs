@@ -225,6 +225,9 @@ public sealed partial class HtmlConversionDocument {
     /// <summary>Resource policy snapshot supplied at the shared input boundary.</summary>
     internal HtmlUrlPolicy ResourceUrlPolicy => _options.ResourceUrlPolicy.Clone();
 
+    /// <summary>True when the resource policy is the trust default rather than one the caller supplied.</summary>
+    internal bool UsesDefaultResourceUrlPolicy => _options.UsesDefaultResourceUrlPolicy;
+
     /// <summary>Profile contract advertised to target adapters and galleries.</summary>
     public HtmlConversionProfileContract ProfileContract { get; }
 

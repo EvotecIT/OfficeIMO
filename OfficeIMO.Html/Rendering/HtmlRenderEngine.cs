@@ -472,7 +472,51 @@ public static class HtmlRenderEngine {
         HtmlUrlPolicy requestedHyperlinkPolicy = options.UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile();
         HtmlUrlPolicy requestedResourcePolicy = options.ResourceUrlPolicy ?? requestedHyperlinkPolicy;
         options.UrlPolicy = HtmlUrlPolicy.Intersect(document.HyperlinkUrlPolicy, requestedHyperlinkPolicy);
-        options.ResourceUrlPolicy = HtmlUrlPolicy.Intersect(document.ResourceUrlPolicy, requestedResourcePolicy);
+        HtmlUrlPolicy documentResourcePolicy = document.ResourceUrlPolicy;
+        if (options.HostAllowsLocalResourcesUnderBase && document.UsesDefaultResourceUrlPolicy
+            && RejectsFileUrls(documentResourcePolicy)
+            && TryGetLocalResourceRoot(options.BaseUri, out string root)) {
+            documentResourcePolicy = AdmitLocalResourcesUnder(documentResourcePolicy, root);
+        }
+        options.ResourceUrlPolicy = HtmlUrlPolicy.Intersect(documentResourcePolicy, requestedResourcePolicy);
+    }
+
+    private static bool RejectsFileUrls(HtmlUrlPolicy policy) =>
+        policy.DisallowFileUrls || policy.RestrictUrlSchemes && !policy.AllowedUrlSchemes.Contains(Uri.UriSchemeFile);
+
+    // The directory that holds a document loaded from a file, with a trailing separator.
+    private static bool TryGetLocalResourceRoot(Uri? baseUri, out string root) {
+        root = string.Empty;
+        if (baseUri == null || !baseUri.IsAbsoluteUri || !baseUri.IsFile) return false;
+        string? directory = Path.GetDirectoryName(Path.GetFullPath(baseUri.LocalPath));
+        if (string.IsNullOrEmpty(directory)) return false;
+        root = directory!.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+            ? directory : directory + Path.DirectorySeparatorChar;
+        return true;
+    }
+
+    // A host that grants local file access lets a document with the default policy read file: resources next
+    // to it. Files outside that directory stay rejected, as do all other schemes the default policy rejects.
+    private static HtmlUrlPolicy AdmitLocalResourcesUnder(HtmlUrlPolicy policy, string root) {
+        HtmlUrlPolicy admitted = policy.Clone();
+        admitted.DisallowFileUrls = false;
+        if (admitted.RestrictUrlSchemes) admitted.AllowedUrlSchemes.Add(Uri.UriSchemeFile);
+        Func<string, string?>? previous = admitted.ResolvedUrlTransform;
+        StringComparison comparison = Path.DirectorySeparatorChar == '\\'
+            ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        admitted.ResolvedUrlTransform = value => {
+            if (Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.IsFile) {
+                string path;
+                try {
+                    path = Path.GetFullPath(uri.LocalPath);
+                } catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException) {
+                    return null;
+                }
+                if (!path.StartsWith(root, comparison)) return null;
+            }
+            return previous == null ? value : previous(value);
+        };
+        return admitted;
     }
 
     internal static void AddPendingStylesheetDiagnostics(HtmlResourceManifest manifest, HtmlResourceSession resources, HtmlDiagnosticReport diagnostics) {
