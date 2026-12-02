@@ -380,7 +380,7 @@ namespace OfficeIMO.Excel.OpenXml {
         };
 
         internal void AddExternalReference(string relationshipType, Uri target, string id) =>
-            Required.Package.AddRelationship(Required.Name, relationshipType, target.OriginalString, external: true, id);
+            Required.Package.AddRelationship(Required.Name, relationshipType, TargetText(target), external: true, id);
 
         internal void FeedMetadata(string xml) => Feed(Encoding.UTF8.GetBytes(xml));
 
@@ -462,7 +462,23 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
-        private static Uri ToUri(string target) => new(target, UriKind.RelativeOrAbsolute);
+        /// <summary>
+        /// The relationship target as a URI. A target the runtime can't parse, such as <c>mailto:one@</c>, is held under
+        /// a placeholder that reads back as the stored text, as the SDK held it.
+        /// </summary>
+        internal static Uri ToUri(string target) =>
+            Uri.TryCreate(target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : new UnparsedTargetUri(target);
+
+        /// <summary>The text to store as a relationship target for <paramref name="uri"/>.</summary>
+        internal static string TargetText(Uri uri) => uri is UnparsedTargetUri unparsed ? unparsed.Target : uri.OriginalString;
+
+        private sealed class UnparsedTargetUri : Uri {
+            internal UnparsedTargetUri(string target) : base("rewritten://" + Guid.NewGuid().ToString("D")) => Target = target;
+
+            internal string Target { get; }
+
+            public override string ToString() => Target;
+        }
 
         /// <summary>
         /// The target of an external relationship, or of an internal hyperlink relationship, with this id; null when
@@ -482,7 +498,7 @@ namespace OfficeIMO.Excel.OpenXml {
         }
 
         internal void AddHyperlink(Uri target, bool isExternal, string id) =>
-            Required.Package.AddRelationship(Required.Name, ExcelPackagePartTypes.HyperlinkRelationshipType, target.OriginalString, isExternal, id);
+            Required.Package.AddRelationship(Required.Name, ExcelPackagePartTypes.HyperlinkRelationshipType, TargetText(target), isExternal, id);
 
         internal IEnumerable<string> RelationshipIds() {
             if (_part == null) yield break;
@@ -490,10 +506,10 @@ namespace OfficeIMO.Excel.OpenXml {
         }
 
         internal string AddExternalHyperlink(Uri target) =>
-            Required.Package.AddRelationship(Required.Name, ExcelPackagePartTypes.HyperlinkRelationshipType, target.OriginalString, external: true);
+            Required.Package.AddRelationship(Required.Name, ExcelPackagePartTypes.HyperlinkRelationshipType, TargetText(target), external: true);
 
         internal string AddExternalHyperlink(Uri target, string id) =>
-            Required.Package.AddRelationship(Required.Name, ExcelPackagePartTypes.HyperlinkRelationshipType, target.OriginalString, external: true, id);
+            Required.Package.AddRelationship(Required.Name, ExcelPackagePartTypes.HyperlinkRelationshipType, TargetText(target), external: true, id);
 
         /// <summary>Whether the part has a hyperlink relationship with this id.</summary>
         internal bool HasHyperlink(string id) {
@@ -585,7 +601,7 @@ namespace OfficeIMO.Excel.OpenXml {
         /// </summary>
         internal string GetOrAddExternalHyperlinkWithSameText(Uri uri) {
             foreach (ExcelRelationship relationship in HyperlinkRelationships()) {
-                if (relationship.IsExternal && string.Equals(relationship.Target, uri.OriginalString, StringComparison.Ordinal)) return relationship.Id;
+                if (relationship.IsExternal && string.Equals(relationship.Target, TargetText(uri), StringComparison.Ordinal)) return relationship.Id;
             }
             return AddExternalHyperlink(uri);
         }

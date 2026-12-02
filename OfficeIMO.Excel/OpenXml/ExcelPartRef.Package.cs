@@ -86,7 +86,7 @@ internal readonly partial struct ExcelPartRef {
 
     /// <summary>Adds an external relationship of the given type and returns its new id.</summary>
     internal string AddExternalReference(string relationshipType, Uri target) =>
-        Required.Package.AddRelationship(Required.Name, relationshipType, target.OriginalString, external: true);
+        Required.Package.AddRelationship(Required.Name, relationshipType, TargetText(target), external: true);
 
     /// <summary>Makes a detached worksheet root, such as a clone from <see cref="CloneSnapshotRoot"/>, this worksheet part's root.</summary>
     internal void AttachWorksheetRoot(OfficeXmlNode root) => AttachSnapshotRoot(root);
@@ -96,7 +96,7 @@ internal readonly partial struct ExcelPartRef {
         if (_part == null) yield break;
         foreach (ExcelRelationship relationship in _part.Package.Relationships(_part.Name)) {
             if (relationship.IsExternal && !ExcelPackage.IsReferenceRelationship(relationship))
-                yield return (relationship.Id, relationship.Type, new Uri(relationship.Target, UriKind.RelativeOrAbsolute));
+                yield return (relationship.Id, relationship.Type, ToUri(relationship.Target));
         }
     }
 
