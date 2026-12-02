@@ -47,7 +47,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new ArgumentOutOfRangeException(nameof(fileFormatVersion));
 
             using Stream input = OpenValidationInput();
-            return PowerPointPackageValidator.Validate(input, fileFormatVersion);
+            return PowerPointPackageValidator.Validate(input, fileFormatVersion, ConfiguredPartCharacterLimit);
         }
 
         /// <summary>The saved package as validation reads it: the source package, or a snapshot when there are edits.</summary>

@@ -49,10 +49,11 @@ internal sealed class PowerPointPackageValidator {
         _target = target;
     }
 
-    internal static List<OfficeOpenXmlValidationError> Validate(Stream package, OfficeOpenXmlFileFormatVersion target) {
+    internal static List<OfficeOpenXmlValidationError> Validate(Stream package, OfficeOpenXmlFileFormatVersion target,
+        long maximumCharactersInPart = 0) {
         LegacyPptPackageView view;
         try {
-            view = LegacyPptPackageView.Open(package, leaveOpen: true);
+            view = LegacyPptPackageView.Open(package, leaveOpen: true, maximumCharactersInPart);
         } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
             return new List<OfficeOpenXmlValidationError> {
                 Finding("package", OfficeOpenXmlValidationErrorType.Package, "The package could not be read: " + exception.Message, null, null)
@@ -122,7 +123,11 @@ internal sealed class PowerPointPackageValidator {
     }
 
     private void CheckPresentation(string partName, OfficeXmlTree tree, int root) {
-        var relationships = _view.RelationshipsOf(partName).ToDictionary(relationship => relationship.Id, StringComparer.Ordinal);
+        // Duplicate IDs are reported with the relationships; the first one wins here, as readers resolve it.
+        var relationships = new Dictionary<string, LegacyPptRelationshipView>(StringComparer.Ordinal);
+        foreach (LegacyPptRelationshipView relationship in _view.RelationshipsOf(partName)) {
+            if (!relationships.ContainsKey(relationship.Id)) relationships.Add(relationship.Id, relationship);
+        }
 
         var slideIds = new HashSet<uint>();
         int list = tree.FindChild(root, P, "sldIdLst");
@@ -240,6 +245,9 @@ internal sealed class PowerPointPackageValidator {
                         _owner.Add("unknown-element", OfficeOpenXmlValidationErrorType.Schema,
                             "The element '" + uri + ":" + _tree.LocalNameOf(node) + "' is not understood by the target Office version and is not ignorable.",
                             _partName, PathOf(_tree, node));
+                    // An ignored wrapper named in mc:ProcessContent is dropped, but its children stay in the document.
+                    else if (IgnorableScope.ProcessesContent(scope, uri, _tree.LocalNameOf(node)))
+                        PushChildren(node, scope, opaque);
                     continue;
                 }
 
@@ -274,6 +282,8 @@ internal sealed class PowerPointPackageValidator {
                         continue;
                     }
                     if (attribute == "Ignorable") scope = new IgnorableScope(scope, uri);
+                    else if (attribute == "ProcessContent")
+                        scope = new IgnorableScope(scope, uri, colon < 0 ? "*" : item.Substring(colon + 1), processContent: true);
                     else if (attribute == "MustUnderstand" && !_owner.Understands(uri))
                         _owner.Add("mc-must-understand", OfficeOpenXmlValidationErrorType.MarkupCompatibility,
                             "The namespace '" + uri + "' must be understood but is not supported by the target Office version.", _partName, PathOf(_tree, node));
@@ -395,15 +405,27 @@ internal sealed class PowerPointPackageValidator {
     private sealed class IgnorableScope {
         private readonly IgnorableScope? _parent;
         private readonly string _uri;
+        private readonly string _localName;
+        private readonly bool _processContent;
 
-        internal IgnorableScope(IgnorableScope? parent, string uri) {
+        internal IgnorableScope(IgnorableScope? parent, string uri, string localName = "*", bool processContent = false) {
             _parent = parent;
             _uri = uri;
+            _localName = localName;
+            _processContent = processContent;
         }
 
         internal static bool Contains(IgnorableScope? scope, string uri) {
             for (; scope != null; scope = scope._parent) {
-                if (string.Equals(scope._uri, uri, StringComparison.Ordinal)) return true;
+                if (!scope._processContent && string.Equals(scope._uri, uri, StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
+
+        internal static bool ProcessesContent(IgnorableScope? scope, string uri, string localName) {
+            for (; scope != null; scope = scope._parent) {
+                if (scope._processContent && string.Equals(scope._uri, uri, StringComparison.Ordinal)
+                    && (scope._localName == "*" || string.Equals(scope._localName, localName, StringComparison.Ordinal))) return true;
             }
             return false;
         }

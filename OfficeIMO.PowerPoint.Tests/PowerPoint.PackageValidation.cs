@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -35,6 +36,45 @@ public sealed class PowerPointPackageValidationTests {
         Assert.Contains(findings, finding => finding.Id == expected);
         Assert.False(presentation.DocumentIsValid);
         if (schemaReports) Assert.NotEmpty(PowerPointSchemaOracle.ValidateSchema(presentation));
+    }
+
+    [Fact]
+    public void ValidateDocumentReportsDuplicatePresentationRelationshipIds() {
+        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/_rels/presentation.xml.rels", relationships => {
+            XElement first = relationships.Elements().First();
+            relationships.Add(new XElement(first));
+        });
+        // Loading refuses this package, so the validator reads the bytes directly.
+        using var input = new MemoryStream(bytes, writable: false);
+
+        Assert.Contains(PowerPointPackageValidator.Validate(input, OfficeOpenXmlFileFormatVersion.Microsoft365),
+            finding => finding.Id == "relationship-id-duplicate");
+    }
+
+    [Fact]
+    public void ValidateDocumentChecksContentOfProcessContentWrappers() {
+        XNamespace wrapper = "urn:officeimo:wrapper";
+        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
+            slide.Add(new XAttribute(XNamespace.Xmlns + "w9", wrapper.NamespaceName),
+                new XAttribute(Mc + "Ignorable", "w9"), new XAttribute(Mc + "ProcessContent", "w9:group"));
+            XElement shape = Shape(903, "Wrapped");
+            shape.Element(P + "spPr")!.Add(new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "ZZZZZZ"))));
+            SpTree(slide).Add(new XElement(wrapper + "group", shape));
+        });
+        using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
+
+        Assert.Contains(presentation.ValidateDocument(), finding => finding.Id == "attribute-value");
+    }
+
+    [Fact]
+    public void ValidateDocumentHonorsTheConfiguredPartCharacterLimit() {
+        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
+            slide.AddFirst(new XComment(new string('x', 200_000))));
+        using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 100_000 }
+        });
+
+        Assert.Contains(presentation.ValidateDocument(), finding => finding.Id == "xml" && finding.PartUri == "/ppt/slides/slide1.xml");
     }
 
     [Fact]
